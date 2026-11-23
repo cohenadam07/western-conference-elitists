@@ -316,7 +316,10 @@ def main():
     out = {'meta': {
         'built_from': 'NBA releases (releases.py) and the 1995-2023 CBAs (cba_tables.py)',
         'statuses': ['published', 'cba_text', 'computed', 'did_not_exist', 'not_found'],
-        'rounding': 'cap-derived amounts to the nearest $1,000 (matches every published figure); rookie scale to $100; minimum scale to $1',
+        'rounding': ('cap-derived amounts to the nearest $1,000. Measured against 2023-24 to 2026-27: the exceptions match '
+                     'their published figures exactly; tax level, minimum team salary and aprons computed this way can be '
+                     '$1,000 off (the league uses the unrounded cap), and the 2023-24 tax level is $28,000 above 121.5% of '
+                     'the published cap. Published figures always win. Rookie scale to $100; minimum scale to $1.'),
         'projections': 'none: no NBA release projects a future season',
         'cba_documents': tables['docs'], 'cba_publishers': tables['publisher'], 'superseded_tables': tables['not_in_force']},
         'seasons': rows}
