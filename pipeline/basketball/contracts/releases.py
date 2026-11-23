@@ -26,6 +26,7 @@ OUT = os.path.join(HERE, 'out', 'releases.json')
 SOURCES = {
     '2000-01': ('https://web.archive.org/web/20000918103229/http://www.nba.com:80/news/salary_cap_000731.html', 'release'),
     '2001-02': ('https://web.archive.org/web/20011106022559/http://www.nba.com:80/news/salary_cap_010718.html', 'release'),
+    '2002-03': ('https://web.archive.org/web/20020718162800/http://www.nba.com:80/news/tax_cap_020716.html', 'release'),
     '2003-04': ('https://web.archive.org/web/20030808171620/http://www.nba.com:80/news/cap_030715.html', 'release'),
     '2004-05': ('https://web.archive.org/web/20040717011014/http://www.nba.com:80/news/cap_040713.html', 'release'),
     '2007-08': ('https://web.archive.org/web/20070713232728/http://www.nba.com:80/news/salarycap_070710.html', 'release'),

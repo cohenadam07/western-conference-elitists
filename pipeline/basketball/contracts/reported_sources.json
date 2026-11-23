@@ -1,0 +1,49 @@
+{
+ "about": "Hoops Rumors reporting the NBA announcement each summer: figures and links only (Adam, Nov 23 2026: tag reported, not published)",
+ "seasons": {
+  "2018-19": {
+   "url": "https://hoopsrumors.com/2018/06/nba-sets-salary-cap-for-201819.html",
+   "fields": {
+    "first_apron": 129817000
+   }
+  },
+  "2019-20": {
+   "url": "https://www.hoopsrumors.com/2019/06/salary-cap-tax-line-figures-set-for-201920-season.html",
+   "fields": {
+    "first_apron": 138928000
+   }
+  },
+  "2021-22": {
+   "url": "https://hoopsrumors.com/2021/08/salary-cap-tax-line-set-for-2021-22-nba-season.html",
+   "fields": {
+    "first_apron": 143002000,
+    "tax_level": 136606000
+   }
+  },
+  "2023-24": {
+   "url": "https://www.hoopsrumors.com/2023/06/salary-cap-tax-line-set-for-2023-24-nba-season.html",
+   "fields": {
+    "first_apron": 172346000,
+    "second_apron": 182794000,
+    "tax_level": 165294000
+   }
+  },
+  "2024-25": {
+   "url": "https://www.hoopsrumors.com/2024/06/salary-cap-tax-line-set-for-2024-25-nba-season.html",
+   "fields": {
+    "first_apron": 178132000,
+    "second_apron": 188931000,
+    "tax_level": 170814000
+   }
+  },
+  "2025-26": {
+   "url": "https://www.hoopsrumors.com/2025/06/salary-cap-tax-line-set-for-2025-26-nba-season.html",
+   "fields": {
+    "first_apron": 195945000,
+    "second_apron": 207824000,
+    "tax_level": 187895000,
+    "expanded_tpe_allowance": 8527000
+   }
+  }
+ }
+}

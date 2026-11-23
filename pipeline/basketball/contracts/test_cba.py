@@ -64,7 +64,7 @@ class Thresholds(unittest.TestCase):
                     continue
                 st = v['status']
                 self.assertIn(st, TH['meta']['statuses'], (s, f))
-                if st in ('published', 'cba_text', 'computed'):
+                if st in ('published', 'reported', 'cba_text', 'computed'):
                     self.assertTrue(v.get('source') and v['source'].get('url'), (s, f, 'source link'))
                     self.assertTrue(v.get('value') is not None or v.get('picks') or v.get('yos'), (s, f))
                 if st == 'did_not_exist':
@@ -142,6 +142,8 @@ class Reproduction(unittest.TestCase):
         r = S['2025-26']['expanded_tpe_allowance']
         self.assertEqual(r['exact'], 8_527_011)
         self.assertEqual(r['value'], 8_527_000)
+        self.assertEqual(r['status'], 'reported')            # Hoops Rumors reporting the NBA's figure (Adam)
+        self.assertIn('hoopsrumors.com/2025/06/salary-cap-tax-line-set-for-2025-26', r['source']['url'])
 
 
 class TeamStatus(unittest.TestCase):

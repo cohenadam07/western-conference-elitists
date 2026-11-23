@@ -102,9 +102,8 @@ def from_release(season):
             if v:
                 out[f] = (v, url, {'release': 'NBA release', 'ap_on_nba_com': 'AP story on nba.com (not an NBA release)'}[kind])
                 break
-    if season == '2001-02':                # "on an interim basis ... to $35,956,000"
-        m = re.search(r'interim basis from \$[\d.]+ million to \$([\d,]+)', t)
-        out['salary_cap'] = (int(m.group(1).replace(',', '')), url, 'NBA release (interim figure; final not found)')
+    if season == '2001-02':                # interim figure only; the final cap comes from the 2002-03 release
+        out.pop('salary_cap', None)
     return out
 
 
@@ -114,6 +113,14 @@ def prior_season_statements():
 
     def put(s, f, v, url, note):
         out.setdefault(s, {})[f] = (v, url, note)
+    # 2002-03 release: its own cap, last season's final cap, and "No Tax for 2001-02".
+    url, _, t = release_text('2002-03')
+    m = re.search(r'Salary cap set at \$([\d.]+) million for 2002-03', t)
+    put('2002-03', 'salary_cap', int(round(float(m.group(1)) * 1e6)), url, 'NBA release')
+    m = re.search(r'Last season, the salary cap was \$([\d.]+) million', t)
+    put('2001-02', 'salary_cap', int(round(float(m.group(1)) * 1e6)), url, 'NBA release (states the prior season\'s final cap; an interim $35,956,000 was announced July 2001)')
+    assert 'No Tax for 2001-02 Season' in t
+    put('2001-02', 'tax_collected', False, url, 'NBA release: "No Tax for 2001-02 Season"')
     # The 2000-01 release's history table: every cap since 1984-85 (to $0.1 million).
     url, _, t = release_text('2000-01')
     tab = t[t.find('NBA Salary Cap Year'):]
@@ -245,7 +252,7 @@ def main():
             r['tax_condition'] = val('tax owed only if the league Overage exceeded 10% of Total Salaries and Benefits', 'cba_text',
                                      cite('1999', 'Art. VII s.12(g)(1)'))
             tc = prior.get(s, {}).get('tax_collected')
-            r['tax_collected'] = val(True, 'published', {'url': tc[1], 'kind': tc[2]}) if tc else val(None, 'not_found', None)
+            r['tax_collected'] = val(tc[0], 'published', {'url': tc[1], 'kind': tc[2]}) if tc else val(None, 'not_found', None)
         # Minimum team salary.
         r['minimum_team_salary'] = published(s, 'minimum_team_salary') or mts(s, y, cba, cap)
         # Aprons.
@@ -313,9 +320,12 @@ def main():
                                               exact=round(7.5e6 * cap / caps['2023-24']), rounding='nearest $1,000')
             r['tax_bracket_amount'] = val(rnd(5e6 * cap / caps['2023-24'], 1000), 'computed', cite('2023', 'Art. VII s.2(d)(1)(ii): $5 million x cap / 2023-24 cap'),
                                           exact=round(5e6 * cap / caps['2023-24']), rounding='nearest $1,000')
+    reported_crosscheck(rows)
     out = {'meta': {
         'built_from': 'NBA releases (releases.py) and the 1995-2023 CBAs (cba_tables.py)',
-        'statuses': ['published', 'cba_text', 'computed', 'did_not_exist', 'not_found'],
+        'statuses': ['published', 'reported', 'cba_text', 'computed', 'did_not_exist', 'not_found'],
+        'reported': 'Hoops Rumors reporting the NBA announcement (reported_sources.json). A computed value it matches is tagged reported, formula kept; a published value it matches gets the link as also_reported',
+        'methodology_line': 'Published figures always win; values computed from a CBA formula can differ slightly from the league\'s own.',
         'rounding': ('cap-derived amounts to the nearest $1,000. Measured against 2023-24 to 2026-27: the exceptions match '
                      'their published figures exactly; tax level, minimum team salary and aprons computed this way can be '
                      '$1,000 off (the league uses the unrounded cap), and the 2023-24 tax level is $28,000 above 121.5% of '
@@ -338,6 +348,25 @@ def mts(s, y, cba, cap):
     if pct and cap:
         return val(rnd(cap * pct, 1000), 'computed', cite(cba, sec + ' of the Salary Cap'), rounding='nearest $1,000')
     return val(None, 'not_found', None)
+
+
+def reported_crosscheck(rows):
+    rep = json.load(open(os.path.join(HERE, 'reported_sources.json')))['seasons']
+    mism = []
+    for s, x in rep.items():
+        for f, v in x['fields'].items():
+            cur = rows[s].get(f)
+            src = {'url': x['url'], 'kind': 'Hoops Rumors, reporting the NBA announcement'}
+            if not cur:
+                continue
+            if cur.get('value') != v:
+                mism.append((s, f, cur.get('value'), v))
+                cur['reported_mismatch'] = {'value': v, **src}
+            elif cur['status'] == 'computed':
+                cur.update(status='reported', formula=cur['source'], source=src)
+            elif cur['status'] in ('published', 'cba_text'):
+                cur['also_reported'] = src
+    print('Hoops Rumors cross-check mismatches:', mism or 'none')
 
 
 def bae(s, y, cap, caps, prior):
@@ -396,7 +425,7 @@ def summary(rows):
                 c[(f, v['status'])] += 1
     fields = sorted({f for f, _ in c})
     for f in fields:
-        print(f'{f:24}', {st: c[(f, st)] for st in ('published', 'cba_text', 'computed', 'did_not_exist', 'not_found') if c[(f, st)]})
+        print(f'{f:24}', {st: c[(f, st)] for st in ('published', 'reported', 'cba_text', 'computed', 'did_not_exist', 'not_found') if c[(f, st)]})
 
 
 if __name__ == '__main__':

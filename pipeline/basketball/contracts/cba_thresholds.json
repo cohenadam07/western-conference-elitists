@@ -3,11 +3,14 @@
   "built_from": "NBA releases (releases.py) and the 1995-2023 CBAs (cba_tables.py)",
   "statuses": [
    "published",
+   "reported",
    "cba_text",
    "computed",
    "did_not_exist",
    "not_found"
   ],
+  "reported": "Hoops Rumors reporting the NBA announcement (reported_sources.json). A computed value it matches is tagged reported, formula kept; a published value it matches gets the link as also_reported",
+  "methodology_line": "Published figures always win; values computed from a CBA formula can differ slightly from the league's own.",
   "rounding": "cap-derived amounts to the nearest $1,000. Measured against 2023-24 to 2026-27: the exceptions match their published figures exactly; tax level, minimum team salary and aprons computed this way can be $1,000 off (the league uses the unrounded cap), and the 2023-24 tax level is $28,000 above 121.5% of the published cap. Published figures always win. Rookie scale to $100; minimum scale to $1.",
   "projections": "none: no NBA release projects a future season",
   "cba_documents": {
@@ -2990,11 +2993,11 @@
   "2001-02": {
    "cba_in_force": "1999",
    "salary_cap": {
-    "value": 35956000,
+    "value": 42500000,
     "status": "published",
     "source": {
-     "url": "https://web.archive.org/web/20011106022559/http://www.nba.com:80/news/salary_cap_010718.html",
-     "kind": "NBA release (interim figure; final not found)"
+     "url": "https://web.archive.org/web/20020718162800/http://www.nba.com:80/news/tax_cap_020716.html",
+     "kind": "NBA release (states the prior season's final cap; an interim $35,956,000 was announced July 2001)"
     }
    },
    "tax_level": {
@@ -3013,9 +3016,12 @@
     }
    },
    "tax_collected": {
-    "value": null,
-    "status": "not_found",
-    "source": null
+    "value": false,
+    "status": "published",
+    "source": {
+     "url": "https://web.archive.org/web/20020718162800/http://www.nba.com:80/news/tax_cap_020716.html",
+     "kind": "NBA release: \"No Tax for 2001-02 Season\""
+    }
    },
    "minimum_team_salary": {
     "value": null,
@@ -3061,9 +3067,9 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 9000000,
-     "7-9": 11000000,
-     "10+": 14000000
+     "0-6": 10625000,
+     "7-9": 12750000,
+     "10+": 14875000
     },
     "status": "computed",
     "source": {
@@ -3327,9 +3333,12 @@
   "2002-03": {
    "cba_in_force": "1999",
    "salary_cap": {
-    "value": null,
-    "status": "not_found",
-    "source": null
+    "value": 40271000,
+    "status": "published",
+    "source": {
+     "url": "https://web.archive.org/web/20020718162800/http://www.nba.com:80/news/tax_cap_020716.html",
+     "kind": "NBA release"
+    }
    },
    "tax_level": {
     "value": 52900000,
@@ -3358,9 +3367,12 @@
     }
    },
    "minimum_team_salary": {
-    "value": null,
-    "status": "not_found",
-    "source": null
+    "value": 30200000,
+    "status": "published",
+    "source": {
+     "url": "https://web.archive.org/web/20020718162800/http://www.nba.com:80/news/tax_cap_020716.html",
+     "kind": "NBA release"
+    }
    },
    "first_apron": {
     "value": null,
@@ -3400,10 +3412,20 @@
     "label": "\"$1 Million Exception\""
    },
    "max_salary": {
-    "value": null,
-    "status": "not_found",
-    "source": null,
-    "note": "needs the season's Salary Cap"
+    "value": {
+     "0-6": 10067750,
+     "7-9": 12081300,
+     "10+": 14094850
+    },
+    "status": "computed",
+    "source": {
+     "cba": "1999",
+     "section": "Art. II s.7(a): greater of 25/30/35% of the cap, 105% of prior salary, or $9/$11/$14 million",
+     "pdf_page": null,
+     "url": "https://atlhawksfanatic.github.io/research/CBA/1999-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+    },
+    "higher_tiers": null,
+    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {
@@ -8841,15 +8863,19 @@
    },
    "first_apron": {
     "value": 129817000,
-    "status": "computed",
+    "status": "reported",
     "source": {
+     "url": "https://hoopsrumors.com/2018/06/nba-sets-salary-cap-for-201819.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
+    },
+    "rounding": "nearest $1,000",
+    "tax_apron_amount": 6084042,
+    "formula": {
      "cba": "2017",
      "section": "Art. VII s.6(m)(3): Tax Level plus the Tax Apron Amount ($6 million in 2017-18, then +half the cap growth)",
      "pdf_page": null,
      "url": "https://cosmic-s3.imgix.net/3c7a0a50-8e11-11e9-875d-3d44e94ae33f-2017-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
-    },
-    "rounding": "nearest $1,000",
-    "tax_apron_amount": 6084042
+    }
    },
    "second_apron": {
     "value": null,
@@ -9203,15 +9229,19 @@
    },
    "first_apron": {
     "value": 138928000,
-    "status": "computed",
+    "status": "reported",
     "source": {
+     "url": "https://www.hoopsrumors.com/2019/06/salary-cap-tax-line-figures-set-for-201920-season.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
+    },
+    "rounding": "nearest $1,000",
+    "tax_apron_amount": 6301170,
+    "formula": {
      "cba": "2017",
      "section": "Art. VII s.6(m)(3): Tax Level plus the Tax Apron Amount ($6 million in 2017-18, then +half the cap growth)",
      "pdf_page": null,
      "url": "https://cosmic-s3.imgix.net/3c7a0a50-8e11-11e9-875d-3d44e94ae33f-2017-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
-    },
-    "rounding": "nearest $1,000",
-    "tax_apron_amount": 6301170
+    }
    },
    "second_apron": {
     "value": null,
@@ -9927,6 +9957,10 @@
     "source": {
      "url": "https://pr.nba.com/?post_type=post&p=13893",
      "kind": "NBA release"
+    },
+    "also_reported": {
+     "url": "https://hoopsrumors.com/2021/08/salary-cap-tax-line-set-for-2021-22-nba-season.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
     }
    },
    "minimum_team_salary": {
@@ -9939,15 +9973,19 @@
    },
    "first_apron": {
     "value": 143002000,
-    "status": "computed",
+    "status": "reported",
     "source": {
+     "url": "https://hoopsrumors.com/2021/08/salary-cap-tax-line-set-for-2021-22-nba-season.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
+    },
+    "rounding": "nearest $1,000",
+    "tax_apron_amount": 6395681,
+    "formula": {
      "cba": "2017",
      "section": "Art. VII s.6(m)(3): Tax Level plus the Tax Apron Amount ($6 million in 2017-18, then +half the cap growth)",
      "pdf_page": null,
      "url": "https://cosmic-s3.imgix.net/3c7a0a50-8e11-11e9-875d-3d44e94ae33f-2017-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
-    },
-    "rounding": "nearest $1,000",
-    "tax_apron_amount": 6395681
+    }
    },
    "second_apron": {
     "value": null,
@@ -10651,6 +10689,10 @@
     "source": {
      "url": "https://pr.nba.com/?post_type=post&p=16747",
      "kind": "NBA release"
+    },
+    "also_reported": {
+     "url": "https://www.hoopsrumors.com/2023/06/salary-cap-tax-line-set-for-2023-24-nba-season.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
     }
    },
    "minimum_team_salary": {
@@ -10667,6 +10709,10 @@
     "source": {
      "url": "https://pr.nba.com/?post_type=post&p=16747",
      "kind": "NBA release"
+    },
+    "also_reported": {
+     "url": "https://www.hoopsrumors.com/2023/06/salary-cap-tax-line-set-for-2023-24-nba-season.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
     }
    },
    "second_apron": {
@@ -10675,6 +10721,10 @@
     "source": {
      "url": "https://pr.nba.com/?post_type=post&p=16747",
      "kind": "NBA release"
+    },
+    "also_reported": {
+     "url": "https://www.hoopsrumors.com/2023/06/salary-cap-tax-line-set-for-2023-24-nba-season.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
     }
    },
    "mle_non_taxpayer": {
@@ -11027,6 +11077,10 @@
     "source": {
      "url": "https://pr.nba.com/?post_type=post&p=18022",
      "kind": "NBA release"
+    },
+    "also_reported": {
+     "url": "https://www.hoopsrumors.com/2024/06/salary-cap-tax-line-set-for-2024-25-nba-season.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
     }
    },
    "minimum_team_salary": {
@@ -11043,6 +11097,10 @@
     "source": {
      "url": "https://pr.nba.com/?post_type=post&p=18022",
      "kind": "NBA release"
+    },
+    "also_reported": {
+     "url": "https://www.hoopsrumors.com/2024/06/salary-cap-tax-line-set-for-2024-25-nba-season.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
     }
    },
    "second_apron": {
@@ -11051,6 +11109,10 @@
     "source": {
      "url": "https://pr.nba.com/?post_type=post&p=18022",
      "kind": "NBA release"
+    },
+    "also_reported": {
+     "url": "https://www.hoopsrumors.com/2024/06/salary-cap-tax-line-set-for-2024-25-nba-season.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
     }
    },
    "mle_non_taxpayer": {
@@ -11403,6 +11465,10 @@
     "source": {
      "url": "https://pr.nba.com/?post_type=post&p=18915",
      "kind": "NBA release"
+    },
+    "also_reported": {
+     "url": "https://www.hoopsrumors.com/2025/06/salary-cap-tax-line-set-for-2025-26-nba-season.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
     }
    },
    "minimum_team_salary": {
@@ -11419,6 +11485,10 @@
     "source": {
      "url": "https://pr.nba.com/?post_type=post&p=18915",
      "kind": "NBA release"
+    },
+    "also_reported": {
+     "url": "https://www.hoopsrumors.com/2025/06/salary-cap-tax-line-set-for-2025-26-nba-season.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
     }
    },
    "second_apron": {
@@ -11427,6 +11497,10 @@
     "source": {
      "url": "https://pr.nba.com/?post_type=post&p=18915",
      "kind": "NBA release"
+    },
+    "also_reported": {
+     "url": "https://www.hoopsrumors.com/2025/06/salary-cap-tax-line-set-for-2025-26-nba-season.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
     }
    },
    "mle_non_taxpayer": {
@@ -11740,15 +11814,19 @@
    },
    "expanded_tpe_allowance": {
     "value": 8527000,
-    "status": "computed",
+    "status": "reported",
     "source": {
+     "url": "https://www.hoopsrumors.com/2025/06/salary-cap-tax-line-set-for-2025-26-nba-season.html",
+     "kind": "Hoops Rumors, reporting the NBA announcement"
+    },
+    "exact": 8527011,
+    "rounding": "nearest $1,000",
+    "formula": {
      "cba": "2023",
      "section": "Art. VII s.6(j)(1)(iv)(B): $7.5 million x cap / 2023-24 cap",
      "pdf_page": null,
      "url": "https://imgix.cosmicjs.com/25da5eb0-15eb-11ee-b5b3-fbd321202bdf-Final-2023-NBA-Collective-Bargaining-Agreement-6-28-23.pdf"
-    },
-    "exact": 8527011,
-    "rounding": "nearest $1,000"
+    }
    },
    "tax_bracket_amount": {
     "value": 5685000,
