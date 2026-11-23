@@ -6,9 +6,12 @@ import os
 import re
 import sys
 
+import sys as _s, os as _o
+_s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), '..', '..', '..', 'pipeline', 'basketball', 'contracts'))
+from diskguard import guard  # noqa: E402
 from fetch import get
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'brteam.json')
+OUT = os.path.join(os.getcwd(), 'brteam.json')
 
 
 def season_label(end):
@@ -16,6 +19,7 @@ def season_label(end):
 
 
 def main(ends):
+    guard('brteam')
     res = json.load(open(OUT)) if os.path.exists(OUT) else {}
     for end in ends:
         lab = season_label(end)

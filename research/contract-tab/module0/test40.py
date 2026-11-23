@@ -8,10 +8,15 @@ import re
 import sys
 import unicodedata
 
+import sys as _s, os as _o
+_s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), '..', '..', '..', 'pipeline', 'basketball', 'contracts'))
+from diskguard import guard  # noqa: E402
 from fetch import get
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'results.json')
+OUT = os.path.join(os.getcwd(), 'results.json')
 BLOCKED = set()
+# ESPN's search misses these: accented name (Pöltl -> 'Jakob Poeltl') and a non-NBA league tag (Šarić, uid l:53).
+ESPN_ID = {'saricda01': '3032978', 'poeltja01': '3134908'}
 
 PLAYERS = [  # name, BR id, case
     ('Stephen Curry', 'curryst01', 'max'), ('Nikola Jokić', 'jokicni01', 'max'),
@@ -217,6 +222,7 @@ def sham_all():
 
 
 def main():
+    guard(__file__.split('/')[-1])
     res = json.load(open(OUT)) if os.path.exists(OUT) else {}
     print('bender...', flush=True)
     bender_all()
@@ -227,7 +233,7 @@ def main():
     for name, brid, case in PLAYERS:
         r = res.get(brid) or {'name': name, 'case': case}
         if 'espn' not in r or not r.get('espn_id'):
-            aid = espn_id(name)
+            aid = ESPN_ID.get(brid) or espn_id(name)
             r['espn_id'] = aid
             r['espn'] = espn(aid) if aid else {}
         if 'br' not in r or not r['br']:
