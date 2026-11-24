@@ -1,0 +1,175 @@
+"""fetch_current.py — Module 2 source pull for 2026-27 contracts (polite, cached, resumable).
+
+    python3 fetch_current.py teams     # BR /contracts/<TEAM>.html (30) + ESPN team rosters (30): ~4 min
+    python3 fetch_current.py future    # ESPN per-player contract seasons 2027-28 on, multi-year deals only
+    python3 fetch_current.py hr        # Hoops Rumors 2026-27 trackers
+
+Writes facts (numbers, flags, names, ids, links) to out/current_raw.json; never page text beyond short
+notes kept in ignored out/. Every page lives in ~/Basketball-Savant/cache_contracts (never fetched twice).
+"""
+import html as H
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from diskguard import guard  # noqa: E402
+from releases import get  # noqa: E402
+
+OUT = os.path.join(HERE, 'out', 'current_raw.json')
+BR = ['ATL', 'BOS', 'BRK', 'CHO', 'CHI', 'CLE', 'DAL', 'DEN', 'DET', 'GSW', 'HOU', 'IND', 'LAC', 'LAL', 'MEM',
+      'MIA', 'MIL', 'MIN', 'NOP', 'NYK', 'OKC', 'ORL', 'PHI', 'PHO', 'POR', 'SAC', 'SAS', 'TOR', 'UTA', 'WAS']
+HR = {
+    'extensions': 'https://www.hoopsrumors.com/2026/07/2026-27-nba-contract-extension-tracker.html',
+    'two_way': 'https://www.hoopsrumors.com/2026/07/2026-27-nba-two-way-contract-tracker.html',
+    'draft_picks': 'https://www.hoopsrumors.com/2026/07/2026-nba-draft-pick-signings.html',
+    'non_guaranteed': 'https://www.hoopsrumors.com/2026/07/2026-27-non-guaranteed-contracts-by-team.html',
+    'extensions_2025': 'https://www.hoopsrumors.com/2025/07/2025-26-nba-contract-extension-tracker.html',
+}
+
+
+def load():
+    return json.load(open(OUT)) if os.path.exists(OUT) else {}
+
+
+def save(d):
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    json.dump(d, open(OUT + '.tmp', 'w'), indent=1)
+    os.replace(OUT + '.tmp', OUT)
+
+
+def txt(x):
+    return re.sub(r'\s+', ' ', H.unescape(re.sub(r'<[^>]+>', ' ', x))).strip()
+
+
+def br_team(code):
+    url = f'https://www.basketball-reference.com/contracts/{code}.html'
+    c, b = get(url, delay=4)
+    if c != 200:
+        return {'url': url, 'status': c}
+    t = b.decode('utf8', 'replace').replace('<!--', '').replace('-->', '')
+    i = t.find('id="contracts"')
+    seg = t[i:t.find('</table>', i)]
+    head = {}
+    players = []
+    for row in re.findall(r'<tr[^>]*>(.*?)</tr>', seg, re.S):
+        cells = re.findall(r'<t[hd]([^>]*)>(.*?)</t[hd]>', row, re.S)
+        stats = {}
+        for attr, x in cells:
+            ds = re.search(r'data-stat="([^"]+)"', attr)
+            if ds:
+                cls = re.search(r'class="([^"]*)"', attr)
+                stats[ds.group(1)] = (txt(x), cls.group(1).strip() if cls else '', x)
+        if 'y1' in stats and stats.get('player', ('',))[0] == 'Player':
+            head = {k: v[0] for k, v in stats.items() if re.match(r'y\d', k)}
+            continue
+        if 'player' not in stats or not stats['player'][0] or stats['player'][0] in ('Player', 'Team Totals'):
+            continue
+        link = re.search(r'/players/./([a-z0-9]+)\.html', stats['player'][2])
+        seasons = {}
+        for k, (v, cls, _) in stats.items():
+            m = re.search(r'\$([\d,]+)', v)
+            if re.match(r'y\d', k) and m and k in head:
+                seasons[head[k]] = {'amount': int(m.group(1).replace(',', '')), 'class': cls}
+        players.append({'name': stats['player'][0], 'br_id': link.group(1) if link else None, 'seasons': seasons,
+                        'guaranteed': stats.get('remain_gtd', ('',))[0]})
+    j = t.find('id="payroll-notes"')
+    notes = {}
+    if j >= 0:
+        nseg = t[j:t.find('</table>', j)]
+        for row in re.findall(r'<tr[^>]*>(.*?)</tr>', nseg, re.S):
+            pl = re.search(r'data-stat="player"[^>]*>(.*?)</t[hd]>', row, re.S)
+            nt = re.search(r'data-stat="notes"[^>]*>(.*?)</t[hd]>', row, re.S)
+            link = re.search(r'/players/./([a-z0-9]+)\.html', pl.group(1)) if pl else None
+            if pl and nt:
+                notes.setdefault(link.group(1) if link else txt(pl.group(1)),
+                                 {'name': txt(pl.group(1)), 'notes': [s.strip() for s in re.split(r'(?<=\.)\s+', txt(nt.group(1))) if s.strip()]})
+    return {'url': url, 'players': players, 'notes': notes, 'columns': head}
+
+
+def espn_teams():
+    c, b = get('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams', delay=4)
+    teams = json.loads(b)['sports'][0]['leagues'][0]['teams']
+    return {t['team']['id']: t['team']['abbreviation'] for t in teams}
+
+
+def espn_roster(tid):
+    url = f'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{tid}/roster'
+    c, b = get(url, delay=4)
+    if c != 200:
+        return {'url': url, 'status': c}
+    out = []
+    for a in json.loads(b).get('athletes', []):
+        k = a.get('contract') or {}
+        out.append({'espn_id': a['id'], 'name': a.get('displayName'), 'experience': (a.get('experience') or {}).get('years'),
+                    'status': (a.get('status') or {}).get('name'),
+                    'contract': {x: k.get(x) for x in ('salary', 'incomingTradeValue', 'outgoingTradeValue', 'yearsRemaining',
+                                                        'salaryRemaining', 'minimumSalaryException', 'tradeRestriction', 'optionType', 'birdStatus')}
+                    | {'kicker': (k.get('tradeKicker') or {}).get('percentage') if (k.get('tradeKicker') or {}).get('active') else 0,
+                       'poison_pill': (k.get('poisonPillProvision') or {}).get('active'),
+                       'base_year': (k.get('baseYearCompensation') or {}).get('active'),
+                       'season': (k.get('season') or {}).get('year')}})
+    return {'url': url, 'athletes': out}
+
+
+def espn_future(aid):
+    base = f'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/athletes/{aid}/contracts'
+    c, b = get(base + '?limit=50', delay=4)
+    if c != 200:
+        return {'status': c}
+    out = {}
+    for it in json.loads(b).get('items', []):
+        ref = it['$ref'].replace('http://', 'https://')
+        yr = int(re.search(r'/contracts/(\d{4})', ref).group(1))
+        if yr < 2028:
+            continue
+        c2, b2 = get(ref, delay=4)
+        if c2 == 200:
+            d = json.loads(b2)
+            team = re.search(r'/teams/(\d+)', (d.get('team') or {}).get('$ref', ''))
+            out[f'{yr - 1}-{str(yr)[2:]}'] = {'salary': d.get('salary'), 'team_espn': team.group(1) if team else None,
+                                              'url': ref.split('?')[0]}
+    return out
+
+
+def main(step):
+    guard(f'fetch_current {step}')
+    d = load()
+    if step == 'teams':
+        d.setdefault('br', {})
+        for code in BR:
+            if code not in d['br'] or 'players' not in d['br'][code]:
+                d['br'][code] = br_team(code)
+                save(d)
+                print('BR', code, len(d['br'][code].get('players', [])), 'rows', len(d['br'][code].get('notes', {})), 'notes', flush=True)
+        d['espn_teams'] = d.get('espn_teams') or espn_teams()
+        d.setdefault('espn', {})
+        for tid, ab in d['espn_teams'].items():
+            if tid not in d['espn']:
+                d['espn'][tid] = espn_roster(tid) | {'abbr': ab}
+                save(d)
+                print('ESPN', ab, len(d['espn'][tid].get('athletes', [])), flush=True)
+    elif step == 'future':
+        d.setdefault('espn_future', {})
+        todo = [a for r in d['espn'].values() for a in r.get('athletes', [])
+                if (a['contract'].get('yearsRemaining') or 0) > 1 and a['espn_id'] not in d['espn_future']]
+        print(len(todo), 'players with multi-year deals to read', flush=True)
+        for k, a in enumerate(todo):
+            d['espn_future'][a['espn_id']] = espn_future(a['espn_id'])
+            if k % 10 == 0:
+                save(d)
+                print(k, a['name'], flush=True)
+        save(d)
+    elif step == 'hr':
+        d.setdefault('hr', {})
+        for k, u in HR.items():
+            c, b = get(u, delay=6)
+            d['hr'][k] = {'url': u, 'status': c}
+            print('HR', k, c, flush=True)
+        save(d)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])

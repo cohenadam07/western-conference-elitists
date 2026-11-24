@@ -135,7 +135,8 @@ def minimum_tables(cba):
         if multi_year:
             label = f'{cba} baseline' if re.search(r'(?i)BASELINE', p) else (seasons[0] if seasons else f'{cba} baseline')
             tab = {r[0].rstrip('+'): round(num(r[1].split()[0])) for r in rows}
-            out[label] = {'yos': tab, 'cba': cba, 'pdf_page': n, 'url': DOCS[cba]}
+            years = {r[0].rstrip('+'): [round(num(v)) for v in r[1].split()] for r in rows}   # contract Year 1..5
+            out[label] = {'yos': tab, 'contract_years': years, 'cba': cba, 'pdf_page': n, 'url': DOCS[cba]}
             continue
         for k, s in enumerate(seasons):
             tab = {}

@@ -161,6 +161,8 @@ def scales(tables, caps):
     for k, v in tables['minimum'].items():
         if not k.endswith('baseline'):
             mins[k] = {'yos': {int(y): a for y, a in v['yos'].items()}, 'status': 'cba_text', 'source': cite(v['cba'], 'Exhibit C (Minimum Annual Salary Scale)', v['pdf_page'])}
+            if v.get('contract_years'):
+                mins[k]['contract_years'] = {int(y): a for y, a in v['contract_years'].items()}
 
     def grow(prev, s0, s1, to, extra=1.0):
         r = caps[s1] / caps[s0]
@@ -192,17 +194,24 @@ def scales(tables, caps):
     def mgrow(prev, s0, s1):
         r = caps[s1] / caps[s0]
         return {y: rnd(a * r, 1) for y, a in prev.items()}
+
+    def ygrow(prev, s0, s1):                  # the Year 1..5 columns grow with the same cap factor
+        r = caps[s1] / caps[s0]
+        return {y: [rnd(a * r, 1) for a in xs] for y, xs in prev.items()}
     for y in range(2018, 2023):
         s0, s1 = f'{y - 1}-{str(y)[2:]}', f'{y}-{str(y + 1)[2:]}'
         mins[s1] = {'yos': mgrow(mins[s0]['yos'], s0, s1), 'status': 'computed', 'precision': 1,
                     'source': cite('2017', 'Art. II s.6(a): prior scale x cap growth')}
+        if mins[s0].get('contract_years'):
+            mins[s1]['contract_years'] = ygrow(mins[s0]['contract_years'], s0, s1)
     m = tables['minimum']['2023 baseline']
     prev, s0 = {int(y): a for y, a in m['yos'].items()}, '2022-23'
+    yrs = {int(y): a for y, a in m['contract_years'].items()}
     for y in range(2023, 2027):
         s1 = f'{y}-{str(y + 1)[2:]}'
-        prev = mgrow(prev, s0, s1)
-        mins[s1] = {'yos': prev, 'status': 'computed', 'precision': 1,
-                    'source': cite('2023', 'Art. I s.1(jj): Exhibit C baseline, then prior scale x cap growth', m['pdf_page'])}
+        prev, yrs = mgrow(prev, s0, s1), ygrow(yrs, s0, s1)
+        mins[s1] = {'yos': prev, 'contract_years': yrs, 'status': 'computed', 'precision': 1,
+                    'source': cite('2023', 'Art. I s.1(jj): Exhibit C baseline (Year 1-5 columns), then prior scale x cap growth', m['pdf_page'])}
         s0 = s1
     for s, a in (('1995-96', 225000), ('1996-97', 247500)):          # one figure, no years-of-service scale
         mins[s] = {'yos': {y: a for y in range(11)}, 'status': 'cba_text', 'source': cite('1995', 'Art. II s.6 Minimum Annual Salary'),
