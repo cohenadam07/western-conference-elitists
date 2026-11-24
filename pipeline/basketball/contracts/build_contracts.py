@@ -178,13 +178,15 @@ def rule_values(season, p, ev, picks, s0s1):
     sc = TH.get(season, {}).get('minimum_scale', {})
     if True:
         signed = next((e for e in ev if e['kind'] in ('minimum', 'contract') and e.get('date')), None)
-        start = season_of(dt.date.fromisoformat(signed['date'])) if signed else season
-        k = int(season[:4]) - int(start[:4])
-        if 0 <= k < 5 and TH.get(start, {}).get('minimum_scale', {}).get('contract_years'):
-            cy = TH[start]['minimum_scale']['contract_years']
-            for yos, cols in cy.items():
-                if k < len(cols):
-                    out[f'minimum ({yos} years of service, contract year {k + 1}, {start} scale)'] = cols[k]
+        # signing season known: that scale only; unknown: any start in the last five seasons (labelled with it)
+        starts = [season_of(dt.date.fromisoformat(signed['date']))] if signed else [plus(season, -k) for k in range(5)]
+        for start in starts:
+            k = int(season[:4]) - int(start[:4])
+            if 0 <= k < 5 and TH.get(start, {}).get('minimum_scale', {}).get('contract_years'):
+                cy = TH[start]['minimum_scale']['contract_years']
+                for yos, cols in cy.items():
+                    if k < len(cols):
+                        out.setdefault(f'minimum ({yos} years of service, contract year {k + 1}, {start} scale)', cols[k])
         if sc.get('yos'):
             out['minimum cap hit (two years of service)'] = sc['yos']['2']
     if p.get('br_id') in picks:
@@ -300,7 +302,7 @@ def main():
             espn_by_team[team].setdefault(namematch.norm(SUFFIX.sub('', a['name'])), a)
     from cba_engine import Engine
     E = Engine()
-    contracts, unmatched, errors = [], [], []
+    contracts, unmatched, errors, notes_only = [], [], [], []
     old_rows = defaultdict(list)          # br_id -> [(team, amount)] for waived (dead money) rows on any team
     for code, t in raw['br'].items():
         for p in t.get('players', []):
@@ -388,7 +390,11 @@ def main():
                         if srow['season'] in span:
                             srow['contract_total_confirmed'] = check['agree']
             sign = next((e for e in ev if e['kind'] in ('contract', 'extension', 'rookie_scale', 'minimum', 'two_way', 'rest_of_season')), {})
-            kind = 'dead money' if waived else 'two-way' if (two_way or sign.get('kind') == 'two_way') else sign.get('kind')
+            if not seasons:                               # a BR note with no money owed: not a contract (reported separately)
+                notes_only.append({'player': p['name'], 'team': team, 'nba_id': nba_id, 'events': ev, 'url': t['url']})
+                continue
+            converted = any(e['kind'] == 'two_way' for e in ev) and not two_way
+            kind = 'dead money' if waived else 'two-way' if two_way else 'two-way converted to standard' if converted else sign.get('kind')
             cur_row = next((r for r in seasons if r['season'] == SEASON), {})
             rm = (cur_row.get('detail') or {}).get('rule_match') or []
             how_signed = next((lab for key, lab in (('rookie scale', 'rookie scale exception'), ('minimum (', 'minimum player salary exception'),
@@ -398,6 +404,12 @@ def main():
                                if any(r.startswith(key) for r in rm)), None)
             if kind == 'contract':
                 kind = 'minimum' if how_signed == 'minimum player salary exception' else 'veteran'
+            if not kind:                                  # not stated: the rules pin it down only where the salary does
+                kind = {'minimum player salary exception': 'minimum', 'rookie scale exception': 'rookie_scale'}.get(
+                    how_signed, 'veteran (exception amount)' if how_signed else 'not stated')
+                type_basis = 'inferred from the salary (CBA amount)' if how_signed else None
+            else:
+                type_basis = 'Basketball-Reference note'
             for r in seasons:                                     # option deadlines from the engine (Art. XII s.4, VIII s.1(a))
                 if r['option'] in ('player', 'team'):
                     rookie = kind == 'rookie_scale' and r['option'] == 'team'
@@ -406,7 +418,7 @@ def main():
                               'guaranteed_remaining': int(re.sub(r'[^\d]', '', p['guaranteed'])) if p.get('guaranteed') else None,
                               'how_signed': how_signed and {'value': how_signed, 'basis': 'inferred: the salary equals that exception\'s amount to the dollar'},
                               'espn_id': ea['espn_id'] if ea else None, 'team': team,
-                              'type': kind or 'not stated',
+                              'type': kind, 'type_basis': type_basis,
                               'date_signed': sign.get('date'), 'years': sign.get('years'), 'total_value_reported': sign.get('total_reported'),
                               'sign_and_trade': bool(sign.get('sign_and_trade')), 'events': ev, 'seasons': seasons,
                               'contract_check': check})
@@ -435,7 +447,7 @@ def main():
                                            'as_of': AS_OF}]})
     os.makedirs(DATA, exist_ok=True)
     json.dump({'season': SEASON, 'as_of': AS_OF, 'calendar': cal_url and {'url': cal_url, 'regular_season': [s0.isoformat(), s1.isoformat()]},
-               'contracts': contracts, 'espn_errors': errors, 'unmatched_names': unmatched, 'espn_without_br_row': espn_only},
+               'contracts': contracts, 'notes_only': notes_only, 'espn_errors': errors, 'unmatched_names': unmatched, 'espn_without_br_row': espn_only},
               open(os.path.join(DATA, 'contracts_current.json'), 'w'), indent=1)
     team_totals(contracts)
     report(contracts, unmatched, errors, espn_only)

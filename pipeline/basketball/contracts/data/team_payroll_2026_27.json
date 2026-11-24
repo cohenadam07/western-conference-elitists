@@ -70,7 +70,7 @@
    "contracts": 157719785,
    "dead_money": 12856098,
    "players": 15,
-   "unverified": 4,
+   "unverified": 2,
    "missing_cap_hit": [],
    "line": "over the cap",
    "rules": [
@@ -238,7 +238,7 @@
    "contracts": 206299932,
    "dead_money": 0,
    "players": 14,
-   "unverified": 2,
+   "unverified": 1,
    "missing_cap_hit": [],
    "line": "taxpayer",
    "rules": [
@@ -450,7 +450,7 @@
    "contracts": 222175649,
    "dead_money": 0,
    "players": 14,
-   "unverified": 2,
+   "unverified": 1,
    "missing_cap_hit": [],
    "line": "second apron",
    "rules": [
@@ -513,7 +513,7 @@
    "contracts": 191792893,
    "dead_money": 3069378,
    "players": 14,
-   "unverified": 4,
+   "unverified": 2,
    "missing_cap_hit": [],
    "line": "over the cap",
    "rules": [
@@ -534,7 +534,7 @@
    "contracts": 193823142,
    "dead_money": 0,
    "players": 14,
-   "unverified": 3,
+   "unverified": 2,
    "missing_cap_hit": [
     "Gabe Vincent"
    ],
