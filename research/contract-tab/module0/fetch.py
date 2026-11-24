@@ -33,8 +33,9 @@ def cached(url):
     return os.path.exists(path_of(url))
 
 
-def get(url, delay=4.0, headers=None, offline=False, max_age_h=None):
-    """max_age_h: refetch a cached page older than this (the daily refresh reads the season in progress this way); on a
+def get(url, delay=4.0, headers=None, offline=False, max_age_h=None, store=True):
+    """store=False: do not keep the raw response (the caller keeps parsed fields only).
+    max_age_h: refetch a cached page older than this (the daily refresh reads the season in progress this way); on a
     failed refetch the cached copy is kept and returned."""
     p = path_of(url)
     if os.path.exists(p) and (max_age_h is None or time.time() - os.path.getmtime(p) < max_age_h * 3600 or offline):
@@ -59,7 +60,7 @@ def get(url, delay=4.0, headers=None, offline=False, max_age_h=None):
         return (200, stale) if stale is not None else (-1, str(e).encode())
     if code != 200 and stale is not None:
         return 200, stale
-    if code == 200:                       # a 202 placeholder or a redirect page is not the page
+    if code == 200 and store:             # a 202 placeholder or a redirect page is not the page
         open(p + '.tmp', 'wb').write(body)
         os.replace(p + '.tmp', p)
         open(p + '.url', 'w').write(url)

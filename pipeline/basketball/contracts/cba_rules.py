@@ -118,6 +118,8 @@ RULES = {
                          plain='A team can stretch a waived salary over twice the remaining seasons plus one. Waived from September 1 to June 30, this season stays as is and the later seasons are spread. Waived from July 1 to August 31, the coming season is included. Stretched and waived money together may not exceed 15% of the cap.'),
     'stretch_2011': dict(cba='2011', section='Art. VII s.7(d)(5)', page=None, terms=['Stretched Salary Amounts'],
                          plain='2011-12 to 2022-23: the same twice-plus-one stretch, if the team also stretched the player\'s payments (Art. II s.4(k)). Before 2011-12 a waived salary always counted in the seasons it was due.'),
+    'amnesty_2011': dict(cba='2011', section='Art. VII s.12(f)(5); procedures s.12(j)', page=225, terms=['Amnesty Player'],
+                         plain='2011-12 to 2015-16: each team could waive one player signed before July 1, 2011 under the amnesty provision. His salary was still paid but no longer counted in Team Salary, for the cap or the tax.'),
     'set_off': dict(cba='2023', section='Art. XXVII s.1, s.5', page=444, terms=['RIGHT OF SET-OFF'],
                     plain='When a waived player signs elsewhere, the waiving team owes less: half of his new pay above a minimum (the one-year minimum, or the rookie minimum if he had no years of service). The reduction also comes off that team\'s salary. If the salary was stretched, the reduction is spread over the stretched seasons.'),
 }

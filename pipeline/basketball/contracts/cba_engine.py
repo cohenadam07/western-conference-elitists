@@ -104,7 +104,7 @@ class Engine:
         if a2 and ats > a2:
             line = 'second apron'
         elif a1 and ats > a1:
-            line = 'first apron'
+            line = 'first apron' if a2 else 'apron'            # 2011-12 to 2022-23 had one apron
         elif tax and team_salary > tax:
             line = 'taxpayer'
         elif cap and team_salary > cap:
