@@ -1,6 +1,7 @@
 """fetch_history.py — Module 3 source pull: salary history (polite, cached, checkpointed, resumable).
 
-    python3 fetch_history.py br       # BR team-season salary tables, 1984-85..2025-26 (~1,260 pages, ~1.4 h)
+    python3 fetch_history.py br       # BR team-season salary tables, 2016-17..2025-26 only (~300 pages, 10 s each),
+                                      # not before BR_NOT_BEFORE; stops for good on a 403/429
     python3 fetch_history.py espn     # ESPN contract seasons for every player active 1999-00..2025-26 (~20,000
                                       # requests, ~22 h at 4 s; one name search per player, then his records)
 
@@ -63,14 +64,33 @@ def load_played():
             PLAYED.setdefault(brid, set()).add(y)
 
 
+# Adam, Nov 23 2026, after BR's 429 at 2026-11-23 19:32 ET: wait at least 24 hours; then only 2016-17 to 2025-26 (BR is
+# the independent second source only from 2016-17; 1990-91 to 2015-16 copy Bender and are skipped for good), one page
+# every 10 seconds, only this session fetching from BR; on another 429, stop for good (BR_STOPPED is written and the
+# step refuses to run again) and ESPN alone covers the era.
+BR_NOT_BEFORE = '2026-11-24 19:32'
+BR_SEASONS = range(2017, 2027)
+BR_DELAY = 10
+BR_STOPPED = os.path.join(HERE, 'out', 'BR_STOPPED')
+
+
 def br_step():
+    import datetime
+    import time
+    if os.path.exists(BR_STOPPED):
+        print('BR pull stopped for good:', open(BR_STOPPED).read().strip(), flush=True)
+        return
+    start = datetime.datetime.strptime(BR_NOT_BEFORE, '%Y-%m-%d %H:%M')
+    while datetime.datetime.now() < start:          # local time on this Mac (ET)
+        time.sleep(min(600, max(1, (start - datetime.datetime.now()).total_seconds())))
+    guard('fetch_history br')
     d = load('br')
     import html as H
-    todo = [(y, c) for y, c in team_seasons() if f'{c}-{y}' not in d]
-    print(len(todo), 'team-seasons to read', flush=True)
+    todo = [(y, c) for y, c in team_seasons() if y in BR_SEASONS and f'{c}-{y}' not in d]
+    print(datetime.datetime.now().isoformat(timespec='seconds'), len(todo), 'team-seasons to read', flush=True)
     for k, (y, c) in enumerate(todo):
         url = f'https://www.basketball-reference.com/teams/{c}/{y}.html'
-        code, b = get(url, delay=4)
+        code, b = get(url, delay=BR_DELAY)
         rows = []
         if code == 200:
             t = b.decode('utf8', 'replace').replace('<!--', '').replace('-->', '')
@@ -85,7 +105,10 @@ def br_step():
                     if nm and m:
                         rows.append([link.group(1) if link else None, H.unescape(re.sub('<[^>]+>', '', nm.group(1))).strip(), int(m.group(1).replace(',', ''))])
         elif code in (403, 429):
-            print('BR answered', code, '- stopping (ground rule 5)', flush=True)
+            import datetime
+            msg = f'BR answered {code} at {datetime.datetime.now().isoformat(timespec="seconds")} on {url}'
+            print(msg, '- stopping for good (Adam: no retry; ESPN alone covers the era)', flush=True)
+            open(BR_STOPPED, 'w').write(msg + '\n')
             save('br', d)
             return
         d[f'{c}-{y}'] = {'url': url, 'status': code, 'rows': rows}
@@ -169,5 +192,6 @@ def _espn_loop(d, players, todo):
 
 
 if __name__ == '__main__':
-    guard(f'fetch_history {sys.argv[1]}')
+    if sys.argv[1] != 'br':                         # br guards once its wait is over
+        guard(f'fetch_history {sys.argv[1]}')
     {'br': br_step, 'espn': espn_step}[sys.argv[1]]()

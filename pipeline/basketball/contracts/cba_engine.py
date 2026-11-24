@@ -344,11 +344,23 @@ class Engine:
         return Result(int(max(pct * last_salary, self.min_salary(season, yos) + 200_000)), ['qualifying_offer'])
 
     # ---------------- minimum deals ----------------
+    # one-year (also 10-day / rest-of-season) minimum contracts: the reimbursed part is not Salary. From 2005 the
+    # league reimburses what a 3+ YOS player earns above the 2-YOS minimum; under the 1999 CBA, what a 5+ YOS player
+    # earns above the 4-YOS minimum. Before 1999-00 there was no reimbursement.
+    MIN_CAP = ((2023, 3, 2, 'minimum_cap_hit'), (2017, 3, 2, 'minimum_cap_hit_2017'), (2011, 3, 2, 'minimum_cap_hit_2011'),
+               (2005, 3, 2, 'minimum_cap_hit_2005'), (1999, 5, 4, 'minimum_cap_hit_1999'))
+
+    def min_cap_rule(self, season):
+        """(years of service from which it applies, the YOS column it counts at, rule id) or None."""
+        y = int(season[:4])
+        return next(((f, a, r) for start, f, a, r in self.MIN_CAP if y >= start), None)
+
     def minimum_deal(self, season, yos, one_year=True):
         pay = self.min_salary(season, yos)
-        if one_year and yos >= 3:
-            cap = self.min_salary(season, 2)
-            return Result({'paid': pay, 'cap_hit': cap, 'league_reimburses': pay - cap}, ['minimum_cap_hit', 'minimum_salary'])
+        mc = self.min_cap_rule(season)
+        if one_year and mc and yos >= mc[0]:
+            cap = self.min_salary(season, mc[1])
+            return Result({'paid': pay, 'cap_hit': cap, 'league_reimburses': pay - cap}, [mc[2], 'minimum_salary'])
         return Result({'paid': pay, 'cap_hit': pay, 'league_reimburses': 0}, ['minimum_salary'])
 
     # ---------------- waived and stretched salary ----------------
