@@ -24,6 +24,30 @@ def guard(step, path=os.path.expanduser('~')):
     return free
 
 
+def wait_for_space(step, recheck_s=1800, alert_after_s=7200, on_pause=None, on_long_pause=None, on_resume=None,
+                   path=os.path.expanduser('~')):
+    """Like guard(), but for a long background pull: under the floor it pauses, rechecks every 30 minutes and carries
+    on once there is room (Adam, Nov 24 2026). on_long_pause fires once if the pause passes two hours."""
+    import time
+    free = free_gb(path)
+    if free >= FLOOR_GB:
+        return free
+    began, alerted = time.time(), False
+    if on_pause:
+        on_pause(f'paused before "{step}": {free:.1f} GB free, under the {FLOOR_GB:.0f} GB floor; rechecking every '
+                 f'{recheck_s // 60} minutes')
+    while free < FLOOR_GB:
+        time.sleep(recheck_s)
+        free = free_gb(path)
+        if free < FLOOR_GB and not alerted and time.time() - began >= alert_after_s and on_long_pause:
+            alerted = True
+            on_long_pause(f'paused for disk over {alert_after_s // 3600} hours: {free:.1f} GB free, '
+                          f'under the {FLOOR_GB:.0f} GB floor')
+    if on_resume:
+        on_resume(f'resumed: {free:.1f} GB free after {(time.time() - began) / 60:.0f} minutes paused')
+    return free
+
+
 if __name__ == '__main__':
     print(f'{free_gb():.1f} GB free (floor {FLOOR_GB:.0f} GB)')
     guard(' '.join(sys.argv[1:]) or 'check')

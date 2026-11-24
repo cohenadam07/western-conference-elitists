@@ -6,7 +6,8 @@
                                       # requests, ~22 h at 4 s; one name search per player, then his records)
 
 The two run on different sites, so they may run at the same time (never two requests to one site at once).
-Each writes facts only to out/history_<step>.json and checkpoints every few items; rerun to resume.
+Each writes facts only to out/history_<step>.json and checkpoints after every item; rerun to resume. Under launchd they
+run through pull_job.py (pauses on low disk, notifies, stop markers); each step returns (outcome, message, left).
 """
 import gzip
 import json
@@ -18,6 +19,10 @@ import urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from diskguard import guard  # noqa: E402
+
+DISK = guard           # pull_job.py swaps in a version that pauses on low disk instead of exiting
+# SIGTERM (launchctl bootout, shutdown): pull_job sets STOP['requested']; the loops finish the item in hand, save, return
+STOP = {'requested': False, 'busy': False}
 from releases import get  # noqa: E402
 
 GM = '/Users/adamcohen/western-conference-elitists/.claude/worktrees/gm-savant/pipeline/basketball/gm/out/facts'
@@ -78,17 +83,23 @@ def br_step():
     import datetime
     import time
     if os.path.exists(BR_STOPPED):
-        print('BR pull stopped for good:', open(BR_STOPPED).read().strip(), flush=True)
-        return
+        msg = open(BR_STOPPED).read().strip()
+        print('BR pull stopped for good:', msg, flush=True)
+        return 'blocked', msg, None
     start = datetime.datetime.strptime(BR_NOT_BEFORE, '%Y-%m-%d %H:%M')
     while datetime.datetime.now() < start:          # local time on this Mac (ET)
         time.sleep(min(600, max(1, (start - datetime.datetime.now()).total_seconds())))
-    guard('fetch_history br')
+    DISK('fetch_history br')
     d = load('br')
     import html as H
     todo = [(y, c) for y, c in team_seasons() if y in BR_SEASONS and f'{c}-{y}' not in d]
     print(datetime.datetime.now().isoformat(timespec='seconds'), len(todo), 'team-seasons to read', flush=True)
     for k, (y, c) in enumerate(todo):
+        if STOP['requested']:
+            return 'stopped', 'stopped on request', len(todo) - k
+        if k and k % 25 == 0:
+            DISK('fetch_history br')
+        STOP['busy'] = True
         url = f'https://www.basketball-reference.com/teams/{c}/{y}.html'
         code, b = get(url, delay=BR_DELAY)
         rows = []
@@ -110,12 +121,14 @@ def br_step():
             print(msg, '- stopping for good (Adam: no retry; ESPN alone covers the era)', flush=True)
             open(BR_STOPPED, 'w').write(msg + '\n')
             save('br', d)
-            return
-        d[f'{c}-{y}'] = {'url': url, 'status': code, 'rows': rows}
-        if k % 10 == 0:
+            return 'blocked', msg, len(todo) - k
+        if code in (200, 404):                      # a network error or a 5xx is not an answer: left for the next pass
+            d[f'{c}-{y}'] = {'url': url, 'status': code, 'rows': rows}
             save('br', d)
-            print(k, c, y, len(rows), flush=True)
-    save('br', d)
+        STOP['busy'] = False
+        print(k, c, y, code, len(rows), flush=True)
+    left = len([1 for y, c in team_seasons() if y in BR_SEASONS and f'{c}-{y}' not in d])
+    return 'done', f'{len(todo) - left} of {len(todo)} pages read this pass', left
 
 
 class Refused(Exception):
@@ -140,22 +153,28 @@ def espn_step():
     todo = [b for b in players if b not in d['ids']]
     print(len(todo), 'players to resolve', flush=True)
     try:
-        _espn_loop(d, players, todo)
+        out = _espn_loop(d, players, todo)
     except Refused as e:
         save('espn', d)
-        print('STOPPED:', e, '- nothing retried; rerun later to resume from the checkpoint', flush=True)
-        sys.exit(2)
+        print('STOPPED:', e, '- nothing retried', flush=True)
+        return 'blocked', str(e), len([b for b in players if b not in d['ids']])
     save('espn', d)
+    left = len([b for b in players if b not in d['ids']])
+    return out or 'done', f'{len(todo) - left} of {len(todo)} players resolved this pass', left
 
 
 def _espn_loop(d, players, todo):
     for k, brid in enumerate(todo):
+        if STOP['requested']:
+            return 'stopped'
         if k % 25 == 0:
-            guard('fetch_history espn')
+            DISK('fetch_history espn')
+        STOP['busy'] = True
         name = players[brid]
         code, b = eget('https://site.web.api.espn.com/apis/search/v2?query=' + urllib.parse.quote(name) + '&limit=5')
         cands = []
-        if code == -1:                              # network error: leave him unrecorded, the next run picks him up
+        if code != 200:                             # network error or 503: leave him unrecorded, the next pass picks him up
+            STOP['busy'] = False
             continue
         if code == 200:
             for r in json.loads(b).get('results', []):
@@ -185,13 +204,13 @@ def _espn_loop(d, players, todo):
                     recs[f'{yr - 1}-{str(yr)[2:]}'] = [x.get('salary'), tm.group(1) if tm else None,
                                                        x.get('incomingTradeValue'), x.get('minimumSalaryException')]
             d['seasons'][best] = recs
+        save('espn', d)                             # every player, so a crash or a stop loses at most the one in hand
+        STOP['busy'] = False
         if k % 10 == 0:
-            save('espn', d)
             print(k, name, cands[:3], flush=True)
-    save('espn', d)
 
 
 if __name__ == '__main__':
     if sys.argv[1] != 'br':                         # br guards once its wait is over
         guard(f'fetch_history {sys.argv[1]}')
-    {'br': br_step, 'espn': espn_step}[sys.argv[1]]()
+    print({'br': br_step, 'espn': espn_step}[sys.argv[1]]())
