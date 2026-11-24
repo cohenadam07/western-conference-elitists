@@ -6,8 +6,8 @@
 - Resumes from the step's checkpoint (out/history_<step>.json, saved after every player or page).
 - Keeps the Mac awake on mains power while it runs (caffeinate -s, tied to this process).
 - Low disk: pauses and rechecks every 30 minutes instead of exiting; notifies once if paused over 2 hours.
-- Finished -> writes out/<STEP>_DONE. Blocked (403/429; for ESPN also a 5xx other than 503, as before) -> writes the
-  stop marker (out/BR_STOPPED, out/ESPN_STOPPED). Either way it notifies, writes a line to contracts_work/status.txt,
+- Finished -> writes out/<STEP>_DONE. Blocked (403/429), or for ESPN a server/network error still failing after
+  retries at 1, 5 and 15 minutes -> writes the stop marker (out/BR_STOPPED, out/ESPN_STOPPED). Either way it notifies, writes a line to contracts_work/status.txt,
   moves its plist out of ~/Library/LaunchAgents and unloads itself, so it never runs again, even after a restart.
 - A crash exits non-zero and launchd starts it again (KeepAlive on unsuccessful exit). Five crashes within two hours
   -> it notifies and unloads itself instead of looping.
@@ -124,7 +124,7 @@ def main(step):
         if outcome == 'blocked':
             if not os.path.exists(STOPPED[step]):
                 open(STOPPED[step], 'w').write(msg + '\n')
-            m = f'stopped on a block: {msg}. Not retrying; the job is unloaded.'
+            m = f'stopped: {msg}. Not retrying; the job is unloaded.'
             status(step, m)
             notify(step, m)
             retire(step)

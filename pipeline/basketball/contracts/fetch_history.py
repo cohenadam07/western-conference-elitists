@@ -135,13 +135,42 @@ class Refused(Exception):
     pass
 
 
+class Interrupted(Exception):
+    """A stop was requested while waiting to retry: the player in hand is left unrecorded for the next run."""
+
+
+# Adam, Nov 24 2026 (after a 504 stopped the pull): only 403 and 429 are a block. A server error (500, 502, 503, 504,
+# any 5xx) or a network error (timeout, dropped connection) is waited out and the same request retried after 1, 5 and
+# then 15 minutes; only if it is still failing after that does the pull stop.
+ESPN_RETRY_WAITS = (60, 300, 900)
+
+
+def _wait(seconds):
+    import time
+    end = time.time() + seconds
+    while time.time() < end:
+        if STOP['requested']:
+            raise Interrupted()
+        time.sleep(min(5, max(0, end - time.time())))
+
+
 def eget(url):
-    """One ESPN request: parsed fields are kept by the caller, the raw response is not stored. A refusal or a
-    rate limit stops the whole pull (Adam: stop and tell me; never retry around it)."""
-    c, b = get(url, delay=4, store=False)
-    if c in (403, 429) or (c >= 500 and c != 503):
-        raise Refused(f'ESPN answered {c} for {url}')
-    return c, b
+    """One ESPN request: parsed fields are kept by the caller, the raw response is not stored. 403/429 stop the
+    whole pull (no retry around a block); a server or network error is retried on ESPN_RETRY_WAITS."""
+    import datetime
+    for attempt in range(len(ESPN_RETRY_WAITS) + 1):
+        c, b = get(url, delay=4, store=False)
+        if c in (403, 429):
+            raise Refused(f'ESPN answered {c} for {url}')
+        if not (c >= 500 or c == -1):
+            return c, b
+        what = f'HTTP {c}' if c >= 500 else 'a network error'
+        if attempt == len(ESPN_RETRY_WAITS):
+            raise Refused(f'ESPN kept failing with {what} for {url} after retries at 1, 5 and 15 minutes')
+        w = ESPN_RETRY_WAITS[attempt]
+        print(f'{datetime.datetime.now().isoformat(timespec="seconds")} ESPN {what} for {url}; retrying the same '
+              f'request in {w // 60} min (retry {attempt + 1} of {len(ESPN_RETRY_WAITS)})', flush=True)
+        _wait(w)
 
 
 def espn_step():
@@ -154,9 +183,12 @@ def espn_step():
     print(len(todo), 'players to resolve', flush=True)
     try:
         out = _espn_loop(d, players, todo)
+    except Interrupted:
+        save('espn', d)
+        return 'stopped', 'stopped on request while waiting to retry', len([b for b in players if b not in d['ids']])
     except Refused as e:
         save('espn', d)
-        print('STOPPED:', e, '- nothing retried', flush=True)
+        print('STOPPED:', e, flush=True)
         return 'blocked', str(e), len([b for b in players if b not in d['ids']])
     save('espn', d)
     left = len([b for b in players if b not in d['ids']])
@@ -173,7 +205,7 @@ def _espn_loop(d, players, todo):
         name = players[brid]
         code, b = eget('https://site.web.api.espn.com/apis/search/v2?query=' + urllib.parse.quote(name) + '&limit=5')
         cands = []
-        if code != 200:                             # network error or 503: leave him unrecorded, the next pass picks him up
+        if code != 200:                             # e.g. a 404 (retries are inside eget): leave him unrecorded for the next pass
             STOP['busy'] = False
             continue
         if code == 200:
