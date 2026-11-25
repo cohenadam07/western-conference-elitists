@@ -116,7 +116,7 @@ def tax_team_salaries(rows, seasons, yos_scale):
     two_way = defaultdict(list)
     for r in rows:
         s, f, b, v = r['season'], r['team'], r['br_id'], r['cap_hit']
-        if not v or r.get('amnesty') or s not in lg:
+        if not v or r.get('amnesty') or r.get('excluded') or s not in lg:
             continue
         ev = moves.get((b, s), [])
         to, how = holder_at_last_game(f, ev, s, lg) if ev else (f, [])

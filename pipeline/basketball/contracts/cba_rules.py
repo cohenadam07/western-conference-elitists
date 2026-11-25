@@ -144,6 +144,8 @@ RULES = {
                          plain='2011-12 to 2022-23: the same twice-plus-one stretch, if the team also stretched the player\'s payments (Art. II s.4(k)). Before 2011-12 a waived salary always counted in the seasons it was due.'),
     'amnesty_2011': dict(cba='2011', section='Art. VII s.12(f)(5); procedures s.12(j)', page=225, terms=['Amnesty Player'],
                          plain='2011-12 to 2015-16: each team could waive one player signed before July 1, 2011 under the amnesty provision. His salary was still paid but no longer counted in Team Salary, for the cap or the tax.'),
+    'career_ending_2017': dict(cba='2017', section='Art. VII s.4(h)', page=211, terms=['career-ending injury or illness'],
+                               plain='A player with a career-ending injury or illness, once waived, can have his remaining salary excluded from Team Salary on the team\'s application, from one year after his last game. He is still paid. Applies only where the exclusion was granted (sourced case by case).'),
     'set_off': dict(cba='2023', section='Art. XXVII s.1, s.5', page=444, terms=['RIGHT OF SET-OFF'],
                     plain='When a waived player signs elsewhere, the waiving team owes less: half of his new pay above a minimum (the one-year minimum, or the rookie minimum if he had no years of service). The reduction also comes off that team\'s salary. If the salary was stretched, the reduction is spread over the stretched seasons.'),
 }

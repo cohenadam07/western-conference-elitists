@@ -48,6 +48,13 @@ ESPN = {'1': 'ATL', '2': 'BOS', '17': 'BKN', '30': 'CHA', '4': 'CHI', '5': 'CLE'
         '10': 'HOU', '11': 'IND', '12': 'LAC', '13': 'LAL', '29': 'MEM', '14': 'MIA', '15': 'MIL', '16': 'MIN', '3': 'NOP',
         '18': 'NYK', '25': 'OKC', '19': 'ORL', '20': 'PHI', '21': 'PHX', '22': 'POR', '23': 'SAC', '24': 'SAS', '28': 'TOR',
         '26': 'UTA', '27': 'WAS'}
+# Salaries excluded from Team Salary under the career-ending injury or illness provision (rule career_ending_2017):
+# granted case by case, so each is listed with its source. Paid, shown, not counted.
+CAREER_ENDING = {
+    ('boshch01', 'MIA'): {'seasons': ('2017-18', '2018-19'), 'rule': 'career_ending_2017',
+                          'source': 'https://www.hoopsrumors.com/2017/07/heat-officially-waive-chris-bosh.html',
+                          'fact': 'Heat waived Bosh after a medical review ruled his illness career-ending; his salary no longer counts against their cap'},
+}
 PARTIAL = {'1984-85', '1985-86', '1986-87', '1987-88', '1989-90', '1994-95'}   # BR stars-only / partial lists
 
 
@@ -95,7 +102,12 @@ def main():
         code, y = key.rsplit('-', 1)
         s, f = season_label(int(y)), franchise_br(code)
         for brid, name, amt in v.get('rows', []):
-            if brid:
+            if brid and amt == 0:
+                # BR lists two-way players at $0: a placeholder, not a salary (two-way pay is not Team Salary)
+                rows[(brid, s)][f]['br_zero'] = True
+                urls[('br', s, f)] = v['url']
+                names.setdefault(brid, name)
+            elif brid:
                 rows[(brid, s)][f]['br'] = rows[(brid, s)][f].get('br', 0) + amt
                 urls[('br', s, f)] = v['url']
                 names.setdefault(brid, name)
@@ -196,6 +208,27 @@ def main():
             rows[(brid, s)][f]['espn_id'] = best
             if full:
                 rows[(brid, s)][f]['espn_full_season'] = True
+    # Second pass, after ESPN placement: a Bender row still under a name (an old or variant name: "Wes Matthews",
+    # "Jose Juan Barea", "Enes Kanter", "Dennis Schroeder") joins the one player on that team that season whose row has
+    # only ESPN's figure, when the names agree on surname (accents ignored) or first name and the figures are within
+    # 25% (Bender's 2011-12 figures are lockout pay; ESPN's are cap hits). Both figures then stand on one row.
+    merged2 = 0
+    for (nb, s) in [k for k in rows if k[0].startswith('name:')]:
+        for f, nt in list(rows[(nb, s)].items()):
+            if not nt.get('bender'):
+                continue
+            cand = [b for (b, ss), t in rows.items() if ss == s and not b.startswith('name:') and f in t
+                    and t[f].get('espn') and not t[f].get('bender') and not t[f].get('br')
+                    and abs(t[f]['espn'] - nt['bender']) / max(t[f]['espn'], nt['bender']) < 0.25
+                    and same_person(nb[5:], names.get(b) or '')]
+            if len(cand) == 1:
+                rows[(cand[0], s)][f].update(nt)
+                rows[(cand[0], s)][f]['merged_name'] = nb[5:]
+                del rows[(nb, s)][f]
+                merged2 += 1
+        if not rows[(nb, s)]:
+            del rows[(nb, s)]
+    print('Bender name rows matched to an ESPN-only row on the same team (name variants):', merged2)
     for (b, s), teams in rows.items():
         k = 'bender' if s < '2016-17' else 'br'
         tot = sum(t.get(k) or 0 for t in teams.values())
@@ -203,6 +236,10 @@ def main():
             SECOND[(b, s)] = tot
     # Module 2 (2026-27) joins as-is
     cur = json.load(open(os.path.join(DATA, 'contracts_current.json')))['contracts']
+    for c in cur:                          # so the wrong-year check can see a 2025-26 ESPN figure that is 2026-27's
+        for x in c.get('seasons', []):
+            if x.get('season') == '2026-27' and x.get('cap_hit') and c.get('br_id'):
+                SECOND[(c['br_id'], '2026-27')] = SECOND.get((c['br_id'], '2026-27'), 0) + x['cap_hit']
     # ---- tag every row ----
     out, report_c = [], Counter()
     for (brid, s), teams in rows.items():
@@ -216,6 +253,12 @@ def main():
             a, b = (espn, bnd) if pre else (espn, brv)
             second_label = 'Bender' if pre else 'Basketball-Reference'
             tag, chosen, marker, det = verify(a, b, brv if pre else None, s, brid, teams, v)
+            if tag == 'not_available' and v.get('br_zero'):
+                tw = (brid, s) in two_way_set()
+                det = {'br_lists_zero': True, 'two_way': tw,
+                       'note': ('two-way contract: Basketball-Reference lists it at $0 and no other source gives a figure; '
+                                'two-way pay is not counted in Team Salary') if tw else
+                               'Basketball-Reference lists $0 and no other source gives a figure'}
             r = {'player': names.get(brid), 'br_id': brid, 'season': s, 'team': f,
                  'cap_hit': chosen, 'verification': tag, 'marker': marker, 'partial_list': s in PARTIAL and not espn,
                  'full_season': bool(same_br or v.get('espn_full_season')), 'sources': [x for x in (
@@ -227,6 +270,12 @@ def main():
             one_year_minimum(r, espn, brid, s, f, v.get('bender_counts'))
             if v.get('espn_total'):
                 r['detail']['espn_total_confirmed'] = {'espn': v['espn_total'], 'note': "ESPN's whole-season figure matches this player's listed team amounts added together (within 2%)"}
+            ce = CAREER_ENDING.get((brid, f))
+            if ce and s in ce['seasons']:
+                r['excluded'] = True
+                r['cash'] = chosen
+                r['detail']['career_ending'] = {'note': 'paid, not counted in Team Salary (2017 CBA Art. VII s.4(h))',
+                                                'rule': ce['rule'], 'source': ce['source'], 'fact': ce['fact']}
             if v.get('amnesty'):
                 r['amnesty'] = True
                 r['cash'] = chosen
@@ -247,16 +296,30 @@ def main():
     write_report(report_c, coverage, teams, control)
 
 
+def same_person(a, b):
+    """Two spellings of one name: same surname (accents and oe/o ignored, close spelling) or same first name."""
+    import difflib
+    import unicodedata
+    def n(x):
+        x = unicodedata.normalize('NFKD', x).encode('ascii', 'ignore').decode().lower().replace('oe', 'o')
+        return re.sub(r"[^a-z ]", '', x).split()
+    x, y = n(a), n(b)
+    if not x or not y:
+        return False
+    return difflib.SequenceMatcher(None, x[-1], y[-1]).ratio() >= 0.85 or x[0] == y[0]
+
+
 def one_year_minimum(r, espn, brid, s, f, counts=None):
     """Bender and BR list what a minimum player is PAID. On a one-year (10-day, rest-of-season) minimum, only part of
     that is Salary (rules minimum_cap_hit*). When the figure is the season's minimum for a player old enough for the
     rule, and GM Savant's ledger shows him signing a contract that season that is not labelled multi-year, the cap
-    hit is the rule's amount and the paid figure is kept as cash. ESPN already reports the cap hit, so its rows are
-    left alone; full-season figures only (prorated 10-day amounts stay as paid, counted in the report)."""
+    hit is the rule's amount and the paid figure is kept as cash. ESPN reports the cap hit, so a row using ESPN's
+    figure is left alone; a row using Bender's or BR's figure (ESPN absent, or ESPN's figure lost a dispute or was
+    filed in the wrong year) gets the rule. Full-season figures only (prorated 10-day amounts stay as paid)."""
     v = r['cap_hit']
     mc = E.min_cap_rule(s)
     yos = (TH.get(s, {}).get('minimum_scale') or {}).get('yos') or {}
-    if espn or not v or not mc or r.get('amnesty'):
+    if (espn and v == espn) or not v or not mc or r.get('amnesty') or r.get('excluded'):
         return
     n = [int(k) for k, x in yos.items() if x == v and int(k) >= mc[0]]
     if counts and counts < v and not (n and yos.get(str(mc[1])) and counts > yos[str(mc[1])] * 0.9):
@@ -292,7 +355,12 @@ def verify(a, b, br_checker, s, brid, teams, v):
     hit = lambda x: [k for k, val in rules.items() if val == x]
     if a and b:
         if abs(a - b) <= 1000:
-            return 'two_source', a, None, {'rule_match': hit(a) or None}
+            # agree within rounding: show the figure matching a CBA rule, else the one given to the dollar (ESPN rounds some
+            # figures to $1,000 or $100)
+            tz = lambda x: len(str(x)) - len(str(x).rstrip('0'))
+            v = b if (hit(b) and not hit(a)) or (not hit(a) and tz(a) > tz(b)) else a
+            return 'two_source', v, None, {'rule_match': hit(v) or hit(a) or hit(b) or None,
+                                           **({'rounded_figure': a if v == b else b} if a != b else {})}
         for k in (-1, 1):                       # wrong-year filing: ESPN's figure is the other source's next/previous season
             s2 = f'{int(s[:4]) + k}-{str(int(s[:4]) + k + 1)[2:]}'
             o = SECOND.get((brid, s2))
@@ -393,32 +461,55 @@ def coverage_report(rows, played):
     player-season (dead money, players who never appeared)."""
     have = {(r['br_id'], r['season'], r['team']) for r in rows if r['cap_hit']}
     have_ps = {(b, s) for b, s, _ in have}
+    tw = two_way_set()
     out = {}
     for y in range(1980, 2027):
         s = season_label(y)
         ps = {(b, s) for b, xs in played.items() for (ss, f) in xs if ss == s}
         sal = {(b, ss) for b, ss in have_ps if ss == s}
-        out[s] = {'player_seasons': len(ps), 'with_salary': len(ps & sal), 'without': len(ps - sal), 'salaries_without_player_season': len(sal - ps)}
+        miss = ps - sal
+        two = {k for k in miss if k in tw}
+        out[s] = {'player_seasons': len(ps), 'with_salary': len(ps & sal), 'without': len(miss - two),
+                  'two_way_no_figure': len(two), 'salaries_without_player_season': len(sal - ps)}
     return out
+
+
+_TW = None
+
+
+def two_way_set():
+    """{(brid, season)} with a two-way signing on GM Savant's ledger that season (two-way contracts from 2017-18)."""
+    global _TW
+    if _TW is None:
+        moves, _ = season_end.player_moves(SEASONS)
+        _TW = {k for k, evs in moves.items() if any(e['kind'] in ('sign', 're-sign') and e.get('contract') == 'two-way' for e in evs)}
+    return _TW
 
 
 def team_seasons(rows, roster):
     by = defaultdict(list)
+    any_sal = set()
     for r in rows:
         by[(r['season'], r['team'])].append(r)
+        if r['cap_hit']:
+            any_sal.add((r['br_id'], r['season']))
     out = {}
     over_tax = defaultdict(dict)
     # tax and lines are judged at the start of each team's last regular-season game (season_end.py, GM ledger)
     end = season_end.tax_team_salaries(rows, {k[0] for k in by}, lambda s: (TH.get(s, {}).get('minimum_scale') or {}).get('yos'))
     for (s, f) in sorted(set(by) | {k for k in end if k[0] in {x[0] for x in by}}, key=lambda x: (x[0], x[1])):
         rs = by.get((s, f), [])
-        listed_ts = sum(r['cap_hit'] or 0 for r in rs if not r.get('amnesty'))
+        listed_ts = sum(r['cap_hit'] or 0 for r in rs if not r.get('amnesty') and not r.get('excluded'))
         se = end.get((s, f))
         ts = se['team_salary'] if se else listed_ts
         listed = {r['br_id'] for r in rs if r['cap_hit']}
         rost = roster.get((s, f), set())
         ver = sum(1 for r in rs if r['verification'] in ('two_source', 'rule_confirmed'))
-        share = len(listed & rost) / len(rost) if rost else 0
+        # complete = every player who played for the team has a salary on file that season (on this team's list or,
+        # traded mid-season, on another's); two-way players with no figure are left out (not in Team Salary)
+        two = {b for b in rost if (b, s) in two_way_set() and (b, s) not in any_sal}
+        counted = rost - two
+        share = len({b for b in counted if (b, s) in any_sal}) / len(counted) if counted else 0
         status = 'complete' if share >= 0.999 else 'partial'
         line = E.team_line(s, ts) if TH[s]['salary_cap']['value'] else None
         prior = [over_tax[f].get(f'{int(s[:4]) - k}-{str(int(s[:4]) - k + 1)[2:]}', False) for k in range(4, 0, -1)]
@@ -432,7 +523,8 @@ def team_seasons(rows, roster):
                            'tax_adjustments': se['tax_adjustments'] if se else [],
                            'moved_in': se['moved_in'] if se else [], 'moved_out': se['moved_out'] if se else [],
                            'players_with_salary': len(listed),
-                           'roster': len(rost), 'roster_share_with_salary': round(share, 3), 'verified_rows': ver,
+                           'roster': len(rost), 'two_way_players_no_figure': len(two),
+                           'roster_share_with_salary': round(share, 3), 'verified_rows': ver,
                            'coverage': status, 'line': line.value if line else None,
                            'tax_owed': tax.value if tax else None, 'tax_rules': tax.rules if tax else None,
                            'dead_money_rows': sum(1 for r in rs if r['br_id'] not in rost),
@@ -449,12 +541,15 @@ def years_of_control(rows):
         if r['cap_hit']:
             sal[(r['br_id'], r['team'])].add(r['season'])
     ev = json.load(open(os.path.join(GM, 'ledger_events.json')))
+    lg_end = {k: max(v.values()) for k, v in season_end.last_games().items() if v}
     out = []
     for e in ev:
         if not e['asset'].startswith('player:') or e['to'] in ('POOL', 'DRAFT', 'RETIRED'):
             continue
         b, f, d = e['asset'][7:], franchise_br(e['to']), e['date']
         y = int(d[:4]) if int(d[5:7]) >= 7 else int(d[:4]) - 1
+        if d > lg_end.get(f'{y}-{str(y + 1)[2:]}', '9999'):
+            y += 1      # after the regular season (draft night, June trades): control starts with the next season
         s = f'{y}-{str(y + 1)[2:]}'
         left, k = 0, 0
         while f'{y + k}-{str(y + k + 1)[2:]}' in sal[(b, f)]:
@@ -463,7 +558,8 @@ def years_of_control(rows):
         out.append([b, f, d, s, left])
     with gzip.open(os.path.join(DATA, 'years_of_control.json.gz'), 'wt') as fh:
         json.dump({'columns': ['br_id', 'team', 'date', 'season', 'seasons_left_with_salary'],
-                   'note': 'Seasons left = consecutive seasons from the event\'s season with a salary on file for that team. '
+                   'note': 'Seasons left = consecutive seasons from the event\'s season (the next season for an event after '
+                           'the regular season, such as draft night) with a salary on file for that team. '
                            'Options are marked only for current contracts (Module 2); before then they are not known.',
                    'rows': out}, fh)
     return out
@@ -475,7 +571,7 @@ def write_report(c, coverage, teams, control):
         lines.append(f'  {s} ' + ', '.join(f'{t} {c[(s, t)]}' for t in ('two_source', 'rule_confirmed', 'reported', 'disputed', 'not_available') if c[(s, t)]))
     lines.append('coverage (Savant player-seasons with salary / without / salaries with no player-season):')
     for s, v in coverage.items():
-        lines.append(f"  {s} {v['with_salary']}/{v['player_seasons']} without {v['without']} extra {v['salaries_without_player_season']}")
+        lines.append(f"  {s} {v['with_salary']}/{v['player_seasons']} without {v['without']} two-way {v['two_way_no_figure']} extra {v['salaries_without_player_season']}")
     cc = Counter(v['coverage'] for v in teams.values())
     lines.append(f'team-seasons: {len(teams)} {dict(cc)}')
     lines.append(f'years-of-control rows: {len(control)}')
