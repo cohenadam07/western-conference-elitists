@@ -422,12 +422,18 @@ def main():
                                if any(r.startswith(key) for r in rm)), None)
             if kind == 'contract':
                 kind = 'minimum' if how_signed == 'minimum player salary exception' else 'veteran'
+            rookie_basis = None
+            if kind == 'veteran' and p.get('br_id') in picks and (sign.get('date') or '')[:4] == str(picks[p['br_id']][0]) \
+                    and any(r['option'] == 'team' for r in seasons):
+                # a first-round pick signing in his draft summer with team options: his rookie-scale deal, whatever the
+                # note's wording ("Signed 4-yr/$54M contract": Cameron Boozer, 2026)
+                kind, rookie_basis = 'rookie_scale', "a first-round pick (GM Savant's ledger) signing in his draft summer, with team options: the rookie scale"
             if not kind:                                  # not stated: the rules pin it down only where the salary does
                 kind = {'minimum player salary exception': 'minimum', 'rookie scale exception': 'rookie_scale'}.get(
                     how_signed, 'veteran (exception amount)' if how_signed else 'not stated')
                 type_basis = 'inferred from the salary (CBA amount)' if how_signed else None
             else:
-                type_basis = 'Basketball-Reference note'
+                type_basis = rookie_basis or 'Basketball-Reference note'
             for r in seasons:                                     # option deadlines from the engine (Art. XII s.4, VIII s.1(a))
                 if r['option'] in ('player', 'team'):
                     rookie = kind == 'rookie_scale' and r['option'] == 'team'

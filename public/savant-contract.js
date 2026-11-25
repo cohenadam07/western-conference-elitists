@@ -5,7 +5,7 @@
    section; tapping it shows the rule. Nothing here estimates: a number not on file says "not available". */
 (function () {
   'use strict';
-  var CACHE = {}, META = null, open = false, shownFor = null;
+  var CACHE = {}, META = null, open = false, shownFor = null, askedFor = null;
   var TAGLAB = {cba: 'set by the CBA', rule_confirmed: 'rule-confirmed', two_source: 'two sources', rule_supported: 'rule-supported',
     hand_checked: 'hand-checked', auto_switched: 'updated after a move', reported: 'one source', disputed: 'disputed', not_available: 'not available'};
   var GOOD = {cba: 1, rule_confirmed: 1, two_source: 1, rule_supported: 1, hand_checked: 1, auto_switched: 1};
@@ -180,15 +180,32 @@
 
   // ---------------------------------------------------------------- the tab
   function panel() { return document.getElementById('ctab'); }
+  // The player the card SHOWS: `cur`, its row. `curId` is the one asked for, which can be a player with no card yet (no
+  // games played): the card keeps the previous player then, and so does this tab, saying so.
+  function shownId() { return (typeof cur !== 'undefined' && cur && cur.id != null) ? cur.id : (typeof curId !== 'undefined' ? curId : null); }
+  function askedId() { return typeof curId !== 'undefined' ? curId : null; }
+  function cardName(d) { return (typeof cur !== 'undefined' && cur && String(cur.id) === String(d.id) && cur.name) ? cur.name : d.name; }
+  var NOTE = '';
   function draw(d) {
     var el = panel();
     if (!el) return;
-    el.innerHTML = head('Contract', d.name) + headline(d) + years(d) + apron(d) + extension(d) + dead(d) + contracts(d) + history(d) + credit();
+    el.innerHTML = NOTE + head('Contract', cardName(d)) + headline(d) + years(d) + apron(d) + extension(d) + dead(d) + contracts(d) + history(d) + credit();
+  }
+  function noCardNote(asked, shown) {
+    NOTE = '';
+    if (asked == null || String(asked) === String(shown)) return Promise.resolve();
+    return fetch('/contracts/p/' + asked + '.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (a) {
+      var who = a ? esc(a.name) : 'This player';
+      NOTE = '<div class="ct-none" role="note">' + who + ' has no NBA Savant card yet (no games played' + (a && a.current ? '; he is under contract with ' + esc(a.current.team_name || a.current.team) : '') + '). The card above, and this contract, are ' + esc(typeof cur !== 'undefined' && cur ? cur.name : 'another player') + '\u2019s.</div>';
+    }).catch(function () {});
   }
   function load(id) {
     var el = panel();
     if (!el || id == null) return;
+    var asked = askedId();
     shownFor = id;
+    askedFor = asked;
+    noCardNote(asked, id).then(function () { if (CACHE[id] && shownFor === id) draw(CACHE[id]); });
     if (CACHE[id]) { draw(CACHE[id]); return; }
     el.innerHTML = '<div class="ct-load">loading contract…</div>';
     var metaP = META ? Promise.resolve(META) : fetch('/contracts/meta.json').then(function (r) { return r.json(); }).then(function (m) { META = m; return m; });
@@ -209,7 +226,7 @@
     if (a) a.setAttribute('aria-selected', String(!open));
     if (b) b.setAttribute('aria-selected', String(open));
     if (el) el.hidden = !open;
-    if (open && typeof curId !== 'undefined') load(curId);
+    if (open) load(shownId());
   }
   window.svContract = {open: function () { setTab(true); }, close: function () { setTab(false); }, load: load};
   // a link from a player page (?p=<id>&tab=contract) opens the card on its Contract tab
@@ -235,8 +252,8 @@
   if (typeof _render === 'function') {
     window.render = function () {
       var r = _render.apply(this, arguments);
-      try { if (open && typeof curId !== 'undefined' && curId !== shownFor) load(curId); } catch (err) { /* the card renders regardless */ }
-      try { if (open && typeof curId !== 'undefined' && CACHE[curId]) draw(CACHE[curId]); } catch (err) { /* idem */ }
+      try { if (open && (shownId() !== shownFor || askedId() !== askedFor)) load(shownId()); } catch (err) { /* the card renders regardless */ }
+      try { if (open && CACHE[shownId()]) draw(CACHE[shownId()]); } catch (err) { /* idem */ }
       return r;
     };
   }
