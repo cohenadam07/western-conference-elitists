@@ -212,6 +212,8 @@
     if (open && typeof curId !== 'undefined') load(curId);
   }
   window.svContract = {open: function () { setTab(true); }, close: function () { setTab(false); }, load: load};
+  // a link from a player page (?p=<id>&tab=contract) opens the card on its Contract tab
+  try { if (new URLSearchParams(location.search).get('tab') === 'contract') setTab(true); } catch (err) { /* old browsers: the Profile tab */ }
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target.closest('#ptabProfile, #ptabContract, .ct-tag, .ct-rule') : null;
