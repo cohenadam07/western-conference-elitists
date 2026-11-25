@@ -390,6 +390,9 @@ def main():
                                         **({'cash': hc['cash']} if hc.get('cash') else {})})
                     seasons[-1]['detail']['hand_checked'] = {**hc, 'was': {'ESPN': ev_, 'Basketball-Reference': brv,
                                                                            'tag': tg, 'gap': det.get('gap')}}
+                # the nightly rule runs last: Adam's own answers (rule_supported, hand_checked) take precedence
+                if seasons[-1]['verification'] == 'disputed' and s == SEASON and brv is not None and ev_ is not None:
+                    auto_switch(seasons[-1], p, team, ev, ev_, brv)
             hx = hrx.get(namematch.norm(p['name'])) or hrx.get(namematch.norm(SUFFIX.sub('', p['name'])))
             check = None
             if hx and hx['starts'] and hx['years']:
@@ -461,6 +464,7 @@ def main():
                                            'detail': {k: v for k, v in det.items() if v} | {'note': 'not yet on Basketball-Reference\'s team page'},
                                            'as_of': AS_OF}]})
     split_hand_checks(contracts)
+    switch_status()
     os.makedirs(DATA, exist_ok=True)
     json.dump({'season': SEASON, 'as_of': AS_OF, 'calendar': cal_url and {'url': cal_url, 'regular_season': [s0.isoformat(), s1.isoformat()]},
                'contracts': contracts, 'notes_only': notes_only, 'espn_errors': errors, 'unmatched_names': unmatched, 'espn_without_br_row': espn_only},
@@ -469,8 +473,95 @@ def main():
     report(contracts, unmatched, errors, espn_only)
 
 
+# ---- nightly rule (Adam, Nov 25 2026): ESPN lags summer moves. A 2026-27 dispute on a player with a move in this
+# season's window switches to BR's figure only when BR's figure fits that move (BR's own note records it, and the
+# amount is consistent with it); otherwise the row is held for a hand check. Own tag: auto_switched.
+_GMOUT = '/Users/adamcohen/western-conference-elitists/.claude/worktrees/gm-savant/pipeline/basketball/gm/out'
+
+
+def _window():
+    """From the day after last season's final regular-season game (GM Savant's game log) through today."""
+    import datetime as _dt
+    g = json.load(open(os.path.join(_GMOUT, 'games.json')))
+    prev = f'{int(SEASON[:4]) - 1}-{SEASON[2:4]}'
+    last = max(d for ds in g[prev].values() for d in ds)
+    return (_dt.date.fromisoformat(last) + _dt.timedelta(days=1)).isoformat(), last
+
+
+WINDOW_START, PREV_LAST_GAME = _window()
+_MOVES = defaultdict(list)
+for _e in json.load(open(os.path.join(_GMOUT, 'ledger_events.json'))):
+    if _e['asset'].startswith('player:') and _e['date'] >= WINDOW_START and _e['kind'] in ('sign', 're-sign', 'claim', 'waive', 'release'):
+        _MOVES[_e['asset'][7:]].append(_e)
+SWITCHED, HELD = [], []
+
+
+def _min_amounts():
+    from cba_engine import Engine as _E
+    ms = _E().T[SEASON]['minimum_scale']
+    return set(ms['yos'].values()) | {v for cols in ms.get('contract_years', {}).values() for v in cols}
+
+
+def br_fits(events, brv, row):
+    """Does BR's figure fit the player's latest move? -> (True/False, why). BR's own note must record a move dated in
+    the window; the amount must then be consistent with it."""
+    recent = sorted([e for e in events if (e.get('date') or '') >= WINDOW_START and e['kind'] != 'traded'], key=lambda e: e['date'])
+    if not recent:
+        return False, "Basketball-Reference's notes record no move since the window opened, so its figure may be the old contract too"
+    e = recent[-1]
+    if e['kind'] in ('minimum', 'rest_of_season', 'two_way'):
+        ok = brv in _min_amounts()
+        return ok, f"BR's note: {e['kind'].replace('_', ' ')} signing on {e['date']}; its figure {'is' if ok else 'is not'} a minimum-scale amount"
+    if e['kind'] == 'waived':
+        return bool(row['dead_money']), f"BR's note: waived {e['date']}; the row {'is' if row['dead_money'] else 'is not'} dead money"
+    if e['kind'] in ('contract', 'extension') and e.get('years') and e.get('total_reported') and e['kind'] == 'contract':
+        n, avg = e['years'], e['total_reported'] / e['years']
+        lo, hi = avg / (1 + 0.08 * (n - 1) / 2), avg / max(1 - 0.08 * (n - 1) / 2, 0.01)
+        ok = lo - 1000 <= brv <= hi + 1000
+        return ok, (f"BR's note: {n}-year, ${e['total_reported']:,} contract signed {e['date']}; a first year of ${brv:,} "
+                    f"{'fits' if ok else 'does not fit'} that total under the 8% raise limit (${int(lo):,} to ${int(hi):,})")
+    return False, f"BR's note: {e['kind']} on {e['date']}, which this test cannot check against the figure"
+
+
+def auto_switch(row, p, team, events, espn, brv):
+    mv = _MOVES.get(p.get('br_id') or '', [])
+    br_recent = [e for e in events if (e.get('date') or '') >= WINDOW_START and e['kind'] != 'traded']
+    if not mv and not br_recent:
+        return                                       # no move this season: an ordinary dispute
+    ok, why = br_fits(events, brv, row)
+    move = (mv[-1]['kind'] + ' ' + mv[-1]['date']) if mv else (br_recent[-1]['kind'] + ' ' + br_recent[-1]['date'])
+    item = {'player': p['name'], 'team': team, 'espn': espn, 'br': brv, 'move': move, 'test': why}
+    if ok:
+        row.update({'verification': 'auto_switched', 'marker': None, 'cap_hit': brv, 'tax_figure': brv,
+                    'figure_basis': 'Basketball-Reference team list (ESPN predates his move; BR\'s figure fits it)'})
+        row['detail']['auto_switched'] = {**item, 'window_start': WINDOW_START}
+        SWITCHED.append(item)
+    else:
+        row['detail']['held_for_hand_check'] = {**item, 'window_start': WINDOW_START}
+        HELD.append(item)
+
+
 SUPPORTED = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'rule_supported.json')))['seasons']
+if os.environ.get('CT_NO_OVERRIDES'):           # test: what the nightly rule alone would do
+    SUPPORTED = {}
 HAND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'hand_checks.json')))['seasons']
+if os.environ.get('CT_NO_OVERRIDES'):
+    HAND = {}
+
+
+def switch_status():
+    """Every auto-switch and every hold, listed in the nightly status (contracts_work/status.txt) and out/."""
+    import datetime as _dt
+    out = {'as_of': AS_OF, 'window_start': WINDOW_START, 'switched': SWITCHED, 'held_for_hand_check': HELD}
+    json.dump(out, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'auto_switches.json'), 'w'), indent=1)
+    if os.environ.get('CT_NO_OVERRIDES'):
+        return
+    st = os.path.expanduser('~/Basketball-Savant/contracts_work/status.txt')
+    line = (f"{_dt.datetime.now().isoformat(timespec='seconds')}  m2    {len(SWITCHED)} auto-switched to BR"
+            + (': ' + '; '.join(f"{x['player']} ({x['team']}) {x['espn']:,} -> {x['br']:,}" for x in SWITCHED) if SWITCHED else '')
+            + f" | {len(HELD)} held for a hand check" + (': ' + '; '.join(f"{x['player']} ({x['team']})" for x in HELD) if HELD else ''))
+    open(st, 'a').write(line + '\n')
+    print(line)
 
 
 def split_hand_checks(contracts):

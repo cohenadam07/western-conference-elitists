@@ -50,6 +50,14 @@
     "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
     "fact": "confirmed"
    }
+  },
+  "2021-22": {
+   "morrimo01": {
+    "figure": 8849071,
+    "right": "Basketball-Reference",
+    "reference": "Adam's audit, Nov 25 2026: Spotrac's 2021-22 Nuggets table",
+    "fact": "ESPN's $8,449,074 is the base salary before likely incentives"
+   }
   }
  }
 }

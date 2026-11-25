@@ -278,6 +278,37 @@ def hard_cases():
 
 # ---------------------------------------------------------------- 5. hand-audit list
 def audit_list(n=40, seed=2026):
+    """The 40 Adam audited, frozen (data/hand_audit_40.json), so the numbers keep pointing at the same rows; drawn
+    afresh (fixed seed) only when there is no frozen list."""
+    fz = os.path.join(HERE, 'data', 'hand_audit_40.json')
+    if os.path.exists(fz):
+        idx = {(r['player'], r['season'], r['team']): r for r in ROWS if r['cap_hit']}
+        out = []
+        for k in json.load(open(fz))['rows']:
+            r = idx.get((k['player'], k['season'], k['team']))
+            if not r:
+                out.append({'player': k['player'], 'season': k['season'], 'team': k['team'], 'cap_hit': None, 'tag': 'row not found',
+                            'notes': [], 'sources': [], 'links': [], 'was': k})
+                continue
+            out.append(_audit_item(r, was=k))
+        return out
+    return _draw(n, seed)
+
+
+def _audit_item(r, was=None):
+    b = r['br_id']
+    links = [(x['source'], x.get('url')) for x in r['sources'] if x.get('url')]
+    links.append(('Basketball-Reference player page', f'https://www.basketball-reference.com/players/{b[0]}/{b}.html'))
+    dm = r.get('detail', {}).get('dead_money')
+    notes = [x for x in (r.get('reason'), ('dead money: ' + dm['note']) if isinstance(dm, dict) else ('dead money' if r.get('dead_money') else None),
+                         ('partial: ' + r['partial']['fact']) if r.get('partial') else None) if x]
+    return {'player': r['player'], 'season': r['season'], 'team': r.get('team_code') or r['team'], 'team_name': r.get('team_name'),
+            'cap_hit': r['cap_hit'], 'notes': notes, 'tag': r['verification'] + (f" ({r['marker']})" if r.get('marker') else ''),
+            'figure_basis': r.get('figure_basis'), 'sources': [(x['source'], x['value']) for x in r['sources']], 'links': links,
+            **({'was': was} if was else {})}
+
+
+def _draw(n=40, seed=2026):
     strata = [('1984-85', '1994-95', 5), ('1995-96', '2004-05', 8), ('2005-06', '2015-16', 9), ('2016-17', '2025-26', 10), ('2026-27', '2031-32', 8)]
     rnd = random.Random(seed)
     out = []
@@ -287,7 +318,9 @@ def audit_list(n=40, seed=2026):
             b = r['br_id']
             links = [(x['source'], x.get('url')) for x in r['sources'] if x.get('url')]
             links.append(('Basketball-Reference player page', f'https://www.basketball-reference.com/players/{b[0]}/{b}.html'))
-            out.append({'player': r['player'], 'season': r['season'], 'team': r['team'], 'cap_hit': r['cap_hit'],
+            notes = [x for x in (r.get('reason'), 'dead money: ' + r['detail']['dead_money']['note'] if r.get('dead_money') and isinstance(r.get('detail', {}).get('dead_money'), dict) else ('dead money' if r.get('dead_money') else None),
+                                 'partial: ' + r['partial']['fact'] if r.get('partial') else None) if x]
+            out.append({'player': r['player'], 'season': r['season'], 'team': r.get('team_code') or r['team'], 'cap_hit': r['cap_hit'], 'notes': notes,
                         'tag': r['verification'] + (f" ({r['marker']})" if r.get('marker') else ''), 'figure_basis': r.get('figure_basis'),
                         'sources': [(x['source'], x['value']) for x in r['sources']], 'links': links})
     return out
@@ -297,7 +330,7 @@ def audit_html(items):
     m = lambda v: f'${v:,}' if isinstance(v, int) else '—'
     tr = ''.join(
         f"<tr><td>{i}</td><td><b>{html.escape(a['player'])}</b></td><td>{a['season']}</td><td>{a['team']}</td><td class=n>{m(a['cap_hit'])}</td>"
-        f"<td>{a['tag']}</td><td>{'<br>'.join(html.escape(f'{s}: ' + m(v)) for s, v in a['sources'])}</td>"
+        f"<td>{a['tag']}{''.join('<br><small>' + html.escape(n) + '</small>' for n in a.get('notes', []))}</td><td>{'<br>'.join(html.escape(f'{s}: ' + m(v)) for s, v in a['sources'])}</td>"
         f"<td>{' · '.join(f'<a href={html.escape(u)!s} target=_blank>{html.escape(s)}</a>' for s, u in a['links'])} · "
         f"<a href='https://www.spotrac.com/search/?q={urllib.parse.quote(a['player'])}' target=_blank>Spotrac</a></td>"
         f"<td><label><input type=radio name=a{i}> right</label> <label><input type=radio name=a{i}> wrong</label></td></tr>"

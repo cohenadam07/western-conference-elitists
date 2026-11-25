@@ -62,11 +62,19 @@ PARTIAL_GUARANTEE = {
                                       'also': 'https://www.nba.com/suns/news/carter_waived_111209.html',
                                       'fact': 'waived Dec 9, 2011; $4 million of his final-year salary was guaranteed'},
 }
+# A figure that covers only part of a player's season, found by hand and not resolvable from the sources.
+PARTIAL_FIGURE = {
+    ('buckngr01', 'DAL', '1999-00'): {'reference': "Adam's audit, Nov 25 2026 (news reports)",
+                                      'fact': "two 10-day contracts (Jan 6 and Jan 16, 2000), then a guaranteed minimum for the rest of the season (Jan 26); Bender's $47,647 is too low for all three and her 1999-00 file carries no roster date"},
+}
+TEAM_AT = json.load(open(os.path.join(HERE, 'data', 'team_names_by_season.json')))['teams']
+HAND = json.load(open(os.path.join(HERE, 'data', 'hand_checks.json')))['seasons']
 PARTIAL = {'1984-85', '1985-86', '1986-87', '1987-88', '1989-90', '1994-95'}   # BR stars-only / partial lists
 
 
 def franchise_br(code):
-    return {'BRK': 'BKN', 'CHO': 'CHA', 'PHO': 'PHX'}.get(code, br_crosswalk.TEAM_MAP.get(code, (code,))[0])
+    # NOH / NOK (New Orleans 2002-13, New Orleans/Oklahoma City 2005-07) are the Pelicans' franchise
+    return {'BRK': 'BKN', 'CHO': 'CHA', 'PHO': 'PHX', 'NOH': 'NOP', 'NOK': 'NOP'}.get(code, br_crosswalk.TEAM_MAP.get(code, (code,))[0])
 
 
 def franchise_bender(name, season):
@@ -289,6 +297,16 @@ def main():
                 r['cash'] = chosen
                 r['detail']['career_ending'] = {'note': 'paid, not counted in Team Salary (2017 CBA Art. VII s.4(h))',
                                                 'rule': ce['rule'], 'source': ce['source'], 'fact': ce['fact']}
+            hc = HAND.get(s, {}).get(brid)
+            if hc and r['detail'].get('hand_checked') is None:
+                r['detail']['hand_checked'] = {**hc, 'was': {'tag': r['verification'], 'figure': r['cap_hit']}}
+                r['verification'], r['marker'], r['cap_hit'] = 'hand_checked', None, hc['figure']
+                r['figure_basis'] = f"hand-checked ({hc['reference']})"
+            pf = PARTIAL_FIGURE.get((brid, f, s))
+            if pf:
+                r['partial'] = pf
+            ta = TEAM_AT.get(f'{s}|{f}') or {}
+            r['team_code'], r['team_name'] = ta.get('code', f), ta.get('name')
             if v.get('amnesty'):
                 r['amnesty'] = True
                 r['cash'] = chosen
@@ -298,6 +316,8 @@ def main():
                 r['detail']['lockout'] = 'Bender\'s paid figure (lockout season) kept as cash'
             out.append(r)
             report_c[(s, tag)] += 1
+    dead_money_labels(out, played)
+    reasons(out)
     nba_ids(out, cur)
     json.dump({'built': 'build_history.py', 'rows': out,
                'espn_unplaced': [dict(v, br_id=b, season=s) for (b, s), v in sorted(UNPLACED.items())]},
@@ -318,6 +338,52 @@ def figure_basis(r, espn, bnd, brv):
         return 'CBA one-year minimum: the amount that counts (paid figure kept as cash)'
     who = [n for n, x in (('ESPN cap hit', espn), ("Patricia Bender's team list", bnd), ('Basketball-Reference team list', brv)) if x == v]
     return ' = '.join(who) if who else 'agreeing figures (within $1,000)'
+
+
+def dead_money_labels(rows, played):
+    """A row is dead money when the player has no games for that team that season and his last move with that team
+    before the season's end was a waiver or release (GM Savant's ledger), with no later signing by it: a waived player
+    still being paid (Alec Kessler, MIA 1995-96, waived Nov 2, 1994)."""
+    ev = defaultdict(list)
+    for e in json.load(open(os.path.join(GM, 'ledger_events.json'))):
+        if e['asset'].startswith('player:') and e['kind'] not in ('repair', 'opening'):
+            ev[e['asset'][7:]].append(e)
+    lg = season_end.last_games()
+    n = 0
+    for r in rows:
+        b, s, f = r['br_id'], r['season'], r['team']
+        if not r['cap_hit'] or (s, f) in played.get(b, set()) or s not in lg:
+            continue
+        end = max(lg[s].values())
+        mine = [e for e in ev.get(b, []) if e['date'] <= end and f in (season_end._team(e['from'], s), season_end._team(e['to'], s))]
+        if mine and mine[-1]['kind'] in ('waive', 'release') and season_end._team(mine[-1]['from'], s) == f:
+            r['dead_money'] = True
+            r['detail']['dead_money'] = {'waived': mine[-1]['date'], 'source': mine[-1].get('source'),
+                                         'note': 'waived or released earlier and still being paid (no games for the team this season)'}
+            n += 1
+    print('rows labelled dead money (waived, still paid):', n)
+
+
+def reasons(rows):
+    """Every shown number equals one of its sources or carries the reason it differs (Adam's audit rule, Nov 25)."""
+    for r in rows:
+        v = r['cap_hit']
+        if v is None:
+            continue
+        cm = (r['detail'].get('one_year_minimum') or {})
+        if cm.get('source') == "Bender's note":
+            bu = next((x.get('url') for x in r['sources'] if x['source'] == 'Patricia Bender'), None)
+            r['sources'].append({'source': "Patricia Bender (her note: the amount that counts)", 'value': cm['counts_as'], 'url': bu})
+        d = r['detail']
+        if any(x['value'] is not None and abs(x['value'] - v) <= 1000 for x in r['sources']) and not (
+                cm or d.get('partial_guarantee') or d.get('hand_checked') or d.get('career_ending')):
+            continue
+        r['reason'] = ('one-year minimum: only the part not reimbursed by the league is Salary ({})'.format(cm.get('rule')) if cm else
+                       'only the guaranteed part of a waived contract counts' if d.get('partial_guarantee') else
+                       'checked by hand: ' + d['hand_checked'].get('reference', '') if d.get('hand_checked') else
+                       'career-ending injury or illness: paid, not counted in Team Salary' if d.get('career_ending') else None)
+        if cm.get('source') == "Bender's note":
+            r['reason'] += f"; Bender's note gives the counted amount, paid ${cm['paid']:,}"
 
 
 def same_person(a, b):
@@ -565,7 +631,9 @@ def team_seasons(rows, roster):
         tax = E.luxury_tax(s, tts, prior) if TH[s]['tax_level'].get('status') != 'did_not_exist' else None
         tl = TH[s]['tax_level'].get('value')
         over_tax[f][s] = bool(tl and tts > tl)
-        out[f'{s}|{f}'] = {'season': s, 'team': f, 'team_salary': ts, 'team_salary_listed': listed_ts,
+        ta = TEAM_AT.get(f'{s}|{f}') or {}
+        out[f'{s}|{f}'] = {'season': s, 'team': f, 'team_code': ta.get('code', f), 'team_name': ta.get('name'),
+                           'team_salary': ts, 'team_salary_listed': listed_ts,
                            'tax_team_salary': tts, 'last_game': se['last_game'] if se else None,
                            'two_way_excluded': se['two_way_excluded'] if se else [],
                            'tax_adjustments': se['tax_adjustments'] if se else [],

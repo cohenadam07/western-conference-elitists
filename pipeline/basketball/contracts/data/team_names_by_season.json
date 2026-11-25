@@ -1,0 +1,5261 @@
+{
+ "note": "Each franchise's code and name in each season (New Jersey Nets 2006-07, Seattle SuperSonics 2007-08): codes from Basketball-Reference's season totals, names from the team links on its season transaction pages (GM Savant's parsed facts). Facts only.",
+ "teams": {
+  "1979-80|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1979-80|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1979-80|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1979-80|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1979-80|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1979-80|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1979-80|SAC": {
+   "code": "KCK",
+   "name": "Kansas City Kings"
+  },
+  "1979-80|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1979-80|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1979-80|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1979-80|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1979-80|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1979-80|LAC": {
+   "code": "SDC",
+   "name": "San Diego Clippers"
+  },
+  "1979-80|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1979-80|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1979-80|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1979-80|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1979-80|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1979-80|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1979-80|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1979-80|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1979-80|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1980-81|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1980-81|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1980-81|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1980-81|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1980-81|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1980-81|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1980-81|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1980-81|SAC": {
+   "code": "KCK",
+   "name": "Kansas City Kings"
+  },
+  "1980-81|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1980-81|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1980-81|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1980-81|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1980-81|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1980-81|LAC": {
+   "code": "SDC",
+   "name": "San Diego Clippers"
+  },
+  "1980-81|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1980-81|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1980-81|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1980-81|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1980-81|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1980-81|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1980-81|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1980-81|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1980-81|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1981-82|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1981-82|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1981-82|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1981-82|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1981-82|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1981-82|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1981-82|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1981-82|SAC": {
+   "code": "KCK",
+   "name": "Kansas City Kings"
+  },
+  "1981-82|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1981-82|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1981-82|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1981-82|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1981-82|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1981-82|LAC": {
+   "code": "SDC",
+   "name": "San Diego Clippers"
+  },
+  "1981-82|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1981-82|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1981-82|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1981-82|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1981-82|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1981-82|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1981-82|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1981-82|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1981-82|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1982-83|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1982-83|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1982-83|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1982-83|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1982-83|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1982-83|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1982-83|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1982-83|SAC": {
+   "code": "KCK",
+   "name": "Kansas City Kings"
+  },
+  "1982-83|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1982-83|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1982-83|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1982-83|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1982-83|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1982-83|LAC": {
+   "code": "SDC",
+   "name": "San Diego Clippers"
+  },
+  "1982-83|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1982-83|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1982-83|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1982-83|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1982-83|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1982-83|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1982-83|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1982-83|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1982-83|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1983-84|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1983-84|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1983-84|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1983-84|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1983-84|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1983-84|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1983-84|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1983-84|SAC": {
+   "code": "KCK",
+   "name": "Kansas City Kings"
+  },
+  "1983-84|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1983-84|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1983-84|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1983-84|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1983-84|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1983-84|LAC": {
+   "code": "SDC",
+   "name": "San Diego Clippers"
+  },
+  "1983-84|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1983-84|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1983-84|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1983-84|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1983-84|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1983-84|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1983-84|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1983-84|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1983-84|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1984-85|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1984-85|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1984-85|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1984-85|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1984-85|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1984-85|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1984-85|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1984-85|SAC": {
+   "code": "KCK",
+   "name": "Kansas City Kings"
+  },
+  "1984-85|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1984-85|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1984-85|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1984-85|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1984-85|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1984-85|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1984-85|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1984-85|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1984-85|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1984-85|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1984-85|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1984-85|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1984-85|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1984-85|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1984-85|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1985-86|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1985-86|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1985-86|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1985-86|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1985-86|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1985-86|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1985-86|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1985-86|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1985-86|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1985-86|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1985-86|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1985-86|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1985-86|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1985-86|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1985-86|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1985-86|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1985-86|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1985-86|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1985-86|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1985-86|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1985-86|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1985-86|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1985-86|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1986-87|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1986-87|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1986-87|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1986-87|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1986-87|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1986-87|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1986-87|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1986-87|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1986-87|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1986-87|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1986-87|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1986-87|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1986-87|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1986-87|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1986-87|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1986-87|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1986-87|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1986-87|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1986-87|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1986-87|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1986-87|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1986-87|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1986-87|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1987-88|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1987-88|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1987-88|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1987-88|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1987-88|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1987-88|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1987-88|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1987-88|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1987-88|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1987-88|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1987-88|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1987-88|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1987-88|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1987-88|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1987-88|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1987-88|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1987-88|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1987-88|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1987-88|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1987-88|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1987-88|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1987-88|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1987-88|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1988-89|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1988-89|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1988-89|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1988-89|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "1988-89|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1988-89|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "1988-89|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1988-89|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1988-89|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1988-89|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1988-89|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1988-89|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1988-89|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1988-89|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1988-89|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1988-89|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1988-89|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1988-89|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1988-89|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1988-89|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1988-89|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1988-89|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1988-89|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1988-89|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1988-89|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1989-90|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1989-90|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1989-90|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1989-90|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "1989-90|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1989-90|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "1989-90|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1989-90|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1989-90|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1989-90|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1989-90|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1989-90|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1989-90|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1989-90|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1989-90|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1989-90|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1989-90|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1989-90|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1989-90|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "1989-90|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1989-90|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1989-90|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1989-90|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1989-90|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1989-90|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "1989-90|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1989-90|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1990-91|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1990-91|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1990-91|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1990-91|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "1990-91|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1990-91|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "1990-91|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1990-91|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1990-91|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1990-91|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1990-91|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1990-91|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1990-91|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1990-91|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1990-91|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1990-91|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1990-91|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1990-91|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1990-91|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "1990-91|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1990-91|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1990-91|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1990-91|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1990-91|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1990-91|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "1990-91|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1990-91|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1991-92|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1991-92|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1991-92|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1991-92|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "1991-92|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "1991-92|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1991-92|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1991-92|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1991-92|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1991-92|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1991-92|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1991-92|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1991-92|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1991-92|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1991-92|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1991-92|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1991-92|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1991-92|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1991-92|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "1991-92|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1991-92|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1991-92|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1991-92|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1991-92|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1991-92|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "1991-92|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1991-92|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1992-93|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1992-93|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1992-93|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1992-93|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "1992-93|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "1992-93|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1992-93|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1992-93|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1992-93|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1992-93|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1992-93|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1992-93|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1992-93|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1992-93|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1992-93|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1992-93|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1992-93|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1992-93|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1992-93|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "1992-93|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1992-93|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1992-93|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1992-93|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1992-93|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1992-93|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "1992-93|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1992-93|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1993-94|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1993-94|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1993-94|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1993-94|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "1993-94|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "1993-94|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1993-94|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1993-94|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1993-94|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1993-94|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1993-94|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1993-94|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1993-94|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1993-94|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1993-94|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1993-94|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1993-94|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1993-94|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1993-94|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "1993-94|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1993-94|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1993-94|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1993-94|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1993-94|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1993-94|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "1993-94|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1993-94|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1994-95|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1994-95|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1994-95|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1994-95|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "1994-95|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "1994-95|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1994-95|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1994-95|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1994-95|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1994-95|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1994-95|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1994-95|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1994-95|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1994-95|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1994-95|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1994-95|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1994-95|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1994-95|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1994-95|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "1994-95|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1994-95|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1994-95|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1994-95|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1994-95|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1994-95|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "1994-95|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1994-95|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1995-96|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1995-96|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1995-96|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1995-96|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "1995-96|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1995-96|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "1995-96|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1995-96|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1995-96|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1995-96|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1995-96|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1995-96|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1995-96|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1995-96|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1995-96|MEM": {
+   "code": "VAN",
+   "name": "Vancouver Grizzlies"
+  },
+  "1995-96|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1995-96|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1995-96|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1995-96|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1995-96|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "1995-96|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1995-96|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "1995-96|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1995-96|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1995-96|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1995-96|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1995-96|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "1995-96|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1995-96|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1996-97|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1996-97|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1996-97|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1996-97|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "1996-97|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "1996-97|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1996-97|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1996-97|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1996-97|WAS": {
+   "code": "WSB",
+   "name": "Washington Bullets"
+  },
+  "1996-97|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1996-97|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1996-97|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1996-97|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1996-97|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1996-97|MEM": {
+   "code": "VAN",
+   "name": "Vancouver Grizzlies"
+  },
+  "1996-97|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1996-97|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1996-97|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1996-97|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1996-97|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "1996-97|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1996-97|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "1996-97|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1996-97|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1996-97|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1996-97|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1996-97|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "1996-97|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1996-97|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1997-98|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1997-98|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1997-98|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1997-98|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "1997-98|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1997-98|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "1997-98|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1997-98|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1997-98|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1997-98|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1997-98|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1997-98|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1997-98|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "1997-98|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1997-98|MEM": {
+   "code": "VAN",
+   "name": "Vancouver Grizzlies"
+  },
+  "1997-98|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1997-98|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1997-98|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1997-98|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1997-98|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "1997-98|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1997-98|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "1997-98|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1997-98|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1997-98|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1997-98|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1997-98|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "1997-98|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1997-98|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1998-99|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1998-99|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1998-99|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1998-99|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "1998-99|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1998-99|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "1998-99|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1998-99|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1998-99|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1998-99|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1998-99|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1998-99|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1998-99|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "1998-99|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1998-99|MEM": {
+   "code": "VAN",
+   "name": "Vancouver Grizzlies"
+  },
+  "1998-99|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1998-99|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1998-99|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1998-99|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1998-99|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "1998-99|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1998-99|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "1998-99|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1998-99|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1998-99|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1998-99|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1998-99|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "1998-99|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1998-99|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "1999-00|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "1999-00|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "1999-00|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "1999-00|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "1999-00|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "1999-00|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "1999-00|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "1999-00|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "1999-00|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "1999-00|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "1999-00|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "1999-00|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "1999-00|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "1999-00|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "1999-00|MEM": {
+   "code": "VAN",
+   "name": "Vancouver Grizzlies"
+  },
+  "1999-00|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "1999-00|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "1999-00|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "1999-00|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "1999-00|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "1999-00|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "1999-00|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "1999-00|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "1999-00|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "1999-00|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "1999-00|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "1999-00|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "1999-00|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "1999-00|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2000-01|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2000-01|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2000-01|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2000-01|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "2000-01|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2000-01|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2000-01|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2000-01|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2000-01|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2000-01|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "2000-01|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2000-01|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2000-01|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2000-01|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2000-01|MEM": {
+   "code": "VAN",
+   "name": "Vancouver Grizzlies"
+  },
+  "2000-01|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2000-01|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "2000-01|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2000-01|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2000-01|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2000-01|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2000-01|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2000-01|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2000-01|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2000-01|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2000-01|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2000-01|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2000-01|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2000-01|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2001-02|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2001-02|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2001-02|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2001-02|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2001-02|CHA": {
+   "code": "CHH",
+   "name": "Charlotte Hornets"
+  },
+  "2001-02|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2001-02|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2001-02|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2001-02|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2001-02|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2001-02|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "2001-02|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2001-02|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2001-02|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2001-02|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2001-02|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "2001-02|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2001-02|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2001-02|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2001-02|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2001-02|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2001-02|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2001-02|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2001-02|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2001-02|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2001-02|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2001-02|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2001-02|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2001-02|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2002-03|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2002-03|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2002-03|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2002-03|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2002-03|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2002-03|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2002-03|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2002-03|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2002-03|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2002-03|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "2002-03|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2002-03|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2002-03|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2002-03|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2002-03|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2002-03|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "2002-03|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2002-03|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2002-03|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2002-03|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2002-03|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2002-03|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2002-03|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2002-03|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2002-03|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2002-03|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2002-03|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2002-03|NOP": {
+   "code": "NOH",
+   "name": "New Orleans Hornets"
+  },
+  "2002-03|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2003-04|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2003-04|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2003-04|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2003-04|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2003-04|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2003-04|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2003-04|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2003-04|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2003-04|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2003-04|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "2003-04|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2003-04|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2003-04|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2003-04|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2003-04|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2003-04|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "2003-04|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2003-04|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2003-04|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2003-04|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2003-04|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2003-04|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2003-04|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2003-04|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2003-04|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2003-04|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2003-04|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2003-04|NOP": {
+   "code": "NOH",
+   "name": "New Orleans Hornets"
+  },
+  "2003-04|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2004-05|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2004-05|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2004-05|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2004-05|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2004-05|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2004-05|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2004-05|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2004-05|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2004-05|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2004-05|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "2004-05|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2004-05|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2004-05|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2004-05|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2004-05|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "2004-05|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2004-05|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2004-05|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2004-05|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2004-05|CHA": {
+   "code": "CHA",
+   "name": "Charlotte Bobcats"
+  },
+  "2004-05|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2004-05|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2004-05|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2004-05|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2004-05|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2004-05|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2004-05|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2004-05|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2004-05|NOP": {
+   "code": "NOH",
+   "name": "New Orleans Hornets"
+  },
+  "2004-05|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2005-06|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2005-06|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2005-06|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2005-06|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2005-06|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2005-06|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2005-06|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2005-06|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2005-06|NOP": {
+   "code": "NOK",
+   "name": "New Orleans/Oklahoma City Hornets"
+  },
+  "2005-06|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2005-06|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "2005-06|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2005-06|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2005-06|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2005-06|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2005-06|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "2005-06|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2005-06|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2005-06|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2005-06|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2005-06|CHA": {
+   "code": "CHA",
+   "name": "Charlotte Bobcats"
+  },
+  "2005-06|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2005-06|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2005-06|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2005-06|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2005-06|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2005-06|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2005-06|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2005-06|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2005-06|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2006-07|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2006-07|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2006-07|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2006-07|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2006-07|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2006-07|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2006-07|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2006-07|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2006-07|NOP": {
+   "code": "NOK",
+   "name": "New Orleans/Oklahoma City Hornets"
+  },
+  "2006-07|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2006-07|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "2006-07|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2006-07|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2006-07|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2006-07|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2006-07|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "2006-07|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2006-07|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2006-07|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2006-07|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2006-07|CHA": {
+   "code": "CHA",
+   "name": "Charlotte Bobcats"
+  },
+  "2006-07|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2006-07|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2006-07|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2006-07|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2006-07|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2006-07|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2006-07|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2006-07|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2006-07|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2007-08|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2007-08|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2007-08|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2007-08|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2007-08|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2007-08|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2007-08|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2007-08|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2007-08|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2007-08|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "2007-08|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2007-08|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2007-08|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2007-08|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2007-08|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2007-08|OKC": {
+   "code": "SEA",
+   "name": "Seattle SuperSonics"
+  },
+  "2007-08|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2007-08|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2007-08|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2007-08|CHA": {
+   "code": "CHA",
+   "name": "Charlotte Bobcats"
+  },
+  "2007-08|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2007-08|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2007-08|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2007-08|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2007-08|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2007-08|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2007-08|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2007-08|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2007-08|NOP": {
+   "code": "NOH",
+   "name": "New Orleans Hornets"
+  },
+  "2007-08|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2008-09|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2008-09|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2008-09|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2008-09|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2008-09|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2008-09|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2008-09|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2008-09|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2008-09|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2008-09|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2008-09|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "2008-09|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2008-09|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2008-09|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2008-09|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2008-09|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2008-09|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2008-09|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2008-09|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2008-09|CHA": {
+   "code": "CHA",
+   "name": "Charlotte Bobcats"
+  },
+  "2008-09|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2008-09|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2008-09|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2008-09|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2008-09|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2008-09|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2008-09|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2008-09|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2008-09|NOP": {
+   "code": "NOH",
+   "name": "New Orleans Hornets"
+  },
+  "2008-09|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2009-10|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2009-10|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2009-10|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2009-10|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2009-10|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2009-10|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2009-10|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2009-10|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2009-10|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2009-10|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "2009-10|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2009-10|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2009-10|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2009-10|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2009-10|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2009-10|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2009-10|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2009-10|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2009-10|CHA": {
+   "code": "CHA",
+   "name": "Charlotte Bobcats"
+  },
+  "2009-10|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2009-10|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2009-10|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2009-10|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2009-10|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2009-10|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2009-10|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2009-10|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2009-10|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2009-10|NOP": {
+   "code": "NOH",
+   "name": "New Orleans Hornets"
+  },
+  "2009-10|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2010-11|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2010-11|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2010-11|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2010-11|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2010-11|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2010-11|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2010-11|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2010-11|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2010-11|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2010-11|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "2010-11|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2010-11|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2010-11|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2010-11|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2010-11|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2010-11|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2010-11|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2010-11|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2010-11|CHA": {
+   "code": "CHA",
+   "name": "Charlotte Bobcats"
+  },
+  "2010-11|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2010-11|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2010-11|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2010-11|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2010-11|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2010-11|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2010-11|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2010-11|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2010-11|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2010-11|NOP": {
+   "code": "NOH",
+   "name": "New Orleans Hornets"
+  },
+  "2010-11|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2011-12|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2011-12|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2011-12|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2011-12|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2011-12|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2011-12|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2011-12|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2011-12|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2011-12|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2011-12|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2011-12|BKN": {
+   "code": "NJN",
+   "name": "New Jersey Nets"
+  },
+  "2011-12|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2011-12|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2011-12|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2011-12|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2011-12|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2011-12|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2011-12|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2011-12|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2011-12|CHA": {
+   "code": "CHA",
+   "name": "Charlotte Bobcats"
+  },
+  "2011-12|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2011-12|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2011-12|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2011-12|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2011-12|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2011-12|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2011-12|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2011-12|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2011-12|NOP": {
+   "code": "NOH",
+   "name": "New Orleans Hornets"
+  },
+  "2011-12|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2012-13|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2012-13|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2012-13|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2012-13|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2012-13|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2012-13|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2012-13|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2012-13|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2012-13|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2012-13|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2012-13|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2012-13|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2012-13|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2012-13|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2012-13|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2012-13|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2012-13|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2012-13|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2012-13|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2012-13|CHA": {
+   "code": "CHA",
+   "name": "Charlotte Bobcats"
+  },
+  "2012-13|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2012-13|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2012-13|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2012-13|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2012-13|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2012-13|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2012-13|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2012-13|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2012-13|NOP": {
+   "code": "NOH",
+   "name": "New Orleans Hornets"
+  },
+  "2012-13|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2013-14|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2013-14|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2013-14|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2013-14|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2013-14|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2013-14|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2013-14|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2013-14|NOP": {
+   "code": "NOP",
+   "name": "New Orleans Pelicans"
+  },
+  "2013-14|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2013-14|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2013-14|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2013-14|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2013-14|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2013-14|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2013-14|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2013-14|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2013-14|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2013-14|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2013-14|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2013-14|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2013-14|CHA": {
+   "code": "CHA",
+   "name": "Charlotte Bobcats"
+  },
+  "2013-14|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2013-14|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2013-14|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2013-14|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2013-14|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2013-14|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2013-14|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2013-14|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2013-14|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2014-15|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2014-15|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2014-15|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2014-15|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2014-15|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2014-15|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2014-15|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2014-15|CHA": {
+   "code": "CHO",
+   "name": "Charlotte Hornets"
+  },
+  "2014-15|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2014-15|NOP": {
+   "code": "NOP",
+   "name": "New Orleans Pelicans"
+  },
+  "2014-15|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2014-15|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2014-15|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2014-15|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2014-15|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2014-15|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2014-15|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2014-15|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2014-15|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2014-15|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2014-15|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2014-15|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2014-15|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2014-15|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2014-15|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2014-15|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2014-15|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2014-15|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2014-15|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2014-15|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2015-16|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2015-16|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2015-16|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2015-16|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2015-16|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2015-16|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2015-16|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2015-16|CHA": {
+   "code": "CHO",
+   "name": "Charlotte Hornets"
+  },
+  "2015-16|NOP": {
+   "code": "NOP",
+   "name": "New Orleans Pelicans"
+  },
+  "2015-16|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2015-16|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2015-16|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2015-16|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2015-16|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2015-16|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2015-16|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2015-16|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2015-16|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2015-16|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2015-16|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2015-16|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2015-16|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2015-16|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2015-16|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2015-16|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2015-16|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2015-16|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2015-16|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2015-16|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2015-16|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2016-17|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2016-17|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2016-17|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2016-17|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2016-17|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2016-17|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2016-17|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2016-17|CHA": {
+   "code": "CHO",
+   "name": "Charlotte Hornets"
+  },
+  "2016-17|NOP": {
+   "code": "NOP",
+   "name": "New Orleans Pelicans"
+  },
+  "2016-17|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2016-17|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2016-17|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2016-17|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2016-17|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2016-17|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2016-17|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2016-17|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2016-17|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2016-17|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2016-17|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2016-17|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2016-17|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2016-17|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2016-17|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2016-17|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2016-17|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2016-17|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2016-17|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2016-17|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2016-17|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2017-18|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2017-18|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2017-18|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2017-18|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2017-18|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2017-18|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2017-18|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2017-18|CHA": {
+   "code": "CHO",
+   "name": "Charlotte Hornets"
+  },
+  "2017-18|NOP": {
+   "code": "NOP",
+   "name": "New Orleans Pelicans"
+  },
+  "2017-18|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2017-18|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2017-18|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2017-18|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2017-18|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2017-18|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2017-18|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2017-18|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2017-18|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2017-18|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2017-18|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2017-18|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2017-18|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2017-18|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2017-18|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2017-18|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2017-18|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2017-18|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2017-18|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2017-18|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2017-18|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2018-19|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2018-19|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2018-19|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2018-19|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2018-19|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2018-19|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2018-19|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2018-19|CHA": {
+   "code": "CHO",
+   "name": "Charlotte Hornets"
+  },
+  "2018-19|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2018-19|NOP": {
+   "code": "NOP",
+   "name": "New Orleans Pelicans"
+  },
+  "2018-19|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2018-19|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2018-19|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2018-19|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2018-19|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2018-19|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2018-19|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2018-19|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2018-19|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2018-19|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2018-19|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2018-19|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2018-19|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2018-19|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2018-19|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2018-19|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2018-19|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2018-19|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2018-19|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2018-19|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2019-20|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2019-20|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2019-20|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2019-20|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2019-20|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2019-20|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2019-20|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2019-20|CHA": {
+   "code": "CHO",
+   "name": "Charlotte Hornets"
+  },
+  "2019-20|NOP": {
+   "code": "NOP",
+   "name": "New Orleans Pelicans"
+  },
+  "2019-20|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2019-20|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2019-20|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2019-20|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2019-20|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2019-20|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2019-20|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2019-20|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2019-20|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2019-20|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2019-20|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2019-20|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2019-20|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2019-20|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2019-20|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2019-20|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2019-20|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2019-20|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2019-20|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2019-20|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2019-20|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2020-21|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2020-21|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2020-21|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2020-21|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2020-21|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2020-21|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2020-21|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2020-21|CHA": {
+   "code": "CHO",
+   "name": "Charlotte Hornets"
+  },
+  "2020-21|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2020-21|NOP": {
+   "code": "NOP",
+   "name": "New Orleans Pelicans"
+  },
+  "2020-21|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2020-21|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2020-21|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2020-21|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2020-21|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2020-21|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2020-21|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2020-21|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2020-21|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2020-21|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2020-21|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2020-21|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2020-21|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2020-21|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2020-21|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2020-21|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2020-21|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2020-21|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2020-21|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2020-21|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2021-22|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2021-22|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2021-22|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2021-22|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2021-22|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2021-22|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2021-22|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2021-22|CHA": {
+   "code": "CHO",
+   "name": "Charlotte Hornets"
+  },
+  "2021-22|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2021-22|NOP": {
+   "code": "NOP",
+   "name": "New Orleans Pelicans"
+  },
+  "2021-22|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2021-22|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2021-22|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2021-22|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2021-22|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2021-22|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2021-22|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2021-22|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2021-22|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2021-22|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2021-22|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2021-22|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2021-22|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2021-22|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2021-22|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2021-22|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2021-22|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2021-22|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2021-22|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2021-22|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2022-23|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2022-23|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2022-23|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2022-23|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2022-23|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2022-23|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2022-23|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2022-23|CHA": {
+   "code": "CHO",
+   "name": "Charlotte Hornets"
+  },
+  "2022-23|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2022-23|NOP": {
+   "code": "NOP",
+   "name": "New Orleans Pelicans"
+  },
+  "2022-23|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2022-23|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2022-23|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2022-23|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2022-23|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2022-23|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2022-23|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2022-23|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2022-23|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2022-23|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2022-23|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2022-23|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2022-23|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2022-23|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2022-23|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2022-23|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2022-23|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2022-23|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2022-23|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2022-23|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2023-24|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2023-24|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2023-24|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2023-24|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2023-24|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2023-24|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2023-24|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2023-24|CHA": {
+   "code": "CHO",
+   "name": "Charlotte Hornets"
+  },
+  "2023-24|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2023-24|NOP": {
+   "code": "NOP",
+   "name": "New Orleans Pelicans"
+  },
+  "2023-24|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2023-24|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2023-24|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2023-24|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2023-24|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2023-24|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2023-24|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2023-24|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2023-24|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2023-24|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2023-24|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2023-24|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2023-24|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2023-24|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2023-24|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2023-24|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2023-24|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2023-24|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2023-24|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2023-24|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2024-25|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2024-25|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2024-25|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2024-25|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2024-25|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2024-25|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2024-25|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2024-25|CHA": {
+   "code": "CHO",
+   "name": "Charlotte Hornets"
+  },
+  "2024-25|NOP": {
+   "code": "NOP",
+   "name": "New Orleans Pelicans"
+  },
+  "2024-25|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2024-25|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2024-25|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2024-25|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2024-25|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2024-25|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2024-25|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2024-25|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2024-25|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2024-25|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2024-25|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2024-25|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2024-25|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2024-25|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2024-25|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2024-25|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2024-25|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2024-25|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2024-25|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2024-25|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2024-25|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  },
+  "2025-26|DAL": {
+   "code": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "2025-26|NYK": {
+   "code": "NYK",
+   "name": "New York Knicks"
+  },
+  "2025-26|IND": {
+   "code": "IND",
+   "name": "Indiana Pacers"
+  },
+  "2025-26|MEM": {
+   "code": "MEM",
+   "name": "Memphis Grizzlies"
+  },
+  "2025-26|LAL": {
+   "code": "LAL",
+   "name": "Los Angeles Lakers"
+  },
+  "2025-26|MIA": {
+   "code": "MIA",
+   "name": "Miami Heat"
+  },
+  "2025-26|POR": {
+   "code": "POR",
+   "name": "Portland Trail Blazers"
+  },
+  "2025-26|CHA": {
+   "code": "CHO",
+   "name": "Charlotte Hornets"
+  },
+  "2025-26|NOP": {
+   "code": "NOP",
+   "name": "New Orleans Pelicans"
+  },
+  "2025-26|BKN": {
+   "code": "BRK",
+   "name": "Brooklyn Nets"
+  },
+  "2025-26|SAS": {
+   "code": "SAS",
+   "name": "San Antonio Spurs"
+  },
+  "2025-26|MIL": {
+   "code": "MIL",
+   "name": "Milwaukee Bucks"
+  },
+  "2025-26|CHI": {
+   "code": "CHI",
+   "name": "Chicago Bulls"
+  },
+  "2025-26|PHX": {
+   "code": "PHO",
+   "name": "Phoenix Suns"
+  },
+  "2025-26|WAS": {
+   "code": "WAS",
+   "name": "Washington Wizards"
+  },
+  "2025-26|BOS": {
+   "code": "BOS",
+   "name": "Boston Celtics"
+  },
+  "2025-26|GSW": {
+   "code": "GSW",
+   "name": "Golden State Warriors"
+  },
+  "2025-26|LAC": {
+   "code": "LAC",
+   "name": "Los Angeles Clippers"
+  },
+  "2025-26|UTA": {
+   "code": "UTA",
+   "name": "Utah Jazz"
+  },
+  "2025-26|ORL": {
+   "code": "ORL",
+   "name": "Orlando Magic"
+  },
+  "2025-26|PHI": {
+   "code": "PHI",
+   "name": "Philadelphia 76ers"
+  },
+  "2025-26|TOR": {
+   "code": "TOR",
+   "name": "Toronto Raptors"
+  },
+  "2025-26|CLE": {
+   "code": "CLE",
+   "name": "Cleveland Cavaliers"
+  },
+  "2025-26|SAC": {
+   "code": "SAC",
+   "name": "Sacramento Kings"
+  },
+  "2025-26|DET": {
+   "code": "DET",
+   "name": "Detroit Pistons"
+  },
+  "2025-26|OKC": {
+   "code": "OKC",
+   "name": "Oklahoma City Thunder"
+  },
+  "2025-26|ATL": {
+   "code": "ATL",
+   "name": "Atlanta Hawks"
+  },
+  "2025-26|MIN": {
+   "code": "MIN",
+   "name": "Minnesota Timberwolves"
+  },
+  "2025-26|DEN": {
+   "code": "DEN",
+   "name": "Denver Nuggets"
+  },
+  "2025-26|HOU": {
+   "code": "HOU",
+   "name": "Houston Rockets"
+  }
+ }
+}
