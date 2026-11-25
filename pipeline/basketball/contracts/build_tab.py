@@ -115,9 +115,13 @@ TOT, LEAGUE, N_LEAGUE, AT_POS = ranks()
 # ------------------------------------------------------------------ sections
 def year_rows(c):
     out = []
+    ext_start = (c.get('contract_check') or {}).get('starts')
+    had_rookie = any(e['kind'] == 'rookie_scale' for e in c.get('events') or [])
     for s in c['seasons']:
         kind = s.get('option')
-        rookie = c['type'] == 'rookie_scale'
+        # a rookie-scale season: his contract is the rookie deal, or a record that carries the rookie deal and an
+        # extension that starts later (Wembanyama 2026-27)
+        rookie = c['type'] == 'rookie_scale' or (had_rookie and ext_start and s['season'] < ext_start)
         dl = None
         if kind in ('player', 'team'):
             try:
