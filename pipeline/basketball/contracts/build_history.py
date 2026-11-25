@@ -268,6 +268,7 @@ def main():
                       'independent': not pre} if brv else None) if x],
                  'detail': det}
             one_year_minimum(r, espn, brid, s, f, v.get('bender_counts'))
+            r['figure_basis'] = figure_basis(r, espn, bnd, brv)
             if v.get('espn_total'):
                 r['detail']['espn_total_confirmed'] = {'espn': v['espn_total'], 'note': "ESPN's whole-season figure matches this player's listed team amounts added together (within 2%)"}
             ce = CAREER_ENDING.get((brid, f))
@@ -294,6 +295,17 @@ def main():
     teams = team_seasons(out, roster)
     control = years_of_control(out)
     write_report(report_c, coverage, teams, control)
+
+
+def figure_basis(r, espn, bnd, brv):
+    """Which figure the row's number is, in words for the tab."""
+    v = r['cap_hit']
+    if v is None:
+        return None
+    if r['detail'].get('one_year_minimum'):
+        return 'CBA one-year minimum: the amount that counts (paid figure kept as cash)'
+    who = [n for n, x in (('ESPN cap hit', espn), ("Patricia Bender's team list", bnd), ('Basketball-Reference team list', brv)) if x == v]
+    return ' = '.join(who) if who else 'agreeing figures (within $1,000)'
 
 
 def same_person(a, b):
@@ -378,8 +390,10 @@ def verify(a, b, br_checker, s, brid, teams, v):
             # size is usually a different contract (Christie 2005-06: ESPN's Orlando figure on Dallas's row), so the
             # team-level figure is used; both stay shown, with the flag.
             return 'disputed', b, 'flag', {'gap': round(gap, 4), 'values': [a, b], 'figure_used': 'team-level list'}
-        pick = b if (hit(b) and not hit(a)) else a
-        return 'disputed', pick, 'quiet', {'gap': round(gap, 4), 'values': [a, b]}
+        # a finished season: the team-level list's figure (Bender, BR from 2016-17), since the tax counts what was
+        # earned by season's end; ESPN's cap hit carries bonuses counted as likely at the start (Adam, Nov 25 2026)
+        return 'disputed', b, 'quiet', {'gap': round(gap, 4), 'values': [a, b], 'figure_used': 'team-level list',
+                                        **({'espn_matches_rule': hit(a)} if hit(a) else {})}
     one = a or b or br_checker or v.get('br')
     if one is None:
         return 'not_available', None, None, {}
@@ -495,6 +509,13 @@ def team_seasons(rows, roster):
             any_sal.add((r['br_id'], r['season']))
     out = {}
     over_tax = defaultdict(dict)
+    rep_lists = json.load(open(os.path.join(DATA, 'reported_taxpayers.json')))['seasons']
+
+    def paid_tax(f, ss):
+        """Was the team a taxpayer in season ss: the reported list where one exists, else our computed bill."""
+        if ss in rep_lists:
+            return f in rep_lists[ss]['teams'], 'reported'
+        return over_tax[f].get(ss, False), 'computed'
     # tax and lines are judged at the start of each team's last regular-season game (season_end.py, GM ledger)
     end = season_end.tax_team_salaries(rows, {k[0] for k in by}, lambda s: (TH.get(s, {}).get('minimum_scale') or {}).get('yos'))
     for (s, f) in sorted(set(by) | {k for k in end if k[0] in {x[0] for x in by}}, key=lambda x: (x[0], x[1])):
@@ -512,7 +533,14 @@ def team_seasons(rows, roster):
         share = len({b for b in counted if (b, s) in any_sal}) / len(counted) if counted else 0
         status = 'complete' if share >= 0.999 else 'partial'
         line = E.team_line(s, ts) if TH[s]['salary_cap']['value'] else None
-        prior = [over_tax[f].get(f'{int(s[:4]) - k}-{str(int(s[:4]) - k + 1)[2:]}', False) for k in range(4, 0, -1)]
+        pp = [paid_tax(f, f'{int(s[:4]) - k}-{str(int(s[:4]) - k + 1)[2:]}') for k in range(4, 0, -1)]
+        prior = [x for x, _ in pp]
+        rl = rep_lists.get(s, {})
+        if 'repeaters' in rl:            # the season's reported list says who paid the repeater rate
+            prior = [True] * 4 if f in rl['repeaters'] else [False] * 4
+            rep_basis = f"reported ({rl['source']})"
+        else:
+            rep_basis = 'from ' + ', '.join(sorted({b for _, b in pp})) + ' taxpayer status of the prior seasons'
         tts = se['tax_team_salary'] if se else ts
         tax = E.luxury_tax(s, tts, prior) if TH[s]['tax_level'].get('status') != 'did_not_exist' else None
         tl = TH[s]['tax_level'].get('value')
@@ -527,6 +555,11 @@ def team_seasons(rows, roster):
                            'roster_share_with_salary': round(share, 3), 'verified_rows': ver,
                            'coverage': status, 'line': line.value if line else None,
                            'tax_owed': tax.value if tax else None, 'tax_rules': tax.rules if tax else None,
+                           'repeater': (tax.detail or {}).get('repeater') if tax else None,
+                           'repeater_basis': rep_basis if tax and (tax.detail or {}).get('repeater') is not None else None,
+                           'reported_taxpayer': (f in rl['teams']) if rl else None,
+                           'reported_bill': (rl.get('bills') or {}).get(f) if rl else None,
+                           'reported_source': (rl.get('bills_source') if f in (rl.get('bills') or {}) and rl.get('bills_source') else rl.get('source')) if rl else None,
                            'dead_money_rows': sum(1 for r in rs if r['br_id'] not in rost),
                            'timing_rules': ['tax_last_game_1999' if s < '2005-06' else 'tax_last_game_2005' if s < '2011-12' else 'tax_last_game_2011' if s < '2017-18' else 'tax_last_game_2017' if s < '2023-24' else 'tax_team_salary'],
                            'note': 'Team Salary at the start of the team\'s last regular-season game: salaries on file (cap hits where ESPN has them) placed with the team holding each contract then, by GM Savant\'s transaction ledger; waived players stay as dead money. Partial seasons understate it.'}

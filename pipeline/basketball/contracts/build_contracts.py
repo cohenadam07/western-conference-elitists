@@ -375,6 +375,13 @@ def main():
                                 'guarantee': nf['guarantee'].get(s), 'dead_money': waived, 'two_way': two_way,
                                 'verification': tg, 'marker': marker, 'sources': src, 'detail': {k: v for k, v in det.items() if v},
                                 'as_of': AS_OF})
+                seasons[-1].update(figure_labels(seasons[-1], ev_, brv))
+                hc = HAND.get(s, {}).get(p.get('br_id') or '')
+                if hc:                      # Adam checked it by hand against a named reference: that figure is used
+                    seasons[-1].update({'verification': 'hand_checked', 'marker': None, 'cap_hit': hc['figure'],
+                                        'tax_figure': hc['figure'], 'figure_basis': f"hand-checked ({hc['reference']})"})
+                    seasons[-1]['detail']['hand_checked'] = {**hc, 'was': {'ESPN': ev_, 'Basketball-Reference': brv,
+                                                                           'tag': tg, 'gap': det.get('gap')}}
             hx = hrx.get(namematch.norm(p['name'])) or hrx.get(namematch.norm(SUFFIX.sub('', p['name'])))
             check = None
             if hx and hx['starts'] and hx['years']:
@@ -453,6 +460,23 @@ def main():
     report(contracts, unmatched, errors, espn_only)
 
 
+HAND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'hand_checks.json')))['seasons']
+
+
+def figure_labels(row, espn, br):
+    """Adam, Nov 25 2026: the season in progress counts ESPN's cap hit (with bonuses counted as likely, what counts
+    against the aprons now); every tax bill counts the team-level list's figure (BR), what is earned by season's end.
+    Both are kept, and the row says which number is which."""
+    v = row['cap_hit']
+    if v is None or row['two_way']:
+        return {'figure_basis': None, 'tax_figure': None}
+    who = [n for n, x in (('ESPN cap hit', espn), ('Basketball-Reference team list', br)) if x is not None and abs(x - v) <= 1000]
+    basis = ' = '.join(who) if who else ('CBA rule' if row['verification'] in ('cba', 'rule_confirmed') else 'reported figure')
+    tax = br if (row['verification'] == 'disputed' and br is not None) else v
+    return {'figure_basis': basis, 'tax_figure': tax,
+            **({'tax_figure_basis': 'Basketball-Reference team list (what the tax counts at season end)'} if tax != v else {})}
+
+
 def team_totals(contracts):
     from cba_engine import Engine
     E = Engine()
@@ -467,6 +491,7 @@ def team_totals(contracts):
                 b['missing_cap_hit'].append(c['player'])
                 continue
             b['dead_money' if s['dead_money'] else 'contracts'] += s['cap_hit']
+            b['team_salary_team_level'] = b.get('team_salary_team_level', 0) + (s.get('tax_figure') if s.get('tax_figure') is not None else s['cap_hit'])
             b['players'] += 0 if s['dead_money'] else 1
             b['unverified'] += s['verification'] in ('reported', 'disputed')
     for team, b in sorted(by.items()):
@@ -474,6 +499,7 @@ def team_totals(contracts):
         line = E.team_line(SEASON, ts)
         out[team] = {'team_salary': ts, **b, 'line': line.value, 'rules': line.rules,
                      'vs': {k: ts - v for k, v in line.detail.items() if k in ('salary_cap', 'tax_level', 'first_apron', 'second_apron') and v},
+                     'figures': 'team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)',
                      'note': 'Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary.'}
     json.dump({'season': SEASON, 'as_of': AS_OF, 'teams': out}, open(os.path.join(DATA, 'team_payroll_2026_27.json'), 'w'), indent=1)
 

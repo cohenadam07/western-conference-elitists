@@ -1,0 +1,6 @@
+{
+ "note": "Salaries checked by hand by Adam against a named reference (tag hand_checked). Per season: br_id -> {figure, right: ESPN|Basketball-Reference|neither, reference, url, checked}. Facts only.",
+ "seasons": {
+  "2026-27": {}
+ }
+}
