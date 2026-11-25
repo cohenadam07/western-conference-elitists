@@ -1,0 +1,432 @@
+"""build_tab.py — Module 5: one small file per player for the Contract tab, plus the league-wide pieces it needs.
+
+    python3 build_tab.py   -> public/contracts/p/<nba_id>.json  (every player with a salary on file)
+                              public/contracts/meta.json         (season, cap lines, sources and dates, credits)
+                              public/contracts/thresholds.json   (every season's thresholds with their sources)
+
+Built only from verified data (data/*.json), the CBA rules (cba_rules.py, each with its section and page) and the rules
+engine (cba_engine.py). Nothing is estimated: a number not on file is null and the tab says "not available".
+The tab fetches a player's file when it is opened, so the card stays as light as it is.
+"""
+
+import datetime as dt
+import gzip
+import json
+import os
+import sys
+from collections import Counter, defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from cba_engine import Engine  # noqa: E402
+from cba_rules import RULES  # noqa: E402
+
+REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+OUT = os.path.join(REPO, 'public', 'contracts')
+D = lambda f: json.load(open(os.path.join(HERE, 'data', f)))
+E = Engine()
+TH = E.T
+SEASON = '2026-27'
+GM = '/Users/adamcohen/western-conference-elitists/.claude/worktrees/gm-savant/pipeline/basketball/gm/out'
+nxt = lambda s, k=1: f'{int(s[:4]) + k}-{str(int(s[:4]) + k + 1)[2:]}'
+TAGS = {'cba': 'set by the CBA', 'rule_confirmed': 'one source, equal to a CBA amount', 'two_source': 'two independent sources agree',
+        'rule_supported': 'disputed; the CBA rule checks support this figure', 'hand_checked': 'checked by hand',
+        'auto_switched': 'ESPN predates his move; Basketball-Reference fits it', 'reported': 'one source',
+        'disputed': 'the sources disagree', 'not_available': 'not available'}
+
+
+def cite(rules):
+    return [{'rule': r, 'cba': RULES[r]['cba'], 'section': RULES[r]['section'], 'page': RULES[r]['page'], 'plain': RULES[r]['plain']}
+            for r in rules if r in RULES]
+
+
+def cap(s):
+    return (TH.get(s, {}).get('salary_cap') or {}).get('value')
+
+
+def share(v, s):
+    c = cap(s)
+    return round(v / c, 4) if (v is not None and c) else None
+
+
+def money(v):
+    return f'${v:,.0f}'
+
+
+# ------------------------------------------------------------------ inputs
+CUR = D('contracts_current.json')
+AS_OF = CUR['as_of']
+CAL = CUR.get('calendar') or {}
+TEAMS27 = D('team_payroll_2026_27.json')['teams']
+STATUS = D('reported_status_2026_27.json')
+HIST = D('salaries_history.json')['rows']
+TEAM_AT = D('team_names_by_season.json')['teams']
+LATEST_NAME = {}
+for k, v in sorted(TEAM_AT.items()):
+    LATEST_NAME[k.split('|')[1]] = v['name']
+SAV = {p['id']: p for p in json.load(open(os.path.join(REPO, 'public', 'savant-current.json')))['data'][SEASON]['players']} \
+    if os.path.exists(os.path.join(REPO, 'public', 'savant-current.json')) else {}
+AW = json.load(open(os.path.expanduser('~/Basketball-Savant/out/awards.json'))).get('players', {}) \
+    if os.path.exists(os.path.expanduser('~/Basketball-Savant/out/awards.json')) else {}
+LEDGER = defaultdict(list)
+for e in json.load(open(os.path.join(GM, 'ledger_events.json'))):
+    if e['asset'].startswith('player:'):
+        LEDGER[e['asset'][7:]].append(e)
+SEASONS_PLAYED = Counter()
+for y in range(1980, 2027):
+    p = os.path.join(GM, 'facts', f'totals_{y}.json.gz')
+    if os.path.exists(p):
+        for b in {r[0] for r in json.load(gzip.open(p))}:
+            SEASONS_PLAYED[b] += 1
+
+
+def yos(br_id):
+    """Seasons before 2026-27 with a box-score line: an approximation of Years of Service, said so on the tab."""
+    return SEASONS_PLAYED.get(br_id, 0)
+
+
+# ------------------------------------------------------------------ league ranks (2026-27)
+def ranks():
+    rows = []
+    for c in CUR['contracts']:
+        for s in c['seasons']:
+            if s['season'] == SEASON and s['cap_hit'] and not s['dead_money'] and not s['two_way']:
+                rows.append((c['nba_id'], s['cap_hit']))
+    tot = defaultdict(int)
+    for i, v in rows:
+        tot[i] += v
+    order = sorted(tot.items(), key=lambda x: -x[1])
+    league = {i: k + 1 for k, (i, _) in enumerate(order)}
+    pos = defaultdict(list)
+    for i, v in order:
+        pos[(SAV.get(i) or {}).get('pos')].append(i)
+    at_pos = {i: (lst.index(i) + 1, len(lst), p) for p, lst in pos.items() if p for i in lst}
+    return tot, league, len(order), at_pos
+
+
+TOT, LEAGUE, N_LEAGUE, AT_POS = ranks()
+
+
+# ------------------------------------------------------------------ sections
+def year_rows(c):
+    out = []
+    for s in c['seasons']:
+        kind = s.get('option')
+        rookie = c['type'] == 'rookie_scale'
+        dl = None
+        if kind in ('player', 'team'):
+            try:
+                r = E.option_deadline(s['season'], 'rookie_team_option' if (rookie and kind == 'team') else f'{kind}_option')
+                dl = {'date': r.value, 'rules': cite(r.rules), **(r.detail or {})}
+            except Exception:  # noqa: BLE001 - a season with no calendar yet
+                dl = None
+        status = None
+        if kind in ('player', 'team', 'mutual'):
+            passed = (dl and dl['date'] < AS_OF) or s['season'] <= SEASON
+            status = 'exercised (its deadline has passed and the season is still on his contract)' if passed else 'pending'
+        out.append({'season': s['season'], 'team': s['team'], 'salary': None if s['two_way'] else s['cap_hit'], 'cash': s.get('cash'),
+                    'option_status': status, 'two_way_pay': s['detail'].get('two_way_pay') if s['two_way'] else None,
+                    'share_of_cap': share(s['cap_hit'], s['season']),
+                    'cap': cap(s['season']), 'cap_set': bool(cap(s['season'])),
+                    'option': kind, 'option_deadline': dl, 'guarantee': s.get('guarantee'),
+                    'dead_money': s['dead_money'], 'two_way': s['two_way'], 'tag': s['verification'], 'marker': s.get('marker'),
+                    'figure_basis': s.get('figure_basis'), 'sources': s['sources'], 'checked': s.get('as_of') or AS_OF,
+                    'note': (s['detail'].get('rule_supported') or {}).get('evidence') or (s['detail'].get('hand_checked') or {}).get('fact')})
+    return out
+
+
+def free_agent(c, br_id):
+    last = c['seasons'][-1]['season']
+    fa_summer = int(last[:4]) + 1
+    y = yos(br_id) + (int(last[:4]) - int(SEASON[:4]) + 1)
+    rookie4 = c['type'] == 'rookie_scale' and len(c['seasons']) >= 1
+    r = E.free_agent_type(y, rookie4, c['type'] == 'two-way', qo_made=True)
+    kind = r.value if not r.detail.get('rfa_eligible') else 'restricted, if his team makes a qualifying offer (otherwise unrestricted)'
+    def pending(x):
+        try:
+            k = 'rookie_team_option' if (c['type'] == 'rookie_scale' and x['option'] == 'team') else f"{x['option']}_option"
+            return E.option_deadline(x['season'], k).value >= AS_OF
+        except Exception:  # noqa: BLE001 - mutual options have no CBA deadline
+            return x['season'] > nxt(SEASON)
+    opt = [x for x in c['seasons'] if x.get('option') in ('player', 'team', 'mutual') and x['season'] > SEASON and pending(x)]
+    early = ({'summer': int(opt[0]['season'][:4]), 'if': f"{'he declines his' if opt[0]['option'] == 'player' else 'his team declines its' if opt[0]['option'] == 'team' else 'either side declines the'} {opt[0]['season']} option"}
+             if opt else None)
+    return {'summer': fa_summer, 'after_season': last, 'type': kind, 'rules': cite(r.rules), 'earlier': early,
+            'basis': f'years of service estimated from seasons played ({y} at that summer)'}
+
+
+def bird(br_id, team):
+    """Seasons since his last free-agent signing (trades and waiver claims don't reset it), from GM Savant's ledger."""
+    ev = [e for e in LEDGER.get(br_id, []) if e['kind'] in ('sign', 'drafted', 'claim', 'trade', 're-sign')]
+    start = None
+    for e in ev:
+        if e['kind'] in ('sign', 're-sign') and e['from'] == 'POOL':      # a free-agent signing (after a waiver too) resets it
+            start = e['date']
+        if e['kind'] == 'drafted' and start is None:
+            start = e['date']
+    if not start:
+        return None
+    y = int(start[:4]) if start[5:7] >= '07' else int(start[:4]) - 1
+    n = int(SEASON[:4]) - y + 1
+    r = E.bird_type(n)
+    return {'rights': r.value, 'seasons': n, 'since': start, 'rules': cite(r.rules),
+            'basis': "seasons since his last signing as a free agent, from GM Savant's transaction ledger"}
+
+
+def team_line(team):
+    t = TEAMS27.get(team)
+    if not t:
+        return None
+    hc = 'first apron' if team in STATUS['hard_capped_first_apron'] else 'second apron' if team in STATUS['hard_capped_second_apron'] else None
+    trig = STATUS.get('hard_cap_triggers', {}).get(team)
+    hcr = E.hard_cap_from(SEASON, trig['transaction']) if trig and trig.get('transaction') else None
+    return {'team': team, 'team_name': LATEST_NAME.get(team), 'team_salary': t['team_salary'], 'line': t['line'],
+            'vs': t['vs'], 'rules': cite(t['rules']),
+            'hard_cap': hc and {'line': hc, 'amount': TH[SEASON]['first_apron' if hc == 'first apron' else 'second_apron']['value'],
+                                'trigger': trig, 'source': STATUS['source'], 'rules': cite(hcr.rules) if hcr else []},
+            'note': t.get('note')}
+
+
+def apron_sentences(c, salary, line):
+    out = []
+    if not line or not salary:
+        return out
+    ts = line['team_salary']
+    a1, a2 = TH[SEASON]['first_apron']['value'], TH[SEASON]['second_apron']['value']
+    tl = TH[SEASON]['tax_level']['value']
+    # combining salaries
+    if ts > a2:
+        out.append({'text': f"His salary can't be combined with other players' salaries in a trade: his team is over the "
+                            f"second apron ({money(a2)}).", 'rules': cite(['transaction_restrictions', 'tpe_aggregated'])})
+    else:
+        ev = [e for e in c.get('events') or [] if e['kind'] == 'traded' and (e.get('date') or '') >= f'{SEASON[:4]}-07-01']
+        if ev:
+            r = E.can_aggregate(ev[-1]['date'], AS_OF, f'{int(SEASON[:4]) + 1}-02-28')
+            lifts = r.detail['lifts']
+            out.append({'text': (f"Acquired by trade on {ev[-1]['date']}: his salary can be combined with others in a trade from "
+                                 f"{lifts}." if lifts > AS_OF else "His salary can be combined with others' in a trade."),
+                        'rules': cite(r.rules), 'note': 'the trade-deadline exception to this wait is not applied (the deadline date is not on file)'})
+        else:
+            out.append({'text': "His salary can be combined with other players' salaries in a trade.", 'rules': cite(['tpe_aggregated'])})
+    # what can come back
+    r = E.max_incoming(SEASON, [salary], ts)
+    st = r.detail.get('standard')
+    ex = r.detail.get('expanded')
+    txt = f"Traded on his own, his team can take back up to {money(r.value)} in salary"
+    txt += (f" (the expanded exception; the standard one allows {money(st)})." if ex and ex == r.value and st else '.')
+    if ts > a1:
+        txt += f" His team is over the first apron ({money(a1)}), so it can't take back more than it sends."
+    out.append({'text': txt, 'rules': cite(r.rules)})
+    # hard cap
+    hc = line.get('hard_cap')
+    if hc:
+        tr = hc.get('trigger') or {}
+        what = {'mle_non_taxpayer': 'used the non-taxpayer mid-level exception', 'mle_taxpayer': 'used the taxpayer mid-level exception',
+                'expanded_tpe': 'used the expanded traded player exception', 'standard_tpe_late': "used a trade exception from last season",
+                'receive_sign_and_trade': 'acquired a player in a sign-and-trade', 'bae': 'used the bi-annual exception',
+                'aggregate_salaries': 'combined salaries in a trade', 'send_cash': 'sent out cash in a trade'}.get(tr.get('transaction'), 'made a hard-capping move')
+        who = f" ({', '.join(tr['players'])})" if tr.get('players') else ''
+        out.append({'text': f"His team is hard-capped at the {hc['line']} ({money(hc['amount'])}) for the season: it {what}{who}.",
+                    'rules': hc['rules'], 'source': hc['source']})
+    elif ts > tl:
+        out.append({'text': f"His team is over the tax line ({money(tl)}).", 'rules': cite(['cap_tax_levels'])})
+    # trade restriction now
+    how = {'veteran': 'free_agent', 'minimum': 'free_agent', 'not stated': 'free_agent', 'rest_of_season': 'free_agent',
+           'rookie_scale': 'draft_rookie', 'two-way': 'two_way', 'two-way converted to standard': 'two_way'}.get(c['type'])
+    # (after an extension the six-month wait applies only to one longer or richer than an extend-and-trade allows, which
+    # is not on file, so no wait is stated; an unstarted rookie-scale extension gets the poison-pill sentence below)
+    if how and c.get('date_signed') and c['date_signed'] >= f'{SEASON[:4]}-06-01':
+        r = E.trade_restriction(c['date_signed'], how)
+        if r.value > AS_OF:
+            out.append({'text': f"He can't be traded until {r.value} (signed {c['date_signed']}).", 'rules': cite(r.rules),
+                        'note': 'the later January 15 date for a re-signing over the cap with a raise of more than 20% is not checked (prior salary terms not on file)' if how == 'free_agent' else None})
+    ext = c.get('contract_check') or {}
+    if ext.get('starts') and ext['starts'] > SEASON and any(e['kind'] == 'rookie_scale' for e in c.get('events') or []):
+        later = [x['cap_hit'] for x in c['seasons'] if x['season'] >= ext['starts'] and x['cap_hit']]
+        if later:
+            r = E.poison_pill(salary, later)
+            out.append({'text': f"His rookie-scale extension starts in {ext['starts']}. Until then a team trading for him counts "
+                                f"{money(r.value['incoming_for_receiver'])} (the average of this season and the extension years); "
+                                f"his team sends out {money(r.value['outgoing_for_sender'])}.", 'rules': cite(r.rules)})
+    return out
+
+
+def honors(nba_id):
+    a = AW.get(str(nba_id)) or {}
+    out = {}
+    for s, labels in a.items():
+        h = set()
+        if any(x.startswith('allnba') for x in labels):
+            h.add('all_nba')
+        if 'dpoy' in labels:
+            h.add('dpoy')
+        if 'mvp' in labels:
+            h.add('mvp')
+        out[s] = h
+    return out
+
+
+def extension(c, br_id, nba_id, salary):
+    last_contract_season = c['seasons'][-1]['season']
+    out = {'rules': []}
+    ext = c.get('contract_check') or {}
+    signed = next((e['date'] for e in c.get('events') or [] if e['kind'] == 'extension' and e.get('date')), None)
+    if ext.get('starts') and ext['starts'] > SEASON:
+        return {'status': 'already extended', 'reason': f"signed {signed or 'an extension'}{', ' + str(ext['years']) + ' seasons' if ext.get('years') else ''}, starting {ext['starts']}",
+                'source': ext.get('url'), 'rules': cite(['extension_length'])}
+    if c['type'] == 'rookie_scale':
+        drafted = next((e for e in LEDGER.get(br_id, []) if e['kind'] == 'drafted'), None)
+        if not drafted:
+            return {'status': 'not available', 'reason': 'draft year not on file'}
+        fourth = f"{int(drafted['date'][:4]) + 3}-{str(int(drafted['date'][:4]) + 4)[2:]}"
+        start = CAL.get('regular_season', [None])[0] if fourth == SEASON else None
+        if fourth == SEASON and start:
+            w = E.rookie_extension_window(start).value
+            closed = w['closes'][:10] < AS_OF
+            out.update({'status': 'not eligible' if closed else 'eligible now', 'window': w,
+                        'reason': f"his rookie-scale extension window closed {w['closes'][:10]}" if closed else 'rookie-scale extension window open'})
+        elif fourth > SEASON:
+            out.update({'status': f'eligible from {int(fourth[:4])}-07-06', 'reason': f'a rookie-scale extension can be signed the summer before his fourth season ({fourth})',
+                        'window': {'opens': f'{int(fourth[:4])}-07-06T12:00', 'closes': f'the day before the {fourth} season starts (date not set yet)'}})
+        else:
+            out.update({'status': 'not eligible', 'reason': 'past his rookie-scale window'})
+        out['rules'] = cite(['rookie_extension', 'extension_length'])
+        out['max_seasons_from_signing'] = 6
+    else:
+        if not c.get('date_signed') or not c.get('years'):
+            return {'status': 'not available', 'reason': 'signing date or length not on file'}
+        r = E.veteran_extension(c['date_signed'], c['years'], salary, SEASON, None, yos(br_id))
+        v = r.value
+        if v.get('eligible') is False:
+            out.update({'status': 'not eligible', 'reason': v['reason']})
+        else:
+            opens = v['eligible_from']
+            out.update({'status': 'eligible now' if opens <= AS_OF else f'eligible from {opens}',
+                        'window': {'opens': opens, 'closes': f'before his contract ends (after {last_contract_season}); the closing rule is not in the rules engine yet'},
+                        'max_seasons_from_signing': v['max_seasons_from_signing'],
+                        'first_year_max': v['first_year_max'], 'reason': None,
+                        'note': (r.detail or {}).get('note')})
+        out['rules'] = cite(r.rules)
+    hm = E.meets_higher_max(honors(nba_id), nxt(SEASON, -1))
+    out['higher_max'] = {'meets': hm.value, 'through': nxt(SEASON, -1), 'rules': cite(hm.rules),
+                         'basis': 'All-NBA, Defensive Player of the Year and MVP awards from the card'}
+    return out
+
+
+def contracts_list(nba_id, br_id, cur):
+    """Every contract: the current ones from Module 2 (with Basketball-Reference's length and total), earlier ones from
+    GM Savant's ledger signings, each with the seasons on file after it and their total."""
+    out = []
+    cur = [c for c in cur if c['type'] != 'dead money']
+    for c in cur:
+        ev = next((e for e in c.get('events') or [] if e['kind'] in ('contract', 'extension', 'minimum', 'rest_of_season')), None)
+        out.append({'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'signed': c.get('date_signed'), 'type': c['type'],
+                    'years': c.get('years'), 'total': (ev or {}).get('total_reported') or c.get('total_value_reported'),
+                    'total_basis': 'as reported (Basketball-Reference notes)', 'current': True})
+    hist = sorted({(r['season'], r['team']): r for r in HIST if r['br_id'] == br_id and r['cap_hit'] and not r.get('dead_money')}.values(),
+                  key=lambda r: r['season'])
+    signs = [e for e in LEDGER.get(br_id, []) if e['kind'] in ('sign', 're-sign') and e['date'] < '2026-07-01']
+    for k, e in enumerate(signs):
+        y = int(e['date'][:4]) if e['date'][5:7] >= '07' else int(e['date'][:4]) - 1
+        s0 = f'{y}-{str(y + 1)[2:]}'
+        nxt_sign = signs[k + 1]['date'] if k + 1 < len(signs) else '9999'
+        to = e['to'].replace('BRK', 'BKN').replace('CHO', 'CHA').replace('PHO', 'PHX')
+        if any(c['team'] == to and c.get('date_signed') and abs((dt.date.fromisoformat(c['date_signed']) - dt.date.fromisoformat(e['date'])).days) <= 30 for c in cur):
+            continue                                  # the same signing as a current contract
+        seasons = [r for r in hist if r['season'] >= s0 and r['team'] == to and f"{r['season'][:4]}-07-01" < nxt_sign]
+        out.append({'team': to, 'team_name': (TEAM_AT.get(f'{s0}|{to}') or {}).get('name'), 'signed': e['date'],
+                    'type': e.get('contract') or e['kind'], 'years': len(seasons) or None,
+                    'total': sum(r['cap_hit'] for r in seasons) or None,
+                    'total_basis': 'sum of the seasons on file after this signing, until his next signing on the ledger; extensions '
+                                   'are not in the ledger, so a contract and a later extension show as one', 'source': e.get('source'), 'current': False})
+    return sorted(out, key=lambda x: x['signed'] or '', reverse=True)
+
+
+def history(br_id):
+    rows = sorted([r for r in HIST if r['br_id'] == br_id], key=lambda r: (r['season'], r['team']))
+    return [{'season': r['season'], 'team': r['team'], 'team_code': r.get('team_code'), 'team_name': r.get('team_name'),
+             'salary': r['cap_hit'], 'cash': r.get('cash'), 'share_of_cap': share(r['cap_hit'], r['season']),
+             'tag': r['verification'], 'marker': r.get('marker'), 'figure_basis': r.get('figure_basis'), 'reason': r.get('reason'),
+             'dead_money': bool(r.get('dead_money')), 'partial': (r.get('partial') or {}).get('fact'), 'amnesty': bool(r.get('amnesty')),
+             'excluded': bool(r.get('excluded')), 'partial_list': r.get('partial_list'), 'sources': r['sources']} for r in rows]
+
+
+def player(nba_id, br_id, name, cur):
+    live = [c for c in cur if not all(s['dead_money'] for s in c['seasons'])]
+    dead = [c for c in cur if all(s['dead_money'] for s in c['seasons'])]
+    main = max(live, key=lambda c: sum(s['cap_hit'] or 0 for s in c['seasons'] if s['season'] == SEASON), default=None)
+    h = history(br_id) if br_id else []
+    first = next((r['season'] for r in h if r['salary'] and r['tag'] not in ('not_available',)), None)
+    doc = {'id': nba_id, 'br_id': br_id, 'name': name, 'season': SEASON, 'as_of': AS_OF, 'current': None,
+           'years': [], 'team_line': None, 'apron': [], 'extension': None, 'free_agency': None,
+           'dead_money_elsewhere': [{'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'years': year_rows(c)} for c in dead],
+           'contracts': contracts_list(nba_id, br_id, cur), 'history': h, 'first_verified_season': first,
+           'yos_basis': 'years of service estimated from seasons played (box-score seasons before 2026-27)'}
+    if main:
+        s27 = next((s for s in main['seasons'] if s['season'] == SEASON), None)
+        sal = TOT.get(nba_id) or (s27 or {}).get('cap_hit')
+        rem = [s for s in main['seasons'] if s['season'] >= SEASON and (s['cap_hit'] or s['two_way'])]
+        pos = AT_POS.get(nba_id)
+        doc['current'] = {'team': main['team'], 'team_name': LATEST_NAME.get(main['team']), 'type': main['type'],
+                          'salary': None if main['type'] == 'two-way' else sal, 'share_of_cap': None if main['type'] == 'two-way' else share(sal, SEASON), 'cap': cap(SEASON),
+                          'two_way_pay': (s27 or {}).get('detail', {}).get('two_way_pay') if main['type'] == 'two-way' else None,
+                          'rank_league': [LEAGUE.get(nba_id), N_LEAGUE] if LEAGUE.get(nba_id) else None,
+                          'rank_position': list(pos) if pos else None,
+                          'years_left': len(rem), 'dollars_left': None if main['type'] == 'two-way' else sum(s['cap_hit'] or 0 for s in rem),
+                          'years_left_basis': 'seasons from this one on, options included', 'signed': main.get('date_signed'),
+                          'free_agent': free_agent(main, br_id), 'two_way': main['type'] == 'two-way'}
+        doc['years'] = year_rows(main)
+        doc['team_line'] = team_line(main['team'])
+        doc['apron'] = apron_sentences(main, sal, doc['team_line']) if main['type'] != 'two-way' else [
+            {'text': 'A two-way contract does not count in Team Salary and is not part of trade salary matching.',
+             'rules': cite(['two_way_excluded'])}]
+        doc['extension'] = extension(main, br_id, nba_id, sal) if main['type'] not in ('two-way',) else {
+            'status': 'not eligible', 'reason': 'a two-way contract cannot be extended'}
+        if main['seasons'][-1]['season'] == SEASON:
+            doc['free_agency'] = {**free_agent(main, br_id), 'team_rights': bird(br_id, main['team'])}
+    return doc
+
+
+def main():
+    os.makedirs(os.path.join(OUT, 'p'), exist_ok=True)
+    by_id = defaultdict(list)
+    for c in CUR['contracts']:
+        if c.get('nba_id'):
+            by_id[c['nba_id']].append(c)
+    names, brids = {}, {}
+    for r in HIST:
+        if r.get('nba_id'):
+            names.setdefault(r['nba_id'], r['player'])
+            brids.setdefault(r['nba_id'], r['br_id'])
+    for c in CUR['contracts']:
+        if c.get('nba_id'):
+            names[c['nba_id']] = c['player']
+            brids[c['nba_id']] = c.get('br_id') or brids.get(c['nba_id'])
+    n, size = 0, 0
+    for i in set(names):
+        doc = player(i, brids.get(i), names[i], by_id.get(i, []))
+        b = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
+        open(os.path.join(OUT, 'p', f'{i}.json'), 'w').write(b)
+        n += 1
+        size += len(b)
+    meta = {'season': SEASON, 'as_of': AS_OF, 'cap': {k: (TH[SEASON].get(k) or {}).get('value') for k in
+                                                       ('salary_cap', 'tax_level', 'first_apron', 'second_apron', 'minimum_team_salary')},
+            'tags': TAGS,
+            'sources': [{'name': 'ESPN', 'what': 'cap hits, current and by season since 1999-00', 'checked': '2026-11-25'},
+                        {'name': 'Basketball-Reference', 'what': 'team salary tables 2016-17 to 2025-26 and current contracts', 'checked': '2026-11-24',
+                         'url': 'https://www.basketball-reference.com/contracts/'},
+                        {'name': 'Patricia Bender', 'what': 'team salary lists 1988-89 to 2015-16', 'url': 'https://www.eskimo.com/~pbender/'},
+                        {'name': 'GM Savant transaction ledger', 'what': 'signings, trades and waivers (Basketball-Reference, ESPN and NBA.com transactions)'},
+                        {'name': 'The NBA-NBPA Collective Bargaining Agreements (1999, 2005, 2011, 2017, 2023) and NBA releases', 'what': 'every rule and threshold'}],
+            'thresholds': '/contracts/thresholds.json', 'players': n}
+    json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), indent=1)
+    th = {s: {k: {'value': v.get('value'), 'status': v.get('status'), 'source': v.get('source')} for k, v in row.items()
+              if isinstance(v, dict) and k in ('salary_cap', 'tax_level', 'first_apron', 'second_apron', 'minimum_team_salary', 'max_salary',
+                                               'mle_non_taxpayer', 'mle_taxpayer', 'mle_room', 'bae')} for s, row in TH.items()}
+    json.dump({'note': 'Every season\'s cap lines and exceptions, with where each comes from (CBA text or NBA release).', 'seasons': th},
+              open(os.path.join(OUT, 'thresholds.json'), 'w'), separators=(',', ':'))
+    print(f'{n} player files, {size / 1e6:.1f} MB in all, {size / max(n, 1) / 1e3:.1f} KB average')
+
+
+if __name__ == '__main__':
+    main()
