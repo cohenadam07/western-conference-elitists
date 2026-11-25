@@ -73,11 +73,16 @@ for e in json.load(open(os.path.join(GM, 'ledger_events.json'))):
     if e['asset'].startswith('player:'):
         LEDGER[e['asset'][7:]].append(e)
 SEASONS_PLAYED = Counter()
+PLAYED = defaultdict(list)          # br_id -> [(season, team code)] from Basketball-Reference season totals
 for y in range(1980, 2027):
     p = os.path.join(GM, 'facts', f'totals_{y}.json.gz')
     if os.path.exists(p):
-        for b in {r[0] for r in json.load(gzip.open(p))}:
+        rows = json.load(gzip.open(p))
+        for b in {r[0] for r in rows}:
             SEASONS_PLAYED[b] += 1
+        for r in rows:
+            if r[1] not in ('TOT', '2TM', '3TM', '4TM', '5TM'):
+                PLAYED[r[0]].append((f'{y - 1}-{str(y)[2:]}', r[1]))
 
 
 def yos(br_id):
@@ -209,13 +214,24 @@ def apron_sentences(c, salary, line):
         else:
             out.append({'text': "His salary can be combined with other players' salaries in a trade.", 'rules': cite(['tpe_aggregated'])})
     # what can come back
-    r = E.max_incoming(SEASON, [salary], ts)
-    st = r.detail.get('standard')
-    ex = r.detail.get('expanded')
-    txt = f"Traded on his own, his team can take back up to {money(r.value)} in salary"
-    txt += (f" (the expanded exception; the standard one allows {money(st)})." if ex and ex == r.value and st else '.')
-    if ts > a1:
-        txt += f" His team is over the first apron ({money(a1)}), so it can't take back more than it sends."
+    # The first-apron test is on Team Salary AFTER the trade (tpe_250k_first_apron, tpe_expanded): the expanded exception
+    # and the $250,000 cushion are usable only while the team stays at or under the first apron afterwards.
+    rest = ts - salary
+    r = E.max_incoming(SEASON, [salary], min(ts, a1))
+    ex, st = r.detail.get('expanded'), r.detail.get('standard')
+    opts = [(salary, 'the same as he earns')]
+    if st and rest + st <= a1:
+        opts.append((st, 'the standard exception'))
+    if ex and a1 - rest > (st or 0):
+        opts.append((min(ex, a1 - rest), 'the expanded exception' + (', up to the first apron' if a1 - rest < ex else '')))
+    shown, how = max(opts)
+    hc = line.get('hard_cap')
+    if hc and rest + shown > hc['amount']:
+        shown, how = hc['amount'] - rest, f"its hard cap at the {hc['line']} ({money(hc['amount'])})"
+    txt = f"Traded on his own, his team can take back up to {money(shown)} in salary ({how})."
+    if shown == salary and rest + salary > a1:
+        txt = (f"Traded on his own, his team can take back no more than he earns ({money(salary)}): it is over the first apron "
+               f"({money(a1)}).")
     out.append({'text': txt, 'rules': cite(r.rules)})
     # hard cap
     hc = line.get('hard_cap')
@@ -361,6 +377,7 @@ def player(nba_id, br_id, name, cur):
            'years': [], 'team_line': None, 'apron': [], 'extension': None, 'free_agency': None,
            'dead_money_elsewhere': [{'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'years': year_rows(c)} for c in dead],
            'contracts': contracts_list(nba_id, br_id, cur), 'history': h, 'first_verified_season': first,
+           'played': PLAYED.get(br_id, []),
            'yos_basis': 'years of service estimated from seasons played (box-score seasons before 2026-27)'}
     if main:
         s27 = next((s for s in main['seasons'] if s['season'] == SEASON), None)

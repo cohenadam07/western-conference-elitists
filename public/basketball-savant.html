@@ -875,6 +875,61 @@ table.lb-table{border-collapse:collapse;width:100%;min-width:660px}
 .lbx-mode{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#8B9099;white-space:nowrap}
 .lbx-foot{margin-top:12px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#8B9099}
 @media(max-width:640px){.lb-title{font-size:24px}.lb{padding:16px 12px 80px}}
+
+/* Contract tab (savant-contract.js) */
+.ptabs{display:flex;gap:6px;margin:-4px 0 14px}
+.ptabs button{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.ptabs button:hover{border-color:var(--navy);color:var(--ink)}
+.ptabs button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.ptabs button:focus-visible,.ct-tag:focus-visible,.ct-rule:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.ct-open .wrap>#id~*:not(.ptabs):not(#ctab){display:none!important}
+body:not(.ct-open) #ctab{display:none}
+.ctab{padding:16px 20px}
+.ct-h{font-family:var(--disp);font-weight:500;font-size:20px;margin:20px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--gold);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ct-h:first-child{margin-top:0}
+.ct-hsub{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.ct-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.ct-tile{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.ct-tl{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ct-tv{font-family:var(--mono);font-size:20px;font-weight:600;color:var(--ink);margin-top:4px}
+.ct-ts{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35}
+.ct-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;-webkit-overflow-scrolling:touch}
+.ct-t{border-collapse:collapse;width:100%;font-size:13px;min-width:560px}
+.ct-t th,.ct-t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ct-t thead th{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--sunk);font-weight:500}
+.ct-t tbody th{position:sticky;left:0;background:var(--surface);font-family:var(--mono);font-weight:500;white-space:nowrap}
+.ct-t .n{text-align:right;font-family:var(--mono);white-space:nowrap}
+.ct-t tr.ct-cur td,.ct-t tr.ct-cur th{background:#F6F1E4}
+.ct-na{color:var(--faint);font-style:italic}
+.ct-faint{color:var(--faint);font-size:12px}
+.ct-lab{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--muted)}
+.ct-tag,.ct-rule{font-family:var(--mono);font-size:10px;letter-spacing:.03em;min-height:28px;padding:3px 8px;border-radius:12px;cursor:pointer;background:var(--surface)}
+.ct-tag-ok{border:1px solid rgba(34,57,90,.45);color:var(--navy)}
+.ct-tag-one{border:1px dashed var(--faint);color:var(--muted)}
+.ct-tag-q{border:1px solid var(--gold);color:#6B5524}
+.ct-tag-flag{border:1px solid var(--red);color:var(--red)}
+.ct-rule{border:1px solid var(--line);color:var(--muted);margin-left:2px}
+.ct-src,.ct-rule-body{display:none;margin-top:6px;padding:8px 10px;background:var(--sunk);border-radius:8px;font-size:12px;line-height:1.45;color:var(--ink)}
+.ct-src.ct-show,.ct-rule-body.ct-show{display:block}
+.ct-src a{color:var(--navy)}
+.ct-line{margin:4px 0 12px}
+.ct-line-lab{font-size:13px;margin-bottom:22px}
+.ct-bar{position:relative;height:12px;background:var(--track);border-radius:6px;margin:0 8px 30px}
+.ct-fill{position:absolute;left:0;top:0;bottom:0;background:var(--navy);border-radius:6px;opacity:.85}
+.ct-tick{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--ink);z-index:1}
+.ct-tick span{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:9px;color:var(--muted);white-space:nowrap;text-align:center;line-height:1.25}
+.ct-sent{margin:0;padding-left:18px;font-size:14px;line-height:1.55}
+.ct-sent li{margin:4px 0}
+.ct-ext>div{margin:4px 0;font-size:14px;line-height:1.5}
+.ct-status{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:12px;border:1px solid var(--line)}
+.ct-st-ok{border-color:var(--navy);color:var(--navy)}
+.ct-st-no{color:var(--muted)}
+.ct-st-wait{border-color:var(--gold);color:#6B5524}
+.ct-none,.ct-load{color:var(--muted);font-size:14px;padding:6px 0}
+.ct-foot{margin-top:6px}
+.ct-credit{margin-top:18px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.5}
+.ct-credit a{color:var(--navy)}
+@media (max-width:640px){.ct-tag,.ct-rule{min-height:40px;padding:6px 10px}.ctab{padding:12px}.ct-tv{font-size:17px}.ct-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ct-bar{margin-bottom:34px}}
 </style>
 <script src="/wce-nav.js" defer></script>
 </head>
@@ -958,6 +1013,8 @@ table.lb-table{border-collapse:collapse;width:100%;min-width:660px}
     <div class="peakflag" id="peakflag" hidden aria-hidden="true">PEAK</div>
     <div class="playbar" id="playbar"></div>
   </div>
+  <div class="ptabs" role="tablist" aria-label="Player card"><button type="button" role="tab" id="ptabProfile" aria-selected="true" aria-controls="id">Profile</button><button type="button" role="tab" id="ptabContract" aria-selected="false" aria-controls="ctab">Contract</button></div>
+  <div class="col ctab" id="ctab" role="tabpanel" aria-labelledby="ptabContract" hidden></div>
   <div class="col trendchart" id="trendchart" hidden></div>
   <div class="controls">
     <div class="ctl"><span class="ctl-lab">Season</span>
@@ -8258,5 +8315,6 @@ wirePanelExpl();
 </script>
 <script src="savant-fantasy.js?v=3"></script>
 <script src="savant-teams.js?v=4"></script>
+<script src="savant-contract.js?v=1"></script>
 </body>
 </html>

@@ -1,0 +1,50 @@
+{
+ "season": "2026-27",
+ "as_of": "2026-11-25",
+ "cap": {
+  "salary_cap": 164961000,
+  "tax_level": 200428000,
+  "first_apron": 209015000,
+  "second_apron": 221686000,
+  "minimum_team_salary": 148465000
+ },
+ "tags": {
+  "cba": "set by the CBA",
+  "rule_confirmed": "one source, equal to a CBA amount",
+  "two_source": "two independent sources agree",
+  "rule_supported": "disputed; the CBA rule checks support this figure",
+  "hand_checked": "checked by hand",
+  "auto_switched": "ESPN predates his move; Basketball-Reference fits it",
+  "reported": "one source",
+  "disputed": "the sources disagree",
+  "not_available": "not available"
+ },
+ "sources": [
+  {
+   "name": "ESPN",
+   "what": "cap hits, current and by season since 1999-00",
+   "checked": "2026-11-25"
+  },
+  {
+   "name": "Basketball-Reference",
+   "what": "team salary tables 2016-17 to 2025-26 and current contracts",
+   "checked": "2026-11-24",
+   "url": "https://www.basketball-reference.com/contracts/"
+  },
+  {
+   "name": "Patricia Bender",
+   "what": "team salary lists 1988-89 to 2015-16",
+   "url": "https://www.eskimo.com/~pbender/"
+  },
+  {
+   "name": "GM Savant transaction ledger",
+   "what": "signings, trades and waivers (Basketball-Reference, ESPN and NBA.com transactions)"
+  },
+  {
+   "name": "The NBA-NBPA Collective Bargaining Agreements (1999, 2005, 2011, 2017, 2023) and NBA releases",
+   "what": "every rule and threshold"
+  }
+ ],
+ "thresholds": "/contracts/thresholds.json",
+ "players": 3214
+}
