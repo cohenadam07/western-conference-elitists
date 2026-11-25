@@ -23,6 +23,7 @@
 import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, day, makeLoader, miss, ordinal, prepare, rank, signed, thousands, tidy, topTier } from './_core.js'
 import { AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, agePercentile, agePoolInfo, extFor, loadAgeIndex, loadAgePool, wholeAge } from './_basketball-ext.js'
+import { contractBlock, contractOf } from './_contract.js'
 
 // the card's ageToday(): exact years, days / 365.25
 const ageToday = (b) => tidy((Date.now() - Date.parse(`${b}T00:00:00Z`)) / 864e5 / 365.25)
@@ -426,6 +427,10 @@ export async function playerProfile({ player, season, window = 'season', group =
     if (extra.length) L.push('', ...extra)
   }
 
+  if (group === 'all' || group === 'context') {
+    const cb = contractBlock(await contractOf(row.id), { season: seasonId })
+    if (cb.structured) { structured.contract = cb.structured; L.push('', ...cb.lines) }
+  }
   L.push('', `Card: ${structured.url}`, `Source: ${structured.source}. Data as of ${structured.data_as_of}.`)
   return { structured, text: L.join('\n') }
 }
@@ -581,7 +586,7 @@ export const tools = [
     config: {
       title: 'Get an NBA player\'s Savant profile',
       description:
-        'One NBA player\'s NBA Savant card for one season, 1979-80 on (default: his latest): per-game line and ~200 stats, each with two percentiles, vs qualified players league-wide and at his position (guards, wings or bigs): shooting and shot profile, creation, tracking (drives, touches, passing), hustle, matchups, fouls, rebounding, defense, measurements, consistency and value (BPM, win probability added). For his latest season also his last 10, 25 or 75 games, comps and who he guards. Untracked stats are listed as not tracked. Links his card.',
+        'One NBA player\'s NBA Savant card for one season, 1979-80 on (default: his latest): per-game line and ~200 stats, each with two percentiles, vs qualified players league-wide and at his position (guards, wings or bigs): shooting and shot profile, creation, tracking (drives, touches, passing), hustle, matchups, fouls, rebounding, defense, measurements, consistency and value (BPM, win probability added), and his contract (salary, share of the cap, apron and extension lines; each salary tagged by how it was verified). For his latest season also his last 10, 25 or 75 games, comps and who he guards. Untracked stats are listed as not tracked. Links his card.',
       inputSchema: {
         player: z.string().trim().min(1).max(80).describe('Player id from nba_search_players (e.g. "203999") or a full name.'),
         season: z.string().trim().max(12).optional().describe('Season written as two years, e.g. "2025-26". Omit for his most recent season.'),
@@ -604,6 +609,7 @@ export const tools = [
           minutes: z.number().nullable(),
         }),
         season: z.string(),
+        contract: z.record(z.string(), z.any()).optional().describe('His contract now (salary, share of the cap, years left, options, free agency), his team\'s apron line and what it means for him, extension eligibility, and that season\'s salary, each tagged by how it was verified.'),
         window: z.string().describe('season, l10, l25 or l75.'),
         per_game: z.object({
           points: z.number().nullable(),

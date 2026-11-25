@@ -28,6 +28,7 @@ import { PEERS, WINDOW_TEXT, cardUrl, display, inSpan, loadMeta, loadSeason, par
 import { AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, PANEL_VIEWS, agePercentile, agePoolInfo, describePanel, extCells, loadAgeIndex, loadAgePool, loadExtPanels, loadExtPlayer, loadExtSeason, wholeAge, withheldReason } from './_basketball-ext.js'
 
 import { nbaCode } from './_ambiguous.js'
+import { contractBlock, contractOf } from './_contract.js'
 import '../public/savant-ww.js'
 
 const { SavantWW } = globalThis
@@ -403,6 +404,8 @@ export async function playerCareer({ player, stats }) {
     L.push(sr.career_high ? `Career high (seasons that count): ${sr.career_high.display} in ${sr.career_high.season}.${sr.seasons.some((x) => !x.counts) ? ' * = a season under the floor.' : ''}` : 'No season that counts has it.')
     if (sr.withheld) L.push(`Not shown in ${sr.withheld.map((x) => x.season).join(', ')}: ${[...new Set(sr.withheld.map((x) => x.reason))].join(' ')}`)
   }
+  const cb = contractBlock(await contractOf(who.id), { history: true })
+  if (cb.structured) { structured.contract = cb.structured; L.push('', ...cb.lines) }
   L.push('', ...structured.notes, '', `Card: ${structured.url}`, `Source: ${SOURCE}.`)
   return { structured, text: L.join('\n') }
 }
@@ -636,12 +639,13 @@ export const tools = [
     config: {
       title: 'NBA player career',
       description:
-        'An NBA player\'s career on NBA Savant: his Box Plus/Minus season by season with each season\'s percentile against his position, his peak season (58+ games), and his honours (MVP, All-NBA, All-Star, champion, All-Savant Team and the rest). Give up to 6 stats to follow them season by season with his career high.',
+        'An NBA player\'s career on NBA Savant: his Box Plus/Minus season by season with each season\'s percentile against his position, his peak season (58+ games), and his honours (MVP, All-NBA, All-Star, champion, All-Savant Team and the rest), and his salary each season with how it was verified. Give up to 6 stats to follow them season by season with his career high.',
       inputSchema: {
         player: z.string().trim().min(1).max(80).describe('Player id from nba_search_players or a full name.'),
         stats: z.array(z.string().max(80)).max(6).optional().describe('Stat keys or labels to follow season by season.'),
       },
-      outputSchema: { player: row, arc: z.array(row), peak: row.nullable(), honours: z.array(row), series: z.array(row), notes: z.array(z.string()), url: z.string(), source: z.string() },
+      outputSchema: { player: row, arc: z.array(row), peak: row.nullable(), honours: z.array(row), series: z.array(row), notes: z.array(z.string()), url: z.string(), source: z.string(),
+        contract: z.record(z.string(), z.any()).optional().describe('His contract now and his salary every season on file, each tagged by how it was verified (tags explains each tag); apron sentences name their CBA section.') },
       annotations: { title: 'NBA player career', ...READ_ONLY },
     },
     run: (args) => playerCareer(args),

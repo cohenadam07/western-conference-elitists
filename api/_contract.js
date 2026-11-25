@@ -1,0 +1,89 @@
+// api/_contract.js — the Contract tab for the connector (Contract tab, Module 5).
+//
+// Reads the files the card's Contract tab reads: /contracts/p/<nba id>.json (one player: this season's contract, year
+// by year, his team's apron line and what it means for him, extension eligibility, every season's salary) and
+// /contracts/s/<season>.json (every player's salary that season, for savant_query). Built by
+// pipeline/basketball/contracts/build_tab.py from verified salaries and the CBA rules engine. Every salary carries
+// its verification tag; every rule sentence names its CBA section. A player with no file has no salary on record.
+
+import { makeLoader } from './_core.js'
+
+const files = makeLoader('contracts', {
+  what: 'the Contract tab',
+  maxCached: 48,
+  shape: (b) => b && typeof b === 'object' && ('history' in b || 'players' in b),
+})
+
+export async function contractOf(id) {
+  try { return await files.load(`p/${encodeURIComponent(String(id))}.json`) } catch { return null }
+}
+
+export async function salariesOf(season) {
+  try { return await files.load(`s/${season}.json`) } catch { return null }
+}
+
+export const TAG_WORDS = {
+  cba: 'set by the CBA', rule_confirmed: 'one source, equal to a CBA amount', two_source: 'two independent sources agree',
+  rule_supported: 'sources disagreed; the CBA rule checks support this figure', hand_checked: 'checked by hand',
+  auto_switched: "ESPN's figure predates his move; Basketball-Reference's fits it", reported: 'one source',
+  disputed: 'the sources disagree (both figures kept)', not_available: 'not available',
+}
+
+const money = (v) => (v == null ? null : '$' + Math.round(v).toLocaleString('en-US'))
+const pct = (v) => (v == null ? null : +(100 * v).toFixed(2))
+const cites = (rules) => (rules || []).map((r) => `${r.cba} CBA ${r.section}${r.page ? `, p.${r.page}` : ''}`)
+const tagOf = (r) => (r.tag === 'disputed' && r.marker === 'flag' ? 'disputed (far apart)' : r.tag)
+
+/** The contract for the connector: { structured, lines }. `history` adds every season's salary. */
+export function contractBlock(d, { history = false, season = null } = {}) {
+  if (!d) return { structured: null, lines: [] }
+  const c = d.current
+  const s = {
+    season: d.season,
+    as_of: d.as_of,
+    current: c ? {
+      team: c.team, team_name: c.team_name, type: c.type, salary: c.salary, share_of_cap_pct: pct(c.share_of_cap),
+      rank_league: c.rank_league, rank_position: c.rank_position, years_left: c.years_left, dollars_left: c.dollars_left,
+      two_way_pay: c.two_way_pay ?? null, free_agent: c.free_agent ? { summer: c.free_agent.summer, type: c.free_agent.type, earlier: c.free_agent.earlier || null } : null,
+      tag: (d.years[0] || {}).tag || null, figure_basis: (d.years[0] || {}).figure_basis || null,
+    } : null,
+    years: d.years.map((y) => ({ season: y.season, salary: y.salary, share_of_cap_pct: pct(y.share_of_cap), cap_set: y.cap_set, option: y.option,
+      option_status: y.option_status, option_deadline: y.option_deadline ? y.option_deadline.date : null, guarantee: y.guarantee,
+      dead_money: y.dead_money, two_way: y.two_way, tag: tagOf(y), sources: (y.sources || []).map((x) => ({ source: x.source, value: x.value, url: x.url })) })),
+    team_line: d.team_line ? { team: d.team_line.team, team_salary: d.team_line.team_salary, line: d.team_line.line,
+      hard_cap: d.team_line.hard_cap ? { line: d.team_line.hard_cap.line, amount: d.team_line.hard_cap.amount, trigger: d.team_line.hard_cap.trigger } : null } : null,
+    apron: d.apron.map((a) => ({ text: a.text, rules: cites(a.rules) })),
+    extension: d.extension ? { status: d.extension.status, reason: d.extension.reason || null, window: d.extension.window || null,
+      max_seasons_from_signing: d.extension.max_seasons_from_signing ?? null, first_year_max: d.extension.first_year_max ?? null,
+      higher_max: d.extension.higher_max ? d.extension.higher_max.meets : null, rules: cites(d.extension.rules) } : null,
+    free_agency: d.free_agency ? { summer: d.free_agency.summer, type: d.free_agency.type, team_rights: d.free_agency.team_rights ? d.free_agency.team_rights.rights : null } : null,
+    tags: TAG_WORDS,
+    note: 'Years of service are estimated from seasons played. Nothing is estimated in a salary: one not on file is null.',
+  }
+  const rows = (d.history || []).filter((r) => history || !season || r.season === season)
+  if (history || season) {
+    s.salary_history = rows.map((r) => ({ season: r.season, team: r.team_code || r.team, team_name: r.team_name, salary: r.salary,
+      share_of_cap_pct: pct(r.share_of_cap), tag: tagOf(r), dead_money: !!r.dead_money, note: r.reason || r.partial || null }))
+    s.first_verified_season = d.first_verified_season
+  }
+  const L = []
+  if (c) {
+    const fa = c.free_agent || {}
+    L.push(c.type === 'two-way'
+      ? `Contract (${d.season}): two-way with ${c.team_name || c.team}${c.two_way_pay ? `, ${money(c.two_way_pay)} two-way pay` : ''}; two-way pay does not count in Team Salary.`
+      : `Contract (${d.season}): ${money(c.salary)}, ${pct(c.share_of_cap)}% of the salary cap, ${c.team_name || c.team} (${TAG_WORDS[(d.years[0] || {}).tag] || 'verification not stated'})`
+        + `${c.rank_league ? `; ${c.rank_league[0]} of ${c.rank_league[1]} salaries` : ''}. ${c.years_left} season${c.years_left === 1 ? '' : 's'}${c.dollars_left != null ? `, ${money(c.dollars_left)}` : ''} left, options included.`
+        + `${fa.summer ? ` Free agent ${fa.summer} (${fa.type})${fa.earlier ? `, or ${fa.earlier.summer} if ${fa.earlier.if}` : ''}.` : ''}`)
+    const later = d.years.filter((y) => y.season > d.season)
+    if (later.length) L.push(`Later seasons: ${later.map((y) => `${y.season} ${money(y.salary)}${y.option ? ` (${y.option} option${y.option_status && y.option_status.startsWith('exercised') ? ', exercised' : ''})` : ''}`).join('; ')}.`)
+    if (d.team_line) L.push(`${d.team_line.team_name || d.team_line.team}: ${money(d.team_line.team_salary)} Team Salary, ${d.team_line.line}${d.team_line.hard_cap ? `; hard-capped at the ${d.team_line.hard_cap.line}` : ''}.`)
+    for (const a of d.apron) L.push(`${a.text} [${cites(a.rules).join('; ')}]`)
+    if (d.extension) L.push(`Extension: ${d.extension.status}${d.extension.reason ? ` (${d.extension.reason})` : ''}${d.extension.first_year_max ? `; first year up to ${money(d.extension.first_year_max)}` : ''}.`)
+  } else {
+    L.push(`No NBA contract on file for ${d.season}.`)
+  }
+  if (s.salary_history && s.salary_history.length) {
+    L.push(`Salary${history ? ` by season (verified from ${d.first_verified_season || '—'})` : ` in ${season}`}: ${s.salary_history.map((r) => `${r.season} ${r.team} ${money(r.salary) || 'not available'} [${r.tag}]${r.dead_money ? ' dead money' : ''}`).join('; ')}.`)
+  }
+  return { structured: s, lines: L }
+}

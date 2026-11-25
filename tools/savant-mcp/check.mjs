@@ -81,7 +81,7 @@ const cdn = http.createServer((req, res) => {
   // The Fantasy / Teams / Lineups files, and the pages' own game logs, splits, maps, route
   // trees, pace tables, postseason games, months and shots, are served straight from public/,
   // as Vercel serves them.
-  if (/^\/(savant-proj\.json|savant-teams(-current)?\.json|lineups\/[0-9-]+\.json|(football-(weekly|splits|maps|routes|pace|games)|months|shots|savant-ext)\/[\w/.-]+\.json)$/.test(url)) {
+  if (/^\/(savant-proj\.json|savant-teams(-current)?\.json|lineups\/[0-9-]+\.json|(football-(weekly|splits|maps|routes|pace|games)|months|shots|savant-ext|contracts)\/[\w/.-]+\.json)$/.test(url)) {
     const f = path.join(ROOT, 'public', url)
     return existsSync(f) ? json200(res, readFileSync(f)) : html200(res)
   }
@@ -1162,7 +1162,7 @@ test('files are fetched once and reused; when the data is down the answer is hon
   await savant.playerProfile({ player: '203999' })
   await savant.playerProfile({ player: '203999', group: 'offense' })
   await savant.searchPlayers({ query: 'jokic' })
-  assert.equal(hits - before, 4, 'meta, players, one season and its additions: four fetches for three calls')
+  assert.equal(hits - before, 5, 'meta, players, one season, its additions and his contract file (the Contract tab): five fetches for three calls')
 
   const origin = process.env.SAVANT_API_ORIGIN
   try {
@@ -1188,4 +1188,19 @@ test('files are fetched once and reused; when the data is down the answer is hon
   }
   const back = await call('nba_search_players', { query: 'jokic' })
   assert.ok(!back.isError)
+})
+
+test('the Contract tab through the connector: profile, career and savant_query carry salaries with their tags', async () => {
+  const p = await call('nba_get_player_profile', { player: '1629029', group: 'context' })
+  assert.ok(!p.isError, p.content && p.content[0] && p.content[0].text)
+  const c = p.structuredContent.contract
+  assert.ok(c && c.current && c.current.salary > 0, 'a current salary')
+  assert.ok(c.years.every((y) => y.tag), 'every season tagged')
+  assert.ok(c.apron.every((a) => a.rules.length), 'every apron sentence names its CBA section')
+  assert.match(p.content[0].text, /Contract \(2026-27\): \$[\d,]+/)
+  const k = await call('nba_player_career', { player: '893' })
+  assert.ok(!k.isError)
+  const h = k.structuredContent.contract
+  assert.ok(h && h.current === null && h.salary_history.length >= 10, 'a retired player: history only')
+  assert.ok(h.salary_history.every((r) => r.tag), 'every salary tagged')
 })
