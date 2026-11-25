@@ -1204,3 +1204,15 @@ test('the Contract tab through the connector: profile, career and savant_query c
   assert.ok(h && h.current === null && h.salary_history.length >= 10, 'a retired player: history only')
   assert.ok(h.salary_history.every((r) => r.tag), 'every salary tagged')
 })
+
+test('the Data Room serves the Contract tab\'s tables: salaries, team_payroll, cap_thresholds', async () => {
+  const d = await call('savant_data', { sport: 'nba', table: 'salaries', season: '2013-14', filters: [{ column: 'team', op: 'eq', value: 'MIA' }] })
+  assert.ok(!d.isError, textOf(d))
+  assert.ok(d.structuredContent.rows.length >= 12, 'the 2013-14 Heat')
+  const k = await call('savant_dictionary', { sport: 'nba', table: 'salaries' })
+  assert.ok(!k.isError, textOf(k))
+  assert.match(textOf(k), /tag — how the salary was verified/)
+  const t = await call('savant_data', { sport: 'nba', table: 'cap_thresholds', season: 'all' })
+  assert.ok(!t.isError, textOf(t))
+  assert.ok(t.structuredContent.rows.some((r) => (r.season ?? r[0]) === '2026-27'))
+})

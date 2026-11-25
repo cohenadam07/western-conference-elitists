@@ -404,6 +404,100 @@ def player(nba_id, br_id, name, cur):
     return doc
 
 
+def dataroom():
+    """The Data Room's three tables (nba.salaries, nba.team_payroll, nba.cap_thresholds), in GM Savant's format:
+    public/contracts/data/<table>/<season>.json {table, season, columns, rows, through} and data/dictionary.json."""
+    base = os.path.join(OUT, 'data')
+    T27 = TEAMS27
+    hist_teams = D('team_payroll_history.json')['teams']
+
+    def write(table, season, columns, rows):
+        os.makedirs(os.path.join(base, table), exist_ok=True)
+        json.dump({'table': table, 'season': season, 'columns': columns, 'rows': rows, 'through': AS_OF},
+                  open(os.path.join(base, table, f'{season}.json'), 'w'), separators=(',', ':'))
+
+    src = lambda r, n: next((x['value'] for x in r['sources'] if x['source'] == n), None)
+    sal_cols = ['season', 'player_id', 'br_id', 'player', 'team', 'team_code', 'team_name', 'salary', 'cash', 'share_of_cap', 'tag', 'marker',
+                'figure_basis', 'reason', 'dead_money', 'two_way', 'option', 'espn', 'bender', 'basketball_reference', 'partial_list']
+    by = defaultdict(list)
+    for r in HIST:
+        by[r['season']].append([r['season'], r.get('nba_id'), r['br_id'] if not str(r['br_id']).startswith('name:') else None, r['player'], r['team'],
+                                r.get('team_code'), r.get('team_name'), r['cap_hit'], r.get('cash'), share(r['cap_hit'], r['season']), r['verification'],
+                                r.get('marker'), r.get('figure_basis'), r.get('reason'), bool(r.get('dead_money')), False, None,
+                                src(r, 'ESPN'), src(r, 'Patricia Bender'), src(r, 'Basketball-Reference'), bool(r.get('partial_list'))])
+    for c in CUR['contracts']:
+        for x in c['seasons']:
+            by[x['season']].append([x['season'], c.get('nba_id'), c.get('br_id'), c['player'], x['team'], x['team'], LATEST_NAME.get(x['team']),
+                                    None if x['two_way'] else x['cap_hit'], x.get('cash'), None if x['two_way'] else share(x['cap_hit'], x['season']),
+                                    x['verification'], x.get('marker'), x.get('figure_basis'), None, x['dead_money'], x['two_way'], x.get('option'),
+                                    src(x, 'ESPN'), None, src(x, 'Basketball-Reference'), False])
+    for s_, rows in by.items():
+        write('salaries', s_, sal_cols, sorted(rows, key=lambda r: (r[4] or '', -(r[7] or 0))))
+    pay_cols = ['season', 'team', 'team_code', 'team_name', 'team_salary', 'tax_team_salary', 'line', 'tax_level', 'tax_owed', 'repeater',
+                'repeater_basis', 'reported_taxpayer', 'reported_bill', 'reported_source', 'hard_cap', 'coverage', 'roster_share_with_salary',
+                'players_with_salary', 'dead_money_rows', 'last_game']
+    pby = defaultdict(list)
+    for k, v in hist_teams.items():
+        pby[v['season']].append([v['season'], v['team'], v.get('team_code'), v.get('team_name'), v['team_salary'], v['tax_team_salary'], v['line'],
+                                 (TH.get(v['season'], {}).get('tax_level') or {}).get('value'), v['tax_owed'], v.get('repeater'), v.get('repeater_basis'),
+                                 v.get('reported_taxpayer'), v.get('reported_bill'), v.get('reported_source'), None, v['coverage'],
+                                 v['roster_share_with_salary'], v['players_with_salary'], v['dead_money_rows'], v['last_game']])
+    for t, v in T27.items():
+        hc = 'first apron' if t in STATUS['hard_capped_first_apron'] else 'second apron' if t in STATUS['hard_capped_second_apron'] else None
+        pby[SEASON].append([SEASON, t, t, LATEST_NAME.get(t), v['team_salary'], None, v['line'], TH[SEASON]['tax_level']['value'], None, None, None,
+                            None, None, None, hc, 'season in progress', None, v['players'], None, None])
+    for s_, rows in pby.items():
+        write('team_payroll', s_, pay_cols, sorted(rows, key=lambda r: r[1]))
+    th_cols = ['season', 'salary_cap', 'tax_level', 'first_apron', 'second_apron', 'minimum_team_salary', 'mle_non_taxpayer', 'mle_taxpayer',
+               'mle_room', 'bae', 'max_0_6', 'max_7_9', 'max_10_plus', 'cba', 'sources']
+    rows = []
+    for s_, row in sorted(TH.items()):
+        g = lambda k: (row.get(k) or {}).get('value')
+        mx = g('max_salary') if isinstance(g('max_salary'), dict) else {}
+        srcs = {k: (row.get(k) or {}).get('source') for k in ('salary_cap', 'tax_level', 'first_apron', 'second_apron')}
+        rows.append([s_, g('salary_cap'), g('tax_level'), g('first_apron'), g('second_apron'), g('minimum_team_salary'), g('mle_non_taxpayer'),
+                     g('mle_taxpayer'), g('mle_room'), g('bae'), mx.get('0-6'), mx.get('7-9'), mx.get('10+'), (row.get('cba_in_force') if isinstance(row.get('cba_in_force'), str) else (row.get('cba_in_force') or {}).get('value')),
+                     json.dumps({k: v for k, v in srcs.items() if v}, separators=(',', ':'))])
+    write('cap_thresholds', 'all', th_cols, rows)
+    C = lambda unit, what, source='', first='': {'unit': unit, 'what': what, 'source': source, **({'first': first} if first else {})}
+    tags = '; '.join(f'{k} = {v}' for k, v in TAGS.items())
+    dict_ = {'version': 1, 'notes': [['salaries', 'Nothing is estimated: a salary not on file is null and its season says not available.'],
+                                     ['tags', tags], ['years of service', 'estimated from seasons played where a rule needs it']],
+             'tables': {
+                 'salaries': {'row': 'player-season-team salary (traded players have a row per team; dead money is its own row)', 'columns': {
+                     'season': C('season', 'season', '', '1984-85'), 'player_id': C('id', 'NBA person id (null where not matched)', 'NBA.com'),
+                     'br_id': C('id', 'Basketball-Reference player id', 'Basketball-Reference'), 'player': C('text', 'name as listed'),
+                     'team': C('code', 'franchise code (today\'s, for joins)'), 'team_code': C('code', 'the team\'s code that season (NJN, SEA ...)', 'Basketball-Reference'),
+                     'team_name': C('text', 'the team\'s name that season'), 'salary': C('$', 'the cap hit that counts in Team Salary (the figure the Contract tab shows)', 'see figure_basis'),
+                     'cash': C('$', 'what he was paid, where it differs (one-year minimums, lockout pay, amnesty)'), 'share_of_cap': C('share', 'salary / that season\'s salary cap', 'cap_thresholds'),
+                     'tag': C('code', 'how the salary was verified: ' + tags), 'marker': C('code', 'for disputed: quiet (gap under 15%) or flag (15% or more)'),
+                     'figure_basis': C('text', 'which figure the salary is'), 'reason': C('text', 'why the salary differs from a listed figure (a rule), when it does'),
+                     'dead_money': C('bool', 'waived and still paid (no games for the team that season)', "GM Savant's transaction ledger"),
+                     'two_way': C('bool', 'two-way contract (2017-18 on; not in Team Salary)'), 'option': C('code', 'player, team or mutual option in that season (current contracts only)', 'Basketball-Reference', '2026-27'),
+                     'espn': C('$', "ESPN's figure (its cap hit)", 'ESPN', '1999-00'), 'bender': C('$', "Patricia Bender's team-list figure", 'Patricia Bender', '1988-89'),
+                     'basketball_reference': C('$', "Basketball-Reference's team-list figure (independent from 2016-17; Bender's figures before)", 'Basketball-Reference', '1984-85'),
+                     'partial_list': C('bool', 'the only source is a partial list for that season')}},
+                 'team_payroll': {'row': 'team-season', 'columns': {
+                     'season': C('season', 'season'), 'team': C('code', 'franchise code'), 'team_code': C('code', 'code that season'), 'team_name': C('text', 'name that season'),
+                     'team_salary': C('$', "Team Salary at the start of the team's last regular-season game (2026-27: now, on ESPN cap hits)", 'salaries; CBA'),
+                     'tax_team_salary': C('$', 'Team Salary for the tax (0-1 year minimums at the 2-year amount)', 'CBA'), 'line': C('text', 'under the cap, over the cap, taxpayer, apron(s)', 'CBA thresholds'),
+                     'tax_level': C('$', 'the tax line that season', 'CBA / NBA release'), 'tax_owed': C('$', 'tax computed from the CBA (not the league\'s bill)', 'CBA', '2001-02'),
+                     'repeater': C('bool', 'charged the repeater rate'), 'repeater_basis': C('text', 'reported (with source) or computed'),
+                     'reported_taxpayer': C('bool', 'on the reported taxpayer list', 'Hoops Rumors and the sources it cites', '2011-12'),
+                     'reported_bill': C('$', 'the reported tax bill, where published', 'Hoops Rumors and the sources it cites', '2011-12'), 'reported_source': C('url', 'where the list or bill is from'),
+                     'hard_cap': C('text', 'hard-capped at the first or second apron (2026-27)', 'Hoops Rumors', '2026-27'), 'coverage': C('text', 'complete: every player who played has a salary on file; partial otherwise'),
+                     'roster_share_with_salary': C('share', 'share of players who played with a salary on file (two-way players with no figure left out)'),
+                     'players_with_salary': C('count', 'players with a salary on the team list'), 'dead_money_rows': C('count', 'salaries for players who did not play for the team'),
+                     'last_game': C('date', "the team's last regular-season game", "GM Savant's game log")}},
+                 'cap_thresholds': {'row': 'season (every season in one table)', 'columns': {
+                     'season': C('season', 'season'), 'salary_cap': C('$', 'salary cap'), 'tax_level': C('$', 'luxury tax line', '', '2001-02'), 'first_apron': C('$', 'first apron (the apron 2011-12 to 2022-23)', '', '2011-12'),
+                     'second_apron': C('$', 'second apron', '', '2023-24'), 'minimum_team_salary': C('$', 'minimum team salary'), 'mle_non_taxpayer': C('$', 'non-taxpayer mid-level exception'),
+                     'mle_taxpayer': C('$', 'taxpayer mid-level exception'), 'mle_room': C('$', 'room mid-level exception'), 'bae': C('$', 'bi-annual exception'),
+                     'max_0_6': C('$', 'maximum salary, 0-6 years of service'), 'max_7_9': C('$', 'maximum salary, 7-9 years'), 'max_10_plus': C('$', 'maximum salary, 10+ years'),
+                     'cba': C('text', 'the CBA in force'), 'sources': C('json', 'where each line comes from: CBA section and page, or NBA release URL')}}}}
+    json.dump(dict_, open(os.path.join(base, 'dictionary.json'), 'w'), indent=1)
+
+
 def main():
     os.makedirs(os.path.join(OUT, 'p'), exist_ok=True)
     by_id = defaultdict(list)
@@ -439,6 +533,7 @@ def main():
     for s_, d_ in by_season.items():
         json.dump({'season': s_, 'cap': cap(s_), 'players': {str(i): [v, share(v, s_)] for i, v in d_.items()}},
                   open(os.path.join(OUT, 's', f'{s_}.json'), 'w'), separators=(',', ':'))
+    dataroom()
     meta = {'season': SEASON, 'as_of': AS_OF, 'cap': {k: (TH[SEASON].get(k) or {}).get('value') for k in
                                                        ('salary_cap', 'tax_level', 'first_apron', 'second_apron', 'minimum_team_salary')},
             'tags': TAGS,

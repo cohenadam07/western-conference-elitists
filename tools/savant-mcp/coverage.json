@@ -1279,6 +1279,27 @@
         "savant_query"
       ],
       "note": "The Contract tab's files (Module 5): a player's contract, apron and extension lines and salary history in nba_get_player_profile and nba_player_career; each season's salaries as savant_query's salary and cap_share fields."
+    },
+    "dataroom:nba/salaries": {
+      "tools": [
+        "savant_data",
+        "savant_dictionary"
+      ],
+      "note": "The Contract tab: every season salary with its verification tag and sources."
+    },
+    "dataroom:nba/team_payroll": {
+      "tools": [
+        "savant_data",
+        "savant_dictionary"
+      ],
+      "note": "The Contract tab: each team-season's Team Salary, tax and line."
+    },
+    "dataroom:nba/cap_thresholds": {
+      "tools": [
+        "savant_data",
+        "savant_dictionary"
+      ],
+      "note": "The Contract tab: every season's cap, tax, aprons, exceptions and maximums with their sources."
     }
   },
   "switches": {
