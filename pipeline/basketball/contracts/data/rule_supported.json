@@ -1,0 +1,91 @@
+{
+ "note": "2026-27 disputed salaries where the CBA rule checks (raise limits; reported hard caps) support Basketball-Reference's figure over ESPN's. Approved by Adam, Nov 25 2026: BR's figure is used, tag rule_supported, the evidence per row. Facts only.",
+ "seasons": {
+  "2026-27": {
+   "champju02": {
+    "figure": 13888889,
+    "espn": 3000000,
+    "evidence": "2027-28 is 15,000,000: BR's figure is within the 8% raise limit of it; ESPN's is not",
+    "source": "Basketball-Reference",
+    "url": "https://www.basketball-reference.com/contracts/SAS.html"
+   },
+   "millejo02": {
+    "figure": 5300000,
+    "espn": 2497812,
+    "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+    "source": "Basketball-Reference",
+    "url": "https://www.basketball-reference.com/contracts/LAC.html"
+   },
+   "minotjo01": {
+    "figure": 4500000,
+    "espn": 2584539,
+    "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+    "source": "Basketball-Reference",
+    "url": "https://www.basketball-reference.com/contracts/BRK.html"
+   },
+   "sharpda01": {
+    "figure": 10000000,
+    "espn": 6250000,
+    "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+    "source": "Basketball-Reference",
+    "url": "https://www.basketball-reference.com/contracts/BRK.html"
+   },
+   "hardeja01": {
+    "figure": 30647619,
+    "espn": 42317308,
+    "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not; with ESPN's figure CLE is $11.6M over its reported first-apron hard cap; with BR's it is under",
+    "source": "Basketball-Reference",
+    "url": "https://www.basketball-reference.com/contracts/CLE.html"
+   },
+   "harteis01": {
+    "figure": 23148148,
+    "espn": 28500000,
+    "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+    "source": "Basketball-Reference",
+    "url": "https://www.basketball-reference.com/contracts/OKC.html"
+   },
+   "sandeko01": {
+    "figure": 2622139,
+    "espn": 2150917,
+    "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+    "source": "Basketball-Reference",
+    "url": "https://www.basketball-reference.com/contracts/LAC.html"
+   },
+   "horfoal01": {
+    "figure": 6822000,
+    "espn": 5969250,
+    "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+    "source": "Basketball-Reference",
+    "url": "https://www.basketball-reference.com/contracts/GSW.html"
+   },
+   "bealbr01": {
+    "figure": 6424800,
+    "espn": 5621700,
+    "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+    "source": "Basketball-Reference",
+    "url": "https://www.basketball-reference.com/contracts/LAC.html"
+   },
+   "monkma01": {
+    "figure": 20190035,
+    "espn": 21190034,
+    "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+    "source": "Basketball-Reference",
+    "url": "https://www.basketball-reference.com/contracts/SAC.html"
+   },
+   "doncilu01": {
+    "figure": 49800000,
+    "espn": 49500000,
+    "evidence": "2027-28 is 53,784,000: BR's figure is within the 8% raise limit of it; ESPN's is not",
+    "source": "Basketball-Reference",
+    "url": "https://www.basketball-reference.com/contracts/LAL.html"
+   },
+   "adebaba01": {
+    "figure": 49800000,
+    "espn": 49500000,
+    "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+    "source": "Basketball-Reference",
+    "url": "https://www.basketball-reference.com/contracts/MIA.html"
+   }
+  }
+ }
+}

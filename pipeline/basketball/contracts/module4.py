@@ -60,7 +60,7 @@ FIRST_ROUND = {a['became']: a['year'] for a in json.load(open(os.path.join(GM, '
 def tag_table():
     c = Counter((r['season'], r['verification'], r.get('marker')) for r in ROWS)
     seasons = sorted({r['season'] for r in ROWS})
-    cols = ['cba', 'rule_confirmed', 'two_source', 'hand_checked', 'reported', 'disputed quiet', 'disputed flag', 'not_available']
+    cols = ['cba', 'rule_confirmed', 'two_source', 'rule_supported', 'hand_checked', 'reported', 'disputed quiet', 'disputed flag', 'not_available']
     out = []
     for s in seasons:
         row = {'season': s}

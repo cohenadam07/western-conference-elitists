@@ -33,7 +33,8 @@ the page until you approve this report.
 | `cba` | set by the CBA with no negotiation: two-way pay (99 rows in 2026-27) |
 | `rule_confirmed` | one source, equal to the dollar to a CBA amount for his case (rookie scale at 80/100/120%, a minimum, a one-year minimum's counted amount, a full exception) |
 | `two_source` | two independent sources within $1,000; shown to the dollar |
-| `hand_checked` | your check against a named reference (none yet) |
+| `rule_supported` | 2026-27 disputes where the CBA rule checks (raise limits, reported hard caps) support one figure: Basketball-Reference's is used, with the evidence on the row (12; approved Nov 25) |
+| `hand_checked` | your check against a named reference (7 pending) |
 | `reported` | one source |
 | `disputed` | the sources differ: quiet under 15% (footnote), flag at 15% or more (visible); both numbers kept with their sources |
 | `not_available` | no source has a figure (BR's $0 two-way listings) |
@@ -363,3 +364,11 @@ Picked with a fixed seed across eras: 5, 8, 9, 10 and 8 per era. With links:
    cases are probably beyond what the data can resolve.
 5. Trade bonuses have no source.
 6. The 2023 CBA's rookie minimum floor isn't located in the text.
+
+## Update, Nov 25 (after approval)
+
+Approved: the rookie-scale exception and the verdicts. 12 of the 19 disputed 2026-27 contracts now use Basketball-Reference's
+figure, tagged `rule_supported`, with each row's evidence. I said 13 before; the count is 12. They are Champagnie, Jordan
+Miller, Minott, Sharpe, Harden, Hartenstein, Sanders, Horford, Beal, Monk, Dončić and Adebayo. With Harden at BR's figure,
+Cleveland is $208.97M, under its first-apron hard cap, and the 2026-27 reconciliation has no mismatch. 7 remain for your hand
+check: Kenrich Williams, Jonathan Isaac, Paul Reed, Brook Lopez, Trae Young, Michael Porter Jr. and Kyrie Irving.

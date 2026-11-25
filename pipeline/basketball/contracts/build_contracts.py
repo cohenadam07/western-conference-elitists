@@ -378,6 +378,11 @@ def main():
                                 'verification': tg, 'marker': marker, 'sources': src, 'detail': {k: v for k, v in det.items() if v},
                                 'as_of': AS_OF})
                 seasons[-1].update(figure_labels(seasons[-1], ev_, brv))
+                rs = SUPPORTED.get(s, {}).get(p.get('br_id') or '')
+                if rs and seasons[-1]['verification'] == 'disputed':   # the rule checks support BR's figure (Adam, Nov 25)
+                    seasons[-1].update({'verification': 'rule_supported', 'marker': None, 'cap_hit': rs['figure'], 'tax_figure': rs['figure'],
+                                        'figure_basis': 'Basketball-Reference team list (supported by the CBA rule checks)'})
+                    seasons[-1]['detail']['rule_supported'] = {'evidence': rs['evidence'], 'was': {'ESPN': ev_, 'Basketball-Reference': brv, 'gap': det.get('gap')}}
                 hc = HAND.get(s, {}).get(p.get('br_id') or '')
                 if hc:                      # Adam checked it by hand against a named reference: that figure is used
                     seasons[-1].update({'verification': 'hand_checked', 'marker': None, 'cap_hit': hc['figure'],
@@ -462,6 +467,7 @@ def main():
     report(contracts, unmatched, errors, espn_only)
 
 
+SUPPORTED = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'rule_supported.json')))['seasons']
 HAND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'hand_checks.json')))['seasons']
 
 

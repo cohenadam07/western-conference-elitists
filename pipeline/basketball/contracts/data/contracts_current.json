@@ -3761,14 +3761,14 @@
     {
      "season": "2026-27",
      "team": "BKN",
-     "cap_hit": 6250000,
+     "cap_hit": 10000000,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "flag",
+     "verification": "rule_supported",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -3783,10 +3783,18 @@
      ],
      "detail": {
       "gap": 0.375,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "rule_supported": {
+       "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+       "was": {
+        "ESPN": 6250000,
+        "Basketball-Reference": 10000000,
+        "gap": 0.375
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
      "tax_figure": 10000000,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     },
@@ -4303,14 +4311,14 @@
     {
      "season": "2026-27",
      "team": "BKN",
-     "cap_hit": 2584539,
+     "cap_hit": 4500000,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "flag",
+     "verification": "rule_supported",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -4325,10 +4333,18 @@
      ],
      "detail": {
       "gap": 0.4257,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "rule_supported": {
+       "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+       "was": {
+        "ESPN": 2584539,
+        "Basketball-Reference": 4500000,
+        "gap": 0.4257
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
      "tax_figure": 4500000,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     },
@@ -8818,14 +8834,14 @@
     {
      "season": "2026-27",
      "team": "CLE",
-     "cap_hit": 42317308,
+     "cap_hit": 30647619,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "flag",
+     "verification": "rule_supported",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -8840,10 +8856,18 @@
      ],
      "detail": {
       "gap": 0.2758,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "rule_supported": {
+       "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not; with ESPN's figure CLE is $11.6M over its reported first-apron hard cap; with BR's it is under",
+       "was": {
+        "ESPN": 42317308,
+        "Basketball-Reference": 30647619,
+        "gap": 0.2758
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
      "tax_figure": 30647619,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     },
@@ -15487,14 +15511,14 @@
     {
      "season": "2026-27",
      "team": "GSW",
-     "cap_hit": 5969250,
+     "cap_hit": 6822000,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "quiet",
+     "verification": "rule_supported",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -15509,10 +15533,18 @@
      ],
      "detail": {
       "gap": 0.125,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "rule_supported": {
+       "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+       "was": {
+        "ESPN": 5969250,
+        "Basketball-Reference": 6822000,
+        "gap": 0.125
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
      "tax_figure": 6822000,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     },
@@ -20108,14 +20140,14 @@
     {
      "season": "2026-27",
      "team": "LAC",
-     "cap_hit": 5621700,
+     "cap_hit": 6424800,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "quiet",
+     "verification": "rule_supported",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -20130,10 +20162,18 @@
      ],
      "detail": {
       "gap": 0.125,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "rule_supported": {
+       "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+       "was": {
+        "ESPN": 5621700,
+        "Basketball-Reference": 6424800,
+        "gap": 0.125
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
      "tax_figure": 6424800,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     },
@@ -20304,14 +20344,14 @@
     {
      "season": "2026-27",
      "team": "LAC",
-     "cap_hit": 2497812,
+     "cap_hit": 5300000,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "flag",
+     "verification": "rule_supported",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -20326,10 +20366,18 @@
      ],
      "detail": {
       "gap": 0.5287,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "rule_supported": {
+       "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+       "was": {
+        "ESPN": 2497812,
+        "Basketball-Reference": 5300000,
+        "gap": 0.5287
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
      "tax_figure": 5300000,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     },
@@ -20527,14 +20575,14 @@
     {
      "season": "2026-27",
      "team": "LAC",
-     "cap_hit": 2150917,
+     "cap_hit": 2622139,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "flag",
+     "verification": "rule_supported",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -20549,10 +20597,18 @@
      ],
      "detail": {
       "gap": 0.1797,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "rule_supported": {
+       "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+       "was": {
+        "ESPN": 2150917,
+        "Basketball-Reference": 2622139,
+        "gap": 0.1797
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
      "tax_figure": 2622139,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     },
@@ -21034,14 +21090,14 @@
     {
      "season": "2026-27",
      "team": "LAL",
-     "cap_hit": 49500000,
+     "cap_hit": 49800000,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "quiet",
+     "verification": "rule_supported",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -21056,10 +21112,18 @@
      ],
      "detail": {
       "gap": 0.006,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "rule_supported": {
+       "evidence": "2027-28 is 53,784,000: BR's figure is within the 8% raise limit of it; ESPN's is not",
+       "was": {
+        "ESPN": 49500000,
+        "Basketball-Reference": 49800000,
+        "gap": 0.006
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
      "tax_figure": 49800000,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)",
      "contract_total_confirmed": false
@@ -24832,14 +24896,14 @@
     {
      "season": "2026-27",
      "team": "MIA",
-     "cap_hit": 49500000,
+     "cap_hit": 49800000,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "quiet",
+     "verification": "rule_supported",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -24854,10 +24918,18 @@
      ],
      "detail": {
       "gap": 0.006,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "rule_supported": {
+       "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+       "was": {
+        "ESPN": 49500000,
+        "Basketball-Reference": 49800000,
+        "gap": 0.006
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
      "tax_figure": 49800000,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     },
@@ -33257,14 +33329,14 @@
     {
      "season": "2026-27",
      "team": "OKC",
-     "cap_hit": 28500000,
+     "cap_hit": 23148148,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "flag",
+     "verification": "rule_supported",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -33279,10 +33351,18 @@
      ],
      "detail": {
       "gap": 0.1878,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "rule_supported": {
+       "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+       "was": {
+        "ESPN": 28500000,
+        "Basketball-Reference": 23148148,
+        "gap": 0.1878
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
      "tax_figure": 23148148,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     },
@@ -41366,14 +41446,14 @@
     {
      "season": "2026-27",
      "team": "SAC",
-     "cap_hit": 21190034,
+     "cap_hit": 20190035,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "quiet",
+     "verification": "rule_supported",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -41388,10 +41468,18 @@
      ],
      "detail": {
       "gap": 0.0472,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "rule_supported": {
+       "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+       "was": {
+        "ESPN": 21190034,
+        "Basketball-Reference": 20190035,
+        "gap": 0.0472
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
      "tax_figure": 20190035,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     },
@@ -42913,14 +43001,14 @@
     {
      "season": "2026-27",
      "team": "SAS",
-     "cap_hit": 3000000,
+     "cap_hit": 13888889,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "flag",
+     "verification": "rule_supported",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -42935,10 +43023,18 @@
      ],
      "detail": {
       "gap": 0.784,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "rule_supported": {
+       "evidence": "2027-28 is 15,000,000: BR's figure is within the 8% raise limit of it; ESPN's is not",
+       "was": {
+        "ESPN": 3000000,
+        "Basketball-Reference": 13888889,
+        "gap": 0.784
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
      "tax_figure": 13888889,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)",
      "contract_total_confirmed": true
