@@ -13,6 +13,7 @@ import datetime as dt
 import gzip
 import json
 import os
+import re
 import sys
 from collections import Counter, defaultdict
 
@@ -49,12 +50,31 @@ def share(v, s):
     return round(v / c, 4) if (v is not None and c) else None
 
 
+def cap_view(season):
+    """A season's cap: set (CBA or NBA release), or a reported league projection labelled projected, with the 10%-a-year
+    ceiling (cap_growth_limit) from the last cap set as the top of the range; None when neither exists."""
+    if cap(season):
+        return {'status': 'set', 'cap': cap(season)}
+    p = PROJ.get(season)
+    if not p:
+        return None
+    last = max(s for s in TH if cap(s))
+    k = int(season[:4]) - int(last[:4])
+    return {'status': 'projected', 'cap': p['salary_cap'], 'reported': p['reported'], 'source': p['source'], 'basis': p['basis'],
+            'ceiling': int(round(cap(last) * 1.1 ** k)), 'floor': cap(last), 'from': last, 'rules': cite(['cap_growth_limit'])}
+
+
 def money(v):
     return f'${v:,.0f}'
 
 
 # ------------------------------------------------------------------ inputs
 CUR = D('contracts_current.json')
+PROJ = D('cap_projections.json')['seasons']
+CAL27 = D('calendar_2026_27.json')
+ASSETS = json.load(open(os.path.join(GM, 'ledger_assets.json')))
+FIRST_PICK = {a['became']: (a['year'], a['overall']) for a in ASSETS.values()
+              if a.get('kind') == 'pick' and a.get('round') == 1 and a.get('became')}
 AS_OF = CUR['as_of']
 CAL = CUR.get('calendar') or {}
 TEAMS27 = D('team_payroll_2026_27.json')['teams']
@@ -133,7 +153,14 @@ def year_rows(c):
         if kind in ('player', 'team', 'mutual'):
             passed = (dl and dl['date'] < AS_OF) or s['season'] <= SEASON
             status = 'exercised (its deadline has passed and the season is still on his contract)' if passed else 'pending'
+        cv = cap_view(s['season'])
+        proj = None
+        if cv and cv['status'] == 'projected' and s['cap_hit'] and not s['two_way']:
+            proj = {'cap': cv['cap'], 'share': round(s['cap_hit'] / cv['cap'], 4), 'ceiling': cv['ceiling'],
+                    'share_at_ceiling': round(s['cap_hit'] / cv['ceiling'], 4), 'reported': cv['reported'], 'source': cv['source'],
+                    'basis': cv['basis'], 'rules': cv['rules']}
         out.append({'season': s['season'], 'team': s['team'], 'salary': None if s['two_way'] else s['cap_hit'], 'cash': s.get('cash'),
+                    'share_projected': proj,
                     'option_status': status, 'two_way_pay': s['detail'].get('two_way_pay') if s['two_way'] else None,
                     'share_of_cap': share(s['cap_hit'], s['season']),
                     'cap': cap(s['season']), 'cap_set': bool(cap(s['season'])),
@@ -162,6 +189,27 @@ def free_agent(c, br_id):
              if opt else None)
     return {'summer': fa_summer, 'after_season': last, 'type': kind, 'rules': cite(r.rules), 'earlier': early,
             'basis': f'years of service estimated from seasons played ({y} at that summer)'}
+
+
+def yos_check(c, br_id):
+    """Our years of service (seasons played) against what his minimum salary says: a 2026-27 salary equal to the
+    minimum for N years of service (rule_match 'minimum (N years of service)') means N. 10 is the scale's top (10+)."""
+    s27 = next((s for s in c['seasons'] if s['season'] == SEASON), None)
+    rm = ((s27 or {}).get('detail') or {}).get('rule_match') or []
+    if any(k.startswith('minimum cap hit') for k in rm):
+        return None                     # a one-year veteran minimum counts at the 2-year amount: his years are not in it
+    ns = set()
+    for k in rm:
+        m = re.match(r'minimum \((\d+) years of service(?:, contract year (\d+))?', k)
+        if m:
+            ns.add(int(m.group(1)))     # the minimum table's rows are years of service in that season (0 has one contract-year column, 1 two...)
+    ns = sorted(ns)
+    if not ns:
+        return None
+    est = yos(br_id)
+    agrees = any(n == est or (n == 10 and est >= 10) for n in ns)
+    return {'estimated': est, 'minimum_says': ns, 'agrees': agrees,
+            'note': None if agrees else 'his minimum salary implies a different count than seasons played: the minimum is the better guide'}
 
 
 def bird(br_id, team):
@@ -210,11 +258,12 @@ def apron_sentences(c, salary, line):
     else:
         ev = [e for e in c.get('events') or [] if e['kind'] == 'traded' and (e.get('date') or '') >= f'{SEASON[:4]}-07-01']
         if ev:
-            r = E.can_aggregate(ev[-1]['date'], AS_OF, f'{int(SEASON[:4]) + 1}-02-28')
+            dl = CAL27['trade_deadline']
+            r = E.can_aggregate(ev[-1]['date'], AS_OF, dl['date'])
             lifts = r.detail['lifts']
             out.append({'text': (f"Acquired by trade on {ev[-1]['date']}: his salary can be combined with others in a trade from "
                                  f"{lifts}." if lifts > AS_OF else "His salary can be combined with others' in a trade."),
-                        'rules': cite(r.rules), 'note': 'the trade-deadline exception to this wait is not applied (the deadline date is not on file)'})
+                        'rules': cite(r.rules), 'note': f"trade deadline {dl['date']}, {dl['time']} ({dl['source']})"})
         else:
             out.append({'text': "His salary can be combined with other players' salaries in a trade.", 'rules': cite(['tpe_aggregated'])})
     # what can come back
@@ -315,14 +364,17 @@ def extension(c, br_id, nba_id, salary):
     else:
         if not c.get('date_signed') or not c.get('years'):
             return {'status': 'not available', 'reason': 'signing date or length not on file'}
-        r = E.veteran_extension(c['date_signed'], c['years'], salary, SEASON, None, yos(br_id))
+        r = E.veteran_extension(c['date_signed'], c['years'], salary, SEASON, None, yos(br_id), last_contract_season, AS_OF)
         v = r.value
         if v.get('eligible') is False:
             out.update({'status': 'not eligible', 'reason': v['reason']})
         else:
             opens = v['eligible_from']
-            out.update({'status': 'eligible now' if opens <= AS_OF else f'eligible from {opens}',
-                        'window': {'opens': opens, 'closes': f'before his contract ends (after {last_contract_season}); the closing rule is not in the rules engine yet'},
+            now = opens <= AS_OF
+            off = v.get('offseason_only_now')
+            out.update({'status': ('eligible now' if not off else 'eligible, in the off-season only') if now else f'eligible from {opens}',
+                        'window': {'opens': opens, 'closes': v.get('closes'),
+                                   'offseason_only_before': v.get('offseason_only_before') if off else None},
                         'max_seasons_from_signing': v['max_seasons_from_signing'],
                         'first_year_max': v['first_year_max'], 'reason': None,
                         'note': (r.detail or {}).get('note')})
@@ -333,19 +385,62 @@ def extension(c, br_id, nba_id, salary):
     return out
 
 
+def rookie_deal(br_id, hist):
+    """A first-round pick's rookie deal from his salaries (Adam, Nov 25 2026): his first seasons up to the CBA's term for
+    his draft year (rookie_term_1995: 3; rookie_term_1999: 3 plus a team option; rookie_term_2005: 2 plus two team options),
+    each salary fitting that scale (80-120% of the amount for his pick, or the minimum it is raised to from 2017-18).
+    -> {start, seasons, total, term, rule, team} | {'not_available': why} | None (not a first-round pick from 1995)."""
+    if br_id not in FIRST_PICK:
+        return None
+    dy, pick = FIRST_PICK[br_id]
+    if dy < 1995:
+        return None
+    term, rule = (3, 'rookie_term_1995') if dy <= 1997 else (4, 'rookie_term_1999') if dy <= 2004 else (4, 'rookie_term_2005')
+    by = {}
+    for r in hist:
+        by.setdefault(r['season'], []).append(r)
+    if not by:
+        return None
+    first = min(by)
+    tab = ((TH.get(first, {}).get('rookie_scale') or {}).get('picks') or {}).get(str(pick))
+    if not tab:
+        return {'not_available': f'no rookie scale on file for {first}'}
+    amounts = tab[:3] + ([int(round(tab[2] * (1 + tab[3] / 100)))] if len(tab) > 3 and tab[3] else [])
+    seasons, s = [], first
+    for k in range(term):
+        rows = by.get(s)
+        if not rows or k >= len(amounts):
+            break
+        v = sum(r['cap_hit'] for r in rows)
+        mins = set(((TH.get(s, {}).get('minimum_scale') or {}).get('yos') or {}).values())
+        if not (0.8 * amounts[k] - 1000 <= v <= 1.2 * amounts[k] + 1000 or (s >= '2017-18' and v in mins)):
+            break
+        seasons.append((s, v, rows[-1]['team']))
+        s = f'{int(s[:4]) + 1}-{str(int(s[:4]) + 2)[2:]}'
+    if not seasons:
+        return {'not_available': f"his {first} salary does not fit the rookie scale for pick {pick} of {dy}"}
+    return {'start': first, 'seasons': seasons, 'total': sum(v for _, v, _ in seasons), 'term': term, 'rule': rule,
+            'team': seasons[0][2], 'draft': dy, 'pick': pick}
+
+
 def contracts_list(nba_id, br_id, cur):
     """Every contract: the current ones from Module 2 (with Basketball-Reference's length and total), earlier ones from
-    GM Savant's ledger signings, each with the seasons on file after it and their total."""
+    GM Savant's ledger signings, each with the seasons on file after it and their total. A first-round pick's rookie deal
+    is split from what follows it by the CBA's rookie-scale term (rookie_deal), since the ledger has no extensions."""
     out = []
     cur = [c for c in cur if c['type'] != 'dead money']
     for c in cur:
         ev = next((e for e in c.get('events') or [] if e['kind'] in ('contract', 'extension', 'minimum', 'rest_of_season')), None)
-        out.append({'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'signed': c.get('date_signed'), 'type': c['type'],
+        out.append({'start': (c['seasons'][0]['season'] if c['seasons'] else None), 'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'signed': c.get('date_signed'), 'type': c['type'],
                     'years': c.get('years'), 'total': (ev or {}).get('total_reported') or c.get('total_value_reported'),
                     'total_basis': 'as reported (Basketball-Reference notes)', 'current': True})
     hist = sorted({(r['season'], r['team']): r for r in HIST if r['br_id'] == br_id and r['cap_hit'] and not r.get('dead_money')}.values(),
                   key=lambda r: r['season'])
+    rk = rookie_deal(br_id, hist)
+    rk_seasons = {x[0] for x in rk['seasons']} if rk and 'seasons' in rk else set()
+    current_rookie = any(c['type'] == 'rookie_scale' for c in cur)
     signs = [e for e in LEDGER.get(br_id, []) if e['kind'] in ('sign', 're-sign') and e['date'] < '2026-07-01']
+    placed_rookie = False
     for k, e in enumerate(signs):
         y = int(e['date'][:4]) if e['date'][5:7] >= '07' else int(e['date'][:4]) - 1
         s0 = f'{y}-{str(y + 1)[2:]}'
@@ -354,12 +449,30 @@ def contracts_list(nba_id, br_id, cur):
         if any(c['team'] == to and c.get('date_signed') and abs((dt.date.fromisoformat(c['date_signed']) - dt.date.fromisoformat(e['date'])).days) <= 30 for c in cur):
             continue                                  # the same signing as a current contract
         seasons = [r for r in hist if r['season'] >= s0 and r['team'] == to and f"{r['season'][:4]}-07-01" < nxt_sign]
-        out.append({'team': to, 'team_name': (TEAM_AT.get(f'{s0}|{to}') or {}).get('name'), 'signed': e['date'],
-                    'type': e.get('contract') or e['kind'], 'years': len(seasons) or None,
+        base = {'start': s0, 'team': to, 'team_name': (TEAM_AT.get(f'{s0}|{to}') or {}).get('name'), 'source': e.get('source'), 'current': False}
+        if rk_seasons and seasons and seasons[0]['season'] in rk_seasons:
+            # the ledger's record of his rookie deal: split it at the CBA's term; the rest of its seasons are the extension
+            rest = [r for r in seasons if r['season'] not in rk_seasons and r['season'] > max(rk_seasons)]
+            out.append({**base, 'signed': e['date'], 'type': 'rookie_scale', 'years': len(rk['seasons']), 'total': rk['total'],
+                        'total_basis': f"his first {len(rk['seasons'])} seasons, the rookie scale's term for a {rk['draft']} pick fitting its amounts", 'rules': cite([rk['rule']])})
+            if rest:
+                out.append({**base, 'start': rest[0]['season'], 'signed': None, 'type': 'extension', 'years': len(rest), 'total': sum(r['cap_hit'] for r in rest),
+                            'total_basis': 'the seasons after his rookie deal on the same contract record (extension dates are not on file)', 'rules': cite([rk['rule']])})
+            placed_rookie = True
+            continue
+        out.append({**base, 'signed': e['date'], 'type': e.get('contract') or e['kind'], 'years': len(seasons) or None,
                     'total': sum(r['cap_hit'] for r in seasons) or None,
-                    'total_basis': 'sum of the seasons on file after this signing, until his next signing on the ledger; extensions '
-                                   'are not in the ledger, so a contract and a later extension show as one', 'source': e.get('source'), 'current': False})
-    return sorted(out, key=lambda x: x['signed'] or '', reverse=True)
+                    'total_basis': 'sum of the seasons on file after this signing, until his next signing on the ledger'})
+    if rk and not placed_rookie and not current_rookie:
+        if 'seasons' in rk:                           # the ledger has no record of his rookie signing (most players before 2015)
+            out.append({'start': rk['start'], 'team': rk['team'], 'team_name': (TEAM_AT.get(f"{rk['start']}|{rk['team']}") or {}).get('name'), 'signed': None,
+                        'type': 'rookie_scale', 'years': len(rk['seasons']), 'total': rk['total'], 'current': False,
+                        'total_basis': f"his first {len(rk['seasons'])} seasons, the rookie scale's term for a {rk['draft']} pick fitting its amounts (signing date not on file)",
+                        'rules': cite([rk['rule']])})
+        else:
+            out.append({'start': None, 'team': None, 'team_name': None, 'signed': None, 'type': 'rookie_scale', 'years': None, 'total': None,
+                        'current': False, 'total_basis': f"not available: {rk['not_available']}"})
+    return sorted(out, key=lambda x: (x.get('start') or '', x['signed'] or ''), reverse=True)
 
 
 def history(br_id):
@@ -395,7 +508,8 @@ def player(nba_id, br_id, name, cur):
                           'rank_position': list(pos) if pos else None,
                           'years_left': len(rem), 'dollars_left': None if main['type'] == 'two-way' else sum(s['cap_hit'] or 0 for s in rem),
                           'years_left_basis': 'seasons from this one on, options included', 'signed': main.get('date_signed'),
-                          'free_agent': free_agent(main, br_id), 'two_way': main['type'] == 'two-way'}
+                          'free_agent': free_agent(main, br_id), 'two_way': main['type'] == 'two-way',
+                          'yos_check': yos_check(main, br_id)}
         doc['years'] = year_rows(main)
         doc['team_line'] = team_line(main['team'])
         doc['apron'] = apron_sentences(main, sal, doc['team_line']) if main['type'] != 'two-way' else [

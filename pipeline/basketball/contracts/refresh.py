@@ -4,8 +4,7 @@
     python3 refresh.py --force    run now
 
 Due: once a day in and out of season; every run (launchd wakes it every three hours) inside the busy windows, the draft
-(June 20-30), free agency (June 30-July 15) and the trade-deadline weeks (February 1-10; the deadline's own date is
-not on file). One run:
+(June 20-30), free agency (June 30-July 15) and the week before the trade deadline (Feb 4-11, 2027, from data/calendar_2026_27.json). One run:
   1. fetch_current.py refresh: Basketball-Reference's 30 contract pages (10 s a page; a 403 or 429 writes
      ~/.config/wce/contracts-br-hold and stops, and later runs use the cache until it is deleted), ESPN's rosters, and
      ESPN's future seasons for the players whose contract changed;
@@ -29,7 +28,19 @@ OUT = os.path.join(HERE, 'out')
 STATE = os.path.join(OUT, 'refresh_last.json')
 STATUS = os.path.expanduser('~/Basketball-Savant/contracts_work/status.txt')
 PY = sys.executable
-WINDOWS = [('06-20', '06-30', 'the draft'), ('06-30', '07-15', 'free agency'), ('02-01', '02-10', 'the trade-deadline weeks')]
+def _windows():
+    """The busy windows: the draft (June 20-30), free agency (June 30-July 15) and the week up to the trade deadline
+    (data/calendar_2026_27.json: Feb 11, 2027, from the NBA's key dates)."""
+    w = [('06-20', '06-30', 'the draft'), ('06-30', '07-15', 'free agency')]
+    try:
+        d = dt.date.fromisoformat(json.load(open(os.path.join(HERE, 'data', 'calendar_2026_27.json')))['trade_deadline']['date'])
+        w.append(((d - dt.timedelta(days=7)).strftime('%m-%d'), d.strftime('%m-%d'), 'the week before the trade deadline'))
+    except Exception:  # noqa: BLE001 - no calendar: the deadline window is skipped, said in the reason
+        pass
+    return w
+
+
+WINDOWS = _windows()
 
 
 def due(now, last):

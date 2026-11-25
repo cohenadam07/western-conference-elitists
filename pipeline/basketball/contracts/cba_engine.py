@@ -247,7 +247,10 @@ class Engine:
                                                       'penalty_if_second_apron_in_2_of': [nxt(second_apron_season, k) for k in range(1, 5)]})
 
     # ---------------- extensions ----------------
-    def veteran_extension(self, signed_on, seasons_incl_options, last_salary, season_now, eaps=None, yos=None):
+    def veteran_extension(self, signed_on, seasons_incl_options, last_salary, season_now, eaps=None, yos=None,
+                          last_season=None, today=None):
+        """last_season: the contract's final season (its window closes the June 30 after it, extension_through_june_30);
+        today: for the off-season-only rule (extension_offseason_only)."""
         if seasons_incl_options <= 2:
             return Result({'eligible': False, 'reason': 'a contract of one or two seasons cannot be extended'}, ['veteran_extension'])
         s = D(signed_on)
@@ -259,7 +262,17 @@ class Engine:
             limits['first_year_max'] = int(max(cands))
             if yos is not None and self.v(season_now, 'salary_cap'):
                 limits['first_year_max'] = min(limits['first_year_max'], self.max_salary(season_now, yos, last_salary).value)
-        return Result({'eligible_from': opens.isoformat(), **limits}, ['veteran_extension', 'extension_length', 'maximum_salary'],
+        rules = ['veteran_extension', 'extension_length', 'maximum_salary']
+        if last_season:
+            y = int(last_season[:4]) + 1
+            limits['closes'] = dt.date(y, 6, 30).isoformat()
+            rules.append('extension_through_june_30')
+            # more than a year before the July 1 that starts the new term: only July 1 to the day before the season
+            limits['offseason_only_before'] = dt.date(y - 1, 7, 1).isoformat()
+            if today and D(today) < dt.date(y - 1, 7, 1):
+                limits['offseason_only_now'] = True
+                rules.append('extension_offseason_only')
+        return Result({'eligible_from': opens.isoformat(), **limits}, rules,
                       {'note': 'needs the Estimated Average Player Salary (104.5% of last season\'s average) when that is higher' if not eaps else None})
 
     def rookie_extension_window(self, fourth_season_start):

@@ -74,6 +74,12 @@
     return '<div class="ct-tiles">' + tiles.join('') + '</div>';
   }
 
+  // a season whose cap is not set: the reported league projection, labelled projected, and the 10%-a-year ceiling
+  function projCell(p) {
+    return '<span title="' + esc('Cap projected at ' + $m(p.cap) + ' (' + p.basis + ', reported ' + niceDate(p.reported) + '); the CBA caps growth at 10% a year, so at most ' + $m(p.ceiling)) + '">'
+      + esc(pct(p.share)) + ' <span class="ct-lab">projected</span></span><div class="ct-faint">at the 10% ceiling (' + esc($short(p.ceiling)) + '): '
+      + esc(pct(p.share_at_ceiling)) + ' · ' + (safeUrl(p.source) ? '<a href="' + esc(p.source) + '" target="_blank" rel="noopener">source</a>' : '') + ', ' + esc(niceDate(p.reported)) + '</div>';
+  }
   function years(d) {
     if (!d.years.length) return '';
     var rows = d.years.map(function (y, i) {
@@ -81,7 +87,7 @@
         : y.option_deadline ? ', decide by ' + esc(niceDate(y.option_deadline.date)) : '') : '—';
       var lab = y.two_way ? 'two-way' : y.dead_money ? 'dead money' : '';
       return '<tr><th scope="row">' + esc(y.season) + '</th><td class="n">' + (y.two_way ? (y.two_way_pay ? esc($m(y.two_way_pay)) + ' pay' : na()) : (y.salary != null ? esc($m(y.salary)) : na())) + '</td>'
-        + '<td class="n">' + (y.share_of_cap != null ? esc(pct(y.share_of_cap)) : y.two_way ? '—' : '<span class="ct-na" title="The NBA sets each season\'s cap the summer before">cap not set yet</span>') + '</td>'
+        + '<td class="n">' + (y.share_of_cap != null ? esc(pct(y.share_of_cap)) : y.two_way ? '—' : y.share_projected ? projCell(y.share_projected) : '<span class="ct-na" title="The NBA sets each season\'s cap the summer before">cap not set yet</span>') + '</td>'
         + '<td>' + opt + (y.option_deadline ? ' ' + ruleBtn(y.option_deadline.rules) : '') + '</td>'
         + '<td>' + (y.guarantee ? esc(y.guarantee) : '<span class="ct-faint">not stated</span>') + (lab ? ' <span class="ct-lab">' + lab + '</span>' : '') + '</td>'
         + '<td>' + tag(y) + srcBody(y) + '</td></tr>';
@@ -116,7 +122,10 @@
     var h = head('Extension eligibility') + '<div class="ct-ext"><div class="ct-status ct-st-' + (e.status === 'eligible now' ? 'ok' : e.status === 'not eligible' ? 'no' : 'wait') + '">'
       + esc(e.status) + '</div>';
     if (e.reason) h += '<div>' + esc(e.reason) + '.</div>';
-    if (e.window) h += '<div>Window: opens ' + esc(niceDate(e.window.opens) || e.window.opens) + '; closes ' + esc(/^\d{4}-/.test(e.window.closes) ? niceDate(e.window.closes) : e.window.closes) + '.</div>';
+    if (e.window) h += '<div>Window: opens ' + esc(niceDate(e.window.opens) || e.window.opens) + '; closes ' + esc(/^\d{4}-/.test(e.window.closes || '') ? niceDate(e.window.closes) : (e.window.closes || 'not available')) + '.'
+      + (e.window.offseason_only_before ? ' Until ' + esc(niceDate(e.window.offseason_only_before)) + ', only in the off-season (July 1 to the day before the regular season).' : '') + '</div>';
+    var yc = d.current && d.current.yos_check;
+    if (yc && !yc.agrees) h += '<div class="ct-faint">Years of service: ' + yc.estimated + ' by seasons played, but his minimum salary is the ' + yc.minimum_says.join(' or ') + '-year amount; the minimum is the better guide.</div>';
     if (e.max_seasons_from_signing) h += '<div>Most he could sign for: ' + e.max_seasons_from_signing + ' seasons from signing'
       + (e.first_year_max ? ', a first year of up to ' + esc($m(e.first_year_max)) : '') + '.</div>';
     if (e.note) h += '<div class="ct-faint">' + esc(e.note) + '.</div>';

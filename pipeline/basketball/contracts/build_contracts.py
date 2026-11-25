@@ -574,8 +574,33 @@ def br_fits(events, brv, row):
     return False, f"BR's note: {e['kind']} on {e['date']}, which this test cannot check against the figure"
 
 
+_PREV = None
+
+
+def prev_figure(br_id, team, season):
+    """His figure for that season in the last refresh's contracts (out/refresh_prev_contracts.json), with the record's
+    signing date: what his old contract said before this season's move."""
+    global _PREV
+    if _PREV is None:
+        f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'refresh_prev_contracts.json')
+        _PREV = {}
+        if os.path.exists(f):
+            for c in json.load(open(f))['contracts']:
+                for s in c['seasons']:
+                    _PREV[(c.get('br_id'), s['team'], s['season'])] = (s['cap_hit'], c.get('date_signed'))
+    return _PREV.get((br_id, team, season))
+
+
 def auto_switch(row, p, team, events, espn, brv):
     mv = _MOVES.get(p.get('br_id') or '', [])
+    old = prev_figure(p.get('br_id'), team, row['season'])
+    if old and old[0] is not None and abs(old[0] - brv) <= 1000 and (old[1] or '') < WINDOW_START:
+        item = {'player': p['name'], 'team': team, 'espn': espn, 'br': brv,
+                'move': (mv[-1]['kind'] + ' ' + mv[-1]['date']) if mv else 'none on the ledger',
+                'test': f"Basketball-Reference still shows his old contract's figure ({brv:,}, signed {old[1]}): held for a hand check"}
+        row['detail']['held_for_hand_check'] = {**item, 'window_start': WINDOW_START}
+        HELD.append(item)
+        return
     br_recent = [e for e in events if (e.get('date') or '') >= WINDOW_START and e['kind'] != 'traded']
     if not mv and not br_recent:
         return                                       # no move this season: an ordinary dispute
