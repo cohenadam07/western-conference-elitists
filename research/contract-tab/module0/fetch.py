@@ -33,10 +33,12 @@ def cached(url):
     return os.path.exists(path_of(url))
 
 
-def get(url, delay=4.0, headers=None, offline=False, max_age_h=None, store=True):
+def get(url, delay=4.0, headers=None, offline=False, max_age_h=None, store=True, fresh_only=False):
     """store=False: do not keep the raw response (the caller keeps parsed fields only).
     max_age_h: refetch a cached page older than this (the daily refresh reads the season in progress this way); on a
-    failed refetch the cached copy is kept and returned."""
+    failed refetch the cached copy is kept and returned.
+    fresh_only: a failed refetch returns its own status (403, 429, ...) instead of the cached copy, so a refresh can see
+    a block (the nightly contract refresh stops on one)."""
     p = path_of(url)
     if os.path.exists(p) and (max_age_h is None or time.time() - os.path.getmtime(p) < max_age_h * 3600 or offline):
         return 200, open(p, 'rb').read()
@@ -55,10 +57,10 @@ def get(url, delay=4.0, headers=None, offline=False, max_age_h=None, store=True)
         r = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=30, context=_CTX)
         body, code = r.read(), r.status
     except urllib.error.HTTPError as e:
-        return (200, stale) if stale is not None else (e.code, e.read())
+        return (200, stale) if (stale is not None and not fresh_only) else (e.code, e.read())
     except Exception as e:  # noqa: BLE001 - a network error is a result, not a crash
-        return (200, stale) if stale is not None else (-1, str(e).encode())
-    if code != 200 and stale is not None:
+        return (200, stale) if (stale is not None and not fresh_only) else (-1, str(e).encode())
+    if code != 200 and stale is not None and not fresh_only:
         return 200, stale
     if code == 200 and store:             # a 202 placeholder or a redirect page is not the page
         open(p + '.tmp', 'wb').write(body)

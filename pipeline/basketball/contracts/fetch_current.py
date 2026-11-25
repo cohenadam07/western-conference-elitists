@@ -3,6 +3,9 @@
     python3 fetch_current.py teams     # BR /contracts/<TEAM>.html (30) + ESPN team rosters (30): ~4 min
     python3 fetch_current.py future    # ESPN per-player contract seasons 2027-28 on, multi-year deals only
     python3 fetch_current.py hr        # Hoops Rumors 2026-27 trackers
+    python3 fetch_current.py refresh   # the nightly refresh (refresh.py): every team page again if older than
+                                       # CT_MAX_AGE_H hours (BR at 10 s a page; a 403/429 writes the hold file and stops),
+                                       # ESPN rosters, and future seasons only for players whose ESPN contract changed
 
 Writes facts (numbers, flags, names, ids, links) to out/current_raw.json; never page text beyond short
 notes kept in ignored out/. Every page lives in ~/Basketball-Savant/cache_contracts (never fetched twice).
@@ -44,9 +47,18 @@ def txt(x):
     return re.sub(r'\s+', ' ', H.unescape(re.sub(r'<[^>]+>', ' ', x))).strip()
 
 
-def br_team(code):
+BR_HOLD = os.path.expanduser(os.environ.get('CT_BR_HOLD', '~/.config/wce/contracts-br-hold'))
+
+
+class Blocked(Exception):
+    pass
+
+
+def br_team(code, delay=4, max_age_h=None):
     url = f'https://www.basketball-reference.com/contracts/{code}.html'
-    c, b = get(url, delay=4)
+    c, b = get(url, delay=delay, max_age_h=max_age_h, fresh_only=max_age_h is not None)
+    if c in (403, 429):
+        raise Blocked(f'Basketball-Reference answered {c} on {url}')
     if c != 200:
         return {'url': url, 'status': c}
     t = b.decode('utf8', 'replace').replace('<!--', '').replace('-->', '')
@@ -95,9 +107,9 @@ def espn_teams():
     return {t['team']['id']: t['team']['abbreviation'] for t in teams}
 
 
-def espn_roster(tid):
+def espn_roster(tid, max_age_h=None):
     url = f'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{tid}/roster'
-    c, b = get(url, delay=4)
+    c, b = get(url, delay=4, max_age_h=max_age_h)
     if c != 200:
         return {'url': url, 'status': c}
     out = []
@@ -114,9 +126,9 @@ def espn_roster(tid):
     return {'url': url, 'athletes': out}
 
 
-def espn_future(aid):
+def espn_future(aid, max_age_h=None):
     base = f'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/athletes/{aid}/contracts'
-    c, b = get(base + '?limit=50', delay=4)
+    c, b = get(base + '?limit=50', delay=4, max_age_h=max_age_h)
     if c != 200:
         return {'status': c}
     out = {}
@@ -125,7 +137,7 @@ def espn_future(aid):
         yr = int(re.search(r'/contracts/(\d{4})', ref).group(1))
         if yr < 2028:
             continue
-        c2, b2 = get(ref, delay=4)
+        c2, b2 = get(ref, delay=4, max_age_h=max_age_h)
         if c2 == 200:
             d = json.loads(b2)
             team = re.search(r'/teams/(\d+)', (d.get('team') or {}).get('$ref', ''))
@@ -162,6 +174,40 @@ def main(step):
                 save(d)
                 print(k, a['name'], flush=True)
         save(d)
+    elif step == 'refresh':
+        age = float(os.environ.get('CT_MAX_AGE_H', '12'))
+        d.setdefault('br', {})
+        d.setdefault('espn', {})
+        d['espn_teams'] = d.get('espn_teams') or espn_teams()
+        if not d.get('hr'):                         # a fresh checkout (the launchd job's): the trackers too
+            d['hr'] = {}
+            for k, u in HR.items():
+                c, b = get(u, delay=6)
+                d['hr'][k] = {'url': u, 'status': c}
+        if os.path.exists(BR_HOLD):
+            print('Basketball-Reference held (cached pages only):', open(BR_HOLD).read().strip(), flush=True)
+        else:
+            try:
+                for code in BR:
+                    d['br'][code] = br_team(code, delay=10, max_age_h=age)
+                    save(d)
+                    print('BR', code, len(d['br'][code].get('players', [])), flush=True)
+            except Blocked as e:
+                os.makedirs(os.path.dirname(BR_HOLD), exist_ok=True)
+                open(BR_HOLD, 'w').write(f'{e} (refresh stopped; delete this file to allow Basketball-Reference again)\n')
+                save(d)
+                print('STOPPED:', e, flush=True)
+                sys.exit(3)
+        old = {a['espn_id']: a['contract'] for r in (d.get('espn') or {}).values() for a in r.get('athletes', [])}
+        for tid, ab in d['espn_teams'].items():
+            d['espn'][tid] = espn_roster(tid, max_age_h=age) | {'abbr': ab}
+            save(d)
+        changed = [a for r in d['espn'].values() for a in r.get('athletes', [])
+                   if a['contract'] != old.get(a['espn_id']) and (a['contract'].get('yearsRemaining') or 0) > 1]
+        for a in changed:
+            d.setdefault('espn_future', {})[a['espn_id']] = espn_future(a['espn_id'], max_age_h=age)
+        save(d)
+        print('ESPN rosters refreshed;', len(changed), 'changed multi-year contracts re-read', flush=True)
     elif step == 'hr':
         d.setdefault('hr', {})
         for k, u in HR.items():

@@ -4983,7 +4983,7 @@
   {
    "player": "Grant Nelson",
    "nba_id": 1641761,
-   "id_matched_by": "NBA.com player movement (slug)",
+   "id_matched_by": "season roster (namematch)",
    "br_id": "nelsogr02",
    "guaranteed_remaining": null,
    "how_signed": null,
@@ -19537,7 +19537,7 @@
   {
    "player": "Brandon Ingram",
    "nba_id": 1627742,
-   "id_matched_by": "nba_api name (br_crosswalk)",
+   "id_matched_by": "season roster (namematch)",
    "br_id": "ingrabr01",
    "guaranteed_remaining": 40000000,
    "how_signed": null,
@@ -47058,7 +47058,7 @@
   {
    "player": "Harrison Ingram",
    "nba_id": 1631127,
-   "id_matched_by": "nba_api name (br_crosswalk)",
+   "id_matched_by": "season roster (namematch)",
    "br_id": "ingraha01",
    "guaranteed_remaining": null,
    "how_signed": null,

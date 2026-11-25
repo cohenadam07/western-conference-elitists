@@ -113,11 +113,14 @@ export const ENGINES = [
     { ...node('ufc-savant', ENG_X, 598, ENG_W, 46, 'UFC Savant'), from: ['src-ufc'], pushes: true },
     { ...node('weekly-snapshot', ENG_X, 654, ENG_W, 46, 'Weekly snapshot'), from: [], pushes: true },
 ];
-// The Mac's quiet jobs: private raw archives, nothing they do reaches the site (except the college
-// basketball pull's rescue push when the cloud is blocked from ESPN).
+// The Mac's smaller jobs: the private raw archives (nothing they do reaches the site, except the college
+// basketball pull's rescue push when the cloud is blocked from ESPN), then the two Basketball-Reference lanes the
+// cloud is refused: NBA GM Savant's pull and the Contract tab's refresh (it pushes the tab's files).
 export const MAC_CHIPS = [
     node('cbb-mac-pull', ENG_X, 186, 100, 22, 'CBB pull'),
     node('cfb-mac-archive', ENG_X + 108, 186, 100, 22, 'CFB archive'),
+    node('gm-mac-pull', ENG_X, 214, 100, 22, 'GM pull'),
+    node('contracts-refresh', ENG_X + 108, 214, 100, 22, 'Contracts'),
 ];
 // Checks and alarms: every job that watches rather than publishes, in one band across the bottom,
 // a column per sport. A green refresh with a red check under it is the case this band exists for.
@@ -448,10 +451,10 @@ export function drawMap(feed, reach, pulses, now, selected) {
  * The timeline: the last 24 hours and the next 12, a row per job
  * ------------------------------------------------------------------ */
 export const TIMELINE_ORDER = [
-    'basketball-tracking', 'news', 'cbb-mac-pull', 'cfb-mac-archive',
-    'basketball-savant', 'basketball-history', 'college-savant', 'college-football-savant', 'football-savant', 'football-injuries',
+    'basketball-tracking', 'news', 'cbb-mac-pull', 'cfb-mac-archive', 'gm-mac-pull', 'contracts-refresh',
+    'basketball-savant', 'basketball-history', 'gm-savant', 'gm-savant-refit', 'college-savant', 'college-football-savant', 'football-savant', 'football-injuries',
     'ufc-savant', 'weekly-snapshot', 'football-rebuild',
-    'basketball-freshness', 'college-savant-freshness', 'college-football-savant-freshness',
+    'basketball-freshness', 'gm-savant-freshness', 'college-savant-freshness', 'college-football-savant-freshness',
     'dataroom-nba', 'dataroom-cbb', 'dataroom-nfl', 'dataroom-cfb', 'dataroom-ufc',
     'connector-freshness-nba', 'connector-freshness-cbb', 'connector-freshness-nfl', 'connector-freshness-cfb', 'connector-freshness-ufc',
     'connector-coverage', 'deploy-batch', 'site-watch',

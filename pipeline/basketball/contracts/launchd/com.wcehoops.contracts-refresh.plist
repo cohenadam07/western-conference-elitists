@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The Contract tab's refresh (refresh.sh): Basketball-Reference's contract pages and ESPN's rosters, every 2026-27
+     contract rebuilt and verified, the tab's files published to main. It wakes every three hours; refresh.py runs only
+     when due (daily; every wake in the draft, free-agency and trade-deadline windows). Checks in with the Control Room
+     as contracts-refresh.
+
+     It runs from .worktrees/contracts-bot, its own clean checkout of main (made on first run, like the news job), and
+     does nothing until the Contract tab is on main. Basketball-Reference: 10 s a page; a 403 or 429 writes
+     ~/.config/wce/contracts-br-hold and stops it reading BR until that file is deleted. Disk floor 8 GB (it writes a
+     few MB); builds keep 15. No secret is in this file: the Control Room key is a file on this Mac, named by path.
+
+     Not installed. To install after the merge:
+       cp pipeline/basketball/contracts/launchd/com.wcehoops.contracts-refresh.plist ~/Library/LaunchAgents/
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.wcehoops.contracts-refresh.plist
+     To remove: launchctl bootout gui/$(id -u)/com.wcehoops.contracts-refresh -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.wcehoops.contracts-refresh</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-c</string>
+    <string>R="$HOME/western-conference-elitists"; W="$R/.worktrees/contracts-bot"; grep -qx '.worktrees/' "$R/.git/info/exclude" || echo '.worktrees/' &gt;&gt; "$R/.git/info/exclude"; git -C "$R" fetch -q origin main || exit 1; [ -d "$W" ] || git -C "$R" worktree add -q --detach "$W" origin/main || exit 1; git -C "$W" checkout -q -f --detach origin/main; S="$W/pipeline/basketball/contracts/refresh.sh"; if [ -f "$S" ]; then exec /bin/bash "$S"; else echo "$(date '+%Y-%m-%d %H:%M:%S') the Contract tab is not on main yet: nothing to do"; fi</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>/Library/Frameworks/Python.framework/Versions/3.13/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>CT_PYTHON</key><string>/Library/Frameworks/Python.framework/Versions/3.13/bin/python3</string>
+    <key>HOME</key><string>/Users/adamcohen</string>
+    <key>USER</key><string>adamcohen</string>
+    <key>LANG</key><string>en_US.UTF-8</string>
+    <key>LC_ALL</key><string>en_US.UTF-8</string>
+    <key>PYTHONUNBUFFERED</key><string>1</string>
+    <key>TZ</key><string>America/New_York</string>
+    <key>GM_CACHE</key><string>/Users/adamcohen/Basketball-Savant/cache_contracts</string>
+    <key>CT_MAX_AGE_H</key><string>12</string>
+    <key>CT_MIN_FREE_GB</key><string>8</string>
+    <key>CT_PUBLISH</key><string>1</string>
+    <key>CT_BR_HOLD</key><string>/Users/adamcohen/.config/wce/contracts-br-hold</string>
+    <key>WCE_CONTROL_ROOM_ENV</key><string>/Users/adamcohen/.config/wce/control-room.env</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Hour</key><integer>1</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>7</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>13</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>16</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>19</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>22</integer><key>Minute</key><integer>40</integer></dict>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>ProcessType</key><string>Background</string>
+  <key>LowPriorityIO</key><true/>
+  <key>StandardOutPath</key><string>/Users/adamcohen/Library/Logs/contracts-refresh.log</string>
+  <key>StandardErrorPath</key><string>/Users/adamcohen/Library/Logs/contracts-refresh.log</string>
+</dict>
+</plist>
