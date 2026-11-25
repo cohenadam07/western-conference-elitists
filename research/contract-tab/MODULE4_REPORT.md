@@ -251,7 +251,8 @@ Every mismatch (ours against reported, $M):
 | 2025-26 | PHI | false positive | 1.34 | not a taxpayer | 1.34 |
 
 What explains them:
-- **Near the line:** 13 of the 17 false positives and misses are within $2M of the tax line. A few hundred thousand
+- **Near the line:** 15 of the 17 false positives and misses are within $2M of the tax line; only Toronto 2014-15 and
+  Brooklyn 2015-16 are further out. A few hundred thousand
   dollars of bonus, a prorated minimum or a 10-day contract decides them.
 - **2011-12 runs high for 4 of 6 taxpayers:** Lakers +$2.8M, Dallas +$3.5M, Boston +$1.1M, San Antonio +$0.6M.
   Atlanta is within $35,665. Phoenix's false $9.6M bill was Vince Carter's partly guaranteed contract, now
@@ -277,7 +278,6 @@ one is published.
 3. **Sign-and-trade: Nickeil Alexander-Walker, ATL**
    - Signed July 6, 2025 (4 years, $62M) via sign-and-trade.
    - 2026-27 $14,403,710 (two-source); 2027-28 $15,161,800; 2028-29 $15,919,890 with a player option.
-   - Each later year rises 5.26% of the first year's salary, inside the 8% limit.
 4. **Mid-season trade: Stephon Marbury, 2003-04**
    - Listed under Phoenix in Bender's file dated 1/1/04: $13,500,000, two-source.
    - GM Savant's ledger moves the contract to the Knicks for Team Salary at their last game (traded Jan 5, 2004).
@@ -359,7 +359,7 @@ Picked with a fixed seed across eras: 5, 8, 9, 10 and 8 per era. With links:
 1. Your answers on the 19 disputed 2026-27 contracts and the 40 audit rows.
 2. Embiid 2026-27 ($114,248 over the maximum), and the 26 open rookie-scale rows (15 are the 2011 class from Bender only).
 3. Mitchell: his extension's 2027-28 season is probably missing.
-4. Tax: Dallas 2011-12, Clippers 2014-15, Warriors 2015-16 and 76ers 2021-22 are the big gaps. The 13 near-the-line
+4. Tax: Dallas 2011-12, Clippers 2014-15, Warriors 2015-16 and 76ers 2021-22 are the big gaps. The 15 near-the-line
    cases are probably beyond what the data can resolve.
 5. Trade bonuses have no source.
 6. The 2023 CBA's rookie minimum floor isn't located in the text.
