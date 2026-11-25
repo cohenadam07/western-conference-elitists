@@ -241,3 +241,76 @@
     };
   }
 })();
+
+/* Leaderboard Builder: Salary and Share of cap, selectable as a column or the ranking, and a salary filter.
+   The values come from /contracts/s/<season>.json (built by build_tab.py), fetched the first time the builder needs
+   them for a season. They are context, not quality: the colour stays neutral. */
+(function () {
+  'use strict';
+  if (typeof METRICS === 'undefined' || typeof LB === 'undefined') return;
+  var DEF = [
+    {key: 'salary', label: 'Salary', unit: 'usd', group: 'Contract', neutral: true, scope: 'board', first: '1984-85', ct: true},
+    {key: 'capshare', label: 'Share of cap', unit: 'pct1', group: 'Contract', neutral: true, scope: 'board', first: '1984-85', ct: true}
+  ];
+  DEF.forEach(function (m) { if (!METRICS.some(function (x) { return x.key === m.key; })) METRICS.push(m); });
+  var LOADED = {};
+  function need() {
+    return [LB.rankKey].concat(LB.cols).some(function (k) { return k === 'salary' || k === 'capshare'; }) || LB.salMin != null || LB.salMax != null;
+  }
+  function loadSeason(season) {
+    if (LOADED[season]) return LOADED[season];
+    LOADED[season] = fetch('/contracts/s/' + season + '.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var rows = (DATA.data[season] || {players: []}).players, P = (j && j.players) || {};
+      rows.forEach(function (p) {
+        var v = P[p.id];
+        p.m = p.m || {};
+        if (v) { p.m.salary = {season: {v: v[0], n: null}}; p.m.capshare = {season: {v: v[1] == null ? null : 100 * v[1], n: null}}; }
+      });
+      return true;
+    }).catch(function () { return false; });
+    return LOADED[season];
+  }
+  var _render = window.lbRender;
+  if (typeof _render === 'function') {
+    window.lbRender = function () {
+      var self = this, args = arguments;
+      if (need() && LOADED[LB.season] !== true) {
+        var s = LB.season;
+        loadSeason(s).then(function () { LOADED[s] = true; if (LB.season === s) _render.apply(self, args); });
+        var host = document.getElementById('lbTable'); if (host) host.innerHTML = '<tr><td class="lb-empty">Loading ' + s + ' salaries…</td></tr>';
+        return;
+      }
+      return _render.apply(this, arguments);
+    };
+  }
+  var _elig = window.lbEligible;
+  if (typeof _elig === 'function') {
+    window.lbEligible = function () {
+      var out = _elig.apply(this, arguments);
+      if (LB.salMin == null && LB.salMax == null) return out;
+      return out.filter(function (p) {
+        var v = p.m && p.m.salary && p.m.salary.season ? p.m.salary.season.v : null;
+        if (v == null) return false;
+        if (LB.salMin != null && v < LB.salMin * 1e6) return false;
+        if (LB.salMax != null && v > LB.salMax * 1e6) return false;
+        return true;
+      });
+    };
+  }
+  // the filter sits beside Age and Experience
+  var exp = document.getElementById('lbExpMin');
+  var field = exp && exp.closest ? exp.closest('.lb-field') : null;
+  if (field && !document.getElementById('lbSalMin')) {
+    var f = document.createElement('div');
+    f.className = 'lb-field adv';
+    f.innerHTML = '<label>Salary ($M)</label><div style="display:flex;gap:6px"><input id="lbSalMin" type="number" min="0" step="0.5" placeholder="min" aria-label="Minimum salary in millions"><input id="lbSalMax" type="number" min="0" step="0.5" placeholder="max" aria-label="Maximum salary in millions"></div>';
+    field.parentNode.insertBefore(f, field.nextSibling);
+    ['lbSalMin', 'lbSalMax'].forEach(function (id) {
+      document.getElementById(id).addEventListener('input', function () {
+        var a = document.getElementById('lbSalMin').value, b = document.getElementById('lbSalMax').value;
+        LB.salMin = a === '' ? null : +a; LB.salMax = b === '' ? null : +b;
+        window.lbRender();
+      });
+    });
+  }
+})();

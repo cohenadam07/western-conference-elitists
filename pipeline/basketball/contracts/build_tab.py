@@ -426,6 +426,19 @@ def main():
         open(os.path.join(OUT, 'p', f'{i}.json'), 'w').write(b)
         n += 1
         size += len(b)
+    # Leaderboard Builder: each season's salary and share of the cap by player (his cap hits that season, dead money
+    # left out), one small file per season, fetched when the builder ranks or filters by salary
+    os.makedirs(os.path.join(OUT, 's'), exist_ok=True)
+    by_season = defaultdict(lambda: defaultdict(int))
+    for r in HIST:
+        if r.get('nba_id') and r['cap_hit'] and not r.get('dead_money') and not r.get('amnesty') and not r.get('excluded'):
+            by_season[r['season']][r['nba_id']] += r['cap_hit']
+    for i, v in TOT.items():
+        if i:
+            by_season[SEASON][i] = v
+    for s_, d_ in by_season.items():
+        json.dump({'season': s_, 'cap': cap(s_), 'players': {str(i): [v, share(v, s_)] for i, v in d_.items()}},
+                  open(os.path.join(OUT, 's', f'{s_}.json'), 'w'), separators=(',', ':'))
     meta = {'season': SEASON, 'as_of': AS_OF, 'cap': {k: (TH[SEASON].get(k) or {}).get('value') for k in
                                                        ('salary_cap', 'tax_level', 'first_apron', 'second_apron', 'minimum_team_salary')},
             'tags': TAGS,
