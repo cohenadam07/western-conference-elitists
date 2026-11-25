@@ -4,7 +4,8 @@
     guard('ESPN contract pull')          # exits with a clear message under 15 GB free
 
 The Mac has 8 GB of memory and a small disk; a full disk mid-write corrupts caches and checkpoints.
-Floor: 15 GB (Adam, Nov 23 2026). Override with CT_MIN_FREE_GB only for a test."""
+Floor: 15 GB (Adam, Nov 23 2026) for builds and every other heavy step. CT_MIN_FREE_GB overrides it: the two launchd
+pulls (launchd/com.wce.contracts.*.plist) set 8, since they write under 1 GB in total (Adam, Nov 24 2026)."""
 import os
 import shutil
 import sys

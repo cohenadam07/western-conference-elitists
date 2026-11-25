@@ -5,7 +5,8 @@
 
 - Resumes from the step's checkpoint (out/history_<step>.json, saved after every player or page).
 - Keeps the Mac awake on mains power while it runs (caffeinate -s, tied to this process).
-- Low disk: pauses and rechecks every 30 minutes instead of exiting; notifies once if paused over 2 hours.
+- Low disk (under 8 GB for these pulls, CT_MIN_FREE_GB in the plist): pauses and rechecks every 30 minutes instead of
+  exiting; notifies once if paused over 2 hours.
 - Finished -> writes out/<STEP>_DONE. Blocked (403/429), or for ESPN a server/network error still failing after
   retries at 1, 5 and 15 minutes -> writes the stop marker (out/BR_STOPPED, out/ESPN_STOPPED). Either way it notifies, writes a line to contracts_work/status.txt,
   moves its plist out of ~/Library/LaunchAgents and unloads itself, so it never runs again, even after a restart.

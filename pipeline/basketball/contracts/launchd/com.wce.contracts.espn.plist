@@ -20,7 +20,7 @@
     <key>HOME</key><string>/Users/adamcohen</string>
     <key>PYTHONUNBUFFERED</key><string>1</string>
     <key>GM_CACHE</key><string>/Users/adamcohen/Basketball-Savant/cache_contracts</string>
-    <key>CT_MIN_FREE_GB</key><string>15</string>
+    <key>CT_MIN_FREE_GB</key><string>8</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <!-- restart only after a crash (non-zero exit); a clean finish, a block or a requested stop exits 0 -->
