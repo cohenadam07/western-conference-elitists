@@ -971,8 +971,8 @@
    },
    "espn_id": "5149077",
    "team": "ATL",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-02",
    "years": 4,
    "total_value_reported": 33000000,
@@ -1067,7 +1067,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 8083680,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -1095,7 +1095,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 10282441,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -1112,8 +1112,8 @@
    },
    "espn_id": "5106262",
    "team": "ATL",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-01",
    "years": 4,
    "total_value_reported": 17000000,
@@ -1208,7 +1208,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 3798360,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -1232,7 +1232,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 6445818,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -2594,8 +2594,8 @@
    },
    "espn_id": "5142621",
    "team": "BOS",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-05",
    "years": 4,
    "total_value_reported": 15000000,
@@ -2690,7 +2690,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 3287400,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -2718,7 +2718,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 5930470,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -3923,8 +3923,8 @@
    },
    "espn_id": "5101761",
    "team": "BKN",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-02",
    "years": 4,
    "total_value_reported": 40000000,
@@ -4019,7 +4019,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 9666000,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -4047,7 +4047,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 12256488,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -6062,8 +6062,8 @@
    },
    "espn_id": "5281370",
    "team": "CHA",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-06",
    "years": 4,
    "total_value_reported": 25000000,
@@ -6158,7 +6158,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 5750160,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -6186,7 +6186,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 8515987,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -6203,8 +6203,8 @@
    },
    "espn_id": "5060701",
    "team": "CHA",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-06",
    "years": 4,
    "total_value_reported": 21000000,
@@ -6299,7 +6299,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 4683120,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -6327,7 +6327,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 7202639,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -7507,8 +7507,8 @@
    },
    "espn_id": "5095151",
    "team": "CHI",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-03",
    "years": 4,
    "total_value_reported": 49000000,
@@ -7603,7 +7603,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 11752320,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -7631,7 +7631,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 14866685,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -8167,8 +8167,8 @@
    },
    "espn_id": "4848625",
    "team": "CHI",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-03",
    "years": 4,
    "total_value_reported": 24000000,
@@ -8263,7 +8263,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 5461920,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -8287,7 +8287,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 8373124,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -11378,8 +11378,8 @@
    },
    "espn_id": "4873153",
    "team": "DAL",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-02",
    "years": 4,
    "total_value_reported": 31000000,
@@ -11474,7 +11474,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 7430640,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -11498,7 +11498,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 9466636,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -11576,8 +11576,8 @@
    },
    "espn_id": "5279129",
    "team": "DAL",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-03",
    "years": 4,
    "total_value_reported": 16000000,
@@ -11672,7 +11672,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 3500880,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -11696,7 +11696,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 6305086,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -14435,8 +14435,8 @@
    },
    "espn_id": "5258459",
    "team": "DET",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-06",
    "years": 4,
    "total_value_reported": 22000000,
@@ -14531,7 +14531,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 4929360,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -14559,7 +14559,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 7571497,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -15622,8 +15622,8 @@
    },
    "espn_id": "5175737",
    "team": "GSW",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-01",
    "years": 4,
    "total_value_reported": 28000000,
@@ -15718,7 +15718,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 6706200,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -15742,7 +15742,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 8899128,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -19818,8 +19818,8 @@
    },
    "espn_id": "5254165",
    "team": "LAC",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-03",
    "years": 4,
    "total_value_reported": 44000000,
@@ -19914,7 +19914,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 10641960,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -19938,7 +19938,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 13483364,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -22059,8 +22059,8 @@
    },
    "espn_id": "5113969",
    "team": "LAL",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-02",
    "years": 4,
    "total_value_reported": 17000000,
@@ -22155,7 +22155,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 3646800,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -22183,7 +22183,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 6378253,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -23012,8 +23012,8 @@
    },
    "espn_id": "5041935",
    "team": "MEM",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-14",
    "years": 4,
    "total_value_reported": 54000000,
@@ -23108,7 +23108,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 13034880,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -23132,7 +23132,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 16476089,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -23649,8 +23649,8 @@
    },
    "espn_id": "5231919",
    "team": "MEM",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-29",
    "years": 4,
    "total_value_reported": 18000000,
@@ -23745,7 +23745,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 4121760,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -23773,7 +23773,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 6565964,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -26839,8 +26839,8 @@
    },
    "espn_id": "5082206",
    "team": "MIL",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-05",
    "years": 4,
    "total_value_reported": 29000000,
@@ -26935,7 +26935,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 7058520,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -26959,7 +26959,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 8999614,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -27135,8 +27135,8 @@
    },
    "espn_id": "5164559",
    "team": "MIL",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-08",
    "years": 4,
    "total_value_reported": 26000000,
@@ -27231,7 +27231,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 6052200,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -27259,7 +27259,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 8648594,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -33848,8 +33848,8 @@
    },
    "espn_id": "5174983",
    "team": "OKC",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-03",
    "years": 4,
    "total_value_reported": 27000000,
@@ -33944,7 +33944,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 6371160,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -33968,7 +33968,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 8779459,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -34234,8 +34234,8 @@
    },
    "espn_id": "5241364",
    "team": "OKC",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-03",
    "years": 4,
    "total_value_reported": 23000000,
@@ -34330,7 +34330,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 5189400,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -34358,7 +34358,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 7960540,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -36982,8 +36982,8 @@
    },
    "espn_id": "4873090",
    "team": "PHI",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-03",
    "years": 4,
    "total_value_reported": 18000000,
@@ -37078,7 +37078,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 3956760,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -37102,7 +37102,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 6508871,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -38600,8 +38600,8 @@
    },
    "espn_id": "5041953",
    "team": "PHX",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-01",
    "years": 4,
    "total_value_reported": 15000000,
@@ -38696,7 +38696,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 3219840,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -38724,7 +38724,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 5811811,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -41600,8 +41600,8 @@
    },
    "espn_id": "5142620",
    "team": "SAC",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-01",
    "years": 4,
    "total_value_reported": 36000000,
@@ -41696,7 +41696,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 8823600,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -41724,7 +41724,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 11205972,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -41822,8 +41822,8 @@
    },
    "espn_id": "4917149",
    "team": "SAC",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-01",
    "years": 4,
    "total_value_reported": 15000000,
@@ -41918,7 +41918,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 3243120,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -41946,7 +41946,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 5853832,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -43657,8 +43657,8 @@
    },
    "espn_id": "5101845",
    "team": "SAS",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-03",
    "years": 4,
    "total_value_reported": 19000000,
@@ -43753,7 +43753,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 4292880,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -43781,7 +43781,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 6619621,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -43798,8 +43798,8 @@
    },
    "espn_id": "5105809",
    "team": "SAS",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-03",
    "years": 4,
    "total_value_reported": 16000000,
@@ -43894,7 +43894,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 3384480,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -43918,7 +43918,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 6102218,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -44785,8 +44785,8 @@
    },
    "espn_id": "5149115",
    "team": "TOR",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-02",
    "years": 4,
    "total_value_reported": 20000000,
@@ -44881,7 +44881,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 4472640,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -44909,7 +44909,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 6887866,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -46014,8 +46014,8 @@
    },
    "espn_id": "5041955",
    "team": "UTA",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-01",
    "years": 4,
    "total_value_reported": 60000000,
@@ -46110,7 +46110,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 14515320,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -46134,7 +46134,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 18318335,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null
@@ -47479,8 +47479,8 @@
    },
    "espn_id": "5142718",
    "team": "WAS",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "rookie_scale",
+   "type_basis": "a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger): the rookie scale",
    "date_signed": "2026-07-02",
    "years": 4,
    "total_value_reported": 67000000,
@@ -47575,7 +47575,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 16223040,
-     "option_deadline": "2028-06-29"
+     "option_deadline": "2027-10-31"
     },
     {
      "season": "2029-30",
@@ -47599,7 +47599,7 @@
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 20457254,
-     "option_deadline": "2029-06-29"
+     "option_deadline": "2028-10-31"
     }
    ],
    "contract_check": null

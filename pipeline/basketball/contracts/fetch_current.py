@@ -48,6 +48,9 @@ def txt(x):
 
 
 BR_HOLD = os.path.expanduser(os.environ.get('CT_BR_HOLD', '~/.config/wce/contracts-br-hold'))
+# GM Savant's Mac pull reads Basketball-Reference too: a block either job meets holds both (its file is read here; it
+# should read this one: GM Savant's fetch.py, GM_BR_HOLD)
+OTHER_HOLDS = [os.path.expanduser(os.environ.get('GM_BR_HOLD', '~/.config/wce/gm-br-hold'))]
 
 
 class Blocked(Exception):
@@ -184,8 +187,9 @@ def main(step):
             for k, u in HR.items():
                 c, b = get(u, delay=6)
                 d['hr'][k] = {'url': u, 'status': c}
-        if os.path.exists(BR_HOLD):
-            print('Basketball-Reference held (cached pages only):', open(BR_HOLD).read().strip(), flush=True)
+        held = next((h for h in [BR_HOLD] + OTHER_HOLDS if os.path.exists(h)), None)
+        if held:
+            print('Basketball-Reference held (cached pages only):', held, '-', open(held).read().strip()[:200], flush=True)
         else:
             try:
                 for code in BR:

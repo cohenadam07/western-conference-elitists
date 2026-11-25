@@ -144,6 +144,50 @@ def movement_ids():
     return {k: v.pop() for k, v in idx.items() if len(v) == 1}
 
 
+_LEDGER = None
+_FIRST = None
+
+
+def first_round_all():
+    """Every first-round pick who became a player, any draft year (GM Savant's ledger assets)."""
+    global _FIRST
+    if _FIRST is None:
+        _FIRST = {a['became'] for a in json.load(open(os.path.join(GM, 'ledger_assets.json'))).values()
+                  if a.get('kind') == 'pick' and a.get('round') == 1 and a.get('became')}
+    return _FIRST
+
+
+def rookie_scale_signing(br_id, signed, team):
+    """A first-round pick's first NBA contract, signed with the team holding his draft rights then (GM Savant's ledger:
+    drafted, then any trades of his rights): the rookie scale applies, the summer he was drafted or years later
+    (draft-and-stash). Returns the basis in words, or None."""
+    global _LEDGER
+    if _LEDGER is None:
+        _LEDGER = defaultdict(list)
+        for e in json.load(open(os.path.join(GM, 'ledger_events.json'))):
+            if e['asset'].startswith('player:'):
+                _LEDGER[e['asset'][7:]].append(e)
+    ev = sorted(_LEDGER.get(br_id, []), key=lambda e: e['date'])
+    drafted = next((e for e in ev if e['kind'] == 'drafted'), None)
+    if not drafted or drafted['date'] > signed:
+        return None
+    before = [e for e in ev if e['date'] < signed and e is not drafted]
+    fix = {'BRK': 'BKN', 'CHO': 'CHA', 'PHO': 'PHX'}
+    same = lambda e: fix.get(e['to'], e['to']) == team and abs((dt.date.fromisoformat(signed) - dt.date.fromisoformat(e['date'])).days) <= 30
+    if any(e['kind'] in ('sign', 're-sign', 'claim') and not same(e) for e in before):
+        return None                                   # he signed an NBA contract before this one (the ledger's record of
+                                                      # this same signing, a day or two off BR's date, does not count)
+    holder = drafted['to']
+    for e in before:
+        if e['kind'] == 'trade' and e['from'] == holder:
+            holder = e['to']
+    if fix.get(holder, holder) != team:
+        return None
+    later = signed[:4] != drafted['date'][:4]
+    return ("a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger)"
+            + (f', signed after he was stashed (drafted {drafted["date"][:4]})' if later else '') + ': the rookie scale')
+
+
 def draft_picks():
     out = {}
     for a in json.load(open(os.path.join(GM, 'ledger_assets.json'))).values():
@@ -423,11 +467,12 @@ def main():
             if kind == 'contract':
                 kind = 'minimum' if how_signed == 'minimum player salary exception' else 'veteran'
             rookie_basis = None
-            if kind == 'veteran' and p.get('br_id') in picks and (sign.get('date') or '')[:4] == str(picks[p['br_id']][0]) \
-                    and any(r['option'] == 'team' for r in seasons):
-                # a first-round pick signing in his draft summer with team options: his rookie-scale deal, whatever the
-                # note's wording ("Signed 4-yr/$54M contract": Cameron Boozer, 2026)
-                kind, rookie_basis = 'rookie_scale', "a first-round pick (GM Savant's ledger) signing in his draft summer, with team options: the rookie scale"
+            if kind == 'veteran' and p.get('br_id') in first_round_all() and sign.get('date') and any(r['option'] == 'team' for r in seasons):
+                rs = rookie_scale_signing(p['br_id'], sign['date'], team)
+                if rs:
+                    # a first-round pick's first contract, with the team holding his rights: the rookie scale, whatever
+                    # the note's wording ("Signed 4-yr/$54M contract": Cameron Boozer) and however long after the draft
+                    kind, rookie_basis = 'rookie_scale', rs
             if not kind:                                  # not stated: the rules pin it down only where the salary does
                 kind = {'minimum player salary exception': 'minimum', 'rookie scale exception': 'rookie_scale'}.get(
                     how_signed, 'veteran (exception amount)' if how_signed else 'not stated')
