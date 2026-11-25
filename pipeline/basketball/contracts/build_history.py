@@ -55,6 +55,13 @@ CAREER_ENDING = {
                           'source': 'https://www.hoopsrumors.com/2017/07/heat-officially-waive-chris-bosh.html',
                           'fact': 'Heat waived Bosh after a medical review ruled his illness career-ending; his salary no longer counts against their cap'},
 }
+# Waived players whose contract was only partly guaranteed: the guaranteed part is what stays on the books (dead
+# money). Bender lists the full salary. Sourced case by case.
+PARTIAL_GUARANTEE = {
+    ('cartevi01', 'PHX', '2011-12'): {'counted': 4_000_000, 'source': 'https://www.nbcsports.com/nba/news/suns-now-have-more-time-to-decide-on-vince-carters-contract',
+                                      'also': 'https://www.nba.com/suns/news/carter_waived_111209.html',
+                                      'fact': 'waived Dec 9, 2011; $4 million of his final-year salary was guaranteed'},
+}
 PARTIAL = {'1984-85', '1985-86', '1986-87', '1987-88', '1989-90', '1994-95'}   # BR stars-only / partial lists
 
 
@@ -271,6 +278,11 @@ def main():
             r['figure_basis'] = figure_basis(r, espn, bnd, brv)
             if v.get('espn_total'):
                 r['detail']['espn_total_confirmed'] = {'espn': v['espn_total'], 'note': "ESPN's whole-season figure matches this player's listed team amounts added together (within 2%)"}
+            pg = PARTIAL_GUARANTEE.get((brid, f, s))
+            if pg and chosen:
+                r['detail']['partial_guarantee'] = {'listed': chosen, **pg}
+                r['cap_hit'], r['cash'] = pg['counted'], pg['counted']
+                r['figure_basis'] = 'guaranteed part of a waived contract (reported)'
             ce = CAREER_ENDING.get((brid, f))
             if ce and s in ce['seasons']:
                 r['excluded'] = True
@@ -392,6 +404,14 @@ def verify(a, b, br_checker, s, brid, teams, v):
             return 'disputed', b, 'flag', {'gap': round(gap, 4), 'values': [a, b], 'figure_used': 'team-level list'}
         # a finished season: the team-level list's figure (Bender, BR from 2016-17), since the tax counts what was
         # earned by season's end; ESPN's cap hit carries bonuses counted as likely at the start (Adam, Nov 25 2026)
+        # ...unless ESPN's figure is the rookie scale and the list's is not (the rules come first: Kyrie Irving
+        # 2012-13 is 120% of the 2011 CBA's Exhibit B scale at ESPN; Bender has the old scale's raises). Only the
+        # rookie scale fixes every year of a deal: a maximum or an exception fixes the first year only (Towns
+        # 2025-26: ESPN's 35%-of-cap figure, BR's his 2024-25 salary plus 8%), and minimums match by coincidence.
+        fixed = lambda x: [k for k in hit(x) if k.startswith('rookie scale')]   # fixed in every year of the deal
+        if fixed(a) and not fixed(b):
+            return 'disputed', a, 'quiet', {'gap': round(gap, 4), 'values': [a, b], 'figure_used': 'ESPN (a CBA-fixed amount)',
+                                            'rule_match': fixed(a)}
         return 'disputed', b, 'quiet', {'gap': round(gap, 4), 'values': [a, b], 'figure_used': 'team-level list',
                                         **({'espn_matches_rule': hit(a)} if hit(a) else {})}
     one = a or b or br_checker or v.get('br')

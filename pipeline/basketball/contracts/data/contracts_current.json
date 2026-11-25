@@ -11966,7 +11966,8 @@
    "events": [
     {
      "kind": "waived",
-     "date": "2026-08-21"
+     "date": "2026-08-21",
+     "buyout": true
     },
     {
      "kind": "traded",
@@ -12025,7 +12026,8 @@
    "events": [
     {
      "kind": "waived",
-     "date": "2023-08-29"
+     "date": "2023-08-29",
+     "stretched": true
     },
     {
      "kind": "contract",
@@ -12103,7 +12105,8 @@
    "events": [
     {
      "kind": "waived",
-     "date": "2025-08-29"
+     "date": "2025-08-29",
+     "stretched": true
     },
     {
      "kind": "rookie_scale",
@@ -40880,7 +40883,8 @@
    "events": [
     {
      "kind": "waived",
-     "date": "2022-08-29"
+     "date": "2022-08-29",
+     "stretched": true
     },
     {
      "kind": "traded",

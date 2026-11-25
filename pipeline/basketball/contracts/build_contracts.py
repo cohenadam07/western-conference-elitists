@@ -89,7 +89,9 @@ def parse_notes(notes):
         elif re.match(r'Signed (veteran )?extension', n):
             f['events'].append({'kind': 'extension', 'date': d and d.isoformat()})
         elif n.startswith('Waived'):
-            f['events'].append({'kind': 'waived', 'date': d and d.isoformat()})
+            f['events'].append({'kind': 'waived', 'date': d and d.isoformat(),
+                                **({'stretched': True} if re.search(r'stretch', n, re.I) else {}),
+                                **({'buyout': True} if re.search(r'buyout|bought out', n, re.I) else {})})
         elif n.startswith('Traded from'):
             f['events'].append({'kind': 'traded', 'date': d and d.isoformat()})
         for s, kind in re.findall(r'(\d{4}-\d{2}) is an? (player|team|mutual) option', n):

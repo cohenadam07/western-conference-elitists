@@ -1,0 +1,46 @@
+{
+ "season": "2026-27",
+ "source": "https://www.hoopsrumors.com/2026/07/nba-teams-with-hard-caps-for-2026-27.html",
+ "note": "Hard caps reported for 2026-27 (list updated through the league year; read Nov 25 2026). Facts and link only.",
+ "hard_capped_first_apron": [
+  "ATL",
+  "BOS",
+  "CHA",
+  "CHI",
+  "CLE",
+  "DAL",
+  "DET",
+  "IND",
+  "LAC",
+  "LAL",
+  "MEM",
+  "MIA",
+  "MIL",
+  "NOP",
+  "PHI",
+  "POR",
+  "SAC",
+  "SAS",
+  "TOR",
+  "UTA",
+  "WAS"
+ ],
+ "hard_capped_second_apron": [
+  "GSW",
+  "HOU",
+  "MIN",
+  "PHX"
+ ],
+ "no_hard_cap": [
+  "BKN",
+  "DEN",
+  "NYK",
+  "OKC",
+  "ORL"
+ ],
+ "projected_substantial_tax": [
+  "OKC",
+  "NYK",
+  "ORL"
+ ]
+}

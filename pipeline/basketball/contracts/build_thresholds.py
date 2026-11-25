@@ -175,8 +175,11 @@ def scales(tables, caps):
     for s0, s1, bump in (('2017-18', '2018-19', 1.30), ('2018-19', '2019-20', 1.45)):
         if s0 in caps and s1 in caps:
             base = grow(base, s0, s1, 100)
-            rook[s1] = {'picks': {p: [rnd(a * bump, 100) for a in x[:3]] + x[3:] for p, x in base.items()}, 'status': 'computed',
-                        'source': cite('2017', f'Art. VIII s.4: Exhibit B-2 baseline x cap growth, then +{round((bump - 1) * 100)}%', b['pdf_page']),
+            # "the foregoing 45% increase ... for the 2019-20 Salary Cap Year would be applied in both the 2018-19 and
+            # 2019-20 Rookie Salary Scales" (p.292): the 2018-19 scale's years 2-3 (paid 2019-20 on) take +45%
+            bumps = [1.30, 1.45, 1.45] if s1 == '2018-19' else [bump] * 3
+            rook[s1] = {'picks': {p: [rnd(a * k, 100) for a, k in zip(x[:3], bumps)] + x[3:] for p, x in base.items()}, 'status': 'computed',
+                        'source': cite('2017', 'Art. VIII s.4: Exhibit B-2 baseline x cap growth, then +30% (2018-19) / +45% (2019-20 on)' if s1 == '2018-19' else f'Art. VIII s.4: Exhibit B-2 baseline x cap growth, then +{round((bump - 1) * 100)}%', b['pdf_page']),
                         'precision': 100}
     for s0, s1 in (('2019-20', '2020-21'), ('2020-21', '2021-22'), ('2021-22', '2022-23')):
         rook[s1] = {'picks': grow(rook[s0]['picks'], s0, s1, 100), 'status': 'computed', 'precision': 100,

@@ -101,6 +101,10 @@ RULES = {
                                plain='A player with 8 or 9 years of service (7 or 8 for an extension, with one or two seasons left) can get 35% of the cap from his original team if he meets the Higher Max Criteria. He must have stayed with his first team, or moved only by trade in his first four years.'),
     'extend_and_trade': dict(cba='2023', section='Art. VII s.8(e)(2), s.7(a)(3)(iii)', page=287, terms=['subsequent trade of the amended Contract'],
                              plain='An extension agreed as part of a trade: from 2024-25 at most 4 seasons from signing, a first year of up to 120% of his last salary (or 120% of the estimated average salary), and raises of at most 5%. Not allowed from the last regular-season day of his deal through June 30.'),
+    'rookie_minimum_floor_2017': dict(cba='2017', section='Art. VIII s.1(d)', page=293, terms=['Rookie Scale Conforming Increase', 'less than the Minimum Player Salary'],
+                                      plain='From 2017-18: a rookie-scale salary below that season\'s minimum for the player is raised to the minimum, and his Salary is deemed equal to it.'),
+    'raises_2017': dict(cba='2017', section='Art. VII s.5(c), pp.215-216', page=215, terms=['Annual Salary Increases and Decreases', 'Early Qualifying Veteran Free Agents and their Prior Team'],
+                        plain='Contracts signed 2017-18 to 2022-23: each year\'s salary (excluding incentives) may rise or fall by at most 5% of the first-year salary, or 8% with the prior team holding his Bird or Early Bird rights.'),
     'raises': dict(cba='2023', section='Art. VII s.5(a)', page=250, terms=['Annual Salary Increases and Decreases'],
                    plain='Raises and cuts each year are limited to 5% of the first-year salary, or 8% for a player re-signing with the team that holds his Bird or Early Bird rights and for extensions.'),
     # ---- options and free agency ----
