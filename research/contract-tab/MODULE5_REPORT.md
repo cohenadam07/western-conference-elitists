@@ -93,19 +93,44 @@ All done and committed (59fe68b):
 - **The shared fetcher** now has a `fresh_only` option, so a refetch that fails reports its own status instead of
   silently returning the cached page. Without it the refresh could never see a 429.
 
-## Open, for you to decide or for later modules
+## Your Module 5 decisions (Nov 25), in code: 1ab649d and after; not rebuilt yet
 
-1. **Projected caps.** Future seasons show "cap not set yet" rather than a share of a projected cap; the spec asks for
-   projections marked as such. A projection would need a source: an NBA release, or a reported league projection.
-   Which would you accept?
-2. **Contract history.** Earlier contracts come from GM Savant's ledger signings. Extensions are not in the ledger,
-   so a rookie deal and its extension show as one row (Isaac 2017: "9 seasons"). The tab says so.
-3. **Veteran extension windows.** They show when the window opens; the closing rule is not in the rules engine yet.
-4. **Trade bonuses** have no source, as before.
-5. **The 2026-27 trade deadline** is not on file, so the aggregation wait's deadline exception isn't applied (the
-   sentence says so).
-6. **Years of service** are estimated from seasons played (said on the tab).
-7. **The salary stats have no explainer yet,** and version numbers and What's New are not done. Module 7, unless you
-   want them now.
-8. **Data:** the per-player and per-season files (about 25 MB, 3,300 files) are committed under `public/contracts`;
-   the refresh rewrites only what changed.
+1. **Projected caps:** 2027-28 uses the league's projection of $176,000,000, reported Sept 13, 2026 (The Athletic,
+   via [NBC Sports](https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million);
+   it was $174M on June 30). The share is labelled projected and shown with the share at the 10%-a-year ceiling,
+   $181,457,100 (`cap_growth_limit`, 2023 Art. VII s.2(a)(6), p.199). No projection was found for 2028-29 on, so
+   those seasons still say "cap not set yet". Stored in `data/cap_projections.json`.
+2. **Rookie deal vs extension:** split by the rookie-scale term in the CBA texts. These differ from "2 + 2 from 1999":
+   - 1995-97 drafts: 3 seasons (`rookie_term_1995`, 1995 CBA p.107).
+   - 1998-2004 drafts: 3 seasons plus a team option for the 4th (`rookie_term_1999`, 1999 CBA p.93).
+   - 2005 drafts on: 2 seasons plus two team options (`rookie_term_2005`, 2005 CBA p.231; the same in the 2023 CBA,
+     p.314).
+
+   Each season must fit the scale for his pick (80-120%, or from 2017-18 the minimum it is raised to); otherwise it
+   says "not available". Isaac 2017 now shows a 4-season rookie deal and a 5-season, $92.2M extension.
+3. **Trade deadline:** Feb 11, 2027 (`data/calendar_2026_27.json`; the [NBA's key dates](https://www.nba.com/news/key-dates)
+   list the date. The 3:00 p.m. ET time is yours: the page gives no time for 2027). It is used in the aggregation
+   sentence and the refresh's busy window (Feb 4-11).
+4. **Years of service vs minimum salaries:** 65 current contracts are paid an exact minimum-scale amount. 62 agree
+   with the estimate. Three are flagged, with "the minimum is the better guide":
+   - Sion James: 1 by seasons played vs 2 by his minimum;
+   - Ryan Kalkbrenner: 1 vs 2;
+   - Mo Bamba: 8 vs 7.
+
+   One-year veteran minimums are left out: they count at the 2-year amount whatever his years of service.
+5. **Veteran extension window:**
+   - Opens: as before (s.7(a)(1), p.274-275).
+   - Closes: no sentence in the CBA closes the window. The season-counting rule (s.9(a)(1), p.290) provides for an
+     extension signed "from the end of a Season through the immediately following June 30", so the window is read
+     as closing June 30 after his final season. The rule's wording on the tab says so.
+   - More than a year before the new term: off-season only (July 1 to the day before the season; s.7(a)(1), p.274).
+6. **Trade bonuses:** unsourced, as agreed. **Hold file:** GM Savant's fetch.py is untouched; the GM session adds
+   the check in 1.0.2.
+7. **Nightly rule:** a new guard. If Basketball-Reference's figure still equals the previous run's figure for a
+   contract signed before the window, the row is held for a hand check.
+
+## Still open
+
+1. **The salary stats' explainer, version numbers and What's New:** Module 7.
+2. **Data:** the per-player and per-season files (about 25 MB, 3,300 files) are committed under `public/contracts`;
+   the refresh rewrites only what changed. They carry the items above only after the next rebuild.

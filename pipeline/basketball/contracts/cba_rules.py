@@ -114,7 +114,7 @@ RULES = {
     'extension_offseason_only': dict(cba='2023', section='Art. VII s.7(a)(1)', page=274, terms=['more than one (1) year prior to the July 1 preceding the first Season covered by the extended term'],
                                      plain='An extension signed more than a year before the July 1 that starts its new term can be signed only in the off-season (July 1 to the day before the regular season).'),
     'extension_through_june_30': dict(cba='2023', section='Art. VII s.9(a)(1)', page=290, terms=['signed during the period from the end of a Season through the immediately following June 30'],
-                                      plain='An extension can be signed while his contract runs, through June 30 after its final season.'),
+                                      plain='No sentence in the CBA closes the window. Its season-counting rule provides for an extension signed between the end of a season and the following June 30, so the window is read as running to June 30 after his final season.'),
     'raises_2017': dict(cba='2017', section='Art. VII s.5(c), pp.215-216', page=215, terms=['Annual Salary Increases and Decreases', 'Early Qualifying Veteran Free Agents and their Prior Team'],
                         plain='Contracts signed 2017-18 to 2022-23: each year\'s salary (excluding incentives) may rise or fall by at most 5% of the first-year salary, or 8% with the prior team holding his Bird or Early Bird rights.'),
     'raises': dict(cba='2023', section='Art. VII s.5(a)', page=250, terms=['Annual Salary Increases and Decreases'],
