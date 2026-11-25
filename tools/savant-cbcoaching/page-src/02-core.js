@@ -1,6 +1,6 @@
 const BASE = '/cbcs';
-const SAVANT = '/college-basketball-savant.html#player-';
-const CBB = '/college-basketball-savant.html';
+const SAVANT = '/cbb-savant#player-';
+const CBB = '/cbb-savant';
 const Z = ['rim','paint','mid','c3','ab3'], ZL = {rim:'Rim', paint:'Paint', mid:'Mid-range', c3:'Corner 3', ab3:'Above-break 3'};
 const CAUSES = ['absence','blowout','foul','choice'], CAUSE_C = {absence:'#8B9099', blowout:'#C2C0B6', foul:'#C2A263', choice:'#BC3A2C'}, CAUSE_L = {absence:'absence', blowout:'blowout', foul:'foul trouble', choice:"the coach's choice"};
 const PT = {Isolation:'Isolation', Transition:'Transition', PRBallHandler:'P&R handler', PRRollman:'P&R roll man', Postup:'Post-up', Spotup:'Spot-up', Handoff:'Hand-off', Cut:'Cut', OffScreen:'Off screen', OffRebound:'Putback', Misc:'Misc'};
@@ -57,7 +57,20 @@ const teamName = (k) => IDX.teams[k]?.name || k;
 const teamColor = k => IDX.teams[k]?.color ? '#' + IDX.teams[k].color : '#22395A';
 const fetchJSON = async (p) => { const r = await fetch(p, {cache:'no-cache'}); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
 const nameOf = id => (IDX.tree.nodes[id]?.name) || (IDX.coaches.find(c => c.id === id)?.name) || id;
-const last = n => String(n || '').split(' ').slice(-1)[0];
+// the surname, never a suffix (CBB Savant's surname(), savant-cbb.js): "Patrick Ngongba II" is Ngongba, not II
+const LAST_SUFFIX = /^(jr|sr|ii|iii|iv|v)\.?$/i;
+const last = n => { const w = String(n || '').trim().split(/\s+/); while (w.length > 1 && LAST_SUFFIX.test(w[w.length - 1])) w.pop(); return w[w.length - 1] || ''; };
+// a chart's or a unit's labels: surnames, with a first initial where two in the same set share one, and the
+// whole first name where the initials match too (CBB Savant's unitNames, savant-cbb.js): Duke 2025-26 has
+// Cameron and Cayden Boozer, so "Cameron Boozer, Cayden Boozer", never "Boozer, Boozer"
+const shortNames = names => {
+  const ln = names.map(last), fn = names.map(n => String(n || '').trim().split(/\s+/)[0] || '');
+  const k = i => ln[i].toLowerCase(), ki = i => k(i) + '|' + (fn[i][0] || '').toLowerCase(), cnt = f => { const c = {}; names.forEach((_, i) => { c[f(i)] = (c[f(i)] || 0) + 1; }); return c; };
+  const bs = cnt(k), bi = cnt(ki);
+  return names.map((n, i) => bs[k(i)] < 2 || !fn[i] || fn[i] === ln[i] ? ln[i] : bi[ki(i)] < 2 ? fn[i][0] + '. ' + ln[i] : fn[i] + ' ' + ln[i]);
+};
+// a label function for one chart: each name shortened against every other name on it
+const labeler = names => { const s = shortNames(names), m = new Map(); names.forEach((n, i) => m.set(n, s[i])); return n => m.has(n) ? m.get(n) : last(n); };
 const initials = nm => String(nm || '').split(' ').map(s => s[0] || '').slice(0, 2).join('').toUpperCase();
 
 // ---------------------------------------------------------------- season photos
@@ -102,12 +115,12 @@ function headNote(id, year, season){
   return `<b>${src(e[1])}</b><br><span class="k">cropped to his face and framed in ${team}'s colours${season ? `, because there is no photo of him from ${season}` : ''}</span>`;
 }
 const CW = (max) => Math.max(340, Math.min(max || 1000, (document.getElementById('coach')?.clientWidth || 1000) - 40));
-// links: a coach to his page here, a player to his Basketball Savant card. An ESPN-only id ("e123")
+// links: a coach to his page here, a player to his NBA Savant card. An ESPN-only id ("e123")
 // has no card, so it stays plain text.
 const coachLink = (id, name) => id ? `<a class="cl" href="#c=${encodeURIComponent(id)}">${esc(name ?? nameOf(id))}</a>` : esc(name);
-// a player links to his College Basketball Savant card for the season in view
+// a player links to his CBB Savant card for the season in view
 const curSeason = () => (state && state.mode && state.mode !== 'career') ? state.mode : (state?.season || IDX?.meta?.current);
-const playerLink = (pid, name, season) => (pid != null && /^\d+$/.test(String(pid))) ? `<a class="pl" href="${SAVANT}${pid}/${season || curSeason()}" title="his College Basketball Savant card">${esc(name)}</a>` : esc(name);
+const playerLink = (pid, name, season) => (pid != null && /^\d+$/.test(String(pid))) ? `<a class="pl" href="${SAVANT}${pid}/${season || curSeason()}" title="his CBB Savant card">${esc(name)}</a>` : esc(name);
 const svgCoach = (id, x, y, text, attrs='') => `<a href="#c=${encodeURIComponent(id)}"><text x="${x}" y="${y}" ${attrs}>${esc(text)}</text></a>`;
 const svgPlayer = (pid, x, y, text, attrs='') => /^\d+$/.test(String(pid)) ? `<a href="${SAVANT}${pid}/${curSeason()}"><text x="${x}" y="${y}" ${attrs}>${esc(text)}</text></a>` : `<text x="${x}" y="${y}" ${attrs}>${esc(text)}</text>`;
 const tipAttr = html => ` data-tip="${String(html).replace(/"/g, '&quot;')}"`;
@@ -176,7 +189,7 @@ function route(){
   if (h.startsWith('c=')) return openCoach(h.slice(2).split('&')[0], h);
   if (h === 'tree' || h.startsWith('tree=')) return openTree(h.startsWith('tree=') ? h.slice(5) : null);
   document.body.className = 'view-home anim';
-  document.title = 'College Basketball Coaching Savant — WCE Hoops';
+  document.title = 'CBB Coaching Savant — WCE Hoops';
   syncTabs(h === 'leaders' ? 'leaders' : 'coaches');
   if (h === 'leaders') { const el = document.getElementById('leadersplate'); if (el) setTimeout(() => el.scrollIntoView({behavior:'smooth', block:'start'}), 30); }
   else window.scrollTo(0, 0);

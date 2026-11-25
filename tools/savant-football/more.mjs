@@ -1,4 +1,4 @@
-// Check for the rest of Football Savant in the AI connector: the Leaderboard Builder, the team
+// Check for the rest of NFL Savant in the AI connector: the Leaderboard Builder, the team
 // page and team boards, career mode, the game-by-game chart and recent form, splits, field
 // maps, route trees and the postseason game pages (api/_football-lists.js and
 // api/_football-games.js, and what scripts/lib/savant-api-football.mjs writes for them).
@@ -116,7 +116,8 @@ const FUNCTIONS = [
   'commas', 'profileScore', 'careerArc', 'liveWeek', 'mergeData', 'posWord', '_norm', 'nameAlts',
   'careerRow', 'buildCareers', 'careerPool',
   'lbMetrics', 'lbAllMetrics', 'lbRows', 'lbPool', 'lbPct', 'lbTextColor', 'lbRender', 'lbRenderPlayers', 'lbRenderTeams', 'lbEncode', 'lbSyncURL',
-  'tdiv', 'teamStats', 'teamRank', 'teamStatRow', 'openTeam',
+  'tdiv', 'teamStats', 'teamRank', 'teamStatRow', 'loadTeamCoaches', 'teamCoachHTML', 'openTeam',
+  'teamGamesOf', 'heavyUse', 'hasValue', 'rankedAt', 'teamValue', 'teamValueLine', 'teamHow',
   'spPct', 'splFmt', 'splRank', 'splLedgers', 'splLoad', 'renderSplits',
   'median', 'drawWeekly', 'wkSeasonFor', 'kpi', 'legendHtml',
   'rtPos', 'rtYears', 'rtSum', 'rtStats', 'rtLean', 'rtSide',
@@ -137,7 +138,7 @@ function loadPage(archive, current) {
     getElementById: (id) => (els[id] = els[id] || makeEl(id)),
     querySelectorAll: () => [], querySelector: () => null, createElement: () => makeEl(''),
   }
-  const sandbox = { document, history: { replaceState() {} }, location: { origin: 'https://wcehoops.com', pathname: '/football-savant.html', hash: '' }, navigator: {}, console, Promise, setTimeout }
+  const sandbox = { document, history: { replaceState() {} }, location: { origin: 'https://wcehoops.com', pathname: '/nfl-savant', hash: '' }, navigator: {}, console, Promise, setTimeout }
   vm.createContext(sandbox)
   const code = `(function (ARCHIVE, CURRENT) {
   ${grabLine('var DATA=null')}
@@ -188,6 +189,9 @@ function loadPage(archive, current) {
   ${html.slice(html.indexOf('TEAM_METRICS.forEach(function(t){ TEAM_MBY'), html.indexOf('\n', html.indexOf('TEAM_METRICS.forEach(function(t){ TEAM_MBY')))}
   ${grabLine('var TSTAT_CACHE=')}
   ${grabVar('TEAM_UNITS')}
+  ${grabLine('var TEAM_COACHES=null')}
+  ${grabLine('var TEAM_VALUE_OL_FROM=')}
+  ${grabVar('AST_PEERS')}
   ${grabVar('LINE_ORDER')}
   ${grabLine('var SPL_INDEX=')}
   ${grabVar('SPL_LEDGER')}
@@ -229,6 +233,7 @@ function loadPage(archive, current) {
       baseline = keep; POOL_CACHE = {};
       return r;
     },
+    fmt: function (u, v) { return fmt(u, v); },
     team: function (season, t) { curSeason = season; openTeam(t); return document.getElementById('teamPanel').innerHTML; },
     career: function (id) { return careerRow(id); },
     careerPct: function (v, key, pos, lower) { return pctOf(v, careerPool(key, pos), lower); },
@@ -404,7 +409,8 @@ test('"same point" ranks every stat against past seasons through the same week, 
 
 test('team boards and team pages are the page\'s: every stat, every rank, the line grade and the roster in order', async () => {
   load()
-  let teams = 0, statsCompared = 0, men = 0
+  let teams = 0, statsCompared = 0, men = 0, valued = 0
+  const fmtSgn1 = (v) => page.fmt('sgn1', v)
   for (const season of [latest, '2025', '2016', '2003']) {
     // boards: every team stat, all 32
     for (const st of meta.teamStats) {
@@ -420,20 +426,32 @@ test('team boards and team pages are the page\'s: every stat, every rank, the li
     for (const t of Object.keys(file.teams)) {
       const panel = page.team(season, t)
       const prof = await lists.teamProfile({ team: t, season })
-      const rows = [...panel.matchAll(/<div class="tm-stat"><span>([^<]*)<\/span><b>([^<]*)<\/b><span[^>]*>(\d+)\w\w of (\d+)<\/span><\/div>/g)].map((m) => [unesc(m[1]), unesc(m[2]), +m[3], +m[4]])
+      const rows = [...panel.matchAll(/<div class="tm-stat"><span>([^<]*)<\/span><b>([^<]*)<\/b><span[^>]*>(\d+)\w\w of (\d+) teams<\/span><\/div>/g)].map((m) => [unesc(m[1]), unesc(m[2]), +m[3], +m[4]])
       const mine = prof.structured.units ? [...prof.structured.units.offense, ...prof.structured.units.defense, ...prof.structured.units.gives_up, ...prof.structured.units.schedule].map((x) => [x.label, x.display, x.rank, x.of]) : []
       assert.deepEqual(mine, rows, `${season} ${t}: unit ranks`)
       const roster = [...panel.matchAll(/<button type="button" class="tm-pl[^"]*" data-id="([^"]+)"/g)].map((m) => unesc(m[1]))
       assert.deepEqual(prof.structured.roster.map((p) => p.id), roster, `${season} ${t}: roster order`)
       const scores = [...panel.matchAll(/<span class="tm-ps[^"]*"[^>]*>([^<]*)<\/span>/g)].map((m) => (m[1] === '—' ? null : +m[1]))
       assert.deepEqual(prof.structured.roster.map((p) => p.profile_score), scores, `${season} ${t}: profile scores`)
-      const line = panel.match(/line grade (\d+(?:\.\d+)?) \((\d+)\w\w of (\d+)\)/)
+      // 2.4.0: each card's value line, and the connector's savant_value and position_rank, the same
+      const cards = [...panel.matchAll(/<button type="button" class="tm-pl[^"]*" data-id="[^"]+"[\s\S]*?<\/button>/g)].map((m) => {
+        const v = m[0].match(/<span class="tp-v">Value <b>([^<]*)<\/b> · (\d+)\w\w of (\d+) ([^<]+)<\/span>/)
+        const na = m[0].match(/<span class="tp-v na">Value — ([^<]+)<\/span>/)
+        return v ? [unesc(v[1]), +v[2], +v[3], unesc(v[4])] : na ? ['—', unesc(na[1])] : null
+      })
+      const theirs = prof.structured.roster.map((p) => (p.savant_value != null ? [fmtSgn1(p.savant_value), p.position_rank.rank, p.position_rank.of, p.position_rank.position]
+        : p.savant_value_note ? ['—', p.savant_value_note] : null))
+      assert.deepEqual(theirs, cards, `${season} ${t}: Savant value and position rank on the roster`)
+      for (const p of prof.structured.roster) if (p.position_rank) assert.match(p.position_rank.pool, new RegExp(`^qualified .+, ${season}, all 32 teams$`), `${season} ${t}: the pool is named`)
+      valued += cards.filter((c) => c && c[0] !== '—').length
+      const line = panel.match(/line grade (\d+(?:\.\d+)?) \((\d+)\w\w of (\d+) lines\)/)
       assert.deepEqual(prof.structured.line ? [prof.structured.line.score, prof.structured.line.rank, prof.structured.line.of] : null, line ? [+line[1], +line[2], +line[3]] : null, `${season} ${t}: line grade`)
       teams++
       men += roster.length
     }
   }
-  console.log(`      ${statsCompared} team boards, ${teams} team pages and ${commas(men)} roster places compared`)
+  assert.ok(valued > 1000, `only ${valued} roster values compared`)
+  console.log(`      ${statsCompared} team boards, ${teams} team pages, ${commas(men)} roster places and ${commas(valued)} values compared`)
   assert.ok(teams > 120)
 })
 
@@ -681,4 +699,42 @@ test('the new tools register with the MCP SDK and every answer fits its declared
     await client.close()
     await server.close()
   }
+})
+
+// ---- 2.3.1: every head coach of a season, with his weeks ----------------------------------
+test('2.3.1: a team page and its tool name every head coach of the season, with the weeks each coached', async () => {
+  const C = builtJson('savant-api/football/v1/coaches.json')
+  assert.deepEqual(C.cols, ['name', 'first_week', 'last_week', 'games', 'w', 'l', 't'])
+  // the interim coaches the page used to leave off (NFL Coaching Savant's own weeks)
+  assert.deepEqual(C.seasons['2024'].NYJ.map((c) => c.slice(0, 3)), [['Robert Saleh', 1, 5], ['Jeff Ulbrich', 6, 18]])
+  assert.deepEqual(C.seasons['2024'].NO.map((c) => c.slice(0, 3)), [['Dennis Allen', 1, 9], ['Darren Rizzi', 10, 18]])
+  assert.deepEqual(C.seasons['2023'].LV.map((c) => c[0]), ['Josh McDaniels', 'Antonio Pierce'])
+  // the schedule's codes go through the page's aliases: the 2019 Raiders are LV on NFL Savant
+  assert.ok(C.seasons['2019'].LV && !C.seasons['2019'].OAK)
+  // weeks never overlap and run in order; every split season adds up to its games
+  for (const [y, teams] of Object.entries(C.seasons)) {
+    for (const [t, list] of Object.entries(teams)) {
+      for (let i = 1; i < list.length; i++) assert.ok(list[i][1] > list[i - 1][2], `${y} ${t}: coaches' weeks overlap`)
+    }
+  }
+  const p = await lists.teamProfile({ team: 'NYJ', season: '2024' })
+  assert.deepEqual(p.structured.coaches.map((c) => [c.name, c.weeks, c.games]), [['Robert Saleh', [1, 5], 5], ['Jeff Ulbrich', [6, 18], 12]])
+  assert.equal(p.structured.coach, 'Jeff Ulbrich')
+  assert.equal(p.structured.coaches[1].url, 'https://wcehoops.com/nfl-coaching-savant#c=Jeff%20Ulbrich')
+  assert.match(p.text, /Head coaches Robert Saleh \(weeks 1-5, 2-3\), then Jeff Ulbrich \(weeks 6-18, 3-9\)/)
+  const kc = await lists.teamProfile({ team: 'KC', season: '2023' })
+  assert.deepEqual(kc.structured.coaches.map((c) => c.name), ['Andy Reid'])
+  assert.match(kc.text, /Head coach Andy Reid\./)
+  // the page's header, from its own functions, over the same file
+  const grab = (name) => { const i = html.indexOf(`function ${name}(`); assert.ok(i >= 0, name); let d = 0, j = html.indexOf('{', i); for (; j < html.length; j++) { if (html[j] === '{') d++; else if (html[j] === '}' && --d === 0) break } return html.slice(i, j + 1) }
+  const ctx = { TEAM_COACHES: C.seasons }
+  vm.createContext(ctx)
+  vm.runInContext(`${grab('esc')}\n${grab('teamCoachHTML')}`, ctx)
+  const h = ctx.teamCoachHTML('2024', 'NYJ', 'Robert Saleh')
+  assert.match(h, /Robert Saleh ↗<\/a> <span class="tm-wk">weeks 1–5, 2–3<\/span>/)
+  assert.match(h, /Jeff Ulbrich ↗<\/a> <span class="tm-wk">weeks 6–18, 3–9<\/span>/)
+  assert.equal(ctx.teamCoachHTML('2023', 'KC', 'x'), ' · <a class="tr-coach" href="/nfl-coaching-savant#c=Andy%20Reid">Andy Reid ↗</a>')
+  ctx.TEAM_COACHES = null
+  assert.match(ctx.teamCoachHTML('2024', 'NYJ', 'Jeff Ulbrich'), /Jeff Ulbrich ↗/, 'without the file the header keeps the schedule\'s coach')
+  assert.match(html, /fetch\('\/savant-api\/football\/v1\/coaches\.json'\)/)
 })

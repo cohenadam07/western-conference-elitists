@@ -1,6 +1,6 @@
-// Football Savant, cut up for machines. The NFL sibling of savant-api.mjs.
+// NFL Savant, cut up for machines. The NFL sibling of savant-api.mjs.
 //
-// The Football Savant page downloads a 44 MB archive (public/football-savant-data.json) plus
+// The NFL Savant page downloads a 44 MB archive (public/football-savant-data.json) plus
 // a small file for the season in progress (public/football-savant-current.json), lays the
 // second over the first, and works every percentile out in the browser. An AI assistant or a
 // server function cannot do that to answer "where did he rank in EPA per dropback", and the
@@ -56,6 +56,8 @@ export const SITE = 'https://wcehoops.com'
 export const BASE = 'savant-api/football/v1'
 export const SCHEMA = 1
 const PAGE = 'football-savant.html'
+// the page's address on the site (vercel.json serves the file above there)
+const ADDRESS = 'nfl-savant'
 
 // How the page prints each unit (its fmt()), in words, so a reader of the raw value knows
 // what it is holding.
@@ -270,11 +272,41 @@ function checkConfig(cfg, page) {
 
 const sorted = (a) => Float64Array.from(a).sort()
 
-export function buildFootballApi({ data, current = null, html, through = null }) {
+// Every head coach of a team-season, with the weeks he coached, from NFL Coaching Savant's own files
+// (coaches[name].seasons[]: season, team, wk [first, last], g, w, l, t). A coach's row from the
+// in-season file (coaching-savant-current.json) wins over the history file's older copy. The coaching files keep the schedule's codes (OAK, SD, STL), so they go through the page's
+// alias table. One row per coach: [name, first week, last week, games, wins, losses, ties], in
+// the order the coaches took over. Before this, a team page named one coach, the last the schedule
+// listed, and never the interim who coached the rest (2024 NYJ: Saleh, weeks 1-5; Ulbrich, 6-18).
+export function teamCoaches(coaching = {}, alias = {}) {
+  const out = {}
+  const cur = coaching.current && coaching.current.coaches ? coaching.current : null
+  const add = (src, keep) => {
+    for (const [name, c] of Object.entries((src && src.coaches) || {})) {
+      for (const x of c.seasons || []) {
+        const y = String(x.season)
+        if (!keep(y) || !x.team || !Array.isArray(x.wk)) continue
+        const t = alias[x.team] || x.team
+        const list = ((out[y] ||= {})[t] ||= [])
+        if (list.some((e) => e[0] === name)) continue
+        list.push([name, x.wk[0], x.wk[1], x.g ?? null, x.w ?? null, x.l ?? null, x.t || 0])
+      }
+    }
+  }
+  // the in-season file carries only the coaches working this season, each with his whole career:
+  // its rows go first, and the history file fills in everyone else (a row is one coach's team-season)
+  add(cur, () => true)
+  add(coaching.data, () => true)
+  for (const y of Object.values(out)) for (const list of Object.values(y)) list.sort((a, b) => a[1] - b[1] || a[2] - b[2])
+  return out
+}
+
+export function buildFootballApi({ data, current = null, html, through = null, coaching = null }) {
   if (!data || !data.data || typeof data.data !== 'object') throw new Error('football-savant-data.json: expected { data, cfg }')
   const page = readPage(html)
   const merged = mergeData(data, current)
   const cfg = merged.cfg
+  const COACHES = teamCoaches(coaching || {}, cfg.alias || {})
   checkConfig(cfg, page)
 
   const metrics = cfg.metrics
@@ -645,6 +677,18 @@ export function buildFootballApi({ data, current = null, html, through = null })
       return [v, better + 1, a.length, a.length > 1 ? Math.round(100 * (a.length - 1 - better) / (a.length - 1)) : 50]
     }
     const lines = blk.lines || []
+    // the page's teamValue() (2.4.0): Savant value ranked among the qualified players at his exact
+    // position that season, 1 + the number with more, equal values sharing a place
+    const valuePool = {}
+    for (const p of playersOf(season)) if (p.qualified && !miss((p.m || {}).sav)) (valuePool[p.pos] = valuePool[p.pos] || []).push(p.m.sav)
+    const hasValue = Object.keys(valuePool).length > 0
+    const valueOf = (p) => {
+      if (!hasValue) return null
+      const v = (p.m || {}).sav
+      if (miss(v)) return { v: null, why: /^O[LTGC]$/.test(p.pos) && +season < 2016 ? 'ol' : p.qualified ? 'none' : 'unq' }
+      const L = valuePool[p.pos] || []
+      return { v, rank: 1 + L.filter((x) => x > v).length, of: L.length }
+    }
     // the team block's own order first (the order the page's boards keep for a tie), then
     // any club that only appears on a roster
     const extra = new Set()
@@ -657,10 +701,12 @@ export function buildFootballApi({ data, current = null, html, through = null })
       let rec = null
       let coach = null
       for (const p of ps) if (p.team === t && p.rec && !rec) { rec = p.rec; coach = p.coach || null }
+      const coaches = ((COACHES[season] || {})[t]) || null
+      if (coaches && coaches.length) coach = coaches[coaches.length - 1][0]
       const line = lines.filter((L) => L.tm === t)[0]
       const team = {
         g: stats[t] ? stats[t].g : null,
-        rec, coach,
+        rec, coach, coaches,
         stats: stats[t] ? Object.fromEntries(TEAM_METRICS.map(([k]) => [k, rankOf(k, stats[t].row[k])]).filter((x) => x[1])) : null,
         line: line ? { score: line.score, rank: 1 + lines.filter((L) => L.score > line.score).length, of: lines.length } : null,
         roster: [],
@@ -688,6 +734,7 @@ export function buildFootballApi({ data, current = null, html, through = null })
             unit, id: p.id, name: p.name, pos: p.pos, spot: roleSpot(p),
             snap: miss(mm.snapshr) ? null : Math.round(mm.snapshr),
             score: sc == null ? null : Math.round(sc),
+            value: valueOf(p),
             st: p.st || null,
             now: p.team !== t ? (p.team || null) : undefined,
           })
@@ -985,11 +1032,11 @@ export function buildFootballApi({ data, current = null, html, through = null })
   const word = (k) => cfg.denoms[k] || k
   const meta = {
     schema: SCHEMA,
-    name: 'Football Savant',
+    name: 'NFL Savant',
     by: 'Western Conference Elitists',
     site: SITE,
-    page: `${SITE}/${PAGE}`,
-    playerUrl: `${SITE}/${PAGE}#p={id}&s={season}`,
+    page: `${SITE}/${ADDRESS}`,
+    playerUrl: `${SITE}/${ADDRESS}#p={id}&s={season}`,
     generated: merged.generated,
     // the newest game in the data: what "data as of" says (writeFootballApi fills it)
     through: through || null,
@@ -1108,7 +1155,7 @@ export function buildFootballApi({ data, current = null, html, through = null })
     },
     season: {
       allSavant: 'The All-Savant Team, [1st team, 2nd team], as the page picks it: { off, def, st, line }. Each pick is { slot, id, name, team, by, v }: by "value" means picked on Savant value (v, the stat sav), "score" on the profile score (seasons with no value), "line" as one of the best line\'s five starters (before 2016; line has the unit\'s numbers), "returns" on yards and EPA per return (returns has them). Nobody is on both teams, except that a returner can also hold a position spot. While a season is being played it is a standing, not an honour.',
-      teams: 'Every team that season, by code: { g, rec, coach, stats, line, roster }. stats: by teamStats key, [value, rank (1 is best), teams ranked, percentile]; for sd and so (schedule) 1st is the hardest slate. line: the offensive line\'s grade, its rank and how many lines. roster: everyone who took a snap or recorded a stat for the team, in the page\'s order (unit, then position, the line left to right), with spot (depth-chart spot in words, where it agrees with his position), snap (snap share, %), score (profile score, qualified players only), st (roster status) and now (the team he finished with, when that is another).',
+      teams: 'Every team that season, by code: { g, rec, coach, stats, line, roster }. stats: by teamStats key, [value, rank (1 is best), teams ranked, percentile]; for sd and so (schedule) 1st is the hardest slate. line: the offensive line\'s grade, its rank and how many lines. roster: everyone who took a snap or recorded a stat for the team, in the page\'s order (unit, then position, the line left to right), with spot (depth-chart spot in words, where it agrees with his position), snap (snap share, %), score (profile score, qualified players only), value ({ v, rank, of }: Savant value for his whole season and its rank among the qualified players at his exact position that season on all 32 teams, 1 + the number with more; { v: null, why } where he has none: "unq" under the qualifying line, "ol" a lineman before 2016, "none" otherwise; null in a season with no values), st (roster status) and now (the team he finished with, when that is another).',
       week: 'Set while the season is being played: the numbers run through this week.',
       weekPlaying: 'Set when a later week is under way.',
       pools: 'Qualified players at each position that season.',
@@ -1142,7 +1189,7 @@ export function buildFootballApi({ data, current = null, html, through = null })
       schema: SCHEMA, generated: merged.generated, pos, pool: rows.filter((r) => r.qualified).length, players: rows,
     }])),
   }
-  return { meta, players, seasons, careers }
+  return { meta, players, seasons, careers, coaches: COACHES }
 }
 
 // ---- writing -------------------------------------------------------------------------
@@ -1167,6 +1214,13 @@ export function footballThrough(publicDir, current = null) {
   } catch { return null }
 }
 
+// NFL Coaching Savant's history and in-season files, when they are there; the team pages fall back to
+// the schedule's one coach without them.
+export function readCoaching(publicDir) {
+  const one = (f) => { try { return JSON.parse(readFileSync(path.join(publicDir, f), 'utf8')) } catch { return null } }
+  return { data: one('coaching-savant-data.json'), current: one('coaching-savant-current.json') }
+}
+
 export function writeFootballApi({ publicDir, dist }) {
   const dataFile = path.join(publicDir, 'football-savant-data.json')
   const currentFile = path.join(publicDir, 'football-savant-current.json')
@@ -1183,12 +1237,16 @@ export function writeFootballApi({ publicDir, dist }) {
     current,
     html: readFileSync(pageFile, 'utf8'),
     through: footballThrough(publicDir, current),
+    coaching: readCoaching(publicDir),
   })
 
   // Build everything before touching dist, so a failure leaves nothing half-written.
   const files = [
     ['meta.json', Buffer.from(JSON.stringify(out.meta))],
     ['players.json', Buffer.from(JSON.stringify(out.players))],
+    // the page's team header reads this (one small file, so a team page does not load NFL Coaching
+    // Savant's 2 MB history for a few names)
+    ['coaches.json', Buffer.from(JSON.stringify({ schema: SCHEMA, cols: ['name', 'first_week', 'last_week', 'games', 'w', 'l', 't'], seasons: out.coaches }))],
   ]
   let raw = 0
   let rows = 0

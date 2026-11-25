@@ -1,5 +1,5 @@
 """
-config.py — every stat on College Basketball Savant, in one registry.
+config.py — every stat on CBB Savant, in one registry.
 
 One row per stat: key, label, group, kind, unit, direction, settle key, start season, and its
 explainer (what, formula, source, sample). build.py writes it to public/cbb/registry.json, and the
@@ -26,7 +26,7 @@ LAUNCH = ["2022-23", "2023-24", "2024-25", "2025-26", "2026-27"]
 SEASONS = BOX_TIER + LAUNCH
 CURRENT = "2026-27"
 LAST_FINAL = "2025-26"
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 BOX_GATE = 0.98                # a box-tier season needs its player lines to add up on this share of D1 games
 LINE_ERA = "2019-20"           # the three-point line moved to 22 ft 1.75 in
 QUAL_MIN_SHARE = 0.30          # share of team minutes to enter the pools

@@ -1,4 +1,4 @@
-/* Basketball Savant <-> player pages.
+/* NBA Savant <-> player pages.
    scripts/lib/seo-build.mjs adds this to basketball-savant.html at build time, right after the
    page's own script, so it survives the page being regenerated. It does three things:
 
@@ -32,7 +32,9 @@
   }
   function inPlayerView() {
     var c = document.body.classList;
-    return !c.contains('home-open') && !c.contains('lb-open');
+    // the Fantasy, Teams and Lineups tabs (savant-fantasy.js) are not a player either: a card
+    // re-rendering behind #team=ATL must not write ?p= onto the team's address (2.10.0)
+    return !c.contains('home-open') && !c.contains('lb-open') && !c.contains('tab-fx') && !c.contains('tab-tm') && !c.contains('tab-lu');
   }
   function params() { try { return new URLSearchParams(location.search); } catch (e) { return null; } }
 
@@ -108,7 +110,7 @@
         try {
           var u = playerUrl();
           if (u && d && d.files && inPlayerView()) {
-            var withLink = { files: d.files, title: d.title, text: cur.name + ' · ' + curSeason + ' — Basketball Savant\n' + u };
+            var withLink = { files: d.files, title: d.title, text: cur.name + ' · ' + curSeason + ' — NBA Savant\n' + u };
             if (!navigator.canShare || navigator.canShare(withLink)) d = withLink;
           }
         } catch (e) {}

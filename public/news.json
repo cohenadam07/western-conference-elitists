@@ -1,457 +1,479 @@
 {
-  "generated_at": "2026-11-23T19:07:09.285071+00:00",
+  "generated_at": "2026-11-25T19:24:13.832136+00:00",
   "headlines": [
     {
-      "id": "40f8c36e686ac903",
-      "title": "Nolan Traore Out 8-10 Weeks With Hamstring Strain",
-      "url": "https://basketball.realgm.com/wiretap/288222/Nolan-Traore-Out-8-10-Weeks-With-Hamstring-Strain",
-      "outlet": "RealGM",
-      "published": "2026-11-23T15:24:01+00:00",
+      "id": "3e3b728c4b40b64c",
+      "title": "Shai Gilgeous-Alexander lost a trash-talk battle to a Pacers bench warmer",
+      "url": "https://www.sbnation.com/nba/1137293/shai-gilgeous-alexander-lost-a-trash-talk-battle-to-a-pacers-bench-warmer",
+      "outlet": "SB Nation NBA",
+      "published": "2026-11-24T15:17:14+00:00",
       "also_covered_by": [
-        "Hoops Rumors"
+        "ESPN NBA"
       ],
-      "wce_line": "Traore's injury places him in the 77th percentile of Usage%, highlighting his importance to the team during his playing time.",
+      "wce_line": "Shai Gilgeous-Alexander, with a career-high 37% usage rate, struggled to contain Jalen Slawson, who played crucial minutes for the Pacers.",
       "players": [
         {
-          "name": "Nolan Traore",
-          "savant_url": "/basketball-savant.html?p=1642849"
+          "name": "Shai Gilgeous-Alexander",
+          "savant_url": "/nba-savant?p=1628983"
         }
       ]
     },
     {
-      "id": "411b083439be5963",
-      "title": "Kyrie Irving to the Jazz? Why Utah's reported interest in the star Mavericks guard makes no sense",
-      "url": "https://www.cbssports.com/nba/news/nba-trade-rumors-kyrie-irving-utah-jazz-dallas-mavericks/",
+      "id": "686a636fc89db79d",
+      "title": "In a New York minute: Did Mikal Bridges just turn his season around with one shot?",
+      "url": "https://www.cbssports.com/nba/news/mikal-bridges-game-winning-shot-knicks-blazers/",
       "outlet": "CBS Sports NBA",
-      "published": "2026-11-19T21:44:27+00:00",
+      "published": "2026-11-22T15:20:00+00:00",
       "also_covered_by": [
-        "Yahoo Sports NBA"
+        "Hoops Rumors"
+      ],
+      "wce_line": "Mikal Bridges' game-winning shot against the Trail Blazers pushed his points per 75 context to the 16th percentile, turning his season around.",
+      "players": [
+        {
+          "name": "Mikal Bridges",
+          "savant_url": "/nba-savant?p=1628969"
+        }
+      ]
+    },
+    {
+      "id": "49f7807b94b5e9fe",
+      "title": "Donte DiVincenzo Cleared For Basketball Activities, Eyes Return Around New Year's",
+      "url": "https://basketball.realgm.com/wiretap/288236/Donte-DiVincenzo-Cleared-For-Basketball-Activities-Eyes-Return-Around-New-Years",
+      "outlet": "RealGM",
+      "published": "2026-11-25T01:04:03+00:00",
+      "also_covered_by": [
+        "ESPN NBA"
       ],
       "wce_line": null,
-      "players": [
-        {
-          "name": "Kyrie Irving",
-          "savant_url": "/basketball-savant.html?p=202681"
-        }
-      ]
-    },
-    {
-      "id": "532730ae627bceb8",
-      "title": "Jerami Grant Out At Least Two Weeks With Calf Strain",
-      "url": "https://www.hoopsrumors.com/2026/11/jerami-grant-out-at-least-two-weeks-with-calf-strain.html",
-      "outlet": "Hoops Rumors",
-      "published": "2026-11-23T02:03:54+00:00",
-      "also_covered_by": [
-        "RealGM"
-      ],
-      "wce_line": "Grant's injury reduces the Grizzlies' bench scoring options, with Olivier-Maxence Prosper, Taylor Hendricks, and Kris Murray set for increased roles.",
-      "players": [
-        {
-          "name": "Jerami Grant",
-          "savant_url": "/basketball-savant.html?p=203924"
-        }
-      ]
-    },
-    {
-      "id": "655de138e1ae4dbf",
-      "title": "RJ Luis Jr. To No Longer Play For LSU",
-      "url": "https://basketball.realgm.com/wiretap/288193/RJ-Luis-Jr-To-No-Longer-Play-For-LSU",
-      "outlet": "RealGM",
-      "published": "2026-11-20T06:27:00+00:00",
-      "also_covered_by": [
-        "ESPN College Basketball"
-      ],
-      "wce_line": "LJ RJ Luis Jr. decided to stop playing basketball for LSU after being instructed by the coach and considering the impact on teammates and the school.",
       "players": []
     },
     {
-      "id": "f79205c12f1a6845",
-      "title": "Emoni Bates To Return To G League, Expected To Play For Rio Grande Valley",
-      "url": "https://basketball.realgm.com/wiretap/288220/Emoni-Bates-To-Return-To-G-League-Expected-To-Play-For-Rio-Grande-Valley-",
+      "id": "1affe53cbc0cac95",
+      "title": "Magic, Nuggets Interested In Kevin Porter Jr.",
+      "url": "https://basketball.realgm.com/wiretap/288230/Magic-Nuggets-Interested-In-Kevin-Porter-Jr",
       "outlet": "RealGM",
-      "published": "2026-11-23T06:42:28+00:00",
+      "published": "2026-11-24T06:38:29+00:00",
       "also_covered_by": [
         "Hoops Rumors"
       ],
-      "wce_line": "Emoni Bates will play for the Rio Grande Valley following a recent trade from the Texas Legends.",
+      "wce_line": "Both the Orlando Magic and Denver Nuggets have expressed interest in acquiring Kevin Porter Jr., who was recently waived by the Milwaukee Bucks.",
       "players": []
     },
     {
-      "id": "b2d6c456a363e88c",
-      "title": "Trail Blazers Notes: Slow Starts, Henderson, Kent, More",
-      "url": "https://www.hoopsrumors.com/2026/11/trail-blazers-notes-slow-starts-henderson-kent-more.html",
-      "outlet": "Hoops Rumors",
-      "published": "2026-11-22T19:40:31+00:00",
-      "also_covered_by": [
-        "Yahoo Sports NBA"
-      ],
-      "wce_line": "The Trail Blazers have shown resilience by overcoming significant deficits but struggle with inconsistent starts, according to coach Micah Nori.",
-      "players": []
-    },
-    {
-      "id": "2c5f05c9cb9e02da",
-      "title": "The Solar Report, Week 5: Phoenix has escaped the West’s basement",
-      "url": "https://sports.yahoo.com/articles/solar-report-week-5-phoenix-120000059.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T12:00:00+00:00",
-      "also_covered_by": [
-        "ESPN College Basketball"
-      ],
-      "wce_line": "Phoenix Suns secured three consecutive road wins, demonstrating stabilization and setting a positive tone for their early season campaign.",
-      "players": []
-    },
-    {
-      "id": "85be3963b9f6e67a",
-      "title": "Gabe Vincent, Kings Finalizing Contract",
-      "url": "https://basketball.realgm.com/wiretap/288215/Gabe-Vincent-Kings-Finalizing-Contract",
+      "id": "0c2d11864a823e8e",
+      "title": "Several EuroLeague Teams Looking At Cam Thomas, Jeremy Sochan",
+      "url": "https://basketball.realgm.com/wiretap/288248/Several-EuroLeague-Teams-Looking-At-Cam-Thomas-Jeremy-Sochan",
       "outlet": "RealGM",
-      "published": "2026-11-22T20:07:13+00:00",
+      "published": "2026-11-25T13:41:20+00:00",
       "also_covered_by": [
         "Hoops Rumors"
       ],
-      "wce_line": "Gabe Vincent is joining the Sacramento Kings to provide depth at point guard after playing for Atlanta, Miami, and Los Angeles.",
+      "wce_line": "Multiple EuroLeague teams are interested in free-agent guard Cam Thomas for his scoring abilities.",
       "players": []
     },
     {
-      "id": "14198b88b680e85e",
-      "title": "Nets gets crushing injury update on Nolan Traore — with Mikel Brown set for big chance",
-      "url": "https://sports.yahoo.com/articles/nets-gets-crushing-injury-nolan-180410690.html",
+      "id": "39b756f200b29c61",
+      "title": "How the Miami Heat saved the season after a terrible start",
+      "url": "https://sports.yahoo.com/nba/articles/miami-heat-saved-season-terrible-152203000.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T18:04:10+00:00",
-      "also_covered_by": [],
-      "wce_line": "Nolan Traore's injury pushes Mikel Brown Jr., who has seen limited action, into a starting role for the first time.",
-      "players": [
-        {
-          "name": "Nolan Traore",
-          "savant_url": "/basketball-savant.html?p=1642849"
-        }
-      ]
+      "published": "2026-11-25T15:22:03+00:00",
+      "also_covered_by": [
+        "SB Nation NBA"
+      ],
+      "wce_line": "Erik Spoelstra's strategic adjustments and leadership have been pivotal in turning the Miami Heat's season around.",
+      "players": []
     },
     {
-      "id": "e572a90ecfe5a45c",
-      "title": "Nets vs. Timberwolves Preview: Julius Randle returns to Minnesota",
-      "url": "https://sports.yahoo.com/articles/nets-vs-timberwolves-preview-julius-143931633.html",
+      "id": "2921c6423070a4ad",
+      "title": "NBA Trade Rumors: Trade coming for the Jazz",
+      "url": "https://sports.yahoo.com/nba/articles/nba-trade-rumors-trade-coming-072818882.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T14:39:31+00:00",
+      "published": "2026-11-25T07:28:18+00:00",
+      "also_covered_by": [
+        "CBS Sports NBA"
+      ],
+      "wce_line": "The Utah Jazz are exploring trades for wing players ahead of December 15, focusing on depth after showing interest in Chicago's Tre Jones and possibly Norm Powell.",
+      "players": []
+    },
+    {
+      "id": "3b1d6ec32f1a1ed9",
+      "title": "'A collective': LaMelo Ball and the squad lifting the Ant-less Timberwolves",
+      "url": "https://www.espn.com/nba/story/_/id/50587119/lamelo-ball-minnesota-timberwolves-anthony-edwards",
+      "outlet": "ESPN NBA",
+      "published": "2026-11-25T17:59:51+00:00",
       "also_covered_by": [],
-      "wce_line": "Julius Randle's return to Minnesota could impact LaMelo Ball's play, given Ball's key role in the Timberwolves' offense.",
+      "wce_line": "Minnesota's roster, including players like Ayo Dosunmu, has stepped up to fill the void left by Anthony Edwards' absence.",
       "players": [
         {
-          "name": "Julius Randle",
-          "savant_url": "/basketball-savant.html?p=203944"
+          "name": "LaMelo Ball",
+          "savant_url": "/nba-savant?p=1630163"
         }
       ]
     },
     {
-      "id": "55012cf26c25b4d7",
-      "title": "Nolan Traoré set to miss 8-10 weeks, Nets announce",
-      "url": "https://sports.yahoo.com/articles/nolan-traor-set-miss-8-161414867.html",
+      "id": "622968921c040ca5",
+      "title": "NBA Week 6 Injury Report: Cameron Boozer to miss at least four weeks; don't panic on Cade Cunningham",
+      "url": "https://sports.yahoo.com/fantasy/articles/nba-week-6-injury-report-163237767.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T16:14:14+00:00",
+      "published": "2026-11-25T16:32:37+00:00",
       "also_covered_by": [],
-      "wce_line": "Nolan Traoré's injury could open opportunities for Ben Saraf, who is averaging 16.4 points per game in the G League.",
-      "players": [
-        {
-          "name": "Nolan Traore",
-          "savant_url": "/basketball-savant.html?p=1642849"
-        }
-      ]
-    },
-    {
-      "id": "ddd9b61cc8a7ed26",
-      "title": "Draymond Green jabs at critics saying he needs to score more: 'That would never be my mindset'",
-      "url": "https://sports.yahoo.com/nba/article/draymond-green-jabs-at-critics-saying-he-needs-to-score-more-that-would-never-be-my-mindset-155150837.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T15:51:50+00:00",
-      "also_covered_by": [],
-      "wce_line": "Green's three 3-pointers in the first quarter were his highest-scoring output of the season, coming in at just the 1st percentile for points per 75 possessions.",
-      "players": [
-        {
-          "name": "Draymond Green",
-          "savant_url": "/basketball-savant.html?p=203110"
-        }
-      ]
-    },
-    {
-      "id": "d679561e49b582f1",
-      "title": "Draymond Green Seals Warriors' Win Over Celtics, Fires Back At Eddie Johnson",
-      "url": "https://basketball.realgm.com/wiretap/288221/Draymond-Green-Seals-Warriors-Win-Over-Celtics-Fires-Back-At-Eddie-Johnson",
-      "outlet": "RealGM",
-      "published": "2026-11-23T15:02:09+00:00",
-      "also_covered_by": [],
-      "wce_line": "Green's game-sealing block on Tatum came with 8.2 seconds left, securing the Warriors' narrow victory.",
-      "players": [
-        {
-          "name": "Draymond Green",
-          "savant_url": "/basketball-savant.html?p=203110"
-        }
-      ]
-    },
-    {
-      "id": "1db6b6eb4fe9a762",
-      "title": "2026-27 NBA News, Injury Updates Nov. 23: Dylan Harper, CJ McCollum out, but Brandon Ingram returning",
-      "url": "https://sports.yahoo.com/articles/2026-27-nba-news-injury-134644787.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T13:46:44+00:00",
-      "also_covered_by": [],
-      "wce_line": "Brandon Ingram is set to return after a heel injury, providing the Clippers with their All-Star forward back in the lineup.",
-      "players": [
-        {
-          "name": "Dylan Harper",
-          "savant_url": "/basketball-savant.html?p=1642844"
-        },
-        {
-          "name": "CJ McCollum",
-          "savant_url": "/basketball-savant.html?p=203468"
-        }
-      ]
-    },
-    {
-      "id": "2f25215cfef8d89f",
-      "title": "Fred VanVleet is quietly having his most efficient season for Rockets",
-      "url": "https://sports.yahoo.com/articles/fred-vanvleet-quietly-having-most-132746524.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T13:27:46+00:00",
-      "also_covered_by": [],
-      "wce_line": "Despite a recent tough loss, Fred VanVleet is having the most efficient season of his career, ranking in the 86th percentile in box plus/minus and assists percentage.",
-      "players": [
-        {
-          "name": "Fred VanVleet",
-          "savant_url": "/basketball-savant.html?p=1627832"
-        }
-      ]
-    },
-    {
-      "id": "b9249c692de3dded",
-      "title": "How an unlikely encounter led Phoenix Suns center Khaman Maluach to basketball",
-      "url": "https://www.sbnation.com/nba/1137086/phoenix-suns-center-khaman-maluach-nba-journey",
-      "outlet": "SB Nation NBA",
-      "published": "2026-11-23T13:00:00+00:00",
-      "also_covered_by": [],
-      "wce_line": "Khaman Maluach's rebounding prowess, at the 93rd percentile, sets him apart from his peers in the Western Conference.",
-      "players": [
-        {
-          "name": "Khaman Maluach",
-          "savant_url": "/basketball-savant.html?p=1642863"
-        }
-      ]
-    },
-    {
-      "id": "01ae4d5798c99529",
-      "title": "Cooper Flagg Impresses Dwyane Wade",
-      "url": "https://sports.yahoo.com/articles/cooper-flagg-impresses-dwyane-wade-123300029.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T12:33:00+00:00",
-      "also_covered_by": [],
-      "wce_line": "Cooper Flagg's steal rate ranks in the 94th percentile, showcasing his defensive impact despite his young age.",
-      "players": [
-        {
-          "name": "Cooper Flagg",
-          "savant_url": "/basketball-savant.html?p=1642843"
-        }
-      ]
-    },
-    {
-      "id": "6eb2ed988c09bb0d",
-      "title": "Jayson Tatum deserves better than what Celtics are giving him — much, much better",
-      "url": "https://sports.yahoo.com/articles/jayson-tatum-deserves-better-celtics-110000650.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T11:00:00+00:00",
-      "also_covered_by": [],
-      "wce_line": "Tatum's 3-point shooting struggled at 19th percentile, impacting the Celtics' offensive efficiency.",
-      "players": [
-        {
-          "name": "Jayson Tatum",
-          "savant_url": "/basketball-savant.html?p=1628369"
-        }
-      ]
-    },
-    {
-      "id": "cafc5db04d318698",
-      "title": "YouTube Gold: The Evolution Of Cameron Boozer",
-      "url": "https://sports.yahoo.com/articles/youtube-gold-evolution-cameron-boozer-104700399.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T10:47:00+00:00",
-      "also_covered_by": [],
-      "wce_line": "Cameron Boozer's rebounding skills stand out, ranking in the 89th percentile of the league this season.",
+      "wce_line": "Cameron Boozer's injury could open opportunities for Jerami Grant and Taylor Hendricks in the starting lineup or bench roles, respectively.",
       "players": [
         {
           "name": "Cameron Boozer",
-          "savant_url": "/basketball-savant.html?p=1643409"
-        }
-      ]
-    },
-    {
-      "id": "5f69307bff4b96f8",
-      "title": "Lakers 'Actively' Searching For Backup Center To Walker Kessler",
-      "url": "https://basketball.realgm.com/wiretap/288218/Lakers-Actively-Searching-For-Backup-Center-To-Walker-Kessler",
-      "outlet": "RealGM",
-      "published": "2026-11-23T06:26:04+00:00",
-      "also_covered_by": [],
-      "wce_line": "Walker Kessler leads the team in rebounds (96th percentile) but is seeking a backup center with similar defensive prowess.",
-      "players": [
-        {
-          "name": "Walker Kessler",
-          "savant_url": "/basketball-savant.html?p=1631117"
-        }
-      ]
-    },
-    {
-      "id": "d0c598b719ac22ef",
-      "title": "Austin Reaves progressing, full participant in Lakers practice",
-      "url": "https://sports.yahoo.com/articles/austin-reaves-progressing-full-participant-060319526.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T06:03:19+00:00",
-      "also_covered_by": [],
-      "wce_line": "Reaves' participation in full practice suggests he could return to the lineup soon, possibly for Friday's game against the Spurs.",
-      "players": [
-        {
-          "name": "Austin Reaves",
-          "savant_url": "/basketball-savant.html?p=1630559"
-        }
-      ]
-    },
-    {
-      "id": "dd18548a421457c8",
-      "title": "Jayson Tatum misses game-winner in loss to Warriors as Celtics continue on worst losing skid since 2021",
-      "url": "https://sports.yahoo.com/nba/breaking-news/article/jayson-tatum-misses-game-winner-in-loss-to-warriors-as-celtics-continue-on-worst-losing-skid-since-2021-054733536.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T05:47:33+00:00",
-      "also_covered_by": [],
-      "wce_line": "Jayson Tatum, despite his high usage and scoring efficiency, struggled from beyond the arc, going 0 for 3 on threes in the loss.",
-      "players": [
-        {
-          "name": "Jayson Tatum",
-          "savant_url": "/basketball-savant.html?p=1628369"
-        }
-      ]
-    },
-    {
-      "id": "0e5bdfa41c21343b",
-      "title": "Mohamed Diawara and Pacome Dadiet in tight battle for Knicks minutes that could last all season",
-      "url": "https://sports.yahoo.com/articles/mohamed-diawara-pacome-dadiet-tight-054023339.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T05:40:23+00:00",
-      "also_covered_by": [],
-      "wce_line": "Diawara and Dadiet's competition for minutes could define their seasons, with Dadiet currently outperforming Diawara statistically.",
-      "players": [
-        {
-          "name": "Mohamed Diawara",
-          "savant_url": "/basketball-savant.html?p=1642885"
+          "savant_url": "/nba-savant?p=1643409"
         },
         {
-          "name": "Pacome Dadiet",
-          "savant_url": "/basketball-savant.html?p=1642359"
+          "name": "Cade Cunningham",
+          "savant_url": "/nba-savant?p=1630595"
         }
       ]
     },
     {
-      "id": "03c5643fe3a5917c",
-      "title": "Karl-Anthony Towns dominates Pacers in return to push Knicks’ win streak to five",
-      "url": "https://sports.yahoo.com/articles/karl-anthony-towns-dominates-pacers-041302920.html",
+      "id": "d4694febec1e7f04",
+      "title": "Landry Shamet has arrived. Why can’t he be Sixth Man of the Year?",
+      "url": "https://sports.yahoo.com/nba/articles/landry-shamet-arrived-why-t-162322437.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-23T04:13:02+00:00",
+      "published": "2026-11-25T16:23:22+00:00",
       "also_covered_by": [],
-      "wce_line": "Karl-Anthony Towns dominated with a 99th percentile rebounding performance and 93rd percentile scoring, extending the Knicks' win streak to five.",
+      "wce_line": "Landry Shamet's Game Score of 8.24 ranks him fourth on the team, behind MVP-caliber performers Karl-Anthony Towns and Jalen Brunson.",
       "players": [
         {
-          "name": "Karl-Anthony Towns",
-          "savant_url": "/basketball-savant.html?p=1626157"
+          "name": "Landry Shamet",
+          "savant_url": "/nba-savant?p=1629013"
         }
       ]
     },
     {
-      "id": "ec3d35613ce2a297",
-      "title": "Austin Reaves, Lakers To Take Their Time With Return From Heel Injury",
-      "url": "https://basketball.realgm.com/wiretap/288216/Austin-Reaves-Lakers-To-Take-Their-Time-With-Return-From-Heel-Injury",
-      "outlet": "RealGM",
-      "published": "2026-11-23T01:13:11+00:00",
-      "also_covered_by": [],
-      "wce_line": "Reaves' return will hinge on pain tolerance, as the Lakers aim to find the most comfortable equipment for his left heel injury.",
-      "players": [
-        {
-          "name": "Austin Reaves",
-          "savant_url": "/basketball-savant.html?p=1630559"
-        }
-      ]
-    },
-    {
-      "id": "e95ca812a3a6bcbd",
-      "title": "Victor Wembanyama takes hypocritical jab at 'stat-padding peers' after hunting his own 50-piece",
-      "url": "https://www.cbssports.com/nba/news/victor-wembanyama-stat-padding-peers-spurs/",
+      "id": "3f2cd1eb82aab25f",
+      "title": "Grading every NBA lottery pick from 2026 Draft: Yaxel Lendeborg gets an A+, plus which rookies need more time",
+      "url": "https://www.cbssports.com/nba/news/2026-nba-draft-lottery-pick-grades-yaxel-lendeborg-caleb-wilson-aj-dybantsa-cam-boozer/",
       "outlet": "CBS Sports NBA",
-      "published": "2026-11-22T23:19:28+00:00",
-      "also_covered_by": [],
-      "wce_line": "Wembanyama recorded a game with 50 points, 19 rebounds, five blocks, and four steals, yet still criticized peers for \"stat-padding.\"",
-      "players": [
-        {
-          "name": "Victor Wembanyama",
-          "savant_url": "/basketball-savant.html?p=1641705"
-        }
-      ]
-    },
-    {
-      "id": "b70c49fd519b0845",
-      "title": "Dwight Howard admits he told Magic not to trade for Stephen Curry before he became 'one of the greatest'",
-      "url": "https://www.cbssports.com/nba/news/dwight-howard-stephen-curry-trade-magic-monta-ellis/",
-      "outlet": "CBS Sports NBA",
-      "published": "2026-11-22T21:49:33+00:00",
-      "also_covered_by": [],
-      "wce_line": "Dwight Howard noted that teams often miss out on trading for historic players like Stephen Curry, who was nearly traded multiple times before becoming the greatest shooter in NBA history.",
-      "players": [
-        {
-          "name": "Stephen Curry",
-          "savant_url": "/basketball-savant.html?p=201939"
-        }
-      ]
-    },
-    {
-      "id": "6f4ff0e2a6425ba9",
-      "title": "Norman Powell To Miss Time With Right Hamstring Strain",
-      "url": "https://basketball.realgm.com/wiretap/288214/Norman-Powell-To-Miss-Time-With-Right-Hamstring-Strain",
-      "outlet": "RealGM",
-      "published": "2026-11-22T19:36:48+00:00",
-      "also_covered_by": [],
-      "wce_line": "Powell, averaging 20.8 points in 13 of the Bulls' first 15 games, will be re-evaluated later this week after a right hamstring strain.",
-      "players": [
-        {
-          "name": "Norman Powell",
-          "savant_url": "/basketball-savant.html?p=1626181"
-        }
-      ]
-    },
-    {
-      "id": "db09d83ba73f3d53",
-      "title": "Tyrese Haliburton Says His Goal Is To Return By End Of November",
-      "url": "https://basketball.realgm.com/wiretap/288213/Tyrese-Haliburton-Says-His-Goal-Is-To-Return-By-End-Of-November",
-      "outlet": "RealGM",
-      "published": "2026-11-22T15:56:35+00:00",
+      "published": "2026-11-25T16:20:22+00:00",
       "also_covered_by": [],
       "wce_line": null,
       "players": [
         {
-          "name": "Tyrese Haliburton",
-          "savant_url": "/basketball-savant.html?p=1630169"
+          "name": "Yaxel Lendeborg",
+          "savant_url": "/nba-savant?p=1642865"
         }
       ]
     },
     {
-      "id": "d8e87539808405a7",
-      "title": "Tyler Herro Happy To Be Back On Track After 50-Point Game, Wishes Bucks Would Have Won",
-      "url": "https://basketball.realgm.com/wiretap/288212/Tyler-Herro-Happy-To-Be-Back-On-Track-After-50-Point-Game-Wishes-Bucks-Would-Have-Won",
-      "outlet": "RealGM",
-      "published": "2026-11-22T15:42:41+00:00",
+      "id": "79852a0dc5010994",
+      "title": "2026-27 NBA Minutes Report: Brandon Ingram returns, Cameron Boozer is sidelined, more",
+      "url": "https://sports.yahoo.com/nba/articles/2026-27-nba-minutes-report-161438611.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-25T16:14:38+00:00",
       "also_covered_by": [],
-      "wce_line": "Tyler Herro's 50-point game placed him in the 92nd percentile for points per 75 possessions.",
+      "wce_line": "Cameron Boozer's significant minutes reflect his high impact in rebounds and usage, despite lower efficiency metrics.",
       "players": [
         {
-          "name": "Tyler Herro",
-          "savant_url": "/basketball-savant.html?p=1629639"
+          "name": "Brandon Ingram",
+          "savant_url": "/nba-savant?p=1627742"
+        },
+        {
+          "name": "Cameron Boozer",
+          "savant_url": "/nba-savant?p=1643409"
+        }
+      ]
+    },
+    {
+      "id": "8536c0e70e3664f5",
+      "title": "‘Definitely a cool moment’: AJ Dybantsa shines in front of his childhood-favorite Celtics",
+      "url": "https://sports.yahoo.com/nba/articles/definitely-cool-moment-aj-dybantsa-153326202.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-25T15:33:26+00:00",
+      "also_covered_by": [],
+      "wce_line": "AJ Dybantsa, averaging 20 points and 9.2 rebounds in his last five games, shot just 7-for-18 but showed flashes of his potential against the Celtics.",
+      "players": [
+        {
+          "name": "AJ Dybantsa",
+          "savant_url": "/nba-savant?p=1643407"
+        }
+      ]
+    },
+    {
+      "id": "e79823da3b900bfa",
+      "title": "30 things to be thankful for in the NBA, including Victor Wembanyama's greatness and the Lakers' chemistry",
+      "url": "https://sports.yahoo.com/nba/article/30-things-to-be-thankful-for-in-the-nba-including-victor-wembanyamas-greatness-and-the-lakers-chemistry-150722138.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-25T15:07:22+00:00",
+      "also_covered_by": [],
+      "wce_line": "The Atlanta Hawks' improved defensive rating this month, now fifth-best, thanks to the additions of Aaron Wiggins and Lu Dort.",
+      "players": [
+        {
+          "name": "Victor Wembanyama",
+          "savant_url": "/nba-savant?p=1641705"
+        }
+      ]
+    },
+    {
+      "id": "98f8e5ae0c75c1e3",
+      "title": "Heat vs. 76ers NBA picks: Giannis Antetokounmpo likely plays, Joel Embiid probably not in early Wednesday tip",
+      "url": "https://www.cbssports.com/betting/news/heat-vs-76ers-nba-picks-giannis-antetokounmpo-likely-plays-joel-embiid-probably-not-in-early-wednesday-tip/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-11-25T14:11:04+00:00",
+      "also_covered_by": [],
+      "wce_line": null,
+      "players": [
+        {
+          "name": "Giannis Antetokounmpo",
+          "savant_url": "/nba-savant?p=203507"
+        },
+        {
+          "name": "Joel Embiid",
+          "savant_url": "/nba-savant?p=203954"
+        }
+      ]
+    },
+    {
+      "id": "ae16a7dec4cbf34c",
+      "title": "Michael Porter Jr Says Season 'Is Really Hard Right Now'",
+      "url": "https://basketball.realgm.com/wiretap/288247/Michael-Porter-Jr-Says-Season-Is-Really-Hard-Right-Now",
+      "outlet": "RealGM",
+      "published": "2026-11-25T13:27:37+00:00",
+      "also_covered_by": [],
+      "wce_line": "Michael Porter Jr.'s scoring efficiency, while still above average, has declined from 85th to 67th percentile this season.",
+      "players": [
+        {
+          "name": "Michael Porter Jr.",
+          "savant_url": "/nba-savant?p=1629008"
+        }
+      ]
+    },
+    {
+      "id": "134f242bf4c3403e",
+      "title": "2026-27 NBA Rookies Report Card 2.0, Grades Nov. 25: Two players get an A: Cameron Boozer, Yaxel Landeborg",
+      "url": "https://sports.yahoo.com/nba/articles/2026-27-nba-rookies-report-130000978.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-25T13:00:00+00:00",
+      "also_covered_by": [],
+      "wce_line": "Injuries to Cameron Boozer could test Memphis' depth, as he has been a key contributor despite his own struggles with shooting efficiency.",
+      "players": [
+        {
+          "name": "Cameron Boozer",
+          "savant_url": "/nba-savant?p=1643409"
+        }
+      ]
+    },
+    {
+      "id": "4c161df50bad2357",
+      "title": "Karabell's notebook: Was Paul George this season's biggest draft-day steal?",
+      "url": "https://www.espn.com/fantasy/basketball/story/_/id/50584319/fantasy-basketball-trends-nba-2026-2027",
+      "outlet": "ESPN NBA",
+      "published": "2026-11-25T12:49:22+00:00",
+      "also_covered_by": [],
+      "wce_line": "Paul George ranks in the 95th percentile for points per 75 possessions and 91st for 3-point shooting this season.",
+      "players": [
+        {
+          "name": "Paul George",
+          "savant_url": "/nba-savant?p=202331"
+        }
+      ]
+    },
+    {
+      "id": "a19867749611863b",
+      "title": "What does life after Kevin Durant look like for the Rockets?",
+      "url": "https://sports.yahoo.com/nba/articles/does-life-kevin-durant-look-123629736.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-25T12:36:29+00:00",
+      "also_covered_by": [],
+      "wce_line": "Replacing Kevin Durant with a player like Jaden McDaniels could potentially have minimal impact on the Rockets' offensive efficiency, which remains the best in the NBA.",
+      "players": [
+        {
+          "name": "Kevin Durant",
+          "savant_url": "/nba-savant?p=201142"
+        }
+      ]
+    },
+    {
+      "id": "06072f0a20a123a4",
+      "title": "One Possession: Baylor Scheierman provides key late-game scoring for Celtics",
+      "url": "https://sports.yahoo.com/nba/articles/one-possession-baylor-scheierman-provides-091205705.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-25T09:12:05+00:00",
+      "also_covered_by": [],
+      "wce_line": "Baylor Scheierman boosted his box plus/minus by scoring crucial late-game points despite a season-low shooting percentage.",
+      "players": [
+        {
+          "name": "Baylor Scheierman",
+          "savant_url": "/nba-savant?p=1631248"
+        }
+      ]
+    },
+    {
+      "id": "b15ccf196dab0ed2",
+      "title": "Kawhi Leonard is back on the (practice) court: will his return be enough?",
+      "url": "https://sports.yahoo.com/nba/articles/kawhi-leonard-back-practice-court-044905072.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-25T04:49:05+00:00",
+      "also_covered_by": [],
+      "wce_line": "Without Kawhi Leonard, the Raptors' starting lineup struggles with three-point shooting, ranking 24th in made threes and 33.8% from deep.",
+      "players": [
+        {
+          "name": "Kawhi Leonard",
+          "savant_url": "/nba-savant?p=202695"
+        }
+      ]
+    },
+    {
+      "id": "36f4b3bba2c4ec0c",
+      "title": "Raptors, Warriors, Hawks Seen As Teams To Watch If Wizards Make Anthony Davis Available",
+      "url": "https://basketball.realgm.com/wiretap/288242/Raptors-Warriors-Hawks-Seen-As-Teams-To-Watch-If-Wizards-Make-Anthony-Davis-Available",
+      "outlet": "RealGM",
+      "published": "2026-11-25T03:30:04+00:00",
+      "also_covered_by": [],
+      "wce_line": "The Toronto Raptors, Golden State Warriors, and Atlanta Hawks are considered potential suitors for Anthony Davis, who holds a $62.7 million player option for 2027-28.",
+      "players": [
+        {
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
+        }
+      ]
+    },
+    {
+      "id": "0ea88625414eadaa",
+      "title": "Nuggets Showed Interest In Derrick Jones Jr. During Peyton Watson Talks",
+      "url": "https://basketball.realgm.com/wiretap/288241/Nuggets-Showed-Interest-In-Derrick-Jones-Jr-During-Peyton-Watson-Talks",
+      "outlet": "RealGM",
+      "published": "2026-11-25T03:25:26+00:00",
+      "also_covered_by": [],
+      "wce_line": "Derrick Jones Jr., who showed interest from the Nuggets, ranks below average in usage and assists but excels in rebounding and defensive impact.",
+      "players": [
+        {
+          "name": "Derrick Jones Jr.",
+          "savant_url": "/nba-savant?p=1627884"
+        },
+        {
+          "name": "Peyton Watson",
+          "savant_url": "/nba-savant?p=1631212"
+        }
+      ]
+    },
+    {
+      "id": "811f7f0a477747be",
+      "title": "Nuggets Seeking Zeke Nnaji Trade, Likely To Keep 2031 Cavaliers Pick",
+      "url": "https://basketball.realgm.com/wiretap/288240/Nuggets-Seeking-Zeke-Nnaji-Trade-Likely-To-Keep-2031-Cavaliers-Pick",
+      "outlet": "RealGM",
+      "published": "2026-11-25T03:22:17+00:00",
+      "also_covered_by": [],
+      "wce_line": "The Denver Nuggets prefer saving their 2031 first-round pick for a bigger trade opportunity.",
+      "players": [
+        {
+          "name": "Zeke Nnaji",
+          "savant_url": "/nba-savant?p=1630192"
+        }
+      ]
+    },
+    {
+      "id": "69de8beaf04824ea",
+      "title": "Vintage Paul George drops Kyshawn George to the floor with ankle-breaking crossover in NBA Cup win",
+      "url": "https://sports.yahoo.com/nba/breaking-news/article/vintage-paul-george-drops-kyshawn-george-to-the-floor-with-ankle-breaking-crossover-in-nba-cup-win-040538081.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-25T03:08:11+00:00",
+      "also_covered_by": [],
+      "wce_line": "Kyshawn George, at 76th percentile in points per 75 possessions, struggled to contain Paul George's 95th percentile effort.",
+      "players": [
+        {
+          "name": "Paul George",
+          "savant_url": "/nba-savant?p=202331"
+        },
+        {
+          "name": "Kyshawn George",
+          "savant_url": "/nba-savant?p=1642273"
+        }
+      ]
+    },
+    {
+      "id": "5b26615d0dd60306",
+      "title": "Pistons vs Magic final score: Detroit’s dominant defense shows up with Cade Cunningham sidelined",
+      "url": "https://sports.yahoo.com/nba/articles/pistons-vs-magic-final-score-025625807.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-25T02:56:25+00:00",
+      "also_covered_by": [],
+      "wce_line": "Detroit held Orlando to just 14 points in the second quarter, showcasing their defensive prowess despite Cade Cunningham's absence.",
+      "players": [
+        {
+          "name": "Cade Cunningham",
+          "savant_url": "/nba-savant?p=1630595"
+        }
+      ]
+    },
+    {
+      "id": "6214a43fe2c6b3e9",
+      "title": "NBA Cup 2026: Celtics avert disaster, Mavs roll listless Nuggets, Pistons deny Magic without Cade Cunningham",
+      "url": "https://sports.yahoo.com/nba/breaking-news/article/nba-cup-2026-celtics-avert-disaster-mavs-roll-listless-nuggets-pistons-deny-magic-without-cade-cunningham-054349785.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-25T02:20:57+00:00",
+      "also_covered_by": [],
+      "wce_line": null,
+      "players": [
+        {
+          "name": "Cade Cunningham",
+          "savant_url": "/nba-savant?p=1630595"
+        }
+      ]
+    },
+    {
+      "id": "637b099632b3cf36",
+      "title": "Why asking Trae Young to score less is a band-aid, not a fix for the Wizards' self-inflicted problem",
+      "url": "https://www.cbssports.com/nba/news/trae-young-wizards-scoring-less-aj-dybantsa-anthony-davis/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-11-25T01:56:36+00:00",
+      "also_covered_by": [],
+      "wce_line": "Trae Young's reduced shot attempts correlate with the Wizards' recent success, averaging just under 11.3 attempts in wins versus 13.3 in losses this season.",
+      "players": [
+        {
+          "name": "Trae Young",
+          "savant_url": "/nba-savant?p=1629027"
+        }
+      ]
+    },
+    {
+      "id": "c85c43adf0df8271",
+      "title": "Brandon Williams on Warriors offense without Steph Curry: ‘That s*** was tough’",
+      "url": "https://sports.yahoo.com/nba/articles/brandon-williams-warriors-offense-without-015300149.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-25T01:53:00+00:00",
+      "also_covered_by": [],
+      "wce_line": "The Warriors are scoring just 98 points per 100 possessions in Curry's absence, a stark contrast to their usual 118.9 points per 100 possessions with him.",
+      "players": [
+        {
+          "name": "Brandon Williams",
+          "savant_url": "/nba-savant?p=1630314"
+        }
+      ]
+    },
+    {
+      "id": "f7a07b05a28f2fce",
+      "title": "Kawhi Leonard Begins Individual On-Court Workouts In Return From Left Knee Swelling",
+      "url": "https://basketball.realgm.com/wiretap/288238/Kawhi-Leonard-Begins-Individual-On-Court-Workouts-In-Return-From-Left-Knee-Swelling",
+      "outlet": "RealGM",
+      "published": "2026-11-25T01:15:03+00:00",
+      "also_covered_by": [],
+      "wce_line": "Kawhi Leonard's on-court workouts indicate progress toward his return, though the Toronto Raptors remain cautious with an update scheduled in a week.",
+      "players": [
+        {
+          "name": "Kawhi Leonard",
+          "savant_url": "/nba-savant?p=202695"
         }
       ]
     }
   ],
   "analytics": [
+    {
+      "id": "908c2d3edb3bfbb9",
+      "title": "How Modern Training Facilities Influence Athletic Performance",
+      "url": "https://www.nbastuffer.com/how-modern-training-facilities-influence-athletic-performance/",
+      "outlet": "NBAstuffer",
+      "published": "2026-11-24T06:35:25+00:00",
+      "authors": [
+        "nbastuffer.com"
+      ],
+      "wce_line": "Modern indoor training facilities help NBA teams maintain consistent routines and allow for detailed video analysis to enhance player performance.",
+      "source_type": "article"
+    },
     {
       "id": "64be1f9843930170",
       "title": "Advanced Basketball Data Science: With Applications in R",
@@ -461,7 +483,7 @@
       "authors": [
         "Paola Zuccolotto Marica Manisera"
       ],
-      "wce_line": "The book covers advanced statistical methods, machine learning, and computer-vision techniques applied to basketball analytics, offering reproducible workflows and real-world case studies.",
+      "wce_line": "The book covers advanced statistical methods, machine learning, and computer-vision techniques to offer readers reproducible workflows and real-world case studies for enhancing basketball analytics.",
       "source_type": "article"
     },
     {
@@ -473,7 +495,7 @@
       "authors": [
         "Lawrence Feldman"
       ],
-      "wce_line": "The paper compares nine NCAA Division I sports, highlighting how different factors like schedule density and head-to-head meetings affect rankings across various sports.",
+      "wce_line": "The paper evaluates nine NCAA Division I sports, highlighting how varying factors like schedule density and head-to-head meetings influence ranking methodologies across different sports.",
       "source_type": "paper"
     },
     {
@@ -497,7 +519,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The article explores seven key stats beyond points per game, including true shooting percentage and usage rate, to provide deeper insights into player performance and impact.",
+      "wce_line": "The article examines seven key stats beyond points per game, including true shooting percentage and usage rate, to provide a fuller understanding of player performance and impact.",
       "source_type": "article"
     },
     {
@@ -509,7 +531,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Five players are shouldering more of the workload than expected due to significant injuries among Oklahoma City's key players.",
+      "wce_line": "The Thunder's rotation players are stepping up despite losing key All-Star talent and facing steep odds in betting markets.",
       "source_type": "article"
     },
     {
@@ -521,7 +543,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This article requires membership in Ben Taylor's $1+ Patreon for access.",
+      "wce_line": "This article is behind a Patreon paywall and requires membership starting at $1.",
       "source_type": "article"
     },
     {
@@ -533,7 +555,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes Luka Doncic's ball-handling skills and their impact on defensive strategies.",
+      "wce_line": "The article analyzes Luka Doncic's ball handling and scoring against different defensive strategies.",
       "source_type": "article"
     },
     {
@@ -545,7 +567,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article discusses the development of a new TB Stats app for members.",
+      "wce_line": "This app analyzes player tracking data to provide new insights into defensive strategies.",
       "source_type": "article"
     },
     {
@@ -557,7 +579,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Scoring efficiency and defensive impact shape MVP discussions, with Victor Wembanyama's two-way dominance and Shai Gilgeous-Alexander's high-scoring consistency early in the 2026–27 season setting strong initial impressions.",
+      "wce_line": "Scoring efficiency and defensive dominance are key factors shaping MVP discussions for Victor Wembanyama and Shai Gilgeous-Alexander in the 2026–27 season.",
       "source_type": "article"
     },
     {
@@ -569,7 +591,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The study analyzed 1,230 games and found that only three teams won after trailing by at least 20 points at halftime during the 2025–26 regular season.",
+      "wce_line": null,
       "source_type": "article"
     },
     {
@@ -593,7 +615,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "This study shows how analysts can quantify their gut feelings into probabilities using team efficiency metrics like net rating, then compare those estimates with real market odds from prediction exchanges.",
+      "wce_line": null,
       "source_type": "article"
     },
     {
@@ -609,18 +631,6 @@
       "source_type": "article"
     },
     {
-      "id": "967bc41a85ff80d1",
-      "title": "NBA 2K’s MyTEAM, From the Belgian Shutdown to NBA 2K27: A Beginner’s Guide",
-      "url": "https://www.nbastuffer.com/how-online-slot-games-work-a-beginners-guide/",
-      "outlet": "NBAstuffer",
-      "published": "2026-10-22T03:59:16+00:00",
-      "authors": [
-        "nbastuffer.com"
-      ],
-      "wce_line": "The article discusses how in 2018, 2K stopped selling MyTEAM packs for premium currency in Belgium due to gambling concerns from authorities, while keeping them available through earned points.",
-      "source_type": "article"
-    },
-    {
       "id": "ac0f304242d00e79",
       "title": "Philly’s experiment begins",
       "url": "https://thinkingbasketball.net/2026/10/20/phillys-experiment-begins/",
@@ -629,7 +639,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article discusses Philadelphia's new strategy but requires membership to read full details.",
+      "wce_line": "The article discusses Philadelphia's new basketball strategy but requires membership to read.",
       "source_type": "article"
     },
     {
@@ -653,7 +663,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how Boston's defensive strategy impacts team performance.",
+      "wce_line": "The article analyzes how Boston's defensive strategy impacts game outcomes.",
       "source_type": "article"
     },
     {
@@ -666,7 +676,7 @@
         "Abhijit Brahme",
         "Alexander Franks"
       ],
-      "wce_line": "The study found that athleticism-related metrics like blocks and rebounds peak earlier than skill-based shooting metrics, which peak later in a player's career.",
+      "wce_line": "The study found that athleticism-related skills like blocks and rebounds peak earlier than shooting abilities, which reach their peaks in mid-twenties.",
       "source_type": "paper"
     },
     {
@@ -679,7 +689,7 @@
         "Yang Zhou",
         "Tianyu Guan"
       ],
-      "wce_line": "The review identifies gaps in NBA analytics where individual component predictions fail to effectively combine or transfer across different contexts.",
+      "wce_line": "The review identifies gaps in NBA analytics where individual metrics fail to effectively combine or transfer across different contexts, impacting decision-making processes.",
       "source_type": "paper"
     },
     {
@@ -708,7 +718,7 @@
         "Carmen Armero",
         "Virgilio Gómez-Rubio"
       ],
-      "wce_line": "The study uses Bayesian networks to analyze the Philadelphia 76ers' performance across multiple seasons with data on player participation and shooting statistics.",
+      "wce_line": "The study uses Bayesian networks to analyze the performance of the Philadelphia 76ers over time based on various game statistics.",
       "source_type": "paper"
     },
     {
@@ -721,7 +731,7 @@
         "Nirek Duma",
         "Leo Benaharon"
       ],
-      "wce_line": "The study found that increasing rim attempts while decreasing midrange and perimeter shots could improve overall team performance according to an optimized shot selection model.",
+      "wce_line": "The study found that increasing rim attempts and decreasing midrange and perimeter shots could improve team performance near the efficient frontier.",
       "source_type": "paper"
     },
     {
@@ -733,7 +743,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This article analyzes how the San Antonio Spurs exploited weaknesses in the New York Knicks' defensive strategy.",
+      "wce_line": "The article analyzes how the Spurs exploited the Knicks' defensive weaknesses.",
       "source_type": "article"
     },
     {
@@ -745,7 +755,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how New York's defensive strategy has improved Karl-Anthony Towns' performance.",
+      "wce_line": null,
       "source_type": "article"
     },
     {
@@ -757,7 +767,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article explores how regular-season performance correlates with teams' success in the NBA Finals.",
+      "wce_line": null,
       "source_type": "article"
     },
     {
@@ -769,7 +779,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes Oklahoma City's strategy to counter Wemby's strengths.",
+      "wce_line": "The article analyzes Oklahoma City's strategic approach to defend against a key player named Wemby.",
       "source_type": "article"
     }
   ]

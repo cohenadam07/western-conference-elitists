@@ -1,4 +1,4 @@
-// College Football Savant: the published files, the page and the connector, held to each other.
+// CFB Savant: the published files, the page and the connector, held to each other.
 //
 //   node --test tools/savant-cfb/check.mjs        (npm run check:savant-cfb; in check:savant)
 //
@@ -215,7 +215,7 @@ test('the page parses, names its pools and carries the footer every product page
   const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
   const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop()[1]
   assert.doesNotThrow(() => new Function(js))
-  for (const re of [/poolLabel/, /POOL: /, /viewport-fit=cover/, /prefers-reduced-motion:reduce/, /Ask it in Claude with the WCE connector/, /id="ver"/, /New in 1\.1\.0/, /ESPN play-by-play/, /wce-nav\.js/, /savant-cfb\.js/, /Margin never enters the résumé score/, /not tracked/, /the model\\'s view, not a verdict|The model\\'s view, not a verdict/]) assert.match(html, re)
+  for (const re of [/poolLabel/, /POOL: /, /viewport-fit=cover/, /prefers-reduced-motion:reduce/, /Ask it in Claude with the WCE connector/, /id="ver"/, /New in 1\.3\.0/, /ESPN play-by-play/, /wce-nav\.js/, /savant-cfb\.js/, /Margin never enters the résumé score/, /not tracked/, /the model\\'s view, not a verdict|The model\\'s view, not a verdict/]) assert.match(html, re)
   assert.match(html, /family=Anton/)
   assert.doesNotMatch(html, /x-dc|support\.js|Harbor State|Marcus Delane/, 'the mockups\' runtime or invented names shipped')
   assert.match(js, /No committee ranking is used anywhere on this page/)
@@ -284,7 +284,7 @@ test('answers name the pool, the data date and a link; old defenders carry the w
   const edge = d.players.find((p) => p[C.slot] === 'EDGE' && p[C.qual]), qb = cur.players.find((p) => p[C.slot] === 'QB' && p[C.qual])
   const a = await call('cfb_get_player_profile', { player: String(edge[C.id]), season: 2018 })
   assert.equal(a.warning, reg.pre_box_warning)
-  assert.ok(a._text.includes(reg.pre_box_warning) && a._text.includes('college-football-savant.html#player-') && /2018 season, final/.test(a._text))
+  assert.ok(a._text.includes(reg.pre_box_warning) && a._text.includes('cfb-savant#player-') && /2018 season, final/.test(a._text))
   const hur = a.stats.find((x) => x.key === 'dl_hur')
   assert.deepEqual([hur.tracked, hur.value, hur.note], [false, null, 'not tracked before 2024'])
   const b = await call('cfb_get_player_profile', { player: String(qb[C.id]) })
@@ -350,7 +350,8 @@ test('every tool answers, and says what it must', async () => {
 })
 
 test('1.1.0: charted rows, the returner pool, profile score, weakness comps, NFL comps', async () => {
-  assert.equal(reg.version.split('.').slice(0, 2).join('.'), '1.1')
+  const [maj, min] = reg.version.split('.').map(Number)
+  assert.ok(maj > 1 || (maj === 1 && min >= 1), `1.1.0's additions need 1.1 or later, not ${reg.version}`)
   const cur = read(`s/${idx.current}.json`), old = read('s/2019.json')
   // a charted stat is "not tracked" before 2025, never zero, and flagged charted in the answer
   const q19 = old.players.findIndex((p) => p[C.qual] && p[C.slot] === 'QB')
@@ -385,4 +386,189 @@ test('the refresh keeps raw ESPN off GitHub', () => {
   assert.doesNotMatch(y, /gh release|upload-release-asset|cfb-raw/)
   assert.match(y, /pipeline\/cfb\/cloud_run\.sh/)
   assert.match(readFileSync(path.join(ROOT, 'pipeline', 'cfb', 'cloud_run.sh'), 'utf8'), /pipeline\.cfb\.build refresh/)
+})
+
+// ---- 1.1.1: three bugs that must not come back -------------------------------------------
+test('1.1.1: team talent is left out before 2014 and where no rated recruit was found, and the rank counts only teams with one', async () => {
+  assert.equal(M.TALENT_FROM, 2014)
+  const cfg = readFileSync(path.join(ROOT, 'pipeline', 'cfb', 'config.py'), 'utf8')
+  assert.match(cfg, /^TALENT_FROM = 2014$/m, 'pipeline/cfb/config.py and savant-cfb.js keep the same year')
+  assert.match(readFileSync(path.join(ROOT, 'pipeline', 'cfb', 'build.py'), 'utf8'), /int\(r\.season\) < C\.TALENT_FROM or not float\(r\.talent\) > 0/)
+  for (const y of SEASONS) {
+    const D = read(`teams/${y}.json`)
+    const K = D.teams.map((_, i) => M.talent(D, i))
+    if (y < 2014) { assert.ok(K.every((k) => !k.tracked && k.rank == null), `${y}: talent shown before 2014`); continue }
+    const ranked = K.filter((k) => k.rank != null)
+    assert.ok(ranked.every((k) => k.of === ranked.length), `${y}: "of N" counts the teams with talent`)
+    // ranks as the build gives them (ties share the higher rank), in talent order, 1 to at most N
+    const byRank = ranked.slice().sort((a, b) => a.rank - b.rank)
+    assert.equal(byRank[0].rank, 1, `${y}: the best talent is not 1st`)
+    assert.ok(byRank[byRank.length - 1].rank <= ranked.length, `${y}: a rank past the ${ranked.length} teams with talent`)
+    for (let i = 1; i < byRank.length; i++) assert.ok(byRank[i - 1].value >= byRank[i].value, `${y}: talent out of rank order`)
+    D.teams.forEach((r, i) => { if (r[M.TCOL.talent_rank] == null) assert.equal(K[i].value, null, `${y} ${r[M.TCOL.school]}: talent shown without a rank`) })
+    // talent is kept to two decimals and read from the rank: a tiny real talent is not "not available"
+    if (y === 2015) {
+      const af = D.teams.findIndex((r) => r[M.TCOL.school] === 'Air Force')
+      assert.deepEqual([K[af].value, K[af].rank, K[af].of], [0.03, 124, 128], '2015 Air Force reads 0.03, 124th of 128')
+    }
+  }
+  const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
+  assert.ok(!/r\[T\.talent_rank\]\?M\.nth/.test(html), 'the team page reads the raw talent rank again')
+  assert.match(html, /if\(k==='talent_rank'\)return M\.talent\(D,x\.i\)\.rank/)
+  const g09 = await call('cfb_team_profile', { team: 'Georgia', season: 2009 })
+  assert.equal(g09.team.talent_rank, null)
+  assert.match(g09._text, /Team talent: not tracked before 2014/)
+  const g26 = await call('cfb_team_profile', { team: 'Georgia', season: 2026 })
+  assert.equal(g26.team.talent_of, read('teams/2026.json').teams.filter((r) => r[M.TCOL.talent] > 0).length)
+  assert.match(g26._text, new RegExp(`Team talent: ${g26.team.talent.toFixed(2)}, \\d+(st|nd|rd|th) of the ${g26.team.talent_of} FBS teams`))
+  const early = await callRaw('cfb_team_rankings', { season: 2010, sort: 'talent' })
+  assert.ok(early.isError && /not tracked before 2014/.test(early.content[0].text))
+  if (SEASONS.includes(2015)) {
+    const r15 = await call('cfb_team_rankings', { season: 2015, sort: 'talent', limit: 140 })
+    // every 2015 team has a rated recruit, so all 128 are ranked; a tiny talent (Air Force, 0.03) is not left out
+    const D = read('teams/2015.json'), unranked = D.teams.filter((r) => r[M.TCOL.talent_rank] == null).map((r) => r[M.TCOL.school])
+    assert.ok(r15.teams.every((t) => !unranked.includes(t.team)), '2015: a team with no talent is ranked')
+    assert.equal(r15.teams.length, D.teams.length - unranked.length, '2015: every team with a talent rank is listed')
+    assert.ok(r15.teams.some((t) => t.team === 'Air Force'), '2015: Air Force is ranked')
+  }
+})
+
+test('1.1.1: an opponent not yet decided has no FCS tag and no win chance', async () => {
+  assert.equal(M.tbd(-2), true)
+  assert.equal(M.tbd(61), false)
+  assert.equal(M.tbd(null), false)
+  assert.match(readFileSync(path.join(ROOT, 'pipeline', 'cfb', 'site.py'), 'utf8'), /if opp < 0:\n(\s+#.*\n)+\s+wp = None/)
+  const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
+  assert.match(html, /tb=M\.tbd\(g\[SC\.opp\]\)/)
+  assert.match(html, /\(tb\?'—':M\.chance\(g\[SC\.wp\]\)\)/)
+  // every placeholder opponent the current files hold, through the connector
+  const y = idx.current, SCI = Object.fromEntries(read(`t/${y}/61.json`).sched_cols.map((c, i) => [c, i]))
+  for (const f of readdirSync(path.join(CFB, 't', String(y)))) {
+    const F = JSON.parse(gunzipSync(readFileSync(path.join(CFB, 't', String(y), f))).toString('utf8'))
+    if (!F.sched.some((g) => g[SCI.opp] < 0)) continue
+    const p = await call('cfb_team_profile', { team: String(F.team), season: y })
+    for (const g of p.schedule.filter((x) => x.opponent === 'TBD')) assert.equal(g.pregame_win_chance, null)
+    assert.ok(p.schedule.some((x) => x.opponent === 'TBD'))
+  }
+})
+
+test('1.1.1: the notes give each stat\'s real start year, 2009 on for the site', () => {
+  assert.equal(idx.first_season, 2009)
+  const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
+  assert.ok(!/From 2014\./.test(html), 'every team stat said "From 2014."')
+  assert.ok(!/since 2014/.test(html))
+  assert.ok(reg.team_stats.every((s) => s.start === 2009 || s.start === 2025))
+  // the server instructions lost this line when they were cut to Claude's 4,096 characters (#93, d94442c379);
+  // the search tool's description carries it now
+  const cfb = readFileSync(path.join(ROOT, 'api', '_cfb.js'), 'utf8')
+  assert.match(cfb, /Find FBS players in CFB Savant by name, 2009 on \(2013 is not on the site\)/)
+})
+
+// ---- 1.2.0: playoff odds, ranks beside percentiles, position rank on the roster ------------------
+test('1.2.0: the team page and the connector rank every team stat among FBS, and name the pool', async () => {
+  const D = read(`teams/${idx.current}.json`), R = reg
+  const ti = D.teams.findIndex((r) => r[M.TCOL.school] === 'Georgia')
+  for (const st of R.team_stats) {
+    const x = M.teamRow(D, st, ti, true)
+    if (!x) continue
+    const vals = (D.values[st.key].a || D.values[st.key].r).filter((v) => v != null && Number.isFinite(+v)).map(Number)
+    assert.equal(x.of, vals.length, `${st.key}: of`)
+    assert.ok(x.of <= D.teams.length, `${st.key}: never more than the FBS teams`)
+    assert.equal(x.rank, 1 + vals.filter((v) => (st.lower ? v < x.value : v > x.value)).length, `${st.key}: rank`)
+  }
+  const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
+  assert.match(html, /'<small class="rk">'\+M\.nth\(r\.rank\)\+' of '\+r\.of\+'<\/small>'/, 'each percentile row shows Nth of N')
+  assert.match(html, /rank:x\.rank,of:x\.of/, 'the team rows pass the rank to the row')
+  assert.match(html, /Beside each number, its rank among the FBS teams with one, of '\+D\.teams\.length\+'/, 'the pool line names the rank\'s pool')
+  const g = await call('cfb_team_profile', { team: 'Georgia', season: idx.current })
+  for (const s of g.stats.filter((x) => x.rank != null)) assert.ok(s.rank >= 1 && s.rank <= s.of && s.of <= D.teams.length, s.key)
+  assert.match(g._text, /Offense EPA per play: [^\n]*, \d+\w\w percentile, \d+\w\w of 138/)
+})
+
+test('1.2.0: playoff odds and the field are on the team page, from the playoff page\'s own file', async () => {
+  const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
+  assert.match(html, /load\('playoff\/'\+y\+'\.json'\)/, 'the team page reads the playoff file')
+  assert.match(html, /<dt>Makes the field<\/dt><dd>'\+M\.chance\(po\?po\[0\]:0\)/)
+  assert.match(html, /<summary>Playoff odds<\/summary>/, 'the odds have an explainer')
+  const P = read(`playoff/${idx.current}.json`)
+  const g = await call('cfb_team_profile', { team: 'Georgia', season: idx.current })
+  const o = P.odds['61']
+  assert.deepEqual([g.playoff_odds.make_field, g.playoff_odds.bye, g.playoff_odds.host_first_round, g.playoff_odds.win_conference], o)
+  assert.ok(!/\b100%|\b0%/.test(g._text.split('\n').find((l) => l.startsWith('Playoff odds'))), 'never 100% or 0% before it is settled')
+  const past = SEASONS.filter((y) => y < idx.current).slice(-1)[0]
+  const Q = read(`playoff/${past}.json`), seed1 = Q.field.find((f) => f.seed === 1)
+  const t = read(`teams/${past}.json`).teams.find((r) => r[M.TCOL.id] === seed1.team)
+  const p = await call('cfb_team_profile', { team: t[M.TCOL.school], season: past })
+  assert.equal(p.playoff_odds, null)
+  assert.deepEqual([p.playoff_field.in_field, p.playoff_field.seed], [true, 1])
+  assert.match(p._text, new RegExp(`In WCE's ${past} playoff field as the 1st seed`))
+})
+
+test('1.2.0: each roster value shows its rank among qualified FBS players at the position', async () => {
+  const y = idx.current, d = read(`s/${y}.json`), F = read(`t/${y}/61.json`)
+  const pix = {}
+  d.players.forEach((p, k) => { pix[p[M.COL.id]] = k })
+  let ranked = 0
+  for (const p of F.roster.filter((x) => x[12] != null)) {
+    const vl = M.valueLine(d, pix[p[0]])
+    assert.ok(vl, `${p[1]}: a value on the roster but none in the season file`)
+    assert.equal(Math.round(10 * vl.value), Math.round(10 * p[12]), `${p[1]}: the roster's value is the season file's`)
+    if (vl.rank) ranked++
+  }
+  assert.ok(ranked > 10)
+  const g = await call('cfb_team_profile', { team: 'Georgia', season: y })
+  for (const p of g.top_players) {
+    const vl = M.valueLine(d, pix[p.id])
+    assert.deepEqual(p.position_rank ? [p.position_rank.rank, p.position_rank.of] : null, vl.rank ? [vl.rank, vl.of] : null, p.name)
+  }
+  const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
+  assert.match(html, /<small class="vr">'\+\(vl&&vl\.rank\?M\.nth\(vl\.rank\)\+' of '\+vl\.of\+' '\+esc\(REG\.slot_name/)
+  assert.match(html, /<summary>Position rank on the roster<\/summary>/)
+})
+
+// ---- 1.3.0: the bracket drawn left to right, the CFP's fixed slotting ----------------------------
+test('1.3.0: every season\'s bracket follows the CFP slotting, and the page and the connector read the same copy', async () => {
+  // top to bottom: visitor at host, then the bye seed waiting in that quarterfinal; never re-seeded
+  const want = [[12, 5, 4], [9, 8, 1], [11, 6, 3], [10, 7, 2]]
+  assert.deepEqual(M.BRACKET.map(([h, v, b]) => [v, h, b]), want)
+  for (const s of SEASONS) {
+    const P = read(`playoff/${s}.json`), by = Object.fromEntries(P.field.map((f) => [f.seed, f.team]))
+    const B = M.bracket(P.field)
+    assert.deepEqual(B.map((m) => [m.visitor.seed, m.host.seed, m.bye.seed]), want, `${s}: bracket order`)
+    assert.deepEqual(B.map((m) => m.semi), [0, 0, 1, 1], `${s}: the 4 and 1 quarterfinals meet, then the 3 and 2`)
+    for (const m of B) for (const f of [m.visitor, m.host, m.bye]) assert.equal(f.team, by[f.seed], `${s}: seed ${f.seed}`)
+    assert.equal(new Set(B.flatMap((m) => [m.visitor.team, m.host.team, m.bye.team])).size, 12, `${s}: every team once`)
+  }
+  const text = 'Quarterfinals: 4 vs 12/5 winner, 1 vs 9/8, 3 vs 11/6, 2 vs 10/7. Semifinals: the 4 and 1 quarterfinals meet; the 3 and 2 quarterfinals meet.'
+  assert.equal(M.bracketText(), text)
+  const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
+  assert.match(html, /var B=M\.bracket\(P\.field\)/, 'the page draws its bracket from the shared slotting')
+  assert.doesNotMatch(html, /\[\[5,12,4\],\[8,9,1\]/, 'no second copy of the slotting on the page')
+  assert.match(html, /BKT_RULES=2026,BKT_DATES=\{2026:\{long:\[/, 'round dates come from a per-season table, long and short')
+  assert.doesNotMatch(html, /class="bkl"/, 'no legend list on phones: each column carries its own two-line label')
+  assert.match(html, /Retroactive field under '\+BKT_RULES\+' rules/)
+  for (const season of [undefined, SEASONS[0]]) {
+    const po = await call('cfb_playoff_field', season ? { season } : {})
+    const lines = po._text.split('\n'), k = lines.findIndex((l) => l.startsWith('First round at the higher seed'))
+    assert.equal(lines[k + 1], text, `${season || 'current'}: the bracket sentence follows the first-round sentence`)
+    const fr = lines[k].match(/First round at the higher seed: ([^.]+)\./)[1].split(', ').map((x) => x.split(' at ').map(Number))
+    assert.deepEqual(fr.map(([v, h]) => `${h}-${v}`).sort(), M.BRACKET.map(([h, v]) => `${h}-${v}`).sort(), 'the first-round pairs are the bracket\'s')
+  }
+})
+
+test('1.3.0: every bracket tile reads against the navy page, and its text against the tile', () => {
+  // the swap list, all seasons (Nov 25 2026): 21 teams; Penn State's #061440 is the one the first rule missed
+  const swapped = new Set()
+  for (const s of SEASONS) {
+    const P = read(`playoff/${s}.json`), d = read(`s/${s}.json`)
+    for (const f of P.field) {
+      const x = d.teams[String(f.team)], c = M.tileColor(x[3], x[4])
+      assert.ok(M.contrast(c.bg, M.FIELD_BG) >= M.TILE_MIN, `${s} ${x[0]}: tile ${c.bg} is lost against the page`)
+      assert.ok(M.contrast(c.fg, c.bg) >= 4.5, `${s} ${x[0]}: text ${c.fg} on ${c.bg}`)
+      if (c.swapped) swapped.add(x[0])
+    }
+  }
+  for (const t of ['Penn State', 'Notre Dame', 'Michigan', 'Utah State']) assert.ok(swapped.has(t), `${t} is near navy and must swap`)
+  for (const t of ['Boise State', 'Pittsburgh', 'Alabama', 'Georgia']) assert.ok(!swapped.has(t), `${t} reads on navy and keeps its colour`)
+  assert.deepEqual(M.tileColor('061440', 'ffffff'), { bg: '#ffffff', fg: '#061440', swapped: true, base: '#061440' })
 })

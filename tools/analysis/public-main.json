@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "2.9.0 (Nov 22, 2026), as main will list it once merged",
+ "commit": "connector instructions under 4,096 (Nov 25, 2026), on top of NBA GM Savant (#91) and the trim (#92), as main will list it once merged",
  "public": {
-  "tools": 80,
-  "tools_sha256": "488fd4898317b871d87753d99219fc88472d2a7b2dd97325705cfebffb31496c",
-  "instructions_sha256": "95d2f98ecccac757950bba6763c315ea4ac0b3d1656b0902d23675ecf3cf624d",
-  "upfront": 87489
+  "tools": 85,
+  "tools_sha256": "c378742844a65ca6502cfc156523749baa98d83bdb2702aac295df1d08b70cd7",
+  "instructions_sha256": "6854db2c6a86375d764521f8e32b0e7cbc0c994f2c6e58e85e6d98356283f20f",
+  "upfront": 81380
  },
  "key": {
-  "tools": 81,
-  "tools_sha256": "1bf405b33a9fb7528840d228229955f61e075c0c69c82d719d6ac42b08a07f62",
-  "instructions_sha256": "8aea54e5f2f440878fc6ed0f165bb2cdfbf6ec2cee5ad38d59acb397cabfd644",
-  "upfront": 91570
+  "tools": 86,
+  "tools_sha256": "ed11290e79e3707df491c118abbfe1a3962d6e678c9e326e45b830b0519e212d",
+  "instructions_sha256": "668eb20a7a9ab74a23f05f730cc507f1e338944c732c0248f7150a45dd2ae3fa",
+  "upfront": 85366
  },
  "unknown": {
-  "tools": 80,
-  "tools_sha256": "488fd4898317b871d87753d99219fc88472d2a7b2dd97325705cfebffb31496c",
-  "instructions_sha256": "820748555eef76f301826a10b4a19d1167d00de4b7f82eb59edf282d393cb246",
-  "upfront": 87489
+  "tools": 85,
+  "tools_sha256": "c378742844a65ca6502cfc156523749baa98d83bdb2702aac295df1d08b70cd7",
+  "instructions_sha256": "ce37d235c50d5df07f5e245ce74e1fbafff861928eac661e5755624424ebf021",
+  "upfront": 81380
  },
  "unchecked": {
-  "tools": 80,
-  "tools_sha256": "488fd4898317b871d87753d99219fc88472d2a7b2dd97325705cfebffb31496c",
-  "instructions_sha256": "ebad0507f6de6d95c9c283560d5d7c7065e62ae8a585b2c3fa989bada8f40c53",
-  "upfront": 87489
+  "tools": 85,
+  "tools_sha256": "c378742844a65ca6502cfc156523749baa98d83bdb2702aac295df1d08b70cd7",
+  "instructions_sha256": "3e02329920fe113205c611d17357cb25672ac33b2a807a7cdac09c285e9c52c0",
+  "upfront": 81380
  }
 }

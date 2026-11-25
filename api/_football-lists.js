@@ -1,4 +1,4 @@
-// api/_football-lists.js — Football Savant's lists: the Leaderboard Builder, the team page and
+// api/_football-lists.js — NFL Savant's lists: the Leaderboard Builder, the team page and
 // a player's career. One section of the AI connector (api/mcp.js), beside api/_football.js,
 // whose files, loader and name matching it shares.
 //
@@ -29,7 +29,7 @@ import {
 } from './_football.js'
 
 // The page's own weekly files, read as published (they carry no schema field).
-const pageFiles = makeLoader('football-weekly', { what: 'Football Savant', maxCached: 4, shape: (b) => b.players && typeof b.players === 'object' })
+const pageFiles = makeLoader('football-weekly', { what: 'NFL Savant', maxCached: 4, shape: (b) => b.players && typeof b.players === 'object' })
 const loadCareers = (pos) => files.load(`careers/${pos}.json`)
 const loadWhere = () => files.load('careers/where.json')
 
@@ -66,7 +66,7 @@ export function parsePosition(input, meta) {
   }
   if (Object.hasOwn(EXTRA_POS, q)) return EXTRA_POS[q]
   const codes = Object.entries(meta.positions).map(([c, p]) => `${c} (${p.label})`)
-  throw new SavantError(`"${input}" is not a Football Savant position. Use one of: ${codes.join(', ')}, or "team".`)
+  throw new SavantError(`"${input}" is not an NFL Savant position. Use one of: ${codes.join(', ')}, or "team".`)
 }
 
 // A stat by its key ("epadb") or its label ("EPA / dropback"), among the stats a position's
@@ -191,7 +191,7 @@ export async function leaderboard(args) {
     total: pick.length,
     players: shown,
     notes,
-    url: `${SITE}/football-savant.html`,
+    url: `${SITE}/nfl-savant`,
     data_as_of: day(meta.through || (file && file.generated) || meta.generated),
     source: SOURCE,
   }
@@ -278,7 +278,7 @@ async function teamBoard(args, meta) {
     board: season, position: 'Teams', stat: { key: pick.key, label: pick.label, lower_is_better: pick.lowerIsBetter, what: null },
     sample: 'everyone', window: null, in_progress: live ? { through_week: live } : null, total: teams.length, players: [], teams: rows,
     notes: ['Kneel-downs and spikes are left out; a scramble counts as a pass play.', 'For the schedule stats (defenses faced, offenses faced) 1st is the hardest slate.'],
-    url: `${SITE}/football-savant.html`, data_as_of: day(meta.through || file.generated || meta.generated), source: SOURCE,
+    url: `${SITE}/nfl-savant`, data_as_of: day(meta.through || file.generated || meta.generated), source: SOURCE,
   }
   const L = [`${pick.label}${pick.lowerIsBetter ? ' (lower is better)' : ''}: all ${teams.length} teams in ${season}${live ? ` through week ${live}` : ''}`]
   for (const r of rows) L.push(`${r.rank}. ${r.name} ${r.display}${r.columns.length ? `. ${r.columns.map((c) => `${c.label} ${c.display ?? 'n/a'}${c.league_rank ? ` (${ordinal(c.league_rank)})` : ''}`).join('; ')}` : ''}`)
@@ -299,13 +299,24 @@ function parseTeam(input, meta, season) {
   throw new SavantError(`"${input}" is not an NFL team I know. Give a code (BUF) or a name (Bills).`)
 }
 
+// the page's AST_PEERS: each position's plural, the pool a roster rank names
+const POOL_WORDS = { QB: 'quarterbacks', RB: 'running backs', WR: 'wide receivers', TE: 'tight ends', OT: 'tackles', OG: 'guards', OC: 'centers', ED: 'edge rushers', DI: 'interior linemen', LB: 'linebackers', CB: 'cornerbacks', S: 'safeties', K: 'kickers', P: 'punters' }
+
+// "Head coach Andy Reid", or every coach of a split season with his weeks and record:
+// "Head coaches Robert Saleh (weeks 1-5, 2-3), then Jeff Ulbrich (weeks 6-18, 3-9)"
+function coachWords(coaches, fallback) {
+  if (coaches.length > 1) return `. Head coaches ${coaches.map((c) => `${c.name} (weeks ${c.weeks[0]}-${c.weeks[1]}${c.record ? `, ${c.record.wins}-${c.record.losses}${c.record.ties ? `-${c.record.ties}` : ''}` : ''})`).join(', then ')}`
+  const one = coaches.length ? coaches[0].name : fallback
+  return one ? `. Head coach ${one}` : ''
+}
+
 export async function teamProfile({ team, season }) {
   const meta = await loadMeta()
   const s = parseSeason(season, meta) || meta.latestSeason
   const code = parseTeam(team, meta, s)
   const file = await loadSeason(s)
   const t = (file.teams || {})[code]
-  if (!t) throw new SavantError(`${(meta.teamNames || {})[code] || code} has no ${s} season in Football Savant.`)
+  if (!t) throw new SavantError(`${(meta.teamNames || {})[code] || code} has no ${s} season in NFL Savant.`)
   const tname = teamName(meta, s)
   const live = file.week || null
   const words = Object.fromEntries(meta.teamStats.map((x) => [x.key, x]))
@@ -320,31 +331,48 @@ export async function teamProfile({ team, season }) {
     gives_up: group([['d_wr', 'Yards / target to wide receivers'], ['d_te', 'Yards / target to tight ends'], ['d_rbt', 'Yards / target to backs'], ['d_rb', 'Yards / carry to backs'], ['d_qb', 'Yards / carry to quarterbacks']]),
     schedule: group([['sd', 'Defenses its offense has faced'], ['so', 'Offenses its defense has faced'], ['net', 'Net EPA / play']]),
   } : null
-  const roster = (t.roster || []).map((p) => ({
-    unit: p.unit, id: p.id, name: p.name, position: (meta.positions[p.pos] || {}).label || p.pos, spot: p.spot,
-    snap_share: p.snap, profile_score: p.score, roster_status: p.st, finished_with: p.now ? teamIn(meta, s)(p.now) : null, url: cardUrl(p.id, s),
-  }))
+  // Savant value and its rank, as the page's roster cards show them (2.4.0): the pool is named on every rank
+  const VALUE_WHY = { unq: 'under the qualifying line', ol: 'not tracked for offensive linemen before 2016', none: 'none on file' }
+  const roster = (t.roster || []).map((p) => {
+    const v = p.value
+    const pool = (POOL_WORDS[p.pos] || `${((meta.positions[p.pos] || {}).label || p.pos).toLowerCase()}s`)
+    return {
+      unit: p.unit, id: p.id, name: p.name, position: (meta.positions[p.pos] || {}).label || p.pos, spot: p.spot,
+      snap_share: p.snap, profile_score: p.score,
+      savant_value: v && v.v != null ? v.v : null,
+      position_rank: v && v.v != null ? { rank: v.rank, of: v.of, position: pool, pool: `qualified ${pool}, ${s}, all 32 teams` } : null,
+      savant_value_note: v && v.v == null ? VALUE_WHY[v.why] || null : null,
+      roster_status: p.st, finished_with: p.now ? teamIn(meta, s)(p.now) : null, url: cardUrl(p.id, s),
+    }
+  })
   const structured = {
     team: code, name: tname(code), season: s, in_progress: live ? { through_week: live } : null,
     record: t.rec ? { wins: t.rec[0], losses: t.rec[1], ties: t.rec[2] } : null, coach: t.coach,
+    // every head coach of the season, in the order they took over, with the weeks each coached
+    // (NFL Coaching Savant's own files); coach is the last of them
+    coaches: (t.coaches || []).map(([name, from, to, g, w, l, ti]) => ({
+      name, weeks: [from, to], games: g, record: w == null ? null : { wins: w, losses: l, ties: ti || 0 },
+      url: `${SITE}/nfl-coaching-savant#c=${encodeURIComponent(name)}`,
+    })),
     games: t.g, units, line: t.line, roster,
     notes: [
       'Ranks are among all the teams with totals that season; 1st is best, except for the schedule rows, where 1st means the hardest slate. Opponents are measured by what they do in their other games.',
       `The profile score is the average percentile of a man's headline stats against his position${live ? ', with unsettled stats scored where they are likely to settle' : ''}; qualified players only.`,
+      `Savant value is the points a player has been worth in ${s} above a replacement-level player at his position, for his whole season on every team he played for; qualified players only, and offensive linemen only from 2016. Its rank is among the qualified players at his exact position that season on all 32 teams (tackles, guards and centers apart), 1 + the number with more value. The model's view, not a verdict.`,
     ],
-    url: `${SITE}/football-savant.html#t=${code}&s=${s}`, data_as_of: day(meta.through || file.generated || meta.generated), source: SOURCE,
+    url: `${SITE}/nfl-savant#t=${code}&s=${s}`, data_as_of: day(meta.through || file.generated || meta.generated), source: SOURCE,
   }
-  const L = [`${structured.name}, ${s}${live ? ` through week ${live}` : ''}${t.rec ? `: ${t.rec[0]}-${t.rec[1]}${t.rec[2] ? `-${t.rec[2]}` : ''}` : ''}${t.coach ? `. Head coach ${t.coach}` : ''}.`]
+  const L = [`${structured.name}, ${s}${live ? ` through week ${live}` : ''}${t.rec ? `: ${t.rec[0]}-${t.rec[1]}${t.rec[2] ? `-${t.rec[2]}` : ''}` : ''}${coachWords(structured.coaches, t.coach)}.`]
   if (units) {
-    const line = (x) => `- ${x.label}: ${x.display} (${ordinal(x.rank)} of ${x.of})`
+    const line = (x) => `- ${x.label}: ${x.display} (${ordinal(x.rank)} of ${x.of} teams)`
     L.push('', 'Offense:', ...units.offense.map(line), '', 'Defense:', ...units.defense.map(line), '', 'What this defense gives up:', ...units.gives_up.map(line), '', `${live ? 'Schedule so far' : 'Schedule'} (1st is the hardest):`, ...units.schedule.map(line))
   } else L.push('', `No team totals on file for ${s} yet.`)
-  if (t.line) L.push('', `Offensive line grade ${t.line.score} (${ordinal(t.line.rank)} of ${t.line.of}).`)
+  if (t.line) L.push('', `Offensive line grade ${t.line.score} (${ordinal(t.line.rank)} of ${t.line.of} lines).`)
   for (const unit of ['Offense', 'Defense', 'Specialists']) {
     const ps = roster.filter((p) => p.unit === unit)
     if (!ps.length) continue
     L.push('', `${unit} roster, in depth-chart order:`)
-    L.push(ps.map((p) => `${p.name} (${p.spot || p.position}${p.snap_share != null ? `, ${p.snap_share}% of snaps` : ''}${p.profile_score != null ? `, score ${p.profile_score}` : ''}${p.roster_status ? `, ${p.roster_status}` : ''}${p.finished_with ? `, ${live ? 'now' : 'later'} ${p.finished_with}` : ''})`).join('; '))
+    L.push(ps.map((p) => `${p.name} (${p.spot || p.position}${p.snap_share != null ? `, ${p.snap_share}% of snaps` : ''}${p.profile_score != null ? `, score ${p.profile_score}` : ''}${p.savant_value != null ? `, value ${display('sgn1', p.savant_value)} (${ordinal(p.position_rank.rank)} of ${p.position_rank.of} ${p.position_rank.position})` : ''}${p.roster_status ? `, ${p.roster_status}` : ''}${p.finished_with ? `, ${live ? 'now' : 'later'} ${p.finished_with}` : ''})`).join('; '))
   }
   L.push('', ...structured.notes, '', `Page: ${structured.url}`, `Source: ${SOURCE}. Data as of ${structured.data_as_of}.`)
   return { structured, text: L.join('\n') }
@@ -362,7 +390,7 @@ export async function playerCareer({ player, stat }) {
   const posLabel = (meta.positions[pos] || {}).label || pos
   const peers = (meta.positions[pos] || {}).peers || pos
   const byKey = Object.fromEntries(meta.metrics.map((m) => [m.key, m]))
-  const SAVANT = `${SITE}/football-savant.html#p=${encodeURIComponent(who.id)}&s=career`
+  const SAVANT = `${SITE}/nfl-savant#p=${encodeURIComponent(who.id)}&s=career`
 
   // one stat, season by season: the page's per-stat chart ("Seasons")
   let series = null
@@ -474,7 +502,7 @@ export const tools = [
     config: {
       title: 'NFL leaderboard',
       description:
-        'Football Savant\'s Leaderboard Builder (wcehoops.com): the top players at one position by any stat on their card, for a season since 1999, over whole careers ("career"), or over the last 4, 8 or 17 games of the season being played; or all 32 teams by a team stat (position "team"). Same order and percentiles as the page. Filters: team, snap share, age, years in the league. Sample: "settled" (enough of the stat\'s own sample), "likely_to_settle" (the season being played, ranked where numbers will likely finish; the default then) or "everyone".',
+        'NFL Savant\'s Leaderboard Builder: the top players at one position by any card stat for a season (1999 on), whole careers ("career"), or the last 4, 8 or 17 games of the season being played; or all 32 teams by a team stat (position "team"). The page\'s order and percentiles. Filters: team, snap share, age, years in the league. Sample: "settled", "likely_to_settle" (live season, ranked where numbers will likely finish; its default) or "everyone".',
       inputSchema: {
         position: z.string().trim().min(1).max(30).describe('QB, RB, WR, TE, OT, OG, OC, ED (edge), DI (interior line), LB, CB, S, K, P, or "team".'),
         stat: z.string().trim().max(80).optional().describe('A stat key or label, e.g. "epadb" or "EPA / dropback". Omit for Savant value (o_epa for teams).'),
@@ -485,8 +513,8 @@ export const tools = [
         min_snap_share: z.number().min(0).max(100).optional().describe('Only players on at least this share of snaps, %.'),
         age_min: z.number().optional().describe('Minimum age.'),
         age_max: z.number().optional().describe('Maximum age.'),
-        exp_min: z.number().int().optional().describe('Minimum years in the league (seasons, for careers).'),
-        exp_max: z.number().int().optional().describe('Maximum years in the league.'),
+        exp_min: z.number().int().min(0).max(30).optional().describe('Minimum years in the league (seasons, for careers).'),
+        exp_max: z.number().int().min(0).max(30).optional().describe('Maximum years in the league.'),
         basis: z.enum(['season', 'all_time']).optional().describe('Percentile against that season (default) or every season.'),
         columns: z.array(z.string().max(80)).max(5).optional().describe('Up to 5 more stats to show beside the one ranked.'),
         top: z.number().int().min(1).max(100).default(25).describe('How many (default 25).'),
@@ -505,13 +533,14 @@ export const tools = [
     config: {
       title: 'NFL team page',
       description:
-        'One NFL team\'s season on Football Savant (wcehoops.com): how its offense and defense rank (EPA, success rate, sack and pressure rates, conversions, explosive plays, turnovers), what its defense gives up to receivers, tight ends, backs and quarterbacks, the schedule it has faced, its offensive line grade, and its roster in depth-chart order with snap shares and profile scores. Seasons from 1999.',
+        'One NFL team\'s season, 1999 on: how its offense and defense rank (EPA, success rate, sack and pressure rates, conversions, explosive plays, turnovers), what its defense gives up by position, the schedule faced, its line grade, every head coach of the season with his weeks and record, and its depth-chart roster with snap shares, profile scores, and each man\'s Savant value and its rank among qualified players at his position (every rank names its pool).',
       inputSchema: {
         team: z.string().trim().min(2).max(40).describe('Code ("BUF") or name ("Bills").'),
         season: z.string().trim().max(12).optional().describe('Year the season began. Omit for the latest.'),
       },
       outputSchema: {
         team: z.string(), name: z.string(), season: z.string(), in_progress: row.nullable(), record: row.nullable(), coach: z.string().nullable(),
+        coaches: z.array(row),
         games: z.number().nullable(), units: row.nullable(), line: row.nullable(), roster: z.array(row), notes: z.array(z.string()),
         url: z.string(), data_as_of: z.string(), source: z.string(),
       },
@@ -524,7 +553,7 @@ export const tools = [
     config: {
       title: 'NFL player career',
       description:
-        'An NFL player\'s whole career on Football Savant (wcehoops.com): every stat pooled across his seasons and ranked among careers at his position, his team record, playoff seasons, Super Bowls, AP awards (MVP, Player and Rookie of the Year, All-Pro, Pro Bowls, Hall of Fame), the categories he led the NFL in, and his profile score season by season. Give a stat to also get it season by season with each season\'s percentile.',
+        'An NFL player\'s whole career: every stat pooled across his seasons and ranked among careers at his position, team record, playoff seasons, Super Bowls, AP awards (MVP, Player and Rookie of the Year, All-Pro, Pro Bowls, Hall of Fame), NFL categories he led, and his profile score by season. With a stat, also that stat by season with each season\'s percentile.',
       inputSchema: {
         player: z.string().trim().min(1).max(80).describe('Player id from nfl_search_players or a full name.'),
         stat: z.string().trim().max(80).optional().describe('A stat key or label to follow season by season.'),

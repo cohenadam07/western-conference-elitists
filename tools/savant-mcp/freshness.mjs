@@ -8,11 +8,11 @@
 //            week on, to prove the check catches lag: the deliberate failure)
 //
 // References, one per sport, and how far behind a table or tool may be:
-//   nba   Basketball Savant's newest game (savant-current.json through)         1 day
+//   nba   NBA Savant's newest game (savant-current.json through)         1 day
 //   nfl   the last completed NFL game day (nflverse's schedule): due by the
 //         Tuesday after its game week                                          the Tuesday after
 //   cfb   the college football refresh's through (data/cfb-refresh.json)        3 days
-//   cbb   the college basketball build's through, or Basketball Savant's newest
+//   cbb   the college basketball build's through, or NBA Savant's newest
 //         game while the college season runs, whichever is newer                3 days
 //   ufc   the last event (the newest event date in UFC Savant's fights)         2 days after it
 // Each sport is exempt, and says so, outside its season (offseason).
@@ -187,7 +187,7 @@ async function main() {
   const nba = await nbaRef()
   if (want('nba')) {
     const R = nba, tol = TOLERANCE.nba
-    console.log(`nba: Basketball Savant ${R.season} through ${R.ref}`)
+    console.log(`nba: NBA Savant ${R.season} through ${R.ref}`)
     for (const [t] of roomTables('nba')) await roomTable('nba', t, R.season, R, tol)
     for (const t of BCS_TABLES) await check('nba', 'table', `savant_data nba coaching_${t}`, R.season, R, tol, async () => {
       const f = await load(`bcs/data/${t}/${R.season}.json`); const n = newest(f)
@@ -202,6 +202,17 @@ async function main() {
     await check('nba', 'tool', 'nba_team_profile, nba_lineups (savant-teams-current.json)', R.season, R, tol, async () => { const t = await load('savant-teams-current.json'); return dayOf(t.through || t.generated) })
     await check('nba', 'tool', 'nba_*_coach*, nba_coaching_* (bcs/index.json)', R.season, R, tol, async () => { const i = await load('bcs/index.json'); return dayOf(i.meta.through || i.meta.generated) })
     await parquetTables('nba', R, tol)
+  }
+  // GM Savant (Module 8): re-marked after every Basketball Savant refresh, so its games must reach Basketball Savant's
+  // newest game within a day. Its five Data Room tables are the page's own files (gms/data); the three kept by
+  // season must have this season's file. Checked with nba, and alone with --only gm (gm-savant-freshness.yml).
+  if (want('gm') || want('nba')) {
+    const R = nba, tol = TOLERANCE.nba
+    const games = async () => { const i = await load('gms/index.json'); return dayOf(i.meta.games_through || i.meta.generated) }
+    await check('nba', 'tool', 'nba_search_gms, nba_get_gm_profile, nba_gm_* (gms/index.json)', R.season, R, tol, games)
+    for (const t of ['gm_decisions', 'asset_events', 'gm_seasons']) {
+      await check('nba', 'table', `savant_data nba ${t}`, R.season, R, tol, async () => { await load(`gms/data/${t}/${R.season}.json`); return games() })
+    }
   }
   if (want('nfl')) {
     const R = await nflRef()
