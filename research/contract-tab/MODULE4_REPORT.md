@@ -34,7 +34,7 @@ the page until you approve this report.
 | `rule_confirmed` | one source, equal to the dollar to a CBA amount for his case (rookie scale at 80/100/120%, a minimum, a one-year minimum's counted amount, a full exception) |
 | `two_source` | two independent sources within $1,000; shown to the dollar |
 | `rule_supported` | 2026-27 disputes where the CBA rule checks (raise limits, reported hard caps) support one figure: Basketball-Reference's is used, with the evidence on the row (12; approved Nov 25) |
-| `hand_checked` | your check against a named reference (7 pending) |
+| `hand_checked` | your check against a named reference (7 contracts, 8 rows; Nov 25) |
 | `reported` | one source |
 | `disputed` | the sources differ: quiet under 15% (footnote), flag at 15% or more (visible); both numbers kept with their sources |
 | `not_available` | no source has a figure (BR's $0 two-way listings) |
@@ -372,3 +372,30 @@ figure, tagged `rule_supported`, with each row's evidence. I said 13 before; the
 Miller, Minott, Sharpe, Harden, Hartenstein, Sanders, Horford, Beal, Monk, Dončić and Adebayo. With Harden at BR's figure,
 Cleveland is $208.97M, under its first-apron hard cap, and the 2026-27 reconciliation has no mismatch. 7 remain for your hand
 check: Kenrich Williams, Jonathan Isaac, Paul Reed, Brook Lopez, Trae Young, Michael Porter Jr. and Kyrie Irving.
+
+## Update, Nov 25: the 7 hand checks, and ESPN's summer staleness
+
+The 7 are applied as `hand_checked`, naming the reference: your check against news reports and contract listings (ESPN,
+Hoops Rumors, Spotrac, Salary Swish). Basketball-Reference was right for 6; Isaac was "neither". His BR figure of
+$10,449,421 is two contracts added together, so he now has two rows:
+- $8,000,000 dead money (waived June 27);
+- a one-year minimum, paid $3,524,115 (9 years of service) and counted at $2,449,421 (`minimum_cap_hit`).
+
+GM Savant's ledger agrees with both dates. OKC moves to $218.1M (over the first apron, not the second) and ORL to
+$218.1M. The 2026-27 reconciliation still has no mismatch.
+
+**Is ESPN stale elsewhere in 2026-27?** I compared the two sources on every 2026-27 row, split by whether GM Savant's
+ledger shows a move between June 15 and Nov 23, 2026 (signing, re-signing, waiver, trade or claim):
+
+| | ESPN = BR | ESPN differs from BR | differ rate |
+|---|---|---|---|
+| summer move on the ledger | 42 | 21 | 33% |
+| no summer move | 230 | 8 | 3% |
+
+All 29 differing rows are resolved: 12 rule-supported, 7 hand-checked, and 10 caught when Module 2 was built ("ESPN
+still carries his previous contract", e.g. DeRozan, Kuminga, Caldwell-Pope). None still uses ESPN's figure. The rows that
+depend on ESPN alone are 4 with no Basketball-Reference row (Quenton Jackson, Tristan Vukcevic, Micah Potter, Dylan
+Cardwell), none with a summer move. Three are rule-confirmed minimums.
+
+**Proposed for the nightly refresh:** treat a disagreement on a player with a move since June 15 as ESPN being stale.
+Use Basketball-Reference's figure and note why, rather than waiting for a hand check.

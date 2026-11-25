@@ -3534,14 +3534,14 @@
     {
      "season": "2026-27",
      "team": "BKN",
-     "cap_hit": 40906150,
+     "cap_hit": 40806150,
      "cash": null,
      "option": null,
      "guarantee": "partially guaranteed",
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "quiet",
+     "verification": "hand_checked",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -3556,10 +3556,22 @@
      ],
      "detail": {
       "gap": 0.0024,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "hand_checked": {
+       "figure": 40806150,
+       "right": "Basketball-Reference",
+       "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+       "fact": "8% raises from $30,913,750",
+       "was": {
+        "ESPN": 40906150,
+        "Basketball-Reference": 40806150,
+        "tag": "disputed",
+        "gap": 0.0024
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "hand-checked (Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish))",
      "tax_figure": 40806150,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     }
@@ -10383,14 +10395,14 @@
     {
      "season": "2026-27",
      "team": "DAL",
-     "cap_hit": 39416562,
+     "cap_hit": 39491282,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "quiet",
+     "verification": "hand_checked",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -10405,10 +10417,22 @@
      ],
      "detail": {
       "gap": 0.0019,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "hand_checked": {
+       "figure": 39491282,
+       "right": "Basketball-Reference",
+       "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+       "fact": "confirmed",
+       "was": {
+        "ESPN": 39416562,
+        "Basketball-Reference": 39491282,
+        "tag": "disputed",
+        "gap": 0.0019
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "hand-checked (Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish))",
      "tax_figure": 39491282,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     },
@@ -14355,14 +14379,14 @@
     {
      "season": "2026-27",
      "team": "DET",
-     "cap_hit": 5000000,
+     "cap_hit": 5602689,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "quiet",
+     "verification": "hand_checked",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -14377,10 +14401,22 @@
      ],
      "detail": {
       "gap": 0.1076,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "hand_checked": {
+       "figure": 5602689,
+       "right": "Basketball-Reference",
+       "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+       "fact": "fully guaranteed in September 2026",
+       "was": {
+        "ESPN": 5000000,
+        "Basketball-Reference": 5602689,
+        "tag": "disputed",
+        "gap": 0.1076
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "hand-checked (Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish))",
      "tax_figure": 5602689,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     }
@@ -19935,14 +19971,14 @@
     {
      "season": "2026-27",
      "team": "LAC",
-     "cap_hit": 8750000,
+     "cap_hit": 9187500,
      "cash": null,
      "option": "team",
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "quiet",
+     "verification": "hand_checked",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -19957,10 +19993,22 @@
      ],
      "detail": {
       "gap": 0.0476,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "hand_checked": {
+       "figure": 9187500,
+       "right": "Basketball-Reference",
+       "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+       "fact": "option exercised June 29, 2026",
+       "was": {
+        "ESPN": 8750000,
+        "Basketball-Reference": 9187500,
+        "tag": "disputed",
+        "gap": 0.0476
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "hand-checked (Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish))",
      "tax_figure": 9187500,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)",
      "option_deadline": "2026-06-29"
@@ -34014,14 +34062,14 @@
     {
      "season": "2026-27",
      "team": "OKC",
-     "cap_hit": 7163000,
+     "cap_hit": 5000000,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "flag",
+     "verification": "hand_checked",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -34036,10 +34084,22 @@
      ],
      "detail": {
       "gap": 0.302,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "hand_checked": {
+       "figure": 5000000,
+       "right": "Basketball-Reference",
+       "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+       "fact": "OKC declined his $7,163,000 option and re-signed him for 1 year, $5,000,000",
+       "was": {
+        "ESPN": 7163000,
+        "Basketball-Reference": 5000000,
+        "tag": "disputed",
+        "gap": 0.302
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
+     "figure_basis": "hand-checked (Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish))",
      "tax_figure": 5000000,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     }
@@ -35424,14 +35484,14 @@
     {
      "season": "2026-27",
      "team": "ORL",
-     "cap_hit": 14500000,
-     "cash": null,
+     "cap_hit": 2449421,
+     "cash": 3524115,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "flag",
+     "verification": "hand_checked",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -35446,11 +35506,29 @@
      ],
      "detail": {
       "gap": 0.2794,
-      "used_for_totals": "ESPN (cap hit)"
+      "used_for_totals": "ESPN (cap hit)",
+      "hand_checked": {
+       "figure": 2449421,
+       "cash": 3524115,
+       "right": "neither",
+       "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+       "rule": "minimum_cap_hit",
+       "fact": "waived June 27, 2026 with $8,000,000 guaranteed (dead money), re-signed July 1 on a one-year minimum: paid $3,524,115 (9 years of service), counts $2,449,421 (one-year minimum rule). BR's $10,449,421 is the two added together",
+       "split": {
+        "dead_money": 8000000,
+        "waived": "2026-06-27"
+       },
+       "was": {
+        "ESPN": 14500000,
+        "Basketball-Reference": 10449421,
+        "tag": "disputed",
+        "gap": 0.2794
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit",
-     "tax_figure": 10449421,
+     "figure_basis": "hand-checked (Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish))",
+     "tax_figure": 2449421,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     }
    ],
@@ -47275,8 +47353,8 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "disputed",
-     "marker": "quiet",
+     "verification": "hand_checked",
+     "marker": null,
      "sources": [
       {
        "source": "Basketball-Reference",
@@ -47294,10 +47372,22 @@
       "rule_match": [
        "maximum 30% of the 2026-27 cap"
       ],
-      "used_for_totals": "BR (matches a CBA value)"
+      "used_for_totals": "BR (matches a CBA value)",
+      "hand_checked": {
+       "figure": 49488300,
+       "right": "Basketball-Reference",
+       "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+       "fact": "declined his $48,967,380 option and re-signed at 30% of the cap",
+       "was": {
+        "ESPN": 48967380,
+        "Basketball-Reference": 49488300,
+        "tag": "disputed",
+        "gap": 0.0105
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "Basketball-Reference team list",
+     "figure_basis": "hand-checked (Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish))",
      "tax_figure": 49488300
     },
     {
@@ -48788,6 +48878,64 @@
       "note": "not yet on Basketball-Reference's team page"
      },
      "as_of": "2026-11-25"
+    }
+   ]
+  },
+  {
+   "player": "Jonathan Isaac",
+   "nba_id": 1628371,
+   "id_matched_by": "nba_api name (br_crosswalk)",
+   "br_id": "isaacjo01",
+   "espn_id": "4065654",
+   "team": "ORL",
+   "type": "dead money",
+   "type_basis": "hand check",
+   "date_signed": null,
+   "years": null,
+   "sign_and_trade": false,
+   "how_signed": null,
+   "total_value_reported": null,
+   "guaranteed_remaining": 8000000,
+   "events": [
+    {
+     "kind": "waived",
+     "date": "2026-06-27"
+    }
+   ],
+   "contract_check": null,
+   "seasons": [
+    {
+     "season": "2026-27",
+     "team": "ORL",
+     "cap_hit": 8000000,
+     "cash": 8000000,
+     "option": null,
+     "guarantee": "guaranteed",
+     "dead_money": true,
+     "two_way": false,
+     "verification": "hand_checked",
+     "marker": null,
+     "sources": [],
+     "as_of": "2026-11-25",
+     "figure_basis": "hand-checked (Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish))",
+     "tax_figure": 8000000,
+     "detail": {
+      "hand_checked": {
+       "figure": 2449421,
+       "cash": 3524115,
+       "right": "neither",
+       "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+       "rule": "minimum_cap_hit",
+       "fact": "waived June 27, 2026 with $8,000,000 guaranteed (dead money), re-signed July 1 on a one-year minimum: paid $3,524,115 (9 years of service), counts $2,449,421 (one-year minimum rule). BR's $10,449,421 is the two added together",
+       "was": {
+        "ESPN": 14500000,
+        "Basketball-Reference": 10449421,
+        "tag": "disputed",
+        "gap": 0.2794
+       }
+      },
+      "note": "the guaranteed money left when he was waived"
+     }
     }
    ]
   }

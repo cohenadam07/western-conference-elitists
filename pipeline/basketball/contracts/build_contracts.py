@@ -386,7 +386,8 @@ def main():
                 hc = HAND.get(s, {}).get(p.get('br_id') or '')
                 if hc:                      # Adam checked it by hand against a named reference: that figure is used
                     seasons[-1].update({'verification': 'hand_checked', 'marker': None, 'cap_hit': hc['figure'],
-                                        'tax_figure': hc['figure'], 'figure_basis': f"hand-checked ({hc['reference']})"})
+                                        'tax_figure': hc['figure'], 'figure_basis': f"hand-checked ({hc['reference']})",
+                                        **({'cash': hc['cash']} if hc.get('cash') else {})})
                     seasons[-1]['detail']['hand_checked'] = {**hc, 'was': {'ESPN': ev_, 'Basketball-Reference': brv,
                                                                            'tag': tg, 'gap': det.get('gap')}}
             hx = hrx.get(namematch.norm(p['name'])) or hrx.get(namematch.norm(SUFFIX.sub('', p['name'])))
@@ -459,6 +460,7 @@ def main():
                                            'sources': [{'source': 'ESPN', 'value': sal, 'url': r['url']}] if sal else [],
                                            'detail': {k: v for k, v in det.items() if v} | {'note': 'not yet on Basketball-Reference\'s team page'},
                                            'as_of': AS_OF}]})
+    split_hand_checks(contracts)
     os.makedirs(DATA, exist_ok=True)
     json.dump({'season': SEASON, 'as_of': AS_OF, 'calendar': cal_url and {'url': cal_url, 'regular_season': [s0.isoformat(), s1.isoformat()]},
                'contracts': contracts, 'notes_only': notes_only, 'espn_errors': errors, 'unmatched_names': unmatched, 'espn_without_br_row': espn_only},
@@ -469,6 +471,28 @@ def main():
 
 SUPPORTED = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'rule_supported.json')))['seasons']
 HAND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'hand_checks.json')))['seasons']
+
+
+def split_hand_checks(contracts):
+    """A hand check can find one listed figure is two contracts added together (Isaac 2026-27: BR's $10,449,421 = the
+    $8,000,000 guaranteed when Orlando waived him + his new one-year minimum). The dead money gets its own record."""
+    for c in list(contracts):
+        for s in c['seasons']:
+            sp = ((s['detail'].get('hand_checked') or {}).get('split'))
+            if not sp:
+                continue
+            hc = s['detail']['hand_checked']
+            contracts.append({'player': c['player'], 'nba_id': c['nba_id'], 'id_matched_by': c['id_matched_by'], 'br_id': c['br_id'],
+                              'espn_id': c.get('espn_id'), 'team': s['team'], 'type': 'dead money', 'type_basis': 'hand check',
+                              'date_signed': None, 'years': None, 'sign_and_trade': False, 'how_signed': None,
+                              'total_value_reported': None, 'guaranteed_remaining': sp['dead_money'],
+                              'events': [{'kind': 'waived', 'date': sp['waived']}], 'contract_check': None,
+                              'seasons': [{'season': s['season'], 'team': s['team'], 'cap_hit': sp['dead_money'], 'cash': sp['dead_money'],
+                                           'option': None, 'guarantee': 'guaranteed', 'dead_money': True, 'two_way': False,
+                                           'verification': 'hand_checked', 'marker': None, 'sources': [], 'as_of': AS_OF,
+                                           'figure_basis': f"hand-checked ({hc['reference']})", 'tax_figure': sp['dead_money'],
+                                           'detail': {'hand_checked': {k: v for k, v in hc.items() if k != 'split'},
+                                                      'note': 'the guaranteed money left when he was waived'}}]})
 
 
 def figure_labels(row, espn, br):

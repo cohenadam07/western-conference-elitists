@@ -1,6 +1,55 @@
 {
  "note": "Salaries checked by hand by Adam against a named reference (tag hand_checked). Per season: br_id -> {figure, right: ESPN|Basketball-Reference|neither, reference, url, checked}. Facts only.",
  "seasons": {
-  "2026-27": {}
+  "2026-27": {
+   "willike04": {
+    "figure": 5000000,
+    "right": "Basketball-Reference",
+    "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+    "fact": "OKC declined his $7,163,000 option and re-signed him for 1 year, $5,000,000"
+   },
+   "isaacjo01": {
+    "figure": 2449421,
+    "cash": 3524115,
+    "right": "neither",
+    "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+    "rule": "minimum_cap_hit",
+    "fact": "waived June 27, 2026 with $8,000,000 guaranteed (dead money), re-signed July 1 on a one-year minimum: paid $3,524,115 (9 years of service), counts $2,449,421 (one-year minimum rule). BR's $10,449,421 is the two added together",
+    "split": {
+     "dead_money": 8000000,
+     "waived": "2026-06-27"
+    }
+   },
+   "reedpa01": {
+    "figure": 5602689,
+    "right": "Basketball-Reference",
+    "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+    "fact": "fully guaranteed in September 2026"
+   },
+   "lopezbr01": {
+    "figure": 9187500,
+    "right": "Basketball-Reference",
+    "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+    "fact": "option exercised June 29, 2026"
+   },
+   "youngtr01": {
+    "figure": 49488300,
+    "right": "Basketball-Reference",
+    "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+    "fact": "declined his $48,967,380 option and re-signed at 30% of the cap"
+   },
+   "portemi01": {
+    "figure": 40806150,
+    "right": "Basketball-Reference",
+    "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+    "fact": "8% raises from $30,913,750"
+   },
+   "irvinky01": {
+    "figure": 39491282,
+    "right": "Basketball-Reference",
+    "reference": "Adam's hand check, Nov 25 2026, against news reports and contract listings (ESPN, Hoops Rumors, Spotrac, Salary Swish)",
+    "fact": "confirmed"
+   }
+  }
  }
 }
