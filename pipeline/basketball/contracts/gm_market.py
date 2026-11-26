@@ -145,7 +145,10 @@ def market(ps, val, pool):
     return out, eras
 
 
-PRICED_FROM = '1999-00'          # no cost-adjusted grades before it: too few verified salaries to price (Adam, Nov 25)
+PRICED_FROM = '2005-06'          # cost-adjusted grades start here (Adam, Nov 25): 1999-2005's price (102 player-seasons,
+#                                 $191,717 at today's cap) is out of line with every later era; earlier seasons are
+#                                 "judged without salaries"
+JUDGED_WITHOUT = 'judged without salaries'
 SIGN_KINDS = ('free agent', 'multi-year', 'contract')
 
 
@@ -337,7 +340,7 @@ def market_expected(T, pool_max):
                       'dollars_per_point_2026_27_cap': int(round(fb * c27)), 'interval_2026_27_cap': [int(round(lo * c27)), int(round(hi * c27))],
                       'r2': round(float(1 - fe.var() / y.var()), 3), 'error_share_of_cap': round(float(np.sqrt((fe ** 2).mean())), 4)}
         if not rows:
-            eras[lab] = {'seasons_fit': 0, 'pooled': pooled, 'note': 'not priced (before 1999-00)' if b < PRICED_FROM else 'too few'}
+            eras[lab] = {'seasons_fit': 0, 'pooled': pooled, 'note': JUDGED_WITHOUT if b < PRICED_FROM else 'too few'}
             continue
         w = [(v['interval'][1] - v['interval'][0]) / 2 / abs(v['dollars_per_point']) for v in rows if v['dollars_per_point']]
         eras[lab] = {'seasons_fit': len(rows), 'player_seasons': sum(v['n'] for v in rows),
@@ -347,6 +350,49 @@ def market_expected(T, pool_max):
                      'error_dollars_median_abs': int(np.median([abs(e) * c for e, c in r])),
                      'r2_median': round(float(np.median([v['r2'] for v in rows])), 3), 'pooled': pooled}
     return out, eras, n
+
+
+def price_table(eras):
+    """{season: price} for Phase B (salary_slots.py): each season from 2005-06 at its era's pooled price (max deals
+    left out); earlier seasons judged without salaries. Seasons after 2025-26 take the latest era's price."""
+    out = {}
+    for a, b, lab in ERAS:
+        pooled = (eras.get(lab) or {}).get('pooled')
+        for y in range(int(a[:4]), int(b[:4]) + 1):
+            s = f'{y}-{str(y + 1)[2:]}'
+            if s < PRICED_FROM or not pooled:
+                out[s] = {'priced': False, 'note': JUDGED_WITHOUT}
+            else:
+                out[s] = {'priced': True, 'era': lab, 'floor_share': pooled['floor_share'],
+                          'price_share_per_point': pooled['price_share_per_point'], 'cap': cap(s)}
+    return out
+
+
+def max_for(season, yos):
+    m = ((TH.get(season) or {}).get('max_salary') or {}).get('value') or {}
+    return m.get('0-6' if yos <= 6 else '7-9' if yos <= 9 else '10+')
+
+
+def min_for(season, yos):
+    m = ((TH.get(season) or {}).get('minimum_scale') or {}).get('yos') or {}
+    return m.get(str(min(yos, 10)))
+
+
+def expected_cost(table, season, projected, yos):
+    """What the market expected to pay for a season, in dollars (Adam, Nov 25): the market line on the value projected
+    at signing, capped at that season's maximum salary for his years of service (a max deal for a player projected
+    above the max grades as surplus, not as fair; the same cap applies to any deal near the max), and no lower than
+    his minimum salary. None for a season judged without salaries, or with no cap set."""
+    p = table.get(season)
+    if not p or not p.get('priced') or not p.get('cap'):
+        return None
+    v = p['cap'] * (p['floor_share'] + p['price_share_per_point'] * projected)
+    hi, lo = max_for(season, yos), min_for(season, yos)
+    if hi:
+        v = min(v, hi)
+    if lo:
+        v = max(v, lo)
+    return int(round(v))
 
 
 def contracts(T):
@@ -448,7 +494,10 @@ def main():
     for pm in ('excluded', 'included'):
         bs, er, n = market_expected(T, pm)
         refit[f'max_{pm}'] = {'by_season': bs, 'by_era': er, 'counts': n}
-    json.dump({'note': market_expected.__doc__.strip(), 'priced_from': PRICED_FROM, 'realized_value_fit': res, **refit},
+    table = price_table(refit['max_excluded']['by_era'])
+    json.dump({'note': market_expected.__doc__.strip(), 'priced_from': PRICED_FROM, 'before': JUDGED_WITHOUT,
+               'expected_cost_rule': expected_cost.__doc__.strip(), 'price_by_season': table,
+               'realized_value_fit': res, **refit},
               open(os.path.join(OUT, 'market_price.json'), 'w'), indent=1)
     print('REFIT on projected value at signing, max deals excluded:', refit['max_excluded']['counts'])
     for lab, e in refit['max_excluded']['by_era'].items():

@@ -93,8 +93,26 @@ not rerun. No cap growth paths tried.
   of service for a season of only 10-day contracts" (p.23). The later texts don't say this, so the current count
   stands for today's players. 85 cited rules; the CBA tests pass.
 
+## 4b. Your answers (Nov 25), in code
+
+- **Cost-adjusted grades start in 2005-06.** 1999-2005's price is treated as noise; seasons before 2005-06 are
+  "judged without salaries" (`market_price.json` → `price_by_season`: each season from 2005-06 at its era's pooled
+  price, max deals left out).
+- **Expected cost for Phase B** (`gm_market.expected_cost`): the market line on the value projected at signing,
+  capped at that season's maximum for his years of service, for every deal (so near-max deals too). I also floored
+  it at his minimum salary, since the CBA allows nothing lower. Say if you don't want that.
+- **Tested on first seasons from 2005-06:**
+  - 2,151 priced; in 12 the line runs above his maximum and the cap binds.
+  - 57 are max or within 10% of it. The biggest overpays against expected cost: Bradley Beal 2022-23 (+$29.8M),
+    Tobias Harris 2019-20 (+$22.1M), Pascal Siakam 2024-25 (+$20.2M), Zach LaVine 2022-23 (+$19.4M).
+- **One thing to settle before Phase B.** With the cap, a max deal for a star projected above the max comes out
+  exactly "fair" in dollars: Durant, Westbrook, Harden 2016-17 and LeBron 2014-15 are each within $1.7M of the
+  capped expected cost. The surplus you want shows on the value side instead: what he was projected to produce,
+  minus the points his pay buys at the market price. Recommended: the cost-adjusted grade is value minus the points
+  the pay buys, and the capped expected cost is shown beside it as the market's dollar expectation.
+
 ## 5. Waiting on you
 
-1. **1999-2005's price is weak** (102 player-seasons, -57% to +35%). Price those seasons with it, labelled
-   uncertain, or start cost-adjusted grades in 2005-06?
+1. **The grade against cost** (section 4b): value minus the points the pay buys (recommended), or the capped
+   expected cost minus pay?
 2. **Phase B** waits for 1.0.2 to merge and your go. The market price reruns then.
