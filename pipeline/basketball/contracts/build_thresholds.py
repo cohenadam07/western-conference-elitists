@@ -223,6 +223,15 @@ def scales(tables, caps):
 
 
 # ---------------- assembly ----------------
+# The 2005 CBA states the 2005-06 amounts itself (Module 6, Nov 25 2026: no NBA release was found for that season;
+# the archived nba.com pages timed out).
+CBA_TEXT_AMOUNTS = {
+    ('2005-06', 'salary_cap'): (49_500_000, 'Art. VII s.2(a)', 134, 'the Charlotte Bobcats: $37.125 million'),
+    ('2005-06', 'minimum_team_salary'): (37_125_000, 'Art. VII s.2(b)', 135, 'the Charlotte Bobcats: $27.844 million'),
+    ('2005-06', 'tax_level'): (61_700_000, 'Art. VII s.12 (Tax Level definition, (vii))', 214, None),
+}
+
+
 def val(v, status, source, **kw):
     return {'value': v, 'status': status, 'source': source, **kw}
 
@@ -236,6 +245,9 @@ def main():
     rows = {s: {'cba_in_force': in_force(s)} for s in SEASONS}
 
     def published(s, f):
+        if (s, f) in CBA_TEXT_AMOUNTS:                 # amounts an agreement states itself (no NBA release found)
+            v, where, page, note = CBA_TEXT_AMOUNTS[(s, f)]
+            return val(v, 'cba_text', cite('2005', where, page), note=note)
         if f in own[s]:
             v, url, note = own[s][f]
             return val(v, 'published', {'url': url, 'kind': note})
