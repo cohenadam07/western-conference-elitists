@@ -162,9 +162,16 @@ def yos_seasons(br_id):
         if s >= SEASON or s in out or not r['cap_hit'] or s not in SEASON_DAYS:
             continue
         det = r.get('detail') or {}
-        if det.get('dead_money') or det.get('two_way') or det.get('br_lists_zero'):
-            continue
         d0, d1 = SEASON_DAYS[s]
+        if det.get('dead_money'):
+            # pay after he was let go never counts; but let go after opening night, he was on the roster before it
+            # (Ricky Rubio 2023-24: on CLE's roster until he retired Jan 4, 2024)
+            w = (det['dead_money'] or {}).get('waived') or ''
+            if d0 <= w <= d1 and any(x[0] == t and x[1] <= d0 < x[2] and x[3] != 'two-way' for x in st):
+                out[s] = f'on {t}\'s roster from opening night until {w} (then waived, released or retired), no games'
+            continue
+        if det.get('two_way') or det.get('br_lists_zero'):
+            continue
         mine = [x for x in st if x[0] == t and x[1] <= d1]                     # his time with the team up to that season
         over = [x for x in mine if x[2] > d0]
         if over and all(x[3] == 'two-way' for x in over):
@@ -557,6 +564,12 @@ def rookie_deal(br_id, hist):
             'team': seasons[0][2], 'draft': dy, 'pick': pick}
 
 
+def two_way_full(season):
+    """A full season's two-way pay: 50% of the 0-years minimum (Art. II s.11(a)(ii), p.74)."""
+    v = (((TH.get(season) or {}).get('minimum_scale') or {}).get('yos') or {}).get('0')
+    return int(round(v * 0.5)) if v else 10 ** 9
+
+
 def contracts_list(nba_id, br_id, cur):
     """Every contract: the current ones from Module 2 (with Basketball-Reference's length and total), earlier ones from
     GM Savant's ledger signings, each with the seasons on file after it and their total. A first-round pick's rookie deal
@@ -565,7 +578,7 @@ def contracts_list(nba_id, br_id, cur):
     cur = [c for c in cur if c['type'] != 'dead money']
     for c in cur:
         ev = next((e for e in c.get('events') or [] if e['kind'] in ('contract', 'extension', 'minimum', 'rest_of_season')), None)
-        out.append({'start': (c['seasons'][0]['season'] if c['seasons'] else None), 'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'signed': c.get('date_signed'), 'type': c['type'],
+        out.append({'start': (first_season(c['date_signed']) if c.get('date_signed') else c['seasons'][0]['season'] if c['seasons'] else None), 'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'signed': c.get('date_signed'), 'type': c['type'],
                     'years': c.get('years'), 'total': (ev or {}).get('total_reported') or c.get('total_value_reported'),
                     'total_basis': 'as reported (Basketball-Reference notes)', 'current': True})
     hist = sorted({(r['season'], r['team']): r for r in HIST if r['br_id'] == br_id and r['cap_hit'] and not r.get('dead_money')}.values(),
@@ -580,10 +593,28 @@ def contracts_list(nba_id, br_id, cur):
         s0 = f'{y}-{str(y + 1)[2:]}'
         nxt_sign = signs[k + 1]['date'] if k + 1 < len(signs) else '9999'
         to = e['to'].replace('BRK', 'BKN').replace('CHO', 'CHA').replace('PHO', 'PHX')
-        if any(c['team'] == to and c.get('date_signed') and abs((dt.date.fromisoformat(c['date_signed']) - dt.date.fromisoformat(e['date'])).days) <= 30 for c in cur):
-            continue                                  # the same signing as a current contract
-        seasons = [r for r in hist if r['season'] >= s0 and r['team'] == to and f"{r['season'][:4]}-07-01" < nxt_sign]
+        if any(c.get('date_signed') and (c['team'] == to and abs((dt.date.fromisoformat(c['date_signed']) - dt.date.fromisoformat(e['date'])).days) <= 30
+                                         or c['date_signed'] == e['date']) for c in cur):
+            continue                                  # the same signing as a current contract (Paul George: signed with PHI
+            #                                           July 6, 2024, now with BOS by trade)
+        later_same = [x['date'] for x in signs[k + 1:] if x['to'].replace('BRK', 'BKN').replace('CHO', 'CHA').replace('PHO', 'PHX') == to]
+        seasons = [r for r in hist if r['season'] >= s0 and r['team'] == to and f"{r['season'][:4]}-07-01" < nxt_sign
+                   # a team lists one salary a season: it goes to his last signing with that team that season (Mo Bamba,
+                   # Utah 2025-26: a camp deal, then two 10-days)
+                   and not any(d <= f"{int(r['season'][:4]) + 1}-06-30" for d in later_same)]
+        if (e.get('contract') or '') == 'two-way':
+            # a two-way record holds only two-way pay: a standard salary that season is the deal he converted to
+            # (Dominick Barlow 2025-26: $3,415,000 is year 1 of his Feb 5, 2026 contract)
+            seasons = [r for r in seasons if r['cap_hit'] <= two_way_full(r['season']) + 1000]
         base = {'start': s0, 'team': to, 'team_name': (TEAM_AT.get(f'{s0}|{to}') or {}).get('name'), 'source': e.get('source'), 'current': False}
+        if rk_seasons and seasons and seasons[0]['season'] in rk_seasons and s0 != rk['start']:
+            # signed while his rookie deal ran (Joel Embiid, Oct 10, 2017): an extension, from the season after it
+            rest = [r for r in seasons if r['season'] > max(rk_seasons)]
+            if rest:
+                out.append({**base, 'start': rest[0]['season'], 'signed': e['date'], 'type': 'extension', 'years': len(rest),
+                            'total': sum(r['cap_hit'] for r in rest),
+                            'total_basis': 'the seasons after his rookie deal until his next signing on the ledger', 'rules': cite([rk['rule']])})
+            continue
         if rk_seasons and seasons and seasons[0]['season'] in rk_seasons:
             # the ledger's record of his rookie deal: split it at the CBA's term; the rest of its seasons are the extension
             rest = [r for r in seasons if r['season'] not in rk_seasons and r['season'] > max(rk_seasons)]

@@ -4,7 +4,7 @@
  "calendar": {
   "url": "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/2027/types/2",
   "regular_season": [
-   "2026-10-19",
+   "2026-10-20",
    "2027-04-11"
   ]
  },
@@ -1362,7 +1362,7 @@
    "espn_id": "4712863",
    "team": "ATL",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2023-07-03",
    "years": 4,
    "total_value_reported": 7600000,
@@ -1426,7 +1426,7 @@
    "espn_id": "5105571",
    "team": "ATL",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-01",
    "years": 4,
    "total_value_reported": 9000000,
@@ -1678,7 +1678,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 570261,
+      "two_way_pay": 573538,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -2852,7 +2852,7 @@
    "espn_id": "4277951",
    "team": "BOS",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-07-07",
    "years": 2,
    "total_value_reported": 5000000,
@@ -2993,10 +2993,7 @@
    "id_matched_by": "season roster (namematch)",
    "br_id": "quetane01",
    "guaranteed_remaining": 58667944,
-   "how_signed": {
-    "value": "minimum player salary exception",
-    "basis": "inferred: the salary equals that exception's amount to the dollar"
-   },
+   "how_signed": null,
    "espn_id": "4397424",
    "team": "BOS",
    "type": "extension",
@@ -3223,10 +3220,7 @@
    "id_matched_by": "season roster (namematch)",
    "br_id": "walshjo01",
    "guaranteed_remaining": 17406205,
-   "how_signed": {
-    "value": "minimum player salary exception",
-    "basis": "inferred: the salary equals that exception's amount to the dollar"
-   },
+   "how_signed": null,
    "espn_id": "4683689",
    "team": "BOS",
    "type": "extension",
@@ -6461,7 +6455,7 @@
    "espn_id": "4433249",
    "team": "CHA",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-02-08",
    "years": 3,
    "total_value_reported": 5500000,
@@ -6518,13 +6512,13 @@
    "br_id": "jamessi01",
    "guaranteed_remaining": 2411090,
    "how_signed": {
-    "value": "minimum player salary exception",
-    "basis": "inferred: the salary equals that exception's amount to the dollar"
+    "value": "second-round exception",
+    "basis": "reported: https://www.hoopsrumors.com/2025/07/hornets-sign-kon-knueppel-three-other-draft-picks.html"
    },
    "espn_id": "4602025",
    "team": "CHA",
-   "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type": "veteran",
+   "type_basis": "reported: https://www.hoopsrumors.com/2025/07/hornets-sign-kon-knueppel-three-other-draft-picks.html",
    "date_signed": "2025-07-03",
    "years": 4,
    "total_value_reported": 10000000,
@@ -6636,13 +6630,13 @@
    "br_id": "kalkbry01",
    "guaranteed_remaining": 2411090,
    "how_signed": {
-    "value": "minimum player salary exception",
-    "basis": "inferred: the salary equals that exception's amount to the dollar"
+    "value": "second-round exception",
+    "basis": "reported: https://www.hoopsrumors.com/2025/07/hornets-sign-kon-knueppel-three-other-draft-picks.html"
    },
    "espn_id": "4576060",
    "team": "CHA",
-   "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type": "veteran",
+   "type_basis": "reported: https://www.hoopsrumors.com/2025/07/hornets-sign-kon-knueppel-three-other-draft-picks.html",
    "date_signed": "2025-07-03",
    "years": 4,
    "total_value_reported": 10000000,
@@ -9533,7 +9527,7 @@
    "espn_id": "4701233",
    "team": "CLE",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2024-02-14",
    "years": 4,
    "total_value_reported": 8000000,
@@ -9596,7 +9590,7 @@
    "espn_id": "5023693",
    "team": "CLE",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-07-01",
    "years": 4,
    "total_value_reported": 8700000,
@@ -9714,7 +9708,7 @@
    "espn_id": "4997530",
    "team": "CLE",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-09-02",
    "years": 4,
    "total_value_reported": 9000000,
@@ -9854,7 +9848,7 @@
    "espn_id": "5041951",
    "team": "CLE",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-01",
    "years": 4,
    "total_value_reported": 9000000,
@@ -10016,7 +10010,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 562502,
+      "two_way_pay": 565735,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -10106,7 +10100,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 612933,
+      "two_way_pay": 616456,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -10235,8 +10229,8 @@
    "how_signed": null,
    "espn_id": null,
    "team": "CLE",
-   "type": "veteran",
-   "type_basis": "Basketball-Reference note",
+   "type": "dead money",
+   "type_basis": "GM Savant ledger: retired from CLE 2024-01-04; still paid",
    "date_signed": "2022-07-07",
    "years": 3,
    "total_value_reported": 18000000,
@@ -10248,6 +10242,11 @@
      "total_reported": 18000000,
      "date": "2022-07-07",
      "sign_and_trade": false
+    },
+    {
+     "kind": "retired",
+     "date": "2024-01-04",
+     "source": "GM Savant ledger"
     }
    ],
    "seasons": [
@@ -10258,7 +10257,7 @@
      "cash": null,
      "option": null,
      "guarantee": null,
-     "dead_money": false,
+     "dead_money": true,
      "two_way": false,
      "verification": "reported",
      "marker": null,
@@ -11789,7 +11788,7 @@
    "espn_id": "4701208",
    "team": "DAL",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-19",
    "years": 2,
    "total_value_reported": 5000000,
@@ -11986,7 +11985,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 671123,
+      "two_way_pay": 674980,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -14682,7 +14681,7 @@
    "espn_id": "2990962",
    "team": "DET",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-07-08",
    "years": 2,
    "total_value_reported": 7000000,
@@ -14805,7 +14804,7 @@
    "espn_id": "4700852",
    "team": "DET",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-07-07",
    "years": 4,
    "total_value_reported": 8700000,
@@ -16377,7 +16376,7 @@
    "espn_id": "4897262",
    "team": "GSW",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-09-29",
    "years": 4,
    "total_value_reported": 8700000,
@@ -17733,7 +17732,7 @@
    "espn_id": "4592857",
    "team": "HOU",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-22",
    "years": 2,
    "total_value_reported": 5000000,
@@ -17939,7 +17938,7 @@
    "espn_id": "5105837",
    "team": "HOU",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-07",
    "years": 4,
    "total_value_reported": 9000000,
@@ -19037,7 +19036,7 @@
    "espn_id": "4065731",
    "team": "IND",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2024-10-28",
    "years": 4,
    "total_value_reported": 10000000,
@@ -19188,7 +19187,7 @@
    "espn_id": "5157066",
    "team": "IND",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2024-07-06",
    "years": 4,
    "total_value_reported": 8600000,
@@ -22378,7 +22377,7 @@
    "espn_id": "4683774",
    "team": "LAL",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2024-07-02",
    "years": 4,
    "total_value_reported": 7900000,
@@ -22469,7 +22468,7 @@
    "espn_id": "5060631",
    "team": "LAL",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-07-07",
    "years": 3,
    "total_value_reported": 6000000,
@@ -22672,7 +22671,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 593537,
+      "two_way_pay": 596948,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -22777,7 +22776,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 643968,
+      "two_way_pay": 647669,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -23846,7 +23845,7 @@
    "espn_id": "4431785",
    "team": "MEM",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2024-10-16",
    "years": 4,
    "total_value_reported": 10000000,
@@ -23936,7 +23935,7 @@
    "espn_id": "4433083",
    "team": "MEM",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-07-14",
    "years": 4,
    "total_value_reported": 10500000,
@@ -24054,7 +24053,7 @@
    "espn_id": "5105550",
    "team": "MEM",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2024-02-09",
    "years": 4,
    "total_value_reported": 8500000,
@@ -24118,7 +24117,7 @@
    "espn_id": "5112087",
    "team": "MEM",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2024-07-06",
    "years": 4,
    "total_value_reported": 7900000,
@@ -24276,7 +24275,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 605175,
+      "two_way_pay": 608653,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -25579,7 +25578,7 @@
    "espn_id": "4066993",
    "team": "MIA",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-08-16",
    "years": 3,
    "total_value_reported": 7900000,
@@ -25670,7 +25669,7 @@
    "espn_id": "3899664",
    "team": "MIA",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-02",
    "years": 1,
    "total_value_reported": 2500000,
@@ -25779,10 +25778,7 @@
    "id_matched_by": "season roster (namematch)",
    "br_id": "larsspe01",
    "guaranteed_remaining": 45689128,
-   "how_signed": {
-    "value": "minimum player salary exception",
-    "basis": "inferred: the salary equals that exception's amount to the dollar"
-   },
+   "how_signed": null,
    "espn_id": "4601025",
    "team": "MIA",
    "type": "extension",
@@ -25960,7 +25956,7 @@
    "espn_id": "4431772",
    "team": "MIA",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-02-18",
    "years": 3,
    "total_value_reported": 5500000,
@@ -26050,7 +26046,7 @@
    "espn_id": "5107157",
    "team": "MIA",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-01",
    "years": 3,
    "total_value_reported": 6000000,
@@ -27566,7 +27562,7 @@
    "espn_id": "4277922",
    "team": "MIL",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-07-09",
    "years": 2,
    "total_value_reported": 5000000,
@@ -27680,7 +27676,7 @@
    "espn_id": "5214989",
    "team": "MIL",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-01",
    "years": 4,
    "total_value_reported": 9000000,
@@ -29209,7 +29205,7 @@
    "espn_id": "4592492",
    "team": "MIN",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-03",
    "years": 1,
    "total_value_reported": 2800000,
@@ -29413,7 +29409,7 @@
    "espn_id": "5061585",
    "team": "MIN",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-11",
    "years": 4,
    "total_value_reported": 9000000,
@@ -29620,7 +29616,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 585778,
+      "two_way_pay": 589145,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -29819,7 +29815,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 647847,
+      "two_way_pay": 651571,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -30765,7 +30761,7 @@
    "espn_id": "3442",
    "team": "NOP",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-10",
    "years": 2,
    "total_value_reported": 8000000,
@@ -31185,7 +31181,7 @@
    "espn_id": "4997538",
    "team": "NOP",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2024-07-13",
    "years": 3,
    "total_value_reported": 5400000,
@@ -32483,7 +32479,7 @@
    "espn_id": "4433225",
    "team": "NYK",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2024-07-04",
    "years": 4,
    "total_value_reported": 9000000,
@@ -32716,7 +32712,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 663365,
+      "two_way_pay": 667177,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -33383,7 +33379,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_supported",
+     "verification": "hand_checked",
      "marker": null,
      "sources": [
       {
@@ -33400,17 +33396,22 @@
      "detail": {
       "gap": 0.1878,
       "used_for_totals": "ESPN (cap hit)",
-      "rule_supported": {
-       "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
+      "hand_checked": {
+       "figure": 23148148,
+       "right": "Basketball-Reference",
+       "reference": "Adam's hand check, Nov 25 2026: Hoops Rumors, June 2026",
+       "url": "https://www.hoopsrumors.com/2026/06/thunder-isaiah-hartenstein-agree-to-three-year-deal-2.html",
+       "fact": "OKC declined his $28,500,000 team option and re-signed him for 3 years, $75,000,000; $23,148,148 with 8% raises totals $75,000,000",
        "was": {
         "ESPN": 28500000,
         "Basketball-Reference": 23148148,
+        "tag": "disputed",
         "gap": 0.1878
        }
       }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
+     "figure_basis": "hand-checked (Adam's hand check, Nov 25 2026: Hoops Rumors, June 2026)",
      "tax_figure": 23148148,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     },
@@ -34691,7 +34692,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 659485,
+      "two_way_pay": 663276,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -36030,7 +36031,7 @@
    "espn_id": "5214637",
    "team": "ORL",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-07-04",
    "years": 4,
    "total_value_reported": 8700000,
@@ -36897,7 +36898,7 @@
    "espn_id": "1966",
    "team": "PHI",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-26",
    "years": 2,
    "total_value_reported": 8000000,
@@ -37113,14 +37114,17 @@
    "id_matched_by": "season roster (namematch)",
    "br_id": "barlodo01",
    "guaranteed_remaining": 3415000,
-   "how_signed": null,
+   "how_signed": {
+    "value": "not the minimum exception (2 years, $6,830,000)",
+    "basis": "reported: https://www.salaryswish.com/players/dominick-barlow"
+   },
    "espn_id": "4870562",
    "team": "PHI",
-   "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type": "veteran",
+   "type_basis": "reported: https://www.salaryswish.com/players/dominick-barlow",
    "date_signed": "2026-02-05",
-   "years": null,
-   "total_value_reported": null,
+   "years": 2,
+   "total_value_reported": 6830000,
    "sign_and_trade": false,
    "events": [
     {
@@ -37139,7 +37143,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "two_source",
+     "verification": "hand_checked",
      "marker": null,
      "sources": [
       {
@@ -37153,9 +37157,25 @@
        "url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/20/roster"
       }
      ],
-     "detail": {},
+     "detail": {
+      "hand_checked": {
+       "figure": 3415000,
+       "right": "both",
+       "reference": "Adam's hand check, Nov 25 2026: PhillyVoice / The Athletic; Salary Swish",
+       "url": "https://www.salaryswish.com/players/dominick-barlow",
+       "option": "team",
+       "option_exercised": "2026-06-29",
+       "fact": "signed a 2-year, $6,830,000 contract on Feb 5, 2026, well above the minimum (not a minimum deal); the 2026-27 season was a team option, exercised June 29, 2026; 4 years of service",
+       "was": {
+        "ESPN": 3415000,
+        "Basketball-Reference": 3415000,
+        "tag": "two_source",
+        "gap": null
+       }
+      }
+     },
      "as_of": "2026-11-25",
-     "figure_basis": "ESPN cap hit = Basketball-Reference team list",
+     "figure_basis": "hand-checked (Adam's hand check, Nov 25 2026: PhillyVoice / The Athletic; Salary Swish)",
      "tax_figure": 3415000,
      "option_deadline": "2026-06-29"
     }
@@ -37344,7 +37364,7 @@
    "espn_id": "4711297",
    "team": "PHI",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-07-06",
    "years": 3,
    "total_value_reported": 7000000,
@@ -37435,7 +37455,7 @@
    "espn_id": "5105637",
    "team": "PHI",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2024-07-21",
    "years": 4,
    "total_value_reported": 8000000,
@@ -38879,10 +38899,7 @@
    "id_matched_by": "season roster (namematch)",
    "br_id": "ighodos01",
    "guaranteed_remaining": 33783266,
-   "how_signed": {
-    "value": "minimum player salary exception",
-    "basis": "inferred: the salary equals that exception's amount to the dollar"
-   },
+   "how_signed": null,
    "espn_id": "4601023",
    "team": "PHX",
    "type": "extension",
@@ -39063,7 +39080,7 @@
    "espn_id": "5105977",
    "team": "PHX",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-07-07",
    "years": 4,
    "total_value_reported": 8700000,
@@ -40692,7 +40709,7 @@
    "espn_id": "4578893",
    "team": "POR",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2024-07-12",
    "years": 4,
    "total_value_reported": 10200000,
@@ -40842,7 +40859,7 @@
    "espn_id": "4592435",
    "team": "POR",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-01",
    "years": 1,
    "total_value_reported": 2500000,
@@ -41964,7 +41981,7 @@
    "espn_id": "4279318",
    "team": "SAC",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-02",
    "years": 2,
    "total_value_reported": 5000000,
@@ -42107,7 +42124,7 @@
    "espn_id": "4898371",
    "team": "SAC",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": null,
    "years": 3,
    "total_value_reported": 5900000,
@@ -42217,7 +42234,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -42226,7 +42243,12 @@
        "url": "https://www.basketball-reference.com/contracts/SAC.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "minimum prorated (2 years of service, 152 of 174 days)",
+       "minimum cap hit prorated (two years of service, 152 of 174 days)"
+      ]
+     },
      "as_of": "2026-11-25",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 2139724
@@ -42247,7 +42269,7 @@
    "espn_id": "5106058",
    "team": "SAC",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-01",
    "years": 3,
    "total_value_reported": 6000000,
@@ -42472,7 +42494,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 663365,
+      "two_way_pay": 667177,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -45073,7 +45095,7 @@
    "espn_id": "4431684",
    "team": "TOR",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2023-07-06",
    "years": 4,
    "total_value_reported": 3000000,
@@ -45141,7 +45163,7 @@
    "espn_id": "4431893",
    "team": "TOR",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-02-07",
    "years": 3,
    "total_value_reported": 4700000,
@@ -45197,10 +45219,7 @@
    "id_matched_by": "season roster (namematch)",
    "br_id": "sheadja01",
    "guaranteed_remaining": 26296271,
-   "how_signed": {
-    "value": "minimum player salary exception",
-    "basis": "inferred: the salary equals that exception's amount to the dollar"
-   },
+   "how_signed": null,
    "espn_id": "4432241",
    "team": "TOR",
    "type": "extension",
@@ -45354,7 +45373,7 @@
    "espn_id": "4702656",
    "team": "TOR",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-07-03",
    "years": 2,
    "total_value_reported": 4800000,
@@ -45440,7 +45459,7 @@
    "espn_id": "4432737",
    "team": "TOR",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2026-09-21",
    "years": 4,
    "total_value_reported": 9000000,
@@ -45647,7 +45666,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 612933,
+      "two_way_pay": 616456,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -46810,12 +46829,12 @@
    "guaranteed_remaining": 6968390,
    "how_signed": {
     "value": "minimum player salary exception",
-    "basis": "inferred: the salary equals that exception's amount to the dollar"
+    "basis": "reported: https://www.hoopsrumors.com/2026/07/jazz-bringing-back-mo-bamba-on-two-year-deal.html"
    },
    "espn_id": "4277919",
    "team": "UTA",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "reported: https://www.hoopsrumors.com/2026/07/jazz-bringing-back-mo-bamba-on-two-year-deal.html",
    "date_signed": "2026-07-10",
    "years": 2,
    "total_value_reported": 7000000,
@@ -46833,13 +46852,13 @@
     {
      "season": "2026-27",
      "team": "UTA",
-     "cap_hit": 3286399,
+     "cap_hit": 3506659,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "hand_checked",
      "marker": null,
      "sources": [
       {
@@ -46851,22 +46870,36 @@
      "detail": {
       "rule_match": [
        "minimum (7 years of service, contract year 1, 2026-27 scale)"
-      ]
+      ],
+      "hand_checked": {
+       "figure": 3506659,
+       "right": "neither",
+       "reference": "Adam's hand check, Nov 25 2026: Salary Swish and Fanspo",
+       "url": "https://www.salaryswish.com/players/mo-bamba",
+       "fact": "2-year minimum-exception deal signed July 10, 2026, 8 years of service: $3,506,659 (the 8-year minimum) for 2026-27 and a $3,700,320 team option for 2027-28. Basketball-Reference had the 7-year amounts",
+       "rule": "minimum_salary",
+       "was": {
+        "ESPN": null,
+        "Basketball-Reference": 3286399,
+        "tag": "rule_confirmed",
+        "gap": null
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 3286399
+     "figure_basis": "hand-checked (Adam's hand check, Nov 25 2026: Salary Swish and Fanspo)",
+     "tax_figure": 3506659
     },
     {
      "season": "2027-28",
      "team": "UTA",
-     "cap_hit": 3681991,
+     "cap_hit": 3700320,
      "cash": null,
-     "option": null,
+     "option": "team",
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "hand_checked",
      "marker": null,
      "sources": [
       {
@@ -46878,11 +46911,27 @@
      "detail": {
       "rule_match": [
        "minimum (8 years of service, contract year 2, 2026-27 scale)"
-      ]
+      ],
+      "hand_checked": {
+       "figure": 3700320,
+       "option": "team",
+       "right": "neither",
+       "reference": "Adam's hand check, Nov 25 2026: Salary Swish and Fanspo",
+       "url": "https://www.salaryswish.com/players/mo-bamba",
+       "fact": "2-year minimum-exception deal signed July 10, 2026, 8 years of service: $3,506,659 (the 8-year minimum) for 2026-27 and a $3,700,320 team option for 2027-28. Basketball-Reference had the 7-year amounts",
+       "rule": "minimum_salary",
+       "was": {
+        "ESPN": null,
+        "Basketball-Reference": 3681991,
+        "tag": "rule_confirmed",
+        "gap": null
+       }
+      }
      },
      "as_of": "2026-11-25",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 3681991
+     "figure_basis": "hand-checked (Adam's hand check, Nov 25 2026: Salary Swish and Fanspo)",
+     "tax_figure": 3700320,
+     "option_deadline": "2027-06-29"
     }
    ],
    "contract_check": null
@@ -47135,7 +47184,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 663365,
+      "two_way_pay": 667177,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -47180,7 +47229,7 @@
      "marker": null,
      "sources": [],
      "detail": {
-      "two_way_pay": 566382,
+      "two_way_pay": 569637,
       "note": "two-way pay never counts on the cap (Art. VII s.4(j))"
      },
      "as_of": "2026-11-25",
@@ -48411,7 +48460,7 @@
    "espn_id": "4432907",
    "team": "WAS",
    "type": "minimum",
-   "type_basis": "Basketball-Reference note",
+   "type_basis": "inferred from the salary (CBA amount)",
    "date_signed": "2025-03-03",
    "years": 4,
    "total_value_reported": 10000000,

@@ -174,6 +174,9 @@ def rookie_scale_check():
     return out, checked
 
 
+TH_SEASONS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cba_thresholds.json')))['seasons']
+
+
 def raise_and_length_check(by):
     """Current contracts signed under the 2017 or 2023 CBA (from July 1, 2017), excluding rookie-scale, minimum,
     two-way and dead-money deals: each season's change against the first season's salary (5%, or 8% with Bird or
@@ -226,6 +229,12 @@ def raise_and_length_check(by):
                     why.append('the later season is a minimum-scale amount (a deal stepping onto the minimum scale)')
                 if alt_ok:
                     why.append(f"Basketball-Reference's 2026-27 figure ({br27:,}) fits the raise rule in every season; ESPN's does not")
+                if (c.get('how_signed') or {}).get('value') == 'second-round exception':
+                    cy = ((TH_SEASONS.get(season_of(c['date_signed'])) or {}).get('minimum_scale') or {}).get('contract_years') or {}
+                    k = int(s1[:4]) - int(season_of(c['date_signed'])[:4])          # 0-based contract year of the later season
+                    if k >= 2 and any(len(v) > k and abs(v[k] - b) <= 1000 for v in cy.values()):
+                        why.append('a second-round exception contract: from year 3 it pays his own minimum on the scale of '
+                                   'the season he signed, not a raise on year 1 (second_round_exception, Art. VII s.6(k)(3), p.270)')
                 out.append({'explained': '; '.join(why) or None,'player': c['player'], 'team': c['team'], 'signed': c['date_signed'], 'type': c['type'],
                             'from': s0, 'to': s1, 'salaries': [a, b], 'first_year': first, 'step_of_first_year': round(step, 4),
                             'limit': '8% (5% without Bird rights)', 'rule': rule,

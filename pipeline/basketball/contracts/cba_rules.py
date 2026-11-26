@@ -151,6 +151,8 @@ RULES = {
                              plain='A player earns a year of service for each season he is on an Active or Inactive List for at least one day of the regular season.'),
     'two_way_roster': dict(cba='2023', section='Art. XXIX s.3(a)', page=454, terms=['Two-Way List at all other times'],
                            plain='During the season a two-way player is on the Active or Inactive List only while he is providing services to the NBA team; the rest of the time he is on the Two-Way List.'),
+    'second_round_exception': dict(cba='2023', section='Art. VII s.6(k)(3)', page=270, terms=['Second Round Pick Exception. A Team that holds the draft rights'],
+                                   plain="A second-round pick signed for three seasons plus a team option: up to the 2-year minimum in year 1, up to the 2-year row's Year 2 amount in year 2, then his own minimum in year 3 and the option year, all on the scale of the season he signs."),
     'minimum_cap_hit': dict(cba='2023', section='Art. VII s.3(f); Art. IV s.6(h)', page=234, terms=['One-Year Minimum Contracts'],
                             plain='A player with 3 or more years of service on a one-year minimum deal is paid his full minimum. Only the two-years-of-service minimum counts on the cap and tax; the league pays the team back the difference.'),
     'rookie_scale': dict(cba='2023', section='Art. VIII s.1(c)', page=316, terms=['eighty percent (80%) of the applicable Rookie Scale Amount'],

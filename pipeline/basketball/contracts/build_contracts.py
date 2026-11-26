@@ -381,8 +381,10 @@ def main():
             ev = nf['events']
             waived = any(e['kind'] == 'waived' for e in ev)
             ret = RETIRED.get(p.get('br_id') or '')
+            retired_basis = None
             if not waived and ret and nba_team(ret[0], 'br') == team and ret[1] < WINDOW_START:
                 waived = True
+                retired_basis = f'GM Savant ledger: retired from {team} {ret[1]}; still paid'
                 ev = ev + [{'kind': 'retired', 'date': ret[1], 'source': 'GM Savant ledger'}]
             two_way = any(e['kind'] == 'two_way' for e in ev) and not p['seasons']
             if p['name'] in ('Player', 'Notes'):
@@ -515,7 +517,7 @@ def main():
                     how_signed, 'veteran (exception amount)' if how_signed else 'not stated')
                 type_basis = 'inferred from the salary (CBA amount)' if how_signed else None
             else:
-                type_basis = rookie_basis or ('inferred from the salary (CBA amount)' if amount_guess else
+                type_basis = retired_basis or rookie_basis or ('inferred from the salary (CBA amount)' if amount_guess else
                                               how_basis if rep and how_basis and how_basis.startswith('reported') else 'Basketball-Reference note')
             for r in seasons:                                     # option deadlines from the engine (Art. XII s.4, VIII s.1(a))
                 if r['option'] in ('player', 'team'):

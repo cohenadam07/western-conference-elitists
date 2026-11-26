@@ -119,9 +119,9 @@
   },
   "CLE": {
    "team_salary": 208969954,
-   "contracts": 207150517,
-   "dead_money": 1819437,
-   "players": 15,
+   "contracts": 206725845,
+   "dead_money": 2244109,
+   "players": 14,
    "unverified": 3,
    "missing_cap_hit": [],
    "team_salary_team_level": 208969954,
@@ -584,7 +584,7 @@
    "contracts": 192823143,
    "dead_money": 0,
    "players": 14,
-   "unverified": 1,
+   "unverified": 0,
    "missing_cap_hit": [
     "Gabe Vincent"
    ],
@@ -651,15 +651,15 @@
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
   },
   "UTA": {
-   "team_salary": 179414010,
-   "contracts": 179414010,
+   "team_salary": 179634270,
+   "contracts": 179634270,
    "dead_money": 0,
    "players": 14,
    "unverified": 3,
    "missing_cap_hit": [
     "Tony Bradley"
    ],
-   "team_salary_team_level": 179414010,
+   "team_salary_team_level": 179634270,
    "line": "over the cap",
    "rules": [
     "team_salary",
@@ -667,10 +667,10 @@
     "cap_tax_levels"
    ],
    "vs": {
-    "salary_cap": 14453010,
-    "tax_level": -21013990,
-    "first_apron": -29600990,
-    "second_apron": -42271990
+    "salary_cap": 14673270,
+    "tax_level": -20793730,
+    "first_apron": -29380730,
+    "second_apron": -42051730
    },
    "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
