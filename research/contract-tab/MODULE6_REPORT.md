@@ -173,6 +173,28 @@ not rerun. No cap growth paths tried.
 - **Known gap:** LeBron James's 2021 extension is not on file and raised him within one contract's limits, so his
   2018 signing's grade counts 2022-23.
 
+## 4e. Are GM Savant's projections too low for stars? No (Nov 25)
+
+Realized minus projected value (Savant points a season, over each contract's seasons through 2025-26; a season out
+of the league counts 0, as the projection allows for it). 95% intervals from 2,000 bootstrap resamples of
+contracts. Values from GM Savant 1.0.2's rebuild.
+
+| group (projected value at signing) | contracts | projected | realized | mean (interval) | median (interval) | beat it |
+|---|---|---|---|---|---|---|
+| top 5% (≥106 a season) | 103 | 180 | 167 | −12.7 (−29.4, +4.1) | −24.6 (−49.3, +2.5) | 42% |
+| top 10% (≥79) | 205 | 136 | 116 | −20.2 (−30.0, −10.1) | −34.0 (−47.1, −23.7) | 35% |
+| 50th-90th percentile | 821 | 35 | 34 | −0.9 (−4.2, +2.4) | −9.5 (−11.5, −6.2) | 41% |
+| bottom half | 1,019 | −4 | 3 | +6.9 (+4.9, +9.0) | +1.7 (+0.5, +3.1) | 55% |
+| max deals | 24 | 171 | 175 | +4.0 (−30.1, +42.3) | −3.2 (−60.7, +36.8) | 50% |
+| all | 2,045 | 26 | 27 | +1.0 (−0.8, +3.1) | −1.6 (−2.7, −0.3) | 47% |
+
+Stars do not beat their projections. The top 10% fall short of them, and the max deals land on them. No
+calibration step; the max overpay stands.
+
+For the explainer (free agency, re-signing): "Max deals grade below zero on average because max-deal players are
+paid more than their projections predict, not because the projections sell stars short: checked against what the
+top 10% went on to produce, the projections run slightly high, and for max-deal players they land on target."
+
 ## 5. Waiting on you
 
 1. **Phase B** waits for 1.0.2 to merge and your go. The market price reruns then.
