@@ -236,6 +236,9 @@ def year_rows(c):
         if kind in ('player', 'team', 'mutual'):
             passed = (dl and dl['date'] < AS_OF) or s['season'] <= SEASON
             status = 'exercised (its deadline has passed and the season is still on his contract)' if passed else 'pending'
+            hc = (s.get('detail') or {}).get('hand_checked') or {}
+            if hc.get('option_exercised'):              # a reported decision, with its date and reference
+                status = f"exercised {hc['option_exercised']} ({hc['reference']})"
         cv = cap_view(s['season'])
         proj = None
         if cv and cv['status'] == 'projected' and s['cap_hit'] and not s['two_way']:
@@ -321,6 +324,8 @@ def yos_check(c, br_id):
     round exception deals)."""
     rep = REPORTED.get(br_id) or {}
     note_minimum = any(e['kind'] == 'minimum' for e in c.get('events') or [])
+    if rep.get('minimum_deal') is False:
+        return None                     # reported as not a minimum deal, whatever the note says (Dominick Barlow)
     if c['type'] != 'minimum' or not (note_minimum or rep.get('minimum_deal')) or not c.get('date_signed'):
         return None
     if rep.get('yos_check_held'):

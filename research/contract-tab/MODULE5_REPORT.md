@@ -156,6 +156,12 @@ All done and committed (59fe68b):
      Dominick Barlow (PHI) 2026-27 $3,415,000, from two sources, which is no minimum amount, though Basketball-
      Reference's note calls his Feb 5, 2026 signing a minimum. Probably a newer deal the note doesn't show; for a
      hand check.
+   - **Barlow (your answer):** $3,415,000 is right; the "minimum" label was wrong. He signed 2 years, $6,830,000 on
+     Feb 5, 2026, and the 2026-27 team option was exercised June 29, 2026 (PhillyVoice / The Athletic; Salary
+     Swish). Tagged hand_checked with the option shown as exercised on that date. He is now a reported non-minimum
+     signing, so Module 2 types him as a veteran deal with its length and total, and he is out of the minimum
+     check. Our years of service: 4 (2022-23 to 2025-26, all played), the same as Salary Swish. Rerun: 80 deals,
+     137 figures, 0 mismatches.
    - **Also fixed:**
      - Retirement now labels later pay as dead money in Module 3 (Rubio, CLE 2024-25 on).
      - Module 2 types his $424,672 as dead money, not a current contract.

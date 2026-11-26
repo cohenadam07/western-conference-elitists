@@ -64,6 +64,15 @@
     "url": "https://www.salaryswish.com/players/mo-bamba",
     "fact": "2-year minimum-exception deal signed July 10, 2026, 8 years of service: $3,506,659 (the 8-year minimum) for 2026-27 and a $3,700,320 team option for 2027-28. Basketball-Reference had the 7-year amounts",
     "rule": "minimum_salary"
+   },
+   "barlodo01": {
+    "figure": 3415000,
+    "right": "both",
+    "reference": "Adam's hand check, Nov 25 2026: PhillyVoice / The Athletic; Salary Swish",
+    "url": "https://www.salaryswish.com/players/dominick-barlow",
+    "option": "team",
+    "option_exercised": "2026-06-29",
+    "fact": "signed a 2-year, $6,830,000 contract on Feb 5, 2026, well above the minimum (not a minimum deal); the 2026-27 season was a team option, exercised June 29, 2026; 4 years of service"
    }
   },
   "2021-22": {

@@ -33,6 +33,20 @@
     "https://www.hoopsrumors.com/2026/07/jazz-bringing-back-mo-bamba-on-two-year-deal.html",
     "https://www.hoopsrumors.com/2026/08/nba-2026-offseason-check-in-utah-jazz.html"
    ]
+  },
+  "barlodo01": {
+   "team": "PHI",
+   "signed": "2026-02-05",
+   "how_signed": "not the minimum exception (2 years, $6,830,000)",
+   "minimum_deal": false,
+   "years": 2,
+   "total": 6830000,
+   "contract": "veteran",
+   "fact": "2 years, $6,830,000, signed Feb 5, 2026; 2026-27 a team option, exercised June 29, 2026. Basketball-Reference's note calls it a minimum",
+   "sources": [
+    "https://www.salaryswish.com/players/dominick-barlow",
+    "PhillyVoice / The Athletic (Adam, Nov 25 2026)"
+   ]
   }
  }
 }

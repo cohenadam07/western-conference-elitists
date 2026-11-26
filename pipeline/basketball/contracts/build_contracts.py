@@ -488,9 +488,17 @@ def main():
                 #                         about how the extension was signed (Neemias Queta, Pelle Larsson...)
             how_basis = 'inferred: the salary equals that exception\'s amount to the dollar' if how_signed else None
             rep = REPORTED_SIGNING.get(p.get('br_id') or '')
-            if rep and rep['team'] == team and sign.get('date') and abs((dt.date.fromisoformat(sign['date']) - dt.date.fromisoformat(rep['signed'])).days) <= 30:
-                # how it was signed, as reported: a salary can equal an exception's amount by coincidence (Sion James)
+            if not (rep and rep['team'] == team and sign.get('date')
+                    and abs((dt.date.fromisoformat(sign['date']) - dt.date.fromisoformat(rep['signed'])).days) <= 30):
+                rep = None                                # reported for another signing: not this contract
+            sign_years, sign_total = sign.get('years'), sign.get('total_reported')
+            if rep:
+                # how it was signed, as reported: a salary can equal an exception's amount by coincidence (Sion James),
+                # and a note can call a deal a minimum that is not one (Dominick Barlow: 2 years, $6,830,000)
                 how_signed, how_basis = rep['how_signed'], 'reported: ' + rep['sources'][0]
+                if rep.get('minimum_deal') is False and kind == 'minimum':
+                    kind = rep.get('contract') or 'veteran'
+                sign_years, sign_total = rep.get('years') or sign_years, rep.get('total') or sign_total
             amount_guess = False
             if kind == 'contract':
                 kind = 'minimum' if how_signed == 'minimum player salary exception' else 'veteran'
@@ -518,7 +526,7 @@ def main():
                               'how_signed': how_signed and {'value': how_signed, 'basis': how_basis},
                               'espn_id': ea['espn_id'] if ea else None, 'team': team,
                               'type': kind, 'type_basis': type_basis,
-                              'date_signed': sign.get('date'), 'years': sign.get('years'), 'total_value_reported': sign.get('total_reported'),
+                              'date_signed': sign.get('date'), 'years': sign_years, 'total_value_reported': sign_total,
                               'sign_and_trade': bool(sign.get('sign_and_trade')), 'events': ev, 'seasons': seasons,
                               'contract_check': check})
     # ESPN players with no BR row on that team: kept as ESPN-only contracts (none dropped)
