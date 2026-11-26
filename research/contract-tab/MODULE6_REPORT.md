@@ -111,33 +111,51 @@ not rerun. No cap growth paths tried.
   minus the points his pay buys at the market price. Recommended: the cost-adjusted grade is value minus the points
   the pay buys, and the capped expected cost is shown beside it as the market's dollar expectation.
 
-## 4c. The cost-adjusted grade (your decision, Nov 25), coded
+## 4c. The market model and the cost-adjusted grade (Nov 25, second version)
 
-- **Grade:** per season, the value projected at signing minus the Savant points his pay buys (pay ÷ price,
-  uncapped), summed over the contract. Beside it, context only: "what the market would pay" (the capped line,
-  floored at his minimum). Decisions before July 1, 2005 are judged without salaries.
-- **The price in pay ÷ price is the era's average:** total pay ÷ total projected value on the same deals as the line.
-  - The line's slope would charge every contract its floor, 8-9% of the cap, in points it never bought: the average
-    season graded −58 points and 80% of contracts came out as overpays.
-  - A fit through the origin still left −25 points and 68% overpays.
-  - With the average, a season averages +0.5 points and 51% of contracts are overpays, so a grade reads "better or
-    worse than the average deal of his era".
-  - The average is $306,000-$319,000 per point at the 2026-27 cap in every era from 2005. It is higher than the
-    line's slope because it includes the floor.
-- **2,080 contracts graded.** Top 10 surplus: Chris Paul (LAC 2013, +901), Dwyane Wade (MIA 2010, +815), James
-  Harden (HOU 2016, +780), Nikola Jokić (DEN 2018, +772), Kawhi Leonard (SAS 2015, +556), LeBron James (LAL 2018,
-  +496), Draymond Green (GSW 2015, +440), DeAndre Jordan (LAC 2015, +403), Kevin Durant (GSW 2016, +397), Russell
-  Westbrook (OKC 2017, +380). Top 10 overpay: Harrison Barnes (SAC 2019, −701), Tobias Harris (PHI 2019, −620), Klay
-  Thompson (GSW 2019, −511), LaMarcus Aldridge (SAS 2017, −360), Bradley Beal (WAS 2016, −333), Kevin Love (CLE
-  2018, −325), Tristan Thompson (CLE 2015, −323), Khris Middleton (MIL 2019, −318), Evan Turner (POR 2016, −301),
-  Julius Randle (NYK 2019, −299). Full list: `data/gm_feed/contract_grades.json`.
-- **Caveats:**
-  - Extensions are not on the ledger, so a few contracts take a season that isn't theirs: LeBron's 2022-23 (an
-    extension), Kevin Love's 2018-19 (the old deal; the ledger dates his extension as a signing).
-  - The max-deal flag needs the first season to equal a max amount exactly, so it misses some (Jokić 2018).
+`pipeline/basketball/contracts/gm_model.py` (about a minute, 480 MB; reads GM Savant, writes nothing there).
+- **Data:** 2,045 negotiated signings since 2005-06 with the value GM Savant projected on the signing day. Fit rows:
+  1,561 verified, negotiated contract-seasons, max deals left out.
+- **Out-of-sample error** (RMSE of pay as a share of the cap), two ways for every summer from 2008-09:
+  - **forecast:** earlier summers only;
+  - **grading:** earlier summers plus the same summer's other deals, never the contract itself or anything later.
+
+| model | grading | forecast | 2005-11 | 2011-17 | 2017-23 | 2023-26 | median miss |
+|---|---|---|---|---|---|---|---|
+| era line (in use until now) | 5.74% | 5.80% | 4.1% | 6.2% | 5.6% | 6.0% | $3.18M |
+| comps (5 nearest by projected value, age, length; nearer summers weighted) | 5.52% | 5.51% | 4.2% | 5.7% | 5.6% | 5.9% | $2.58M |
+| regression (age, age², length, contract year, summer's own price) | 5.16% | 5.27% | 3.8% | 5.5% | 5.2% | 5.3% | $2.56M |
+| regression + position | 5.15% | 5.25% | 3.8% | 5.4% | 5.1% | 5.5% | $2.53M |
+| **chosen:** regression + position, summer prices shrunk (λ = 30) | **5.01%** | | | | | | |
+
+- **Position** lowers the error slightly, so it is kept.
+- **The ridge penalty** on the summers' own prices is chosen out of sample. λ = 2 let the summer price swing from
+  $32,000 to $203,000 a point (2007 vs 2024); λ = 30 gives $85,000-$132,000 at today's cap (2016 summer: $107,000).
+- **A squared projection term** (a star premium) was tested and dropped: error 5.09%. The market doesn't pay stars
+  more than linearly by these data.
+- **The grade:** (predicted pay, uncapped, minus actual pay) ÷ that season's marginal price, summed over the
+  contract. "What the market would pay": the same prediction capped at his max and floored at his minimum. The era
+  average is gone.
+- **Balance:**
+  - negotiated, verified seasons: mean −3 points, median +12;
+  - minimum and rookie-scale seasons: +38 (cheap productive players);
+  - one-source figures: +27;
+  - max deals: −169 (stars are paid above what their projections predict).
+  - Overall +8 a season, 29% of contracts overpays.
+- **Each graded contract keeps its five closest comps** (`contract_grades.json` → `comps`).
+- **The two caveats:**
+  - **Max deals:** a first season at or within a dollar of the max for his years of service (24 found).
+  - **Extension seasons are no longer the signing's:** rookie-deal seasons; a step beyond what one contract allows
+    (more than 15%: the CBA's 8% plus room for figures from different sources, so Jokić 2018 keeps five seasons);
+    and a same-team re-signing that only extends starts at its extension (Kevin Love's 2018 deal now starts in
+    2019-20).
+  - LeBron 2018's 2022-23 is still counted: his 2021 extension raised him 8%, within one contract's limits, and no
+    record of it is on file.
+- **Top 10s:** in the reply of Nov 25; full list in `data/gm_feed/contract_grades.json`.
 
 ## 5. Waiting on you
 
-1. **The price in pay ÷ price** (section 4c): the era's average (recommended), since the line's slope charges
-   every deal its floor?
+1. **Negative predictions:** a linear market predicts less than the minimum for players projected below replacement
+   (256 seasons; 57 below $0). The grade is uncapped as you asked; floored at the minimum instead, overpays fall from
+   29% to 24%. Floor it?
 2. **Phase B** waits for 1.0.2 to merge and your go. The market price reruns then.

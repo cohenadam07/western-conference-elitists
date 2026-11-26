@@ -160,10 +160,18 @@ def max_amounts(s):
     return out
 
 
+def step_ok(a, b):
+    """A year-to-year step one contract allows: raises and decreases are limited to 8% (raises, Art. VII s.5(a));
+    15% leaves room for bonuses and figures from different sources (Nikola Jokić 2018: a legal 8% raise reads
+    +11.2% between an ESPN and a Basketball-Reference season)."""
+    return abs(b / a - 1) <= 0.15
+
+
 def signed_seasons(T):
     """Every negotiated signing on GM Savant's ledger with the seasons it owns (one team-season row goes to his last
-    signing with that team that season), cut where the salary jumps more than 25% (an extension starting: the
-    ledger has none). -> [{br_id, team, date, seasons: [row...], max_deal}]"""
+    signing with that team that season), cut where a step goes beyond what one contract allows (step_ok: a new
+    contract, an extension, starts there; the ledger has none), and a same-team re-signing that only extends starts
+    at its extension's first season. -> [{br_id, team, date, seasons: [row...], max_deal}]"""
     out = []
     for b, evs in T.LEDGER.items():
         signs = sorted((e for e in evs if e['kind'] in ('sign', 're-sign')), key=lambda e: e['date'])
@@ -177,14 +185,32 @@ def signed_seasons(T):
             later = [x['date'] for x in signs[k + 1:] if x['to'].replace('BRK', 'BKN').replace('CHO', 'CHA').replace('PHO', 'PHX') == to]
             nxt_sign = signs[k + 1]['date'] if k + 1 < len(signs) else '9999'
             seq, s = [], s0
-            while (s, to) in rows and f'{s[:4]}-07-01' < nxt_sign and s <= LAST_DONE and len(seq) < 5:
+            while (s, to) in rows and f'{s[:4]}-07-01' < nxt_sign and s <= LAST_DONE and len(seq) < 6:
                 if any(d <= f'{int(s[:4]) + 1}-06-30' for d in later):
                     break
                 r = rows[(s, to)]
-                if seq and seq[-1]['cap_hit'] and r['cap_hit'] > 1.25 * seq[-1]['cap_hit']:
-                    break
+                if seq and seq[-1]['cap_hit'] and r['cap_hit'] and not step_ok(seq[-1]['cap_hit'], r['cap_hit']):
+                    break                                  # a step no contract allows: a new contract (an extension)
                 seq.append(r)
                 s = nxt(s)
+            # a same-team re-signing whose first season just continues the old contract, then steps beyond what one
+            # contract allows: an extension, starting at that step (Kevin Love, CLE, July 24, 2018: 2018-19 +6.6%, then
+            # 2019-20 +20%)
+            prev = rows.get((nxt(s0, -1), to))
+            if e['kind'] == 're-sign' and e['from'] == e['to'] and prev and len(seq) >= 1 and prev['cap_hit'] and seq[0]['cap_hit'] \
+                    and step_ok(prev['cap_hit'], seq[0]['cap_hit']):
+                nx = rows.get((nxt(seq[0]['season']), to))
+                if nx and nx['cap_hit'] and not step_ok(seq[0]['cap_hit'], nx['cap_hit']) and f"{nx['season'][:4]}-07-01" < nxt_sign:
+                    seq, s = [], nx['season']
+                    while (s, to) in rows and f'{s[:4]}-07-01' < nxt_sign and s <= LAST_DONE and len(seq) < 5:
+                        if any(d <= f'{int(s[:4]) + 1}-06-30' for d in later):
+                            break
+                        r = rows[(s, to)]
+                        if seq and seq[-1]['cap_hit'] and r['cap_hit'] and not step_ok(seq[-1]['cap_hit'], r['cap_hit']):
+                            break
+                        seq.append(r)
+                        s = nxt(s)
+            seq = seq[:5]
             if seq:
                 out.append({'br_id': b, 'team': to, 'date': e['date'], 'start': s0, 'seasons': seq,
                             'max_deal': bool(seq[0]['cap_hit']) and any(abs(seq[0]['cap_hit'] - m) <= 1000 for m in max_amounts(seq[0]['season']))})
@@ -393,69 +419,6 @@ def expected_cost(table, season, projected, yos):
     if lo:
         v = max(v, lo)
     return int(round(v))
-
-
-def origin_prices(T):
-    """The market price for pay ÷ price: the era's average, total pay ÷ total projected value (as shares of each
-    season's cap), on the same deals as the line (verified, negotiated, max deals left out, from 2005-06). The line's
-    slope would charge every contract its floor (about 8-9% of the cap) in points it never bought, and a fit through
-    the origin still grades the average deal below zero; the average makes a grade "better or worse than the
-    average deal of his era"."""
-    SN = snapshot_index()
-    pts = defaultdict(list)
-    for sg in signed_seasons(T):
-        if sg['max_deal']:
-            continue
-        pr = projected_at_signing(sg, SN)
-        if pr is None:
-            continue
-        for r in sg['seasons']:
-            s = r['season']
-            det = r.get('detail') or {}
-            if (s < PRICED_FROM or r['verification'] not in VERIFIED or det.get('dead_money') or det.get('two_way')
-                    or rule_set([r]) or s not in pr or not cap(s)):
-                continue
-            pts[era_of(s)].append((pr[s], r['cap_hit'] / cap(s)))
-    out = {}
-    for lab, p in pts.items():
-        x, y = np.array([a for a, _ in p]), np.array([b for _, b in p])
-        out[lab] = float(y.sum() / x.sum())       # the era's average: total pay ÷ total projected value (share of cap)
-    return out
-
-
-def grade_contracts(T, table, origin):
-    """Cost-adjusted grade (Adam, Nov 25): for each season of a signing from 2005-06, the value projected at signing
-    minus the Savant points his pay buys at the market price (pay ÷ price, uncapped), summed over the contract.
-    Beside it, context only: the capped expected cost ("what the market would pay")."""
-    SN = snapshot_index()
-    name = {r['br_id']: r['player'] for r in T.HIST}
-    out = []
-    for sg in signed_seasons(T):
-        if sg['date'] < f'{PRICED_FROM[:4]}-07-01':
-            continue                     # a decision before 2005-06: judged without salaries, whatever it ran into
-        pr = projected_at_signing(sg, SN)
-        if pr is None:
-            continue
-        rows = []
-        for r in sg['seasons']:
-            s = r['season']
-            p = table.get(s) or {}
-            if not p.get('priced') or s not in pr or not r['cap_hit'] or (r.get('detail') or {}).get('dead_money'):
-                continue
-            yos = sum(1 for x in T.yos_seasons(sg['br_id']) if x < s)
-            price_d = origin[era_of(s)] * cap(s)                 # dollars per point that season
-            bought = r['cap_hit'] / price_d
-            slope_bought = r['cap_hit'] / (p['price_share_per_point'] * cap(s))
-            rows.append({'season': s, 'pay': r['cap_hit'], 'projected': round(pr[s], 1), 'points_bought': round(bought, 1),
-                         'grade': round(pr[s] - bought, 1), 'grade_slope_price': round(pr[s] - slope_bought, 1),
-                         'market_would_pay': expected_cost(table, s, pr[s], yos), 'tag': r['verification']})
-        if rows:
-            out.append({'player': name.get(sg['br_id'], sg['br_id']), 'br_id': sg['br_id'], 'team': sg['team'], 'signed': sg['date'],
-                        'max_deal': sg['max_deal'], 'seasons': rows, 'pay': sum(x['pay'] for x in rows),
-                        'grade': round(sum(x['grade'] for x in rows), 1),
-                        'grade_slope_price': round(sum(x['grade_slope_price'] for x in rows), 1),
-                        'market_would_pay': sum(x['market_would_pay'] or 0 for x in rows)})
-    return out
 
 
 def contracts(T):
