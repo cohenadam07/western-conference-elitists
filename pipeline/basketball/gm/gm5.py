@@ -20,7 +20,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
-import grade as GR  # noqa: E402
+import grade as GR
+import salary_slots as SAL  # noqa: E402  (years of control: Module 6)
 from tenures import franchise, shift  # noqa: E402
 
 RATES = (0.0, 0.05, 0.10, 0.20)
@@ -208,20 +209,41 @@ def walks_first(a, d, team, games_from=None):
     return not (j < len(g) and g[j] <= dd)
 
 
+def control(a, d, team, outcome=False):
+    """Seasons of control left on a player on day d with team (salary_slots.asset), or None where it is not known
+    (before 2005-06, or not on file): there the ten-season horizon and the walks-first rule stay."""
+    if not (team and a.startswith('player:')):
+        return None
+    return SAL.asset(a, d, team, outcome)
+
+
+def horizon_for(a, d, team, games_from=None, outcome=False):
+    """(seasons to count from d's season, or None to drop him): his years of control where known, else the
+    ten-season horizon unless he walks first. outcome: as it turned out (restricted free agency counts only if he
+    re-signed); else at the time (the right to match counts)."""
+    n = control(a, d, team, outcome)
+    if n is not None:
+        return n if n > 0 else None
+    if team and a.startswith('player:') and walks_first(a, d, team, games_from):
+        return None
+    return GR.HORIZON
+
+
 def pv_rates(assets, d, team=None, dropped=None, games_from=None, by=None):
     """by: a Counter to collect the undiscounted value by season (for the titles version)."""
     y0 = GR.season_of(d)
     tot = {r: 0.0 for r in RATES}
     early = False
     for a in assets:
-        if team and a.startswith('player:') and walks_first(a, d, team, games_from):
+        hz = horizon_for(a, d, team, games_from) if team else GR.HORIZON
+        if hz is None:
             if dropped is not None:
                 dropped.append(a)
             continue
         s, e = asset_seasons(a, d)
         early = early or e
         for y, v in s.items():
-            if y0 <= y < y0 + GR.HORIZON:
+            if y0 <= y < y0 + hz:
                 if by is not None:
                     by[y] += v
                 for r in RATES:
@@ -239,10 +261,11 @@ def realized_rates(assets, d, team, games_from=None, by=None):
     after = (sum(1 for x in g if x >= d) / len(g)) if g else 1.0
     tot = {r: 0.0 for r in RATES}
     for a in assets:
-        if a.startswith('player:') and walks_first(a, d, team, games_from):
+        hz = horizon_for(a, d, team, games_from, outcome=True)
+        if hz is None:
             continue
         for y, v in GR.rv(a, team, d):
-            if y0 <= y < y0 + GR.HORIZON:
+            if y0 <= y < y0 + hz:
                 v = v * after if y == y0 and a.startswith('player:') and not GR.rights_window(a, d) else v
                 if by is not None:
                     by[y] += v

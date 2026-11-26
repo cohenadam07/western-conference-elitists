@@ -357,10 +357,11 @@ def value_of(aids, d, team):
     for a in aids:
         if not (a.startswith('player:') or a.startswith('pick:')):
             continue
-        if a.startswith('player:') and gm5.walks_first(a, d, team):
+        hz = gm5.horizon_for(a, d, team)
+        if hz is None:
             continue
         s, e = gm5.asset_seasons(a, d)
-        v = sum(x / 1.05 ** (y - y0) for y, x in s.items() if y0 <= y < y0 + GR.HORIZON)
+        v = sum(x / 1.05 ** (y - y0) for y, x in s.items() if y0 <= y < y0 + hz)
         if v > 0.5:
             out.append((round(v, 1), a))
     return sorted(out, reverse=True)
@@ -376,11 +377,12 @@ def value_to(aids, d, team, games_from=None):
     for a in aids:
         if not (a.startswith('player:') or a.startswith('pick:')):
             continue
-        if a.startswith('player:') and gm5.walks_first(a, d, team, games_from):
+        hz = gm5.horizon_for(a, d, team, games_from, outcome=True)
+        if hz is None:
             continue
         v = 0.0
         for y, x in GR.rv(a, team, d):
-            if y0 <= y < y0 + GR.HORIZON:
+            if y0 <= y < y0 + hz:
                 x = x * after if y == y0 and a.startswith('player:') and not GR.rights_window(a, d) else x
                 v += x / 1.05 ** (y - y0)
         if abs(v) > 0.5:

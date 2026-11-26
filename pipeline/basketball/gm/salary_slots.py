@@ -49,7 +49,9 @@ FILES_PRESENT = all(os.path.exists(os.path.join(DATA, f)) for f in FILES.values(
 # Switched on by hand in 1.1.0, once the readers below are written and checked: the Contract tab's files merely existing
 # must not tell the page that salaries are in while every field is still null.
 ENABLED = False
-AVAILABLE = ENABLED and FILES_PRESENT
+# GM_SALARIES=1 switches the readers on for a test or a dry run (Module 6 Phase B) without telling the page
+TESTING = os.environ.get('GM_SALARIES') == '1'
+AVAILABLE = (ENABLED or TESTING) and FILES_PRESENT
 
 
 def _load(key):
@@ -109,6 +111,7 @@ def _data():
     for v in ctl.values():
         v.sort(key=lambda r: r['date'])
     _C['control'] = ctl
+    _C['control_all'] = {b: [v] for b, v in ctl.items()}
     _C['outlook'] = _load('outlook')['teams']
     return _C
 
@@ -222,19 +225,42 @@ def spell(spell_row, shares=None):
     return out
 
 
-def asset(asset_id, day, team=None):
-    """Years of control left on one asset on one day (the Inherited and Left behind lists): seasons under contract
-    with the team holding him then. None where it is not known (a season before 2005-06 without salaries on file,
-    or a later season showing him on the team with no salary)."""
+def asset(asset_id, day, team=None, outcome=False):
+    """Years of control left on one asset on one day (the Inherited and Left behind lists, and the value behind
+    them): seasons under contract with the team holding him then, counting the season in progress. A two-way
+    contract controls its season. Restricted free agency (eligible at the contract's end): the team held the right
+    to match, so in the projected (at-the-time) values control runs on through his next contract whether or not he
+    re-signed (signed elsewhere: the offer it could have matched); with outcome=True (as it turned out) only if he
+    re-signed with the same team (Adam, Nov 25). None where it is
+    not known (no salaries on file, or the season after the contract showing him on the team with no salary): there
+    the ten-season rule stays."""
     if not AVAILABLE:
         return None
     br = _pid(asset_id)
-    if not br:
+    if not br:                         # wherever it is on file, any era (the control rows carry their own status)
         return None
-    rows = [r for r in _data()['control'].get(br, []) if r['date'] <= day and (team is None or r['team'] == _team(team, _y(day)))]
+    t = _team(team, _y(day)) if team else None
+    rows = [r for r in _data()['control'].get(br, []) if r['date'] <= day and (t is None or r['team'] == t)]
     if not rows:
         return None
-    left, _ = _control_on(br, rows[-1]['team'], day)
+    r = rows[-1]
+    left, _ = _control_on(br, r['team'], day)
+    if left is None:
+        return None
+    if left == 0 and r.get('two_way_from') and r['date'] <= day:
+        left = 1 if _y(day) == int(r['season'][:4]) + 1 else 0
+    # restricted free agency kept him: his next contract with the same team, signed by the next season's start
+    allr = _data()['control'].get(br, [])
+    while r.get('rights_after') and r.get('through'):
+        nxt_y = int(r['through'][:4]) + 1
+        n = next((x for x in sorted((x for v in ([allr] if outcome else _data()['control_all'].get(br, [])) for x in v),
+                                    key=lambda x: x['date'])
+                  if (not outcome or x['team'] == r['team']) and x['date'] > r['date']
+                  and x['date'] <= f'{nxt_y}-10-31' and x['season'] == f'{nxt_y}-{str(nxt_y + 1)[2:]}'), None)
+        if not n or n['status'] != 'available':
+            break
+        left += n['seasons_under_contract']
+        r = n
     return left
 
 

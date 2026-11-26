@@ -116,6 +116,14 @@ def control(T):
             if d['type'] == 'extension' and str(d.get('asset', '')).startswith('player:'):
                 later[(d['asset'][7:], tm(d['team']))].append(d['agreed'])
     sal = {(r['br_id'], r['season'], r['team']): r['cap_hit'] for r in T.HIST if r['cap_hit']}
+    # current contracts' seasons (2026-27 on, options included): the history ends in 2025-26, so a contract running
+    # today would otherwise show no control left (active GMs' "left behind" read about 0)
+    cur_sal = {}
+    for c in CUR['contracts']:
+        for x in c['seasons']:
+            if x['season'] >= SEASON and x['cap_hit'] and not x['dead_money'] and not x['two_way'] and c.get('br_id'):
+                cur_sal[(c['br_id'], x['season'], c['team'])] = x['cap_hit']
+    sal.update(cur_sal)
     rookie_seasons = {}
     for b in T.FIRST_PICK:
         hist = sorted({(r['season'], r['team']): r for r in T.HIST_BY.get(b, []) if r['cap_hit']
@@ -163,6 +171,14 @@ def control(T):
     for raw in YOC['rows']:
         r = dict(zip(cols, raw)) if isinstance(raw, list) else raw
         b, t, s, left = r['br_id'], r['team'], r['season'], r['seasons_left_with_salary']
+        end = nxt(s, left - 1) if left else nxt(s, -1)
+        if end >= LAST_DONE or s >= SEASON:                         # runs into today: add the current contract
+            x = max(nxt(end), SEASON)
+            if left == 0 and s < SEASON and (b, SEASON, t) in cur_sal and not (b, s, t) in sal:
+                x = None                                          # no salary in his own season: not a run into today
+            while x and (b, x, t) in cur_sal:
+                left += 1
+                x = nxt(x)
         if left:
             left = contract_left(b, t, r['date'], s, left)
         through = nxt(s, left - 1) if left else None
@@ -204,6 +220,40 @@ def control(T):
         rows.append({'br_id': b, 'team': t, 'date': r['date'], 'season': s, 'seasons_under_contract': left,
                      'through': through, 'traded_during_last': traded, 'two_way_from': two_way, 'rights_after': rights, 'status': status,
                      'unknown_because': f'{missing[0]}: on the team with no salary on file' if missing else None})
+    # a contract that ends while the same team still pays him the next season: a new contract (an extension) with no
+    # row of its own (Nikola Jokic 2023-24, Victor Wembanyama 2026-27). Add one, dated on GM Savant's extension
+    # record if there is one, else July 1 before it starts, and as long as that contract runs.
+    have = {(r['br_id'], r['team'], r['season']) for r in rows}
+    ext_dates = defaultdict(list)
+    if os.path.exists(gmd):
+        for d in json.load(open(gmd)):
+            if d['type'] == 'extension' and str(d.get('asset', '')).startswith('player:'):
+                ext_dates[(d['asset'][7:], tm(d['team']))].append(d['agreed'])
+    queue = [r for r in rows if r['status'] == 'available' and r['through']]
+    added = 0
+    while queue:
+        r = queue.pop()
+        b, t, s1 = r['br_id'], r['team'], nxt(r['through'])
+        if (b, t, s1) in have or (b, s1, t) not in sal:
+            continue
+        run = 0
+        while (b, nxt(s1, run), t) in sal:
+            run += 1
+        d0 = f'{s1[:4]}-07-01'
+        dd = [x for x in ext_dates.get((b, t), []) if r['date'] < x <= d0]
+        date = max(dd) if dd else d0
+        left = contract_left(b, t, date, s1, run)
+        new = {'br_id': b, 'team': t, 'date': date, 'season': s1, 'seasons_under_contract': left,
+               'through': nxt(s1, left - 1) if left else None, 'traded_during_last': None, 'two_way_from': None,
+               'rights_after': None, 'status': 'available', 'unknown_because': None,
+               'event': 'extension (GM Savant record)' if dd else 'new contract (inferred from the salaries)'}
+        rows.append(new)
+        have.add((b, t, s1))
+        added += 1
+        if new['through']:
+            queue.append(new)
+    rows.sort(key=lambda r: (r['br_id'], r['team'], r['date']))
+    n['contract rows added'] = added
     return rows, n
 
 
