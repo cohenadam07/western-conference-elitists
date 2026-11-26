@@ -35,6 +35,7 @@ PROJ = json.load(open(os.path.join(DATA, 'cap_projections.json')))['seasons']
 CUR = json.load(open(os.path.join(DATA, 'contracts_current.json')))
 YOC = json.load(gzip.open(os.path.join(DATA, 'years_of_control.json.gz')))
 SEASON = '2026-27'
+GM_OUT = os.environ.get('GM_OUT', '/Users/adamcohen/western-conference-elitists/.claude/worktrees/gm-savant/pipeline/basketball/gm/out')
 LAST_DONE = '2025-26'
 
 
@@ -103,11 +104,67 @@ def control(T):
     played = {b: {(x, tm(y)) for x, y in v} for b, v in T.PLAYED.items()}
     paid = {(r['br_id'], r['season'], r['team']) for r in T.HIST}     # any contract on file, a $0 two-way row too
     paid_any = {(x[0], x[1]) for x in paid}
+    # later signings and extensions with the same team end the contract in force (Module 3's count ran on into them:
+    # Nikola Jokić, July 2018, showed 8 seasons, his new deal and the 2022 extension after it)
+    later = defaultdict(list)
+    for e in (e for v in T.LEDGER.values() for e in v):
+        if e['kind'] in ('sign', 're-sign') and e['asset'].startswith('player:') and e.get('contract') not in ('10-day', 'two-way'):
+            later[(e['asset'][7:], tm(e['to']))].append(e['date'])
+    gmd = os.path.join(GM_OUT, 'gm_decisions.json')
+    if os.path.exists(gmd):
+        for d in json.load(open(gmd)):
+            if d['type'] == 'extension' and str(d.get('asset', '')).startswith('player:'):
+                later[(d['asset'][7:], tm(d['team']))].append(d['agreed'])
+    sal = {(r['br_id'], r['season'], r['team']): r['cap_hit'] for r in T.HIST if r['cap_hit']}
+    rookie_seasons = {}
+    for b in T.FIRST_PICK:
+        hist = sorted({(r['season'], r['team']): r for r in T.HIST_BY.get(b, []) if r['cap_hit']
+                       and not (r.get('detail') or {}).get('dead_money')}.values(), key=lambda r: r['season'])
+        rk = T.rookie_deal(b, hist)
+        if rk and 'seasons' in rk:
+            rookie_seasons[b] = {x for x, _, _ in rk['seasons']}
+
+    def contract_left(b, t, date, s, left):
+        seq = [nxt(s, k) for k in range(left)]
+        cut = left
+        rk = rookie_seasons.get(b, set())
+        steps = [k for k in range(1, len(seq)) if seq[k] not in rk and sal.get((b, seq[k - 1], t)) and sal.get((b, seq[k], t))
+                 and abs(sal[(b, seq[k], t)] / sal[(b, seq[k - 1], t)] - 1) > 0.15]
+        # a row that is itself a signing whose contract starts later (an extension: Joel Embiid, Oct 10, 2017,
+        # while his rookie deal ran): its first step is that contract starting, not ending
+        prev = sal.get((b, nxt(s, -1), t))
+        cont = prev and sal.get((b, seq[0], t)) and abs(sal[(b, seq[0], t)] / prev - 1) <= 0.15
+        extension_row = date in later.get((b, t), []) and (seq[0] in rk or cont)
+        if extension_row:
+            steps = steps[1:]
+        elif seq[0] in rk:                     # a rookie deal ends where its term ends (rookie_term_*)
+            cut = min(cut, next((k for k, x in enumerate(seq) if x not in rk), left))
+        # any other step beyond one contract's limits starts a new contract, recorded or not (an extension the ledger
+        # lacks: Stephen Curry's); steps inside a rookie deal don't count (its option years can rise more)
+        if steps:
+            cut = min(cut, steps[0])
+        for d in sorted(x for x in later.get((b, t), []) if x > date):
+            sy = int(d[:4]) if d[5:7] >= '07' else int(d[:4]) - 1          # the season the signing falls in
+            from_s = [k for k, x in enumerate(seq) if int(x[:4]) >= sy]
+            after = [k for k, x in enumerate(seq) if f'{x[:4]}-07-01' > d]
+            if not from_s:
+                continue
+            # the new contract starts at the first step beyond one contract's limits from that season on (a
+            # re-signing: that season; an extension: a later one), else the first season after the signing
+            step = next((k for k in from_s if k and seq[k] not in rk and sal.get((b, seq[k - 1], t)) and sal.get((b, seq[k], t))
+                         and abs(sal[(b, seq[k], t)] / sal[(b, seq[k - 1], t)] - 1) > 0.15), None)
+            if step is None and not after:
+                continue
+            cut = min(cut, step if step is not None else after[0])
+        return cut
+
     cols = YOC['columns']
     rows, n = [], Counter()
     for raw in YOC['rows']:
         r = dict(zip(cols, raw)) if isinstance(raw, list) else raw
         b, t, s, left = r['br_id'], r['team'], r['season'], r['seasons_left_with_salary']
+        if left:
+            left = contract_left(b, t, r['date'], s, left)
         through = nxt(s, left - 1) if left else None
         after = nxt(through) if through else s                       # the season that shows the contract ended
         # unknown only where that season shows him on the team with no salary on file (Adam, Nov 25: the looser rule)
