@@ -25,6 +25,7 @@ data/gm_feed/discount_study.json, and prints the summary for MODULE6_REPORT.md.
 """
 import json
 import os
+import sys
 from collections import defaultdict
 
 import numpy as np
@@ -144,6 +145,210 @@ def market(ps, val, pool):
     return out, eras
 
 
+PRICED_FROM = '1999-00'          # no cost-adjusted grades before it: too few verified salaries to price (Adam, Nov 25)
+SIGN_KINDS = ('free agent', 'multi-year', 'contract')
+
+
+def max_amounts(s):
+    c = cap(s)
+    out = {int(round(c * q)) for q in (0.25, 0.30, 0.35)} if c else set()
+    ms = ((TH.get(s) or {}).get('max_salary') or {}).get('value') or {}
+    out |= {v for v in ms.values() if isinstance(v, (int, float))}
+    return out
+
+
+def signed_seasons(T):
+    """Every negotiated signing on GM Savant's ledger with the seasons it owns (one team-season row goes to his last
+    signing with that team that season), cut where the salary jumps more than 25% (an extension starting: the
+    ledger has none). -> [{br_id, team, date, seasons: [row...], max_deal}]"""
+    out = []
+    for b, evs in T.LEDGER.items():
+        signs = sorted((e for e in evs if e['kind'] in ('sign', 're-sign')), key=lambda e: e['date'])
+        rows = {(r['season'], r['team']): r for r in T.HIST_BY.get(b, [])}
+        for k, e in enumerate(signs):
+            if e.get('contract') not in SIGN_KINDS:
+                continue
+            to = e['to'].replace('BRK', 'BKN').replace('CHO', 'CHA').replace('PHO', 'PHX')
+            y = int(e['date'][:4]) if e['date'][5:7] >= '07' else int(e['date'][:4]) - 1
+            s0 = f'{y}-{str(y + 1)[2:]}'
+            later = [x['date'] for x in signs[k + 1:] if x['to'].replace('BRK', 'BKN').replace('CHO', 'CHA').replace('PHO', 'PHX') == to]
+            nxt_sign = signs[k + 1]['date'] if k + 1 < len(signs) else '9999'
+            seq, s = [], s0
+            while (s, to) in rows and f'{s[:4]}-07-01' < nxt_sign and s <= LAST_DONE and len(seq) < 5:
+                if any(d <= f'{int(s[:4]) + 1}-06-30' for d in later):
+                    break
+                r = rows[(s, to)]
+                if seq and seq[-1]['cap_hit'] and r['cap_hit'] > 1.25 * seq[-1]['cap_hit']:
+                    break
+                seq.append(r)
+                s = nxt(s)
+            if seq:
+                out.append({'br_id': b, 'team': to, 'date': e['date'], 'start': s0, 'seasons': seq,
+                            'max_deal': bool(seq[0]['cap_hit']) and any(abs(seq[0]['cap_hit'] - m) <= 1000 for m in max_amounts(seq[0]['season']))})
+    return out
+
+
+def snapshot_index():
+    by = defaultdict(list)
+    for v in json.load(open(os.path.join(GM_OUT, 'snapshots.json'))):
+        if v.get('expected') and v.get('origin_season') is not None and str(v.get('asset', '')).startswith('player:'):
+            by[v['asset'][7:]].append(v)
+    for v in by.values():
+        v.sort(key=lambda x: x['as_of'])
+    return by
+
+
+_LAST_GAME = None
+
+
+def origin_for(date):
+    """The last regular season complete before a date, by its end year (as GM Savant's snapshots count it)."""
+    global _LAST_GAME
+    if _LAST_GAME is None:
+        g = json.load(open(os.path.join(GM_OUT, 'games.json')))
+        _LAST_GAME = sorted((max(d for v in t.values() for d in v), int(s[:4]) + 1) for s, t in g.items() if any(t.values()))
+    done = [y for d, y in _LAST_GAME if d < date]
+    return done[-1] if done else None
+
+
+_PLAYED_END = None
+
+
+def his_origin(br_id, date):
+    """His last season played (by its end year) whose regular season ended before the date: what a projection made
+    that day starts from (GM Savant's snapshots count origin_season this way)."""
+    global _PLAYED_END
+    if _PLAYED_END is None:
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()):
+            import build_tab as T
+        _PLAYED_END = T.PLAYED
+    origin_for(date)
+    ends = {int(s[:4]) + 1: d for d, s in ((d, f'{y - 1}-{str(y)[2:]}') for d, y in _LAST_GAME)}
+    done = [int(s[:4]) + 1 for s, _ in _PLAYED_END.get(br_id, []) if ends.get(int(s[:4]) + 1, '9999') < date]
+    return max(done) if done else None
+
+
+_SNM, _PID = None, None
+
+
+def live_projection(sg):
+    """GM Savant's own point-in-time projection (snapshots.project: reads its stored models, writes nothing) for a
+    signing with no stored snapshot, e.g. a re-signing with no other move since his last season."""
+    global _SNM, _PID
+    if _SNM is None:
+        gm = os.path.dirname(GM_OUT)
+        sys.path.insert(0, gm)
+        sys.path.insert(0, os.path.dirname(gm))
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()):
+            import snapshots as _s
+        _SNM = _s
+        _PID = {}
+        for v in json.load(open(os.path.join(GM_OUT, 'snapshots.json'))):
+            if str(v.get('asset', '')).startswith('player:') and v.get('player') is not None:
+                _PID.setdefault(v['asset'][7:], v['player'])
+    pid = _PID.get(sg['br_id']) or next((r.get('nba_id') for r in sg['seasons'] if r.get('nba_id')), None)
+    if pid is None:
+        return None
+    try:
+        sn = _SNM.project(pid, sg['date'])
+    except Exception:  # noqa: BLE001 - a player GM Savant's projection has no rows for
+        return None
+    return sn if str(sn.get('basis', '')).startswith('projection') and sn.get('origin_season') is not None else None
+
+
+def projected_at_signing(sg, SN):
+    """{season: projected value} from GM Savant's point-in-time projection for the signing day (snapshots.project,
+    which agrees with the stored snapshots where both have the same information: 193 of 202 checked; the 9 others
+    are mid-season signings, where the signing day knows more games). Else his latest stored snapshot
+    before the signing date that projects from his own last season completed before that day, as one made that day
+    (same information, nothing after the signing). GM Savant stores snapshots for signings, not re-signings, so a
+    re-signing uses the one made at his last earlier move that summer or season. Seasons counted as GM Savant does:
+    origin_season + k."""
+    sn = live_projection(sg)              # GM Savant's projection made for the signing day itself
+    if not sn:
+        need = his_origin(sg['br_id'], sg['date'])
+        cand = [v for v in SN.get(sg['br_id'], []) if v['as_of'] <= sg['date'] and v['origin_season'] == need]
+        if not cand:
+            return None
+        sn = cand[-1]                     # else his stored one with the same information
+    return {f'{sn["origin_season"] + k - 1}-{str(sn["origin_season"] + k)[2:]}': x
+            for k, x in enumerate(sn['expected'], 1) if x is not None}
+
+
+def market_expected(T, pool_max):
+    """Refit (Adam, Nov 25): salary share = floor + price x the value projected for that season on the day he signed.
+    pool_max: 'excluded' (max deals left out) or 'included'."""
+    SN = snapshot_index()
+    pts = defaultdict(list)
+    n = {'signings': 0, 'with_projection': 0, 'max_deals': 0}
+    for sg in signed_seasons(T):
+        n['signings'] += 1
+        if sg['max_deal']:
+            n['max_deals'] += 1
+            if pool_max == 'excluded':
+                continue
+        pr = projected_at_signing(sg, SN)
+        if pr is None:
+            continue
+        n['with_projection'] += 1
+        for r in sg['seasons']:
+            s = r['season']
+            det = r.get('detail') or {}
+            if (s < PRICED_FROM or r['verification'] not in VERIFIED or det.get('dead_money') or det.get('two_way')
+                    or rule_set([r]) or s not in pr or not cap(s)):
+                continue
+            pts[s].append((pr[s], r['cap_hit'] / cap(s)))
+    out, resid = {}, defaultdict(list)
+    for s in sorted(pts):
+        if len(pts[s]) < 25:
+            out[s] = {'n': len(pts[s]), 'note': 'fewer than 25: no fit'}
+            continue
+        x, y = np.array([p[0] for p in pts[s]]), np.array([p[1] for p in pts[s]])
+        (a, b), e = ols(x, y)
+        boots = []
+        for _ in range(B):
+            i = RNG.integers(0, len(x), len(x))
+            boots.append(ols(x[i], y[i])[0][1])
+        lo, hi = np.percentile(boots, [2.5, 97.5])
+        c = cap(s)
+        out[s] = {'n': len(x), 'floor_share': round(float(a), 5), 'price_share_per_point': round(float(b), 7),
+                  'dollars_per_point': int(round(b * c)), 'interval': [int(round(lo * c)), int(round(hi * c))],
+                  'dollars_per_point_2026_27_cap': int(round(b * cap('2026-27'))),
+                  'r2': round(float(1 - e.var() / y.var()), 3), 'rmse_share': round(float(np.sqrt((e ** 2).mean())), 4)}
+        resid[era_of(s)] += [(float(r), c) for r in e]
+    eras = {}
+    for a, b, lab in ERAS:
+        rows = [v for s, v in out.items() if a <= s <= b and 'dollars_per_point' in v]
+        r = resid.get(lab, [])
+        pool = [p for s in pts if a <= s <= b for p in pts[s]]
+        pooled = None
+        if len(pool) >= 25:
+            x, y = np.array([p[0] for p in pool]), np.array([p[1] for p in pool])
+            (fa, fb), fe = ols(x, y)
+            bb = [ols(x[i], y[i])[0][1] for i in (RNG.integers(0, len(x), len(x)) for _ in range(B))]
+            lo, hi = np.percentile(bb, [2.5, 97.5])
+            c27 = cap('2026-27')
+            pooled = {'player_seasons': len(pool), 'seasons': sorted(s for s in pts if a <= s <= b),
+                      'price_share_per_point': round(float(fb), 7), 'floor_share': round(float(fa), 5),
+                      'dollars_per_point_2026_27_cap': int(round(fb * c27)), 'interval_2026_27_cap': [int(round(lo * c27)), int(round(hi * c27))],
+                      'r2': round(float(1 - fe.var() / y.var()), 3), 'error_share_of_cap': round(float(np.sqrt((fe ** 2).mean())), 4)}
+        if not rows:
+            eras[lab] = {'seasons_fit': 0, 'pooled': pooled, 'note': 'not priced (before 1999-00)' if b < PRICED_FROM else 'too few'}
+            continue
+        w = [(v['interval'][1] - v['interval'][0]) / 2 / abs(v['dollars_per_point']) for v in rows if v['dollars_per_point']]
+        eras[lab] = {'seasons_fit': len(rows), 'player_seasons': sum(v['n'] for v in rows),
+                     'dollars_per_point_2026_27_cap_median': int(np.median([v['dollars_per_point_2026_27_cap'] for v in rows])),
+                     'interval_pct_median': round(float(np.median(w)) * 100) if w else None,
+                     'error_share_of_cap': round(float(np.sqrt(np.mean([e ** 2 for e, _ in r]))), 4),
+                     'error_dollars_median_abs': int(np.median([abs(e) * c for e, c in r])),
+                     'r2_median': round(float(np.median([v['r2'] for v in rows])), 3), 'pooled': pooled}
+    return out, eras, n
+
+
 def contracts(T):
     """Multi-year negotiated contracts with every season's salary verified and its cap set, and the ledger's date."""
     out = []
@@ -239,6 +444,18 @@ def main():
         print(' ', lab, e)
     print('  one-source included:', {k: (v.get('player_seasons'), v.get('dollars_per_point_2026_27_cap_median')) for k, v in res['negotiated_incl_one_source']['by_era'].items()})
     print('MARKET PRICE (all deals):', {k: (v.get('player_seasons'), v.get('dollars_per_point_2026_27_cap_median'), v.get('error_share_of_cap')) for k, v in res['all']['by_era'].items()})
+    refit = {}
+    for pm in ('excluded', 'included'):
+        bs, er, n = market_expected(T, pm)
+        refit[f'max_{pm}'] = {'by_season': bs, 'by_era': er, 'counts': n}
+    json.dump({'note': market_expected.__doc__.strip(), 'priced_from': PRICED_FROM, 'realized_value_fit': res, **refit},
+              open(os.path.join(OUT, 'market_price.json'), 'w'), indent=1)
+    print('REFIT on projected value at signing, max deals excluded:', refit['max_excluded']['counts'])
+    for lab, e in refit['max_excluded']['by_era'].items():
+        print(' ', lab, e)
+    print('  max deals included:', {k: (v.get('player_seasons'), v.get('dollars_per_point_2026_27_cap_median'), v.get('r2_median')) for k, v in refit['max_included']['by_era'].items()})
+    if os.environ.get('GM_DISCOUNT') != '1':
+        return                                     # the discount rate stays 5% (Adam, Nov 25): the study is kept, not rerun
     cs = contracts(T)
     pc = projections(cs)
     print('contracts: multi-year negotiated, verified', len(cs), '| with a projection on the signing date', len(pc))

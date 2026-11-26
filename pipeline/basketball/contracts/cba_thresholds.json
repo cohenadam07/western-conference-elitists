@@ -4367,19 +4367,37 @@
   "2005-06": {
    "cba_in_force": "2005",
    "salary_cap": {
-    "value": null,
-    "status": "not_found",
-    "source": null
+    "value": 49500000,
+    "status": "cba_text",
+    "source": {
+     "cba": "2005",
+     "section": "Art. VII s.2(a)",
+     "pdf_page": 134,
+     "url": "https://atlhawksfanatic.github.io/research/CBA/2005-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+    },
+    "note": "the Charlotte Bobcats: $37.125 million"
    },
    "tax_level": {
-    "value": null,
-    "status": "not_found",
-    "source": null
+    "value": 61700000,
+    "status": "cba_text",
+    "source": {
+     "cba": "2005",
+     "section": "Art. VII s.12 (Tax Level definition, (vii))",
+     "pdf_page": 214,
+     "url": "https://atlhawksfanatic.github.io/research/CBA/2005-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+    },
+    "note": null
    },
    "minimum_team_salary": {
-    "value": null,
-    "status": "not_found",
-    "source": null
+    "value": 37125000,
+    "status": "cba_text",
+    "source": {
+     "cba": "2005",
+     "section": "Art. VII s.2(b)",
+     "pdf_page": 135,
+     "url": "https://atlhawksfanatic.github.io/research/CBA/2005-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+    },
+    "note": "the Charlotte Bobcats: $27.844 million"
    },
    "first_apron": {
     "value": null,
@@ -4417,10 +4435,20 @@
     }
    },
    "max_salary": {
-    "value": null,
-    "status": "not_found",
-    "source": null,
-    "note": "needs the season's Salary Cap"
+    "value": {
+     "0-6": 12375000,
+     "7-9": 14850000,
+     "10+": 17325000
+    },
+    "status": "computed",
+    "source": {
+     "cba": "2005",
+     "section": "Art. II s.7(a): greater of 25/30/35% of the cap, 105% of prior salary, or $9/$11/$14 million",
+     "pdf_page": null,
+     "url": "https://atlhawksfanatic.github.io/research/CBA/2005-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+    },
+    "higher_tiers": null,
+    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {

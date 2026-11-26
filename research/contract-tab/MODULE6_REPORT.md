@@ -7,61 +7,62 @@ Scripts:
 
 Output: `pipeline/basketball/contracts/data/gm_feed/`.
 
-## 1. The market price of a Savant point
+## 1. The market price of a Savant point (refit, Nov 25)
 
-Each season, over player-seasons with a verified salary (two_source, rule_confirmed, hand_checked):
-salary as a share of the cap = floor + price × Savant value (GM Savant's era-adjusted `valuer`). Negotiated deals
-only; rookie-scale and minimum seasons are set by the CBA. The 95% interval comes from 400 bootstrap resamples.
+Your review: price each salary against the value projected for that season on the day he signed, not the value he
+went on to produce. Max deals are handled apart. Method:
+- Each verified, negotiated salary season goes to its signing on GM Savant's ledger.
+- It is priced against the projection GM Savant made for that signing day (`snapshots.project`: it reads its stored
+  models and writes nothing; checked against the stored snapshots, 193 of 202 agree, and the 9 others are
+  mid-season signings, where the signing day knows more games).
+- salary as a share of the cap = floor + price × projected value.
+- Max deals (first season at a maximum amount) are left out. No price before 1999-00 (your decision 2).
+- Intervals: 400 bootstrap resamples. Error: RMSE of salary as a share of the cap.
 
-| era | seasons fit | player-seasons | $ per point (season $, median) | $ per point at the 2026-27 cap | typical interval | error (RMSE, share of cap) | median absolute error |
-|---|---|---|---|---|---|---|---|
-| 1984-99 | 2 | 83 | $14,326 | $83,717 | ±65% | 9.3% | $1.7M |
-| 1999-2005 | 6 | 579 | $16,729 | $74,550 | ±46% | 9.7% | $2.4M |
-| 2005-11 | 5 | 998 | $25,976 | $76,009 | ±23% | 7.4% | $2.9M |
-| 2011-17 | 6 | 1,155 | $23,885 | $53,692 | ±32% | 7.8% | $3.7M |
-| 2017-23 | 6 | 1,056 | $57,621 | $85,693 | ±23% | 8.0% | $6.3M |
-| 2023-26 | 3 | 650 | $73,712 | $83,398 | ±26% | 8.4% | $9.0M |
+| era | old: realized value, n | old $/point at the 2026-27 cap | old error | new: projected, n | new $/point, pooled by era | 95% interval | new error | new R² | with max deals |
+|---|---|---|---|---|---|---|---|---|---|
+| 1984-99 | 83 | $83,717 | 9.3% | not priced | — | — | — | — | — |
+| 1999-2005 | 579 | $74,550 | 9.7% | 102 | $191,717 | $82,615-$257,877 | 6.4% | 0.44 | $175,908 |
+| 2005-11 | 1,192 | $75,136 | 7.5% | 331 | $100,455 | $77,969-$126,742 | 4.1% | 0.43 | $102,697 |
+| 2011-17 | 1,155 | $53,692 | 7.8% | 544 | $119,260 | $107,593-$132,612 | 5.8% | 0.45 | $119,260 |
+| 2017-23 | 1,056 | $85,693 | 8.0% | 565 | $117,606 | $99,936-$134,833 | 6.4% | 0.33 | $135,326 |
+| 2023-26 | 650 | $83,398 | 8.4% | 233 | $137,508 | $96,741-$169,271 | 5.8% | 0.28 | $180,687 |
 
-- **Stable in cap terms.** A point costs about 0.04-0.06% of the cap in every era, except 2011-17 at about $54,000 at
-  today's cap. The floor (the salary at zero value) is about 8-9% of the cap from 2005 on, and higher before.
-- **The fit is loose.** R² is 0.19-0.31: Savant value explains about a quarter of who gets paid what in a season.
-  Which pay is good or bad value is exactly what the cost-adjusted grade measures, so a tight fit isn't expected.
-- **Before 2000 it is thin.** Only 1997-98 and 1998-99 have 25+ verified negotiated player-seasons; the rest of that
-  era has only Bender's single-source figures. With them included, 1984-99 is $45,567 at today's cap.
-- **All deals.** Including rookie-scale and minimum seasons gives $56,000-$86,000 at today's cap, with a slightly
-  smaller error (7.1-8.5%).
-- 2005-06 is missing until that season's cap is in (item 5).
+- **You were right about the bias.** On projected value a point costs $100,000-$140,000 at today's cap, against
+  $54,000-$86,000 on realized value. The fit is tighter: errors of 4-6% of the cap against 7.5-10%, and R² up to
+  0.43-0.45 in 2005-17.
+- **Pooled by era, not season by season.** Per-season fits leave seasons with fewer than 25 priced player-seasons
+  unpriced (1999-2005 has only two). The pooled fit prices every season from 1999-00 and agrees with the per-season
+  medians from 2005 on.
+- **1999-2005 is weak:** 102 player-seasons and an interval of -57% to +35%.
+- **Max deals push the price up in the recent eras** (2017-23 $135,000, 2023-26 $181,000), not down. Their
+  projections are lower than their pay, so leaving them out is the safer price.
+- **Fewer player-seasons than before.** Only seasons that belong to a signing on the ledger with a projection count.
+  Extensions aren't on the ledger, so a season after a salary jump of more than 25% (an extension starting) is cut.
+- It reruns after 1.0.2 merges (the values and ids change), as planned.
 
-## 2. The discount rate: not measurable from these contracts; 5% stays
+## 2. The discount rate: 5% stays (your decision)
 
-What teams commit (each season's salary as a share of that season's cap) against what they expected (GM Savant's
-projection made that day, `snapshots.json`, matched by player and signing date):
-committed = price × Σ expected_k / (1 + r)^(k-1).
-- **The sample:** 403 multi-year negotiated contracts with every season verified; 211 have a projection on their
-  signing date. 148 of those are two-year deals, 49 three-year, 14 four or five.
-- **The best fit is −35%** (teams paying more for later seasons). It is implausible, and barely better than the
-  alternatives: the error at 0% is 8% above the best, at 5% 10% above it, at 20% 14%.
-- **The second estimator fails too.** Pricing the first season apart from the later ones collapses, because a
-  player's projection for one season is nearly the same as for the next.
-- **The reason:** too few long contracts, and projections that move together.
-- **Recommendation:** keep the 5%. Current contracts (2026-27 on, many of three to five years) would add the long
-  deals this needs, but their later seasons need caps not yet set, so I would have to choose how the cap grows.
-  Tell me if you want that tried.
+Measured from 211 multi-year contracts: not identifiable (148 two-year deals; projections move together). The best
+fit, -35%, is implausible; 5% fits within 10% of it. The study is kept (`GM_DISCOUNT=1 python3 gm_market.py`) and
+not rerun. No cap growth paths tried.
 
 ## 3. Apron status, years of control, cap outlook
 
 - **Apron status** for every team-season, in GM Savant's five values. 2011-12 to 2022-23 are shown "over the apron"
   (47 team-seasons), kept as the first-apron status, with the note "the CBA then had one apron". 2005-06 has no
   line yet (item 5).
-- **Years of control:** 22,073 rows.
-  - Restricted free agency is marked "eligible" on 3,764 contract ends. The route is either the end of a rookie
-    deal that ran both options, or three or fewer years of service. The rules are cited by era: the 1999, 2005 and
-    2023 texts (the 2011 and 2017 texts read the same); none is in the 1995 text. Only "eligible": whether a
-    qualifying offer was made is not on file.
-  - Your coverage rule (complete team-seasons only) makes 11,254 available and 10,819 not available: nearly
-    everything before 2000, half of the 2000s, 25% of the 2010s, 13% of the 2020s.
-  - A player-level version would count control as unknown only where the season after a contract shows him on the
-    team with no salary on file. That makes 18,332 available. (Decision below.)
+- **Years of control** (your looser rule): 22,073 rows; 18,493 available, 3,580 unknown.
+  - Unknown only where the season after a contract shows him on the team with no salary on file.
+  - Two cases that looked unknown are known:
+    - A mid-season trade: the salary history files the season under the team he ended it with. 1,430 contracts now
+      run through the trade (James Wiseman, GSW until Feb 9, 2023).
+    - A two-way contract on the ledger: two-way pay isn't in Team Salary. 507 rows.
+  - Available by decade: 1970s 214/496, 1980s 1,814/3,369, 1990s 2,117/3,275, 2000s 3,084/3,538, 2010s
+    5,728/5,848, 2020s 5,536/5,547.
+  - 3,336 contract ends are labelled "eligible for restricted free agency", with "restricted only if his team made
+    him a qualifying offer, which is not known". The rules are cited by era. A contract traded away carries no
+    rights for the team that traded it.
 - **Cap outlook:** each team's next three seasons.
   - Commitments, with player and team options apart, and dead money.
   - 2026-27 on its set lines.
@@ -71,6 +72,16 @@ committed = price × Σ expected_k / (1 + r)^(k-1).
 - **GM tenures:** 77 of 291 have complete salaries for every season, 117 for some, 83 for none (14 have no completed
   season). Active GMs: 16 of 28 fully covered, 11 partly, 1 not at all: Austin Ainge, whose one season (Utah 2025-26) is
   partial, is judged without salaries under the strict rule.
+
+## 3b. The 2005-06 rebuild (your OK, 8 GB floor, after the GM rebuild finished)
+
+- **Rebuilt:** thresholds, then Module 3, the Module 4 checks, the tab, the feed and the market price, one at a time.
+  Nothing else was building.
+- **2005-06 now has its lines:** 17 teams over the cap, 11 taxpayers, 2 under. Tax owed is computed for 13: it is
+  measured on salary at the last game, so two more than the 11 listed taxpayers. No reported taxpayer list goes back
+  that far (the lists start in 2011-12), so it is unchecked.
+- **Module 4 unchanged:** tax history 83 of 85 found, 15 false positives, 2026-27 reconciliation 0 mismatches.
+- **The tab:** 2005-06 rows now show their share of the cap (794 player files changed).
 
 ## 4. Fixed or found on the way
 
@@ -84,7 +95,6 @@ committed = price × Σ expected_k / (1 + r)^(k-1).
 
 ## 5. Waiting on you
 
-1. **Rebuild with 2005-06.** Thresholds, Module 3 and `gm_feed.py`, each a few seconds, but guarded at 15 GB with
-   10 GB free. OK at the 8 GB floor once the GM rebuild finishes?
-2. **The control coverage rule:** strict (team-season complete; 11,254 available) or player-level (18,332)?
-3. **Rerun after 1.0.2 merges.** The market price uses today's GM Savant values, so it reruns then.
+1. **1999-2005's price is weak** (102 player-seasons, -57% to +35%). Price those seasons with it, labelled
+   uncertain, or start cost-adjusted grades in 2005-06?
+2. **Phase B** waits for 1.0.2 to merge and your go. The market price reruns then.

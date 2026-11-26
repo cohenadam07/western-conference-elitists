@@ -7,8 +7,8 @@ Reads only this pipeline's outputs (data/, cba_thresholds.json) and writes data/
   control.json.gz       years of control: seasons under contract (Module 3's years_of_control), whether the team could
                         then hold him as a restricted free agent (CBA text by era; only "eligible": whether it made
                         the qualifying offer is not on file), and whether every season it spans has complete salary
-                        coverage. Where it doesn't, control is "not available" and GM Savant keeps today's rule,
-                        labelled (Adam's decision 3).
+                        coverage. Control is "not available" only where the season after it shows him on the
+                        team with no salary on file (Adam, Nov 25); there GM Savant keeps today's rule, labelled.
   cap_outlook.json      each team's next three seasons: commitments (options apart), dead money, the cap, tax and
                         apron lines (set, projected with its source, or not set), cap space and status. Cap holds are
                         not modelled (full cap sheets come later).
@@ -91,7 +91,6 @@ def rfa_rules(end):
 
 def control(T):
     """T: build_tab, for years of service (yos_seasons) and each first-round pick's rookie deal (rookie_deal)."""
-    cov = coverage()
     rookie_end = {}
     for b in T.FIRST_PICK:
         hist = sorted({(r['season'], r['team']): r for r in T.HIST_BY.get(b, []) if r['cap_hit']
@@ -99,18 +98,39 @@ def control(T):
         rk = T.rookie_deal(b, hist)
         if rk and 'seasons' in rk and len(rk['seasons']) == 4:      # both option years run: the route to restricted
             rookie_end[b] = (rk['seasons'][-1][0], rk['seasons'][-1][2], rk['draft'])
+    tm = lambda c: {'BRK': 'BKN', 'CHO': 'CHA', 'PHO': 'PHX', 'NJN': 'BKN', 'SEA': 'OKC', 'VAN': 'MEM', 'NOH': 'NOP', 'NOK': 'NOP',
+                    'CHH': 'CHA', 'WSB': 'WAS', 'KCK': 'SAC', 'SDC': 'LAC'}.get(c, c)
+    played = {b: {(x, tm(y)) for x, y in v} for b, v in T.PLAYED.items()}
+    paid = {(r['br_id'], r['season'], r['team']) for r in T.HIST}     # any contract on file, a $0 two-way row too
+    paid_any = {(x[0], x[1]) for x in paid}
     cols = YOC['columns']
     rows, n = [], Counter()
     for raw in YOC['rows']:
         r = dict(zip(cols, raw)) if isinstance(raw, list) else raw
         b, t, s, left = r['br_id'], r['team'], r['season'], r['seasons_left_with_salary']
         through = nxt(s, left - 1) if left else None
-        span = [nxt(s, k) for k in range(max(left, 1))]
         after = nxt(through) if through else s                       # the season that shows the contract ended
-        check = [x for x in span + [after] if x <= LAST_DONE]
-        missing = [x for x in check if not cov.get(f'{x}|{t}')]
+        # unknown only where that season shows him on the team with no salary on file (Adam, Nov 25: the looser rule)
+        unknown = after <= LAST_DONE and (after, t) in played.get(b, set()) and (b, after, t) not in paid
+        traded = None
+        if unknown and (b, after) in paid_any:
+            # traded during that season: the salary history files a season under the team he ended it with, so his
+            # contract ran with this team until the trade (James Wiseman, GSW to DET, Feb 2023)
+            y0, y1 = f'{after[:4]}-07-01', f'{int(after[:4]) + 1}-06-30'
+            traded = next((e['date'] for e in T.LEDGER.get(b, []) if e['kind'] == 'trade' and tm(e['from']) == t
+                           and y0 <= e['date'] <= y1), None)
+            if traded:
+                unknown, left, through = False, left + 1, after
+        two_way = None
+        if unknown:
+            y1 = f'{int(after[:4]) + 1}-06-30'
+            sg = [e for e in T.LEDGER.get(b, []) if e['kind'] in ('sign', 're-sign') and tm(e['to']) == t and e['date'] <= y1]
+            if sg and max(sg, key=lambda e: e['date']).get('contract') == 'two-way':
+                # a two-way contract, on the ledger: two-way pay is not in Team Salary, so no salary row (known)
+                unknown, two_way = False, max(sg, key=lambda e: e['date'])['date']
+        missing = [after] if unknown else []
         rights = None
-        if through and through <= LAST_DONE:
+        if through and through <= LAST_DONE and not traded:          # traded away: any rights are the new team's
             ra, rb = rfa_rules(through)
             served = sum(1 for x in T.yos_seasons(b) if x <= through)
             rk = rookie_end.get(b)
@@ -119,13 +139,14 @@ def control(T):
             elif rb and served <= 3 and (rb != 'rfa_1999' or min(T.yos_seasons(b) or ['9999']) >= '1998-99'):
                 rights = {'route': f'{served} years of service at the end of his contract', 'rules': cite([rb])}
             if rights:
-                rights['condition'] = 'if his team made him a qualifying offer (not on file)'
+                rights['label'] = 'eligible for restricted free agency'
+                rights['condition'] = 'restricted only if his team made him a qualifying offer, which is not known'
         status = 'not available' if missing else 'available'
         n[status] += 1
         n['rights eligible'] += bool(rights)
         rows.append({'br_id': b, 'team': t, 'date': r['date'], 'season': s, 'seasons_under_contract': left,
-                     'through': through, 'rights_after': rights, 'status': status,
-                     'missing_coverage': missing or None})
+                     'through': through, 'traded_during_last': traded, 'two_way_from': two_way, 'rights_after': rights, 'status': status,
+                     'unknown_because': f'{missing[0]}: on the team with no salary on file' if missing else None})
     return rows, n
 
 
