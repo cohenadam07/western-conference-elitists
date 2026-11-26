@@ -111,8 +111,33 @@ not rerun. No cap growth paths tried.
   minus the points his pay buys at the market price. Recommended: the cost-adjusted grade is value minus the points
   the pay buys, and the capped expected cost is shown beside it as the market's dollar expectation.
 
+## 4c. The cost-adjusted grade (your decision, Nov 25), coded
+
+- **Grade:** per season, the value projected at signing minus the Savant points his pay buys (pay ÷ price,
+  uncapped), summed over the contract. Beside it, context only: "what the market would pay" (the capped line,
+  floored at his minimum). Decisions before July 1, 2005 are judged without salaries.
+- **The price in pay ÷ price is the era's average:** total pay ÷ total projected value on the same deals as the line.
+  - The line's slope would charge every contract its floor, 8-9% of the cap, in points it never bought: the average
+    season graded −58 points and 80% of contracts came out as overpays.
+  - A fit through the origin still left −25 points and 68% overpays.
+  - With the average, a season averages +0.5 points and 51% of contracts are overpays, so a grade reads "better or
+    worse than the average deal of his era".
+  - The average is $306,000-$319,000 per point at the 2026-27 cap in every era from 2005. It is higher than the
+    line's slope because it includes the floor.
+- **2,080 contracts graded.** Top 10 surplus: Chris Paul (LAC 2013, +901), Dwyane Wade (MIA 2010, +815), James
+  Harden (HOU 2016, +780), Nikola Jokić (DEN 2018, +772), Kawhi Leonard (SAS 2015, +556), LeBron James (LAL 2018,
+  +496), Draymond Green (GSW 2015, +440), DeAndre Jordan (LAC 2015, +403), Kevin Durant (GSW 2016, +397), Russell
+  Westbrook (OKC 2017, +380). Top 10 overpay: Harrison Barnes (SAC 2019, −701), Tobias Harris (PHI 2019, −620), Klay
+  Thompson (GSW 2019, −511), LaMarcus Aldridge (SAS 2017, −360), Bradley Beal (WAS 2016, −333), Kevin Love (CLE
+  2018, −325), Tristan Thompson (CLE 2015, −323), Khris Middleton (MIL 2019, −318), Evan Turner (POR 2016, −301),
+  Julius Randle (NYK 2019, −299). Full list: `data/gm_feed/contract_grades.json`.
+- **Caveats:**
+  - Extensions are not on the ledger, so a few contracts take a season that isn't theirs: LeBron's 2022-23 (an
+    extension), Kevin Love's 2018-19 (the old deal; the ledger dates his extension as a signing).
+  - The max-deal flag needs the first season to equal a max amount exactly, so it misses some (Jokić 2018).
+
 ## 5. Waiting on you
 
-1. **The grade against cost** (section 4b): value minus the points the pay buys (recommended), or the capped
-   expected cost minus pay?
+1. **The price in pay ÷ price** (section 4c): the era's average (recommended), since the line's slope charges
+   every deal its floor?
 2. **Phase B** waits for 1.0.2 to merge and your go. The market price reruns then.

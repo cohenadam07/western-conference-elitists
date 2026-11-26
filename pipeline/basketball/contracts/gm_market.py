@@ -395,6 +395,69 @@ def expected_cost(table, season, projected, yos):
     return int(round(v))
 
 
+def origin_prices(T):
+    """The market price for pay ÷ price: the era's average, total pay ÷ total projected value (as shares of each
+    season's cap), on the same deals as the line (verified, negotiated, max deals left out, from 2005-06). The line's
+    slope would charge every contract its floor (about 8-9% of the cap) in points it never bought, and a fit through
+    the origin still grades the average deal below zero; the average makes a grade "better or worse than the
+    average deal of his era"."""
+    SN = snapshot_index()
+    pts = defaultdict(list)
+    for sg in signed_seasons(T):
+        if sg['max_deal']:
+            continue
+        pr = projected_at_signing(sg, SN)
+        if pr is None:
+            continue
+        for r in sg['seasons']:
+            s = r['season']
+            det = r.get('detail') or {}
+            if (s < PRICED_FROM or r['verification'] not in VERIFIED or det.get('dead_money') or det.get('two_way')
+                    or rule_set([r]) or s not in pr or not cap(s)):
+                continue
+            pts[era_of(s)].append((pr[s], r['cap_hit'] / cap(s)))
+    out = {}
+    for lab, p in pts.items():
+        x, y = np.array([a for a, _ in p]), np.array([b for _, b in p])
+        out[lab] = float(y.sum() / x.sum())       # the era's average: total pay ÷ total projected value (share of cap)
+    return out
+
+
+def grade_contracts(T, table, origin):
+    """Cost-adjusted grade (Adam, Nov 25): for each season of a signing from 2005-06, the value projected at signing
+    minus the Savant points his pay buys at the market price (pay ÷ price, uncapped), summed over the contract.
+    Beside it, context only: the capped expected cost ("what the market would pay")."""
+    SN = snapshot_index()
+    name = {r['br_id']: r['player'] for r in T.HIST}
+    out = []
+    for sg in signed_seasons(T):
+        if sg['date'] < f'{PRICED_FROM[:4]}-07-01':
+            continue                     # a decision before 2005-06: judged without salaries, whatever it ran into
+        pr = projected_at_signing(sg, SN)
+        if pr is None:
+            continue
+        rows = []
+        for r in sg['seasons']:
+            s = r['season']
+            p = table.get(s) or {}
+            if not p.get('priced') or s not in pr or not r['cap_hit'] or (r.get('detail') or {}).get('dead_money'):
+                continue
+            yos = sum(1 for x in T.yos_seasons(sg['br_id']) if x < s)
+            price_d = origin[era_of(s)] * cap(s)                 # dollars per point that season
+            bought = r['cap_hit'] / price_d
+            slope_bought = r['cap_hit'] / (p['price_share_per_point'] * cap(s))
+            rows.append({'season': s, 'pay': r['cap_hit'], 'projected': round(pr[s], 1), 'points_bought': round(bought, 1),
+                         'grade': round(pr[s] - bought, 1), 'grade_slope_price': round(pr[s] - slope_bought, 1),
+                         'market_would_pay': expected_cost(table, s, pr[s], yos), 'tag': r['verification']})
+        if rows:
+            out.append({'player': name.get(sg['br_id'], sg['br_id']), 'br_id': sg['br_id'], 'team': sg['team'], 'signed': sg['date'],
+                        'max_deal': sg['max_deal'], 'seasons': rows, 'pay': sum(x['pay'] for x in rows),
+                        'grade': round(sum(x['grade'] for x in rows), 1),
+                        'grade_slope_price': round(sum(x['grade_slope_price'] for x in rows), 1),
+                        'market_would_pay': sum(x['market_would_pay'] or 0 for x in rows)})
+    return out
+
+
 def contracts(T):
     """Multi-year negotiated contracts with every season's salary verified and its cap set, and the ledger's date."""
     out = []
