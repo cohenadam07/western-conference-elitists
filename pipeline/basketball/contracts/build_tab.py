@@ -71,6 +71,7 @@ def money(v):
 # ------------------------------------------------------------------ inputs
 CUR = D('contracts_current.json')
 PROJ = D('cap_projections.json')['seasons']
+REPORTED = D('signings_reported.json')['signings']
 CAL27 = D('calendar_2026_27.json')
 ASSETS = json.load(open(os.path.join(GM, 'ledger_assets.json')))
 FIRST_PICK = {a['became']: (a['year'], a['overall']) for a in ASSETS.values()
@@ -194,6 +195,15 @@ def free_agent(c, br_id):
 def yos_check(c, br_id):
     """Our years of service (seasons played) against what his minimum salary says: a 2026-27 salary equal to the
     minimum for N years of service (rule_match 'minimum (N years of service)') means N. 10 is the scale's top (10+)."""
+    # only a minimum deal says anything about his years: one Basketball-Reference's note calls a minimum, or one
+    # reported as signed with the minimum exception. A salary that only equals a minimum amount can be a coincidence
+    # (Sion James, Ryan Kalkbrenner: second-round exception deals).
+    rep = REPORTED.get(br_id) or {}
+    note_minimum = any(e['kind'] == 'minimum' for e in c.get('events') or [])
+    if c['type'] != 'minimum' or not (note_minimum or rep.get('minimum_deal')):
+        return None
+    if rep.get('yos_check_held'):
+        return {'held': rep['yos_check_held']}
     s27 = next((s for s in c['seasons'] if s['season'] == SEASON), None)
     rm = ((s27 or {}).get('detail') or {}).get('rule_match') or []
     if any(k.startswith('minimum cap hit') for k in rm):

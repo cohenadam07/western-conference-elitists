@@ -108,16 +108,20 @@ All done and committed (59fe68b):
 
    Each season must fit the scale for his pick (80-120%, or from 2017-18 the minimum it is raised to); otherwise it
    says "not available". Isaac 2017 now shows a 4-season rookie deal and a 5-season, $92.2M extension.
-3. **Trade deadline:** Feb 11, 2027 (`data/calendar_2026_27.json`; the [NBA's key dates](https://www.nba.com/news/key-dates)
-   list the date. The 3:00 p.m. ET time is yours: the page gives no time for 2027). It is used in the aggregation
-   sentence and the refresh's busy window (Feb 4-11).
-4. **Years of service vs minimum salaries:** 65 current contracts are paid an exact minimum-scale amount. 62 agree
-   with the estimate. Three are flagged, with "the minimum is the better guide":
-   - Sion James: 1 by seasons played vs 2 by his minimum;
-   - Ryan Kalkbrenner: 1 vs 2;
-   - Mo Bamba: 8 vs 7.
-
-   One-year veteran minimums are left out: they count at the 2-year amount whatever his years of service.
+3. **Trade deadline:** Thursday, Feb 11, 2027, 3:00 p.m. ET, from
+   [Hoops Rumors' report of the league's key-dates list](https://www.hoopsrumors.com/2026/10/key-in-season-nba-dates-deadlines-for-2026-27.html)
+   (`data/calendar_2026_27.json`). It is used in the aggregation sentence and the refresh's busy window (Feb 4-11).
+4. **Years of service vs minimum salaries (revised):** checked only on minimum deals: a contract Basketball-Reference's
+   note calls a minimum, or one reported as signed with the minimum exception (`data/signings_reported.json`).
+   - Sion James and Ryan Kalkbrenner (33rd and 34th picks, 2025) signed four years, about $9.97M, with the
+     second-round exception. Their salaries only equal minimum amounts, so they are not checked. Module 2 now takes
+     how a contract was signed from that file ahead of the salary-amount guess, so they stop being typed "minimum"
+     at the next rebuild.
+   - Mo Bamba signed with the minimum exception (Hoops Rumors). His salary is the 7-year minimum, but he has 8 seasons
+     on file, including 2025-26 with Toronto and Utah. The CBA credits a year for one day on an Active or Inactive
+     List in the regular season (Art. I, "Years of Service", p.37). Held for your hand check; no flag shown.
+   - Only 2 current contracts qualify today (both agree). Most minimum deals are typed from the salary amount alone,
+     because Basketball-Reference's notes rarely name the exception.
 5. **Veteran extension window:**
    - Opens: as before (s.7(a)(1), p.274-275).
    - Closes: no sentence in the CBA closes the window. The season-counting rule (s.9(a)(1), p.290) provides for an
@@ -126,7 +130,8 @@ All done and committed (59fe68b):
    - More than a year before the new term: off-season only (July 1 to the day before the season; s.7(a)(1), p.274).
 6. **Trade bonuses:** unsourced, as agreed. **Hold file:** GM Savant's fetch.py is untouched; the GM session adds
    the check in 1.0.2.
-7. **Nightly rule:** a new guard. If Basketball-Reference's figure still equals the previous run's figure for a
+7. **Hartenstein 2026-27:** hand-checked ($23,148,148; OKC declined the $28.5M team option and re-signed him for 3 years, $75M; [Hoops Rumors](https://www.hoopsrumors.com/2026/06/thunder-isaiah-hartenstein-agree-to-three-year-deal-2.html)). Rule-supported rows: 12 → 11.
+8. **Nightly rule:** a new guard. If Basketball-Reference's figure still equals the previous run's figure for a
    contract signed before the window, the row is held for a hand check.
 
 ## Still open

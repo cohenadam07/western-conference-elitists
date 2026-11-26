@@ -464,8 +464,15 @@ def main():
                                                     ('taxpayer mid-level', 'taxpayer mid-level (full amount)'),
                                                     ('room mid-level', 'room mid-level (full amount)'), ('bi-annual', 'bi-annual exception (full amount)'))
                                if any(r.startswith(key) for r in rm)), None)
+            how_basis = 'inferred: the salary equals that exception\'s amount to the dollar' if how_signed else None
+            rep = REPORTED_SIGNING.get(p.get('br_id') or '')
+            if rep and rep['team'] == team and sign.get('date') and abs((dt.date.fromisoformat(sign['date']) - dt.date.fromisoformat(rep['signed'])).days) <= 30:
+                # how it was signed, as reported: a salary can equal an exception's amount by coincidence (Sion James)
+                how_signed, how_basis = rep['how_signed'], 'reported: ' + rep['sources'][0]
+            amount_guess = False
             if kind == 'contract':
                 kind = 'minimum' if how_signed == 'minimum player salary exception' else 'veteran'
+                amount_guess = kind == 'minimum' and not rep
             rookie_basis = None
             if kind == 'veteran' and p.get('br_id') in first_round_all() and sign.get('date') and any(r['option'] == 'team' for r in seasons):
                 rs = rookie_scale_signing(p['br_id'], sign['date'], team)
@@ -478,14 +485,15 @@ def main():
                     how_signed, 'veteran (exception amount)' if how_signed else 'not stated')
                 type_basis = 'inferred from the salary (CBA amount)' if how_signed else None
             else:
-                type_basis = rookie_basis or 'Basketball-Reference note'
+                type_basis = rookie_basis or ('inferred from the salary (CBA amount)' if amount_guess else
+                                              how_basis if rep and how_basis and how_basis.startswith('reported') else 'Basketball-Reference note')
             for r in seasons:                                     # option deadlines from the engine (Art. XII s.4, VIII s.1(a))
                 if r['option'] in ('player', 'team'):
                     rookie = kind == 'rookie_scale' and r['option'] == 'team'
                     r['option_deadline'] = E.option_deadline(r['season'], 'rookie_team_option' if rookie else f"{r['option']}_option").value
             contracts.append({'player': p['name'], 'nba_id': nba_id, 'id_matched_by': how, 'br_id': p.get('br_id'),
                               'guaranteed_remaining': int(re.sub(r'[^\d]', '', p['guaranteed'])) if p.get('guaranteed') else None,
-                              'how_signed': how_signed and {'value': how_signed, 'basis': 'inferred: the salary equals that exception\'s amount to the dollar'},
+                              'how_signed': how_signed and {'value': how_signed, 'basis': how_basis},
                               'espn_id': ea['espn_id'] if ea else None, 'team': team,
                               'type': kind, 'type_basis': type_basis,
                               'date_signed': sign.get('date'), 'years': sign.get('years'), 'total_value_reported': sign.get('total_reported'),
@@ -617,6 +625,7 @@ def auto_switch(row, p, team, events, espn, brv):
         HELD.append(item)
 
 
+REPORTED_SIGNING = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'signings_reported.json')))['signings']
 SUPPORTED = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'rule_supported.json')))['seasons']
 if os.environ.get('CT_NO_OVERRIDES'):           # test: what the nightly rule alone would do
     SUPPORTED = {}
