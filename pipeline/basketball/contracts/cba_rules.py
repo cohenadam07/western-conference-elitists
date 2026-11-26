@@ -145,6 +145,8 @@ RULES = {
                                  plain='2005-06 to 2010-11: the same rule; 3+ years of service, counted at the two-years-of-service minimum.'),
     'minimum_cap_hit_1999': dict(cba='1999', section='Art. VII s.3(f); Art. IV s.1(l)', page=39, terms=['five (5) or more Years of Service', 'four (4) Years of Service'],
                                  plain='1999-00 to 2004-05: a player with 5+ years of service on a one-year, 10-day or rest-of-season minimum counts at the four-years-of-service minimum; the league reimburses the rest.'),
+    'minimum_prorated': dict(cba='2023', section='Art. I s.1(kk)(ii)', page=29, terms=['with respect to a Contract that covers less than the entire Regular Season'],
+                             plain='A minimum deal signed after the season starts is prorated: the minimum times the days left in the regular season over its total days.'),
     'minimum_cap_hit': dict(cba='2023', section='Art. VII s.3(f); Art. IV s.6(h)', page=234, terms=['One-Year Minimum Contracts'],
                             plain='A player with 3 or more years of service on a one-year minimum deal is paid his full minimum. Only the two-years-of-service minimum counts on the cap and tax; the league pays the team back the difference.'),
     'rookie_scale': dict(cba='2023', section='Art. VIII s.1(c)', page=316, terms=['eighty percent (80%) of the applicable Rookie Scale Amount'],

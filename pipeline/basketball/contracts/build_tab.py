@@ -13,7 +13,6 @@ import datetime as dt
 import gzip
 import json
 import os
-import re
 import sys
 from collections import Counter, defaultdict
 
@@ -192,34 +191,69 @@ def free_agent(c, br_id):
             'basis': f'years of service estimated from seasons played ({y} at that summer)'}
 
 
+def season_fraction(date):
+    """Days left in the 2026-27 regular season on a signing date over its total days (data/calendar_2026_27.json:
+    Oct 20, 2026 to Apr 11, 2027, 174 days), or None when signed before it started."""
+    a, b = (dt.date.fromisoformat(x) for x in CAL27['regular_season'])
+    d = dt.date.fromisoformat(date)
+    if d <= a or d > b:
+        return None
+    return ((b - d).days + 1) / ((b - a).days + 1)
+
+
+def first_season(date):
+    y = int(date[:4]) if date[5:7] >= '07' else int(date[:4]) - 1
+    return f'{y}-{str(y + 1)[2:]}'
+
+
+def minimum_fit(figure, first, k, yos_now, one_year=False, fraction=None):
+    """A minimum deal's figure against the scale (minimum_salary, Art. II s.6(a), p.57): the scale of the contract's
+    first season applies to every season of it; its rows are years of service in that season (10 = 10 or more), its
+    columns the contract year. A one-year minimum for 3+ years of service counts the 2-year amount (minimum_cap_hit).
+    A deal signed after the season starts is prorated in its first season (minimum_prorated): `fraction` = days left
+    over the regular season's days.
+    -> {expected, implied (the rows the figure matches), fits} or None when the scale is not on file."""
+    m = (TH.get(first) or {}).get('minimum_scale') or {}
+    cy = m.get('contract_years') or {}
+    if not cy:
+        return None
+    row = cy.get(str(min(yos_now, 10))) or []
+    expected = row[k - 1] if len(row) >= k else None
+    ok = {expected} - {None}
+    if one_year and k == 1 and yos_now >= 3:
+        ok.add((cy.get('2') or [None])[0])
+    ok.discard(None)
+    pr = fraction if (fraction is not None and k == 1) else 1
+    ok = {int(round(x * pr)) for x in ok}
+    expected = int(round(expected * pr)) if expected else expected
+    implied = sorted(int(r) for r, v in cy.items() if len(v) >= k and abs(v[k - 1] * pr - figure) <= 1000)
+    return {'expected': expected, 'also_accepted': sorted(ok - {expected}) or None, 'implied': implied,
+            'fits': any(abs(figure - x) <= 1000 for x in ok)}
+
+
 def yos_check(c, br_id):
-    """Our years of service (seasons played) against what his minimum salary says: a 2026-27 salary equal to the
-    minimum for N years of service (rule_match 'minimum (N years of service)') means N. 10 is the scale's top (10+)."""
-    # only a minimum deal says anything about his years: one Basketball-Reference's note calls a minimum, or one
-    # reported as signed with the minimum exception. A salary that only equals a minimum amount can be a coincidence
-    # (Sion James, Ryan Kalkbrenner: second-round exception deals).
+    """Our years of service (seasons with a box-score line before 2026-27) against his 2026-27 minimum salary, on a
+    minimum deal only: one Basketball-Reference's note calls a minimum, or one reported as signed with the minimum
+    exception. A salary that only equals a minimum amount can be a coincidence (Sion James, Ryan Kalkbrenner: second-
+    round exception deals)."""
     rep = REPORTED.get(br_id) or {}
     note_minimum = any(e['kind'] == 'minimum' for e in c.get('events') or [])
-    if c['type'] != 'minimum' or not (note_minimum or rep.get('minimum_deal')):
+    if c['type'] != 'minimum' or not (note_minimum or rep.get('minimum_deal')) or not c.get('date_signed'):
         return None
     if rep.get('yos_check_held'):
         return {'held': rep['yos_check_held']}
-    s27 = next((s for s in c['seasons'] if s['season'] == SEASON), None)
-    rm = ((s27 or {}).get('detail') or {}).get('rule_match') or []
-    if any(k.startswith('minimum cap hit') for k in rm):
-        return None                     # a one-year veteran minimum counts at the 2-year amount: his years are not in it
-    ns = set()
-    for k in rm:
-        m = re.match(r'minimum \((\d+) years of service(?:, contract year (\d+))?', k)
-        if m:
-            ns.add(int(m.group(1)))     # the minimum table's rows are years of service in that season (0 has one contract-year column, 1 two...)
-    ns = sorted(ns)
-    if not ns:
+    s27 = next((s for s in c['seasons'] if s['season'] == SEASON and s['cap_hit']), None)
+    if not s27:
         return None
+    first = first_season(c['date_signed'])
+    k = int(SEASON[:4]) - int(first[:4]) + 1
     est = yos(br_id)
-    agrees = any(n == est or (n == 10 and est >= 10) for n in ns)
-    return {'estimated': est, 'minimum_says': ns, 'agrees': agrees,
-            'note': None if agrees else 'his minimum salary implies a different count than seasons played: the minimum is the better guide'}
+    f = minimum_fit(s27['cap_hit'], first, k, est, one_year=(c.get('years') == 1), fraction=season_fraction(c['date_signed']))
+    if not f:
+        return None
+    return {'estimated': est, 'minimum_says': f['implied'], 'agrees': f['fits'], 'expected': f['expected'],
+            'rules': cite(['minimum_salary'] + (['minimum_prorated'] if season_fraction(c['date_signed']) else [])),
+            'note': None if f['fits'] else 'his minimum salary implies a different count than seasons played: the minimum is the better guide'}
 
 
 def bird(br_id, team):
@@ -358,7 +392,9 @@ def extension(c, br_id, nba_id, salary):
         if not drafted:
             return {'status': 'not available', 'reason': 'draft year not on file'}
         fourth = f"{int(drafted['date'][:4]) + 3}-{str(int(drafted['date'][:4]) + 4)[2:]}"
-        start = CAL.get('regular_season', [None])[0] if fourth == SEASON else None
+        # the first day of the regular season from the sourced calendar (Oct 20, 2026): ESPN's season-type dates start
+        # a day before the first game, which would close the window a day early
+        start = (CAL27.get('regular_season') or CAL.get('regular_season') or [None])[0] if fourth == SEASON else None
         if fourth == SEASON and start:
             w = E.rookie_extension_window(start).value
             closed = w['closes'][:10] < AS_OF

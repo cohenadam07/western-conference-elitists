@@ -117,11 +117,25 @@ All done and committed (59fe68b):
      second-round exception. Their salaries only equal minimum amounts, so they are not checked. Module 2 now takes
      how a contract was signed from that file ahead of the salary-amount guess, so they stop being typed "minimum"
      at the next rebuild.
-   - Mo Bamba signed with the minimum exception (Hoops Rumors). His salary is the 7-year minimum, but he has 8 seasons
-     on file, including 2025-26 with Toronto and Utah. The CBA credits a year for one day on an Active or Inactive
-     List in the regular season (Art. I, "Years of Service", p.37). Held for your hand check; no flag shown.
+   - Mo Bamba: the salary was wrong, not his years of service (your hand check: Salary Swish, Fanspo). Hand-checked
+     at $3,506,659 for 2026-27 (the 8-year minimum) with a $3,700,320 team option for 2027-28. Both equal the
+     2026-27 scale (8-year row, year 1; 9-year row, year 2). Hand checks can now set an option.
    - Only 2 current contracts qualify today (both agree). Most minimum deals are typed from the salary amount alone,
      because Basketball-Reference's notes rarely name the exception.
+4b. **Basketball-Reference-only minimum figures vs the scale:** 86 current minimum deals; for 52, the 2026-27 figure
+   comes from Basketball-Reference alone. Each figure, 84 counting later seasons, was priced against its first
+   season's scale (Art. II s.6(a), p.57), at his years of service that season and his contract year. A mid-season
+   signing is prorated (new rule `minimum_prorated`, Art. I s.1(kk)(ii), p.29). Mismatches:
+   - Mo Bamba 2026-27 and 2027-28: the 7- and 8-year rows, one row low in both seasons. Fixed by your hand check.
+   - Jonathan Isaac 2026-27: $10,449,421, two contracts added together. Already hand-checked. (Our count says 7 years
+     against his 9: the estimate misses 2020-21 and 2021-22, injured seasons with no box-score line.)
+
+   Mason Plumlee's $2,139,724 looked wrong and is right: the 2-year amount for 152 of 174 days (signed Nov 11).
+   Module 2 now has prorated minimums, so it will be `rule_confirmed` after the rebuild.
+4c. **Season dates (found on the way):** Module 2 read ESPN's season start as Oct 19 (a flat 8-hour shift on a UTC
+   stamp; October is Pacific daylight time). It is Oct 20, which is 174 days. This affected 15 mid-season two-way
+   prorations (denominator 175), and the tab's rookie-extension window would have closed a day early. Both now use
+   the Pacific date or the sourced calendar.
 5. **Veteran extension window:**
    - Opens: as before (s.7(a)(1), p.274-275).
    - Closes: no sentence in the CBA closes the window. The season-counting rule (s.9(a)(1), p.290) provides for an

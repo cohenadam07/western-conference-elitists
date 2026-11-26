@@ -56,6 +56,14 @@
     "reference": "Adam's hand check, Nov 25 2026: Hoops Rumors, June 2026",
     "url": "https://www.hoopsrumors.com/2026/06/thunder-isaiah-hartenstein-agree-to-three-year-deal-2.html",
     "fact": "OKC declined his $28,500,000 team option and re-signed him for 3 years, $75,000,000; $23,148,148 with 8% raises totals $75,000,000"
+   },
+   "bambamo01": {
+    "figure": 3506659,
+    "right": "neither",
+    "reference": "Adam's hand check, Nov 25 2026: Salary Swish and Fanspo",
+    "url": "https://www.salaryswish.com/players/mo-bamba",
+    "fact": "2-year minimum-exception deal signed July 10, 2026, 8 years of service: $3,506,659 (the 8-year minimum) for 2026-27 and a $3,700,320 team option for 2027-28. Basketball-Reference had the 7-year amounts",
+    "rule": "minimum_salary"
    }
   },
   "2021-22": {
@@ -64,6 +72,17 @@
     "right": "Basketball-Reference",
     "reference": "Adam's audit, Nov 25 2026: Spotrac's 2021-22 Nuggets table",
     "fact": "ESPN's $8,449,074 is the base salary before likely incentives"
+   }
+  },
+  "2027-28": {
+   "bambamo01": {
+    "figure": 3700320,
+    "option": "team",
+    "right": "neither",
+    "reference": "Adam's hand check, Nov 25 2026: Salary Swish and Fanspo",
+    "url": "https://www.salaryswish.com/players/mo-bamba",
+    "fact": "2-year minimum-exception deal signed July 10, 2026, 8 years of service: $3,506,659 (the 8-year minimum) for 2026-27 and a $3,700,320 team option for 2027-28. Basketball-Reference had the 7-year amounts",
+    "rule": "minimum_salary"
    }
   }
  }

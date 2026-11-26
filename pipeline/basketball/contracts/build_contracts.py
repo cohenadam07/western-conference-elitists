@@ -202,9 +202,12 @@ def season_days(season):
     url = f'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/{y}/types/2'
     c, b = get(url, delay=4)
     d = json.loads(b)
-    # ESPN stamps dates in UTC (07:00Z = midnight Pacific); the calendar day is the US date
-    s0 = (dt.datetime.fromisoformat(d['startDate'].replace('Z', '+00:00')) - dt.timedelta(hours=8)).date()
-    s1 = (dt.datetime.fromisoformat(d['endDate'].replace('Z', '+00:00')) - dt.timedelta(hours=8)).date()
+    # ESPN stamps dates in UTC at midnight Pacific (2026-10-20T07:00Z to 2027-04-12T06:59Z): the calendar day is the
+    # Pacific date, in daylight time in October and April. A flat 8 hours put the start on Oct 19 (175 days, not 174).
+    from zoneinfo import ZoneInfo
+    la = ZoneInfo('America/Los_Angeles')
+    s0 = dt.datetime.fromisoformat(d['startDate'].replace('Z', '+00:00')).astimezone(la).date()
+    s1 = dt.datetime.fromisoformat(d['endDate'].replace('Z', '+00:00')).astimezone(la).date()
     return s0, s1, url
 
 
@@ -235,6 +238,17 @@ def rule_values(season, p, ev, picks, s0s1):
                         out.setdefault(f'minimum ({yos} years of service, contract year {k + 1}, {start} scale)', cols[k])
         if sc.get('yos'):
             out['minimum cap hit (two years of service)'] = sc['yos']['2']
+        mn = next((e for e in ev if e['kind'] == 'minimum' and e.get('date')), None)
+        if mn and s0s1 and sc.get('yos'):
+            # signed after the season started: prorated by days left over the season's days (minimum_prorated,
+            # Art. I s.1(kk)(ii)); Mason Plumlee, Nov 11: 2,449,421 x 152/174 = 2,139,724
+            d = dt.date.fromisoformat(mn['date'])
+            s0, s1 = s0s1
+            if s0 < d <= s1:
+                days, tot = (s1 - d).days + 1, (s1 - s0).days + 1
+                for yos, v in sc['yos'].items():
+                    out[f'minimum prorated ({yos} years of service, {days} of {tot} days)'] = int(round(v * days / tot))
+                out[f'minimum cap hit prorated (two years of service, {days} of {tot} days)'] = int(round(sc['yos']['2'] * days / tot))
     if p.get('br_id') in picks:
         dy, pick = picks[p['br_id']]
         first = f'{dy}-{str(dy + 1)[2:]}'
@@ -431,7 +445,8 @@ def main():
                 if hc:                      # Adam checked it by hand against a named reference: that figure is used
                     seasons[-1].update({'verification': 'hand_checked', 'marker': None, 'cap_hit': hc['figure'],
                                         'tax_figure': hc['figure'], 'figure_basis': f"hand-checked ({hc['reference']})",
-                                        **({'cash': hc['cash']} if hc.get('cash') else {})})
+                                        **({'cash': hc['cash']} if hc.get('cash') else {}),
+                                        **({'option': hc['option']} if hc.get('option') else {})})
                     seasons[-1]['detail']['hand_checked'] = {**hc, 'was': {'ESPN': ev_, 'Basketball-Reference': brv,
                                                                            'tag': tg, 'gap': det.get('gap')}}
                 # the nightly rule runs last: Adam's own answers (rule_supported, hand_checked) take precedence

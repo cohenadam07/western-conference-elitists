@@ -28,12 +28,11 @@
    "signed": "2026-07-10",
    "how_signed": "minimum player salary exception",
    "minimum_deal": true,
-   "fact": "two years, minimum salary exception, first year partially guaranteed, team option for 2027-28 (Hoops Rumors offseason check-in)",
+   "fact": "two years, minimum salary exception, signed July 10, 2026, 8 years of service; team option for 2027-28 (Hoops Rumors; figures hand-checked by Adam against Salary Swish and Fanspo)",
    "sources": [
     "https://www.hoopsrumors.com/2026/07/jazz-bringing-back-mo-bamba-on-two-year-deal.html",
     "https://www.hoopsrumors.com/2026/08/nba-2026-offseason-check-in-utah-jazz.html"
-   ],
-   "yos_check_held": "his salary is the 7-year minimum, while he has 8 seasons on file (2025-26: Toronto and Utah); held for Adam's hand check"
+   ]
   }
  }
 }
