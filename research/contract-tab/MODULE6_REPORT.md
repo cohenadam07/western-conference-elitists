@@ -153,9 +153,26 @@ not rerun. No cap growth paths tried.
     record of it is on file.
 - **Top 10s:** in the reply of Nov 25; full list in `data/gm_feed/contract_grades.json`.
 
+## 4d. Max deals censored, rookie seasons out, the minimum floor (Nov 25, third version)
+
+- **Max deals as censored observations (Tobit):** a max salary means the market would pay at least that. The 60
+  verified max-deal seasons enter the fit as lower bounds; the scored seasons are the same as before.
+
+| model | grading error | forecast error | median miss | max-deal grade (mean / median, 63 seasons) |
+|---|---|---|---|---|
+| regression (max deals left out) | 5.07% | 5.23% | $2.57M | −169 / −189 |
+| **Tobit (max deals censored), chosen** | **5.02%** | **5.22%** | $2.56M | **−154 / −170** |
+
+  The max-deal average stays well below zero, so it is kept as it is. By these data, max-deal players are paid
+  more than their projections predict, not merely paid at a ceiling.
+- **Rookie-scale seasons** are out of the free-agency and re-signing grades (the draft grade counts them); minimum
+  deals stay in.
+- **Predicted pay is floored at his minimum.**
+- **Average grade by deal type** (points a season): negotiated +8.7 (median +21.4; 2,285 seasons); minimum +37.1
+  (+31.8; 402); max −153.6 (−170.2; 63). Contracts graded as overpays: 24%.
+- **Known gap:** LeBron James's 2021 extension is not on file and raised him within one contract's limits, so his
+  2018 signing's grade counts 2022-23.
+
 ## 5. Waiting on you
 
-1. **Negative predictions:** a linear market predicts less than the minimum for players projected below replacement
-   (256 seasons; 57 below $0). The grade is uncapped as you asked; floored at the minimum instead, overpays fall from
-   29% to 24%. Floor it?
-2. **Phase B** waits for 1.0.2 to merge and your go. The market price reruns then.
+1. **Phase B** waits for 1.0.2 to merge and your go. The market price reruns then.
