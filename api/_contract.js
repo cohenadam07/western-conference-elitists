@@ -62,7 +62,7 @@ export function contractBlock(d, { history = false, season = null } = {}) {
     free_agency: d.free_agency ? { summer: d.free_agency.summer, type: d.free_agency.type, team_rights: d.free_agency.team_rights ? d.free_agency.team_rights.rights : null } : null,
     tags: TAG_WORDS,
     yos_check: c && c.yos_check ? c.yos_check : null,
-    note: 'Years of service are estimated from seasons played, checked against his minimum salary where he is on one (yos_check). Nothing is estimated in a salary: one not on file is null.',
+    note: 'Years of service are counted from seasons he played or was under contract on a roster (waived pay and two-way contracts without games don\'t count), checked against his minimum salary where he is on one (yos_check). Nothing is estimated in a salary: one not on file is null.',
   }
   const rows = (d.history || []).filter((r) => history || !season || r.season === season)
   if (history || season) {

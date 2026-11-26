@@ -343,7 +343,8 @@ def figure_basis(r, espn, bnd, brv):
 def dead_money_labels(rows, played):
     """A row is dead money when the player has no games for that team that season and his last move with that team
     before the season's end was a waiver or release (GM Savant's ledger), with no later signing by it: a waived player
-    still being paid (Alec Kessler, MIA 1995-96, waived Nov 2, 1994)."""
+    still being paid (Alec Kessler, MIA 1995-96, waived Nov 2, 1994). Retiring counts the same way (Ricky Rubio, CLE
+    2024-25 on, retired Jan 4, 2024)."""
     ev = defaultdict(list)
     for e in json.load(open(os.path.join(GM, 'ledger_events.json'))):
         if e['asset'].startswith('player:') and e['kind'] not in ('repair', 'opening'):
@@ -356,7 +357,7 @@ def dead_money_labels(rows, played):
             continue
         end = max(lg[s].values())
         mine = [e for e in ev.get(b, []) if e['date'] <= end and f in (season_end._team(e['from'], s), season_end._team(e['to'], s))]
-        if mine and mine[-1]['kind'] in ('waive', 'release') and season_end._team(mine[-1]['from'], s) == f:
+        if mine and mine[-1]['kind'] in ('waive', 'release', 'retired') and season_end._team(mine[-1]['from'], s) == f:
             r['dead_money'] = True
             r['detail']['dead_money'] = {'waived': mine[-1]['date'], 'source': mine[-1].get('source'),
                                          'note': 'waived or released earlier and still being paid (no games for the team this season)'}

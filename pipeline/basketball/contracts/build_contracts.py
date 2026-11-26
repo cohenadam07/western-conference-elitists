@@ -380,6 +380,10 @@ def main():
             nf = parse_notes(notes.get(key, {}).get('notes', []))
             ev = nf['events']
             waived = any(e['kind'] == 'waived' for e in ev)
+            ret = RETIRED.get(p.get('br_id') or '')
+            if not waived and ret and nba_team(ret[0], 'br') == team and ret[1] < WINDOW_START:
+                waived = True
+                ev = ev + [{'kind': 'retired', 'date': ret[1], 'source': 'GM Savant ledger'}]
             two_way = any(e['kind'] == 'two_way' for e in ev) and not p['seasons']
             if p['name'] in ('Player', 'Notes'):
                 continue
@@ -479,6 +483,9 @@ def main():
                                                     ('taxpayer mid-level', 'taxpayer mid-level (full amount)'),
                                                     ('room mid-level', 'room mid-level (full amount)'), ('bi-annual', 'bi-annual exception (full amount)'))
                                if any(r.startswith(key) for r in rm)), None)
+            if kind == 'extension':
+                how_signed = None       # this season belongs to the contract before the extension: its amount says nothing
+                #                         about how the extension was signed (Neemias Queta, Pelle Larsson...)
             how_basis = 'inferred: the salary equals that exception\'s amount to the dollar' if how_signed else None
             rep = REPORTED_SIGNING.get(p.get('br_id') or '')
             if rep and rep['team'] == team and sign.get('date') and abs((dt.date.fromisoformat(sign['date']) - dt.date.fromisoformat(rep['signed'])).days) <= 30:
@@ -568,6 +575,12 @@ for _e in json.load(open(os.path.join(_GMOUT, 'ledger_events.json'))):
     if _e['asset'].startswith('player:') and _e['date'] >= WINDOW_START and _e['kind'] in ('sign', 're-sign', 'claim', 'waive', 'release'):
         _MOVES[_e['asset'][7:]].append(_e)
 SWITCHED, HELD = [], []
+# a player whose last move on GM Savant's ledger is retiring from a team: what that team still pays him is dead money
+# (Ricky Rubio, retired from CLE Jan 4, 2024; Basketball-Reference still lists $424,672 a year)
+RETIRED = {}
+for _e in sorted(json.load(open(os.path.join(_GMOUT, 'ledger_events.json'))), key=lambda e: e['date']):
+    if _e['asset'].startswith('player:'):
+        RETIRED[_e['asset'][7:]] = (_e['from'], _e['date']) if _e['kind'] == 'retired' else None
 
 
 def _min_amounts():

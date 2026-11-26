@@ -136,6 +136,30 @@ All done and committed (59fe68b):
    stamp; October is Pacific daylight time). It is Oct 20, which is 174 days. This affected 15 mid-season two-way
    prorations (denominator 175), and the tab's rookie-extension window would have closed a day early. Both now use
    the Pacific date or the sourced calendar.
+4d. **Years of service, recounted (your rule):** a season before 2026-27 counts if he played a game, or a salary for
+   that team and season is on file that is neither dead money nor two-way pay, and GM Savant's ledger doesn't show him
+   off that team for the whole regular season (signed after it, or a camp cut, buyout or retirement before it).
+   - **Two-way contracts** count only through games. A two-way player is on the Active or Inactive List only while
+     he provides services to the NBA team (`two_way_roster`, Art. XXIX s.3(a), p.454), and a year needs one day on
+     one of those lists (`years_of_service`, Art. I s.1(iiii), p.37). A two-way player who was active but never
+     played is missed: game-by-game actives aren't on file. The February 2 test on p.108 is for benefits only.
+   - **What the guards caught:**
+     - A trade of draft rights is not a roster spot (Krejčí 2020-21).
+     - A 10-day with no salary on file doesn't count (Nance 2022-23); his minimum says it wasn't credited.
+     - GM Savant's inferred lapses ("no games") are not proof he left (Collins, POR 2020-21).
+     - Retirement ends a stint like a waiver (Rubio).
+   - **Changes:** 24 of 533 current players, every one an injured season under contract: Simmons 7→9, Embiid
+     10→12, Klay Thompson 13→15, Isaac 7→9, and one each for 20 others. Full list:
+     `/private/tmp/claude-501/-Users-adamcohen-western-conference-elitists/4c156e4e-720f-42ed-9fbd-8399174c7ced/scratchpad/yos_audit.txt`.
+   - **Minimum check rerun:** 81 minimum deals (the 86 less 5 extension records whose "minimum" was an amount guess:
+     Queta, Walsh, Larsson, Ighodaro, Shead). 138 figures checked, with Bamba's hand-checked figures; 1 mismatch:
+     Dominick Barlow (PHI) 2026-27 $3,415,000, from two sources, which is no minimum amount, though Basketball-
+     Reference's note calls his Feb 5, 2026 signing a minimum. Probably a newer deal the note doesn't show; for a
+     hand check.
+   - **Also fixed:**
+     - Retirement now labels later pay as dead money in Module 3 (Rubio, CLE 2024-25 on).
+     - Module 2 types his $424,672 as dead money, not a current contract.
+     - Module 2 no longer guesses how an extension was signed from the season before it.
 5. **Veteran extension window:**
    - Opens: as before (s.7(a)(1), p.274-275).
    - Closes: no sentence in the CBA closes the window. The season-counting rule (s.9(a)(1), p.290) provides for an

@@ -105,8 +105,91 @@ for y in range(1980, 2027):
                 PLAYED[r[0]].append((f'{y - 1}-{str(y)[2:]}', r[1]))
 
 
+_G = json.load(open(os.path.join(GM, 'games.json')))
+SEASON_DAYS = {s: (min(d for ds in t.values() for d in ds), max(d for ds in t.values() for d in ds))
+               for s, t in _G.items() if any(t.values())}       # first and last regular-season game, league-wide
+del _G
+JOIN = ('sign', 're-sign', 'trade', 'claim')
+LEAVE = ('waive', 'release', 'lapsed (inferred)', 'retired')
+
+
+def _tm(code):
+    return {'BRK': 'BKN', 'CHO': 'CHA', 'PHO': 'PHX'}.get(code, code)
+
+
+def stints(br_id):
+    """His time under contract with each team from GM Savant's ledger: [(team, from, to, contract, how it ended)]. A signing or
+    claim starts one; a waiver, release, retirement or lapse ends it (pay after it is dead money); a trade moves it
+    to the new team, but only if he was under contract: a trade of draft rights is not a roster spot (Vit Krejci,
+    traded to OKC as a draft pick in Nov 2020, signed Sept 2021)."""
+    out, cur = [], None
+    for e in sorted((e for e in LEDGER.get(br_id, []) if e['kind'] in JOIN + LEAVE), key=lambda e: e['date']):
+        if e['kind'] == 'trade' and not cur:
+            continue
+        if cur:
+            out.append((cur[0], cur[1], e['date'], cur[2], e['kind']))
+            new = (_tm(e['to']), e['date'], cur[2]) if e['kind'] == 'trade' else None
+            cur = new
+        if e['kind'] in ('sign', 're-sign', 'claim') and e['to'] not in ('POOL', 'DRAFT'):
+            cur = (_tm(e['to']), e['date'], e.get('contract') or 'contract')
+    if cur:
+        out.append((cur[0], cur[1], '9999-12-31', cur[2], None))
+    return out
+
+
+_YOS = {}
+HIST_BY = defaultdict(list)
+for _r in HIST:
+    HIST_BY[_r['br_id']].append(_r)
+
+
+def yos_seasons(br_id):
+    """Years of Service (Art. I s.1(iiii), p.37: one year for each season he is on an Active or Inactive List for a
+    day or more of the regular season), as far as the data shows it, season by season before 2026-27:
+      - he played in a regular-season game (Basketball-Reference season totals); or
+      - a salary for that season and team is on file that is neither dead money nor two-way pay, and GM Savant's
+        ledger does not show him off that team for the whole regular season (signed after its last game, or let go
+        before its first: a camp cut, a buyout, a retirement).
+    A two-way contract counts only through games: a two-way player is on the Active or Inactive List only while he
+    provides services to the NBA team, and on the Two-Way List at all other times (Art. XXIX s.3(a), p.454).
+    -> {season: reason}"""
+    if br_id in _YOS:
+        return _YOS[br_id]
+    out = {s: 'played' for s, _ in PLAYED.get(br_id, []) if s < SEASON}
+    st = stints(br_id)
+    for r in HIST_BY.get(br_id, []):
+        s, t = r['season'], r['team']
+        if s >= SEASON or s in out or not r['cap_hit'] or s not in SEASON_DAYS:
+            continue
+        det = r.get('detail') or {}
+        if det.get('dead_money') or det.get('two_way') or det.get('br_lists_zero'):
+            continue
+        d0, d1 = SEASON_DAYS[s]
+        mine = [x for x in st if x[0] == t and x[1] <= d1]                     # his time with the team up to that season
+        over = [x for x in mine if x[2] > d0]
+        if over and all(x[3] == 'two-way' for x in over):
+            continue                            # only a two-way contract that season: counts only through games
+        if over:
+            x = next(x for x in over if x[3] != 'two-way')
+            out[s] = f"under contract with {t} ({x[3]}, from {x[1]}{', to ' + x[2] if x[2] < '9999' else ''}; salary on file), no games"
+        elif mine and max(mine, key=lambda x: x[1])[4] != 'lapsed (inferred)':
+            continue                            # his last stint there ended before opening night (a camp cut, a buyout,
+            #                                     a retirement): the pay is not service
+        else:
+            # no dates on the ledger, or only GM Savant's inferred lapse, which it infers from his having no games
+            # (Zach Collins, POR 2020-21: injured all season on his rookie deal)
+            out[s] = f'under contract with {t} (salary on file; the ledger has no dates for it), no games'
+    _YOS[br_id] = dict(sorted(out.items()))
+    return _YOS[br_id]
+
+
 def yos(br_id):
-    """Seasons before 2026-27 with a box-score line: an approximation of Years of Service, said so on the tab."""
+    """Years of Service before 2026-27 (yos_seasons), said on the tab to be read from games, rosters and salaries."""
+    return len(yos_seasons(br_id))
+
+
+def yos_played(br_id):
+    """The earlier estimate: seasons with a box-score line."""
     return SEASONS_PLAYED.get(br_id, 0)
 
 
@@ -188,7 +271,7 @@ def free_agent(c, br_id):
     early = ({'summer': int(opt[0]['season'][:4]), 'if': f"{'he declines his' if opt[0]['option'] == 'player' else 'his team declines its' if opt[0]['option'] == 'team' else 'either side declines the'} {opt[0]['season']} option"}
              if opt else None)
     return {'summer': fa_summer, 'after_season': last, 'type': kind, 'rules': cite(r.rules), 'earlier': early,
-            'basis': f'years of service estimated from seasons played ({y} at that summer)'}
+            'basis': f"years of service counted from seasons he played or was under contract on a roster (waived pay and two-way contracts without games don't count) ({y} at that summer)"}
 
 
 def season_fraction(date):
@@ -252,8 +335,8 @@ def yos_check(c, br_id):
     if not f:
         return None
     return {'estimated': est, 'minimum_says': f['implied'], 'agrees': f['fits'], 'expected': f['expected'],
-            'rules': cite(['minimum_salary'] + (['minimum_prorated'] if season_fraction(c['date_signed']) else [])),
-            'note': None if f['fits'] else 'his minimum salary implies a different count than seasons played: the minimum is the better guide'}
+            'rules': cite(['minimum_salary', 'years_of_service', 'two_way_roster'] + (['minimum_prorated'] if season_fraction(c['date_signed']) else [])),
+            'note': None if f['fits'] else 'his minimum salary implies a different count than ours: the minimum is the better guide'}
 
 
 def bird(br_id, team):
@@ -541,7 +624,7 @@ def player(nba_id, br_id, name, cur):
            'dead_money_elsewhere': [{'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'years': year_rows(c)} for c in dead],
            'contracts': contracts_list(nba_id, br_id, cur), 'history': h, 'first_verified_season': first,
            'played': PLAYED.get(br_id, []),
-           'yos_basis': 'years of service estimated from seasons played (box-score seasons before 2026-27)'}
+           'yos_basis': "years of service counted from seasons he played or was under contract on a roster (waived pay and two-way contracts without games don't count), before 2026-27 (Art. I s.1(iiii), p.37; Art. XXIX s.3(a), p.454)"}
     if main:
         s27 = next((s for s in main['seasons'] if s['season'] == SEASON), None)
         sal = TOT.get(nba_id) or (s27 or {}).get('cap_hit')
@@ -626,7 +709,7 @@ def dataroom():
     C = lambda unit, what, source='', first='': {'unit': unit, 'what': what, 'source': source, **({'first': first} if first else {})}
     tags = '; '.join(f'{k} = {v}' for k, v in TAGS.items())
     dict_ = {'version': 1, 'notes': [['salaries', 'Nothing is estimated: a salary not on file is null and its season says not available.'],
-                                     ['tags', tags], ['years of service', 'estimated from seasons played where a rule needs it']],
+                                     ['tags', tags], ['years of service', "counted from seasons he played or was under contract on a roster (waived pay and two-way contracts without games don't count)"]],
              'tables': {
                  'salaries': {'row': 'player-season-team salary (traded players have a row per team; dead money is its own row)', 'columns': {
                      'season': C('season', 'season', '', '1984-85'), 'player_id': C('id', 'NBA person id (null where not matched)', 'NBA.com'),

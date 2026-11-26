@@ -125,7 +125,7 @@
     if (e.window) h += '<div>Window: opens ' + esc(niceDate(e.window.opens) || e.window.opens) + '; closes ' + esc(/^\d{4}-/.test(e.window.closes || '') ? niceDate(e.window.closes) : (e.window.closes || 'not available')) + '.'
       + (e.window.offseason_only_before ? ' Until ' + esc(niceDate(e.window.offseason_only_before)) + ', only in the off-season (July 1 to the day before the regular season).' : '') + '</div>';
     var yc = d.current && d.current.yos_check;
-    if (yc && yc.agrees === false) h += '<div class="ct-faint">Years of service: ' + yc.estimated + ' by seasons played, but his minimum salary is the ' + yc.minimum_says.join(' or ') + '-year amount; the minimum is the better guide.</div>';
+    if (yc && yc.agrees === false) h += '<div class="ct-faint">Years of service: ' + yc.estimated + ' by our count, but his minimum salary is the ' + yc.minimum_says.join(' or ') + '-year amount; the minimum is the better guide.</div>';
     if (e.max_seasons_from_signing) h += '<div>Most he could sign for: ' + e.max_seasons_from_signing + ' seasons from signing'
       + (e.first_year_max ? ', a first year of up to ' + esc($m(e.first_year_max)) : '') + '.</div>';
     if (e.note) h += '<div class="ct-faint">' + esc(e.note) + '.</div>';
@@ -184,7 +184,7 @@
     if (!META) return '';
     return '<div class="ct-credit">Salaries from ' + META.sources.slice(0, 3).map(function (s) { return safeUrl(s.url) ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a>' : esc(s.name); }).join(', ')
       + ', placed with GM Savant\'s transaction record; rules and thresholds from the NBA-NBPA CBAs and NBA releases (<a href="' + esc(META.thresholds) + '">every threshold and its source</a>). '
-      + 'Years of service are estimated from seasons played. Data as of ' + esc(niceDate(META.as_of)) + '. Nothing is estimated: a salary not on file says so.</div>';
+      + 'Years of service are counted from seasons he played or was under contract on a roster (waived pay and two-way contracts without games don\'t count). Data as of ' + esc(niceDate(META.as_of)) + '. Nothing is estimated: a salary not on file says so.</div>';
   }
 
   // ---------------------------------------------------------------- the tab
