@@ -302,18 +302,33 @@ def control(T):
         left = contract_left(b, t, date, s1, run)
         mx, mx_rules = max_term(s1)
         too_long = mx and left > mx
+        # the same test as every other row: the season after it ends shows him on the team with no salary on file, so
+        # where this contract ends is not known (Karl Malone, UTA: no 1989-90 salary on file) -- unless he was traded
+        # during it (the history files that season under his new team)
+        aft = nxt(s1, left) if left else s1
+        gap = aft <= LAST_DONE and (aft, t) in played.get(b, set()) and (b, aft, t) not in paid
+        traded = None
+        if gap and (b, aft) in paid_any:
+            y0, y1 = f'{aft[:4]}-07-01', f'{int(aft[:4]) + 1}-06-30'
+            traded = next((e['date'] for e in T.LEDGER.get(b, []) if e['kind'] == 'trade' and tm(e['from']) == t
+                           and y0 <= e['date'] <= y1), None)
+            if traded:
+                gap, left = False, left + 1
+        if gap and not too_long:
+            too_long = None
         new = {'br_id': b, 'team': t, 'date': date, 'season': s1, 'seasons_under_contract': left,
-               'through': nxt(s1, left - 1) if left else None, 'traded_during_last': None, 'two_way_from': None,
-               'rights_after': None, 'status': 'not available' if too_long else 'available',
+               'through': nxt(s1, left - 1) if left else None, 'traded_during_last': traded, 'two_way_from': None,
+               'rights_after': None, 'status': 'not available' if too_long or gap else 'available',
                'unknown_because': (f'salaries with this team run {left} seasons from {s1}, longer than the {mx}-season maximum term '
                                    f'({", ".join(RULES[i]["section"] + " " + RULES[i]["cba"] for i in mx_rules)}); the signing between them is not on file')
-               if too_long else None,
+               if too_long else f'{aft}: on the team with no salary on file' if gap else None,
                'event': 'extension (GM Savant record)' if dd else 'new contract (inferred from the salaries)'}
         rows.append(new)
         have.add((b, t, s1))
         added += 1
         n['longer than the maximum term'] += bool(too_long)
-        if new['through'] and not too_long:
+        n['inferred rows not available (season after on the team, no salary)'] += bool(gap)
+        if new['through'] and not too_long and not gap:
             queue.append((new, nxt(new['through'])))
     rows.sort(key=lambda r: (r['br_id'], r['team'], r['date']))
     n['contract rows added'] = added
