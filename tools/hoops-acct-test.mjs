@@ -298,6 +298,24 @@ ok(solo.status === 422 && raced.status === 200 && raced.j.f === 3 && raced.j.k =
   const wh = (await get('?rec=kohistory&w=denver&fresh=1')).j
   ok(w.n === 'Kob Runner' && w.ko === 3 && JSON.stringify((await ko()).wcounts.denver) === '[1,1]' && wh.entries.length === 2, 'more KOs: it changes hands, with its history and counts')
   ok((await post({ a: 'rec.kotest', cands: [{ world: 'atlanta', u: 'x', n: 'Nobody', ko: 0 }] })).j.res.length === 0, 'a match with no KOs isn’t a record')
+  // 3.0.1: the Road Trip's Fastest board starts again, once (set under 3.0.0's spawns along the route); nothing else moves
+  const kh = (h, k, n) => post({ a: 'rec.kohtest', cands: [{ hole: h, u: u(n), n, k, f: 150 }], run: { seed: 7, inputs: { a: '1:1' } } })
+  await kh('sac-roadtrip', 16000, 'Old One'); await kh('sac-roadtrip', 15473, 'Old Two')
+  const kb = await ko(), rtHist = (await get('?rec=kohistory&h=sac-roadtrip&fresh=' + Date.now())).j
+  ok(kb.holes['sac-roadtrip'] && kb.holes['sac-roadtrip'].k === 15473 && JSON.stringify(kb.counts['sac-roadtrip']) === '[1,1]' && rtHist.entries.length === 2, 'a Road Trip Knockout board set before 3.0.1 (two holders, broken once)')
+  const rs = (await post({ a: 'rec.koreset' })).j
+  const ka2 = await ko(), rtHist2 = (await get('?rec=kohistory&h=sac-roadtrip&fresh=' + Date.now())).j
+  const bk = Object.fromEntries((rs.backup['sac-roadtrip'] || []).reduce((a2, x, i, l) => (i % 2 ? a2 : [...a2, [x, l[i + 1]]]), []))
+  ok(JSON.stringify(rs.reset) === '["sac-roadtrip"]' && !ka2.holes['sac-roadtrip'] && !ka2.counts['sac-roadtrip'] && rtHist2.entries.length === 0,
+    'the 3.0.1 reset: the Road Trip’s Fastest board, its counts and its history are gone', JSON.stringify(rs.reset))
+  const { 'sac-roadtrip': _h, ...othersB } = kb.holes, { 'sac-roadtrip': _c, ...ocB } = kb.counts
+  ok(JSON.stringify(ka2.holes) === JSON.stringify(othersB) && JSON.stringify(ka2.counts) === JSON.stringify(ocB) && JSON.stringify(ka2.worlds) === JSON.stringify(kb.worlds) && JSON.stringify(ka2.wcounts) === JSON.stringify(kb.wcounts)
+    && (await get('?rec=kohistory&h=cage&fresh=' + Date.now())).j.entries.length === 2,
+    'every other Knockout board (and Most KOs, and their counts and histories) as it was')
+  ok(/"Old Two"/.test(bk.cur || '') && JSON.parse(bk.log || '[]').length === 2 && bk.c === '1|1' && /"seed":7/.test(bk.run || ''), 'what the board held is kept with the reset flag (holder, run, history, counts), to put back by hand')
+  await kh('sac-roadtrip', 17800, 'New One')
+  const rs2 = (await post({ a: 'rec.koreset' })).j, ka3 = await ko()
+  ok(rs2.reset.length === 0 && ka3.holes['sac-roadtrip'] && ka3.holes['sac-roadtrip'].n === 'New One', 'once only: a record set after the reset stays (slower than the old one, and still the record)')
   // and the all-time records didn't move
   const recsAfter = (await get('?rec=all&fresh=2')).j
   ok(JSON.stringify(recsAfter.records) === JSON.stringify(recsBefore.records) && JSON.stringify(recsAfter.counts) === JSON.stringify(recsBefore.counts), 'none of it touches the all-time records (or their counts)')

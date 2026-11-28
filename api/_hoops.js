@@ -535,9 +535,42 @@ const KO = 'fhko', KO_C = 'fhko:c', KO_RUN = 'fhko:run', koLog = (h) => 'fhko:lo
 const KOM = 'fhkom', KOM_C = 'fhkom:c', komLog = (w) => 'fhkom:log:' + w
 const unpackKO = (v) => { if (!v) return null; const m = /^\d+\|(?:\d+\|)?(\{.*\})$/.exec(v); try { return m ? JSON.parse(m[1]) : null } catch { return null } }
 
+// KNOCKOUT BOARD RESETS (3.0.1): a Fastest board set under rules that have since changed starts again, once.
+//   fhko:reset:<hole>:<tag>  hash: at, and what the board held (cur, run, log as JSON, c), so it can be put back by hand
+// The Road Trip's: in 3.0.0 its Knockout spawns were spread along the route; in 3.0.1 everyone starts in New York.
+// Only on the production deployment (previews share its Redis but not its game), and only the boards listed: the
+// first Knockout read or write there runs it (the flag key makes it once ever, atomically); every other board,
+// the Most KOs boards and the all-time records are never touched.
+const KO_RESETS = [{ hole: 'sac-roadtrip', tag: '3.0.1' }]
+const KO_RESET = `
+if redis.call('EXISTS', KEYS[5]) == 1 then return 0 end
+local cur = redis.call('HGET', KEYS[1], ARGV[1])
+local run = redis.call('HGET', KEYS[2], ARGV[1])
+local log = redis.call('LRANGE', KEYS[3], 0, -1)
+local c = redis.call('HGET', KEYS[4], ARGV[1])
+redis.call('HSET', KEYS[5], 'at', ARGV[2], 'cur', cur or '', 'run', run or '', 'log', cjson.encode(log), 'c', c or '')
+redis.call('HDEL', KEYS[1], ARGV[1])
+redis.call('HDEL', KEYS[2], ARGV[1])
+redis.call('DEL', KEYS[3])
+redis.call('HDEL', KEYS[4], ARGV[1])
+return 1`
+let koResetsDone = false
+async function koResets(force = false) {
+  if (koResetsDone && !force) return []
+  if (!force && process.env.VERCEL_ENV !== 'production') return []
+  const done = []
+  for (const r of KO_RESETS) {
+    const flag = `fhko:reset:${r.hole}:${r.tag}`
+    if (Number(await redis(['EVAL', KO_RESET, 5, KO, KO_RUN, koLog(r.hole), KO_C, flag, r.hole, String(Date.now())])) === 1) done.push(r.hole)
+  }
+  koResetsDone = true
+  return done
+}
+
 // A Knockout hole's verified finishes (from the server's own replay): each one that beats the board takes it.
 // cands [{ hole, u, n, k, f }], run { seed, inputs } (kept with a record that's set). Returns what happened to each.
 export async function koSubmitHole(cands, run) {
+  await koResets()
   const out = []
   for (const c of cands || []) {
     if (!HOLE_RE.test(c.hole) || !c.u) continue
@@ -643,6 +676,7 @@ export async function hoopsGet(req, res) {
       res.setHeader('Cache-Control', 'public, s-maxage=5, stale-while-revalidate=10')
       return send(res, 200, { ok: true, build, records, counts })
     }
+    if (q.rec === 'ko' || q.rec === 'kohistory') await koResets()
     if (q.rec === 'ko') {
       // (Knockout's own boards: Fastest per hole, Most KOs per world, and how often each has been broken)
       const [a, ac, m, mc] = await Promise.all([redis(['HGETALL', KO]), redis(['HGETALL', KO_C]), redis(['HGETALL', KOM]), redis(['HGETALL', KOM_C])])
@@ -704,6 +738,12 @@ export async function hoopsPost(body, req, res) {
     else if (a === 'rec.admin') out = await recAdmin(body, req)
     // (the site's tests only, never on a deployment: the Most KOs board's own rules, given a match the replay counted)
     else if (a === 'rec.kotest' && process.env.RACE_TEST === '1') out = { ok: true, res: await koSubmitMatch(body.cands) }
+    else if (a === 'rec.kohtest' && process.env.RACE_TEST === '1') out = { ok: true, res: await koSubmitHole(body.cands, body.run) }
+    else if (a === 'rec.koreset' && process.env.RACE_TEST === '1') {
+      const reset = await koResets(true), backup = {}
+      for (const r of KO_RESETS) backup[r.hole] = await redis(['HGETALL', `fhko:reset:${r.hole}:${r.tag}`])
+      out = { ok: true, reset, backup }
+    }
     else bad(400, 'Unknown request.')
     return send(res, 200, out)
   } catch (e) { return fail(res, e) }
