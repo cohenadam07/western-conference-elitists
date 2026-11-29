@@ -33,7 +33,7 @@ plays together and whether the lineups he chooses are his best, game management,
 defensive identity, development against the aging curve, the arrival effect, comps by
 fingerprint, mentors suggested from the record and the coaching tree. Every constant was
 measured and is written to `index.json`'s `meta.fits` with its sample; the negative results
-(archetype pairings, three of four lineup pairings) are recorded there too.
+(archetype pairings, all four lineup pairings) are recorded in the build notes too.
 
 **The page.** Basketball Savant's player page, rule for rule: the identity card with a photo for
 every coach-season (the NBA's own where it shot one, a cropped face in that season's colours

@@ -359,7 +359,7 @@ def overplay(rot_rows, impact, fair):
 
 
 def fit_parts(all_units, log=print):
-    """Luck-adjusted unit net on Σ BPM, possession-weighted, leave-one-season-out, plus the archetype pairings that replicate.
+    """Luck-adjusted unit net on Σ BPM, possession-weighted, leave-one-season-out (the archetype pairings are a diagnostic only).
     all_units: [(season, unit dict with adj, poss, sum_bpm, arch)]"""
     rows = [(s, u) for s, u in all_units if u.get("sum_bpm") is not None and u["poss"] >= 100]
     if len(rows) < 200:
@@ -407,13 +407,13 @@ def fit_parts(all_units, log=print):
     beta = np.linalg.lstsq(Xb * w[:, None], y * w, rcond=None)[0]
     # The projection is talent only. The lineup pairings are tested in pairings.py the way the lineup
     # fit study did (team-season fixed effects, clustered errors, discover on even seasons and
-    # replicate on odd), and a pairing joins the projection only if it replicates there. The
-    # archetype pairings below are kept as a diagnostic (their out-of-sample R² is reported), never used.
+    # replicate on odd); none met the bar, p < .05 in each half, so none is applied (BUILD-NOTES.md,
+    # Nov 29, 2026). The archetype pairings below are kept as a diagnostic (their out-of-sample R² is reported), never used.
     keep_pairs = False
     model = dict(a=round(float(beta_full[0] if keep_pairs else beta[0]), 3), b=round(float(beta_full[1] if keep_pairs else beta[1]), 3),
                  pairs={k: round(float(v), 2) for k, v in zip(pair_keys, beta_full[2:])} if keep_pairs else {},
                  oos_r2_talent=round(float(r2_base), 4), oos_r2_with_pairs=round(float(r2_pairs), 4), n=len(rows), seasons=[seasons[0], seasons[-1]],
-                 note="Projection = a + b × Σ BPM. build.py adds the lineup pairings that replicated in pairings.py (team-season fixed effects, clustered errors), if any; see meta.fits.pairings.")
+                 note="Projection = a + b × Σ BPM. The lineup pairings were tested (pairings.py) and none met the bar, p < .05 in each half of the seasons, so no pairing adjustment is applied.")
     model["_pairs_of"] = pairs_of
     log(f"fit_parts: {len(rows)} units, OOS R² talent {r2_base:.3f}, with pairs {r2_pairs:.3f} -> {'kept' if keep_pairs else 'dropped'}")
     return model

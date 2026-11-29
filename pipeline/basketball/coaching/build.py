@@ -424,36 +424,9 @@ def pass_two(bundles, reg, odds, public, out, seasons):
     # ---- projection from parts
     all_units = [(season, u) for season, b in bundles.items() for uu in b["units"].values() for u in uu["units5"]]
     parts = MD.fit_parts(all_units, log=log)
-    # The lineup pairings that replicated in pairings.py (team-season fixed effects, clustered errors,
-    # discovered on even seasons and replicated on odd) join the projection for 2018-19 on, at the
-    # pooled coefficient. A unit with a man under pairings.TYPE_MIN minutes (no player type) gets no
-    # adjustment. pair_adj is kept on the unit so the Data Room table shows what moved the projection.
-    pair_coefs = {}
-    pp = os.path.join(out, "pairings.json")
-    if parts and os.path.exists(pp):
-        pj = json.load(open(pp))
-        pair_coefs = {k: v["coef"] for k, v in pj.get("replicated", {}).items() if v.get("replicates") and v.get("coef") is not None}
-    if pair_coefs:
-        import pairings as PR
-        n_adj = 0
-        for season, b in bundles.items():
-            if int(season[:4]) < PR.FIRST:
-                continue
-            types = PR.player_types(season)
-            for uu in b["units"].values():
-                for x in uu["units5"]:
-                    ids = x.get("ids") or []
-                    f = PR.unit_features(ids, types) if ids and all(isinstance(i, int) for i in ids) else None
-                    if f:
-                        adj = sum(c * f["pairs"][k] for k, c in pair_coefs.items())
-                        if adj:
-                            x["pair_adj"] = round(adj, 2); n_adj += 1
-        parts["pairings"] = pair_coefs
-        parts["note"] = ("Projection = a + b × Σ BPM, plus the lineup pairings that replicated in pairings.py (team-season fixed effects, "
-                         "clustered errors, same sign in both halves and pooled p < .05), from 2018-19 on: " + ", ".join(f"{k} {v:+.2f}" for k, v in pair_coefs.items()) + ".")
-        log(f"pairings in the projection: {pair_coefs}; {n_adj} units adjusted")
-    else:
-        log("pairings in the projection: none")
+    # Talent only: no lineup pairing is added. The spacer + stopper adjustment (-1.38 per 100) was dropped for good on
+    # Nov 29, 2026: it passed only the pooled test, not p < .05 in each half (BUILD-NOTES.md). Nothing here reads
+    # pairings.json, so a Mac build and a cloud build make the same projections.
     # ---- per CTS: expectations, projections, left on the table
     values, games_of, cts_index = {}, {}, {}
     for season, b in bundles.items():
@@ -479,8 +452,6 @@ def pass_two(bundles, reg, odds, public, out, seasons):
             if u and parts:
                 for x in u["units5"]:
                     x["proj"] = MD.project(parts, x)
-                    if x["proj"] is not None and x.get("pair_adj"):
-                        x["proj"] = round(x["proj"] + x["pair_adj"], 1)
                 used = [x for x in u["units5"] if x.get("proj") is not None]
                 if used:
                     best = max(x["proj"] for x in used)
@@ -715,16 +686,16 @@ def pass_two(bundles, reg, odds, public, out, seasons):
                                   game_rows=[{k: v for k, v in gr.items() if k != "pc"} for gr in po["game_rows"]]) if po else None,
                     units5=u.get("units5", []), units2=u.get("units2", [])[:60], matrix=u.get("matrix", []), men=u.get("men", []), stagger=u.get("stagger"), onoff=u.get("onoff"),
                     team_rates=u.get("team_rates"), mvi=cts_index[(season, team, coach)].get("mvi")))
-            tfile = dict(season=season, team=team, names=file_names, fair=b.get("fair_line"), parts=dict(a=parts["a"], b=parts["b"], pairs=parts["pairs"], pairings=parts.get("pairings") or {}) if parts else None,
+            tfile = dict(season=season, team=team, names=file_names, fair=b.get("fair_line"), parts=dict(a=parts["a"], b=parts["b"], pairs=parts["pairs"], pairings={}) if parts else None,
                          coaches=out_entries)
             dump(os.path.join(public, "bcs", "t", f"{team}-{season}.json.gz"), clean(tfile), gz=True)
             tfiles += 1
-        # Data Room units
+        # Data Room units (pair_adj is kept, always empty, so the table's columns do not change)
         cols = ["team", "coach", "n", "ids", "min", "poss", "gp", "ortg", "drtg", "net", "adj", "est", "proj", "sum_bpm", "oppq", "efg", "oefg", "orb", "tov", "pair_adj"]
         rows_ = []
         for (team, coach), u in b["units"].items():
             for x in u["units5"]:
-                rows_.append([team, coach, 5, x["ids"], x["min"], x["poss"], x["gp"], x["ortg"], x["drtg"], x["net"], x["adj"], x["est"], x.get("proj"), x.get("sum_bpm"), x.get("oppq"), x.get("efg"), x.get("oefg"), x.get("orb"), x.get("tov"), x.get("pair_adj")])
+                rows_.append([team, coach, 5, x["ids"], x["min"], x["poss"], x["gp"], x["ortg"], x["drtg"], x["net"], x["adj"], x["est"], x.get("proj"), x.get("sum_bpm"), x.get("oppq"), x.get("efg"), x.get("oefg"), x.get("orb"), x.get("tov"), None])
             for x in u["units2"]:
                 rows_.append([team, coach, 2, x["ids"], x["min"], x["poss"], x["gp"], x["ortg"], x["drtg"], x["net"], x["adj"], x["est"], None, None, x.get("oppq"), x.get("efg"), x.get("oefg"), x.get("orb"), x.get("tov"), None])
         if rows_:
@@ -796,18 +767,12 @@ def pass_two(bundles, reg, odds, public, out, seasons):
             row[key] = round(sum(a * g for a, g in xs) / sum(g for _, g in xs), 2) if xs else None
         trends.append(row)
     # ---- index
-    pairings = None
-    pp = os.path.join(out, "pairings.json")
-    if os.path.exists(pp):
-        pj = json.load(open(pp))
-        pairings = dict(n_units=pj["n_units"], seasons=[pj["seasons"][0], pj["seasons"][-1]], results=pj["results"], replicated=pj["replicated"],
-                        note="Luck-adjusted five-man net on Σ BPM, Σ usage, the count of each player type and the pairing, with team-season fixed effects and errors clustered by team-season; discovered on even seasons, replicated on odd. A pairing is used in the projection if it keeps its sign in both halves and its pooled estimate clears p < .05 (the stricter rule, p < .05 in each half, admitted nothing).")
     # the data's own date (the newest game in the build), which the connector quotes as "data as of";
     # generated is only when the build ran
     through = max((r["date"] for r in bundles[max(bundles)].get("rows", []) if r.get("date")), default=None) if bundles else None
     meta = dict(version=VERSION, generated=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), through=through, current=cur, seasons=seasons,
                 rules=dict(min_career_seasons=CF.MIN_CAREER_SEASONS, min_career_games=CF.MIN_CAREER_GAMES, min_season_games=CF.MIN_SEASON_GAMES, career_pool=len(eligible)),
-                fits=dict(talent=talent, parts={k: v for k, v in (parts or {}).items() if not k.startswith("_")}, spread_games=len(all_sp), pairings=pairings),
+                fits=dict(talent=talent, parts={k: v for k, v in (parts or {}).items() if not k.startswith("_")}, spread_games=len(all_sp)),
                 pools=pools, model_note=CF.MODEL, tree_note=TREE.TREE_NOTE, fixes=reg["fixes"], unconfirmed=reg["unconfirmed"])
     dictionary = dict(stats=[{k: v for k, v in s.items()} for s in CF.STATS], groups=CF.GROUPS, group_labels=CF.GROUP_LABELS, fingerprint=CF.FINGERPRINT, tables=TABLE_DICT)
     index = dict(meta=meta, coaches=sorted(index_rows, key=lambda r: (-r["g"], r["name"])), leaders=leaders, tree=dict(nodes=tree_nodes, roots=roots, note=TREE.TREE_NOTE),
@@ -846,7 +811,7 @@ TABLE_DICT = {
              "wp_min, wp_max, wp_q4 (ESPN win probability, team view); missing (regular ids out), missing_impact (their BPM), starters, starters_same; opp_net_prior, opp_rank_prior, opp_tier_prior, own_net_prior (prior games only), "
              "opp_pace_prior, own_pace_prior, tempo_vs_expected, tempo_toward_own; opp_net_final, opp_playoff; returning_min_share, avg_age, avg_exp.",
     "stints": "One row per stint (a stretch with the same ten men), 2002-03 on: both fives (NBA player ids), period, clock at start and end, seconds, possessions, points, the home margin at the start, and each side's 3PM/3PA/FTM/FTA, FGA/FGM, OREB, DREB, TOV.",
-    "units": "Five- and two-man units per coach-team-season, 2002-03 on: minutes, possessions, games, ratings, net, luck-adjusted net (adj), sample-adjusted net (est, k possessions toward the team), the projection from parts (proj, five-man; pair_adj is the part of it from the lineup pairings that replicated, 2018-19 on), Σ BPM, the quality of opposing fives faced (oppq, Σ BPM), eFG, opponent eFG, ORB%, TOV%.",
+    "units": "Five- and two-man units per coach-team-season, 2002-03 on: minutes, possessions, games, ratings, net, luck-adjusted net (adj), sample-adjusted net (est, k possessions toward the team), the projection from parts (proj, five-man, from Σ BPM alone; pair_adj is always empty: no lineup pairing met the bar), Σ BPM, the quality of opposing fives faced (oppq, Σ BPM), eFG, opponent eFG, ORB%, TOV%.",
     "rotation": "One row per player-game for players on the coach's Rotation Map, 2002-03 on: intervals on the floor (seconds from tip-off), off-script minutes by cause (absence, blowout, foul trouble, choice) and scripted minutes.",
     "decisions": "One row per event, 2002-03 on: timeouts, challenges, opponent runs (and whether a timeout answered them), fouling up three, two-for-ones, end-of-period possessions, foul-trouble spells. The legend in each file says what a-e hold for each kind.",
     "coaches": "Every coach Basketball-Reference lists, 1946-47 on: bio, head-coaching records by season and team, assistant stints, awards, Coach of the Year voting, transactions; the game-level tenures 1996-97 on; staffs by team-season; the acting-coach fixes; the tree.",
