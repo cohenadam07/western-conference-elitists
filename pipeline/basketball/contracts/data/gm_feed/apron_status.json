@@ -758,10 +758,10 @@
 "coverage": "partial"
 },
 "1988-89|SAS": {
-"apron_status": "over the cap",
-"label": "over the cap",
+"apron_status": "under the cap",
+"label": "under the cap",
 "note": null,
-"line": "over the cap",
+"line": "under the cap",
 "coverage": "partial"
 },
 "1988-89|UTA": {

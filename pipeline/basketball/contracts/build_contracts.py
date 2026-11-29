@@ -38,7 +38,7 @@ SEASON = '2026-27'
 RAW = os.path.join(HERE, 'out', 'current_raw.json')
 TH = json.load(open(os.path.join(HERE, 'cba_thresholds.json')))['seasons']
 CURRENT = os.path.join(HERE, '..', '..', '..', 'public', 'savant-current.json')
-GM = '/Users/adamcohen/western-conference-elitists/.claude/worktrees/gm-savant/pipeline/basketball/gm/out'
+GM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gm', 'out')
 DATA = os.path.join(HERE, 'data')
 AS_OF = dt.date.today().isoformat()
 
@@ -567,7 +567,7 @@ def main():
 # ---- nightly rule (Adam, Nov 25 2026): ESPN lags summer moves. A 2026-27 dispute on a player with a move in this
 # season's window switches to BR's figure only when BR's figure fits that move (BR's own note records it, and the
 # amount is consistent with it); otherwise the row is held for a hand check. Own tag: auto_switched.
-_GMOUT = '/Users/adamcohen/western-conference-elitists/.claude/worktrees/gm-savant/pipeline/basketball/gm/out'
+_GMOUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gm', 'out')
 
 
 def _window():

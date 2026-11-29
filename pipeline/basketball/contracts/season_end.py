@@ -18,7 +18,7 @@ import json
 import os
 from collections import defaultdict
 
-GM = '/Users/adamcohen/western-conference-elitists/.claude/worktrees/gm-savant/pipeline/basketball/gm/out'
+GM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gm', 'out')
 LEDGER = os.path.join(GM, 'ledger_events.json')
 GAMES = os.path.join(GM, 'games.json')
 

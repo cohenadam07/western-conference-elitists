@@ -25,7 +25,7 @@ DISK = guard           # pull_job.py swaps in a version that pauses on low disk 
 STOP = {'requested': False, 'busy': False}
 from releases import get  # noqa: E402
 
-GM = '/Users/adamcohen/western-conference-elitists/.claude/worktrees/gm-savant/pipeline/basketball/gm/out/facts'
+GM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gm', 'out', 'facts')
 
 
 def out_path(step):

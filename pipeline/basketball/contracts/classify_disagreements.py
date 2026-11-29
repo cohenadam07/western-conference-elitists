@@ -31,7 +31,7 @@ os.environ.setdefault('GM_CACHE', os.path.expanduser('~/Basketball-Savant/cache_
 import bender  # noqa: E402
 import test40  # noqa: E402
 
-ASSETS = '/Users/adamcohen/western-conference-elitists/.claude/worktrees/gm-savant/pipeline/basketball/gm/out/ledger_assets.json'
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gm', 'out', 'ledger_assets.json')
 TH = json.load(open(os.path.join(HERE, 'cba_thresholds.json')))['seasons']
 ALIAS = {'poeltja01': ['jakob poeltl'], 'joneshe01': ['herb jones'], 'hollaro01': ['ron holland'], 'olajuha01': ['akeem olajuwon']}
 

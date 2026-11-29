@@ -27,7 +27,7 @@ D = lambda f: json.load(open(os.path.join(HERE, 'data', f)))
 E = Engine()
 TH = E.T
 SEASON = '2026-27'
-GM = '/Users/adamcohen/western-conference-elitists/.claude/worktrees/gm-savant/pipeline/basketball/gm/out'
+GM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gm', 'out')
 nxt = lambda s, k=1: f'{int(s[:4]) + k}-{str(int(s[:4]) + k + 1)[2:]}'
 TAGS = {'cba': 'set by the CBA', 'rule_confirmed': 'one source, equal to a CBA amount', 'two_source': 'two independent sources agree',
         'rule_supported': 'disputed; the CBA rule checks support this figure', 'hand_checked': 'checked by hand',
