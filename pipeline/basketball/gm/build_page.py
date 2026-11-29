@@ -57,7 +57,7 @@ CHANGELOG = [
      'Leon Rose (Knicks) +906 (Kevin Knox had been valued as a 9th pick); Eddie Donovan (Knicks 1979-82) -940 (Micheal Ray Richardson\'s seasons now count); Kiki Vandeweghe (Nuggets) +624 and into the top 20. '
      'Sam Presti and Gregg Popovich still lead both boards. '
      'Display: the board\'s top 15 and bottom 15 are stacked, one above the other at the board\'s full width, at every screen width.'),
-    ('1.1.0', 'coming', 'Salaries from the Contract tab: value per dollar, cap hits, dead money, tax and apron status, years of control, and a cap outlook for every active GM. Inherited and left behind count each later season by the chance the team still controls the player (expected control), both sides of a handover are valued on one day (the day the successor took sole charge), and the Inherited and Left behind lists are dated that day: until now they carried his first and last days, which could be years from the day the value was taken (Gregg Popovich: the list was 2019, the value 2002).'),
+    ('1.1.0', 'coming', 'Salaries from the Contract tab: value per dollar, cap hits, dead money, tax and apron status, years of control, and a cap outlook for every active GM. Inherited and left behind count each later season by the chance the team still controls the player (expected control), both sides of a handover are valued on one day (an undated one half at its first day and half at its last, like its decisions), and the Inherited and Left behind lists are dated that day: until now they carried his first and last days, which could be years from the day the value was taken (Gregg Popovich: the list was 2019, the value 2002).'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
@@ -515,7 +515,8 @@ def main():
             # as it turned out for a finished tenure, projected for an active one
             fn = value_of if r['active'] else value_to
             card['lists_on'] = {}
-            for side, ev in (('inherited', r['valued_on']['inherited'][:1]), ('left', r['valued_on']['left'][-1:])):
+            for side in ('inherited', 'left'):              # the day most of it changed hands (a tie: the last)
+                ev = sorted(r['valued_on'][side], key=lambda x: (round(x[1], 2), x[0]))[-1:]
                 card[f'{side}_list'] = []
                 for d_, w_ in ev:
                     card['lists_on'][side] = {'date': d_, 'share': w_, 'others': [x for x in r['valued_on'][side] if x[0] != d_]}

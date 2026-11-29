@@ -230,9 +230,9 @@ function card() {
   const lst = (rows) => rows.length ? rows.map((a) => `<div class="lrow"><span class="lv">${num(a.value)}</span><span>${a.player_id ? pl(a.player_id, a.label) : esc(a.label)}${a.years_of_control == null ? '' : ` <span class="ts">${a.years_of_control} yr${a.years_of_control === 1 ? '' : 's'} left under contract</span>`}</span></div>`).join('') : '<p class="cap">Nothing of value on the books.</p>';
   $('inhSoon').innerHTML = $('leftSoon').innerHTML = soon('lists');
   // the day each list is valued: when charge of the team changed hands (an undated handover: the day the successor took sole charge)
-  const onDay = (x) => !x ? 'never in sole charge: nothing counted' : `on ${x.date}${x.share < 0.999 ? `, ${Math.round(x.share * 100)}% of it his` : ''}${(x.others || []).map((o) => ` (and ${Math.round(o[1] * 100)}% on ${o[0]})`).join('')}`;
+  const onDay = (x) => !x ? 'nothing changed hands' : `on ${x.date}${x.share < 0.999 ? `, ${Math.round(x.share * 100)}% of it his` : ''}${(x.others || []).map((o) => ` (and ${Math.round(o[1] * 100)}% on ${o[0]})`).join('')}`;
   $('inhDay').textContent = onDay(s.lists_on.inherited); $('leftDay').textContent = s.active ? 'today' : onDay(s.lists_on.left);
-  $('inh').innerHTML = lst(s.inherited_list); $('left').innerHTML = lst(s.left_list);
+  $('inh').innerHTML = (s.active ? '<p class="cap">Still in office, so this is what the roster was projected to be worth on that day. The previous GM\'s card shows what it went on to produce, so the two figures differ.</p>' : '') + lst(s.inherited_list); $('left').innerHTML = lst(s.left_list);
   $('activePanel').hidden = !s.active;
   if (s.active) {
     $('activeTiles').innerHTML = t("Today's minutes he built", s.roster_built == null ? '—' : Math.round(s.roster_built * 100) + '%', 'players who came in on his watch, 2026-27 minutes', 'built') +

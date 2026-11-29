@@ -268,35 +268,43 @@ def realized_rates(assets, d, team, by=None):
     return tot
 
 
-# a handover's uncertain days (no source dates it, or both men's names are on one day): the decisions in it are split,
-# and the roster changes hands the day the successor takes sole charge (Adam, Nov 29). Co-leads are no handover.
+# a handover's uncertain days (no source dates it, or both men's names are on one day): the decisions in it are split
+# between the people it names, and so is the roster: each share changes hands when the credit does (Adam, Nov 29), half at
+# the window's start and half at its end for two people.
 WINDOW = ('undated handover', 'same-day handover', 'hierarchy not sourced')
+EDGE = 15           # days after a season's first game: a window over the opener that ends by then is valued the day before it
 
 
 def handovers(SP):
-    """([(day, share)] inherited, the same left) for every spell, by its index in SP. On each day charge of a team
-    changes outside a window, whoever's share rises inherits the rise and whoever's falls leaves the fall, both valued
-    that day: what is left always equals what is inherited. The shares held today are left today."""
+    """([(day, share)] inherited, the same left) for every spell, by its index in SP. On each day a team's shares of
+    charge change, whoever's rises inherits the rise and whoever's falls leaves the fall, both valued the same day: what
+    is left always equals what is inherited. A vacancy changes hands when it ends. A window that runs over a season's
+    first game and ends within EDGE days is valued the day before that game (draft rights become a career, and the
+    projection turns in-season with no games played, on opening day). The shares held today are left today."""
     inh, left = collections.defaultdict(list), collections.defaultdict(list)
     by_team = collections.defaultdict(list)
     for i, (pid, team, segs) in enumerate(SP):
         for s in segs:
             by_team[team].append((s[0], s[1], s[2], s[3], i))
     for team, L in by_team.items():
-        cur = {}
+        cur, win = {}, None                               # win: the day the window now open began
         for a in sorted({s[0] for s in L} | {shift(s[1], 1) for s in L}):
             on = [s for s in L if s[0] <= a <= s[1]]
-            if not on or any(s[3] in WINDOW for s in on):
-                continue                                  # a window or a vacancy: whoever held it still does
+            if not on:
+                continue                                  # a vacancy: whoever held it still does
             new = {s[4]: s[2] for s in on}
             tot = sum(new.values())
             new = {k: v / tot for k, v in new.items()}
+            day = a
+            op = CM.OPENER.get(GR.season_of(a))
+            if win and op and win < op <= a <= shift(op, EDGE):
+                day = shift(op, -1)
             for k in set(cur) | set(new):
                 dv = new.get(k, 0.0) - cur.get(k, 0.0)
-                if dv > 1e-4:
-                    inh[k].append((a, dv))
-                elif dv < -1e-4:
-                    left[k].append((a, -dv))
+                if abs(dv) > 1e-4:
+                    (inh if dv > 0 else left)[k].append((day, abs(dv)))
+            w_ = any(s[3] in WINDOW for s in on)
+            win = (win or a) if w_ else None
             cur = new
         for k, v in cur.items():
             left[k].append((GR.TODAY, v))
