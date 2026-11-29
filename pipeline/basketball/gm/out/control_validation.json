@@ -1,254 +1,549 @@
 {
+ "held_out_by_player": {
+  "known": {
+   "test days 2017 on": {
+    "n": 6778,
+    "predicted": 0.685,
+    "actual": 0.691,
+    "log_loss": 0.5282,
+    "value_weighted": [
+     0.77,
+     0.8
+    ],
+    "deciles": [
+     [
+      678,
+      0.294,
+      0.335
+     ],
+     [
+      678,
+      0.409,
+      0.432
+     ],
+     [
+      678,
+      0.491,
+      0.494
+     ],
+     [
+      678,
+      0.622,
+      0.67
+     ],
+     [
+      678,
+      0.738,
+      0.746
+     ],
+     [
+      678,
+      0.789,
+      0.782
+     ],
+     [
+      678,
+      0.827,
+      0.785
+     ],
+     [
+      678,
+      0.859,
+      0.854
+     ],
+     [
+      677,
+      0.891,
+      0.866
+     ],
+     [
+      677,
+      0.935,
+      0.948
+     ]
+    ],
+    "deciles_value_weighted": [
+     [
+      0.316,
+      0.346
+     ],
+     [
+      0.412,
+      0.457
+     ],
+     [
+      0.495,
+      0.568
+     ],
+     [
+      0.613,
+      0.674
+     ],
+     [
+      0.739,
+      0.763
+     ],
+     [
+      0.789,
+      0.829
+     ],
+     [
+      0.827,
+      0.813
+     ],
+     [
+      0.86,
+      0.898
+     ],
+     [
+      0.892,
+      0.904
+     ],
+     [
+      0.942,
+      0.959
+     ]
+    ]
+   },
+   "days 2006-2016": {
+    "n": 8108,
+    "predicted": 0.645,
+    "actual": 0.642,
+    "value_weighted": [
+     0.762,
+     0.751
+    ]
+   },
+   "days 2017-2021": {
+    "n": 4412,
+    "predicted": 0.711,
+    "actual": 0.709,
+    "value_weighted": [
+     0.792,
+     0.81
+    ]
+   },
+   "days 2022-2026": {
+    "n": 2366,
+    "predicted": 0.637,
+    "actual": 0.657,
+    "value_weighted": [
+     0.714,
+     0.776
+    ]
+   }
+  },
+  "unknown": {
+   "test days 2017 on": {
+    "n": 11167,
+    "predicted": 0.797,
+    "actual": 0.8,
+    "log_loss": 0.4711,
+    "value_weighted": [
+     0.87,
+     0.888
+    ],
+    "deciles": [
+     [
+      1117,
+      0.591,
+      0.623
+     ],
+     [
+      1117,
+      0.701,
+      0.716
+     ],
+     [
+      1117,
+      0.749,
+      0.743
+     ],
+     [
+      1117,
+      0.779,
+      0.743
+     ],
+     [
+      1117,
+      0.803,
+      0.756
+     ],
+     [
+      1117,
+      0.823,
+      0.819
+     ],
+     [
+      1117,
+      0.842,
+      0.842
+     ],
+     [
+      1116,
+      0.861,
+      0.88
+     ],
+     [
+      1116,
+      0.888,
+      0.919
+     ],
+     [
+      1116,
+      0.938,
+      0.954
+     ]
+    ],
+    "deciles_value_weighted": [
+     [
+      0.634,
+      0.665
+     ],
+     [
+      0.701,
+      0.725
+     ],
+     [
+      0.749,
+      0.789
+     ],
+     [
+      0.78,
+      0.777
+     ],
+     [
+      0.803,
+      0.778
+     ],
+     [
+      0.823,
+      0.837
+     ],
+     [
+      0.842,
+      0.863
+     ],
+     [
+      0.862,
+      0.88
+     ],
+     [
+      0.891,
+      0.924
+     ],
+     [
+      0.942,
+      0.958
+     ]
+    ]
+   },
+   "days 1980-1988": {
+    "n": 9229,
+    "predicted": 0.876,
+    "actual": 0.877,
+    "value_weighted": [
+     0.934,
+     0.946
+    ]
+   },
+   "days 1989-1996": {
+    "n": 9157,
+    "predicted": 0.821,
+    "actual": 0.825,
+    "value_weighted": [
+     0.897,
+     0.916
+    ]
+   },
+   "days 1997-2005": {
+    "n": 11290,
+    "predicted": 0.807,
+    "actual": 0.807,
+    "value_weighted": [
+     0.888,
+     0.894
+    ]
+   },
+   "days 2006-2016": {
+    "n": 13826,
+    "predicted": 0.779,
+    "actual": 0.777,
+    "value_weighted": [
+     0.865,
+     0.855
+    ]
+   },
+   "days 2017-2021": {
+    "n": 6749,
+    "predicted": 0.798,
+    "actual": 0.794,
+    "value_weighted": [
+     0.872,
+     0.879
+    ]
+   },
+   "days 2022-2026": {
+    "n": 4418,
+    "predicted": 0.796,
+    "actual": 0.808,
+    "value_weighted": [
+     0.867,
+     0.903
+    ]
+   }
+  }
+ },
  "known": {
-  "fit": 5261,
-  "test": 6785,
+  "fit": 5253,
+  "test": 6778,
   "rate_fit": 0.595,
-  "rate_test": 0.69,
-  "log_loss": 0.565,
-  "log_loss_constant": 0.6384,
-  "log_loss_by_year": 0.5775,
-  "mean_predicted": 0.594,
+  "rate_test": 0.691,
+  "log_loss": 0.5612,
+  "log_loss_constant": 0.6379,
+  "log_loss_by_year": 0.5773,
+  "mean_predicted": 0.598,
   "value_weighted": [
-   0.679,
-   0.799
+   0.682,
+   0.8
   ],
   "deciles": [
    [
-    679,
-    0.2,
-    0.336
+    678,
+    0.202,
+    0.339
    ],
    [
-    679,
+    678,
     0.283,
-    0.48
+    0.468
    ],
    [
-    679,
-    0.393,
-    0.49
+    678,
+    0.4,
+    0.491
    ],
    [
-    679,
-    0.522,
-    0.639
+    678,
+    0.527,
+    0.64
    ],
    [
-    679,
-    0.626,
-    0.764
+    678,
+    0.627,
+    0.783
    ],
    [
     678,
     0.685,
-    0.792
+    0.77
    ],
    [
     678,
-    0.735,
-    0.802
+    0.736,
+    0.823
    ],
    [
     678,
-    0.784,
-    0.82
+    0.788,
+    0.814
    ],
    [
-    678,
-    0.829,
+    677,
+    0.834,
     0.873
    ],
    [
-    678,
-    0.886,
-    0.909
+    677,
+    0.895,
+    0.91
    ]
   ]
  },
  "unknown": {
-  "fit": 10111,
-  "test": 11185,
-  "rate_fit": 0.778,
-  "rate_test": 0.799,
-  "log_loss": 0.4787,
-  "log_loss_constant": 0.5029,
-  "log_loss_by_year": 0.5038,
-  "mean_predicted": 0.781,
+  "fit": 39773,
+  "test": 11167,
+  "rate_fit": 0.82,
+  "rate_test": 0.8,
+  "log_loss": 0.4729,
+  "log_loss_constant": 0.5022,
+  "log_loss_by_year": 0.5011,
+  "mean_predicted": 0.783,
   "value_weighted": [
-   0.843,
-   0.886
+   0.858,
+   0.888
   ],
   "deciles": [
    [
-    1119,
-    0.602,
-    0.65
+    1117,
+    0.566,
+    0.629
    ],
    [
-    1119,
+    1117,
     0.681,
-    0.727
+    0.736
    ],
    [
-    1119,
-    0.719,
-    0.752
+    1117,
+    0.736,
+    0.73
    ],
    [
-    1119,
-    0.752,
-    0.752
+    1117,
+    0.767,
+    0.73
    ],
    [
-    1119,
-    0.781,
-    0.785
+    1117,
+    0.79,
+    0.756
    ],
    [
-    1118,
-    0.807,
-    0.796
+    1117,
+    0.809,
+    0.803
    ],
    [
-    1118,
-    0.831,
-    0.826
+    1117,
+    0.826,
+    0.844
    ],
    [
-    1118,
-    0.853,
-    0.836
+    1116,
+    0.845,
+    0.895
    ],
    [
-    1118,
-    0.876,
-    0.9
+    1116,
+    0.875,
+    0.922
    ],
    [
-    1118,
-    0.914,
-    0.968
+    1116,
+    0.932,
+    0.952
    ]
   ]
  },
  "rolling": {
   "2012": {
    "known": {
-    "fit": 1762,
-    "test": 3122,
-    "rate_fit": 0.588,
+    "fit": 1759,
+    "test": 3110,
+    "rate_fit": 0.589,
     "rate_test": 0.653,
-    "log_loss": 0.5174,
-    "log_loss_constant": 0.6544,
+    "log_loss": 0.5144,
+    "log_loss_constant": 0.6542,
     "log_loss_by_year": 0.5872,
-    "mean_predicted": 0.642,
+    "mean_predicted": 0.646,
     "value_weighted": [
-     0.746,
-     0.766
+     0.749,
+     0.763
     ]
    },
    "unknown": {
-    "fit": 4028,
-    "test": 4829,
-    "rate_fit": 0.813,
+    "fit": 33429,
+    "test": 4812,
+    "rate_fit": 0.833,
     "rate_test": 0.762,
-    "log_loss": 0.5276,
-    "log_loss_constant": 0.5569,
-    "log_loss_by_year": 0.5584,
-    "mean_predicted": 0.797,
+    "log_loss": 0.5336,
+    "log_loss_constant": 0.5649,
+    "log_loss_by_year": 0.5642,
+    "mean_predicted": 0.816,
     "value_weighted": [
-     0.866,
-     0.845
+     0.894,
+     0.846
     ]
    }
   },
   "2016": {
    "known": {
-    "fit": 4536,
-    "test": 3417,
-    "rate_fit": 0.588,
+    "fit": 4530,
+    "test": 3416,
+    "rate_fit": 0.589,
     "rate_test": 0.695,
-    "log_loss": 0.5249,
-    "log_loss_constant": 0.6393,
+    "log_loss": 0.5225,
+    "log_loss_constant": 0.639,
     "log_loss_by_year": 0.5441,
-    "mean_predicted": 0.617,
+    "mean_predicted": 0.62,
     "value_weighted": [
-     0.7,
-     0.796
+     0.706,
+     0.797
     ]
    },
    "unknown": {
-    "fit": 8879,
-    "test": 5231,
-    "rate_fit": 0.779,
+    "fit": 38544,
+    "test": 5229,
+    "rate_fit": 0.822,
     "rate_test": 0.789,
-    "log_loss": 0.4851,
-    "log_loss_constant": 0.5154,
-    "log_loss_by_year": 0.5176,
-    "mean_predicted": 0.78,
+    "log_loss": 0.4848,
+    "log_loss_constant": 0.5181,
+    "log_loss_by_year": 0.5174,
+    "mean_predicted": 0.785,
     "value_weighted": [
-     0.846,
-     0.869
+     0.863,
+     0.87
     ]
    }
   },
   "2020": {
    "known": {
-    "fit": 7496,
-    "test": 3223,
+    "fit": 7484,
+    "test": 3217,
     "rate_fit": 0.612,
-    "rate_test": 0.706,
-    "log_loss": 0.571,
-    "log_loss_constant": 0.6252,
-    "log_loss_by_year": 0.5744,
-    "mean_predicted": 0.611,
+    "rate_test": 0.707,
+    "log_loss": 0.5659,
+    "log_loss_constant": 0.6246,
+    "log_loss_by_year": 0.5739,
+    "mean_predicted": 0.618,
     "value_weighted": [
-     0.687,
-     0.81
+     0.69,
+     0.812
     ]
    },
    "unknown": {
-    "fit": 13772,
-    "test": 5147,
-    "rate_fit": 0.776,
-    "rate_test": 0.799,
-    "log_loss": 0.4839,
-    "log_loss_constant": 0.5035,
-    "log_loss_by_year": 0.5036,
-    "mean_predicted": 0.779,
+    "fit": 43429,
+    "test": 5133,
+    "rate_fit": 0.816,
+    "rate_test": 0.8,
+    "log_loss": 0.4734,
+    "log_loss_constant": 0.5013,
+    "log_loss_by_year": 0.4996,
+    "mean_predicted": 0.787,
     "value_weighted": [
-     0.839,
-     0.889
+     0.857,
+     0.892
     ]
    }
   },
   "2022": {
    "known": {
-    "fit": 9096,
-    "test": 2234,
-    "rate_fit": 0.618,
-    "rate_test": 0.662,
-    "log_loss": 0.6052,
-    "log_loss_constant": 0.6436,
-    "log_loss_by_year": 0.6194,
-    "mean_predicted": 0.564,
+    "fit": 9081,
+    "test": 2231,
+    "rate_fit": 0.619,
+    "rate_test": 0.663,
+    "log_loss": 0.5921,
+    "log_loss_constant": 0.6431,
+    "log_loss_by_year": 0.6193,
+    "mean_predicted": 0.586,
     "value_weighted": [
-     0.636,
-     0.777
+     0.655,
+     0.783
     ]
    },
    "unknown": {
-    "fit": 16298,
-    "test": 4034,
-    "rate_fit": 0.773,
+    "fit": 45951,
+    "test": 4024,
+    "rate_fit": 0.813,
     "rate_test": 0.805,
-    "log_loss": 0.4765,
-    "log_loss_constant": 0.4968,
-    "log_loss_by_year": 0.4963,
-    "mean_predicted": 0.776,
+    "log_loss": 0.4723,
+    "log_loss_constant": 0.493,
+    "log_loss_by_year": 0.4916,
+    "mean_predicted": 0.759,
     "value_weighted": [
-     0.84,
-     0.898
+     0.837,
+     0.902
     ]
    }
   }

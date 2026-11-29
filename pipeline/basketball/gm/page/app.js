@@ -209,8 +209,7 @@ function card() {
   const sp = s.splits.length ? `<p class="cap"><b>Shared credit.</b> ${info('shared')} ${s.splits.slice(0, 6).map((x) => `${x.from} to ${x.to}: ${x.people.map((p) => `${esc(p[0])} ${Math.round(p[1] * 100)}%`).join(', ')} (${esc(x.why)})`).join('; ')}${s.splits.length > 6 ? `; and ${s.splits.length - 6} more` : ''}.</p>` : '';
   const over = s.leads_over.length ? `<p class="cap">Ran the team over ${s.leads_over.map(esc).join(', ')} (shown under him, not counted).</p>` : '';
   const und = (g.under || []).length ? `<p class="cap">Also worked under: ${g.under.map((u) => `${esc(u.under)} (${esc(u.team_name || u.team)} ${yr(u.from)}–${yr(u.to)}, ${esc(u.title || '')})`).join('; ')}.</p>` : '';
-  const walked = s.walked_before_left.length ? `<p class="cap">Not counted in what he left: ${s.walked_before_left.map(esc).join(', ')}, who left in free agency before a game for the next GM. ${soon('left_fa')}</p>` : '';
-  $('splits').innerHTML = sp + over + und + walked;
+  $('splits').innerHTML = sp + over + und;
   // titles: the blend's percentile and expected titles added, each with its pool
   const basis = s.active ? 'on projection (still in office)' : 'as it turned out';
   $('tbars').innerHTML = s.pct_blended == null ? `<p class="cap">Under two seasons in charge: blended ${sgn(s.blended)}, expected titles added ${tt(s.titles_added)}, not ranked.</p>` :
@@ -228,9 +227,11 @@ function card() {
     t('Grade gap', sgn(L.grade_gap), 'how it turned out minus at the time', 'grade_gap');
   skills(s);
   portfolio(s);
-  const lst = (rows) => rows.length ? rows.map((a) => `<div class="lrow"><span class="lv">${num(a.value)}</span><span>${a.player_id ? pl(a.player_id, a.label) : esc(a.label)}${a.years_of_control == null ? '' : ` <span class="ts">${a.years_of_control} yr${a.years_of_control === 1 ? '' : 's'} of control</span>`}</span></div>`).join('') : '<p class="cap">Nothing of value on the books.</p>';
+  const lst = (rows) => rows.length ? rows.map((a) => `<div class="lrow"><span class="lv">${num(a.value)}</span><span>${a.player_id ? pl(a.player_id, a.label) : esc(a.label)}${a.years_of_control == null ? '' : ` <span class="ts">${a.years_of_control} yr${a.years_of_control === 1 ? '' : 's'} left under contract</span>`}</span></div>`).join('') : '<p class="cap">Nothing of value on the books.</p>';
   $('inhSoon').innerHTML = $('leftSoon').innerHTML = soon('lists');
-  $('inhDay').textContent = `on ${s.start}`; $('leftDay').textContent = s.end ? `on ${s.end}` : 'today';
+  // the day each list is valued: when charge of the team changed hands (an undated handover: the day the successor took sole charge)
+  const onDay = (x) => !x ? 'never in sole charge: nothing counted' : `on ${x.date}${x.share < 0.999 ? `, ${Math.round(x.share * 100)}% of it his` : ''}${(x.others || []).map((o) => ` (and ${Math.round(o[1] * 100)}% on ${o[0]})`).join('')}`;
+  $('inhDay').textContent = onDay(s.lists_on.inherited); $('leftDay').textContent = s.active ? 'today' : onDay(s.lists_on.left);
   $('inh').innerHTML = lst(s.inherited_list); $('left').innerHTML = lst(s.left_list);
   $('activePanel').hidden = !s.active;
   if (s.active) {

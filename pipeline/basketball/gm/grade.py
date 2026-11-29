@@ -541,6 +541,15 @@ def at_time_of(sid, fn):
     return fn()
 
 
+CTL = None          # expected control (control_model.py), set only inside gm5.controlled(): the grades never read it
+
+
+def _slot(Y, ov, day):
+    """slot_seasons; under expected control, each season by the chance the team still controls the man taken there."""
+    s = slot_seasons(Y, ov, day)
+    return s if CTL is None else tuple((y, v * CTL.slot_weight(Y, ov, y, v, day)) for y, v in s)
+
+
 def _rv(aid, team, since):
     out = collections.Counter()
     if aid.startswith('player:'):
@@ -548,7 +557,7 @@ def _rv(aid, team, since):
         if rw:
             if season_opener_after(rw[2]) == '9999-12-31':
                 mark_live()          # rights until a season not yet on the schedule
-            return slot_seasons(*rw)
+            return _slot(*rw)
     ev = EV.get(aid, [])
     leave = next((e for d, i, e in ev if d >= since and e['from'] == team and e['to'] != team and e['kind'] not in ('repair', 'opening')), None)
     end_d = leave['date'] if leave else TODAY
@@ -564,22 +573,24 @@ def _rv(aid, team, since):
             out[y] += v * sh
         if not leave:
             seasons, _, _ = pv(aid, TODAY)
+            wt = CTL.weights(aid, team, TODAY) if CTL else {}
             for y, v in seasons.items():
                 if y >= NOW_SEASON:              # the projection covers seasons not yet complete
-                    out[y] += v
+                    out[y] += v * wt.get(y, 0.0 if CTL else 1.0)
             return tuple(sorted(out.items()))
     elif not leave:
         if aid.startswith('pick:') and A.get(aid, {}).get('year') and A[aid]['year'] >= CUR:
             seasons, _, _ = pv(aid, TODAY)
+            wt = CTL.pick_weights(aid, TODAY) if CTL else {}
             for y, v in seasons.items():
-                out[y] += v
+                out[y] += v * wt.get(y, 0.0 if CTL else 1.0)
         return tuple(sorted(out.items()))
     # it left: what came back for it in the same transaction
     tx = leave.get('tx')
     if leave['kind'] == 'conveyed':
         a = A.get(aid, {})
         if a.get('year') and a.get('overall'):
-            return slot_seasons(a['year'], a['overall'], leave['date'])
+            return _slot(a['year'], a['overall'], leave['date'])
         p = a.get('became')
         if p:
             for y, v in rv(f'player:{p}', team, leave['date']):

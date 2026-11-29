@@ -21,7 +21,7 @@ w('ACTIVE TOP 10'); [w('  ' + f(r)) for r in act[:10]]
 w('ACTIVE BOTTOM 10'); [w('  ' + f(r)) for r in act[::-1][:10]]
 w('')
 pw = next(r for r in SP if r['person'] == 'Pat Williams' and r['team'] == 'ORL')
-w('Pat Williams, Orlando: ' + f(pw)); w('   left out (walked in free agency before a game for the next GM): ' + ', '.join(pw['walked_before_left']))
+w('Pat Williams, Orlando: ' + f(pw)); w('   left out (walked in free agency before a game for the next GM): ' + ', '.join(pw.get('walked_before_left') or []))
 w('')
 
 

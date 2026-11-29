@@ -57,7 +57,7 @@ CHANGELOG = [
      'Leon Rose (Knicks) +906 (Kevin Knox had been valued as a 9th pick); Eddie Donovan (Knicks 1979-82) -940 (Micheal Ray Richardson\'s seasons now count); Kiki Vandeweghe (Nuggets) +624 and into the top 20. '
      'Sam Presti and Gregg Popovich still lead both boards. '
      'Display: the board\'s top 15 and bottom 15 are stacked, one above the other at the board\'s full width, at every screen width.'),
-    ('1.1.0', 'coming', 'Salaries from the Contract tab: value per dollar, cap hits, dead money, tax and apron status, years of control, and a cap outlook for every active GM.'),
+    ('1.1.0', 'coming', 'Salaries from the Contract tab: value per dollar, cap hits, dead money, tax and apron status, years of control, and a cap outlook for every active GM. Inherited and left behind count each later season by the chance the team still controls the player (expected control), both sides of a handover are valued on one day (the day the successor took sole charge), and the Inherited and Left behind lists are dated that day: until now they carried his first and last days, which could be years from the day the value was taken (Gregg Popovich: the list was 2019, the value 2002).'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
@@ -351,40 +351,28 @@ def portfolio_dates(sp):
     return sorted(ds)
 
 
-def value_of(aids, d, team, ten=False):
+def value_of(aids, d, team):
+    """[(value, asset)] on a day, projected and weighted by expected control (gm5.weighted)."""
     y0 = GR.season_of(d)
     out = []
-    for a in aids:
+    for a in gm5.held(aids, d, team):
         if not (a.startswith('player:') or a.startswith('pick:')):
             continue
-        hz = gm5.horizon_for(a, d, team, ten=ten)
-        if hz is None:
-            continue
-        s, e = gm5.asset_seasons(a, d)
-        v = sum(x / 1.05 ** (y - y0) for y, x in s.items() if y0 <= y < y0 + hz)
+        v = sum(x / 1.05 ** (y - y0) for y, x in gm5.weighted(a, d, team)[0])
         if v > 0.5:
             out.append((round(v, 1), a))
     return sorted(out, reverse=True)
 
 
-def value_to(aids, d, team, games_from=None, ten=False):
-    """value_of, as it turned out: what the team got from each asset (production for it, then what it was traded for;
-    picks at the slot once used), the basis of a finished tenure's headline (gm5.realized_rates, asset by asset)."""
+def value_to(aids, d, team):
+    """value_of, as it turned out: what the team got from each asset (gm5.realized_seasons), the basis of a finished
+    tenure's headline."""
     y0 = GR.season_of(d)
-    g = gm5.season_games(team, y0)
-    after = (sum(1 for x in g if x >= d) / len(g)) if g else 1.0
     out = []
     for a in aids:
         if not (a.startswith('player:') or a.startswith('pick:')):
             continue
-        hz = gm5.horizon_for(a, d, team, games_from, outcome=True, ten=ten)
-        if hz is None:
-            continue
-        v = 0.0
-        for y, x in GR.rv(a, team, d):
-            if y0 <= y < y0 + hz:
-                x = x * after if y == y0 and a.startswith('player:') and not GR.rights_window(a, d) else x
-                v += x / 1.05 ** (y - y0)
+        v = sum(x / 1.05 ** (y - y0) for y, x in gm5.realized_seasons(a, d, team))
         if abs(v) > 0.5:
             out.append((round(v, 1), a))
     return sorted(out, reverse=True)
@@ -486,7 +474,7 @@ def main():
     # portfolio queries, one pass
     q = []
     for r in SP:
-        q += [(x, r['team']) for x in portfolio_dates(r)]
+        q += [(x, r['team']) for x in portfolio_dates(r)] + [(x, r['team']) for s_ in r['valued_on'].values() for x, _ in s_]
     H = gm5.holdings(q)
     print('portfolio holdings', len(H), flush=True)
     people = []
@@ -497,8 +485,8 @@ def main():
             key = (r['person_id'], r['team'], r['start'])
             det = DET.get(key, {})
             ranked_ = r['ranked']
-            card = {k: r[k] for k in ('team', 'start', 'end', 'active', 'seasons', 'ranked', 'early_era', 'control_rule', 'control_not_on_file', 'n_decisions', 'shared', 'gm_value_added', 'gm_value_added_player',
-                                      'gm_value_added_per_season', 'produced_margin_adj', 'produced_above_average', 'inherited', 'left', 'walked_before_inherited', 'walked_before_left', 'luck_gap',
+            card = {k: r[k] for k in ('team', 'start', 'end', 'active', 'seasons', 'ranked', 'early_era', 'valued_on', 'n_decisions', 'shared', 'gm_value_added', 'gm_value_added_player',
+                                      'gm_value_added_per_season', 'produced_margin_adj', 'produced_above_average', 'inherited', 'left', 'luck_gap',
                                       'gm_value_added_turned_out', 'inherited_turned_out', 'left_turned_out', 'headline_basis',
                                       'gm_value_added_at_time', 'inherited_at_time', 'left_at_time',
                                       'titles_added', 'titles_added_at_time', 'titles_added_turned_out', 'titles_produced_above_average', 'titles_expected', 'titles_won',
@@ -515,23 +503,24 @@ def main():
             card['splits'] = [{'from': s['from'], 'to': s['to'], 'people': [(p['person'], p['weight']) for p in s['people']], 'why': s.get('split'), 'source': s.get('source')}
                               for s in CRED.get(r['team'], []) if s['to'] >= r['start'] and s['from'] <= end and len(s['people']) > 1]
             card['leads_over'] = sorted({u['person'] for u in UNDER if u['team'] == r['team'] and u['under'] == name and u['to'] >= r['start'] and u['from'] <= end})
-            # portfolio, under the spell's one control rule (gm5.spell_rule)
-            ten = r.get('control_rule') == 'ten seasons'
-            ctl = lambda a, d: None if ten else gm5.control(a, d, r['team'], outcome=not r['active'])
+            # portfolio
             series = []
             for x in portfolio_dates(r):
-                held = value_of(H[(x, r['team'])], x, r['team'], ten)
+                held = value_of(H[(x, r['team'])], x, r['team'])
                 series.append({'date': x, 'value': round(sum(v for v, a in held), 1), 'players': round(sum(v for v, a in held if a.startswith('player:')), 1),
                                'picks': round(sum(v for v, a in held if a.startswith('pick:')), 1), 'top': [asset_label(a) for v, a in held[:4]]})
             card['portfolio'] = series
-            first, last = portfolio_dates(r)[0], portfolio_dates(r)[-1]
-            # the lists on the headline's basis: as it turned out for a finished tenure, projected for an active one
-            if r['active']:
-                card['inherited_list'] = [dict(asset_ref(a), value=v, years_of_control=ctl(a, first)) for v, a in value_of(H[(first, r['team'])], first, r['team'], ten)[:14]]
-                card['left_list'] = [dict(asset_ref(a), value=v, years_of_control=ctl(a, last)) for v, a in value_of(H[(last, r['team'])], last, r['team'], ten)[:14]]
-            else:
-                card['inherited_list'] = [dict(asset_ref(a), value=v, years_of_control=ctl(a, first)) for v, a in value_to(H[(first, r['team'])], first, r['team'], ten=ten)[:14]]
-                card['left_list'] = [dict(asset_ref(a), value=v, years_of_control=ctl(a, last)) for v, a in value_to(H[(last, r['team'])], last, r['team'], last, ten=ten)[:14]]
+            last = portfolio_dates(r)[-1]
+            # the lists, on the day the value is taken (his first handover in, his last out) and on the headline's basis:
+            # as it turned out for a finished tenure, projected for an active one
+            fn = value_of if r['active'] else value_to
+            card['lists_on'] = {}
+            for side, ev in (('inherited', r['valued_on']['inherited'][:1]), ('left', r['valued_on']['left'][-1:])):
+                card[f'{side}_list'] = []
+                for d_, w_ in ev:
+                    card['lists_on'][side] = {'date': d_, 'share': w_, 'others': [x for x in r['valued_on'][side] if x[0] != d_]}
+                    card[f'{side}_list'] = [dict(asset_ref(a), value=v, years_of_control=gm5.CM.contract(a, r['team'], d_)[0] if a.startswith('player:') else None)
+                                            for v, a in fn(H[(d_, r['team'])], d_, r['team'])[:14]]
             card['inherited_note'] = inherited_note(name, card)
             decs = [(d, w) for d, w in dec_by[pid] if d['team'] == r['team'] and r['start'] <= d['agreed'] <= end]
             big = sorted([x for x in decs if x[0]['type'] in ('trade', 'sign-and-trade', 'draft')], key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:6]
@@ -544,7 +533,7 @@ def main():
                 share, n = built_share(r)
                 card['roster_built'] = share
                 today = H.get((last, r['team'])) or []
-                card['picks_owned'] = [dict(asset_ref(a), value=v) for v, a in value_of(today, last, r['team'], ten) if a.startswith('pick:')]
+                card['picks_owned'] = [dict(asset_ref(a), value=v) for v, a in value_of(today, last, r['team']) if a.startswith('pick:')]
             card.update(SAL.spell(r))          # payroll, tax, dead money, value per dollar, cap outlook: null until 1.1.0
             card['report'] = scouting(name, r, card, det, decs)
             cards.append(card)
