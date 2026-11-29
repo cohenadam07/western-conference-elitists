@@ -796,7 +796,7 @@ DICT = {
         'value_per_dollar': ('points per $1M', 'turned_out per million dollars of salary_cost; null without a salary_cost', 'the Contract tab'),
         'dead_money': ('dollars', 'waivers and releases: what they left on the cap; null before 2005-06', 'the Contract tab'),
         'years_of_control': ('seasons', 'seasons left under contract on the day, through any later trade (null where the contract is not on file)', 'the Contract tab'),
-        'cost_grade': ('points', 'signings, re-signings and extensions from 2005-06: the points the market would have had to be paid for (the market model, from what was projected on the day) less those his pay bought, over the contract's seasons through 2025-26; null where the market model has no grade', 'gm_model.py'),
+        'cost_grade': ('points', 'signings, re-signings and extensions from 2005-06: the points the market would have had to be paid for (the market model, from what was projected on the day) less those his pay bought, over the contract\'s seasons through 2025-26; null where the market model has no grade', 'gm_model.py'),
         'cost_grade_turned_out': ('points', 'the same, with what he went on to produce over the contract in place of the projection; for a contract still running, the seasons played so far', 'gm_model.py'),
         'market_would_pay': ('dollars', 'what the model says the market would have paid for the contract, held between his minimum and maximum salary; null without a cost_grade', 'gm_model.py')}),
     'gm_seasons': ('one person at one team in one season', {
