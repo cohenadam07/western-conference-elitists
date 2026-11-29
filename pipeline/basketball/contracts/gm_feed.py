@@ -16,6 +16,7 @@ Reads only this pipeline's outputs (data/, cba_thresholds.json) and writes data/
 
     python3 gm_feed.py
 """
+import datetime as dt
 import gzip
 import json
 import os
@@ -118,6 +119,9 @@ def control(T):
     played = {b: {(x, tm(y)) for x, y in v} for b, v in T.PLAYED.items()}
     paid = {(r['br_id'], r['season'], r['team']) for r in T.HIST}     # any contract on file, a $0 two-way row too
     paid_any = {(x[0], x[1]) for x in paid}
+    paid_by = defaultdict(list)
+    for x in paid:
+        paid_by[x[0]].append(x)
     # later signings and extensions with the same team end the contract in force (Module 3's count ran on into them:
     # Nikola Jokić, July 2018, showed 8 seasons, his new deal and the 2022 extension after it)
     later = defaultdict(list)
@@ -141,30 +145,102 @@ def control(T):
                 cur_sal[(c['br_id'], x['season'], c['team'])] = x['cap_hit']
     sal.update(cur_sal)
     rookie_seasons = {}
+    cur_by = defaultdict(list)                       # a rookie deal still running: its seasons from 2026-27 (Cooper Flagg)
+    for (b, x, t), v in cur_sal.items():
+        cur_by[b].append({'season': x, 'team': t, 'cap_hit': v})
     for b in T.FIRST_PICK:
-        hist = sorted({(r['season'], r['team']): r for r in T.HIST_BY.get(b, []) if r['cap_hit']
+        hist = sorted({(r['season'], r['team']): r for r in T.HIST_BY.get(b, []) + cur_by.get(b, []) if r['cap_hit']
                        and not (r.get('detail') or {}).get('dead_money')}.values(), key=lambda r: r['season'])
         rk = T.rookie_deal(b, hist)
         if rk and 'seasons' in rk:
             rookie_seasons[b] = {x for x, _, _ in rk['seasons']}
 
-    def stepped(b, a, c, t):
+    def stepped(b, a, c, t, t2=None):
         """A salary change from season a to c beyond one contract's limits: a new contract. Only from 1999-00, the first
         agreement we hold whose raise limit a jump can be read against (raises_1999: 10%, or 12.5% with his prior team;
         15% leaves room for bonuses). The 1995 agreement's 20% Rule allowed more through Banked Room and averaging
         (raises_1995), and we hold no earlier text: before 1999-00 a contract ends only at a recorded signing or a
         rookie term, not at a jump (Magic Johnson's Lakers salaries alternate $1.0M and $2.5M from 1984-85)."""
-        return a >= RAISES_FROM and bool(sal.get((b, a, t))) and bool(sal.get((b, c, t))) and abs(sal[(b, c, t)] / sal[(b, a, t)] - 1) > 0.15
+        v0, v1 = sal.get((b, a, t)), sal.get((b, c, t2 or t))
+        return a >= RAISES_FROM and bool(v0) and bool(v1) and abs(v1 / v0 - 1) > 0.15
 
-    def contract_left(b, t, date, s, left):
-        seq = [nxt(s, k) for k in range(left)]
+    # sign-and-trades on GM Savant's record (ESPN's wording; from 2010, and not all of them)
+    snt = defaultdict(list)
+    if os.path.exists(gmd):
+        for d in json.load(open(gmd)):
+            if d['type'] == 'sign-and-trade':
+                for a in (d.get('in') or []) + (d.get('out') or []):
+                    if str(a).startswith('player:'):
+                        snt[a[7:]].append(d['agreed'])
+    OPENER = {}                                        # each season's first game (a signing after it is in season)
+    gp = os.path.join(GM_OUT, 'games.json')
+    if os.path.exists(gp):
+        for x, t_ in json.load(open(gp)).items():
+            OPENER[x] = min(v[0] for v in t_.values() if v)
+    days = lambda d: dt.date.fromisoformat(d).toordinal()
+    events = {b: sorted(v, key=lambda e: e['date']) for b, v in T.LEDGER.items()}
+
+    def contract_ended(b, hop, prev, x, cur, to):
+        """True if a trade between seasons was a sign-and-trade (his contract had ended): a recorded one, a signing in
+        that free-agency period, or a first salary with the new team that one contract would not have paid (beyond its
+        raise limits, or falling where it had been rising). The last two only from 1999-00, as in stepped()."""
+        d, fa = hop['date'], f'{x[:4]}-07-01'
+        if d < fa or d >= OPENER.get(x, f'{x[:4]}-10-15'):            # draft night or in season: the contract still ran
+            return False
+        if any(abs(days(z) - days(d)) <= 3 for z in snt.get(b, [])):
+            return True
+        if any(e['kind'] in ('sign', 're-sign') and fa <= e['date'] <= d for e in events.get(b, [])):
+            return True
+        if x in rookie_seasons.get(b, set()):
+            return False
+        if stepped(b, prev, x, cur, to):
+            return True
+        v0, v1, vp = sal.get((b, prev, cur)), sal.get((b, x, to)), sal.get((b, nxt(prev, -1), cur))
+        return bool(prev >= RAISES_FROM and v0 and v1 and v1 < v0 and not (vp and v0 < vp))
+
+    def chain(b, t, s, date):
+        """The contract's seasons from s, [(season, team that paid it)], on through every trade (Adam, Nov 29: a contract
+        follows the player; a sign-and-trade, a waiver or a release ends it). The salary history files a season under
+        the team he ended it with, so a trade during a season moves that season to the new team."""
+        out, cur, last, x = [], t, date, s
+        while True:
+            if (b, x, cur) in sal:
+                out.append((x, cur))
+                x = nxt(x)
+                continue
+            c, l, found, hops = cur, last, None, []
+            for e in events.get(b, []):
+                if e['date'] < last or e['date'] > f'{int(x[:4]) + 1}-06-30':
+                    continue
+                if e['kind'] in ('waive', 'release', 'retired', 'lapsed (inferred)') and tm(e['from']) == c and e['date'] > l:
+                    break
+                if e['kind'] == 'sign' and tm(e['to']) != c and e['date'] > l:
+                    break
+                if e['kind'] in ('trade', 'sale', 'expansion') and tm(e['from']) == c:
+                    c, l = tm(e['to']), e['date']
+                    hops.append(e)
+                    if (b, x, c) in sal:
+                        found = c
+                        break
+            if not found:
+                break
+            if out and any(contract_ended(b, h, out[-1][0], x, out[-1][1], found) for h in hops):
+                break
+            cur, last = found, l
+        return out
+
+    def contract_left(b, t, date, seq):
+        """How many of the chain's seasons the contract in force on `date` covers."""
+        tms = [u for _, u in seq]
+        seq = [x for x, _ in seq]
+        s, left = seq[0], len(seq)
         cut = left
         rk = rookie_seasons.get(b, set())
-        steps = [k for k in range(1, len(seq)) if seq[k] not in rk and stepped(b, seq[k - 1], seq[k], t)]
+        steps = [k for k in range(1, len(seq)) if seq[k] not in rk and stepped(b, seq[k - 1], seq[k], tms[k - 1], tms[k])]
         # a row that is itself a signing whose contract starts later (an extension: Joel Embiid, Oct 10, 2017,
         # while his rookie deal ran): its first step is that contract starting, not ending
         prev = sal.get((b, nxt(s, -1), t))
-        cont = prev and sal.get((b, seq[0], t)) and not stepped(b, nxt(s, -1), seq[0], t)
+        cont = prev and tms[0] == t and not stepped(b, nxt(s, -1), seq[0], t)
         # (a rookie's own signing, in his rookie deal's first season, is not one: Myles Turner, IND, July 13, 2015)
         extension_row = date in later.get((b, t), []) and ((seq[0] in rk and seq[0] != min(rk)) or cont)
         if extension_row:
@@ -175,7 +251,7 @@ def control(T):
         # lacks: Stephen Curry's); steps inside a rookie deal don't count (its option years can rise more)
         if steps:
             cut = min(cut, steps[0])
-        for d in sorted(x for x in later.get((b, t), []) if x > date):
+        for d, u in sorted((x, u) for u in set(tms) for x in later.get((b, u), []) if x > date):
             sy = int(d[:4]) if d[5:7] >= '07' else int(d[:4]) - 1          # the season the signing falls in
             from_s = [k for k, x in enumerate(seq) if int(x[:4]) >= sy]
             after = [k for k, x in enumerate(seq) if f'{x[:4]}-07-01' > d]
@@ -183,7 +259,9 @@ def control(T):
                 continue
             # the new contract starts at the first step beyond one contract's limits from that season on (a
             # re-signing: that season; an extension: a later one), else the first season after the signing
-            step = next((k for k in from_s if k and seq[k] not in rk and stepped(b, seq[k - 1], seq[k], t)), None)
+            # (a step while that team still paid him the season before, or within three seasons of the signing: not one
+            # seasons after a later trade, Chris Paul, 2013 to 2018)
+            step = next((k for k in from_s if k and (tms[k - 1] == u or int(seq[k][:4]) <= sy + 3) and seq[k] not in rk and stepped(b, seq[k - 1], seq[k], tms[k - 1], tms[k])), None)
             if step is None and not after:
                 continue
             cut = min(cut, step if step is not None else after[0])
@@ -197,23 +275,9 @@ def control(T):
         if s < FIRST:
             # dated before GM Savant's first season (the 1979 draft and offseason: there are no 1978-79 games to file
             # it by, so it fell in 1978-79): it governs 1979-80 on (Magic Johnson, LAL, June 25, 1979)
-            s, left = FIRST, 0
-            while (b, nxt(FIRST, left), t) in sal:
-                left += 1
-        run = 0
-        while run < left and (b, nxt(s, run), t) in sal:             # the history's count, less any dead-money seasons
-            run += 1
-        left = run
-        end = nxt(s, left - 1) if left else nxt(s, -1)
-        if end >= LAST_DONE or s >= SEASON:                         # runs into today: add the current contract
-            x = max(nxt(end), SEASON)
-            if left == 0 and s < SEASON and (b, SEASON, t) in cur_sal and not (b, s, t) in sal:
-                x = None                                          # no salary in his own season: not a run into today
-            while x and (b, x, t) in cur_sal:
-                left += 1
-                x = nxt(x)
-        if left:
-            left = contract_left(b, t, r['date'], s, left)
+            s = FIRST
+        seq = chain(b, t, s, r['date'])
+        left = contract_left(b, t, r['date'], seq) if seq else 0
         mx, mx_rules = max_term(s)
         too_long = None
         if mx and left > mx:
@@ -225,13 +289,14 @@ def control(T):
         through = nxt(s, left - 1) if left else None
         after = nxt(through) if through else s                       # the season that shows the contract ended
         # unknown only where that season shows him on the team with no salary on file (Adam, Nov 25: the looser rule)
-        unknown = after <= LAST_DONE and (after, t) in played.get(b, set()) and (b, after, t) not in paid
+        t1 = seq[left - 1][1] if left else t                         # the team that paid its last season
+        unknown = left == len(seq) and after <= LAST_DONE and (after, t1) in played.get(b, set()) and (b, after, t1) not in paid
         traded = None
         if unknown and (b, after) in paid_any:
             # traded during that season: the salary history files a season under the team he ended it with, so his
             # contract ran with this team until the trade (James Wiseman, GSW to DET, Feb 2023)
             y0, y1 = f'{after[:4]}-07-01', f'{int(after[:4]) + 1}-06-30'
-            traded = next((e['date'] for e in T.LEDGER.get(b, []) if e['kind'] == 'trade' and tm(e['from']) == t
+            traded = next((e['date'] for e in T.LEDGER.get(b, []) if e['kind'] == 'trade' and tm(e['from']) == t1
                            and y0 <= e['date'] <= y1), None)
             if traded:
                 unknown, left, through = False, left + 1, after
@@ -248,20 +313,26 @@ def control(T):
             ra, rb = rfa_rules(through)
             served = sum(1 for x in T.yos_seasons(b) if x <= through)
             rk = rookie_end.get(b)
-            if ra and rk and rk[0] == through and rk[1] == t and (ra != 'rfa_1999' or rk[2] >= 1995):
+            if ra and rk and rk[0] == through and rk[1] == t1 and (ra != 'rfa_1999' or rk[2] >= 1995):
                 rights = {'route': 'end of his rookie-scale contract', 'rules': cite([ra])}
             elif rb and served <= 3 and (rb != 'rfa_1999' or min(T.yos_seasons(b) or ['9999']) >= '1998-99'):
                 rights = {'route': f'{served} years of service at the end of his contract', 'rules': cite([rb])}
             if rights:
                 rights['label'] = 'eligible for restricted free agency'
                 rights['condition'] = 'restricted only if his team made him a qualifying offer, which is not known'
-        status = 'not available' if missing or too_long else 'available'
+        # draft rights he had not signed on (Hot Rod Williams, CLE, 1985): no contract yet, so the ten-season rule (Adam, Nov 29)
+        first = min([x for x, _ in played.get(b, set())] + [x[1] for x in paid_by.get(b, [])] or ['9999'])
+        rights_only = not left and first > s and not any(e['kind'] in ('sign', 're-sign') and e['date'] <= r['date'] for e in T.LEDGER.get(b, [])) \
+            and any(e['kind'] == 'drafted' and e['date'] <= r['date'] for e in T.LEDGER.get(b, []))
+        n['unsigned draft rights'] += rights_only
+        status = 'not available' if missing or too_long or rights_only else 'available'
         n['longer than the maximum term'] += bool(too_long)
         n[status] += 1
         n['rights eligible'] += bool(rights)
         rows.append({'br_id': b, 'team': t, 'date': r['date'], 'season': s, 'seasons_under_contract': left,
-                     'through': through, 'traded_during_last': traded, 'two_way_from': two_way, 'rights_after': rights, 'status': status,
-                     'unknown_because': f'{missing[0]}: on the team with no salary on file' if missing else too_long})
+                     'through': through, 'teams': [u for _, u in seq[:left]], 'traded_during_last': traded, 'two_way_from': two_way, 'rights_after': rights, 'status': status,
+                     'unsigned_rights': rights_only or None,
+                     'unknown_because': f'{missing[0]}: on the team with no salary on file' if missing else too_long or ('draft rights, not signed' if rights_only else None)})
     # a contract that ends while the same team still pays him the next season: a new contract (an extension) with no
     # row of its own (Nikola Jokic 2023-24, Victor Wembanyama 2026-27). Add one, dated on GM Savant's extension
     # record if there is one, else July 1 before it starts, and as long as that contract runs.
@@ -274,7 +345,8 @@ def control(T):
     # Seeds: the season after each row's contract ends; and the first season of any run of salaries with this team that
     # no row covers (a row that says no seasons left, then salaries on file later: Magic Johnson's 1979 row, then his
     # Lakers salaries from 1984-85). Never before the team's first row: that would invent a tenure.
-    queue = [(r, nxt(r['through'])) for r in rows if r['status'] == 'available' and r['through']]
+    queue = [(r, nxt(r['through'])) for r in rows if r['status'] == 'available' and r['through']
+             and (not r['teams'] or r['teams'][-1] == r['team'])]      # a traded contract's next one is on the new team's row
     by_bt = defaultdict(list)
     for r in rows:
         by_bt[(r['br_id'], r['team'])].append(r)
@@ -282,7 +354,8 @@ def control(T):
     for (b, x, t) in sal:
         sal_bt[(b, t)].append(x)
     for (b, t), rs in by_bt.items():
-        covered = {nxt(r['season'], k) for r in rs if r['through'] for k in range(r['seasons_under_contract'])}
+        covered = {nxt(r['season'], k) for r in rs if r['through'] for k in range(r['seasons_under_contract'])
+                   if k >= len(r['teams']) or r['teams'][k] == t}
         first = min(r['season'] for r in rs)
         for x in sorted(sal_bt.get((b, t), [])):
             if x > first and x not in covered and (b, nxt(x, -1), t) not in sal and x <= LAST_DONE:
@@ -293,31 +366,28 @@ def control(T):
         b, t = r['br_id'], r['team']
         if (b, t, s1) in have or (b, s1, t) not in sal:
             continue
-        run = 0
-        while (b, nxt(s1, run), t) in sal:
-            run += 1
         d0 = f'{s1[:4]}-07-01'
         dd = [x for x in ext_dates.get((b, t), []) if r['date'] < x <= d0]
         date = max(dd) if dd else d0
-        left = contract_left(b, t, date, s1, run)
+        seq = chain(b, t, s1, date)
+        left = contract_left(b, t, date, seq)
         mx, mx_rules = max_term(s1)
         too_long = mx and left > mx
         # the same test as every other row: the season after it ends shows him on the team with no salary on file, so
         # where this contract ends is not known (Karl Malone, UTA: no 1989-90 salary on file) -- unless he was traded
         # during it (the history files that season under his new team)
         aft = nxt(s1, left) if left else s1
-        gap = aft <= LAST_DONE and (aft, t) in played.get(b, set()) and (b, aft, t) not in paid
+        t1 = seq[left - 1][1]
+        gap = left == len(seq) and aft <= LAST_DONE and (aft, t1) in played.get(b, set()) and (b, aft, t1) not in paid
         traded = None
         if gap and (b, aft) in paid_any:
             y0, y1 = f'{aft[:4]}-07-01', f'{int(aft[:4]) + 1}-06-30'
-            traded = next((e['date'] for e in T.LEDGER.get(b, []) if e['kind'] == 'trade' and tm(e['from']) == t
+            traded = next((e['date'] for e in T.LEDGER.get(b, []) if e['kind'] == 'trade' and tm(e['from']) == t1
                            and y0 <= e['date'] <= y1), None)
             if traded:
                 gap, left = False, left + 1
-        if gap and not too_long:
-            too_long = None
         new = {'br_id': b, 'team': t, 'date': date, 'season': s1, 'seasons_under_contract': left,
-               'through': nxt(s1, left - 1) if left else None, 'traded_during_last': traded, 'two_way_from': None,
+               'through': nxt(s1, left - 1) if left else None, 'teams': [u for _, u in seq[:left]], 'traded_during_last': traded, 'two_way_from': None,
                'rights_after': None, 'status': 'not available' if too_long or gap else 'available',
                'unknown_because': (f'salaries with this team run {left} seasons from {s1}, longer than the {mx}-season maximum term '
                                    f'({", ".join(RULES[i]["section"] + " " + RULES[i]["cba"] for i in mx_rules)}); the signing between them is not on file')
@@ -328,7 +398,7 @@ def control(T):
         added += 1
         n['longer than the maximum term'] += bool(too_long)
         n['inferred rows not available (season after on the team, no salary)'] += bool(gap)
-        if new['through'] and not too_long and not gap:
+        if new['through'] and not too_long and not gap and t1 == t:
             queue.append((new, nxt(new['through'])))
     rows.sort(key=lambda r: (r['br_id'], r['team'], r['date']))
     n['contract rows added'] = added

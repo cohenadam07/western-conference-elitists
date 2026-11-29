@@ -547,8 +547,34 @@ def rule_values(s, brid, seen):
     return out
 
 
+def one_id(rows):
+    """NBA Savant's one-id map (moved_player_ids.json, Nov 26 2026): a Basketball-Reference id whose player holds an NBA
+    id joins it, and salary rows kept under his name alone (never matched: "name:dan schayes") go to his
+    Basketball-Reference id when that season and team have no row there. -> {br_id: nba id}"""
+    p = os.path.join(HERE, '..', 'moved_player_ids.json')
+    moved = {k[3:]: v['to'] for k, v in json.load(open(p))['moved'].items()} if os.path.exists(p) else {}
+    br_of = {v: k for k, v in moved.items()}
+    have = {(r['br_id'], r['season'], r['team']) for r in rows}
+    for r in rows:
+        if not str(r['br_id']).startswith('name:'):
+            continue
+        c = br_crosswalk.canonical_id(r['br_id'], r['player'] or '')
+        b = br_of.get(c)
+        if b and (b, r['season'], r['team']) not in have:
+            r['br_id'] = b
+            have.add((b, r['season'], r['team']))
+        elif b:                                  # the same salary filed under both spellings, one source each: one row
+            o = next(x for x in rows if (x['br_id'], x['season'], x['team']) == (b, r['season'], r['team']))
+            if o['cap_hit'] == r['cap_hit']:
+                o['sources'] = o['sources'] + r['sources']
+                r['_merged'] = True
+    rows[:] = [r for r in rows if not r.pop('_merged', False)]
+    return moved
+
+
 def nba_ids(rows, cur):
-    idx = {}
+    moved = one_id(rows)
+    idx = dict(moved)
     for r in rows:
         b = r['br_id']
         if b not in idx:

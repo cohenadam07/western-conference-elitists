@@ -217,11 +217,34 @@ def control(a, d, team, outcome=False):
     return SAL.asset(a, d, team, outcome)
 
 
-def horizon_for(a, d, team, games_from=None, outcome=False):
+def not_on_file(assets, d, team, games_from=None):
+    """The players held on day d whose contract is not known and whose value the rule would change: not his unsigned
+    draft rights (ten seasons under either rule), one who walks before playing, or one worth nothing either way."""
+    out = []
+    for a in assets:
+        if not a.startswith('player:') or control(a, d, team) is not None or SAL.unsigned_rights(a, d, team) \
+                or walks_first(a, d, team, games_from):
+            continue
+        if asset_seasons(a, d)[0] or GR.rv(a, team, d):
+            out.append(a)
+    return out
+
+
+def spell_rule(inh, i_day, left, l_day, team, games_from=None):
+    """(True if this spell keeps the ten-season rule, who is not on file taking over, who leaving). One rule for a whole
+    spell: if either end holds a player whose contract is not on file, both ends use the ten-season rule, so a switch of
+    rules gains or costs nobody anything (Adam, Nov 29)."""
+    if not SAL.AVAILABLE:
+        return True, [], []
+    m0, m1 = not_on_file(inh, i_day, team), not_on_file(left, l_day, team, games_from)
+    return bool(m0 or m1), m0, m1
+
+
+def horizon_for(a, d, team, games_from=None, outcome=False, ten=False):
     """(seasons to count from d's season, or None to drop him): his years of control where known, else the
     ten-season horizon unless he walks first. outcome: as it turned out (restricted free agency counts only if he
-    re-signed); else at the time (the right to match counts)."""
-    n = control(a, d, team, outcome)
+    re-signed); else at the time (the right to match counts). ten: the spell keeps the ten-season rule (spell_rule)."""
+    n = None if ten else control(a, d, team, outcome)
     if n is not None:
         return n if n > 0 else None
     if team and a.startswith('player:') and walks_first(a, d, team, games_from):
@@ -229,13 +252,13 @@ def horizon_for(a, d, team, games_from=None, outcome=False):
     return GR.HORIZON
 
 
-def pv_rates(assets, d, team=None, dropped=None, games_from=None, by=None):
+def pv_rates(assets, d, team=None, dropped=None, games_from=None, by=None, ten=False):
     """by: a Counter to collect the undiscounted value by season (for the titles version)."""
     y0 = GR.season_of(d)
     tot = {r: 0.0 for r in RATES}
     early = False
     for a in assets:
-        hz = horizon_for(a, d, team, games_from) if team else GR.HORIZON
+        hz = horizon_for(a, d, team, games_from, ten=ten) if team else GR.HORIZON
         if hz is None:
             if dropped is not None:
                 dropped.append(a)
@@ -251,7 +274,7 @@ def pv_rates(assets, d, team=None, dropped=None, games_from=None, by=None):
     return tot, early
 
 
-def realized_rates(assets, d, team, games_from=None, by=None):
+def realized_rates(assets, d, team, games_from=None, by=None, ten=False):
     """As pv_rates, valued at what the team actually got from the assets (GR.rv): each player's production for this team
     while it held him, then whatever he was traded for, followed through the asset tree; a pick at its slot's
     expectation once it conveys (the player chosen is the grade of whoever made the pick); draft rights at the slot.
@@ -261,7 +284,7 @@ def realized_rates(assets, d, team, games_from=None, by=None):
     after = (sum(1 for x in g if x >= d) / len(g)) if g else 1.0
     tot = {r: 0.0 for r in RATES}
     for a in assets:
-        hz = horizon_for(a, d, team, games_from, outcome=True)
+        hz = horizon_for(a, d, team, games_from, outcome=True, ten=ten)
         if hz is None:
             continue
         for y, v in GR.rv(a, team, d):
@@ -405,13 +428,14 @@ def main():
         w0 = w1 = top
         walked_in, walked_out = [], []
         by_inh, by_left, by_inh_to, by_left_to = (collections.Counter() for _ in range(4))
-        inh, e0 = pv_rates(H[(i_day, team)], i_day, team, walked_in, by=by_inh)
-        left, e1 = pv_rates(H[(l_day, team)], l_day, team, walked_out, None if active else shift(end, 1), by=by_left)
+        ten, miss_in, miss_out = spell_rule(H[(i_day, team)], i_day, H[(l_day, team)], l_day, team, None if active else shift(end, 1))
+        inh, e0 = pv_rates(H[(i_day, team)], i_day, team, walked_in, by=by_inh, ten=ten)
+        left, e1 = pv_rates(H[(l_day, team)], l_day, team, walked_out, None if active else shift(end, 1), by=by_left, ten=ten)
         pm = produced_margin(team, segs)
         # as it turned out (finished tenures): what he inherited and left, at what it went on to produce
         if not active:
-            inh_to = realized_rates(H[(i_day, team)], i_day, team, by=by_inh_to)
-            left_to = realized_rates(H[(l_day, team)], l_day, team, shift(end, 1), by=by_left_to)
+            inh_to = realized_rates(H[(i_day, team)], i_day, team, by=by_inh_to, ten=ten)
+            left_to = realized_rates(H[(l_day, team)], l_day, team, shift(end, 1), by=by_left_to, ten=ten)
         tt = spell_titles(team, segs, active, i_day, l_day, by_inh, by_left, None if active else by_inh_to, None if active else by_left_to, w0, w1)
         seasons = max(1e-9, sum(len([x for x in season_games(team, y) if weight_on(segs, x) > 0]) / max(1, len(season_games(team, y)))
                                 for y in range(GR.season_of(start), min(GR.season_of(end), GR.NOW_SEASON) + 1)))
@@ -450,6 +474,9 @@ def main():
                      'left_turned_out': None if active else rate(lambda r: w1 * left_to[r]),
                      'walked_before_inherited': [GR.A.get(a, {}).get('name', a) for a in walked_in],
                      'walked_before_left': [GR.A.get(a, {}).get('name', a) for a in walked_out],
+                     'control_rule': 'ten seasons' if ten else 'contracts',
+                     'control_not_on_file': {'inherited': [GR.A.get(a, {}).get('name', a) for a in miss_in], 'left': [GR.A.get(a, {}).get('name', a) for a in miss_out]},
+                     'valued_on': [i_day, l_day],
                      'ranked': seasons >= MIN_SEASONS,
                      'gm_value_added_per_season': round((pm + w1 * hl[0.05] - w0 * hi[0.05]) / max(seasons, 0.25), 1),
                      'produced_above_average': round(prod_above, 1),

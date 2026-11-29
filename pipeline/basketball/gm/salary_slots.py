@@ -120,6 +120,17 @@ def _pid(aid):
     return aid[7:] if isinstance(aid, str) and aid.startswith('player:') else None
 
 
+def unsigned_rights(asset_id, day, team):
+    """True if what the team held on that day was his draft rights, not yet signed: no contract to be on file, so the
+    ten-season rule applies to him whatever the rest of the spell uses (Adam, Nov 29)."""
+    br = _pid(asset_id)
+    if not AVAILABLE or not br:
+        return False
+    t = _team(team, _y(day))
+    rows = [r for r in _data()['control'].get(br, []) if r['team'] == t and r['date'] <= day]
+    return bool(rows and rows[-1].get('unsigned_rights'))
+
+
 def _y(date):
     return int(date[:4]) + 1 if date[5:7] >= '07' else int(date[:4])
 
@@ -132,7 +143,14 @@ def _control_on(br, team, day):
     r = rows[-1]
     if r['status'] != 'available':
         return None, r
-    used = max(0, _y(day) - (int(r['season'][:4]) + 1))
+    start, y = int(r['season'][:4]) + 1, _y(day)
+    if y < start and r['seasons_under_contract']:
+        # an extension that has not started: the seasons until it does are under the contract before it, if that covers
+        # every one of them (Shai Gilgeous-Alexander, Nov 2026: 2026-27, then four more)
+        have = {int(x['season'][:4]) + 1 + k for x in rows[:-1] if x['status'] == 'available' for k in range(x['seasons_under_contract'])}
+        if all(z in have for z in range(y, start)):
+            return r['seasons_under_contract'] + start - y, r
+    used = max(0, y - start)
     return max(0, r['seasons_under_contract'] - used), r
 
 
@@ -169,9 +187,11 @@ def decision(d):
         cout = sum(sum(v for (bb, ss, tt), v in C['sal'].items() if bb == b and ss == s and tt != team) for b in frm)
         committed = 0
         for b in got:
-            left, _ = _control_on(b, team, d['agreed'])
-            for k in range(left or 1):
-                committed += C['sal'].get((b, _label(y + k), team), 0)
+            left, r = _control_on(b, team, d['agreed'])
+            for k in range(left or 1):                 # the whole contract, on through any later trade of it
+                x = _label(y + k)
+                i = y + k - (int(r['season'][:4]) + 1) if r and r.get('teams') else -1
+                committed += C['sal'].get((b, x, r['teams'][i] if 0 <= i < len(r['teams']) else team), 0)
         out.update(cap_hit=cin - cout, salary_cost=committed or None,
                    value_per_dollar=round(d['turned_out'] / (committed / 1e6), 2) if committed and d.get('turned_out') is not None else None)
     elif t in ('waiver', 'release') and br:
