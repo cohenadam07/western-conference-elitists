@@ -24,7 +24,7 @@ pick is looked up through the moved ids. Run in full on the same inputs; every f
 the patch after. All 1,179 changed spell figures are in `gm_one_id_corrections.tsv`.
 
 **Unchanged:** every decision's points, at the time and as it turned out (32,492); the conservation check; the frozen
-at-the-time grades. 57 players' cards gain an NBA id (19 decisions' `player_id` in `gm_decisions.json` alone).
+at-the-time grades. GM cards gain NBA ids for these players where they had none.
 
 | number | spells that change | biggest changes (before -> after) |
 |---|---|---|
