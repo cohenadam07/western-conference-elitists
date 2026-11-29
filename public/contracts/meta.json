@@ -45,6 +45,14 @@
    "what": "every rule and threshold"
   }
  ],
+ "cba_links": {
+  "1999": "https://atlhawksfanatic.github.io/research/CBA/1999-NBA-NBPA-Collective-Bargaining-Agreement.pdf",
+  "2011": "https://cosmic-s3.imgix.net/3d8ade10-8e11-11e9-875d-3d44e94ae33f-2011-NBA-NBPA-Collective-Bargaining-Agreement.pdf",
+  "2023": "https://imgix.cosmicjs.com/25da5eb0-15eb-11ee-b5b3-fbd321202bdf-Final-2023-NBA-Collective-Bargaining-Agreement-6-28-23.pdf",
+  "1995": "https://atlhawksfanatic.github.io/research/CBA/1995-NBA-NBPA-Collective-Bargaining-Agreement.pdf",
+  "2017": "https://cosmic-s3.imgix.net/3c7a0a50-8e11-11e9-875d-3d44e94ae33f-2017-NBA-NBPA-Collective-Bargaining-Agreement.pdf",
+  "2005": "https://atlhawksfanatic.github.io/research/CBA/2005-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+ },
  "thresholds": "/contracts/thresholds.json",
  "players": 3250
 }

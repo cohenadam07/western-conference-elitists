@@ -581,6 +581,23 @@ def nba_ids(rows, cur):
             c = br_crosswalk.canonical_id(b, r['player'] or '')
             idx[b] = c if isinstance(c, int) else None
         r['nba_id'] = idx[b]
+    # one NBA id, one player: where two keys find the same id by name (a salary never matched to a Basketball-Reference
+    # id, or a namesake: the two Marcus Thorntons), the Basketball-Reference id with the most seasons keeps it and the
+    # other stays unlinked (its salary still counts in its team's payroll)
+    n = Counter(r['br_id'] for r in rows)
+    keys = defaultdict(set)
+    for b, i in idx.items():
+        if i is not None:
+            keys[i].add(b)
+    for i, bs in keys.items():
+        bs = [b for b in bs if b in n]
+        if len(bs) > 1:
+            keep = max(bs, key=lambda b: (not str(b).startswith('name:'), n[b], b))
+            for b in bs:
+                if b != keep:
+                    idx[b] = None
+    for r in rows:
+        r['nba_id'] = idx[r['br_id']]
 
 
 def coverage_report(rows, played):

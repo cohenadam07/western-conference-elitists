@@ -391,9 +391,12 @@ def main():
                 continue
             nba_id = matcher.find(p['name'], team)
             how = 'season roster (namematch)' if nba_id else None
-            if not nba_id and p.get('br_id'):
+            if p.get('br_id'):
+                # his Basketball-Reference id is surer than a name on the roster: Jordan Miller (LAC), who had not played
+                # this season, took his teammate Baba Miller's id
                 c = br_crosswalk.canonical_id(p['br_id'], p['name'])
-                nba_id, how = (c, 'nba_api name (br_crosswalk)') if isinstance(c, int) else (None, None)
+                if isinstance(c, int) and c != nba_id:
+                    nba_id, how = c, 'nba_api name (br_crosswalk)'
             if not nba_id:
                 for cand in (slug(p['name']), slug(SUFFIX.sub('', p['name']))):
                     if cand in moves:

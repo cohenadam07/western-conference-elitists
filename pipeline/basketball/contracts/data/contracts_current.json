@@ -20365,8 +20365,8 @@
   },
   {
    "player": "Jordan Miller",
-   "nba_id": 1642394,
-   "id_matched_by": "season roster (namematch)",
+   "nba_id": 1641757,
+   "id_matched_by": "nba_api name (br_crosswalk)",
    "br_id": "millejo02",
    "guaranteed_remaining": 5300000,
    "how_signed": null,

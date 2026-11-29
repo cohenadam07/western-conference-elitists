@@ -282,6 +282,12 @@ class Extensions(unittest.TestCase):
     def test_veteran_first_year_limit(self):
         r = E.veteran_extension('2024-07-08', 4, 20e6, '2026-27', eaps=12e6, yos=8)
         self.assertEqual(r.value['first_year_max'], 28_000_000)
+        # 140% and 105% are of the final season's salary; the maximum needs the new season's cap, so an unset one is None
+        r = E.veteran_extension('2024-07-06', 4, 52_298_736, '2028-29', yos=12).value
+        self.assertEqual((r['first_year_max'], r['limit_140'], r['max_105'], r['tier']), (None, 73_218_230, 54_913_673, '35%'))
+
+    def test_october_extension_counts_from_october_1(self):
+        self.assertEqual(E.veteran_extension('2024-10-21', 3, 36e6, '2028-29', yos=7, deemed='2024-10-01').value['eligible_from'], '2026-10-01')
 
     def test_rookie_window(self):
         r = E.rookie_extension_window('2026-10-20').value

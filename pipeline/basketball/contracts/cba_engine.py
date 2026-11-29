@@ -247,22 +247,32 @@ class Engine:
                                                       'penalty_if_second_apron_in_2_of': [nxt(second_apron_season, k) for k in range(1, 5)]})
 
     # ---------------- extensions ----------------
-    def veteran_extension(self, signed_on, seasons_incl_options, last_salary, season_now, eaps=None, yos=None,
-                          last_season=None, today=None):
-        """last_season: the contract's final season (its window closes the June 30 after it, extension_through_june_30);
-        today: for the off-season-only rule (extension_offseason_only)."""
+    def veteran_extension(self, signed_on, seasons_incl_options, last_salary=None, new_season=None, eaps=None, yos=None,
+                          last_season=None, today=None, deemed=None):
+        """last_salary: the Regular Salary of the contract's final season (Art. VII s.7(a)(3)(i)(A)); new_season: the first
+        season of the extended term; yos: his years of service by then. The first-year limit is 140% of that salary (or of
+        the estimated average), and no more than his maximum on July 1 of the new season: 25/30/35% of that season's cap,
+        or 105% of the final season's salary if greater (Art. II s.7(c)). The maximum is worked out only where that cap is
+        set; else its parts are returned. last_season: its window closes the June 30 after it (extension_through_june_30).
+        deemed: the date the contract counts as signed, where it is an extension signed between October 2 and the day
+        before the season (October 1: Art. VII s.7(a)(A)). today: for the off-season-only rule."""
         if seasons_incl_options <= 2:
             return Result({'eligible': False, 'reason': 'a contract of one or two seasons cannot be extended'}, ['veteran_extension'])
-        s = D(signed_on)
+        s = D(deemed or signed_on)
         years = 2 if seasons_incl_options <= 4 else 3
         opens = dt.date(s.year + years, s.month, s.day)
         limits = {'first_year_max': None, 'max_seasons_from_signing': 5}
         if last_salary:
             cands = [1.4 * last_salary] + ([1.4 * eaps] if eaps else [])
-            limits['first_year_max'] = int(max(cands))
-            if yos is not None and self.v(season_now, 'salary_cap'):
-                limits['first_year_max'] = min(limits['first_year_max'], self.max_salary(season_now, yos, last_salary).value)
-        rules = ['veteran_extension', 'extension_length', 'maximum_salary']
+            limits['limit_140'], limits['max_105'] = int(max(cands)), int(round(1.05 * last_salary))
+            if yos is not None and new_season:
+                limits['tier'] = '25%' if yos < 7 else '30%' if yos < 10 else '35%'
+                limits['yos_then'], limits['new_season'] = yos, new_season
+                if new_season in self.T and self.v(new_season, 'salary_cap'):
+                    limits['first_year_max'] = min(limits['limit_140'], self.max_salary(new_season, yos, last_salary).value)
+        rules = ['veteran_extension', 'extension_length', 'maximum_salary_extension']
+        if deemed and deemed != signed_on:
+            rules.append('extension_anniversary')
         if last_season:
             y = int(last_season[:4]) + 1
             limits['closes'] = dt.date(y, 6, 30).isoformat()

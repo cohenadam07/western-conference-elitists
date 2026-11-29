@@ -474,6 +474,24 @@ def honors(nba_id):
     return out
 
 
+def first_year(v, last):
+    """The first-year limit of a veteran extension, in words and in its parts: the new season's cap is not set yet, so the
+    percentage part is shown on the reported projection where there is one, else left as a percentage."""
+    if not v.get('limit_140') or not v.get('tier'):
+        return None
+    ns, pr = v['new_season'], PROJ.get(v['new_season'])
+    out = {'season': ns, 'final_season': last['season'], 'final_salary': last['cap_hit'], 'option': last.get('option'), 'limit_140': v['limit_140'],
+           'tier': v['tier'], 'yos_then': v['yos_then'], 'max_105': v['max_105']}
+    if pr:
+        out['projected'] = {'cap': pr['salary_cap'], 'tier_amount': int(round(pr['salary_cap'] * int(v['tier'][:-1]) / 100)), 'reported': pr['reported'], 'source': pr['source']}
+    cap_txt = f"{v['tier']} of the {ns} cap ({'projected $%s, so $%s' % (format(pr['salary_cap'], ','), format(out['projected']['tier_amount'], ',')) if pr else 'not set yet'})"
+    out['text'] = (f"Its first season ({ns}) could pay up to 140% of his {last['season']} salary (${v['limit_140']:,}), but no more than his maximum then: {cap_txt}, "
+                   f"or 105% of his {last['season']} salary (${v['max_105']:,}) if that is higher")
+    if last.get('option') in ('player', 'team'):
+        out['text'] += f". His {last['season']} season is a {last['option']} option: declined, the new term starts a season earlier"
+    return out
+
+
 def extension(c, br_id, nba_id, salary):
     last_contract_season = c['seasons'][-1]['season']
     out = {'rules': []}
@@ -505,7 +523,16 @@ def extension(c, br_id, nba_id, salary):
     else:
         if not c.get('date_signed') or not c.get('years'):
             return {'status': 'not available', 'reason': 'signing date or length not on file'}
-        r = E.veteran_extension(c['date_signed'], c['years'], salary, SEASON, None, yos(br_id), last_contract_season, AS_OF)
+        last = c['seasons'][-1]
+        new_season = nxt(last_contract_season)
+        # signed on a contract still running (its first season starts after the season it was signed in): an extension
+        first = f"{int(last_contract_season[:4]) - c['years'] + 1}"
+        sd = c['date_signed']
+        sy = int(sd[:4]) if sd[5:7] >= '07' else int(sd[:4]) - 1
+        op = (SEASON_DAYS.get(f'{sy}-{str(sy + 1)[2:]}') or ['9999'])[0]
+        deemed = f'{sd[:4]}-10-01' if int(first) > sy and f'{sd[:4]}-10-02' <= sd < op else None
+        yos_then = yos(br_id) + (int(new_season[:4]) - int(SEASON[:4])) if yos(br_id) is not None else None
+        r = E.veteran_extension(sd, c['years'], last['cap_hit'] if not last['dead_money'] else None, new_season, None, yos_then, last_contract_season, AS_OF, deemed)
         v = r.value
         if v.get('eligible') is False:
             out.update({'status': 'not eligible', 'reason': v['reason']})
@@ -517,7 +544,7 @@ def extension(c, br_id, nba_id, salary):
                         'window': {'opens': opens, 'closes': v.get('closes'),
                                    'offseason_only_before': v.get('offseason_only_before') if off else None},
                         'max_seasons_from_signing': v['max_seasons_from_signing'],
-                        'first_year_max': v['first_year_max'], 'reason': None,
+                        'first_year_max': v['first_year_max'], 'first_year': first_year(v, last), 'signed_deemed': deemed, 'reason': None,
                         'note': (r.detail or {}).get('note')})
         out['rules'] = cite(r.rules)
     hm = E.meets_higher_max(honors(nba_id), nxt(SEASON, -1))
@@ -781,6 +808,22 @@ def dataroom():
     json.dump(dict_, open(os.path.join(base, 'dictionary.json'), 'w'), indent=1)
 
 
+def cba_links():
+    out = {}
+
+    def walk(o):
+        if isinstance(o, dict):
+            if o.get('cba') and o.get('url'):
+                out.setdefault(o['cba'], o['url'])
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(TH)
+    return out
+
+
 def main():
     os.makedirs(os.path.join(OUT, 'p'), exist_ok=True)
     by_id = defaultdict(list)
@@ -826,6 +869,7 @@ def main():
                         {'name': 'Patricia Bender', 'what': 'team salary lists 1988-89 to 2015-16', 'url': 'https://www.eskimo.com/~pbender/'},
                         {'name': 'GM Savant transaction ledger', 'what': 'signings, trades and waivers (Basketball-Reference, ESPN and NBA.com transactions)'},
                         {'name': 'The NBA-NBPA Collective Bargaining Agreements (1999, 2005, 2011, 2017, 2023) and NBA releases', 'what': 'every rule and threshold'}],
+            'cba_links': cba_links(),                 # each agreement's PDF: a rule's page opens there
             'thresholds': '/contracts/thresholds.json', 'players': n}
     json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), indent=1)
     th = {s: {k: {'value': v.get('value'), 'status': v.get('status'), 'source': v.get('source')} for k, v in row.items()

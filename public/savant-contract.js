@@ -24,7 +24,8 @@
   function cite(rules) {
     if (!rules || !rules.length) return '';
     return '<div class="ct-rule-body">' + rules.map(function (r) {
-      return '<div><b>' + esc(r.cba) + ' CBA, ' + esc(r.section) + (r.page ? ', p.' + esc(r.page) : '') + '.</b> ' + esc(r.plain) + '</div>';
+      return '<div><b>' + esc(r.cba) + ' CBA, ' + esc(r.section) + (r.page ? ', p.' + esc(r.page) : '') + '.</b> ' + esc(r.plain)
+        + (META && META.cba_links && safeUrl(META.cba_links[r.cba]) ? ' <a href="' + esc(META.cba_links[r.cba] + (r.page ? '#page=' + r.page : '')) + '" target="_blank" rel="noopener">the ' + esc(r.cba) + ' agreement</a>' : '') + '</div>';
     }).join('') + '</div>';
   }
   function ruleBtn(rules) {
@@ -128,6 +129,7 @@
     if (yc && yc.agrees === false) h += '<div class="ct-faint">Years of service: ' + yc.estimated + ' by our count, but his minimum salary is the ' + yc.minimum_says.join(' or ') + '-year amount; the minimum is the better guide.</div>';
     if (e.max_seasons_from_signing) h += '<div>Most he could sign for: ' + e.max_seasons_from_signing + ' seasons from signing'
       + (e.first_year_max ? ', a first year of up to ' + esc($m(e.first_year_max)) : '') + '.</div>';
+    if (e.first_year) h += '<div>' + esc(e.first_year.text) + '.</div>';
     if (e.note) h += '<div class="ct-faint">' + esc(e.note) + '.</div>';
     if (e.higher_max && e.higher_max.meets != null) h += '<div>Higher maximum (Higher Max Criteria, through ' + esc(e.higher_max.through) + '): '
       + (e.higher_max.meets ? '<b>meets them</b>' : 'does not meet them') + ' <span class="ct-faint">(' + esc(e.higher_max.basis) + ')</span> ' + ruleBtn(e.higher_max.rules) + '</div>';

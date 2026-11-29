@@ -90,7 +90,11 @@ RULES = {
                        plain='A team can send or receive at most 5.15% of the cap in cash across all its trades in a season (counted separately each way).'),
     # ---- extensions ----
     'veteran_extension': dict(cba='2023', section='Art. VII s.7(a)(1), (3)', page=274, terms=['second anniversary', 'third anniversary'],
-                              plain='A 3- or 4-season contract can be extended from the second anniversary of signing; a 5- or 6-season contract from the third. A 1- or 2-season contract cannot be extended. The first extended year can be up to 140% of his last salary or 140% of the estimated average salary, whichever is greater, and no more than his maximum.'),
+                              plain='A 3- or 4-season contract can be extended from the second anniversary of signing; a 5- or 6-season contract from the third. A 1- or 2-season contract cannot be extended. The first extended year can be up to 140% of his salary in the contract\'s final season or 140% of the estimated average salary, whichever is greater, and no more than his maximum.'),
+    'maximum_salary_extension': dict(cba='2023', section='Art. II s.7(c)', page=62, terms=['final Season of the original term of the Contract', 'twenty-five percent (25%)'],
+                                     plain='An extension\'s first season can be no more than 25% of that season\'s cap (as of its July 1) for fewer than 7 years of service, 30% for 7 to 9 and 35% for 10 or more, or 105% of the salary in the contract\'s final season if that is higher.'),
+    'extension_anniversary': dict(cba='2023', section='Art. VII s.7(a)(A)', page=274, terms=['October 2', 'deemed to have been signed on October 1'],
+                                  plain='An extension signed between October 2 and the day before the regular season counts as signed on October 1 when its second or third anniversary is worked out.'),
     'extension_length': dict(cba='2023', section='Art. IX s.1', page=319, terms=['LENGTH OF PLAYER CONTRACTS', 'five (5) Seasons'],
                              plain='A veteran extension covers at most 5 seasons from signing, a rookie-scale extension 6, and a designated veteran extension must cover 6. A new contract is at most 4 seasons, or 5 with the team holding his Bird rights.'),
     'rookie_extension': dict(cba='2023', section='Art. VII s.7(b)', page=278, terms=['Rookie Scale Extensions'],

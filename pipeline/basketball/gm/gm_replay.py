@@ -26,6 +26,10 @@ def sandbox(BOX):
     for f in glob.glob(os.path.join(REPO, 'pipeline', 'basketball', '*.py')):
         shutil.copy(f, os.path.join(BOX, 'pipeline', 'basketball'))
     shutil.copytree(os.path.join(REPO, 'pipeline', 'dataroom'), os.path.join(BOX, 'pipeline', 'dataroom'))
+    ct = os.path.join(REPO, 'pipeline', 'basketball', 'contracts')                       # read only: the Contract tab's files
+    os.makedirs(os.path.join(BOX, 'pipeline', 'basketball', 'contracts'))
+    os.symlink(os.path.join(ct, 'data'), os.path.join(BOX, 'pipeline', 'basketball', 'contracts', 'data'))
+    shutil.copy(os.path.join(ct, 'cba_thresholds.json'), os.path.join(BOX, 'pipeline', 'basketball', 'contracts'))
     pub = os.path.join(BOX, 'public')
     os.makedirs(pub)
     os.symlink(os.path.join(REPO, 'public', 'bcs'), os.path.join(pub, 'bcs'))           # read only: Coaching Savant
