@@ -68,6 +68,13 @@ def build(current_only=False):
         for rnd, ov, team, pid, name in d['picks']:
             if pid:
                 draft.setdefault(canonical_id(pid, name), (y, ov, rnd, team, pid))
+    # NBA Savant gave each player one id (pipeline/basketball/moved_player_ids.json, Nov 26 2026): the 15 careers it
+    # split at 1996-97, and 59 players before it that no name matched. GM Savant still tells their seasons before
+    # 1996-97 by the "br:" id, so they are written here under it and the merge moves no GM number (all 360 page files
+    # identical in a full rebuild, Nov 29). Reading them under the NBA id corrects ages, games and draft slots, and is
+    # GM Savant's own release: research/contract-tab/GM_ONE_ID_CORRECTIONS.md.
+    mp = os.path.join(REPO, 'pipeline', 'basketball', 'moved_player_ids.json')
+    was = {v['to']: k for k, v in json.load(open(mp))['moved'].items()} if os.path.exists(mp) else {}
     out = []
     for s in sorted(S):
         rs = S[s]
@@ -78,8 +85,9 @@ def build(current_only=False):
             if r.get('value') is None:
                 continue
             age, bd = ages.get((s, r['id']), (None, None))
-            dr = draft.get(r['id'])
-            out.append({'season': s, 'y': int(s[:4]) + 1, 'id': r['id'], 'name': r['name'], 'team': r['team'], 'pos': r['pos'],
+            gid = was.get(r['id'], r['id']) if int(s[:4]) + 1 < 1997 else r['id']
+            dr = draft.get(gid)
+            out.append({'season': s, 'y': int(s[:4]) + 1, 'id': gid, 'name': r['name'], 'team': r['team'], 'pos': r['pos'],
                         'age': age, 'value': round(r['value'], 2), 'value82': round(r['value'] * 82 / g, 2), 'poss': r['poss'],
                         'poss82': round(r['poss'] * 82 / g), 'gp': r['gp'], 'min': r['min'], 'team_games': g,
                         'draft_year': dr[0] if dr else None, 'draft_pick': dr[1] if dr else None, 'br_id': dr[4] if dr else None})
