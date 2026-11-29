@@ -1,18 +1,16 @@
 """
 salary_slots.py — the one place NBA GM Savant reads salaries from (SALARY_SLOTS.md lists every slot and what it will move).
 
-NBA GM Savant 1.0.0 ships without salaries. Every salary field already exists, null, in the page's files, the Data Room
-tables (gm_decisions, gm_seasons) and the connector, so 1.1.0 is a drop-in: the Contract tab writes its files, this
-module reads them, and nothing downstream changes shape. The page shows a value where one is present and a
-"salaries coming" badge where it is null.
+Salaries are in from 1.1.0 (ENABLED): the page's files, the Data Room tables (gm_decisions, gm_seasons) and the connector
+carry the fields below; null means not on file, or a season before 2005-06 ("judged without salaries").
 
-The Contract tab's files (pipeline/basketball/contracts, Module 3 onward), read only from CONTRACTS_DATA
-(default <repo>/pipeline/basketball/contracts/data):
-    salaries_history.json      per player-season: team, cap hit, paid, source status        -> cap_hit, salary_cost
-    team_payroll_history.json  per team-season: payroll, tax paid, apron status, dead money -> gm_seasons fields
-    years_of_control.json.gz   per player and date: seasons under contract (options marked) -> years_of_control
-None of them exists on this branch yet; AVAILABLE needs the files AND ENABLED (set by hand in 1.1.0), and until then
-every function returns its fields as None.
+The Contract tab's files (pipeline/basketball/contracts), read only from CONTRACTS_DATA (default
+<repo>/pipeline/basketball/contracts/data):
+    salaries_history.json, team_payroll_history.json      cap hits, Team Salary, tax, dead money
+    gm_feed/control.json.gz                               contracts: seasons left, through trades
+    gm_feed/contract_grades.json                          the market model's grade of each contract
+    gm_feed/apron_status, coverage, cap_outlook           cap line, complete team-seasons, the next three seasons
+AVAILABLE needs the files and ENABLED; without them every function returns its fields as None.
 Nothing here reads Front Office (cap_engine, contracts_2026_27.json and the rest are never touched).
 
 Units: dollars as whole US dollars; value_per_dollar in Savant points per $1 million of cost; years in seasons.
@@ -45,9 +43,8 @@ CHANGES = [
 ]
 
 FILES_PRESENT = all(os.path.exists(os.path.join(DATA, f)) for f in FILES.values())
-# Switched on by hand in 1.1.0, once the readers below are written and checked: the Contract tab's files merely existing
-# must not tell the page that salaries are in while every field is still null.
-ENABLED = False
+# Switched on by hand for 1.1.0 (Adam's go, Nov 29 2026); off, every field is null and the page says salaries are coming.
+ENABLED = True
 # GM_SALARIES=1 switches the readers on for a test or a dry run (Module 6 Phase B) without telling the page
 TESTING = os.environ.get('GM_SALARIES') == '1'
 AVAILABLE = (ENABLED or TESTING) and FILES_PRESENT

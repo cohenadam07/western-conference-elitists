@@ -27,7 +27,7 @@ const span = (s) => `${String(s.start).slice(0, 4)}-${s.end ? String(s.end).slic
 const POINTS = 'Savant points (31.7 = one win), ten seasons ahead at 5% a year'
 const VIEW = "Grades are the model's view, not a verdict."
 const tt = (v) => (v == null ? 'n/a' : `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v).toFixed(Math.abs(v) >= 0.1 || v === 0 ? 2 : 3)}`)
-// salaries: every field exists now, null until NBA GM Savant 1.1.0 (pipeline/basketball/gm/SALARY_SLOTS.md)
+// salaries: from 2005-06 (pipeline/basketball/gm/SALARY_SLOTS.md); null where not on file
 const SAL_SPELL = ['payroll_per_season', 'tax_paid', 'dead_money', 'value_per_dollar', 'cap_outlook', 'cap_management']
 const SAL_DEC = ['salary_cost', 'cap_hit', 'value_per_dollar', 'dead_money', 'years_of_control', 'cost_grade', 'cost_grade_turned_out', 'market_would_pay']
 const pickNull = (o, ks) => Object.fromEntries(ks.map((k) => [k, o[k] ?? null]))

@@ -278,11 +278,13 @@ EDGE = 15           # days after a season's first game: a window over the opener
 
 
 def handovers(SP):
-    """([(day, share)] inherited, the same left) for every spell, by its index in SP. On each day a team's shares of
+    """([(day, share, day as it turned out)] inherited, the same left) for every spell, by its index in SP. On each day a team's shares of
     charge change, whoever's rises inherits the rise and whoever's falls leaves the fall, both valued the same day: what
     is left always equals what is inherited. A vacancy changes hands when it ends. A window that runs over a season's
-    first game and ends within EDGE days is valued the day before that game (draft rights become a career, and the
-    projection turns in-season with no games played, on opening day). The shares held today are left today."""
+    first game and ends within EDGE days is valued the day before that game at the time (the projection turns in-season,
+    with no games played, on opening day), and as it turned out on its own last day: from opening day a man drafted in the
+    window counts for what he became, so that is shared half and half, as his draft is (Adam, Nov 29). The shares held
+    today are left today."""
     inh, left = collections.defaultdict(list), collections.defaultdict(list)
     by_team = collections.defaultdict(list)
     for i, (pid, team, segs) in enumerate(SP):
@@ -304,12 +306,12 @@ def handovers(SP):
             for k in set(cur) | set(new):
                 dv = new.get(k, 0.0) - cur.get(k, 0.0)
                 if abs(dv) > 1e-4:
-                    (inh if dv > 0 else left)[k].append((day, abs(dv)))
+                    (inh if dv > 0 else left)[k].append((day, abs(dv), a))
             w_ = any(s[3] in WINDOW for s in on)
             win = (win or a) if w_ else None
             cur = new
         for k, v in cur.items():
-            left[k].append((GR.TODAY, v))
+            left[k].append((GR.TODAY, v, GR.TODAY))
     return inh, left
 
 
@@ -431,7 +433,7 @@ def main():
     SP = spells()
     print('spells', len(SP), flush=True)
     INH, LEFT = handovers(SP)
-    q = sorted({(d, SP[i][1]) for m in (INH, LEFT) for i, ev in m.items() for d, _ in ev})
+    q = sorted({(d, SP[i][1]) for m in (INH, LEFT) for i, ev in m.items() for x in ev for d in (x[0], x[2])})
     H = holdings(q)
     print('holdings', len(H), flush=True)
     by_person_dec = collections.defaultdict(list)
@@ -444,9 +446,10 @@ def main():
         # inherited and left: valued the day charge changed hands (handovers), the same day for both sides
         pm = produced_margin(team, segs)
 
-        def total(events, fn):
+        def total(events, fn, real=False):
             tot, bys, early = {r: 0.0 for r in RATES}, [], False
-            for d, w in events:
+            for d, w, d_real in events:
+                d = d_real if real else d
                 by = collections.Counter()
                 v = fn(H[(d, team)], d, team, by=by)
                 if isinstance(v, tuple):
@@ -461,8 +464,8 @@ def main():
         inh_to = left_to = b_inh_to = b_left_to = None
         # as it turned out (finished tenures): what he inherited and left, at what it went on to produce
         if not active:
-            inh_to, b_inh_to, _ = total(INH[n_], realized_rates)
-            left_to, b_left_to, _ = total(LEFT[n_], realized_rates)
+            inh_to, b_inh_to, _ = total(INH[n_], realized_rates, True)
+            left_to, b_left_to, _ = total(LEFT[n_], realized_rates, True)
         tt = spell_titles(team, segs, active, b_inh, b_left, b_inh_to, b_left_to)
         seasons = max(1e-9, sum(len([x for x in season_games(team, y) if weight_on(segs, x) > 0]) / max(1, len(season_games(team, y)))
                                 for y in range(GR.season_of(start), min(GR.season_of(end), GR.NOW_SEASON) + 1)))
@@ -499,7 +502,9 @@ def main():
                      'gm_value_added_turned_out': None if active else rate(lambda r: pm + left_to[r] - inh_to[r]),
                      'inherited_turned_out': None if active else rate(lambda r: inh_to[r]),
                      'left_turned_out': None if active else rate(lambda r: left_to[r]),
-                     'valued_on': {'inherited': [[d, round(w, 4)] for d, w in INH[n_]], 'left': [[d, round(w, 4)] for d, w in LEFT[n_]]},
+                     # the days behind the headline, and behind the at-the-time version
+                     'valued_on': {'inherited': [[d if active else t, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d if active else t, round(w, 4)] for d, w, t in LEFT[n_]]},
+                     'valued_on_at_time': {'inherited': [[d, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d, round(w, 4)] for d, w, t in LEFT[n_]]},
                      'ranked': seasons >= MIN_SEASONS,
                      'gm_value_added_per_season': round((pm + hl[0.05] - hi[0.05]) / max(seasons, 0.25), 1),
                      'produced_above_average': round(prod_above, 1),
