@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-11-29",
+    "product": "NBA Savant",
+    "version": "2.11.0",
+    "text": "A Contract tab on every player's card: each season's salary since 1984-85 with how it was verified and its sources, the years ahead with options, his team's cap and apron line and what it means for trading him, and when he can sign an extension, every rule with its CBA section. Salary and share of the cap are in the Leaderboard Builder, the AI connector and the Data Room",
+    "href": "/nba-savant"
+  },
+  {
+    "date": "2026-11-29",
+    "product": "NBA GM Savant",
+    "version": "1.1.0",
+    "text": "Salaries, from 2005-06. What a GM inherited and left behind now counts each later season by the chance the team still controls the player, and both sides of a handover are valued the same day, so GM Value Added moves for nearly every tenure (Presti and Popovich still lead; Bob Whitsitt is third). New beside it: every signing, re-signing and extension graded against what it cost, payroll, luxury tax and dead money for each tenure, and a cap outlook for every GM in office",
+    "href": "/nba-gm-savant"
+  },
+  {
+    "date": "2026-11-29",
     "product": "Flappy Hoops",
     "version": "3.0.2",
     "text": "The Road Trip never comes up blank: if its 3D can't load or start (say, right after an update, or on a browser that can't draw it), the hole switches to the 2D version and you play on, on your own, in a race or in Knockout",

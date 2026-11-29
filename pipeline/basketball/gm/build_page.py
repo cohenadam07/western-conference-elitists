@@ -36,7 +36,7 @@ def dump(obj, path):
     raw = json.dumps(obj, separators=(',', ':'), default=str, ensure_ascii=False, allow_nan=False).encode('utf8')   # NaN is not JSON: a browser would refuse the file
     with open(path + '.gz', 'wb') as f:
         f.write(gzip.compress(raw, 9, mtime=0))
-VERSION = '1.0.2'
+VERSION = '1.1.0'
 # the page's changelog (How it works); the site's What's New entry is src/data/updates.json
 CHANGELOG = [
     ('1.0.0', '2026-11-24', 'Launch: every NBA GM since 1979-80 on points (GM Value Added) and titles (expected titles added), blended with a slider; every decision graded at the time and as it turned out, with luck and shared credit kept apart; asset trees, the executive tree, the Data Room tables and five connector tools; nightly updates.'),
@@ -57,7 +57,7 @@ CHANGELOG = [
      'Leon Rose (Knicks) +906 (Kevin Knox had been valued as a 9th pick); Eddie Donovan (Knicks 1979-82) -940 (Micheal Ray Richardson\'s seasons now count); Kiki Vandeweghe (Nuggets) +624 and into the top 20. '
      'Sam Presti and Gregg Popovich still lead both boards. '
      'Display: the board\'s top 15 and bottom 15 are stacked, one above the other at the board\'s full width, at every screen width.'),
-    ('1.1.0', 'coming', 'Salaries from the Contract tab: value per dollar, cap hits, dead money, tax and apron status, years of control, and a cap outlook for every active GM. Inherited and left behind count each later season by the chance the team still controls the player (expected control), both sides of a handover are valued on one day (an undated one half at its first day and half at its last, like its decisions), and the Inherited and Left behind lists are dated that day: until now they carried his first and last days, which could be years from the day the value was taken (Gregg Popovich: the list was 2019, the value 2002). Players whose careers were split at 1996-97 (Patrick Ewing, Glen Rice, Larry Johnson, Steve Smith and others) now carry their ages, games and draft slots through: Holding, missed games and a few GM Value Added figures change; no decision grade does.'),
+    ('1.1.0', '2026-11-29', 'Salaries from the Contract tab: value per dollar, cap hits, dead money, tax and apron status, years of control, and a cap outlook for every active GM. Inherited and left behind count each later season by the chance the team still controls the player (expected control), both sides of a handover are valued on one day (an undated one half at its first day and half at its last, like its decisions), and the Inherited and Left behind lists are dated that day: until now they carried his first and last days, which could be years from the day the value was taken (Gregg Popovich: the list was 2019, the value 2002). Players whose careers were split at 1996-97 (Patrick Ewing, Glen Rice, Larry Johnson, Steve Smith and others) now carry their ages, games and draft slots through: Holding, missed games and a few GM Value Added figures change; no decision grade does.'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))

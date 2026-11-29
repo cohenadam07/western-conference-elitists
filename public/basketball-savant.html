@@ -7584,8 +7584,12 @@ async function exportCard(){
    old panel's ratings, four factors, shot diet, play types and schedule with ranks, then the roster
    with Savant value and position rank, the best and most-used five- and two-man units, the head
    coach linked to NBA Coaching Savant, and every team stat ranked among the 30 (savant-teams.js).
-   Seasons follow the team files, 2018-19 on (the older seasons were never backfilled). */
-var VERSION='2.10.0';
+   Seasons follow the team files, 2018-19 on (the older seasons were never backfilled).
+   2.11.0 (Nov 2026): the Contract tab on every player's card (savant-contract.js): every season's salary since
+   1984-85 with how it was verified and its sources, his contract ahead, his team's cap and apron line and what it
+   means for him in a trade, and extension eligibility, each rule with its CBA section; salary and share of the cap
+   in the Leaderboard Builder. */
+var VERSION='2.11.0';
 function build(){
   const vc=document.getElementById('verchip');
   if(vc){ vc.textContent='v'+VERSION; vc.title='NBA Savant version '+VERSION+'. The number moves on big releases, not on the nightly data refresh.'; }
