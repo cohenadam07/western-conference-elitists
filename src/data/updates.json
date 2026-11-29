@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-11-29",
+    "product": "NBA Coaching Savant",
+    "version": "1.0.2",
+    "text": "Correction to 1996-97: players whose careers were split at 1996-97 (Patrick Ewing, Glen Rice, Larry Johnson and others) now bring their earlier seasons with them, so what a team should have won counts them. Jeff Van Gundy's 1996-97 Knicks go from +15.0 to +8.8 wins above talent; his career total moves from 25th to 33rd. Other 1996-97 coaches move less, and development numbers for that season with them.",
+    "href": "/nba-coaching-savant"
+  },
+  {
+    "date": "2026-11-29",
     "product": "Flappy Hoops",
     "version": "3.0.2",
     "text": "The Road Trip never comes up blank: if its 3D can't load or start (say, right after an update, or on a browser that can't draw it), the hole switches to the 2D version and you play on, on your own, in a race or in Knockout",
