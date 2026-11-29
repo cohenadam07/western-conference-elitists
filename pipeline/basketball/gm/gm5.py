@@ -21,7 +21,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 import grade as GR
-import salary_slots as SAL  # noqa: E402  (years of control: Module 6)
+import salary_slots as SAL  # noqa: E402  (years of control, cost: Module 6)
 from tenures import franchise, shift  # noqa: E402
 
 RATES = (0.0, 0.05, 0.10, 0.20)
@@ -268,6 +268,8 @@ def realized_rates(assets, d, team, by=None):
     return tot
 
 
+COSTS = SAL.costs(D)
+
 # a handover's uncertain days (no source dates it, or both men's names are on one day): the decisions in it are split
 # between the people it names, and so is the roster: each share changes hands when the credit does (Adam, Nov 29), half at
 # the window's start and half at its end for two people.
@@ -317,7 +319,7 @@ CM.bind(sys.modules[__name__])
 
 # ---------------------------------------------------------------- skills from decisions
 SKILLS = ['drafting', 'second-round finds', 'deviation success', 'fit picks', 'holding', 'trades', 'free agency', 'role players',
-          're-signing and extensions', 'coach hiring']
+          're-signing and extensions', 'coach hiring', 'free agency against cost', 're-signing against cost']
 
 def skill_of(d):
     """Which skill a decision feeds, and its per-decision value under each grade."""
@@ -328,6 +330,8 @@ def skill_of(d):
             (['deviation success'] if st.get('deviation') else []) + (['fit picks'] if st.get('fit_class') == 'fit' else [])
     if t == 'hold':
         return ['holding']
+    if t in ('cost fa', 'cost resign'):               # the same deals against what they cost (salary_slots.costs)
+        return ['free agency against cost' if t == 'cost fa' else 're-signing against cost']
     if t in ('trade',):
         return ['trades']
     if t == 'signing':
@@ -472,7 +476,7 @@ def main():
             if wt:
                 decs.append((d, wt))
                 by_person_dec[pid].append((d, wt))
-        for d in HOLDS:                       # holding: a skill only, not one of his decisions
+        for d in HOLDS + COSTS:               # holding, and deals against cost: skills only, not his decisions
             if d['team'] != team or not (start <= d['agreed'] <= end):
                 continue
             wt = sum(p['weight'] for p in d['credit']['people'] if TID.get(p['tenure_id'], {}).get('person_id', p['tenure_id']) == pid)

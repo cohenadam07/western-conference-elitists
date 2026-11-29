@@ -30,18 +30,17 @@ JUDGED_WITHOUT = 'judged without salaries'
 
 # the fields, in the order the Data Room columns carry them (the last two arrive with 1.1.0: the cost-adjusted grade
 # beside the value grade, and what the market would have paid, for context)
-DECISION_FIELDS = ('salary_cost', 'cap_hit', 'value_per_dollar', 'dead_money', 'years_of_control', 'cost_grade', 'market_would_pay')
+DECISION_FIELDS = ('salary_cost', 'cap_hit', 'value_per_dollar', 'dead_money', 'years_of_control', 'cost_grade', 'cost_grade_turned_out', 'market_would_pay')
 SEASON_FIELDS = ('payroll', 'tax_paid', 'apron_status', 'dead_money', 'value_per_dollar')
-SPELL_FIELDS = ('payroll_per_season', 'tax_paid', 'dead_money', 'value_per_dollar', 'cap_outlook')
+SPELL_FIELDS = ('payroll_per_season', 'tax_paid', 'dead_money', 'value_per_dollar', 'cap_outlook', 'cap_management')
 APRON_STATUS = ('under the cap', 'over the cap', 'over the tax', 'over the first apron', 'over the second apron')
 
 # what salaries will change, in the page banner's order; each badge on the page links to its key
 CHANGES = [
     ('fa', 'Free agency', 'each signing graded against what it cost: value projected at signing minus the points his pay bought at that summer\'s market price'),
-    ('resign', 'Re-signing and extensions', 'the value kept against what it cost, and a percentile once that repeats'),
+    ('resign', 'Re-signing and extensions', 'the value kept against what it cost (it does not repeat, so it has no percentile)'),
     ('trades', 'Trades', 'salary taken on and sent out, dead money and tax, beside the value'),
-    ('lists', 'Inherited and left behind', 'only the seasons a player was under contract count (years of control), so GM Value Added and expected titles added move'),
-    ('left_fa', 'Left in free agency', 'whether keeping the player fit under the cap and aprons'),
+    ('lists', 'Inherited and left behind', 'each later season counts by the chance the team still controls the player (expected control), so GM Value Added and expected titles added move'),
     ('cap', 'Cap outlook', "payroll, cap space, tax and apron status for every active GM's books"),
 ]
 
@@ -113,6 +112,8 @@ def _data():
     _C['control'] = ctl
     _C['control_all'] = {b: [v] for b, v in ctl.items()}
     _C['outlook'] = _load('outlook')['teams']
+    th = json.load(open(os.path.join(DATA, '..', 'cba_thresholds.json')))['seasons']
+    _C['th'] = {k: (v.get('salary_cap') or {}).get('value') for k, v in th.items()}
     return _C
 
 
@@ -154,6 +155,63 @@ def _control_on(br, team, day):
     return max(0, r['seasons_under_contract'] - used), r
 
 
+def contract_grade(d):
+    """The market model's grade of the contract a signing, re-signing or extension made (contract_grades.json), or None."""
+    br = _pid(d.get('asset'))
+    if not AVAILABLE or not br or d['type'] not in ('signing', 're-signing', 'extension', 'sign-and-trade') or _y(d['agreed']) < PRICED_FROM:
+        return None
+    import datetime as dt
+    day, team = dt.date.fromisoformat(d['agreed']), _team(d['team'], _y(d['agreed']))
+    near = [(abs((dt.date.fromisoformat(x['signed']) - day).days), x) for x in _data()['grades'].get(br, []) if x['team'] == team]
+    near = [x for x in near if x[0] <= 7]
+    return min(near, key=lambda x: x[0])[1] if near else None
+
+
+def costs(decisions):
+    """Free-agency and re-signing grades against cost, as skill credits (gm5.COSTS): one per graded contract. At the
+    time: the points the market would have had to be paid for, less those his pay bought (gm_model.grade). As it turned
+    out: the same with what he produced over the contract in place of the projection. One credit a contract (a signing
+    two records describe counts once)."""
+    out, seen = [], set()
+    for d in sorted(decisions, key=lambda d: (d['agreed'], d['type'] != 'signing')):
+        g = contract_grade(d)
+        if not g or id(g) in seen:
+            continue
+        seen.add(id(g))
+        out.append({'type': 'cost fa' if d['type'] == 'signing' else 'cost resign', 'team': d['team'], 'agreed': d['agreed'], 'asset': d['asset'],
+                    'credit': d['credit'], 'at_time': g['grade'], 'turned_out': g['grade_turned_out'], 'pay': g['pay'], 'max_deal': g['max_deal'],
+                    'player': g['player']})
+    return out
+
+
+def cap_management(team, seasons, decs):
+    """Per spell, over its complete-coverage seasons from 2005-06 (seasons: [(end year, his share of its games, his
+    production)]): dead money his waivers and buyouts created, luxury tax paid per point his teams were above average,
+    seasons over the tax and each apron, and cap space left unused at season end. Each by his share; None without one."""
+    if not AVAILABLE:
+        return None
+    C = _data()
+    rows = []
+    for y, w, prod in seasons:
+        k = f'{_label(y)}|{_team(team, y)}'
+        p = C['pay'].get(k)
+        if y >= PRICED_FROM and k in C['cov'] and p:
+            rows.append((y, w, prod, p, (C['apron'].get(k) or {}).get('apron_status')))
+    if not rows:
+        return None
+    tax = sum(w * (p.get('tax_owed') or 0) for _, w, _, p, _ in rows)
+    prod = sum(x for _, _, x, _, _ in rows)
+    over = lambda sts: round(sum(w for _, w, _, _, s in rows if s in sts), 2)
+    unused = [(w, max(0, (C['th'].get(_label(y)) or 0) - (p.get('team_salary') or 0))) for y, w, _, p, _ in rows]
+    n = sum(w for _, w, _, _, _ in rows)
+    dead = sum((decision(d).get('dead_money') or 0) * w for d, w in decs if d['type'] in ('waiver', 'release') and _y(d['agreed']) >= PRICED_FROM)
+    return {'seasons': [_label(y) for y, *_ in rows], 'share_seasons': round(n, 2), 'dead_money_created': int(round(dead)),
+            'tax_paid': int(round(tax)), 'tax_per_point': int(round(tax / prod)) if prod >= 31.7 and tax > 0 else None, 'points': round(prod, 1),
+            'seasons_over_tax': over(APRON_STATUS[2:]), 'seasons_over_first_apron': over(APRON_STATUS[3:]), 'seasons_over_second_apron': over(APRON_STATUS[4:]),
+            'unused_cap_space_per_season': int(round(sum(w * u for w, u in unused) / n)) if n else None,
+            'note': 'team salary on file at the last regular-season game; the first apron before 2023-24 is the one apron the CBA then had'}
+
+
 def decision(d):
     """Salary fields for one graded decision (grade.py's row). Before 2005-06, or for a decision the files cannot
     speak to, the fields stay null and salary_note says why."""
@@ -168,13 +226,11 @@ def decision(d):
     t = d['type']
     br = _pid(d.get('asset'))
     team = _team(d['team'], y)
-    if t in ('signing', 're-signing', 'sign-and-trade') and br:
-        import datetime as dt
-        day = dt.date.fromisoformat(d['agreed'])
-        g = next((x for x in C['grades'].get(br, []) if abs((dt.date.fromisoformat(x['signed']) - day).days) <= 7), None)
+    if t in ('signing', 're-signing', 'extension', 'sign-and-trade') and br:
+        g = contract_grade(d)
         if g:
             cost = g['pay']
-            out.update(salary_cost=cost, cap_hit=g['seasons'][0]['pay'], cost_grade=g['grade'], market_would_pay=g['market_would_pay'],
+            out.update(salary_cost=cost, cap_hit=g['seasons'][0]['pay'], cost_grade=g['grade'], cost_grade_turned_out=g['grade_turned_out'], market_would_pay=g['market_would_pay'],
                        value_per_dollar=round(d['turned_out'] / (cost / 1e6), 2) if cost and d.get('turned_out') is not None else None,
                        salary_seasons=[x['season'] for x in g['seasons']], comps=g.get('comps'))
         else:
@@ -221,7 +277,7 @@ def season(team, y, produced=None):
     return out
 
 
-def spell(spell_row, shares=None):
+def spell(spell_row, shares=None, seasons=None, decs=()):
     """Salary fields for one GM spell (the card and the connector's profile): season() over the spell, by the GM's
     share of each season (shares: {season end year: share}); cap outlook for an active spell."""
     out = dict.fromkeys(SPELL_FIELDS)
@@ -240,6 +296,11 @@ def spell(spell_row, shares=None):
             out['salary_seasons'] = [_label(y) for y, _, _ in sorted(rows)]
         else:
             out['salary_note'] = JUDGED_WITHOUT
+    if seasons:
+        out['cap_management'] = cap_management(team, seasons, decs)
+    if out['payroll_per_season'] and out['cap_management']:
+        tot = sum(w * season(team, y)['payroll'] for y, w, _ in seasons if season(team, y)['payroll'])
+        out['value_per_dollar'] = round(out['cap_management']['points'] / (tot / 1e6), 2) if tot else None
     if spell_row.get('active'):
         out['cap_outlook'] = C['outlook'].get(_team(team, 2027))
     return out

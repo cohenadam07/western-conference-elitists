@@ -45,7 +45,7 @@ def stake(d):
 def matters(d, st):
     if d['type'] == 'draft':
         return d.get('round') == 1
-    if d['type'] in ('trade', 'sign-and-trade', 'signing', 're-signing', 'extension', 'hold'):
+    if d['type'] in ('trade', 'sign-and-trade', 'signing', 're-signing', 'extension', 'hold', 'cost fa', 'cost resign'):
         return st >= STAKE
     return True                   # coach moves: every one matters
 
@@ -76,7 +76,7 @@ def halves(xs, how):
 
 def main():
     spells = json.load(open(os.path.join(OUT, 'gm_spells.json')))
-    D = gm5.D + gm5.HOLDS            # holding is a skill: its credits join the decisions here, and only here
+    D = gm5.D + gm5.HOLDS + gm5.COSTS   # holding and deals against cost are skills: their credits join the decisions only here
     by_team = collections.defaultdict(list)
     for d in D:
         by_team[d['team']].append(d)

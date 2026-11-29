@@ -208,13 +208,13 @@ NOTES = [
     ('The player-value line', 'The second line counts production as Savant player value above the league average team instead of margin.'),
     ('Decision grades', 'Decision grades use Savant player value, which undersells defenders, until RAPM is part of Savant value.'),
     ('Defense before 2007-08', 'Savant value before 2007-08 counts defense only through steals, blocks and rebounds.'),
-    ('Free-agency departures', 'A player who left in free agency before playing a game for the next GM counts in neither what one GM left nor what the other inherited.'),
-    ('Re-signing', 'Re-signings are credited with the value of the player kept, so the number may reflect the stars he had. A percentile waits until salaries let us test value against cost.'),
+    ('Expected control', 'What a GM inherited and left counts each later season by the chance the team still controls the player: 1 under contract (through any trade), then the rate at which teams have kept players like him. Both sides of a handover are valued the same day. Contract lengths are the seasons played out, so a later opt-out or waiver shortens them.'),
+    ('Re-signing', 'Re-signings are credited with the value of the player kept, so the number may reflect the stars he had. Against cost (from 2005-06) it does not repeat, so it has no percentile.'),
     ('Skills', f"{repeat_sentence()} (repeatability tests on this page), so skills are shown as what happened, without percentiles. Skills overlap, so they don't add up to GM Value Added."),
     ('Early era', 'Before 1985 there were not enough earlier seasons to grade a decision at the time; drafts before 1990 are graded on how they turned out only.'),
     ('Protections', 'Pick protections before 2017 are hand-filled from press coverage for the biggest trades; elsewhere an unknown protection makes the at-the-time grade low confidence.'),
     ('Transactions before 2000', "Moves before 2000 come from Basketball-Reference, checked against who actually played for each team."),
-    ('Salaries', 'Value is counted without what he was paid. Salaries arrive in NBA GM Savant 1.1.0 from the Contract tab: value per dollar, cap hits, dead money, tax and apron status, and years of control, which will move what a GM inherited and left.'),
+    ('Salaries', 'GM Value Added counts value, not salary. Beside it, from 2005-06: what each signing and re-signing cost against what the market paid that summer, payroll, luxury tax, dead money, the seasons over the tax and aprons, and a cap outlook for every active GM. Earlier seasons are judged without salaries. Salaries come from the Contract tab, verified there.'),
     ('Shared credit', 'Credit is split where two people ran the team at once or the handover date is not known; a No. 2 is shown under his lead and not counted.'),
     ('Titles', f"Expected titles come from simulating every season since 1979-80 on its real schedule, seeding, play-in and bracket, the regular season from the same strength as the points (30% of opponents' shooting luck taken out), the playoffs from the raw margin blended with each team's preseason projection (it won an out-of-sample test against the luck-adjusted rating and other versions); the chances add up to one each season and beat \"best record wins\" by {_skill():.0f}% on Brier score. Expected titles added follows the points: titles above an average team's while he ran it, plus the titles of the roster he left, minus those of the roster he inherited."),
     ('The blend', f"Blended = points + {LAM:,.0f} x expected titles added: at that rate points and titles each account for half of the spread across every GM spell, so one title = {LAM:,.0f} points (about {LAM / GR.POINTS_PER_WIN:.0f} wins). The slider moves from wins only to titles only."),
@@ -226,7 +226,8 @@ NOTES = [
 SKILL_LABEL = {'drafting': 'Drafting (against the board, else the slot)', 'second-round finds': 'Second-round finds',
                'deviation success': 'Picks off the board, against the player passed on', 'fit picks': 'Fit picks (inferred from roster needs)',
                'holding': 'Holding young players', 'trades': 'Trades', 'free agency': 'Free agency',
-               'role players': 'Role players', 're-signing and extensions': 'Re-signing and extensions', 'coach hiring': 'Coach hiring and firing'}
+               'role players': 'Role players', 're-signing and extensions': 'Re-signing and extensions', 'coach hiring': 'Coach hiring and firing',
+               'free agency against cost': 'Free agency against cost', 're-signing against cost': 'Re-signing and extensions against cost'}
 
 
 def season_label(y):
@@ -535,7 +536,8 @@ def main():
                 card['roster_built'] = share
                 today = H.get((last, r['team'])) or []
                 card['picks_owned'] = [dict(asset_ref(a), value=v) for v, a in value_of(today, last, r['team']) if a.startswith('pick:')]
-            card.update(SAL.spell(r))          # payroll, tax, dead money, value per dollar, cap outlook: null until 1.1.0
+            ss = spell_seasons(r)
+            card.update(SAL.spell(r, {y: sh for y, sh, _ in ss}, ss, decs))      # payroll, tax, dead money, value per dollar, cap management, cap outlook: null until 1.1.0
             card['report'] = scouting(name, r, card, det, decs)
             cards.append(card)
         log = [{'id': did(d), 'date': d['agreed'], 'official': d['date'], 'type': d['type'], 'team': d['team'], 'team_name': team_name(d['team'], d['agreed']), 'label': decision_label(d), 'weight': w,
@@ -645,6 +647,7 @@ def skill_total(sk, det):
     return {'drafting': det['drafting']['over_slot'] if det['drafting']['picks'] else None, 'second-round finds': det['drafting']['second_round_finds'] if det['drafting']['picks'] else None,
             'trades': det['trades']['turned_out'] if det['trades']['n'] else None, 'free agency': det['free_agency']['stars'] + det['free_agency']['role'],
             'role players': det['role_players'], 're-signing and extensions': det['re_signing'], 'coach hiring': det['coach_hiring'],
+            'free agency against cost': (det.get('cost') or {}).get('fa'), 're-signing against cost': (det.get('cost') or {}).get('resign'),
             'holding': det['holding']['turned_out'] if det.get('holding', {}).get('holds') else None,
             'deviation success': det['draft_style']['deviation_value'] if (det.get('draft_style') or {}).get('deviations') else None,
             'fit picks': det['draft_style']['fit']['value_vs_best_available'] if (det.get('draft_style') or {}).get('fit', {}).get('n') else None}.get(sk)
@@ -655,7 +658,7 @@ def verdict(sk):
     v = r.get('verdict', 'not testable')
     if sk == 're-signing and extensions':
         n = sum(1 for t in ('date', 'oddeven', 'stakes', 'stake-weighted', 'spell') if (r.get(t) or {}).get('lo', -1) > 0)
-        return f"repeats in {('no', 'one', 'two', 'three', 'four', 'five')[n]} of five tests, which likely reflects having stars to re-sign: no percentile until salaries"
+        return f"repeats in {('no', 'one', 'two', 'three', 'four', 'five')[n]} of five tests, which likely reflects having stars to re-sign: no percentile: " + ("against cost it repeats" if (REP['results'].get('re-signing against cost|turned_out') or {}).get('verdict', '').startswith('skill') else "against cost it does not repeat")
     return 'describes what happened (does not repeat)' if not v.startswith('skill') else v
 
 
@@ -792,7 +795,10 @@ DICT = {
         'cap_hit': ('dollars', 'first-season cap hit of what came in, less what went out (null until 1.1.0)', 'the Contract tab'),
         'value_per_dollar': ('points per $1M', 'turned_out per million dollars of salary_cost (null until 1.1.0)', 'the Contract tab'),
         'dead_money': ('dollars', 'salary still owed to players waived or stretched by the decision (null until 1.1.0)', 'the Contract tab'),
-        'years_of_control': ('seasons', 'seasons under contract on the deal, options marked (null until 1.1.0)', 'the Contract tab')}),
+        'years_of_control': ('seasons', 'seasons left under contract on the day, through any later trade (null until 1.1.0, or where the contract is not on file)', 'the Contract tab'),
+        'cost_grade': ('points', 'signings, re-signings and extensions from 2005-06: the points the market would have had to be paid for (the market model, from what was projected on the day) less those his pay bought, over the contract (null until 1.1.0)', 'gm_model.py'),
+        'cost_grade_turned_out': ('points', 'the same, with what he went on to produce over the contract in place of the projection; null while the contract has seasons not yet played', 'gm_model.py'),
+        'market_would_pay': ('dollars', 'what the model says the market would have paid for the contract, held between his minimum and maximum salary (null until 1.1.0)', 'gm_model.py')}),
     'gm_seasons': ('one person at one team in one season', {
         'person_id': ('id', 'the person', ''), 'person': ('text', 'name', ''), 'team': ('code', 'team', ''), 'share': ('share', 'his credit weight over the season\'s games', ''),
         'produced_margin': ('points', 'margin with 30% of opponents\' shooting luck taken out x value per margin point x share', 'Basketball-Reference opponent totals'),

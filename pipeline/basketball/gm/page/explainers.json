@@ -4,7 +4,7 @@
   "what": "How much value a GM created for his team compared with an average GM sitting in the same chair.",
   "how": "Three parts, added up. Produced: how much better than an average team his teams played while he ran them. Plus what he left behind, minus what he inherited: the value of every player and pick on the books the day he handed the team on and the day he took it over, ten seasons ahead, each later season worth 5% less than the one before and weighted by the chance the team still controls the player. For a finished tenure that value is what the team actually got: a player's production for the team, then what he was traded for, and a pick at its slot's expectation once it was used. For an active GM nothing has turned out yet, so it is our models' projection. The at-the-time version, on projection for every tenure, is shown beside it.",
   "data": "Team scoring margins from every game since 1979-80, Savant player value, our projection and pick models, and a ledger of every transaction (Basketball-Reference, ESPN, NBA.com, press).",
-  "limits": "Production uses the team's margin, which includes the coach's work. Salaries are not in it yet, so a GM who spent heavily is not marked down for it. Spells under two seasons are shown but not ranked. Finished and active tenures rank in one pool, the finished ones with hindsight and the active ones on projection; a recently finished tenure is still partly projection. Hindsight cuts both ways: inheriting a young star who became great counts against a GM."
+  "limits": "Production uses the team's margin, which includes the coach's work. It counts value, not salary: payroll, tax and what deals cost are shown beside it, so a GM who spent heavily is not marked down for it. Spells under two seasons are shown but not ranked. Finished and active tenures rank in one pool, the finished ones with hindsight and the active ones on projection; a recently finished tenure is still partly projection. Hindsight cuts both ways: inheriting a young star who became great counts against a GM."
  },
  "pct": {
   "title": "Percentile",
@@ -109,7 +109,7 @@
   "what": "Whether his trades returned more than they cost, looking back.",
   "how": "For each trade: the value of what came in minus the value of what went out, each counted at its own production from the trade on (a player's actual seasons wherever he played them, plus his projection for seasons not yet played), ten seasons ahead at 5%. What a player was later traded for is the next trade's credit, not this one's, so no point is counted twice. A pick is worth its slot's expectation once it conveys (who was chosen there is the drafting team's grade). Draft rights traded before a player's first season also count at the slot's expectation.",
   "data": "The transaction ledger, Savant value, our projection and pick models for seasons not yet played.",
-  "limits": "Salaries are not in it yet (they arrive in NBA GM Savant 1.1.0), so a trade that saved money is not credited for it. Unconveyed future picks are valued by our pick model as of today."
+  "limits": "The grade is value for value: salary taken on and sent out, and dead money, are shown beside it from 2005-06, not counted in it. Unconveyed future picks are valued by our pick model as of today."
  },
  "trades_at": {
   "title": "Trades, at the time",
@@ -121,9 +121,9 @@
  "fa": {
   "title": "Free agency",
   "what": "How his new signings turned out.",
-  "how": "The value each signed player produced from the signing on, ten seasons ahead at 5% (if he later leaves, his departure is graded as its own decision). Salaries aren't counted yet.",
+  "how": "The value each signed player produced from the signing on, ten seasons ahead at 5% (if he later leaves, his departure is graded as its own decision). What the deals cost is graded on its own, in Free agency against cost.",
   "data": "The transaction ledger, Savant value.",
-  "limits": "Without salaries this rewards signing good players, not signing them well. Value per dollar arrives with salaries in NBA GM Savant 1.1.0."
+  "limits": "On its own this rewards signing good players, not signing them well."
  },
  "role": {
   "title": "Role players",
@@ -137,7 +137,7 @@
   "what": "The value of the players he kept.",
   "how": "Each re-signed or extended player's value over the next ten seasons at 5%: the value kept by not letting him go. It is shown, not added: no player moves, so the move that brought him in already holds that value. A signing counts as a re-signing when his team held his rights just before (his previous contract or draft rights).",
   "data": "The transaction ledger, Savant value.",
-  "limits": "This rewards having stars to re-sign. It is on its own scale here so it does not dwarf the other skills, and it gets no percentile until salaries let us test value against cost."
+  "limits": "This rewards having stars to re-sign, so it is on its own scale and gets no percentile. Against cost (its own row) it does not repeat either."
  },
  "development": {
   "title": "Development",
@@ -204,10 +204,10 @@
  },
  "cap": {
   "title": "Cap outlook",
-  "what": "His books from here: payroll, cap space, luxury tax and apron status, season by season.",
-  "how": "Coming in NBA GM Savant 1.1.0. Each season's cap hits already on the books, set against that season's cap, tax and apron lines.",
-  "data": "The Contract tab's salaries, and the cap, tax and apron lines the NBA announces.",
-  "limits": "Not on the page yet: salaries arrive in 1.1.0. Until then nothing in NBA GM Savant counts what a player cost."
+  "what": "His books from here: what is already committed this season and the next two, against the cap, tax and apron lines.",
+  "how": "Each season's cap hits on file, with dead money and player and team options apart, then where that total stands: under the cap, over it, over the tax, over the first or second apron, without the options and with them. This season's lines are set by the league. A later season's are the league's own reported projection, with its date, or not shown until there is one.",
+  "data": "The Contract tab's contracts, the NBA's cap, tax and apron lines, and a reported projection for next season.",
+  "limits": "Commitments on file only: cap holds, unsigned draft picks and future signings are not counted, so cap space ahead is an upper bound."
  },
  "at_time": {
   "title": "At the time",
@@ -382,6 +382,34 @@
   "what": "A player whose time with the team ended when his contract or rights ran out, and who then played somewhere else (or nowhere).",
   "how": "The ledger dates it at the close of his last season with the team, once a whole later season passes with no games for it and no other move. The decision counts what he went on to produce, against the team, ten seasons ahead at 5% a year, like every other grade.",
   "data": "The transaction ledger and Savant player value.",
-  "limits": "We cannot see whether the team made him an offer, or whether he would have taken one, so this is not called a choice to let him walk. It stays in the totals, because the roster did lose what he produced. With salaries (NBA GM Savant 1.1.0), contract expiry dates will date these exactly and say what keeping him would have cost."
+  "limits": "We cannot see whether the team made him an offer, or whether he would have taken one, so this is not called a choice to let him walk. It stays in the totals, because the roster did lose what he produced. What keeping him would have cost is not graded."
+ },
+ "cost_fa": {
+  "title": "Free agency against cost",
+  "what": "How much more his signings were worth than what they were paid, in Savant points.",
+  "how": "A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, position and contract length were paid that summer. At signing: the pay the model predicts minus his actual pay, turned into points at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.",
+  "data": "Verified salaries from the Contract tab; GM Savant's projection on the day he signed; Savant value.",
+  "limits": "From 2005-06: earlier signings are judged without salaries. Seasons through 2025-26 only, so a deal still running is graded on the part already played. Max deals grade below zero on average because max-deal players are paid more than their projections predict, not because the projections sell stars short: checked against what the top 10% went on to produce, the projections run slightly high, and for max-deal players they land on target. It does not repeat from one half of a GM's deals to the other, so it has no percentile."
+ },
+ "cost_resign": {
+  "title": "Re-signing and extensions against cost",
+  "what": "How much more the players he kept were worth than what keeping them cost, in Savant points.",
+  "how": "As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract.",
+  "data": "As Free agency against cost; extensions from GM Savant's record.",
+  "limits": "From 2005-06, and through 2025-26. Most max deals are re-signings or extensions, and max deals grade below zero on average (see Free agency against cost). Some extensions are not on file (LeBron James, 2021). It does not repeat from one half of a GM's deals to the other, so it has no percentile."
+ },
+ "cap_management": {
+  "title": "Cap management",
+  "what": "What his teams paid in luxury tax, how often they were over the tax and the aprons, what his waivers and buyouts left owed, and the cap space he did not use.",
+  "how": "Season by season, by his share of each. Tax per point: luxury tax divided by the points his teams were above an average team in those seasons (shown from one win, 31.7 points). Dead money created: what his waivers and releases left on the cap. Unused space: the cap minus team salary at the last regular-season game, when that is above zero.",
+  "data": "The Contract tab's team payrolls, the cap, tax and apron lines by season.",
+  "limits": "Only seasons from 2005-06 whose every salary is on file; the seasons are listed. Before 2023-24 there was one apron (from 2011-12), shown as the first. Payrolls are what is on file at season's end, not what they were in July. The owner decides much of this, and it is context, not part of GM Value Added."
+ },
+ "value_per_dollar": {
+  "title": "Value per dollar",
+  "what": "Savant points above an average team for each $1 million of payroll.",
+  "how": "For a GM: his teams' points above an average team divided by their payroll, over his seasons with every salary on file. For a decision: what it turned out to be worth divided by the salary it committed.",
+  "data": "The Contract tab's payrolls and salaries; GM Savant's points.",
+  "limits": "From 2005-06. A dollar bought less as the cap rose, so compare GMs of the same years."
  }
 }

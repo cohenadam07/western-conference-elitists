@@ -33,9 +33,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, 'data')
 OUT = os.path.join(DATA, 'gm_feed')
-GM_OUT = os.environ.get('GM_OUT', os.path.join(HERE, '..', '..', '..', '..', 'gm-savant', 'pipeline', 'basketball', 'gm', 'out'))
-if not os.path.isdir(GM_OUT):
-    GM_OUT = '/Users/adamcohen/western-conference-elitists/.claude/worktrees/gm-savant/pipeline/basketball/gm/out'
+# this branch's own GM Savant (1.0.2 is merged here): its models, its players' ids, its ledger
+GM_OUT = os.environ.get('GM_OUT', os.path.join(HERE, '..', 'gm', 'out'))
 TH = json.load(open(os.path.join(HERE, 'cba_thresholds.json')))['seasons']
 VERIFIED = {'two_source', 'rule_confirmed', 'hand_checked'}
 ERAS = [('1984-85', '1998-99', '1984-99'), ('1999-00', '2004-05', '1999-2005'), ('2005-06', '2010-11', '2005-11'),
@@ -167,6 +166,36 @@ def step_ok(a, b):
     return abs(b / a - 1) <= 0.15
 
 
+_CTL = None
+
+
+def control_rows():
+    global _CTL
+    if _CTL is None:
+        import gzip
+        _CTL = defaultdict(list)
+        for r in json.load(gzip.open(os.path.join(OUT, 'control.json.gz')))['rows']:
+            _CTL[r['br_id']].append(r)
+    return _CTL
+
+
+def follow(b, to, date, seq, rows):
+    """A contract's seasons on through a trade (Adam, Nov 29: the contract follows the player, and the team that signed
+    it chose all of it): where the control feed's contract with that team on that day runs past the last season it paid,
+    the seasons the next team paid. Blake Griffin, LAC, July 2017."""
+    cr = [r for r in control_rows().get(b, []) if r['team'] == to and r['date'] <= date and r['status'] == 'available' and r.get('teams')]
+    if not cr:
+        return seq
+    r = max(cr, key=lambda x: x['date'])
+    ctl = [(nxt(r['season'], k), t) for k, t in enumerate(r['teams'])]
+    last = seq[-1]['season']
+    for s, t in ctl:
+        if s > last and t != to and s <= LAST_DONE and len(seq) < 5 and s == nxt(seq[-1]['season']) and (s, t) in rows \
+                and step_ok(seq[-1]['cap_hit'] or 1, rows[(s, t)]['cap_hit'] or 1):
+            seq = seq + [rows[(s, t)]]
+    return seq
+
+
 def signed_seasons(T):
     """Every negotiated signing on GM Savant's ledger with the seasons it owns (one team-season row goes to his last
     signing with that team that season), cut where a step goes beyond what one contract allows (step_ok: a new
@@ -212,6 +241,7 @@ def signed_seasons(T):
                         s = nxt(s)
             seq = seq[:5]
             if seq:
+                seq = follow(b, to, e['date'], seq, rows)
                 out.append({'br_id': b, 'team': to, 'date': e['date'], 'start': s0, 'seasons': seq,
                             'max_deal': bool(seq[0]['cap_hit']) and any(abs(seq[0]['cap_hit'] - m) <= 1000 for m in max_amounts(seq[0]['season']))})
     return out
@@ -262,6 +292,15 @@ def his_origin(br_id, date):
 _SNM, _PID = None, None
 
 
+class _Pids:
+    """br id -> the id GM Savant gives him (grade.nba_id, by his seasons)."""
+    def __init__(self, g):
+        self.g = g
+
+    def get(self, br):
+        return self.g.pid_of(f'player:{br}') if br else None
+
+
 def live_projection(sg):
     """GM Savant's own point-in-time projection (snapshots.project: reads its stored models, writes nothing) for a
     signing with no stored snapshot, e.g. a re-signing with no other move since his last season."""
@@ -273,12 +312,9 @@ def live_projection(sg):
         import contextlib
         import io
         with contextlib.redirect_stdout(io.StringIO()):
-            import snapshots as _s
-        _SNM = _s
-        _PID = {}
-        for v in json.load(open(os.path.join(GM_OUT, 'snapshots.json'))):
-            if str(v.get('asset', '')).startswith('player:') and v.get('player') is not None:
-                _PID.setdefault(v['asset'][7:], v['player'])
+            import grade as _g                 # GM Savant 1.0.2's player matching (and the careers it joins)
+        _SNM = _g.SN
+        _PID = _Pids(_g)
     pid = _PID.get(sg['br_id']) or next((r.get('nba_id') for r in sg['seasons'] if r.get('nba_id')), None)
     if pid is None:
         return None
