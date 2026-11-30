@@ -138,7 +138,8 @@ def control(T):
                 later[(d['asset'][7:], tm(d['team']))].append(d['agreed'])
     # dead money is pay for a player who is gone (waived, stretched, retired): not a season of control (Andrew
     # Nicholson, POR, waived and stretched 2017; Tim Duncan, SAS, retired 2016)
-    sal = {(r['br_id'], r['season'], r['team']): r['cap_hit'] for r in T.HIST if r['cap_hit'] and not (r.get('detail') or {}).get('dead_money')}
+    sal = {(r['br_id'], r['season'], r['team']): r['cap_hit'] for r in T.HIST if r['cap_hit'] and not (r.get('detail') or {}).get('dead_money')
+           and not (r.get('detail') or {}).get('claimed')}          # nor is the part of a season before a waiver claim (Thomas Robinson, DEN 2015)
     # current contracts' seasons (2026-27 on, options included): the history ends in 2025-26, so a contract running
     # today would otherwise show no control left (active GMs' "left behind" read about 0)
     cur_sal = {}
