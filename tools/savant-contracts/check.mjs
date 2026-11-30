@@ -119,6 +119,11 @@ test('a team line is Team Salary less each line, and agrees with the line it is 
   for (const d of Object.values(P)) {
     const l = d.team_line
     if (!l) continue
+    if (l.incomplete) {                    // no total, no line, and the players named
+      assert.deepEqual([l.team_salary, l.line, l.vs], [null, 'incomplete', null], `${d.name}: ${l.team}`)
+      assert.ok(l.missing.length && l.missing.every((m) => m.player && m.reason), `${l.team}: who is missing`)
+      continue
+    }
     for (const k of ['salary_cap', 'tax_level', 'first_apron', 'second_apron']) assert.equal(l.vs[k], l.team_salary - t[k].value, `${d.name} ${k}`)
     const over = l.vs.second_apron > 0 ? 'second apron' : l.vs.first_apron > 0 ? 'first apron' : l.vs.tax_level > 0 ? 'taxpayer' : l.vs.salary_cap > 0 ? 'over the cap' : 'under the cap'
     assert.equal(l.line, over, `${d.name}: ${l.team}`)
@@ -203,7 +208,46 @@ test('GM Savant\'s cap outlook starts from the same Team Salary as the tab', () 
   const D = path.join(ROOT, 'pipeline', 'basketball', 'contracts', 'data')
   const out = json(D, 'gm_feed', 'cap_outlook.json').teams, pay = json(D, 'team_payroll_2026_27.json').teams
   assert.equal(Object.keys(out).length, 30)
+  for (const [t, rows] of Object.entries(out)) {
+    assert.equal(!!rows[0].incomplete, !pay[t].complete, t)
+    if (rows[0].incomplete) for (const k of ['committed', 'dead_money', 'total', 'total_with_options', 'cap_space', 'over_tax_by']) assert.equal(rows[0][k], null, `${t} ${k}`)
+  }
   for (const [t, rows] of Object.entries(out)) assert.equal(rows[0].total, pay[t].team_salary, t)     // options already picked up are committed
+})
+
+// Adam, Nov 29 2026: a team with a listed player who has no salary is incomplete, and its partial total is nowhere
+test('an incomplete payroll is called that everywhere, with its players named, and its partial total is published nowhere', () => {
+  const D = path.join(ROOT, 'pipeline', 'basketball', 'contracts', 'data')
+  const pay = json(D, 'team_payroll_2026_27.json').teams, inc = json(CT, 'incomplete.json')
+  const bad = Object.keys(pay).filter((t) => !pay[t].complete).sort()
+  assert.deepEqual(Object.keys(inc.teams).sort(), bad, 'the list and the payrolls agree')
+  const table = json(CT, 'data', 'team_payroll', '2026-27.json'), at = (r, c) => r[table.columns.indexOf(c)]
+  const cur = json(D, 'contracts_current.json').contracts
+  for (const c of cur) for (const s of c.seasons) {
+    if (s.season === '2026-27' && s.cap_hit == null && !s.two_way && !s.dead_money) assert.ok(bad.includes(s.team), `${c.player} has no salary and ${s.team} is complete`)
+  }
+  for (const t of bad) {
+    const who = inc.teams[t].map((e) => e.player)
+    assert.ok(who.length && inc.teams[t].every((e) => e.reason && e.since && Number.isInteger(e.days)), t)
+    const r = table.rows.find((x) => at(x, 'team') === t)
+    assert.deepEqual([at(r, 'team_salary'), at(r, 'tax_team_salary'), at(r, 'line')], [null, null, 'incomplete'], t)
+    assert.ok(who.every((p) => at(r, 'coverage').includes(p)), t)
+    const partial = String(pay[t].known_salary)
+    for (const d of Object.values(P).filter((x) => x.team_line?.team === t)) {
+      assert.ok(!JSON.stringify(d).includes(partial), `${d.name}: the partial total`)
+      const { structured, lines } = contractBlock(d)
+      assert.ok(structured.team_line.incomplete && structured.team_line.team_salary === null && lines.some((x) => /INCOMPLETE/.test(x) && who.every((p) => x.includes(p))), d.name)
+      assert.ok(!lines.join(' ').includes(Number(partial).toLocaleString('en-US')), d.name)
+    }
+    assert.ok(!JSON.stringify(json(D, 'gm_feed', 'cap_outlook.json').teams[t][0]).includes(partial), `${t}: the cap outlook`)
+  }
+})
+
+test('a figure carried forward says so and since when; a figure the CBA fixes cites its signing', () => {
+  for (const d of Object.values(P)) for (const y of d.years) {
+    if (y.last_seen) assert.match(y.note || '', /^carried forward: last listed by .+ on \d{4}-\d{2}-\d{2}/, d.name)
+    if (y.figure_basis === 'CBA minimum scale') { assert.equal(y.tag, 'rule_supported', d.name); assert.match(y.note || '', /10-day|Exhibit 10|minimum/, d.name) }
+  }
 })
 
 test('the page script parses, escapes links and never draws an empty number', () => {

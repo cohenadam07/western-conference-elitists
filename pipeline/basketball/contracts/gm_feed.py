@@ -32,6 +32,7 @@ from cba_rules import RULES  # noqa: E402
 
 TH = json.load(open(os.path.join(HERE, 'cba_thresholds.json')))['seasons']
 PAY = json.load(open(os.path.join(DATA, 'team_payroll_history.json')))['teams']
+TEAMS27 = json.load(open(os.path.join(DATA, 'team_payroll_2026_27.json')))['teams']
 PROJ = json.load(open(os.path.join(DATA, 'cap_projections.json')))['seasons']
 CUR = json.load(open(os.path.join(DATA, 'contracts_current.json')))
 YOC = json.load(gzip.open(os.path.join(DATA, 'years_of_control.json.gz')))
@@ -455,6 +456,15 @@ def cap_outlook(T):
             ln, c = lines(s), ss[s]
             total = c['committed'] + c['dead_money']           # options not yet exercised are shown apart
             with_opts = total + c['player_option'] + c['team_option']
+            gone = TEAMS27[team]['missing'] if s == SEASON and not TEAMS27[team].get('complete', True) else None
+            if gone:                 # a listed player has no salary: no total, no line and no space (complete.py)
+                out[team].append({'season': s, 'incomplete': True, 'missing': [{k: x.get(k) for k in ('player', 'reason', 'since')} for x in gone],
+                                  'committed': None, 'dead_money': None, 'player_options': None, 'team_options': None,
+                                  'total': None, 'total_with_options': None, 'lines': ln, 'cap_space': None, 'over_tax_by': None,
+                                  'status': 'incomplete', 'status_with_options': 'incomplete',
+                                  'note': 'commitments on file only: cap holds, unsigned draft picks and future signings are not '
+                                          'counted (full cap sheets come later)'})
+                continue
             out[team].append({'season': s, 'committed': c['committed'], 'dead_money': c['dead_money'],
                               'player_options': c['player_option'], 'team_options': c['team_option'],
                               'total': total, 'total_with_options': with_opts, 'lines': ln,

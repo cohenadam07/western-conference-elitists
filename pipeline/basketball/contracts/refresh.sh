@@ -30,4 +30,8 @@ if [ $rc -eq 0 ] && [ "${CT_PUBLISH:-}" = "1" ]; then
   cd - >/dev/null
 fi
 bash "$ROOT/.github/scripts/control-room.sh" contracts-refresh $([ $rc -eq 0 ] && echo success || echo failure) "$detail" 2>/dev/null || true
+# the payroll-complete check: its own light, amber while a team is incomplete, red from the third day
+if [ $rc -eq 0 ]; then
+  bash "$ROOT/.github/scripts/control-room.sh" contracts-complete "$("$PY" scripts_detail.py state)" "$("$PY" scripts_detail.py line)" 2>/dev/null || true
+fi
 exit $rc

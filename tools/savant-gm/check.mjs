@@ -259,3 +259,15 @@ test('the conservation check\'s known gaps are published, each with its cause (s
     assert.ok(x.gap === null || Math.abs(x.gap - x.known_gap) <= 0.5, `${x.team} ${x.season} moved: ${x.known_gap} known, ${x.gap} now`)
   }
 })
+
+test('the cap outlook of an incomplete team names the players and shows no figure', () => {
+  const code = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
+  const src = /function outlook\(rows\) \{[\s\S]*?\n\}\n/.exec(code)[0]
+  const money = (v) => { assert.ok(Number.isFinite(v), `money(${v})`); return '$' + v }
+  const outlook = new Function('esc', 'money', 'info', `${src}; return outlook`)((s) => String(s), money, () => '')
+  const lines = { status: 'set', cap: 164961000 }
+  const html = outlook([{ season: '2026-27', incomplete: true, missing: [{ player: 'Kevin Porter Jr.' }], committed: null, dead_money: null, player_options: null, team_options: null, total: null, lines, status: 'incomplete', status_with_options: 'incomplete', note: 'a note' },
+    { season: '2027-28', committed: 1000, dead_money: 0, player_options: 0, team_options: 0, total: 1000, lines, status: 'under the cap', status_with_options: 'under the cap', note: 'a note' }])
+  assert.match(html, /incomplete: no salary on file for Kevin Porter Jr\./)
+  assert.ok(!/NaN|null|undefined/.test(html), html)
+})

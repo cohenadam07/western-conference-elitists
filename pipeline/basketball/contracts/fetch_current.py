@@ -104,6 +104,59 @@ def br_team(code, delay=4, max_age_h=None):
     return {'url': url, 'players': players, 'notes': notes, 'columns': head}
 
 
+def br_league(max_age_h=None):
+    """Basketball-Reference's league-wide contract list: {br_id: {team, seasons}}, the fallback for a player its own team
+    page leaves out (complete.py). Every team's row is kept, and only a row for the same team is used."""
+    url = 'https://www.basketball-reference.com/contracts/players.html'
+    c, b = get(url, delay=10, max_age_h=max_age_h, fresh_only=max_age_h is not None)
+    if c in (403, 429):
+        raise Blocked(f'Basketball-Reference answered {c} on {url}')
+    if c != 200:
+        return {'url': url, 'status': c, 'players': {}}
+    t = b.decode('utf8', 'replace').replace('<!--', '').replace('-->', '')
+    head, out = {}, {}
+    for row in re.findall(r'<tr[^>]*>(.*?)</tr>', t, re.S):
+        st = {}
+        for attr, x in re.findall(r'<t[hd]([^>]*)>(.*?)</t[hd]>', row, re.S):
+            ds = re.search(r'data-stat="([^"]+)"', attr)
+            if ds:
+                st[ds.group(1)] = x
+        if txt(st.get('player', '')) == 'Player':
+            head = {k: txt(v) for k, v in st.items() if re.match(r'y\d', k)}
+            continue
+        link, tm = re.search(r'/players/./([a-z0-9]+)\.html', st.get('player', '')), re.search(r'/contracts/([A-Z]{3})\.html', row)
+        if link and tm:
+            seasons = {}
+            for k, v in st.items():
+                m = re.search(r'\$([\d,]+)', txt(v)) if k in head else None
+                if m:
+                    seasons[head[k]] = int(m.group(1).replace(',', ''))
+            out.setdefault(link.group(1), []).append({'team': {'BRK': 'BKN', 'CHO': 'CHA', 'PHO': 'PHX'}.get(tm.group(1), tm.group(1)), 'seasons': seasons})
+    return {'url': url, 'players': out}
+
+
+def ten_day_teams(today):
+    """Teams with a 10-day signed in the last 30 days (NBA.com's movement, read by GM Savant's Mac lane)."""
+    import datetime as dt
+    import gzip
+    import gm_path
+    from complete import SLUG
+    since = (today - dt.timedelta(days=30)).isoformat()
+    rows = json.load(gzip.open(gm_path.out('facts', 'nba_movement.json.gz')))
+    return {SLUG[r['TEAM_SLUG']] for r in rows if r['TRANSACTION_DATE'][:10] >= since and '10-Day' in r['TRANSACTION_DESCRIPTION'] and r.get('TEAM_SLUG') in SLUG}
+
+
+def espn_schedule(tid, max_age_h=None):
+    """A team's regular-season game days (Eastern): a 10-day runs to its third game if that is later than ten days."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    c, b = get(f'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{tid}/schedule', delay=4, max_age_h=max_age_h)
+    if c != 200:
+        return []
+    return sorted({dt.datetime.fromisoformat(e['date'].replace('Z', '+00:00')).astimezone(ZoneInfo('America/New_York')).date().isoformat()
+                   for e in json.loads(b).get('events', []) if (e.get('seasonType') or {}).get('type', 2) == 2})
+
+
 def espn_teams():
     c, b = get('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams', delay=4)
     teams = json.loads(b)['sports'][0]['leagues'][0]['teams']
@@ -196,6 +249,8 @@ def main(step):
                     d['br'][code] = br_team(code, delay=10, max_age_h=age)
                     save(d)
                     print('BR', code, len(d['br'][code].get('players', [])), flush=True)
+                d['br_league'] = br_league(max_age_h=age)
+                save(d)
             except Blocked as e:
                 os.makedirs(os.path.dirname(BR_HOLD), exist_ok=True)
                 open(BR_HOLD, 'w').write(f'{e} (refresh stopped; delete this file to allow Basketball-Reference again)\n')
@@ -210,6 +265,10 @@ def main(step):
                    if a['contract'] != old.get(a['espn_id']) and (a['contract'].get('yearsRemaining') or 0) > 1]
         for a in changed:
             d.setdefault('espn_future', {})[a['espn_id']] = espn_future(a['espn_id'], max_age_h=age)
+        import datetime as dt
+        want = ten_day_teams(dt.date.today())
+        codes = {'GS': 'GSW', 'NO': 'NOP', 'NY': 'NYK', 'SA': 'SAS', 'UTAH': 'UTA', 'WSH': 'WAS'}
+        d['schedule'] = {codes.get(ab, ab): espn_schedule(tid, max_age_h=age) for tid, ab in d['espn_teams'].items() if codes.get(ab, ab) in want}
         save(d)
         print('ESPN rosters refreshed;', len(changed), 'changed multi-year contracts re-read', flush=True)
     elif step == 'hr':

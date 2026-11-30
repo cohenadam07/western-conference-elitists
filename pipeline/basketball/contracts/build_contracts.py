@@ -762,8 +762,10 @@ def figure_labels(row, espn, br):
             **({'tax_figure_basis': 'Basketball-Reference team list (what the tax counts at season end)'} if tax != v else {})}
 
 
-def team_payroll(contracts):
-    """Each team's 2026-27 Team Salary and the line it is on (a season with no figure is listed, never counted)."""
+def team_payroll(contracts, missing=None):
+    """Each team's 2026-27 Team Salary and the line it is on. A team with a listed player who has no salary is incomplete
+    (Adam, Nov 29 2026): no total and no line, only what is known so far (known_salary), with the missing players named.
+    `missing`: {team: entries} from complete.py (with reasons and days), which also has players no row stands for."""
     from cba_engine import Engine
     E = Engine()
     out = {}
@@ -783,15 +785,22 @@ def team_payroll(contracts):
     for team, b in sorted(by.items()):
         ts = b['contracts'] + b['dead_money']
         line = E.team_line(SEASON, ts)
-        out[team] = {'team_salary': ts, **b, 'line': line.value, 'rules': line.rules,
+        gone = (missing or {}).get(team) or [{'player': p} for p in b['missing_cap_hit']]
+        if gone:
+            out[team] = {'complete': False, 'team_salary': None, 'known_salary': ts, **b, 'team_salary_team_level': None,
+                         'line': 'incomplete', 'missing': gone, 'missing_cap_hit': [x['player'] for x in gone], 'rules': ['team_salary'], 'vs': None,
+                         'note': 'Incomplete: a listed player has no salary on file, so there is no total and no cap, tax or apron line. '
+                                 'known_salary is only what is on file so far, not the payroll.'}
+            continue
+        out[team] = {'complete': True, 'team_salary': ts, **b, 'line': line.value, 'rules': line.rules,
                      'vs': {k: ts - v for k, v in line.detail.items() if k in ('salary_cap', 'tax_level', 'first_apron', 'second_apron') and v},
                      'figures': 'team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)',
                      'note': 'Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary.'}
     return out
 
 
-def team_totals(contracts):
-    json.dump({'season': SEASON, 'as_of': AS_OF, 'teams': team_payroll(contracts)},
+def team_totals(contracts, missing=None):
+    json.dump({'season': SEASON, 'as_of': AS_OF, 'teams': team_payroll(contracts, missing)},
               open(os.path.join(DATA, 'team_payroll_2026_27.json'), 'w'), indent=1)
 
 

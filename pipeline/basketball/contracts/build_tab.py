@@ -34,7 +34,7 @@ import gm_path  # noqa: E402
 GM = gm_path.out()
 nxt = lambda s, k=1: f'{int(s[:4]) + k}-{str(int(s[:4]) + k + 1)[2:]}'
 TAGS = {'cba': 'set by the CBA', 'rule_confirmed': 'one source, equal to a CBA amount', 'two_source': 'two independent sources agree',
-        'rule_supported': 'disputed; the CBA rule checks support this figure', 'hand_checked': 'checked by hand',
+        'rule_supported': 'no two sources agree; the CBA rules support this figure', 'hand_checked': 'checked by hand',
         'auto_switched': 'ESPN predates his move; Basketball-Reference fits it', 'reported': 'one source',
         'disputed': 'the sources disagree', 'not_available': 'not available'}
 
@@ -209,7 +209,7 @@ def ranks():
     rows = []
     for c in CUR['contracts']:
         for s in c['seasons']:
-            if s['season'] == SEASON and s['cap_hit'] and not s['dead_money'] and not s['two_way']:
+            if s['season'] == SEASON and s['cap_hit'] and not s['dead_money'] and not s['two_way'] and not c.get('ended'):
                 rows.append((c['nba_id'], s['cap_hit']))
     tot = defaultdict(int)
     for i, v in rows:
@@ -265,7 +265,10 @@ def year_rows(c):
                     'dead_money': s['dead_money'], 'two_way': s['two_way'], 'tag': s['verification'], 'marker': s.get('marker'),
                     'figure_basis': s.get('figure_basis'), 'sources': s['sources'], 'checked': s.get('as_of') or AS_OF,
                     'note': (s['detail'].get('rule_supported') or {}).get('evidence') or (s['detail'].get('hand_checked') or {}).get('fact')
-                    or (s['detail']['note'] if s['detail'].get('espn_dead_money') else None)})
+                    or (s['detail']['note'] if s['detail'].get('espn_dead_money') else None)
+                    or (f"carried forward: last listed by {s['detail']['carried_forward']['source']} on {s['detail']['carried_forward']['last_seen']}; {s['detail']['carried_forward']['why']}"
+                        if s['detail'].get('carried_forward') else None),
+                    **({'last_seen': s['detail']['carried_forward']['last_seen']} if s['detail'].get('carried_forward') else {})})
     return out
 
 
@@ -379,9 +382,11 @@ def team_line(team):
     if not t:
         return None
     hc = 'first apron' if team in STATUS['hard_capped_first_apron'] else 'second apron' if team in STATUS['hard_capped_second_apron'] else None
+    inc = not t.get('complete', True)
     trig = STATUS.get('hard_cap_triggers', {}).get(team)
     hcr = E.hard_cap_from(SEASON, trig['transaction']) if trig and trig.get('transaction') else None
-    return {'team': team, 'team_name': LATEST_NAME.get(team), 'team_salary': t['team_salary'], 'line': t['line'],
+    return {'team': team, 'team_name': LATEST_NAME.get(team), **({'incomplete': True,
+            'missing': [{k: x.get(k) for k in ('player', 'reason', 'since')} for x in t['missing']]} if inc else {}), 'team_salary': t['team_salary'], 'line': t['line'],
             'vs': t['vs'], 'rules': cite(t['rules']),
             'hard_cap': hc and {'line': hc, 'amount': TH[SEASON]['first_apron' if hc == 'first apron' else 'second_apron']['value'],
                                 'trigger': trig, 'source': STATUS['source'], 'rules': cite(hcr.rules) if hcr else []},
@@ -391,6 +396,14 @@ def team_line(team):
 def apron_sentences(c, salary, line):
     out = []
     if not line or not salary:
+        return out
+    if line.get('incomplete'):              # every sentence below rests on the team's total
+        out.append({'text': f"{line['team_name'] or line['team']}'s payroll is incomplete (no salary on file for "
+                            f"{', '.join(x['player'] for x in line['missing'])}), so where it stands against the cap, the tax and the aprons, "
+                            f"and what it can do in a trade, is not shown.", 'rules': cite(['team_salary'])})
+        hc = line.get('hard_cap')
+        if hc:
+            out.append({'text': f"His team is reported hard-capped at the {hc['line']} ({money(hc['amount'])}) for the season.", 'rules': hc['rules']})
         return out
     ts = line['team_salary']
     a1, a2 = TH[SEASON]['first_apron']['value'], TH[SEASON]['second_apron']['value']
@@ -701,7 +714,7 @@ def history(br_id):
 
 
 def player(nba_id, br_id, name, cur):
-    live = [c for c in cur if not all(s['dead_money'] for s in c['seasons'])]
+    live = [c for c in cur if not c.get('ended') and not c.get('left') and not all(s['dead_money'] for s in c['seasons'])]
     dead = [c for c in cur if all(s['dead_money'] for s in c['seasons'])]
     main = max(live, key=lambda c: sum(s['cap_hit'] or 0 for s in c['seasons'] if s['season'] == SEASON), default=None)
     h = history(br_id) if br_id else []
@@ -730,10 +743,10 @@ def player(nba_id, br_id, name, cur):
                           'yos_check': yos_check(main, br_id)}
         doc['years'] = year_rows(main)
         doc['team_line'] = team_line(main['team'])
-        doc['apron'] = apron_sentences(main, sal, doc['team_line']) if main['type'] != 'two-way' else [
+        doc['apron'] = apron_sentences(main, sal, doc['team_line']) if main['type'] not in ('two-way', '10-day') else [] if main['type'] == '10-day' else [
             {'text': 'A two-way contract does not count in Team Salary and is not part of trade salary matching.',
              'rules': cite(['two_way_excluded'])}]
-        doc['extension'] = extension(main, br_id, nba_id, sal) if main['type'] not in ('two-way',) else {
+        doc['extension'] = None if main['type'] == '10-day' else extension(main, br_id, nba_id, sal) if main['type'] not in ('two-way',) else {
             'status': 'not eligible', 'reason': 'a two-way contract cannot be extended'}
         if main['seasons'][-1]['season'] == SEASON:
             doc['free_agency'] = {**free_agent(main, br_id), 'team_rights': bird(br_id, main['team'])}
@@ -780,8 +793,9 @@ def dataroom():
                                  v['roster_share_with_salary'], v['players_with_salary'], v['dead_money_rows'], v['last_game']])
     for t, v in T27.items():
         hc = 'first apron' if t in STATUS['hard_capped_first_apron'] else 'second apron' if t in STATUS['hard_capped_second_apron'] else None
+        cov = 'season in progress' if v.get('complete', True) else 'incomplete: no salary on file for ' + ', '.join(v['missing_cap_hit'])
         pby[SEASON].append([SEASON, t, t, LATEST_NAME.get(t), v['team_salary'], None, v['line'], TH[SEASON]['tax_level']['value'], None, None, None,
-                            None, None, None, hc, 'season in progress', None, v['players'], None, None])
+                            None, None, None, hc, cov, None, v['players'], None, None])
     for s_, rows in pby.items():
         write('team_payroll', s_, pay_cols, sorted(rows, key=lambda r: r[1]))
     th_cols = ['season', 'salary_cap', 'tax_level', 'first_apron', 'second_apron', 'minimum_team_salary', 'mle_non_taxpayer', 'mle_taxpayer',
@@ -886,6 +900,9 @@ def main():
         json.dump({'season': s_, 'cap': cap(s_), 'players': {str(i): [v, share(v, s_)] for i, v in d_.items()}},
                   open(os.path.join(OUT, 's', f'{s_}.json'), 'w'), separators=(',', ':'))
     dataroom()
+    inc = D('incomplete.json')
+    json.dump({k: inc[k] for k in ('season', 'as_of', 'moves_through', 'red_after_days', 'status', 'teams', 'filled', 'carried')},
+              open(os.path.join(OUT, 'incomplete.json'), 'w'), indent=1)
     meta = {'season': SEASON, 'as_of': AS_OF, 'cap': {k: (TH[SEASON].get(k) or {}).get('value') for k in
                                                        ('salary_cap', 'tax_level', 'first_apron', 'second_apron', 'minimum_team_salary')},
             'tags': TAGS,

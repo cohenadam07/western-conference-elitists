@@ -101,7 +101,12 @@
     var L = d.team_line;
     if (!L && !d.apron.length) return '';
     var h = head('Apron implications', d.season);
-    if (L && META) {
+    if (L && L.incomplete) {
+      h += '<div class="ct-line"><div class="ct-line-lab"><b>' + esc(L.team_name || L.team) + '</b>: payroll <b>incomplete</b>'
+        + (L.hard_cap ? '; hard-capped at the ' + esc(L.hard_cap.line) : '') + '</div><ul class="ct-sent">' + L.missing.map(function (m) {
+          return '<li>No salary on file for <b>' + esc(m.player) + '</b>: ' + esc(m.reason || 'not listed') + (m.since ? ' <span class="ct-faint">(missing since ' + esc(niceDate(m.since)) + ')</span>' : '') + '</li>';
+        }).join('') + '</ul></div>';
+    } else if (L && META) {
       var c = META.cap, lines = [['cap', c.salary_cap], ['tax', c.tax_level], ['1st apron', c.first_apron], ['2nd apron', c.second_apron]];
       var top = Math.max(c.second_apron * 1.08, L.team_salary * 1.04), lo = c.salary_cap * 0.7;
       var x = function (v) { return Math.max(0, Math.min(100, 100 * (v - lo) / (top - lo))); };

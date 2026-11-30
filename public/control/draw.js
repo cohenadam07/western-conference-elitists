@@ -10,12 +10,12 @@ export const C = {
     red: '#BC3A2C',
 };
 export const STATUS_COLOR = {
-    ok: '#4FBF8A', running: '#5AB0FF', failed: '#F0583F', late: '#E8A33A', stalled: '#E8A33A',
+    ok: '#4FBF8A', running: '#5AB0FF', failed: '#F0583F', warn: '#E8A33A', late: '#E8A33A', stalled: '#E8A33A',
     waiting: '#5C6E86', manual: '#5C6E86', cancelled: '#9AA6B8',
     'deploy-ok': '#4FBF8A', 'deploy-error': '#F0583F', 'deploy-building': '#5AB0FF',
 };
 export const STATUS_WORD = {
-    ok: 'green', running: 'running', failed: 'failed', late: 'late', stalled: 'stalled',
+    ok: 'green', running: 'running', failed: 'failed', warn: 'needs a look', late: 'late', stalled: 'stalled',
     waiting: 'waiting for its first check-in', manual: 'by hand only', cancelled: 'cancelled',
 };
 /* ------------------------------------------------------------------ *
@@ -121,7 +121,7 @@ export const ENGINES = [
 export const leadJob = (id) => GROUPS[id]?.[0] ?? id;
 export const boxOf = (job) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(job)) ?? job;
 // A group's status: the worst of its jobs' (red, then late, then running, then green; waiting only if all wait).
-const RANK = ['failed', 'stalled', 'late', 'running', 'ok', 'manual', 'cancelled', 'waiting'];
+const RANK = ['failed', 'stalled', 'warn', 'late', 'running', 'ok', 'manual', 'cancelled', 'waiting'];
 export function groupStatus(id, jobs) {
     const st = (GROUPS[id] || [id]).map((j) => jobs.get(j)?.status).filter(Boolean);
     return st.length ? RANK.find((r) => st.includes(r)) : 'waiting';
@@ -133,6 +133,7 @@ export const MAC_CHIPS = [
     node('cbb-mac-pull', ENG_X, 186, 100, 22, 'CBB pull'),
     node('cfb-mac-archive', ENG_X + 108, 186, 100, 22, 'CFB archive'),
     node('contracts-refresh', ENG_X, 214, 100, 22, 'Contracts'),
+    node('contracts-complete', ENG_X + 108, 214, 100, 22, 'Payrolls'),
 ];
 // Checks and alarms: every job that watches rather than publishes, in one band across the bottom,
 // a column per sport. A green refresh with a red check under it is the case this band exists for.
@@ -252,7 +253,7 @@ function nodeBox(b, opts) {
         s += glow(dotX, cy, color);
     if (opts.status === 'failed')
         s += glow(dotX, cy, color, 1.1, 5, 15);
-    if (opts.status === 'late' || opts.status === 'stalled')
+    if (opts.status === 'warn' || opts.status === 'late' || opts.status === 'stalled')
         s += `<circle cx="${dotX}" cy="${cy}" r="8" fill="${color}" opacity="0.25"><animate attributeName="opacity" values="0.35;0.05;0.35" dur="2.4s" repeatCount="indefinite"/></circle>`;
     s += `<circle cx="${dotX}" cy="${cy}" r="${opts.small ? 3.5 : 4.5}" fill="${color}"/>`;
     if (opts.small) {
@@ -302,7 +303,7 @@ function jobSub(j, now) {
         return { sub: `running ${span(now - j.since)}`, sub2: j.next ? `then ${until(j.next, now)}` : undefined };
     if (!j.last)
         return { sub: j.status === 'manual' ? 'by hand only' : 'no check-in yet', sub2: j.next ? `next ${until(j.next, now)}` : undefined };
-    const lastWord = j.status === 'failed' ? 'failed' : j.status === 'late' ? 'late · last' : j.last.state === 'cancelled' ? 'stopped' : 'ok';
+    const lastWord = j.status === 'failed' ? 'failed' : j.status === 'warn' ? 'needs a look' : j.status === 'late' ? 'late · last' : j.last.state === 'cancelled' ? 'stopped' : 'ok';
     return { sub: `${lastWord} ${when(j.last.t, now)}`, sub2: j.next ? `next ${until(j.next, now)}` : undefined };
 }
 // A group's two lines: how many of its jobs are off, then its lead job's last run.
@@ -345,14 +346,16 @@ export function summary(feed) {
     if (!feed)
         return { text: 'connecting…', worst: 'none' };
     const n = (s) => feed.jobs.filter((j) => j.status === s).length;
-    const red = n('failed'), late = n('late') + n('stalled'), run = n('running'), ok = n('ok');
+    const red = n('failed'), warn = n('warn'), late = n('late') + n('stalled'), run = n('running'), ok = n('ok');
     const parts = [`${ok} green`];
     if (run)
         parts.push(`${run} running`);
+    if (warn)
+        parts.push(`${warn} to look at`);
     if (late)
         parts.push(`${late} late`);
     parts.push(`${red} red`);
-    return { text: parts.join(' · '), worst: red ? 'failed' : late ? 'late' : run ? 'running' : 'ok' };
+    return { text: parts.join(' · '), worst: red ? 'failed' : warn ? 'warn' : late ? 'late' : run ? 'running' : 'ok' };
 }
 export function drawMap(feed, reach, pulses, now, selected) {
     const jobs = new Map((feed?.jobs || []).map((j) => [j.id, j]));
@@ -369,7 +372,7 @@ export function drawMap(feed, reach, pulses, now, selected) {
     // Title band
     s += `<text x="24" y="26" font-size="10.5" letter-spacing="2.2" fill="${C.gold}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">WESTERN CONFERENCE ELITISTS</text>`;
     s += `<text x="300" y="27" font-size="19" fill="${C.cream}" font-family="Newsreader, Georgia, serif" font-style="italic">Control Room</text>`;
-    const sumColor = sum.worst === 'failed' ? STATUS_COLOR.failed : sum.worst === 'late' ? STATUS_COLOR.late : sum.worst === 'running' ? STATUS_COLOR.running : STATUS_COLOR.ok;
+    const sumColor = sum.worst === 'failed' ? STATUS_COLOR.failed : sum.worst === 'warn' || sum.worst === 'late' ? STATUS_COLOR.late : sum.worst === 'running' ? STATUS_COLOR.running : STATUS_COLOR.ok;
     const sumX = MAP_W - 24 - sum.text.length * 6.7 - 12;
     s += `<circle cx="${sumX}" cy="22" r="4" fill="${sumColor}"/>${sum.worst === 'failed' || sum.worst === 'running' ? glow(sumX, 22, sumColor, sum.worst === 'failed' ? 1.1 : 1.6) : ''}`;
     s += `<text x="${MAP_W - 24}" y="26" text-anchor="end" font-size="11" fill="${C.cream}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${esc(sum.text)}</text>`;
@@ -478,7 +481,7 @@ export function drawMap(feed, reach, pulses, now, selected) {
  * The timeline: the last 24 hours and the next 12, a row per job
  * ------------------------------------------------------------------ */
 export const TIMELINE_ORDER = [
-    'basketball-tracking', 'news', 'cbb-mac-pull', 'cfb-mac-archive', 'gm-mac-pull', 'contracts-refresh',
+    'basketball-tracking', 'news', 'cbb-mac-pull', 'cfb-mac-archive', 'gm-mac-pull', 'contracts-refresh', 'contracts-complete',
     'basketball-savant', 'basketball-history', 'gm-savant', 'college-savant', 'college-football-savant', 'football-savant', 'football-injuries',
     'ufc-savant', 'weekly-snapshot', 'football-rebuild',
     'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'college-football-savant-freshness',

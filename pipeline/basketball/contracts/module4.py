@@ -253,6 +253,10 @@ def reconcile_2026_27():
     hc1, hc2 = set(STATUS27['hard_capped_first_apron']), set(STATUS27['hard_capped_second_apron'])
     rows, mism = [], []
     for t, v in sorted(TEAMS27.items()):
+        if not v.get('complete', True):
+            rows.append({'team': t, 'team_salary': None, 'team_level': None, 'status': 'incomplete: ' + ', '.join(v['missing_cap_hit']),
+                         'reported_hard_cap': 'first apron' if t in hc1 else 'second apron' if t in hc2 else 'none', 'unverified_rows': v['unverified']})
+            continue
         ts = v['team_salary']
         status = ('over the second apron' if ts > a2 else 'over the first apron' if ts > a1 else 'over the tax' if ts > tl else v['line'])
         hard = 'first apron' if t in hc1 else 'second apron' if t in hc2 else 'none'

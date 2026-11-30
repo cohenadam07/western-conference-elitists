@@ -288,9 +288,10 @@ function capMan(c) {
 }
 function outlook(rows) {
   if (!rows || !rows.length) return '';
-  const cell = (r) => r.lines.status === 'not set yet' ? '<span class="na">lines not set yet</span>' : `${esc(r.status || '')}${r.cap_space ? `, ${money(r.cap_space)} of space` : ''}${r.over_tax_by ? `, ${money(r.over_tax_by)} over the tax` : ''}`;
+  const missing = (r) => `incomplete: no salary on file for ${r.missing.map((m) => esc(m.player)).join(', ')}`;
+  const cell = (r) => r.incomplete ? `<b>${missing(r)}</b>` : r.lines.status === 'not set yet' ? '<span class="na">lines not set yet</span>' : `${esc(r.status || '')}${r.cap_space ? `, ${money(r.cap_space)} of space` : ''}${r.over_tax_by ? `, ${money(r.over_tax_by)} over the tax` : ''}`;
   return `<div class="group-h">Cap outlook ${info('cap')}</div><div class="scroll"><table class="t"><tr><th>Season</th><th>Committed</th><th>Dead money</th><th>Options</th><th>Cap</th><th>Where that stands</th><th>With options</th></tr>` +
-    rows.map((r) => `<tr><td>${r.season}</td><td>${money(r.committed)}</td><td>${money(r.dead_money)}</td><td>${money(r.player_options + r.team_options)}</td>` +
+    rows.map((r) => `<tr><td>${r.season}</td>` + (r.incomplete ? '<td colspan="3"><span class="na">not shown while incomplete</span></td>' : `<td>${money(r.committed)}</td><td>${money(r.dead_money)}</td><td>${money(r.player_options + r.team_options)}</td>`) +
       `<td>${r.lines.cap ? money(r.lines.cap) + (r.lines.status === 'projected' ? ' <span class="ts">projected</span>' : '') : '—'}</td><td>${cell(r)}</td><td>${esc(r.status_with_options || '—')}</td></tr>`).join('') +
     `</table></div><p class="cap">${esc(rows[0].note[0].toUpperCase() + rows[0].note.slice(1))}.${rows.filter((r) => r.lines.status === 'projected').map((r) => ` ${r.season} lines are projected: ${esc(r.lines.basis)} (reported ${r.lines.reported}).`).join('')}</p>`;
 }

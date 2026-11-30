@@ -1,7 +1,7 @@
 // The WCE Control Room page's data shapes (copied from the /wce mod's contract): what wcehoops.com/api/status last answered, and what the
 // panel is showing. Every value here is JSON the feed sent, or the panel's own choices.
 
-export type JobStatus = 'ok' | 'running' | 'failed' | 'late' | 'stalled' | 'waiting' | 'manual' | 'cancelled'
+export type JobStatus = 'ok' | 'running' | 'failed' | 'warn' | 'late' | 'stalled' | 'waiting' | 'manual' | 'cancelled'
 
 export type Job = {
   id: string

@@ -24,7 +24,7 @@ export async function salariesOf(season) {
 
 export const TAG_WORDS = {
   cba: 'set by the CBA', rule_confirmed: 'one source, equal to a CBA amount', two_source: 'two independent sources agree',
-  rule_supported: 'sources disagreed; the CBA rule checks support this figure', hand_checked: 'checked by hand',
+  rule_supported: 'no two sources agree; the CBA rules support this figure', hand_checked: 'checked by hand',
   auto_switched: "ESPN's figure predates his move; Basketball-Reference's fits it", reported: 'one source',
   disputed: 'the sources disagree (both figures kept)', not_available: 'not available',
 }
@@ -54,6 +54,8 @@ export function contractBlock(d, { history = false, season = null } = {}) {
         share_at_ceiling_pct: pct(y.share_projected.share_at_ceiling), reported: y.share_projected.reported, source: y.share_projected.source,
         note: 'projected: a reported league projection, not a set cap; the ceiling is the CBA 10%-a-year limit' } : null, sources: (y.sources || []).map((x) => ({ source: x.source, value: x.value, url: x.url })) })),
     team_line: d.team_line ? { team: d.team_line.team, team_salary: d.team_line.team_salary, line: d.team_line.line,
+      ...(d.team_line.incomplete ? { incomplete: true, missing: d.team_line.missing,
+        note: 'Incomplete: a listed player has no salary on file, so there is no total. Do not add up the salaries on file as the payroll, or place the team against the cap, tax or aprons.' } : {}),
       hard_cap: d.team_line.hard_cap ? { line: d.team_line.hard_cap.line, amount: d.team_line.hard_cap.amount, trigger: d.team_line.hard_cap.trigger } : null } : null,
     apron: d.apron.map((a) => ({ text: a.text, rules: cites(a.rules) })),
     extension: d.extension ? { status: d.extension.status, reason: d.extension.reason || null, window: d.extension.window || null,
@@ -80,7 +82,8 @@ export function contractBlock(d, { history = false, season = null } = {}) {
         + `${fa.summer ? ` Free agent ${fa.summer} (${fa.type})${fa.earlier ? `, or ${fa.earlier.summer} if ${fa.earlier.if}` : ''}.` : ''}`)
     const later = d.years.filter((y) => y.season > d.season)
     if (later.length) L.push(`Later seasons: ${later.map((y) => `${y.season} ${money(y.salary)}${y.option ? ` (${y.option} option${y.option_status && y.option_status.startsWith('exercised') ? ', exercised' : ''})` : ''}`).join('; ')}.`)
-    if (d.team_line) L.push(`${d.team_line.team_name || d.team_line.team}: ${money(d.team_line.team_salary)} Team Salary, ${d.team_line.line}${d.team_line.hard_cap ? `; hard-capped at the ${d.team_line.hard_cap.line}` : ''}.`)
+    if (d.team_line && d.team_line.incomplete) L.push(`${d.team_line.team_name || d.team_line.team}: payroll INCOMPLETE, no salary on file for ${d.team_line.missing.map((m) => `${m.player} (${m.reason})`).join('; ')}. No total, cap, tax or apron line until it is.${d.team_line.hard_cap ? ` Reported hard-capped at the ${d.team_line.hard_cap.line}.` : ''}`)
+    else if (d.team_line) L.push(`${d.team_line.team_name || d.team_line.team}: ${money(d.team_line.team_salary)} Team Salary, ${d.team_line.line}${d.team_line.hard_cap ? `; hard-capped at the ${d.team_line.hard_cap.line}` : ''}.`)
     for (const a of d.apron) L.push(`${a.text} [${cites(a.rules).join('; ')}]`)
     if (d.extension) L.push(`Extension: ${d.extension.status}${d.extension.reason ? ` (${d.extension.reason})` : ''}${d.extension.window && d.extension.window.closes ? `; window ${d.extension.window.opens} to ${d.extension.window.closes}${d.extension.window.offseason_only_before ? `, off-season only before ${d.extension.window.offseason_only_before}` : ''}` : ''}${d.extension.first_year_max ? `; first year up to ${money(d.extension.first_year_max)}` : ''}.${d.extension.first_year ? ` ${d.extension.first_year.text}.` : ''}`)
     const proj = d.years.filter((y) => y.share_projected)

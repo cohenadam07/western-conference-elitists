@@ -2,7 +2,7 @@
 
     python3 -m unittest test_contracts -v          (from pipeline/basketball/contracts)
 
-The ESPN dead-money rule (espn_dead_money.py) on Kevin Porter Jr., and the extension dates (build_tab.extension_signed).
+The ESPN dead-money rule (espn_dead_money.py) on Kevin Porter Jr., complete.py on every player without a salary that day, and the extension dates (build_tab.extension_signed).
 The tests that load build_contracts and build_tab need GM Savant's working files (gm_path.py) and are skipped without them.
 """
 import copy
@@ -89,8 +89,10 @@ class EspnDeadMoney(unittest.TestCase):
         cs = porter()
         espn_dead_money.apply(cs)
         t = B.team_payroll(cs)
-        self.assertEqual((t['ORL']['team_salary'], t['ORL']['team_salary_team_level'], t['ORL']['line']), (218125070, 218125070, 'first apron'))
-        self.assertEqual(t['ORL']['missing_cap_hit'], ['Kevin Porter Jr.'])
+        # with him listed and no salary, Orlando has no total and no line at all (Adam, Nov 29 2026)
+        self.assertEqual((t['ORL']['team_salary'], t['ORL']['team_salary_team_level'], t['ORL']['line'], t['ORL']['vs']), (None, None, 'incomplete', None))
+        self.assertEqual((t['ORL']['known_salary'], t['ORL']['missing_cap_hit']), (218125070, ['Kevin Porter Jr.']))
+        self.assertTrue(t['MIL']['complete'])
         self.assertEqual(t['MIL']['dead_money'], 5390700)
 
 
@@ -116,6 +118,154 @@ class ExtensionSigned(unittest.TestCase):
         self.check(None, [{'kind': 'contract', 'years': 2, 'date': '2026-07-10'}], 4, 2026)
         self.check(None, [], 5, 2026)
         self.check(None, [{'kind': 'extension', 'date': None}], 5, 2026)
+
+import complete as K  # noqa: E402
+
+
+def mv(d, kind, team, contract=None, source='NBA.com'):
+    return {'date': d, 'kind': kind, 'team': team, 'contract': contract, 'source': source}
+
+
+class Complete(unittest.TestCase):
+    """complete.py on the five players with no salary on Nov 29, 2026, and on a source dropping a contract we knew."""
+    S = (K.day('2026-10-20'), K.day('2027-04-11'))
+
+    def ctx(self, moves=(), **kw):
+        base = {'E': Engine(), 'today': '2026-11-29', 'season_days': self.S, 'moves_fresh': True, 'moves': lambda c: list(moves),
+                'yos': lambda c: 4, 'espn_exp': lambda c: None, 'games': lambda t: ['2026-10-30', '2026-11-01', '2026-11-02', '2026-11-27', '2026-11-29', '2026-12-01'],
+                'minimum': lambda c: None, 'league': lambda c, t: None, 'two_way_pay': lambda s: 600000, 'answers': {}, 'cba_url': 'https://x/cba.pdf',
+                'prev_incomplete': [], 'prev_as_of': '2026-11-25', 'prev_missing': set()}
+        return {**base, **kw}
+
+    def blank(self, team, nba_id=7):
+        r = row(team, None, [], tag='not_available')
+        c = contract('A Player', nba_id, [r])
+        return {**c, 'type': 'not stated', 'espn_id': '1'}
+
+    def known(self, team, hit=2125647, nba_id=7):
+        r = {**row(team, hit, [{**BR, 'value': hit}]), 'as_of': '2026-11-25'}
+        return {**contract('A Player', nba_id, [r], br_id='play01'), 'type': 'veteran'}
+
+    def test_a_ten_day_is_the_cba_minimum(self):                                   # Lovering (MEM), one year of service
+        c = self.blank('MEM')
+        rep = K.run([c], [], self.ctx([mv('2026-11-27', 'sign', 'MEM', '10-day')], yos=lambda c: 1))
+        s = c['seasons'][0]
+        self.assertEqual((s['cap_hit'], s['verification'], c.get('ended'), rep['teams']), (125581, 'rule_supported', None, {}))
+
+    def test_a_served_ten_day_still_counts_and_is_kept(self):                      # Wesley (LAC): Oct 29 to Nov 7
+        c = self.blank('LAC')
+        K.run([c], [], self.ctx([mv('2026-10-29', 'sign', 'LAC', '10-day')]))
+        self.assertEqual((c['seasons'][0]['cap_hit'], c['ended']), (140771, '2026-11-07'))
+        later = []
+        K.run(later, [c], self.ctx([mv('2026-10-29', 'sign', 'LAC', '10-day')]))
+        self.assertEqual([x['seasons'][0]['cap_hit'] for x in later], [140771])
+
+    def test_a_ten_day_is_worked_out_again_each_run_so_it_ends(self):
+        m, yos = [mv('2026-11-27', 'sign', 'MEM', '10-day')], lambda c: 1
+        first = self.blank('MEM')
+        K.run([first], [], self.ctx(m, yos=yos))
+        listed = [self.blank('MEM')]                                                # ESPN still lists him two weeks later
+        rep = K.run(listed, [first], self.ctx(m, yos=yos, today='2026-12-12'))
+        self.assertEqual((listed[0]['ended'], listed[0]['seasons'][0]['cap_hit'], rep['carried']), ('2026-12-06', 125581, []))
+        gone = []                                                                   # or no one does
+        K.run(gone, [first], self.ctx(m, yos=yos, today='2026-12-12'))
+        self.assertEqual((gone[0]['ended'], gone[0]['seasons'][0]['cap_hit']), ('2026-12-06', 125581))
+
+    def test_a_ten_day_runs_to_the_third_game(self):
+        self.assertEqual(K.ten_day_days('2026-11-01', ['2026-11-02', '2026-11-03', '2026-11-04']), 10)
+        self.assertEqual(K.ten_day_days('2026-11-01', ['2026-11-02', '2026-11-09', '2026-11-13']), 13)
+        self.assertIsNone(K.ten_day_days('2026-11-01', ['2026-11-02', '2026-11-09']))
+
+    def test_an_exhibit_10_kept_is_the_minimum(self):                              # Bradley: NYK Exhibit 10, claimed by UTA
+        m = [mv('2026-09-30', 'sign', 'NYK', 'exhibit-10'), mv('2026-10-15', 'waive', 'NYK'), mv('2026-10-17', 'claim', 'UTA')]
+        c = self.blank('UTA')
+        K.run([c], [], self.ctx(m, yos=lambda c: 8, espn_exp=lambda c: 9))
+        self.assertEqual((c['seasons'][0]['cap_hit'], c['seasons'][0]['cash']), (2449421, None))     # 8 years by our count, 9 by
+        c = self.blank('UTA')                                                       # ESPN's: one cap hit, two paychecks
+        K.run([c], [], self.ctx(m, yos=lambda c: 8))
+        self.assertEqual(c['seasons'][0]['cash'], 3506659)
+        c = self.blank('NYK')                                                       # waived before the season: nothing
+        self.assertIn('NYK', K.run([c], [], self.ctx(m))['teams'])
+
+    def test_rest_of_season_alone_is_not_a_minimum(self):                          # Porter (ORL)
+        c = self.blank('ORL')
+        rep = K.run([c], [], self.ctx([mv('2026-11-25', 'sign', 'ORL', 'rest-of-season')], yos=lambda c: 6))
+        self.assertIsNone(c['seasons'][0]['cap_hit'])
+        e = rep['teams']['ORL'][0]
+        self.assertEqual((e['since'], e['days'], rep['status']), ('2026-11-25', 4, 'failure'))
+        # a source calling it the minimum settles it: prorated from the signing day (Plumlee, Nov 11: 152 of 174 days)
+        K.run([c], [], self.ctx([mv('2026-11-11', 'sign', 'ORL', 'rest-of-season')], yos=lambda c: 6,
+                                minimum=lambda c: {'date': '2026-11-11', 'years': 1, 'source': 'Basketball-Reference'}))
+        self.assertEqual(c['seasons'][0]['cap_hit'], 2139724)
+
+    def test_service_counts_that_disagree_fill_nothing(self):
+        c = self.blank('MEM')
+        rep = K.run([c], [], self.ctx([mv('2026-11-27', 'sign', 'MEM', '10-day')], yos=lambda c: 1, espn_exp=lambda c: 0))
+        self.assertIsNone(c['seasons'][0]['cap_hit'])
+        self.assertEqual(rep['status'], 'warning')                                  # two days: amber, not red
+
+    def test_a_two_way_counts_nothing(self):
+        c = self.blank('MEM')
+        rep = K.run([c], [], self.ctx([mv('2026-11-05', 'sign', 'MEM', 'two-way')]))
+        self.assertEqual((c['seasons'][0]['two_way'], c['seasons'][0]['cap_hit'], rep['teams']), (True, 0, {}))
+
+    def test_a_dropped_contract_is_carried_forward(self):
+        for cs in ([], [self.blank('CHI')]):
+            rep = K.run(cs, [self.known('CHI')], self.ctx())
+            s = cs[0]['seasons'][0]
+            self.assertEqual((s['cap_hit'], s['verification'], s['detail']['carried_forward']['last_seen']), (2125647, 'reported', '2026-11-25'))
+            self.assertEqual((len(rep['carried']), rep['teams']), (1, {}))
+            again = []                                                              # and still says the day it was last really seen
+            K.run(again, cs, self.ctx(prev_as_of='2026-11-29', today='2026-12-02'))
+            self.assertEqual(again[0]['seasons'][0]['detail']['carried_forward']['last_seen'], '2026-11-25')
+
+    def test_never_carried_once_waived_traded_resigned_or_unknowable(self):        # Robinson (CHI): waived Nov 23
+        m = [mv('2026-11-13', 'sign', 'CHI', 'rest-of-season'), mv('2026-11-23', 'waive', 'CHI')]
+        for cs in ([], [self.blank('CHI')]):
+            rep = K.run(cs, [self.known('CHI')], self.ctx(m))
+            self.assertEqual((len(rep['carried']), rep['teams']['CHI'][0]['kind']), (0, 'left'))
+        for m in ([mv('2026-11-28', 'trade', 'BOS')], [mv('2026-11-27', 'sign', 'CHI', 'contract')]):
+            self.assertEqual(K.run([], [self.known('CHI')], self.ctx(m))['carried'], [])
+        self.assertEqual(K.run([], [self.known('CHI')], self.ctx(moves_fresh=False))['carried'], [])
+
+    def test_a_waived_charge_stays_open_until_settled(self):
+        e = {'player': 'A Player', 'nba_id': 7, 'br_id': 'play01', 'team': 'CHI', 'kind': 'left', 'reason': 'waived', 'since': '2026-11-29', 'days': 0}
+        rep = K.run([], [], self.ctx(prev_incomplete=[e], today='2026-12-02'))
+        self.assertEqual((rep['teams']['CHI'][0]['days'], rep['status']), (3, 'failure'))
+        dead = contract('A Player', 7, [row('CHI', 168926, [BR], dead=True)], br_id='play01')      # Basketball-Reference lists it
+        self.assertEqual(K.run([dead], [], self.ctx(prev_incomplete=[e]))['teams'], {})
+        a = {'CHI|play01': {'figure': 168926, 'reference': 'a report', 'url': 'https://x', 'dead_money': True}}
+        cs = [{**self.blank('CHI'), 'br_id': 'play01'}]                                             # or Adam answers
+        self.assertEqual(K.run(cs, [], self.ctx([mv('2026-11-23', 'waive', 'CHI')], answers=a))['teams'], {})
+        self.assertEqual((cs[0]['seasons'][0]['verification'], cs[0]['seasons'][0]['dead_money']), ('hand_checked', True))
+
+    def test_the_league_list_comes_first(self):
+        c = self.blank('SAC')
+        K.run([c], [self.known('SAC')], self.ctx(league=lambda c, t: {'source': 'Basketball-Reference', 'value': 1970799, 'url': 'https://x'}))
+        self.assertEqual((c['seasons'][0]['cap_hit'], c['seasons'][0]['verification']), (1970799, 'reported'))
+
+    def test_the_dead_money_guard_is_not_undone(self):
+        cs = porter()
+        for c in cs:
+            c.update(type='not stated', espn_id='1')
+            for s in c['seasons']:
+                s['as_of'] = '2026-11-29'
+        espn_dead_money.apply(cs)
+        K.run(cs, [], self.ctx([mv('2026-11-25', 'sign', 'ORL', 'rest-of-season')], yos=lambda c: 6))
+        self.assertIsNone(cs[1]['seasons'][0]['cap_hit'])
+
+
+class Moves(unittest.TestCase):
+    def test_two_sources_of_one_move_are_one(self):
+        m = K.merge_moves([mv('2026-11-23', 'sign', 'SAC', 'rest-of-season')], [mv('2026-11-23', 'sign', 'SAC', 'contract', 'Basketball-Reference')])
+        self.assertEqual([(x['contract'], x['source']) for x in m], [('rest-of-season', 'NBA.com and Basketball-Reference')])
+
+    def test_waived_then_signed_back(self):
+        m = [mv('2026-10-17', 'waive', 'CHI'), mv('2026-11-13', 'sign', 'CHI', 'rest-of-season')]
+        self.assertEqual(K.standing(m, 'CHI')['status'], 'on')
+        self.assertEqual(K.standing(m + [mv('2026-11-23', 'waive', 'CHI')], 'CHI')['status'], 'left')
+        self.assertEqual(K.standing([mv('2026-11-23', 'trade', 'BOS')], 'CHI')['status'], 'left')
+
 
 
 if __name__ == '__main__':

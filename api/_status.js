@@ -13,7 +13,7 @@
 // the key can never be handed a cached answer.
 //
 // WRITE  POST /api/status   Authorization: Bearer <WCE_STATUS_KEY, or a GitHub OIDC token>
-//        { job, state: start|success|failure|cancelled, detail?, run?, source?, t? }
+//        { job, state: start|success|warning|failure|cancelled, detail?, run?, source?, t? }
 // The GitHub workflows prove themselves with GitHub's own signed token (githubOidcOk below), so
 // no secret lives on GitHub; the Mac and the Control Room use the key.
 // Every job checks in when it starts and when it ends (.github/scripts/control-room.sh, from the
@@ -66,6 +66,11 @@ export const JOBS = [
     id: 'contracts-refresh', name: 'NBA Contract tab refresh', lane: 'mac', product: 'basketball',
     cron: ['40 1,4,7,10,13,16,19,22 * * *'], tz: 'America/New_York', maxAgeH: 30,
     cadence: 'Wakes every three hours on the Mac and runs once a day, or every wake in the draft, free-agency and trade-deadline windows. Reads Basketball-Reference\'s contract pages and ESPN\'s rosters, rebuilds and re-verifies every 2026-27 contract, and pushes the Contract tab\'s files. Last checked: its last success.',
+  },
+  {
+    id: 'contracts-complete', name: 'NBA payrolls complete', lane: 'mac', product: 'basketball',
+    cron: [], tz: 'America/New_York', maxAgeH: 30,
+    cadence: 'After every Contract tab refresh. Amber while any team has a listed player with no salary on file (the players and how many days are listed), red from the third day. An incomplete team shows no total and no cap, tax or apron line.',
   },
   {
     id: 'news', name: 'News feed', lane: 'mac', product: 'news',
@@ -238,7 +243,8 @@ export const JOBS = [
 ]
 const JOB_IDS = new Set(JOBS.map((j) => j.id))
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/
-const STATES = new Set(['start', 'success', 'failure', 'cancelled'])
+// warning: it ran, and something it watches needs a look (amber); it never pushes to the phone
+const STATES = new Set(['start', 'success', 'warning', 'failure', 'cancelled'])
 
 /* ------------------------------------------------------------------ *
  * Schedules: when a cron expression fires, in its own time zone
@@ -352,7 +358,7 @@ export async function checkIn(body, now = Date.now(), opts = {}) {
   const job = String(body?.job || '')
   const state = String(body?.state || '')
   if (!ID_RE.test(job)) return { status: 400, json: { error: 'job must be a short lowercase id' } }
-  if (!STATES.has(state)) return { status: 400, json: { error: 'state must be start, success, failure or cancelled' } }
+  if (!STATES.has(state)) return { status: 400, json: { error: 'state must be start, success, warning, failure or cancelled' } }
   const run = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d+$/.test(body?.run || '') ? body.run : ''
   const detail = clip(body?.detail, 300)
   const source = ['github', 'mac', 'site', 'hand', 'muse'].includes(body?.source) ? body.source : 'github'
@@ -384,14 +390,14 @@ export async function checkIn(body, now = Date.now(), opts = {}) {
     else {
       next.lastEnd = t
       next.dur = event.dur ?? null
-      if (state === 'success') next.lastOk = t
+      if (state === 'success' || state === 'warning') next.lastOk = t
       if (state === 'failure') {
         next.lastFail = t
         next.failDetail = detail || ((prev.streak || 0) > 0 ? prev.failDetail : null) || null
         next.failRun = run || null
       }
       // A failure streak is counted so a job failing every run pushes once, not every time.
-      next.streak = state === 'failure' ? (prev.streak || 0) + 1 : state === 'success' ? 0 : prev.streak || 0
+      next.streak = state === 'failure' ? (prev.streak || 0) + 1 : state === 'success' || state === 'warning' ? 0 : prev.streak || 0
     }
     cmds.push(['HSET', K_JOBS, job, JSON.stringify(next)])
   } else if (!prev.state) {
@@ -558,7 +564,7 @@ function jobView(meta, s, now) {
   else if (s.state === 'start') status = now - s.since > STALLED_H * HOUR ? 'stalled' : 'running'
   else if (s.state === 'failure') status = 'failed'
   else if (meta.maxAgeH != null && now - (s.lastEnd || s.t) > meta.maxAgeH * HOUR) status = 'late'
-  else status = s.state === 'cancelled' ? 'cancelled' : 'ok'
+  else status = s.state === 'cancelled' ? 'cancelled' : s.state === 'warning' ? 'warn' : 'ok'
   view.status = status
   return view
 }

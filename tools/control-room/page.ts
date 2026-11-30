@@ -60,6 +60,28 @@ function gmGapsHtml() {
     ${gmGaps.map((g) => `<p>${dot(g.gap == null ? C.faint : Math.abs(g.gap - g.known_gap) > 0.5 ? STATUS_COLOR.failed : STATUS_COLOR.late)}<b>${esc(g.team)} ${esc(season(g.season))}</b> <span class="muted">${g.known_gap > 0 ? '+' : ''}${g.known_gap.toFixed(1)} points${g.gap == null ? ', now balanced' : Math.abs(g.gap - g.known_gap) > 0.5 ? `, now ${g.gap.toFixed(1)}` : ''}</span><br><span class="small">${esc(g.cause)}</span></p>`).join('')}`
 }
 
+// Teams whose payroll is incomplete (pipeline/basketball/contracts/complete.py), read when the job's card opens.
+type Incomplete = { as_of: string; red_after_days: number; teams: Record<string, { player: string; reason: string; since: string }[]> }
+let payrolls: Incomplete | 'loading' | 'failed' | null = null
+async function pullPayrolls() {
+  payrolls = 'loading'
+  try {
+    const res = await fetch('/contracts/incomplete.json', { cache: 'no-store' })
+    const d = res.ok ? await res.json() : null
+    payrolls = d && d.teams ? d : 'failed'
+  } catch { payrolls = 'failed' }
+  render()
+}
+function payrollsHtml() {
+  if (payrolls === null || payrolls === 'loading') return '<h3>Incomplete payrolls</h3><p class="muted small">Loading…</p>'
+  if (payrolls === 'failed') return '<h3>Incomplete payrolls</h3><p class="warn small">Couldn\'t read /contracts/incomplete.json.</p>'
+  const P = payrolls, teams = Object.entries(P.teams)
+  const days = (d: string) => Math.max(0, Math.floor((Date.now() - Date.parse(`${d}T00:00:00-05:00`)) / 864e5))
+  return `<h3>Incomplete payrolls (${teams.length})</h3><p class="muted small">As of ${esc(P.as_of)}.</p>` + (teams.length ? teams.map(([t, list]) => `<p>${list.map((e) =>
+    `${dot(days(e.since) >= P.red_after_days ? STATUS_COLOR.failed : STATUS_COLOR.warn)}<b>${esc(t)}: ${esc(e.player)}</b> <span class="muted">${days(e.since)} days</span><br><span class="small">${esc(e.reason)}</span>`).join('<br>')}</p>`).join('')
+    : '<p class="muted small">Every listed player has a salary.</p>')
+}
+
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 
 function savedKey(): string | null {
@@ -384,7 +406,7 @@ function cardHtml(now: number): string {
     ${j.lastOk && j.status !== 'ok' ? `<p class="muted">Last clean run: ${esc(when(j.lastOk, now))}</p>` : ''}
     ${j.next ? `<p>Next: ${esc(until(j.next, now))} (${esc(when(j.next, now))})</p>` : ''}
     ${j.lane === 'muse' ? museHtml(j, now) : ''}
-    ${j.id === 'gm-savant' ? gmGapsHtml() : ''}
+    ${j.id === 'gm-savant' ? gmGapsHtml() : ''}${j.id === 'contracts-complete' ? payrollsHtml() : ''}
     <div class="actions">
       <button class="primary" data-ask="${esc(j.id)}">${j.status === 'failed' ? 'Copy a fix request for Claude' : 'Copy a question for Claude'}</button>
       ${run ? `<a href="${esc(run)}" target="_blank" rel="noopener">This run on GitHub</a>` : ''}
@@ -496,6 +518,7 @@ document.addEventListener('click', async (ev) => {
   selected = !id || selected === id ? null : id
   lastSvg = ''
   if ((selected === 'gm-savant' || selected === 'gm-group') && gmGaps === null) void pullGmGaps()
+  if (selected === 'contracts-complete' && payrolls === null) void pullPayrolls()
   render()
   if (selected) $('card').scrollIntoView({ behavior: 'smooth', block: 'nearest' })
 })

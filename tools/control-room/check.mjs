@@ -304,3 +304,27 @@ test('GM Savant\'s four jobs share one box: worst light, wires for the refresh, 
   assert.match(D.drawMap({ ...feed, jobs: [...jobs.values()] }, null, [], feed.now, null), /1 of 4 jobs late/)
   for (const id of four) assert.doesNotMatch(svg, new RegExp(`data-id="${id}"`), `${id} has no box of its own`)
 })
+
+test('a warning is amber, pushes nothing, and clears a red; a red pushes once', async () => {
+  const at = (state, detail) => S.checkIn({ job: 'contracts-complete', state, detail, source: 'mac' })
+  const view = async () => (await S.readJobs()).jobs.find((j) => j.id === 'contracts-complete')
+  const r = await at('warning', '1 team incomplete: ORL (Kevin Porter Jr. 1d)')
+  assert.equal(r.status, 200)
+  assert.equal(r.json.known, true)
+  assert.equal((await view()).status, 'warn')
+  assert.equal(pushes.length, 0)
+  await at('failure', '1 team incomplete: ORL (Kevin Porter Jr. 3d)'); await at('failure', '4d')
+  assert.equal((await view()).status, 'failed')
+  assert.equal(pushes.length, 1)
+  await at('warning', '1 team incomplete: CHI (x 0d)')
+  assert.deepEqual([(await view()).status, (await view()).streak], ['warn', 0])
+  await at('success', 'every team is complete')
+  assert.equal((await view()).status, 'ok')
+})
+
+test('the amber light is drawn: a color, a label, a place on the map and in the summary', async () => {
+  const D = await import('../../public/control/draw.js')
+  assert.match(D.STATUS_COLOR.warn, /^#/)
+  assert.ok(D.MAP_JOB_IDS.includes('contracts-complete') && D.TIMELINE_ORDER.includes('contracts-complete'))
+  assert.equal(D.summary({ now: 0, jobs: [{ status: 'warn' }, { status: 'ok' }], events: [], upcoming: [], deploys: {}, counts: {} }).worst, 'warn')
+})
