@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "nba_search_players no longer says some careers appear under two ids (Nov 26, 2026: NBA Savant gives each player one id), on top of the connector instructions under 4,096 (Nov 25), as main will list it once merged",
+ "commit": "the Contract tab in the NBA player tools and Data Room (connector 3.10.0), on top of one id per player (Nov 26), as main will list it once merged",
  "public": {
   "tools": 85,
-  "tools_sha256": "7820507f2a9a8eda8bb7b3c99c956b46d0630a2604da4874f00293c57ef53915",
+  "tools_sha256": "5ef4a78bf2bc67ae47da868abe9c40e04820f149ffe129fad9c5ab2e5d8f35a8",
   "instructions_sha256": "6854db2c6a86375d764521f8e32b0e7cbc0c994f2c6e58e85e6d98356283f20f",
-  "upfront": 81345
+  "upfront": 81513
  },
  "key": {
   "tools": 86,
-  "tools_sha256": "fd2a5ac983d31dcd6889a5e9937bf495eb5683505a8f3798842ec3acdc506591",
+  "tools_sha256": "0998f13d0521db7fb0da95d90757ea854a40d108ffcc664b367f8779f42c8a9e",
   "instructions_sha256": "668eb20a7a9ab74a23f05f730cc507f1e338944c732c0248f7150a45dd2ae3fa",
-  "upfront": 85331
+  "upfront": 85499
  },
  "unknown": {
   "tools": 85,
-  "tools_sha256": "7820507f2a9a8eda8bb7b3c99c956b46d0630a2604da4874f00293c57ef53915",
+  "tools_sha256": "5ef4a78bf2bc67ae47da868abe9c40e04820f149ffe129fad9c5ab2e5d8f35a8",
   "instructions_sha256": "ce37d235c50d5df07f5e245ce74e1fbafff861928eac661e5755624424ebf021",
-  "upfront": 81345
+  "upfront": 81513
  },
  "unchecked": {
   "tools": 85,
-  "tools_sha256": "7820507f2a9a8eda8bb7b3c99c956b46d0630a2604da4874f00293c57ef53915",
+  "tools_sha256": "5ef4a78bf2bc67ae47da868abe9c40e04820f149ffe129fad9c5ab2e5d8f35a8",
   "instructions_sha256": "3e02329920fe113205c611d17357cb25672ac33b2a807a7cdac09c285e9c52c0",
-  "upfront": 81345
+  "upfront": 81513
  }
 }
