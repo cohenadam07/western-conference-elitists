@@ -11,6 +11,7 @@ Tags (Adam, Nov 23 2026):
                   years of service and contract year, the two-years minimum cap hit, the maximum, two-way pay)
   cba             computed by rule with no source at all
   reported        one source
+  not_available   no source carries it, or ESPN alone does and its figure is another team's dead money (espn_dead_money.py)
   disputed        sources differ; gap < 15% -> marker 'quiet' (footnote); >= 15% -> marker 'flag'
 ESPN filing a season's figure under the wrong year is logged as an ESPN error, never a dispute; team splits and
 dead money are separate rows, never disputes. Measures: ESPN reports the cap hit (Module 1), BR a mixture.
@@ -32,6 +33,7 @@ sys.path.insert(0, os.path.join(HERE, '..', '..'))
 from diskguard import guard  # noqa: E402
 from releases import get  # noqa: E402
 import namematch  # noqa: E402
+import espn_dead_money  # noqa: E402
 import br_crosswalk  # noqa: E402
 
 SEASON = '2026-27'
@@ -571,6 +573,7 @@ def main():
                                            'detail': {k: v for k, v in det.items() if v} | {'note': 'not yet on Basketball-Reference\'s team page'},
                                            'as_of': AS_OF}]})
     split_hand_checks(contracts)
+    ESPN_DEAD.extend(espn_dead_money.apply(contracts))
     switch_status()
     os.makedirs(DATA, exist_ok=True)
     json.dump({'season': SEASON, 'as_of': AS_OF, 'calendar': cal_url and {'url': cal_url, 'regular_season': [s0.isoformat(), s1.isoformat()]},
@@ -618,7 +621,7 @@ def claim_after(br_id, waived_dates):
     return None
 
 
-SWITCHED, HELD = [], []
+SWITCHED, HELD, ESPN_DEAD = [], [], []          # ESPN_DEAD: figures only ESPN has that are another team's dead money
 # a player whose last move on GM Savant's ledger is retiring from a team: what that team still pays him is dead money
 # (Ricky Rubio, retired from CLE Jan 4, 2024; Basketball-Reference still lists $424,672 a year)
 RETIRED = {}
@@ -709,14 +712,16 @@ if os.environ.get('CT_NO_OVERRIDES'):
 def switch_status():
     """Every auto-switch and every hold, listed in the nightly status (contracts_work/status.txt) and out/."""
     import datetime as _dt
-    out = {'as_of': AS_OF, 'window_start': WINDOW_START, 'switched': SWITCHED, 'held_for_hand_check': HELD}
+    out = {'as_of': AS_OF, 'window_start': WINDOW_START, 'switched': SWITCHED, 'held_for_hand_check': HELD, 'espn_dead_money': ESPN_DEAD}
     json.dump(out, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'auto_switches.json'), 'w'), indent=1)
     if os.environ.get('CT_NO_OVERRIDES'):
         return
     st = os.path.expanduser('~/Basketball-Savant/contracts_work/status.txt')
     line = (f"{_dt.datetime.now().isoformat(timespec='seconds')}  m2    {len(SWITCHED)} auto-switched to BR"
             + (': ' + '; '.join(f"{x['player']} ({x['team']}) {x['espn']:,} -> {x['br']:,}" for x in SWITCHED) if SWITCHED else '')
-            + f" | {len(HELD)} held for a hand check" + (': ' + '; '.join(f"{x['player']} ({x['team']})" for x in HELD) if HELD else ''))
+            + f" | {len(HELD)} held for a hand check" + (': ' + '; '.join(f"{x['player']} ({x['team']})" for x in HELD) if HELD else '')
+            + f" | {len(ESPN_DEAD)} ESPN-only figures equal to another team's dead money, not used"
+            + (': ' + '; '.join(f"{x['player']} ({x['team']}) {x['espn']:,} = {x['owed_by']}'s" for x in ESPN_DEAD) if ESPN_DEAD else ''))
     open(st, 'a').write(line + '\n')
     print(line)
 
@@ -757,7 +762,8 @@ def figure_labels(row, espn, br):
             **({'tax_figure_basis': 'Basketball-Reference team list (what the tax counts at season end)'} if tax != v else {})}
 
 
-def team_totals(contracts):
+def team_payroll(contracts):
+    """Each team's 2026-27 Team Salary and the line it is on (a season with no figure is listed, never counted)."""
     from cba_engine import Engine
     E = Engine()
     out = {}
@@ -781,7 +787,12 @@ def team_totals(contracts):
                      'vs': {k: ts - v for k, v in line.detail.items() if k in ('salary_cap', 'tax_level', 'first_apron', 'second_apron') and v},
                      'figures': 'team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)',
                      'note': 'Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary.'}
-    json.dump({'season': SEASON, 'as_of': AS_OF, 'teams': out}, open(os.path.join(DATA, 'team_payroll_2026_27.json'), 'w'), indent=1)
+    return out
+
+
+def team_totals(contracts):
+    json.dump({'season': SEASON, 'as_of': AS_OF, 'teams': team_payroll(contracts)},
+              open(os.path.join(DATA, 'team_payroll_2026_27.json'), 'w'), indent=1)
 
 
 def report(contracts, unmatched, errors, espn_only):
@@ -792,7 +803,8 @@ def report(contracts, unmatched, errors, espn_only):
                 c[s['verification']] += 1
                 c['rule:' + ('yes' if s['detail'].get('rule_match') else 'no')] += 1
     lines = [f'contracts: {len(contracts)}', f'2026-27 season rows by tag: {dict(c)}', f'ESPN wrong-year errors: {len(errors)}',
-             f'unmatched names: {len(unmatched)} {unmatched}', f'ESPN players with no BR row: {len(espn_only)} {espn_only}']
+             f'unmatched names: {len(unmatched)} {unmatched}', f'ESPN players with no BR row: {len(espn_only)} {espn_only}',
+             f"ESPN-only figures equal to another team's dead money (not available): {len(ESPN_DEAD)} {ESPN_DEAD}"]
     open(os.path.join(HERE, 'out', 'module2_report.txt'), 'w').write('\n'.join(lines))
     print('\n'.join(x[:600] for x in lines))
 

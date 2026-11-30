@@ -70,7 +70,7 @@
       tile('League rank', c.rank_league ? esc(ord(c.rank_league[0])) : null, c.rank_league ? 'of ' + c.rank_league[1] + ' salaries' : '');
       tile('At his position', c.rank_position ? esc(ord(c.rank_position[0])) : null, c.rank_position ? 'of ' + c.rank_position[1] + ' ' + esc(c.rank_position[2].toLowerCase()) + 's' : '');
     }
-    tile('Left on the deal', c.years_left + (c.years_left === 1 ? ' season' : ' seasons'), c.dollars_left != null ? esc($m(c.dollars_left)) + ', options included' : '');
+    tile('Left on the deal', c.years_left == null ? null : c.years_left + (c.years_left === 1 ? ' season' : ' seasons'), c.dollars_left != null ? esc($m(c.dollars_left)) + ', options included' : '');
     tile('Free agent', fa.summer ? esc(fa.summer) : null, (fa.type ? esc(fa.type) : '') + (fa.earlier ? '<br>or ' + esc(fa.earlier.summer) + ' if ' + esc(fa.earlier['if']) : ''));
     return '<div class="ct-tiles">' + tiles.join('') + '</div>';
   }

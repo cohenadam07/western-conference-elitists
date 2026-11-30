@@ -55,6 +55,18 @@ test('every salary has a tag and a source with a link; nothing is shown for a se
   assert.ok(n > 19000, `${n} salaries`)
 })
 
+// Adam, Nov 29 2026: a figure only ESPN has that is another team's dead money is his old contract (Kevin Porter Jr.)
+test('no salary rests on ESPN alone where another team owes him that amount as dead money', () => {
+  for (const d of Object.values(P)) {
+    const owed = d.dead_money_elsewhere.flatMap((x) => x.years)
+    for (const y of d.years) {
+      if (y.salary == null || y.dead_money || y.tag === 'hand_checked' || !y.sources.length || y.sources.some((s) => s.source !== 'ESPN')) continue
+      assert.ok(!owed.some((o) => o.season === y.season && o.team !== y.team && Math.abs(o.salary - y.salary) <= 1000), `${d.name} ${y.season}: ${y.salary}`)
+    }
+    if (d.current && d.current.salary == null && d.years.every((y) => y.salary == null && !y.two_way)) assert.equal(d.current.dollars_left, null, `${d.name}: money left with no salary on file`)
+  }
+})
+
 test('every threshold has a status and a source link; the ones never found say so', () => {
   let n = 0
   for (const [s, t] of Object.entries(TH)) {
@@ -136,6 +148,16 @@ test('the connector quotes the tab, for every player', () => {
 // Five players by hand, from the 2023 CBA and the 2026-27 lines (cap $164,961,000; first apron $209,015,000; second
 // $221,686,000). Extensions: Art. VII s.7(a)-(b); first-year limits: s.7(a)(3)(i) (140% of the final season's salary) and
 // Art. II s.7(c) (25/30/35% of the new season's cap, or 105% of the final season's salary); trades: Art. VII s.6(j).
+test("an extension's date is that extension's, not an earlier contract's", () => {
+  const of = (name) => Object.values(P).find((d) => d.name === name && d.extension).extension.reason
+  assert.match(of('Shai Gilgeous-Alexander'), /^signed an extension \(its date is not on file\), 4 seasons, starting 2027-28$/)
+  for (const d of Object.values(P)) {
+    const m = d.extension?.status === 'already extended' && /^signed (\d{4})-\d{2}-\d{2}/.exec(d.extension.reason)
+    const t = m && /(\d{4})-\d{2}-nba-contract-extension-tracker/.exec(d.extension.source || '')
+    if (m) assert.ok(t && +m[1] - +t[1] >= 0 && +m[1] - +t[1] <= 1, `${d.name}: ${d.extension.reason} (${d.extension.source})`)
+  }
+})
+
 test('by hand: Tatum, Siakam, Edwards, Jalen Green, Flagg', () => {
   const at = (id) => P[id]
   const takes = (d, amount) => assert.ok(d.apron.some((a) => a.text.includes(amount)), `${d.name}: ${amount} in ${d.apron.map((a) => a.text).join(' | ')}`)

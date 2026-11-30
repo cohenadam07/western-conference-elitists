@@ -144,12 +144,13 @@ def main():
     new_touched = [x for x in new_f if x[1] in touched or any(x[1] == c['player'] for c in ch)]
     sw = json.load(open(os.path.join(OUT, 'auto_switches.json'))) if os.path.exists(os.path.join(OUT, 'auto_switches.json')) else {}
     report.update(success_at=dt.datetime.now().isoformat(timespec='seconds'), changes=ch, new_findings=new_f,
-                  new_findings_on_changed=new_touched, auto_switched=len(sw.get('switched', [])), held=len(sw.get('held_for_hand_check', [])))
+                  new_findings_on_changed=new_touched, auto_switched=len(sw.get('switched', [])), held=len(sw.get('held_for_hand_check', [])),
+                  espn_dead_money=sw.get('espn_dead_money', []))
     json.dump(report, open(STATE, 'w'), indent=1)
     listed = '; '.join(c['player'] + ': ' + ', '.join(c['changes']) for c in ch[:6]) + ('…' if len(ch) > 6 else '')
     line = (f"{report['success_at']}  ct    refresh: {len(ch)} contract changes"
             f"{' (' + listed + ')' if ch else ''}"
-            f" | {report['auto_switched']} auto-switched, {report['held']} held | {len(new_f)} new rule-check findings"
+            f" | {report['auto_switched']} auto-switched, {report['held']} held, {len(report['espn_dead_money'])} ESPN-only figures left out as dead money | {len(new_f)} new rule-check findings"
             f"{' (' + str(len(new_touched)) + ' on changed contracts)' if new_touched else ''}")
     open(STATUS, 'a').write(line + '\n')
     print(line)

@@ -75,8 +75,8 @@ export function contractBlock(d, { history = false, season = null } = {}) {
     const fa = c.free_agent || {}
     L.push(c.type === 'two-way'
       ? `Contract (${d.season}): two-way with ${c.team_name || c.team}${c.two_way_pay ? `, ${money(c.two_way_pay)} two-way pay` : ''}; two-way pay does not count in Team Salary.`
-      : `Contract (${d.season}): ${money(c.salary)}, ${pct(c.share_of_cap)}% of the salary cap, ${c.team_name || c.team} (${TAG_WORDS[(d.years[0] || {}).tag] || 'verification not stated'})`
-        + `${c.rank_league ? `; ${c.rank_league[0]} of ${c.rank_league[1]} salaries` : ''}. ${c.years_left} season${c.years_left === 1 ? '' : 's'}${c.dollars_left != null ? `, ${money(c.dollars_left)}` : ''} left, options included.`
+      : `Contract (${d.season}): ${c.salary != null ? `${money(c.salary)}, ${pct(c.share_of_cap)}% of the salary cap` : 'salary not available'}, ${c.team_name || c.team} (${TAG_WORDS[(d.years[0] || {}).tag] || 'verification not stated'})`
+        + `${c.rank_league ? `; ${c.rank_league[0]} of ${c.rank_league[1]} salaries` : ''}. ${c.years_left == null ? 'Seasons and money left: not available.' : `${c.years_left} season${c.years_left === 1 ? '' : 's'}${c.dollars_left != null ? `, ${money(c.dollars_left)}` : ''} left, options included.`}`
         + `${fa.summer ? ` Free agent ${fa.summer} (${fa.type})${fa.earlier ? `, or ${fa.earlier.summer} if ${fa.earlier.if}` : ''}.` : ''}`)
     const later = d.years.filter((y) => y.season > d.season)
     if (later.length) L.push(`Later seasons: ${later.map((y) => `${y.season} ${money(y.salary)}${y.option ? ` (${y.option} option${y.option_status && y.option_status.startsWith('exercised') ? ', exercised' : ''})` : ''}`).join('; ')}.`)
