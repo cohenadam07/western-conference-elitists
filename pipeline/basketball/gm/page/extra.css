@@ -29,7 +29,10 @@ a.pl,a.gl{color:var(--navy);text-decoration:none;border-bottom:1px solid rgba(34
 .tree .how{font-family:var(--mono);font-size:10.5px;color:var(--faint)}.gave{color:var(--muted);margin-bottom:3px}
 table.t td.dl{text-align:left;white-space:normal;font-family:var(--body);font-size:12.5px;min-width:280px}
 .lc{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--red);border:1px solid rgba(188,58,44,.4);border-radius:3px;padding:0 4px;cursor:help}
-.na{color:var(--faint)}
+.na{color:var(--muted)}
+/* a number still to come: the Contract tab's hollow gold ring, inside a tap-to-read detail */
+.ring{display:inline-block;box-sizing:border-box;width:8px;height:8px;border:1.5px solid var(--gold);border-radius:50%;margin-right:6px;vertical-align:.06em}
+.tipb.wait{color:var(--muted)}.tipb.wait:hover{color:var(--ink)}
 .foot{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
 .foot a{color:var(--navy)}
 #skillSel{font-family:var(--body);font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-height:40px}

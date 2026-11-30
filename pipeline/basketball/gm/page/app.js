@@ -68,7 +68,7 @@ function openTip(btn) {
   const pop = $('expl'), k = 'tip:' + btn.dataset.tip;
   if (!pop.hidden && pop.dataset.k === k) { closeExpl(); return; }
   pop.dataset.k = k;
-  pop.innerHTML = `<div class="xh">Details<button class="xx" type="button" aria-label="Close">×</button></div><p>${esc(btn.dataset.tip)}</p>`;
+  pop.innerHTML = `<div class="xh">${btn.classList.contains('wait') ? 'Figure to come' : 'Details'}<button class="xx" type="button" aria-label="Close">×</button></div><p>${esc(btn.dataset.tip)}</p>`;
   pop.hidden = false;
   const r = btn.getBoundingClientRect(), W = Math.min(320, window.innerWidth - 24);
   pop.style.width = W + 'px';
@@ -288,11 +288,13 @@ function capMan(c) {
 }
 function outlook(rows) {
   if (!rows || !rows.length) return '';
-  const missing = (r) => `incomplete: no salary on file for ${r.missing.map((m) => esc(m.player)).join(', ')}`;
-  const cell = (r) => r.incomplete ? `<b>${missing(r)}</b>` : r.lines.status === 'not set yet' ? '<span class="na">lines not set yet</span>' : `${esc(r.status || '')}${r.cap_space ? `, ${money(r.cap_space)} of space` : ''}${r.over_tax_by ? `, ${money(r.over_tax_by)} over the tax` : ''}`;
+  // a salary still to come: the figures are what is on file, marked "at least", and the mark opens to whose it is
+  const why = (r) => r.missing.map((m) => `${m.player}: ${m.short || 'salary not yet reported'}.`).join(' ');
+  const part = (r, k) => (r.incomplete && r.partial.includes(k) ? tip(why(r), `<i class="ring"></i>${r[k] ? `at least ${money(r[k])}` : 'not yet reported'}`, 'wait') : money(r[k]));
+  const cell = (r) => r.incomplete ? tip(why(r), `<i class="ring"></i>${esc(r.status || 'not settled yet')}`, 'wait') : r.lines.status === 'not set yet' ? '<span class="na">lines not set yet</span>' : `${esc(r.status || '')}${r.cap_space ? `, ${money(r.cap_space)} of space` : ''}${r.over_tax_by ? `, ${money(r.over_tax_by)} over the tax` : ''}`;
   return `<div class="group-h">Cap outlook ${info('cap')}</div><div class="scroll"><table class="t"><tr><th>Season</th><th>Committed</th><th>Dead money</th><th>Options</th><th>Cap</th><th>Where that stands</th><th>With options</th></tr>` +
-    rows.map((r) => `<tr><td>${r.season}</td>` + (r.incomplete ? '<td colspan="3"><span class="na">not shown while incomplete</span></td>' : `<td>${money(r.committed)}</td><td>${money(r.dead_money)}</td><td>${money(r.player_options + r.team_options)}</td>`) +
-      `<td>${r.lines.cap ? money(r.lines.cap) + (r.lines.status === 'projected' ? ' <span class="ts">projected</span>' : '') : '—'}</td><td>${cell(r)}</td><td>${esc(r.status_with_options || '—')}</td></tr>`).join('') +
+    rows.map((r) => `<tr><td>${r.season}</td><td>${part(r, 'committed')}</td><td>${part(r, 'dead_money')}</td><td>${money(r.player_options + r.team_options)}</td>` +
+      `<td>${r.lines.cap ? money(r.lines.cap) + (r.lines.status === 'projected' ? ' <span class="ts">projected</span>' : '') : '—'}</td><td>${cell(r)}</td><td>${r.incomplete ? tip(why(r), `<i class="ring"></i>${esc(r.status_with_options || 'not settled yet')}`, 'wait') : esc(r.status_with_options || '—')}</td></tr>`).join('') +
     `</table></div><p class="cap">${esc(rows[0].note[0].toUpperCase() + rows[0].note.slice(1))}.${rows.filter((r) => r.lines.status === 'projected').map((r) => ` ${r.season} lines are projected: ${esc(r.lines.basis)} (reported ${r.lines.reported}).`).join('')}</p>`;
 }
 function draftStyle(ds) {

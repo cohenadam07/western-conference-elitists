@@ -1,6 +1,6 @@
 {
  "season": "2026-27",
- "as_of": "2026-11-29",
+ "as_of": "2026-11-30",
  "teams": {
   "ATL": {
    "complete": true,
@@ -111,8 +111,10 @@
    ],
    "team_salary_team_level": null,
    "line": "incomplete",
+   "floor_line": "under the cap",
    "missing": [
     {
+     "short": "waived Nov 23, what he is still owed not yet reported",
      "player": "Orlando Robinson",
      "nba_id": 1631115,
      "br_id": null,
@@ -120,14 +122,14 @@
      "kind": "left",
      "reason": "waived 2026-11-23, and no source says what CHI still owes him",
      "since": "2026-11-29",
-     "days": 0
+     "days": 1
     }
    ],
    "rules": [
     "team_salary"
    ],
    "vs": null,
-   "note": "Incomplete: a listed player has no salary on file, so there is no total and no cap, tax or apron line. known_salary is only what is on file so far, not the payroll."
+   "note": "Incomplete: a listed player has no salary on file, so there is no total and no cap, tax or apron line. known_salary is what is on file: the payroll is at least that, and floor_line is the least it can be."
   },
   "CLE": {
    "complete": true,
@@ -490,28 +492,37 @@
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
   },
   "OKC": {
-   "complete": true,
-   "team_salary": 218062392,
+   "complete": false,
+   "team_salary": null,
+   "known_salary": 218062392,
    "contracts": 218062392,
    "dead_money": 0,
    "players": 15,
    "unverified": 0,
-   "missing_cap_hit": [],
-   "team_salary_team_level": 218062392,
-   "line": "first apron",
-   "rules": [
-    "team_salary",
-    "apron_team_salary",
-    "cap_tax_levels"
+   "missing_cap_hit": [
+    "Dalen Terry"
    ],
-   "vs": {
-    "salary_cap": 53101392,
-    "tax_level": 17634392,
-    "first_apron": 9047392,
-    "second_apron": -3623608
-   },
-   "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
-   "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
+   "team_salary_team_level": null,
+   "line": "incomplete",
+   "floor_line": "first apron",
+   "missing": [
+    {
+     "short": "waived Nov 8, what he is still owed not yet reported",
+     "player": "Dalen Terry",
+     "nba_id": 1631207,
+     "br_id": "terryda01",
+     "team": "OKC",
+     "kind": "left",
+     "reason": "waived 2026-11-08 (rest of season deal signed 2026-11-04), and no source lists him or what is still owed",
+     "since": "2026-11-08",
+     "days": 22
+    }
+   ],
+   "rules": [
+    "team_salary"
+   ],
+   "vs": null,
+   "note": "Incomplete: a listed player has no salary on file, so there is no total and no cap, tax or apron line. known_salary is what is on file: the payroll is at least that, and floor_line is the least it can be."
   },
   "ORL": {
    "complete": false,
@@ -526,8 +537,10 @@
    ],
    "team_salary_team_level": null,
    "line": "incomplete",
+   "floor_line": "first apron",
    "missing": [
     {
+     "short": "new deal, salary not yet reported",
      "player": "Kevin Porter Jr.",
      "nba_id": 1629645,
      "br_id": null,
@@ -535,14 +548,14 @@
      "kind": "unlisted",
      "reason": "signed for the rest of the season on 2026-11-25; no source gives its salary, and a rest-of-season deal need not be the minimum",
      "since": "2026-11-25",
-     "days": 4
+     "days": 5
     }
    ],
    "rules": [
     "team_salary"
    ],
    "vs": null,
-   "note": "Incomplete: a listed player has no salary on file, so there is no total and no cap, tax or apron line. known_salary is only what is on file so far, not the payroll."
+   "note": "Incomplete: a listed player has no salary on file, so there is no total and no cap, tax or apron line. known_salary is what is on file: the payroll is at least that, and floor_line is the least it can be."
   },
   "PHI": {
    "complete": true,

@@ -788,9 +788,9 @@ def team_payroll(contracts, missing=None):
         gone = (missing or {}).get(team) or [{'player': p} for p in b['missing_cap_hit']]
         if gone:
             out[team] = {'complete': False, 'team_salary': None, 'known_salary': ts, **b, 'team_salary_team_level': None,
-                         'line': 'incomplete', 'missing': gone, 'missing_cap_hit': [x['player'] for x in gone], 'rules': ['team_salary'], 'vs': None,
+                         'line': 'incomplete', 'floor_line': line.value, 'missing': gone, 'missing_cap_hit': [x['player'] for x in gone], 'rules': ['team_salary'], 'vs': None,
                          'note': 'Incomplete: a listed player has no salary on file, so there is no total and no cap, tax or apron line. '
-                                 'known_salary is only what is on file so far, not the payroll.'}
+                                 'known_salary is what is on file: the payroll is at least that, and floor_line is the least it can be.'}
             continue
         out[team] = {'complete': True, 'team_salary': ts, **b, 'line': line.value, 'rules': line.rules,
                      'vs': {k: ts - v for k, v in line.detail.items() if k in ('salary_cap', 'tax_level', 'first_apron', 'second_apron') and v},

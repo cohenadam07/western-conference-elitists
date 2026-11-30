@@ -255,6 +255,53 @@ class Complete(unittest.TestCase):
         self.assertIsNone(cs[1]['seasons'][0]['cap_hit'])
 
 
+class Waivers(unittest.TestCase):
+    """A standard deal waived after opening night that no source lists (Dalen Terry, OKC: signed Nov 4, waived Nov 8)."""
+    T = [mv('2026-10-17', 'waive', 'GSW'), mv('2026-11-04', 'sign', 'OKC', 'rest-of-season'), mv('2026-11-08', 'waive', 'OKC')]
+
+    def test_terry_is_found_and_a_camp_cut_is_not(self):
+        self.assertEqual(K.unlisted_waivers(self.T, '2026-10-20'), [{'team': 'OKC', 'date': '2026-11-08', 'contract': 'rest-of-season', 'signed': '2026-11-04'}])
+
+    def test_two_ways_ten_days_claims_and_returns_are_left_out(self):
+        for c in ('two-way', '10-day', 'exhibit-10'):
+            self.assertEqual(K.unlisted_waivers([mv('2026-10-21', 'sign', 'OKC', c), mv('2026-11-08', 'waive', 'OKC')], '2026-10-20'), [])
+        self.assertEqual(K.unlisted_waivers(self.T + [mv('2026-11-10', 'claim', 'UTA')], '2026-10-20'), [])
+        self.assertEqual(K.unlisted_waivers(self.T + [mv('2026-11-12', 'sign', 'OKC', 'contract')], '2026-10-20'), [])
+
+    def test_his_team_is_incomplete_from_the_day_he_was_waived_until_a_source_or_adam_says(self):
+        c = Complete()
+        w = [{'player': 'Dalen Terry', 'nba_id': 9, 'br_id': 'terryda01', **K.unlisted_waivers(self.T, '2026-10-20')[0]}]
+        e = K.run([], [], c.ctx(waivers=w))['teams']['OKC'][0]
+        self.assertEqual((e['since'], e['days'], e['short']), ('2026-11-08', 21, 'waived Nov 8, what he is still owed not yet reported'))
+        dead = contract('Dalen Terry', 9, [row('OKC', 68000, [BR], dead=True)], br_id='terryda01')
+        self.assertEqual(K.run([dead], [], c.ctx(waivers=w))['teams'], {})
+        cs = []
+        a = {'OKC|terryda01': {'figure': 68000, 'reference': 'a report', 'url': 'https://x'}}
+        self.assertEqual(K.run(cs, [], c.ctx(waivers=w, answers=a))['teams'], {})
+        self.assertEqual((cs[0]['seasons'][0]['cap_hit'], cs[0]['seasons'][0]['dead_money']), (68000, True))
+
+
+@unittest.skipUnless(HAVE_GM, "GM Savant's working files are not on this machine")
+class AtLeast(unittest.TestCase):
+    """With a salary to come a sentence stands only if it holds at the floor and at anything above it."""
+    def said(self, floor, salary=10_000_000):
+        import build_tab as T
+        line = {'team': 'ORL', 'team_name': 'Orlando Magic', 'incomplete': True, 'at_least': floor, 'hard_cap': None,
+                'at_least_line': Engine().team_line(SEASON, floor).value, 'missing': [{'player': 'x'}]}
+        return T.apron_sentences({'events': [], 'type': 'veteran', 'seasons': []}, salary, line)
+
+    def test_what_the_floor_settles_is_said_and_the_rest_waits_in_one_line(self):
+        out = self.said(218125070)                              # over the first apron whatever Porter makes; the second is open
+        text = ' '.join(x['text'] for x in out)
+        self.assertIn('no more than he earns', text)
+        self.assertIn('over the tax line', text)
+        self.assertEqual([x['text'] for x in out if x.get('pending')], ["Not settled yet: whether his salary can be combined with others in a trade."])
+        out = self.said(164314297)                              # $646,703 under the cap
+        self.assertEqual(len(out), 1)
+        self.assertTrue(out[0]['pending'] and 'against the cap' in out[0]['text'])
+        self.assertNotIn('Not settled', ' '.join(x['text'] for x in self.said(230000000)))
+
+
 class Moves(unittest.TestCase):
     def test_two_sources_of_one_move_are_one(self):
         m = K.merge_moves([mv('2026-11-23', 'sign', 'SAC', 'rest-of-season')], [mv('2026-11-23', 'sign', 'SAC', 'contract', 'Basketball-Reference')])

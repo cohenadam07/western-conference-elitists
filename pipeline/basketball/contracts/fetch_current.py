@@ -182,6 +182,9 @@ def espn_roster(tid, max_age_h=None):
     return {'url': url, 'athletes': out}
 
 
+# ESPN's sports.core.api.espn.com answers its own robots.txt with 403. Under RFC 9309 (s.2.3.1.3) a robots.txt that is
+# unavailable, any 4xx, means no restrictions; the host serves these pages without one. Adam decided Nov 29, 2026 to keep
+# reading it, at 4 s a request and only for players whose contract changed. A 403 or 429 on a page itself still means stop.
 def espn_future(aid, max_age_h=None):
     base = f'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/athletes/{aid}/contracts'
     c, b = get(base + '?limit=50', delay=4, max_age_h=max_age_h)

@@ -130,10 +130,10 @@ export function groupStatus(id, jobs) {
 // basketball pull's rescue push when the cloud is blocked from ESPN), and the Contract tab's refresh, a
 // Basketball-Reference lane the cloud is refused (it pushes the tab's files). GM Savant's pull is in its group.
 export const MAC_CHIPS = [
-    node('cbb-mac-pull', ENG_X, 186, 100, 22, 'CBB pull'),
-    node('cfb-mac-archive', ENG_X + 108, 186, 100, 22, 'CFB archive'),
-    node('contracts-refresh', ENG_X, 214, 100, 22, 'Contracts'),
-    node('contracts-complete', ENG_X + 108, 214, 100, 22, 'Payrolls'),
+    node('cbb-mac-pull', ENG_X, 178, 100, 22, 'CBB pull'),
+    node('cfb-mac-archive', ENG_X + 108, 178, 100, 22, 'CFB archive'),
+    node('contracts-refresh', ENG_X, 203, 100, 22, 'Contracts'),
+    node('contracts-complete', ENG_X + 108, 203, 100, 22, 'Payrolls'),
 ];
 // Checks and alarms: every job that watches rather than publishes, in one band across the bottom,
 // a column per sport. A green refresh with a red check under it is the case this band exists for.
@@ -303,7 +303,7 @@ function jobSub(j, now) {
         return { sub: `running ${span(now - j.since)}`, sub2: j.next ? `then ${until(j.next, now)}` : undefined };
     if (!j.last)
         return { sub: j.status === 'manual' ? 'by hand only' : 'no check-in yet', sub2: j.next ? `next ${until(j.next, now)}` : undefined };
-    const lastWord = j.status === 'failed' ? 'failed' : j.status === 'warn' ? 'needs a look' : j.status === 'late' ? 'late · last' : j.last.state === 'cancelled' ? 'stopped' : 'ok';
+    const lastWord = j.status === 'failed' ? (j.id === 'contracts-complete' ? 'waiting' : 'failed') : j.status === 'warn' ? 'needs a look' : j.status === 'late' ? 'late · last' : j.last.state === 'cancelled' ? 'stopped' : 'ok';
     return { sub: `${lastWord} ${when(j.last.t, now)}`, sub2: j.next ? `next ${until(j.next, now)}` : undefined };
 }
 // A group's two lines: how many of its jobs are off, then its lead job's last run.
@@ -381,8 +381,8 @@ export function drawMap(feed, reach, pulses, now, selected) {
     const head = (x, t) => `<text x="${x}" y="${TOP + 38}" font-size="9.5" letter-spacing="1.8" fill="${C.goldSoft}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${t}</text>`;
     s += head(SRC_X, 'SOURCES') + head(ENG_X, 'ENGINES') + head(SITE_X, 'THE SITE') + head(REACH_X, 'REACH');
     // Group labels sit in the box's bottom corner, clear of the nodes.
-    const groupBox = (y, h, label) => `<rect x="${ENG_X - 14}" y="${y + TOP}" width="${ENG_W + 28}" height="${h}" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/><text x="${ENG_X + ENG_W + 8}" y="${y + TOP + h - 6}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${label}</text>`;
-    s += groupBox(46, 167, 'YOUR MAC') + groupBox(227, 526, 'GITHUB ACTIONS');
+    const groupBox = (y, h, label, labelY = h - 6) => `<rect x="${ENG_X - 14}" y="${y + TOP}" width="${ENG_W + 28}" height="${h}" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/><text x="${ENG_X + ENG_W + 8}" y="${y + TOP + labelY}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${label}</text>`;
+    s += groupBox(44, 176, 'YOUR MAC', 11) + groupBox(227, 526, 'GITHUB ACTIONS');
     // The checks band, full width, a column per sport
     s += `<rect x="24" y="${CHECK_Y + TOP}" width="${MAP_W - 48}" height="146" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/>`;
     s += `<text x="${MAP_W - 32}" y="${CHECK_Y + TOP + 140}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">CHECKS · THEY WATCH, THEY DON'T PUBLISH</text>`;

@@ -59,6 +59,9 @@
     .rows { display: grid; gap: 6px; }
     .row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
     .row.on { border-color: var(--gold); }
+    .card .row.wait { grid-template-columns: auto 1fr auto; background: var(--bg); gap: 4px; }
+    .row.wait .why { display: block; margin-top: 2px; }
+    .row.wait .age { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
     .row .next { min-width: 120px; text-align: right; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
     .stats div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
@@ -95,6 +98,7 @@
       .row { grid-template-columns: auto 1fr; }
       .row .muted { grid-column: 2; }
       .row .next { text-align: left; min-width: 0; }
+      .card .row.wait .muted { grid-column: auto; }
     }
     @media (prefers-reduced-motion: reduce) { .stage svg * { animation: none !important; } }
   </style>

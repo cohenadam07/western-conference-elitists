@@ -437,6 +437,11 @@ def status_of(total, ln):
     return 'over the cap' if total > ln['cap'] else 'under the cap'
 
 
+def at_least(status):
+    """The least a team with a salary still to come can be: over a line it is already over, or not settled yet."""
+    return None if status is None else 'not settled yet' if status == 'under the cap' else status if status == 'over the second apron' else 'at least ' + status
+
+
 def cap_outlook(T):
     seasons = [SEASON, nxt(SEASON), nxt(SEASON, 2)]
     by = defaultdict(lambda: {s: Counter() for s in seasons})
@@ -458,10 +463,14 @@ def cap_outlook(T):
             with_opts = total + c['player_option'] + c['team_option']
             gone = TEAMS27[team]['missing'] if s == SEASON and not TEAMS27[team].get('complete', True) else None
             if gone:                 # a listed player has no salary: no total, no line and no space (complete.py)
-                out[team].append({'season': s, 'incomplete': True, 'missing': [{k: x.get(k) for k in ('player', 'reason', 'since')} for x in gone],
-                                  'committed': None, 'dead_money': None, 'player_options': None, 'team_options': None,
+                kinds = {x.get('kind') for x in gone}
+                out[team].append({'season': s, 'incomplete': True, 'missing': [{k: x.get(k) for k in ('player', 'short', 'reason', 'since')} for x in gone],
+                                  # what is on file, and which of the two columns still lacks someone: always read as "at least"
+                                  'committed': c['committed'], 'dead_money': c['dead_money'], 'at_least': total,
+                                  'partial': [k for k, n in (('committed', kinds - {'left'}), ('dead_money', kinds & {'left'})) if n],
+                                  'player_options': c['player_option'], 'team_options': c['team_option'],
                                   'total': None, 'total_with_options': None, 'lines': ln, 'cap_space': None, 'over_tax_by': None,
-                                  'status': 'incomplete', 'status_with_options': 'incomplete',
+                                  'status': at_least(status_of(total, ln)), 'status_with_options': at_least(status_of(with_opts, ln)),
                                   'note': 'commitments on file only: cap holds, unsigned draft picks and future signings are not '
                                           'counted (full cap sheets come later)'})
                 continue

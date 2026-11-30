@@ -260,14 +260,17 @@ test('the conservation check\'s known gaps are published, each with its cause (s
   }
 })
 
-test('the cap outlook of an incomplete team names the players and shows no figure', () => {
+test('the cap outlook of a team with a salary to come says at least, quietly, and names whose it is on a tap', () => {
   const code = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
   const src = /function outlook\(rows\) \{[\s\S]*?\n\}\n/.exec(code)[0]
   const money = (v) => { assert.ok(Number.isFinite(v), `money(${v})`); return '$' + v }
-  const outlook = new Function('esc', 'money', 'info', `${src}; return outlook`)((s) => String(s), money, () => '')
-  const lines = { status: 'set', cap: 164961000 }
-  const html = outlook([{ season: '2026-27', incomplete: true, missing: [{ player: 'Kevin Porter Jr.' }], committed: null, dead_money: null, player_options: null, team_options: null, total: null, lines, status: 'incomplete', status_with_options: 'incomplete', note: 'a note' },
-    { season: '2027-28', committed: 1000, dead_money: 0, player_options: 0, team_options: 0, total: 1000, lines, status: 'under the cap', status_with_options: 'under the cap', note: 'a note' }])
-  assert.match(html, /incomplete: no salary on file for Kevin Porter Jr\./)
-  assert.ok(!/NaN|null|undefined/.test(html), html)
+  const tip = (t, inner, cls) => `<button class="tipb ${cls}" data-tip="${t}">${inner}</button>`
+  const outlook = new Function('esc', 'money', 'info', 'tip', `${src}; return outlook`)((s) => String(s), money, () => '', tip)
+  const lines = { status: 'set', cap: 164961000 }, base = { season: '2026-27', committed: 210, dead_money: 8, player_options: 0, team_options: 0, lines, note: 'a note' }
+  const late = { ...base, incomplete: true, missing: [{ player: 'Kevin Porter Jr.', short: 'new deal, salary not yet reported' }], partial: ['committed'], at_least: 218, total: null, status: 'at least over the first apron', status_with_options: 'at least over the first apron' }
+  const html = outlook([late, { ...base, season: '2027-28', total: 218, status: 'under the cap', status_with_options: 'under the cap' }])
+  assert.match(html, /data-tip="Kevin Porter Jr\.: new deal, salary not yet reported\."><i class="ring"><\/i>at least \$210/)
+  assert.match(html, /<td>\$8<\/td>/, 'the column nobody is missing from is a plain figure')
+  assert.match(html, /at least over the first apron/)
+  assert.ok(!/NaN|null|undefined|incomplete:/.test(html), html)
 })

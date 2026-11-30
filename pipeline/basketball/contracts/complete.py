@@ -16,7 +16,10 @@ What is left is incomplete: the team's total is withheld, the players are named,
 already taken out (espn_dead_money.py), and nothing here puts it back: no step reads ESPN's salary.
 
 A player who has left (waived) is never carried forward. If we had counted a figure for him, or a roster still lists him,
-and no source says what his old team still owes, that team stays incomplete until a source or Adam does.
+and no source says what his old team still owes, that team stays incomplete until a source or Adam does. So does a team
+that waived a player on a standard deal after opening night when no source lists him at all (Adam, Nov 29 2026: Dalen
+Terry, OKC, waived Nov 8): he was paid something, and Team Salary counts it (Art. VII s.4(a)(1)(i)). Two-ways, 10-days
+and Exhibit 10s are left out, and so is a player another team claimed, who took his contract with him.
 
     python3 complete.py      -> data/contracts_current.json and data/team_payroll_2026_27.json rewritten; data/incomplete.json
 """
@@ -111,6 +114,24 @@ def standing(moves, team):
         elif e['kind'] in ('sign', 'claim', 'trade') and st['status'] != 'left':
             st = {**st, 'status': 'left', 'left': e['date'], 'how': f"now with {e['team']}"}
     return st
+
+
+def unlisted_waivers(moves, opening):
+    """[{team, date, contract, signed}] of a player's waivers after opening night from a standard deal nobody then claimed."""
+    out = []
+    for i, e in enumerate(moves):
+        if e['kind'] != 'waive' or e['date'] <= opening:
+            continue
+        st = standing(moves[:i], e['team'])
+        claimed = any(x['kind'] == 'claim' and x['team'] != e['team'] and 0 <= (day(x['date']) - day(e['date'])).days <= 10 for x in moves[i + 1:])
+        if st['contract'] in ('two-way', '10-day', 'exhibit-10') or claimed or any(x['kind'] == 'sign' and x['team'] == e['team'] for x in moves[i + 1:]):
+            continue
+        out.append({'team': e['team'], 'date': e['date'], 'contract': st['contract'], 'signed': st['since']})
+    return out
+
+
+def nice(d):
+    return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][int(d[5:7]) - 1] + ' ' + str(int(d[8:10]))
 
 
 # ---------------------------------------------------------------- what the CBA fixes
@@ -212,8 +233,10 @@ def run(contracts, prev, ctx):
         if s and s['cap_hit'] and not s['two_way'] and not s['dead_money']:
             old[(_key(c), c['team'])] = c
 
-    def entry(c, team, kind, reason, since=None):
-        return {'player': c['player'], 'nba_id': c.get('nba_id'), 'br_id': c.get('br_id'), 'team': team, 'kind': kind, 'reason': reason, 'event': since}
+    def entry(c, team, kind, reason, since=None, short=None):
+        # short: the line a reader sees beside the player's name; reason: the whole of it (the Control Room, the report)
+        short = short or (f'waived {nice(since)}, what he is still owed not yet reported' if kind == 'left' else 'new deal, salary not yet reported' if since else 'salary not yet reported')
+        return {'short': short, 'player': c['player'], 'nba_id': c.get('nba_id'), 'br_id': c.get('br_id'), 'team': team, 'kind': kind, 'reason': reason, 'event': since}
 
     def hand(c, team):
         return ans.get(f"{team}|{c.get('br_id')}") or ans.get(f"{team}|{c.get('nba_id')}")
@@ -240,6 +263,8 @@ def run(contracts, prev, ctx):
             continue
         s, team, mv = _row(c), c['team'], ctx['moves'](c)
         st = standing(mv, team)
+        if st['since']:                          # when and how he joined, as the dated records have it (shown, never a salary)
+            c['signed_on'] = {'date': st['since'], 'contract': st['contract']}
         p = old.get((_key(c), team))
         signings = [e for e in mv if e['kind'] == 'sign' and e['team'] == team and e['date'] >= ctx['season_days'][0].isoformat()]
         a = hand(c, team)
@@ -272,7 +297,7 @@ def run(contracts, prev, ctx):
             continue
         r = cba_figure(E, st, ctx['season_days'], ctx['yos'](c), ctx['espn_exp'](c), ctx['games'](team), signings, ctx['minimum'](c))
         if 'why_not' in r:
-            reasons[id(c)] = entry(c, team, 'unlisted', r['why_not'], st['since'])
+            reasons[id(c)] = entry(c, team, 'unlisted', r['why_not'], st['since'], '10-day contract, its length not settled yet' if 'length' in r['why_not'] else None)
             continue
         _set(s, tag='rule_supported', cap_hit=r['cap_hit'], cash=r['cash'], basis='CBA minimum scale',
              sources=[{'source': '2023 CBA', 'value': r['cap_hit'], 'url': ctx['cba_url']}],
@@ -316,7 +341,7 @@ def run(contracts, prev, ctx):
         elif carryable(p, st):
             contracts.append(carry(p, p, 'no source lists him now; no waiver, trade or new signing is on record'))
         else:
-            extra.append(entry(p, team, 'unlisted', 'no source lists him now, and NBA.com\'s movement is too old (or shows a new signing) to carry his contract forward'))
+            extra.append(entry(p, team, 'unlisted', 'no source lists him now, and NBA.com\'s movement is too old (or shows a new signing) to carry his contract forward', None, 'no longer listed by any source'))
 
     # a waived player's unknown charge stays open until a source or a hand answer settles it
     have = {(_key(e), e['team']) for e in list(reasons.values()) + extra}
@@ -324,15 +349,36 @@ def run(contracts, prev, ctx):
     for e in ctx['prev_incomplete']:
         k = (_key(e), e['team'])
         if e['kind'] == 'left' and k not in have and k not in settled and not hand(e, e['team']):
-            extra.append({x: e.get(x) for x in ('player', 'nba_id', 'br_id', 'team', 'kind', 'reason', 'event')})
+            extra.append({x: e.get(x) for x in ('short', 'player', 'nba_id', 'br_id', 'team', 'kind', 'reason', 'event')})
+
+    # waived after opening night on a standard deal, and listed nowhere: no row, no dead money, no figure we ever counted
+    have = {(_key(e), e['team']) for e in list(reasons.values()) + extra}
+    rows = {(_key(c), c['team']) for c in contracts}
+    for w in ctx.get('waivers', ()):
+        k = (_key(w), w['team'])
+        if k not in have and k not in rows and k not in owed and not hand(w, w['team']):
+            extra.append({**entry(w, w['team'], 'left', f"waived {w['date']} ({(w['contract'] or 'standard').replace('-', ' ')} deal"
+                                  + (f" signed {w['signed']}" if w['signed'] else '') + '), and no source lists him or what is still owed', w['date']), 'from_event': True})
+        elif k not in have and k not in rows and k not in owed:
+            a = hand(w, w['team'])
+            contracts.append({'player': w['player'], 'nba_id': w.get('nba_id'), 'id_matched_by': 'NBA.com player movement', 'br_id': w.get('br_id'), 'espn_id': None,
+                              'team': w['team'], 'type': 'dead money', 'type_basis': 'hand check', 'date_signed': None, 'years': None, 'total_value_reported': None,
+                              'sign_and_trade': False, 'how_signed': None, 'guaranteed_remaining': None, 'contract_check': None,
+                              'events': [{'kind': 'waived', 'date': w['date']}],
+                              'seasons': [{'season': SEASON, 'team': w['team'], 'cap_hit': a['figure'], 'cash': a.get('cash'), 'option': None, 'guarantee': None,
+                                           'dead_money': True, 'two_way': False, 'verification': 'hand_checked', 'marker': None,
+                                           'sources': [{'source': a['reference'], 'value': a['figure'], 'url': a['url']}], 'as_of': today,
+                                           'figure_basis': f"hand-checked ({a['reference']})", 'tax_figure': a['figure'], 'detail': {'hand_checked': a}}]})
+            rep['filled'].append({'player': w['player'], 'team': w['team'], 'how': 'hand', 'cap_hit': a['figure']})
 
     was = {(_key(e), e['team']): e for e in ctx['prev_incomplete']}
     teams = {}
     for e in list(reasons.values()) + extra:
         o = was.get((_key(e), e['team']))
-        ev = e.pop('event')
+        ev = e.pop('event', None)
+        fe = e.pop('from_event', False)
         # first missing: as recorded; else the day of the signing, if it came after the last build; else today
-        since = (o or {}).get('since') or (ev if ev and ev >= ctx['prev_as_of'] and e['kind'] == 'unlisted' else None) \
+        since = (o or {}).get('since') or (ev if fe or (ev and ev >= ctx['prev_as_of'] and e['kind'] == 'unlisted') else None) \
             or (ctx['prev_as_of'] if (_key(e), e['team']) in ctx['prev_missing'] else today)
         e.update(since=since, days=(day(today) - day(since)).days)
         teams.setdefault(e['team'], []).append(e)
@@ -376,8 +422,8 @@ def main():
     today = dt.date.today().isoformat()
     prev = head('contracts_current.json') or {'contracts': [], 'as_of': today}
     mf = gm_path.out('facts', 'nba_movement.json.gz')
-    nm = nba_moves(json.load(gzip.open(mf)))
-    lm = ledger_moves(json.load(open(gm_path.out('ledger_events.json'))))
+    mrows, levents = json.load(gzip.open(mf)), json.load(open(gm_path.out('ledger_events.json')))
+    nm, lm = nba_moves(mrows), ledger_moves(levents)
     age = (dt.datetime.now() - dt.datetime.fromtimestamp(os.path.getmtime(mf))).total_seconds() / 86400
     raw = json.load(open(B.RAW))
     brid, exp = {}, {}
@@ -415,9 +461,15 @@ def main():
         d = day(since) if since else s0
         return full if d <= s0 else round(full * ((s1 - d).days + 1) / ((s1 - s0).days + 1))
 
+    # a deal waived this season can have been signed years ago, so its type is looked for further back
+    long_n, long_l = nba_moves(mrows, '2021-07-01'), ledger_moves(levents, '2021-07-01')
+    names = {int(r['PLAYER_ID']): m.group(1) for r in mrows if r['Transaction_Type'] == 'Waive' and r.get('PLAYER_ID')
+             for m in [re.search(r'waived (?:guard|forward|center|guard-forward|forward-center|forward-guard|center-forward)?\s*(.+?)\.$', r['TRANSACTION_DESCRIPTION'])] if m}
+    waivers = [{'player': names.get(i, str(i)), 'nba_id': i, 'br_id': brid.get(i), **w} for i, mv in sorted(long_n.items())
+               for w in unlisted_waivers(merge_moves(mv, long_l.get(brid.get(i) or '')), s0.isoformat())]
     af = os.path.join(DATA, 'payroll_answers.json')
     old_inc = head('incomplete.json') or {'teams': {}}
-    ctx = {'E': T.E, 'today': today, 'season_days': (s0, s1), 'moves_fresh': age <= MOVES_MAX_AGE_DAYS,
+    ctx = {'E': T.E, 'today': today, 'waivers': waivers, 'season_days': (s0, s1), 'moves_fresh': age <= MOVES_MAX_AGE_DAYS,
            'moves': lambda c: merge_moves(nm.get(c.get('nba_id')), lm.get(b_of(c) or '')),
            'yos': lambda c: T.yos(b_of(c)) if b_of(c) else None, 'espn_exp': lambda c: exp.get(c.get('espn_id')),
            'games': lambda t: sorted(set(G.get(t) or G.get(inv.get(t, t)) or []) | set(sched.get(t) or [])),

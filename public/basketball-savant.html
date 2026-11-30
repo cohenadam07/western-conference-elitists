@@ -900,7 +900,23 @@ body:not(.ct-open) #ctab{display:none}
 .ct-t tbody th{position:sticky;left:0;background:var(--surface);font-family:var(--mono);font-weight:500;white-space:nowrap}
 .ct-t .n{text-align:right;font-family:var(--mono);white-space:nowrap}
 .ct-t tr.ct-cur td,.ct-t tr.ct-cur th{background:#F6F1E4}
-.ct-na{color:var(--muted);font-style:italic}
+.ct-na{color:var(--muted)}
+.ct-dash{color:var(--muted)}
+/* a number still to come: a hollow gold ring and quiet words, opening to what it waits for (never a box or a warning color) */
+.ct-ring{display:inline-block;box-sizing:border-box;width:8px;height:8px;border:1.5px solid var(--gold);border-radius:50%;flex:none}
+.ct-wait{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 2px;border:0;background:none;font-family:var(--mono);font-size:11px;letter-spacing:.01em;color:var(--muted);cursor:pointer;vertical-align:middle}
+.ct-wait span{border-bottom:1px dotted rgba(78,83,91,.55);line-height:1.5}
+.ct-wait:hover span{color:var(--ink);border-bottom-color:var(--gold)}
+.ct-wait[aria-expanded="true"] .ct-ring{background:var(--gold)}
+.ct-wait:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.ct-tv .ct-wait{font-size:13px;font-weight:400;min-height:30px;text-align:left}.ct-tv .ct-wait span{border-bottom:0;text-decoration:underline dotted rgba(78,83,91,.55);text-underline-offset:4px}.ct-tv .ct-src{font-family:var(--body,inherit);font-weight:400}
+.ct-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ct-t td>.ct-wait{margin:-5px 0}.ct-t th .ct-na{font-weight:400}
+.ct-line-lab .ct-src{max-width:560px}
+.ct-fill.ct-fill-open{border-radius:6px 0 0 6px}
+.ct-more{position:absolute;top:0;bottom:0;width:44px;max-width:12%;background:repeating-linear-gradient(135deg,rgba(34,57,90,.55) 0 1.5px,transparent 1.5px 5px);-webkit-mask-image:linear-gradient(90deg,#000,transparent);mask-image:linear-gradient(90deg,#000,transparent)}
+.ct-sent li.ct-pend{list-style:none;position:relative;color:var(--muted)}
+.ct-sent li.ct-pend::before{content:"";position:absolute;left:-16px;top:.5em;width:8px;height:8px;border:1.5px solid var(--gold);border-radius:50%;box-sizing:border-box}
 .ct-faint{color:var(--muted);font-size:12px}
 .ct-lab{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--muted)}
 .ct-tag,.ct-rule{font-family:var(--mono);font-size:10px;letter-spacing:.03em;min-height:28px;padding:3px 8px;border-radius:12px;cursor:pointer;background:var(--surface)}
@@ -929,7 +945,7 @@ body:not(.ct-open) #ctab{display:none}
 .ct-foot{margin-top:6px}
 .ct-credit{margin-top:18px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.5}
 .ct-credit a{color:var(--navy)}
-@media (max-width:640px){.ct-tag,.ct-rule{min-height:40px;padding:6px 10px}.ctab{padding:12px}.ct-tv{font-size:17px}.ct-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ct-bar{margin-bottom:34px}}
+@media (max-width:640px){.ct-tag,.ct-rule{min-height:40px;padding:6px 10px}.ct-wait{min-height:40px;font-size:12px}.ct-line-lab>.ct-wait{display:flex}.ct-tv .ct-wait{min-height:40px}.ct-t td>.ct-wait{margin:-11px 0}.ct-bar{margin-top:50px}.ct-tick-up span{top:auto;bottom:27px}.ctab{padding:12px}.ct-tv{font-size:17px}.ct-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ct-bar{margin-bottom:34px}}
 </style>
 <script src="/wce-nav.js" defer></script>
 </head>
@@ -8322,6 +8338,6 @@ wirePanelExpl();
 </script>
 <script src="savant-fantasy.js?v=3"></script>
 <script src="savant-teams.js?v=4"></script>
-<script src="savant-contract.js?v=7"></script>
+<script src="savant-contract.js?v=9"></script>
 </body>
 </html>

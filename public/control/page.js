@@ -69,12 +69,13 @@ async function pullPayrolls() {
 }
 function payrollsHtml() {
     if (payrolls === null || payrolls === 'loading')
-        return '<h3>Incomplete payrolls</h3><p class="muted small">Loading…</p>';
+        return '<h3>Figures to come</h3><p class="muted small">Loading…</p>';
     if (payrolls === 'failed')
-        return '<h3>Incomplete payrolls</h3><p class="warn small">Couldn\'t read /contracts/incomplete.json.</p>';
-    const P = payrolls, teams = Object.entries(P.teams);
+        return '<h3>Figures to come</h3><p class="muted small">Couldn\'t read /contracts/incomplete.json.</p>';
+    const P = payrolls, list = Object.entries(P.teams).flatMap(([t, v]) => v.map((e) => ({ ...e, team: t })));
     const days = (d) => Math.max(0, Math.floor((Date.now() - Date.parse(`${d}T00:00:00-05:00`)) / 864e5));
-    return `<h3>Incomplete payrolls (${teams.length})</h3><p class="muted small">As of ${esc(P.as_of)}.</p>` + (teams.length ? teams.map(([t, list]) => `<p>${list.map((e) => `${dot(days(e.since) >= P.red_after_days ? STATUS_COLOR.failed : STATUS_COLOR.warn)}<b>${esc(t)}: ${esc(e.player)}</b> <span class="muted">${days(e.since)} days</span><br><span class="small">${esc(e.reason)}</span>`).join('<br>')}</p>`).join('')
+    const age = (n) => (n === 0 ? 'today' : n === 1 ? '1 day' : `${n} days`);
+    return `<h3>Figures to come (${list.length})</h3>` + (list.length ? `<div class="rows">${list.sort((a, b) => days(b.since) - days(a.since)).map((e) => `<div class="row wait">${dot(days(e.since) >= P.red_after_days ? STATUS_COLOR.failed : STATUS_COLOR.warn)}<span class="name">${esc(e.player)} <span class="muted">${esc(e.team)}</span><span class="muted small why">${esc(e.short)}</span></span><span class="muted age">${esc(age(days(e.since)))}</span></div>`).join('')}</div>`
         : '<p class="muted small">Every listed player has a salary.</p>');
 }
 const $ = (id) => document.getElementById(id);
@@ -265,6 +266,8 @@ function tick(force = false) {
  * Drawing the page
  * ------------------------------------------------------------------ */
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// the payroll check watches a number that is late, not a run that broke: its words say so
+const word = (j) => (j.id === 'contracts-complete' && j.status === 'failed' ? 'waiting three days or more' : j.id === 'contracts-complete' && j.status === 'warn' ? 'waiting on a figure' : STATUS_WORD[j.status]);
 const dot = (color) => `<span class="dot" style="background:${color}"></span>`;
 let lastSvg = '';
 function render() {
@@ -321,7 +324,7 @@ function listHtml(now) {
             continue;
         h += `<h3>${title}</h3><div class="rows">`;
         for (const j of rows) {
-            const last = j.status === 'running' && j.since ? `running ${span(now - j.since)}` : j.last ? `${j.last.state === 'failure' ? 'failed' : 'last'} ${ago(j.last.t, now)}` : STATUS_WORD[j.status];
+            const last = j.status === 'running' && j.since ? `running ${span(now - j.since)}` : j.last ? `${j.last.state === 'failure' && j.id !== 'contracts-complete' ? 'failed' : 'last'} ${ago(j.last.t, now)}` : STATUS_WORD[j.status];
             h += `<button class="row${selected === j.id ? ' on' : ''}" data-pick="${esc(j.id)}">${dot(STATUS_COLOR[j.status])}<span class="name">${esc(j.name)}</span><span class="muted">${esc(last)}</span><span class="muted next">${j.next ? `next ${esc(until(j.next, now))}` : ''}</span></button>`;
         }
         h += '</div>';
@@ -429,20 +432,20 @@ function cardHtml(now) {
     const col = STATUS_COLOR[j.status];
     const run = (j.status === 'failed' ? j.failRun : null) || j.last?.run;
     return `<div class="card" style="--c:${col}">
-    <h2>${dot(col)}${esc(j.name)} <span style="color:${col}">${esc(STATUS_WORD[j.status])}</span></h2>
+    <h2>${dot(col)}${esc(j.name)} <span style="color:${col}">${esc(word(j))}</span></h2>
     <p class="muted">${esc(j.cadence)}</p>
     ${j.status === 'running' && j.since ? `<p style="color:${STATUS_COLOR.running}">Running for ${esc(span(now - j.since))}, since ${esc(clock(j.since))}</p>` : ''}
-    ${j.last && j.last.state !== 'start' ? `<p>Last run: ${j.last.state === 'success' ? 'finished' : j.last.state === 'failure' ? 'failed' : esc(j.last.state)} ${esc(when(j.last.t, now))} (${esc(ago(j.last.t, now))})${j.last.dur ? `, took ${esc(span(j.last.dur))}` : ''}</p>` : ''}
-    ${j.last?.detail ? `<p class="muted">${esc(j.last.detail)}</p>` : ''}
+    ${j.last && j.last.state !== 'start' ? `<p>Last run: ${j.last.state === 'success' || j.id === 'contracts-complete' ? 'finished' : j.last.state === 'failure' ? 'failed' : esc(j.last.state)} ${esc(when(j.last.t, now))} (${esc(ago(j.last.t, now))})${j.last.dur ? `, took ${esc(span(j.last.dur))}` : ''}</p>` : ''}
+    ${j.last?.detail && j.id !== 'contracts-complete' ? `<p class="muted">${esc(j.last.detail)}</p>` : ''}
     ${j.status === 'failed' && j.failDetail && j.failDetail !== j.last?.detail ? `<p class="warn">${esc(j.failDetail)}</p>` : ''}
-    ${j.status === 'failed' && j.streak > 1 ? `<p class="warn">${j.streak} runs in a row</p>` : ''}
+    ${j.status === 'failed' && j.streak > 1 && j.id !== 'contracts-complete' ? `<p class="warn">${j.streak} runs in a row</p>` : ''}
     ${j.status === 'late' && j.maxAgeH ? `<p class="warn">No check-in for over ${j.maxAgeH} hours.</p>` : ''}
     ${j.lastOk && j.status !== 'ok' ? `<p class="muted">Last clean run: ${esc(when(j.lastOk, now))}</p>` : ''}
     ${j.next ? `<p>Next: ${esc(until(j.next, now))} (${esc(when(j.next, now))})</p>` : ''}
     ${j.lane === 'muse' ? museHtml(j, now) : ''}
     ${j.id === 'gm-savant' ? gmGapsHtml() : ''}${j.id === 'contracts-complete' ? payrollsHtml() : ''}
     <div class="actions">
-      <button class="primary" data-ask="${esc(j.id)}">${j.status === 'failed' ? 'Copy a fix request for Claude' : 'Copy a question for Claude'}</button>
+      <button class="primary" data-ask="${esc(j.id)}">${j.status === 'failed' && j.id !== 'contracts-complete' ? 'Copy a fix request for Claude' : 'Copy a question for Claude'}</button>
       ${run ? `<a href="${esc(run)}" target="_blank" rel="noopener">This run on GitHub</a>` : ''}
       ${j.lastPost?.url ? `<a href="${esc(j.lastPost.url)}" target="_blank" rel="noopener">Last post</a>` : ''}
       ${j.workflow ? `<a href="${esc(j.workflow)}" target="_blank" rel="noopener">All runs</a>` : ''}
@@ -461,7 +464,7 @@ function groupCardHtml(id, now) {
         const j = jobs.get(jid);
         if (!j)
             return `<p class="muted">${dot(C.faint)}${esc(jid)}: not reporting yet</p>`;
-        const last = j.status === 'running' && j.since ? `running ${span(now - j.since)}` : j.last ? `${j.last.state === 'failure' ? 'failed' : 'last'} ${ago(j.last.t, now)}` : STATUS_WORD[j.status];
+        const last = j.status === 'running' && j.since ? `running ${span(now - j.since)}` : j.last ? `${j.last.state === 'failure' && j.id !== 'contracts-complete' ? 'failed' : 'last'} ${ago(j.last.t, now)}` : STATUS_WORD[j.status];
         return `<button class="row" data-pick="${esc(j.id)}">${dot(STATUS_COLOR[j.status])}<span class="name">${esc(j.name)}</span><span class="muted">${esc(last)}</span><span class="muted next">${j.next ? `next ${esc(until(j.next, now))}` : ''}</span></button>`;
     }).join('');
     return `<div class="card" style="--c:${col}">

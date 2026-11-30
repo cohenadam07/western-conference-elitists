@@ -210,13 +210,13 @@ test('GM Savant\'s cap outlook starts from the same Team Salary as the tab', () 
   assert.equal(Object.keys(out).length, 30)
   for (const [t, rows] of Object.entries(out)) {
     assert.equal(!!rows[0].incomplete, !pay[t].complete, t)
-    if (rows[0].incomplete) for (const k of ['committed', 'dead_money', 'total', 'total_with_options', 'cap_space', 'over_tax_by']) assert.equal(rows[0][k], null, `${t} ${k}`)
+    if (rows[0].incomplete) for (const k of ['total', 'total_with_options', 'cap_space', 'over_tax_by']) assert.equal(rows[0][k], null, `${t} ${k}`)
   }
   for (const [t, rows] of Object.entries(out)) assert.equal(rows[0].total, pay[t].team_salary, t)     // options already picked up are committed
 })
 
 // Adam, Nov 29 2026: a team with a listed player who has no salary is incomplete, and its partial total is nowhere
-test('an incomplete payroll is called that everywhere, with its players named, and its partial total is published nowhere', () => {
+test('an incomplete payroll has no total anywhere: what is on file is a floor, always said to be one, with its players named', () => {
   const D = path.join(ROOT, 'pipeline', 'basketball', 'contracts', 'data')
   const pay = json(D, 'team_payroll_2026_27.json').teams, inc = json(CT, 'incomplete.json')
   const bad = Object.keys(pay).filter((t) => !pay[t].complete).sort()
@@ -232,14 +232,17 @@ test('an incomplete payroll is called that everywhere, with its players named, a
     const r = table.rows.find((x) => at(x, 'team') === t)
     assert.deepEqual([at(r, 'team_salary'), at(r, 'tax_team_salary'), at(r, 'line')], [null, null, 'incomplete'], t)
     assert.ok(who.every((p) => at(r, 'coverage').includes(p)), t)
-    const partial = String(pay[t].known_salary)
+    const floor = pay[t].known_salary
     for (const d of Object.values(P).filter((x) => x.team_line?.team === t)) {
-      assert.ok(!JSON.stringify(d).includes(partial), `${d.name}: the partial total`)
+      assert.deepEqual([d.team_line.at_least, d.team_line.at_least_line, d.team_line.missing.map((m) => m.player)], [floor, pay[t].floor_line, who], d.name)
+      assert.ok(d.team_line.missing.every((m) => m.short), d.name)
       const { structured, lines } = contractBlock(d)
-      assert.ok(structured.team_line.incomplete && structured.team_line.team_salary === null && lines.some((x) => /INCOMPLETE/.test(x) && who.every((p) => x.includes(p))), d.name)
-      assert.ok(!lines.join(' ').includes(Number(partial).toLocaleString('en-US')), d.name)
+      assert.ok(structured.team_line.incomplete && structured.team_line.team_salary === null && lines.some((x) => x.includes(`at least $${floor.toLocaleString('en-US')}`) && who.every((p) => x.includes(p))), d.name)
+      assert.ok(!/[A-Z]{6,}/.test(lines.find((x) => /at least \$/.test(x)).replace(/FA|CBA/g, '')), `${d.name}: no shouting`)
     }
-    assert.ok(!JSON.stringify(json(D, 'gm_feed', 'cap_outlook.json').teams[t][0]).includes(partial), `${t}: the cap outlook`)
+    const o = json(D, 'gm_feed', 'cap_outlook.json').teams[t][0]
+    assert.deepEqual([o.total, o.total_with_options, o.at_least], [null, null, floor], t)
+    assert.ok(o.partial.length && /^(at least |not settled yet$|over the second apron$)/.test(o.status), `${t}: ${o.status}`)
   }
 })
 
