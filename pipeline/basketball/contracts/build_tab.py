@@ -13,6 +13,7 @@ import datetime as dt
 import gzip
 import json
 import os
+import re
 import sys
 from collections import Counter, defaultdict
 
@@ -263,7 +264,8 @@ def year_rows(c):
                     'option': kind, 'option_deadline': dl, 'guarantee': s.get('guarantee'),
                     'dead_money': s['dead_money'], 'two_way': s['two_way'], 'tag': s['verification'], 'marker': s.get('marker'),
                     'figure_basis': s.get('figure_basis'), 'sources': s['sources'], 'checked': s.get('as_of') or AS_OF,
-                    'note': (s['detail'].get('rule_supported') or {}).get('evidence') or (s['detail'].get('hand_checked') or {}).get('fact')})
+                    'note': (s['detail'].get('rule_supported') or {}).get('evidence') or (s['detail'].get('hand_checked') or {}).get('fact')
+                    or (s['detail']['note'] if s['detail'].get('espn_dead_money') else None)})
     return out
 
 
@@ -495,13 +497,32 @@ def first_year(v, last):
     return out
 
 
+def extension_signed(events, ext):
+    """The date the extension Hoops Rumors' tracker lists (ext: its years, first season and link) was signed. A note is
+    that extension only if it is dated in the tracker's own year (its link names it: July 1 to June 30) and, where the note
+    gives a length, that is the tracker's. Basketball-Reference's notes also keep the contract he is playing on, which can
+    be an earlier extension (Shai Gilgeous-Alexander: Aug 6, 2021) and can call an extension a contract (Herbert Jones,
+    July 14, 2025, three years). None when no note is that extension."""
+    m = re.search(r'(\d{4})-\d{2}-nba-contract-extension-tracker', ext.get('url') or '')
+    if not m:
+        return None
+    y = int(m.group(1))
+    for e in events or []:
+        d = e.get('date') or ''
+        if not f'{y}-07-01' <= d <= f'{y + 1}-06-30' or (e.get('years') and ext.get('years') and e['years'] != ext['years']):
+            continue
+        if e['kind'] == 'extension' or (e['kind'] == 'contract' and e.get('years') and e['years'] == ext.get('years')):
+            return d
+    return None
+
+
 def extension(c, br_id, nba_id, salary):
     last_contract_season = c['seasons'][-1]['season']
     out = {'rules': []}
     ext = c.get('contract_check') or {}
-    signed = next((e['date'] for e in c.get('events') or [] if e['kind'] == 'extension' and e.get('date')), None)
+    signed = extension_signed(c.get('events'), ext)
     if ext.get('starts') and ext['starts'] > SEASON:
-        return {'status': 'already extended', 'reason': f"signed {signed or 'an extension'}{', ' + str(ext['years']) + ' seasons' if ext.get('years') else ''}, starting {ext['starts']}",
+        return {'status': 'already extended', 'reason': f"signed {signed or 'an extension (its date is not on file)'}{', ' + str(ext['years']) + ' seasons' if ext.get('years') else ''}, starting {ext['starts']}",
                 'source': ext.get('url'), 'rules': cite(['extension_length'])}
     if c['type'] == 'rookie_scale':
         drafted = next((e for e in LEDGER.get(br_id, []) if e['kind'] == 'drafted'), None)
@@ -695,13 +716,15 @@ def player(nba_id, br_id, name, cur):
         s27 = next((s for s in main['seasons'] if s['season'] == SEASON), None)
         sal = TOT.get(nba_id) or (s27 or {}).get('cap_hit')
         rem = [s for s in main['seasons'] if s['season'] >= SEASON and (s['cap_hit'] or s['two_way'])]
+        # no figure for any season left: how much is left, and for how long, is not available (never $0)
+        known = any(s['cap_hit'] or s['two_way'] for s in main['seasons'] if s['season'] >= SEASON)
         pos = AT_POS.get(nba_id)
         doc['current'] = {'team': main['team'], 'team_name': LATEST_NAME.get(main['team']), 'type': main['type'],
                           'salary': None if main['type'] == 'two-way' else sal, 'share_of_cap': None if main['type'] == 'two-way' else share(sal, SEASON), 'cap': cap(SEASON),
                           'two_way_pay': (s27 or {}).get('detail', {}).get('two_way_pay') if main['type'] == 'two-way' else None,
                           'rank_league': [LEAGUE.get(nba_id), N_LEAGUE] if LEAGUE.get(nba_id) else None,
                           'rank_position': list(pos) if pos else None,
-                          'years_left': len(rem), 'dollars_left': None if main['type'] == 'two-way' else sum(s['cap_hit'] or 0 for s in rem),
+                          'years_left': len(rem) if known else None, 'dollars_left': None if main['type'] == 'two-way' or not known else sum(s['cap_hit'] or 0 for s in rem),
                           'years_left_basis': 'seasons from this one on, options included', 'signed': main.get('date_signed'),
                           'free_agent': free_agent(main, br_id), 'two_way': main['type'] == 'two-way',
                           'yos_check': yos_check(main, br_id)}
