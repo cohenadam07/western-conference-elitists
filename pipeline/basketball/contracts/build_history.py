@@ -353,7 +353,8 @@ def dead_money_labels(rows, played):
         if e['asset'].startswith('player:') and e['kind'] not in ('repair', 'opening'):
             ev[e['asset'][7:]].append(e)
     lg = season_end.last_games()
-    n = 0
+    opener = {s: min(min(d) for d in t.values() if d) for s, t in json.load(open(os.path.join(GM, 'games.json'))).items() if any(t.values())}
+    n, dropped, claimed = 0, [], []
     for r in rows:
         b, s, f = r['br_id'], r['season'], r['team']
         if not r['cap_hit'] or (s, f) in played.get(b, set()) or s not in lg:
@@ -361,11 +362,29 @@ def dead_money_labels(rows, played):
         end = max(lg[s].values())
         mine = [e for e in ev.get(b, []) if e['date'] <= end and f in (season_end._team(e['from'], s), season_end._team(e['to'], s))]
         if mine and mine[-1]['kind'] in ('waive', 'release', 'retired') and season_end._team(mine[-1]['from'], s) == f:
+            # claimed off waivers by another team: it took over the contract, so nothing is owed here (Adam, Nov 29: Micah
+            # Potter). Claimed before the season, the row is dropped; during it, the figure is what the source lists for
+            # his time here and is not dead money. An amnestied player's partial claim leaves the rest owed (Carlos
+            # Boozer, CHI 2014-15: Art. VII, Amnesty Waiver Procedure).
+            w = mine[-1]['date']
+            cl = next((e for e in ev[b] if e['kind'] == 'claim' and w <= e['date'] <= end and season_end._team(e['to'], s) != f
+                       and not any(x['kind'] in ('sign', 're-sign') and w <= x['date'] < e['date'] for x in ev[b])), None)
+            if cl and mine[-1]['kind'] != 'retired' and not r.get('amnesty'):
+                if cl['date'] < opener.get(s, ''):
+                    r['_claimed'] = True
+                    dropped.append((r['player'], s, f, r['cap_hit'], cl['date'], cl['to']))
+                else:
+                    r['detail']['claimed'] = {'waived': w, 'claimed': cl['date'], 'by': season_end._team(cl['to'], s), 'source': cl.get('source'),
+                                              'note': 'claimed off waivers during the season: the figure is what the source lists for this team, not money still owed'}
+                    claimed.append((r['player'], s, f, r['cap_hit'], cl['date'], cl['to']))
+                continue
             r['dead_money'] = True
             r['detail']['dead_money'] = {'waived': mine[-1]['date'], 'source': mine[-1].get('source'),
                                          'note': 'waived or released earlier and still being paid (no games for the team this season)'}
             n += 1
+    rows[:] = [r for r in rows if not r.pop('_claimed', False)]
     print('rows labelled dead money (waived, still paid):', n)
+    print('claimed off waivers, so not dead money:', 'dropped', dropped, 'relabelled', claimed)
 
 
 def reasons(rows):

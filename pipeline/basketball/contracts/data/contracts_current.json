@@ -40650,18 +40650,20 @@
     "value": "minimum player salary exception",
     "basis": "inferred: the salary equals that exception's amount to the dollar"
    },
-   "espn_id": null,
+   "espn_id": "4066399",
    "team": "POR",
-   "type": "dead money",
-   "type_basis": "Basketball-Reference note",
+   "type": "minimum",
+   "type_basis": "the salary is a minimum-scale amount to the dollar",
    "date_signed": null,
    "years": null,
    "total_value_reported": null,
    "sign_and_trade": false,
    "events": [
     {
-     "kind": "waived",
-     "date": "2026-07-08"
+     "kind": "claimed",
+     "date": "2026-07-10",
+     "from_waivers_of": "IND",
+     "source": "https://www.basketball-reference.com/leagues/NBA_2027_transactions.html"
     }
    ],
    "seasons": [
@@ -40672,11 +40674,16 @@
      "cash": null,
      "option": "team",
      "guarantee": null,
-     "dead_money": true,
+     "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "two_source",
      "marker": null,
      "sources": [
+      {
+       "source": "ESPN",
+       "value": 2801346,
+       "url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/22/roster"
+      },
       {
        "source": "Basketball-Reference",
        "value": 2801346,
@@ -40689,7 +40696,7 @@
       ]
      },
      "as_of": "2026-11-25",
-     "figure_basis": "Basketball-Reference team list",
+     "figure_basis": "ESPN cap hit = Basketball-Reference team list",
      "tax_figure": 2801346,
      "option_deadline": "2026-06-29"
     }
@@ -48781,48 +48788,6 @@
    "contract_check": null
   },
   {
-   "player": "Micah Potter",
-   "nba_id": 1630695,
-   "id_matched_by": "season roster / NBA.com movement",
-   "br_id": null,
-   "espn_id": "4066399",
-   "team": "POR",
-   "type": "not stated",
-   "date_signed": null,
-   "years": null,
-   "total_value_reported": null,
-   "sign_and_trade": false,
-   "events": [],
-   "seasons": [
-    {
-     "season": "2026-27",
-     "team": "POR",
-     "cap_hit": 2801346,
-     "cash": null,
-     "option": null,
-     "guarantee": null,
-     "dead_money": false,
-     "two_way": false,
-     "verification": "rule_confirmed",
-     "marker": null,
-     "sources": [
-      {
-       "source": "ESPN",
-       "value": 2801346,
-       "url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/22/roster"
-      }
-     ],
-     "detail": {
-      "rule_match": [
-       "minimum (5 years of service, contract year 2, 2025-26 scale)"
-      ],
-      "note": "not yet on Basketball-Reference's team page"
-     },
-     "as_of": "2026-11-25"
-    }
-   ]
-  },
-  {
    "player": "Dylan Cardwell",
    "nba_id": 1642928,
    "id_matched_by": "season roster / NBA.com movement",
@@ -49067,7 +49032,6 @@
  ],
  "unmatched_names": [],
  "espn_without_br_row": [
-  "Micah Potter (POR)",
   "Dylan Cardwell (SAC)",
   "Gabe Vincent (SAC)",
   "Tony Bradley (UTA)"

@@ -383,6 +383,16 @@ def main():
             nf = parse_notes(notes.get(key, {}).get('notes', []))
             ev = nf['events']
             waived = any(e['kind'] == 'waived' for e in ev)
+            # this team claimed him off waivers after that waiver (by another team): the contract is its own now, and no one
+            # owes dead money (Micah Potter: IND waived him July 8, 2026, POR claimed him July 10). Nor does a team owe what
+            # another team claimed.
+            cl = claim_after(p.get('br_id'), [e.get('date') for e in ev if e['kind'] == 'waived'])
+            if waived and cl and nba_team(cl['to'], 'br') == team:
+                waived = False
+                ev = [e for e in ev if e['kind'] != 'waived'] + [{'kind': 'claimed', 'date': cl['date'], 'from_waivers_of': nba_team(cl['waived_by'], 'br'), 'source': cl.get('source')}]
+            elif waived and cl and cl['waived_by'] and nba_team(cl['waived_by'], 'br') == team:
+                errors.append(f"{p['name']} ({team}): listed as waived, but {cl['to']} claimed him {cl['date']}: not dead money, left out")
+                continue
             ret = RETIRED.get(p.get('br_id') or '')
             retired_basis = None
             if not waived and ret and nba_team(ret[0], 'br') == team and ret[1] < WINDOW_START:
@@ -590,6 +600,24 @@ _MOVES = defaultdict(list)
 for _e in json.load(open(os.path.join(_GMOUT, 'ledger_events.json'))):
     if _e['asset'].startswith('player:') and _e['date'] >= WINDOW_START and _e['kind'] in ('sign', 're-sign', 'claim', 'waive', 'release'):
         _MOVES[_e['asset'][7:]].append(_e)
+
+
+def claim_after(br_id, waived_dates):
+    """The waiver claim (GM Savant's ledger) that ended his latest waiver this offseason or season: within ten days of it,
+    with no signing between, or None."""
+    evs = sorted(_MOVES.get(br_id or '', []), key=lambda e: e['date'])
+    for i in range(len(evs) - 1, -1, -1):
+        if evs[i]['kind'] != 'claim':
+            continue
+        w = next((e for e in reversed(evs[:i]) if e['kind'] in ('waive', 'release')), None)
+        after = [e for e in evs[i + 1:] if e['kind'] in ('waive', 'release')]
+        if w and not after and (dt.date.fromisoformat(evs[i]['date']) - dt.date.fromisoformat(w['date'])).days <= 10 \
+                and (not any(waived_dates) or any(d and abs((dt.date.fromisoformat(d) - dt.date.fromisoformat(w['date'])).days) <= 3 for d in waived_dates)):
+            return {**evs[i], 'waived_by': w['from']}
+        return None
+    return None
+
+
 SWITCHED, HELD = [], []
 # a player whose last move on GM Savant's ledger is retiring from a team: what that team still pays him is dead money
 # (Ricky Rubio, retired from CLE Jan 4, 2024; Basketball-Reference still lists $424,672 a year)
