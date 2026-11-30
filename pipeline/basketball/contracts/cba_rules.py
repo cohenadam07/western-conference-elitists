@@ -189,6 +189,12 @@ RULES = {
                             plain='A player with 3 or more years of service on a one-year minimum deal is paid his full minimum. Only the two-years-of-service minimum counts on the cap and tax; the league pays the team back the difference.'),
     'rookie_scale': dict(cba='2023', section='Art. VIII s.1(c)', page=316, terms=['eighty percent (80%) of the applicable Rookie Scale Amount'],
                          plain='A first-round pick\'s salary each year is between 80% and 120% of the scale amount for his pick.'),
+    'ten_day_salary': dict(cba='2023', section='Art. II s.9(a)-(b)', page=72, terms=['shall be the Minimum Player Salary', 'longer of (i) ten (10) days'],
+                           plain='A 10-day contract runs the longer of ten days or three of the team\'s games, and always pays the minimum.'),
+    'exhibit_10_minimum': dict(cba='2023', section='Art. II s.3(s)', page=47, terms=['Exhibit 10 unless such Contract is for one (1) Season in length'],
+                               plain='A contract with an Exhibit 10 is always for one season at the minimum salary.'),
+    'rest_of_season': dict(cba='2023', section='Art. II s.10(b)', page=74, terms=['Salary provided for in a Rest-of-Season Contract shall not be'],
+                           plain='A rest-of-season contract pays at least the minimum; it can pay more.'),
     'two_way_pay': dict(cba='2023', section='Art. II s.11', page=None, terms=['Two-Way Player Salary'],
                         plain='A two-way player is paid 50% of the rookie minimum (prorated if he signs after the season starts), and none of it counts on the cap.'),
     # ---- waived and stretched salary ----

@@ -9,6 +9,8 @@ Due: once a day in and out of season; every run (launchd wakes it every three ho
      ~/.config/wce/contracts-br-hold and stops, and later runs use the cache until it is deleted), ESPN's rosters, and
      ESPN's future seasons for the players whose contract changed;
   2. build_contracts.py: every 2026-27 contract, tagged, with the nightly ESPN rule (auto_switched or held);
+  2b. complete.py: fills what a source or the CBA settles, carries forward a contract a source dropped, and marks a
+     team with a listed player still without a salary incomplete;
   3. what changed against the last run, player by player: a new contract, a waiver, a trade, a salary or option change;
   4. verification for the contracts it touches: module4.py's rule checks (maximum, raises, rookie scale) and the
      2026-27 team reconciliation, compared with the last run's, so a new finding on a changed contract is named;
@@ -127,7 +129,7 @@ def main():
     if os.path.exists(os.path.join(OUT, 'module4.json')):
         shutil.copy(os.path.join(OUT, 'module4.json'), prev_m)
     report = {'started_at': now.isoformat(timespec='seconds'), 'why': why}
-    for step in (['fetch_current.py', 'refresh'], ['build_contracts.py'], ['module4.py'], ['build_tab.py'],
+    for step in (['fetch_current.py', 'refresh'], ['build_contracts.py'], ['complete.py'], ['module4.py'], ['build_tab.py'],
                  ['gm_feed.py']):              # GM Savant's feed: years of control and the cap outlook
         rc, log = run(step)
         if rc != 0:
@@ -146,12 +148,15 @@ def main():
     report.update(success_at=dt.datetime.now().isoformat(timespec='seconds'), changes=ch, new_findings=new_f,
                   new_findings_on_changed=new_touched, auto_switched=len(sw.get('switched', [])), held=len(sw.get('held_for_hand_check', [])),
                   espn_dead_money=sw.get('espn_dead_money', []))
+    inc = json.load(open(os.path.join(HERE, 'data', 'incomplete.json')))
+    report.update(incomplete=inc['line'], incomplete_status=inc['status'], incomplete_teams=inc['teams'], filled=inc['filled'], carried=inc['carried'])
     json.dump(report, open(STATE, 'w'), indent=1)
     listed = '; '.join(c['player'] + ': ' + ', '.join(c['changes']) for c in ch[:6]) + ('…' if len(ch) > 6 else '')
     line = (f"{report['success_at']}  ct    refresh: {len(ch)} contract changes"
             f"{' (' + listed + ')' if ch else ''}"
             f" | {report['auto_switched']} auto-switched, {report['held']} held, {len(report['espn_dead_money'])} ESPN-only figures left out as dead money | {len(new_f)} new rule-check findings"
             f"{' (' + str(len(new_touched)) + ' on changed contracts)' if new_touched else ''}")
+    line += ' | ' + inc['line']
     open(STATUS, 'a').write(line + '\n')
     print(line)
     return 0

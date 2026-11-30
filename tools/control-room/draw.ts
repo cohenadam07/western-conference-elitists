@@ -15,13 +15,13 @@ export const C = {
 }
 
 export const STATUS_COLOR: Record<JobStatus | 'deploy-ok' | 'deploy-error' | 'deploy-building', string> = {
-  ok: '#4FBF8A', running: '#5AB0FF', failed: '#F0583F', late: '#E8A33A', stalled: '#E8A33A',
+  ok: '#4FBF8A', running: '#5AB0FF', failed: '#F0583F', warn: '#E8A33A', late: '#E8A33A', stalled: '#E8A33A',
   waiting: '#5C6E86', manual: '#5C6E86', cancelled: '#9AA6B8',
   'deploy-ok': '#4FBF8A', 'deploy-error': '#F0583F', 'deploy-building': '#5AB0FF',
 }
 
 export const STATUS_WORD: Record<JobStatus, string> = {
-  ok: 'green', running: 'running', failed: 'failed', late: 'late', stalled: 'stalled',
+  ok: 'green', running: 'running', failed: 'failed', warn: 'needs a look', late: 'late', stalled: 'stalled',
   waiting: 'waiting for its first check-in', manual: 'by hand only', cancelled: 'cancelled',
 }
 
@@ -142,7 +142,7 @@ export const leadJob = (id: string): string => GROUPS[id]?.[0] ?? id
 export const boxOf = (job: string): string => Object.keys(GROUPS).find((g) => GROUPS[g]!.includes(job)) ?? job
 
 // A group's status: the worst of its jobs' (red, then late, then running, then green; waiting only if all wait).
-const RANK: JobStatus[] = ['failed', 'stalled', 'late', 'running', 'ok', 'manual', 'cancelled', 'waiting']
+const RANK: JobStatus[] = ['failed', 'stalled', 'warn', 'late', 'running', 'ok', 'manual', 'cancelled', 'waiting']
 export function groupStatus(id: string, jobs: Map<string, Job>): JobStatus {
   const st = (GROUPS[id] || [id]).map((j) => jobs.get(j)?.status).filter(Boolean) as JobStatus[]
   return st.length ? RANK.find((r) => st.includes(r))! : 'waiting'
@@ -152,9 +152,10 @@ export function groupStatus(id: string, jobs: Map<string, Job>): JobStatus {
 // basketball pull's rescue push when the cloud is blocked from ESPN), and the Contract tab's refresh, a
 // Basketball-Reference lane the cloud is refused (it pushes the tab's files). GM Savant's pull is in its group.
 export const MAC_CHIPS: Box[] = [
-  node('cbb-mac-pull', ENG_X, 186, 100, 22, 'CBB pull'),
-  node('cfb-mac-archive', ENG_X + 108, 186, 100, 22, 'CFB archive'),
-  node('contracts-refresh', ENG_X, 214, 100, 22, 'Contracts'),
+  node('cbb-mac-pull', ENG_X, 178, 100, 22, 'CBB pull'),
+  node('cfb-mac-archive', ENG_X + 108, 178, 100, 22, 'CFB archive'),
+  node('contracts-refresh', ENG_X, 203, 100, 22, 'Contracts'),
+  node('contracts-complete', ENG_X + 108, 203, 100, 22, 'Payrolls'),
 ]
 
 // Checks and alarms: every job that watches rather than publishes, in one band across the bottom,
@@ -283,7 +284,7 @@ function nodeBox(b: Box, opts: { color?: string; status?: string; sub?: string; 
   s += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${opts.small ? 11 : 9}" fill="${C.panel}" stroke="${stroke}" stroke-width="${sw}"/>`
   if (opts.status === 'running') s += glow(dotX, cy, color)
   if (opts.status === 'failed') s += glow(dotX, cy, color, 1.1, 5, 15)
-  if (opts.status === 'late' || opts.status === 'stalled') s += `<circle cx="${dotX}" cy="${cy}" r="8" fill="${color}" opacity="0.25"><animate attributeName="opacity" values="0.35;0.05;0.35" dur="2.4s" repeatCount="indefinite"/></circle>`
+  if (opts.status === 'warn' || opts.status === 'late' || opts.status === 'stalled') s += `<circle cx="${dotX}" cy="${cy}" r="8" fill="${color}" opacity="0.25"><animate attributeName="opacity" values="0.35;0.05;0.35" dur="2.4s" repeatCount="indefinite"/></circle>`
   s += `<circle cx="${dotX}" cy="${cy}" r="${opts.small ? 3.5 : 4.5}" fill="${color}"/>`
   if (opts.small) {
     s += `<text x="${dotX + 8}" y="${cy + 3.5}" font-size="10" fill="${C.cream}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${esc(b.label)}</text>`
@@ -326,7 +327,7 @@ function jobSub(j: Job | undefined, now: number): { sub: string; sub2?: string }
   if (!j) return { sub: 'not reporting yet' }
   if (j.status === 'running' && j.since) return { sub: `running ${span(now - j.since)}`, sub2: j.next ? `then ${until(j.next, now)}` : undefined }
   if (!j.last) return { sub: j.status === 'manual' ? 'by hand only' : 'no check-in yet', sub2: j.next ? `next ${until(j.next, now)}` : undefined }
-  const lastWord = j.status === 'failed' ? 'failed' : j.status === 'late' ? 'late · last' : j.last.state === 'cancelled' ? 'stopped' : 'ok'
+  const lastWord = j.status === 'failed' ? (j.id === 'contracts-complete' ? 'waiting' : 'failed') : j.status === 'warn' ? 'needs a look' : j.status === 'late' ? 'late · last' : j.last.state === 'cancelled' ? 'stopped' : 'ok'
   return { sub: `${lastWord} ${when(j.last.t, now)}`, sub2: j.next ? `next ${until(j.next, now)}` : undefined }
 }
 
@@ -367,12 +368,13 @@ export function deployStatus(d: Deploy | null): 'deploy-ok' | 'deploy-error' | '
 export function summary(feed: Feed | null): { text: string; worst: JobStatus | 'none' } {
   if (!feed) return { text: 'connecting…', worst: 'none' }
   const n = (s: string) => feed.jobs.filter((j) => j.status === s).length
-  const red = n('failed'), late = n('late') + n('stalled'), run = n('running'), ok = n('ok')
+  const red = n('failed'), warn = n('warn'), late = n('late') + n('stalled'), run = n('running'), ok = n('ok')
   const parts = [`${ok} green`]
   if (run) parts.push(`${run} running`)
+  if (warn) parts.push(`${warn} to look at`)
   if (late) parts.push(`${late} late`)
   parts.push(`${red} red`)
-  return { text: parts.join(' · '), worst: red ? 'failed' : late ? 'late' : run ? 'running' : 'ok' }
+  return { text: parts.join(' · '), worst: red ? 'failed' : warn ? 'warn' : late ? 'late' : run ? 'running' : 'ok' }
 }
 
 export function drawMap(feed: Feed | null, reach: Reach | null, pulses: Pulse[], now: number, selected: string | null): string {
@@ -392,7 +394,7 @@ export function drawMap(feed: Feed | null, reach: Reach | null, pulses: Pulse[],
   // Title band
   s += `<text x="24" y="26" font-size="10.5" letter-spacing="2.2" fill="${C.gold}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">WESTERN CONFERENCE ELITISTS</text>`
   s += `<text x="300" y="27" font-size="19" fill="${C.cream}" font-family="Newsreader, Georgia, serif" font-style="italic">Control Room</text>`
-  const sumColor = sum.worst === 'failed' ? STATUS_COLOR.failed : sum.worst === 'late' ? STATUS_COLOR.late : sum.worst === 'running' ? STATUS_COLOR.running : STATUS_COLOR.ok
+  const sumColor = sum.worst === 'failed' ? STATUS_COLOR.failed : sum.worst === 'warn' || sum.worst === 'late' ? STATUS_COLOR.late : sum.worst === 'running' ? STATUS_COLOR.running : STATUS_COLOR.ok
   const sumX = MAP_W - 24 - sum.text.length * 6.7 - 12
   s += `<circle cx="${sumX}" cy="22" r="4" fill="${sumColor}"/>${sum.worst === 'failed' || sum.worst === 'running' ? glow(sumX, 22, sumColor, sum.worst === 'failed' ? 1.1 : 1.6) : ''}`
   s += `<text x="${MAP_W - 24}" y="26" text-anchor="end" font-size="11" fill="${C.cream}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${esc(sum.text)}</text>`
@@ -402,9 +404,9 @@ export function drawMap(feed: Feed | null, reach: Reach | null, pulses: Pulse[],
   const head = (x: number, t: string) => `<text x="${x}" y="${TOP + 38}" font-size="9.5" letter-spacing="1.8" fill="${C.goldSoft}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${t}</text>`
   s += head(SRC_X, 'SOURCES') + head(ENG_X, 'ENGINES') + head(SITE_X, 'THE SITE') + head(REACH_X, 'REACH')
   // Group labels sit in the box's bottom corner, clear of the nodes.
-  const groupBox = (y: number, h: number, label: string) =>
-    `<rect x="${ENG_X - 14}" y="${y + TOP}" width="${ENG_W + 28}" height="${h}" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/><text x="${ENG_X + ENG_W + 8}" y="${y + TOP + h - 6}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${label}</text>`
-  s += groupBox(46, 167, 'YOUR MAC') + groupBox(227, 526, 'GITHUB ACTIONS')
+  const groupBox = (y: number, h: number, label: string, labelY = h - 6) =>
+    `<rect x="${ENG_X - 14}" y="${y + TOP}" width="${ENG_W + 28}" height="${h}" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/><text x="${ENG_X + ENG_W + 8}" y="${y + TOP + labelY}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${label}</text>`
+  s += groupBox(44, 176, 'YOUR MAC', 11) + groupBox(227, 526, 'GITHUB ACTIONS')
   // The checks band, full width, a column per sport
   s += `<rect x="24" y="${CHECK_Y + TOP}" width="${MAP_W - 48}" height="146" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/>`
   s += `<text x="${MAP_W - 32}" y="${CHECK_Y + TOP + 140}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">CHECKS · THEY WATCH, THEY DON'T PUBLISH</text>`
@@ -504,7 +506,7 @@ export function drawMap(feed: Feed | null, reach: Reach | null, pulses: Pulse[],
  * ------------------------------------------------------------------ */
 
 export const TIMELINE_ORDER = [
-  'basketball-tracking', 'news', 'cbb-mac-pull', 'cfb-mac-archive', 'gm-mac-pull', 'contracts-refresh',
+  'basketball-tracking', 'news', 'cbb-mac-pull', 'cfb-mac-archive', 'gm-mac-pull', 'contracts-refresh', 'contracts-complete',
   'basketball-savant', 'basketball-history', 'gm-savant', 'college-savant', 'college-football-savant', 'football-savant', 'football-injuries',
   'ufc-savant', 'weekly-snapshot', 'football-rebuild',
   'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'college-football-savant-freshness',

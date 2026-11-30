@@ -1,6 +1,6 @@
 {
  "season": "2026-27",
- "as_of": "2026-11-25",
+ "as_of": "2026-11-30",
  "cap": {
   "salary_cap": 164961000,
   "tax_level": 200428000,
@@ -12,7 +12,7 @@
   "cba": "set by the CBA",
   "rule_confirmed": "one source, equal to a CBA amount",
   "two_source": "two independent sources agree",
-  "rule_supported": "disputed; the CBA rule checks support this figure",
+  "rule_supported": "no two sources agree; the CBA rules support this figure",
   "hand_checked": "checked by hand",
   "auto_switched": "ESPN predates his move; Basketball-Reference fits it",
   "reported": "one source",

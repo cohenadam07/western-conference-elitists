@@ -259,3 +259,18 @@ test('the conservation check\'s known gaps are published, each with its cause (s
     assert.ok(x.gap === null || Math.abs(x.gap - x.known_gap) <= 0.5, `${x.team} ${x.season} moved: ${x.known_gap} known, ${x.gap} now`)
   }
 })
+
+test('the cap outlook of a team with a salary to come says at least, quietly, and names whose it is on a tap', () => {
+  const code = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
+  const src = /function outlook\(rows\) \{[\s\S]*?\n\}\n/.exec(code)[0]
+  const money = (v) => { assert.ok(Number.isFinite(v), `money(${v})`); return '$' + v }
+  const tip = (t, inner, cls) => `<button class="tipb ${cls}" data-tip="${t}">${inner}</button>`
+  const outlook = new Function('esc', 'money', 'info', 'tip', `${src}; return outlook`)((s) => String(s), money, () => '', tip)
+  const lines = { status: 'set', cap: 164961000 }, base = { season: '2026-27', committed: 210, dead_money: 8, player_options: 0, team_options: 0, lines, note: 'a note' }
+  const late = { ...base, incomplete: true, missing: [{ player: 'Kevin Porter Jr.', short: 'new deal, salary not yet reported' }], partial: ['committed'], at_least: 218, total: null, status: 'at least over the first apron', status_with_options: 'at least over the first apron' }
+  const html = outlook([late, { ...base, season: '2027-28', total: 218, status: 'under the cap', status_with_options: 'under the cap' }])
+  assert.match(html, /data-tip="Kevin Porter Jr\.: new deal, salary not yet reported\."><i class="ring"><\/i>at least \$210/)
+  assert.match(html, /<td>\$8<\/td>/, 'the column nobody is missing from is a plain figure')
+  assert.match(html, /at least over the first apron/)
+  assert.ok(!/NaN|null|undefined|incomplete:/.test(html), html)
+})
