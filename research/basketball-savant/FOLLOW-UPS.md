@@ -61,3 +61,28 @@ the test (see PRE-EXISTING-TEST-FAILURES.md).
 names": a search returns `Audric Estime` where the test expects `Audric Estimé`. No football file
 differs from main on the 2.7.0 branch, so it is the football data or the search itself. Cause found Nov 19: the 2026 in-season file spells
 him without the accent (see PRE-EXISTING-TEST-FAILURES.md).
+
+## 6. One set of NBA stints: repair `nba.coaching_stints` itself
+
+Found in the RAPM build (Nov 22, 2026; `research/rapm/audit_*.py`). The published stint table
+(`pipeline/basketball/coaching/build.py` `write_stints`, from `gamefile.py`) is wrong in three ways,
+measured against the NBA's own regular-season team totals:
+
+- **Zero-second stints are dropped** (`gamefile.py`, `if s.seconds <= 0: continue`): the five that
+  exists between two free throws when a sub checks in, with its free throw, FTA and possession.
+  About 1% of FTA and 0.15% of points in a modern season.
+- **Points are summed from scoring plays**, and ESPN's feed is missing plays: 2002-03 loses a fifth
+  of all points, 2015-16 (October to February) 3%, 2003-04 to 2007-08 0.4-1.6%. ESPN's running
+  score (`score_home` / `score_away`) is right wherever the feed is (not 2002-03).
+- **Three-point attempts**: none in 2002-03 (pointsAttempted is never 3), 9% missing in 2021-22
+  (pointsAttempted is 0 and the text test misses corner threes). Also: the table includes playoff
+  and play-in games, which its dictionary entry doesn't say.
+
+The RAPM build fixed all three for its own rows only (`pipeline/basketball/rapm_stints.py`, a new
+`rapm` key on each `gamefile.game` output), by Adam's decision, leaving this table as it was.
+
+**The job:** apply the same repairs to `nba.coaching_stints` (or make it read the `rapm` rows), so
+there is one set of stints. Coaching Savant's lineup and unit numbers (`units.py`, `rotation.py`
+read the same rows) will move. Before merging: a before/after report on Coaching Savant's lineup
+numbers (unit net ratings, the Rotation Map, With/Without) for Adam's approval, then a full coaching
+rebuild on the Mac and a bcs-bundles push.

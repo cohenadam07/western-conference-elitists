@@ -94,7 +94,7 @@ class Tally(dict):
 
 
 class Stint:
-    __slots__ = ("period", "start", "end", "on", "t", "box", "shots")
+    __slots__ = ("period", "start", "end", "on", "t", "box", "shots", "plays")
 
     def __init__(self, period, start, on):
         self.period, self.start, self.end = period, start, start
@@ -102,6 +102,7 @@ class Stint:
         self.t = {t: Tally() for t in on}                     # team -> tally (that team's offense/stats)
         self.box = {}                                         # espn id -> his own counts in this stint
         self.shots = []                                       # indexes into parse_game's shots
+        self.plays = []                                       # every non-substitution play read while this stint was on (RAPM)
 
     @property
     def seconds(self):
@@ -303,6 +304,7 @@ def parse_game(g):
                         stints.append(cur)
                 continue
             cur.end = clock
+            cur.plays.append(p)
             if tid not in END_PERIOD_IDS and team in teams:
                 touch()
             if is_heave(p):

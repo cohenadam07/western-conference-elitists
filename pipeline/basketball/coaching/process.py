@@ -94,6 +94,11 @@ def _remap(x, idmap):
     for s in x["stints"]:
         s[3] = [m(e) for e in s[3]]
         s[4] = [m(e) for e in s[4]]
+    for s in (x.get("rapm") or {}).get("rows", ()):
+        s[3] = [m(e) for e in s[3]]
+        s[4] = [m(e) for e in s[4]]
+        for sh in s[10] + s[11]:
+            sh[0] = m(sh[0])
     return x
 
 

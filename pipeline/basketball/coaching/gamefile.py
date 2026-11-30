@@ -38,7 +38,8 @@ from collections import defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 
-import espn_tables as T  # noqa: E402
+import espn_tables as T
+import rapm_stints as RS  # noqa: E402  (the repaired stints RAPM is fit on)
 import teams as TM  # noqa: E402
 
 NICKNAMES = {"Hawks": "ATL", "Celtics": "BOS", "Nets": "BKN", "Hornets": "CHA", "Bulls": "CHI", "Cavaliers": "CLE", "Mavericks": "DAL",
@@ -125,6 +126,7 @@ def game(g, cfg=CFG):
     side = {home_e: "h", away_e: "a"}
     opp_e = {home_e: away_e, away_e: home_e}
     team_of = {p["eid"]: p["team"] for p in g["players"]}
+    rapm_att = RS.attempted(g)              # ESPN's pointsAttempted, before parse_game rewrites it
     parsed = T.parse_game(g)
     plays = sorted((p for p in g["plays"] if p["period"]), key=lambda p: (p["period"], -p["clock"]))
     periods = max(p["period"] for p in plays) if plays else 4
@@ -624,8 +626,9 @@ def game(g, cfg=CFG):
         "poss": [[q["team"], q["per"], round(q["start"], 1), round(q["end"] if q["end"] is not None else q["start"], 1), q["pts"], q["kind"], q["end_kind"], q["ato"], q["margin"]] for q in possessions],
         "timeouts": timeouts, "runs": runs, "challenges": challenges, "reviews": reviews,
         "foul_up3": foul_up3, "late_poss": late_poss, "two_for_one": two41, "flips": flips,
+        "rapm": RS.rows(g, parsed, rapm_att),
     }
 
 
 KEYS = ("gid date home away periods venue city neutral attendance start odds officials wp garbage_from team players "
-        "stints poss timeouts runs challenges reviews foul_up3 late_poss two_for_one").split()
+        "stints poss timeouts runs challenges reviews foul_up3 late_poss two_for_one rapm").split()
