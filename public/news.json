@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T04:35:15.935740+00:00",
+  "generated_at": "2026-11-30T13:04:59.437954+00:00",
   "headlines": [
     {
       "id": "18c5ee3ce5aff5f2",
@@ -11,7 +11,7 @@
         "Yahoo Sports NBA",
         "ESPN NBA"
       ],
-      "wce_line": "The Utah Jazz sign Cam Thomas to a two-year deal and waive Tony Bradley, who was at the 17th percentile in Box Plus/Minus this season.",
+      "wce_line": "The Utah Jazz sign Cam Thomas to bolster their backcourt, waiving Tony Bradley who was at the 17th percentile in box plus/minus this season.",
       "players": [
         {
           "name": "Tony Bradley",
@@ -29,8 +29,25 @@
         "RealGM",
         "ESPN NBA"
       ],
-      "wce_line": "The Wizards' recent slide included their first back-to-back games trailing by at least 30 points, marking a significant downturn in performance under Brian Keefe's leadership.",
+      "wce_line": "The Wizards' recent struggles, including their first back-to-back games trailing by at least 30 points in NBA history, led to Brian Keefe's firing after a disappointing start to the season.",
       "players": []
+    },
+    {
+      "id": "d706faa2afc48ed0",
+      "title": "Stephen Curry says he is targeting return on Dec. 7 or Dec. 10",
+      "url": "https://sports.yahoo.com/nba/articles/stephen-curry-says-targeting-return-032055406.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-30T03:20:55+00:00",
+      "also_covered_by": [
+        "ESPN NBA"
+      ],
+      "wce_line": "Curry aims to return when his injury is fully healed, prioritizing a risk-free comeback over an earlier date.",
+      "players": [
+        {
+          "name": "Stephen Curry",
+          "savant_url": "/nba-savant?p=201939"
+        }
+      ]
     },
     {
       "id": "9f99b3d0ac62c4a6",
@@ -41,7 +58,7 @@
       "also_covered_by": [
         "RealGM"
       ],
-      "wce_line": "Stephen Curry's return would place him in the 99th percentile for points per 75 possessions.",
+      "wce_line": "Stephen Curry's return would place him in the 99th percentile for points per 75 possessions this season.",
       "players": [
         {
           "name": "Stephen Curry",
@@ -58,7 +75,7 @@
       "also_covered_by": [
         "RealGM"
       ],
-      "wce_line": "Morant's return marks the first time he has been available for back-to-back games since his injury on October 29.",
+      "wce_line": "Morant's return marks the first time he's been available for a game since missing 15 due to a left hamstring strain.",
       "players": [
         {
           "name": "Ja Morant",
@@ -75,7 +92,7 @@
       "also_covered_by": [
         "RealGM"
       ],
-      "wce_line": "Shai Gilgeous-Alexander, with a career-high 37% usage rate, struggled to contain Jalen Slawson, who played crucial minutes for the Pacers.",
+      "wce_line": "Shai Gilgeous-Alexander, with a career-high 37% usage rate, struggled to contain Jalen Slawson's unexpected taunts and defensive plays.",
       "players": [
         {
           "name": "Shai Gilgeous-Alexander",
@@ -92,7 +109,7 @@
       "also_covered_by": [
         "Hoops Rumors"
       ],
-      "wce_line": "Felix Okpara's Box Plus/Minute rating this season places him at the 12th percentile in the league.",
+      "wce_line": "Felix Okpara's Box Plus/Minute rating sits at just the 12th percentile for the season.",
       "players": [
         {
           "name": "Felix Okpara",
@@ -109,19 +126,7 @@
       "also_covered_by": [
         "Hoops Rumors"
       ],
-      "wce_line": "Canada and Australia join Qatar and Turkey as qualifiers for both the 2027 FIBA World Cup and potential Olympic berths.",
-      "players": []
-    },
-    {
-      "id": "ff35130de6d9bc01",
-      "title": "Warriors' Curry targeting Dec. 7 return, wants oblique feeling 'bulletproof'",
-      "url": "https://www.espn.com/nba/story/_/id/50640635/warriors-stephen-curry-targeting-december-7-return-oblique-injury-vs-pelicans",
-      "outlet": "ESPN NBA",
-      "published": "2026-11-30T03:14:17+00:00",
-      "also_covered_by": [
-        "Yahoo Sports NBA"
-      ],
-      "wce_line": "The Warriors hope Stephen Curry's return against the Pelicans will stabilize their season after recent setbacks and injuries.",
+      "wce_line": "Canada and Australia join Qatar and Turkey as qualifiers for the 2027 FIBA World Cup, which also serves as an Olympics qualifier.",
       "players": []
     },
     {
@@ -133,19 +138,7 @@
       "also_covered_by": [
         "ESPN College Basketball"
       ],
-      "wce_line": "Beckham Black's commitment marks the first time in over a decade that a top-ranked recruit has chosen Texas.",
-      "players": []
-    },
-    {
-      "id": "d4e32ebcdab4d872",
-      "title": "It’s time for Basketball: San Antonio Spurs vs Boston Celtics",
-      "url": "https://sports.yahoo.com/nba/articles/time-basketball-san-antonio-spurs-203000157.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-29T20:30:00+00:00",
-      "also_covered_by": [
-        "ESPN College Basketball"
-      ],
-      "wce_line": "The Spurs' improved second-half play and ability to defend the perimeter could give them an edge against Boston's reliance on three-point shooting today.",
+      "wce_line": "Beckham Black's commitment to Texas marks the first time in over a decade that the program has secured such a highly ranked player.",
       "players": []
     },
     {
@@ -157,17 +150,107 @@
       "also_covered_by": [
         "RealGM"
       ],
-      "wce_line": "The Wizards have ruled out pursuing Tom Thibodeau for their head coaching position this season, sticking with interim coach Adam Caporn.",
+      "wce_line": "The Wizards have named Adam Caporn as interim head coach for the remainder of the season, dismissing plans to pursue Tom Thibodeau.",
       "players": []
     },
     {
-      "id": "e1c3d4e0e3c7ca84",
-      "title": "Yaxel Lendeborg dime sets up Gui Santos, Warriors for stunning buzzer-beater over Clippers",
-      "url": "https://sports.yahoo.com/nba/breaking-news/article/yaxel-lendeborg-dime-sets-up-gui-santos-warriors-for-stunning-buzzer-beater-over-clippers-035921477.html",
+      "id": "82db01ad2adec39e",
+      "title": "Luka Doncic goes on 'The Simpsons' in cameo that includes jersey retirement",
+      "url": "https://www.espn.com/nba/story/_/id/50640781/luka-doncic-simpsons-cameo",
+      "outlet": "ESPN NBA",
+      "published": "2026-11-30T12:53:16+00:00",
+      "also_covered_by": [],
+      "wce_line": "Luka Doncic, averaging league-leading stats, appeared on \"The Simpsons\" where his jersey was retired, joining NBA legends like Michael Jordan and Larry Bird.",
+      "players": [
+        {
+          "name": "Luka Dončić",
+          "savant_url": "/nba-savant?p=1629029"
+        }
+      ]
+    },
+    {
+      "id": "cfc647e39bcfa5a8",
+      "title": "Kings Believed To Be Willing To Trade Zach LaVine",
+      "url": "https://basketball.realgm.com/wiretap/288283/Kings-Believed-To-Be-Willing-To-Trade-Zach-LaVine",
+      "outlet": "RealGM",
+      "published": "2026-11-30T06:06:19+00:00",
+      "also_covered_by": [],
+      "wce_line": "Zach LaVine, making $48.9 million this season and performing at an 87th percentile points per 75 pace, is a key asset in trade talks despite expressing satisfaction with Sacramento.",
+      "players": [
+        {
+          "name": "Zach LaVine",
+          "savant_url": "/nba-savant?p=203897"
+        }
+      ]
+    },
+    {
+      "id": "5c18e3e9771f91ac",
+      "title": "Former St. John’s basketball star Zuby Ejiofor stands out in MSG homecoming",
+      "url": "https://sports.yahoo.com/mens-college-basketball/articles/former-st-john-basketball-star-060608348.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-30T06:06:08+00:00",
+      "also_covered_by": [],
+      "wce_line": "Ejiofor's return game featured a 36.8% three-point shooting performance, marking his third consecutive game hitting at least one三分球.",
+      "players": [
+        {
+          "name": "Zuby Ejiofor",
+          "savant_url": "/nba-savant?p=1643544"
+        }
+      ]
+    },
+    {
+      "id": "80a065b13868179e",
+      "title": "OG Anunoby underwhelms in his Knicks injury return",
+      "url": "https://sports.yahoo.com/nba/articles/og-anunoby-underwhelms-knicks-injury-054404346.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-30T05:44:04+00:00",
+      "also_covered_by": [],
+      "wce_line": "OG Anunoby's defensive contributions, particularly his steals (79th percentile), stood out despite an otherwise underwhelming offensive performance.",
+      "players": [
+        {
+          "name": "OG Anunoby",
+          "savant_url": "/nba-savant?p=1628384"
+        }
+      ]
+    },
+    {
+      "id": "981fed808f89fcb2",
+      "title": "MSG fans show Zuby Ejiofor love in return as ex-St. John’s star carves out Hawks role",
+      "url": "https://sports.yahoo.com/nba/articles/msg-fans-show-zuby-ejiofor-052311287.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-30T05:23:11+00:00",
+      "also_covered_by": [],
+      "wce_line": "Ejiofor's rebounding efficiency ranks among the top 23% of players league-wide this season.",
+      "players": [
+        {
+          "name": "Zuby Ejiofor",
+          "savant_url": "/nba-savant?p=1643544"
+        }
+      ]
+    },
+    {
+      "id": "ec2590d13a01a2db",
+      "title": "Lakers players offer warning for opposing fans who trash-talk Luka Doncic",
+      "url": "https://sports.yahoo.com/nba/articles/lakers-players-offer-warning-opposing-044104088.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-30T04:41:04+00:00",
+      "also_covered_by": [],
+      "wce_line": "Lakers players advised opposing fans to avoid provoking Luka Doncic, citing his intense reaction to trash talk.",
+      "players": [
+        {
+          "name": "Luka Dončić",
+          "savant_url": "/nba-savant?p=1629029"
+        }
+      ]
+    },
+    {
+      "id": "f675c1b8a3fa85bb",
+      "title": "Yaxel Lendeborg dime sets up Gui Santos, Warriors for stunning buzzer-beater to top Clippers",
+      "url": "https://sports.yahoo.com/nba/breaking-news/article/yaxel-lendeborg-dime-sets-up-gui-santos-warriors-for-stunning-buzzer-beater-to-top-clippers-044432242.html",
       "outlet": "Yahoo Sports NBA",
       "published": "2026-11-30T03:59:21+00:00",
       "also_covered_by": [],
-      "wce_line": "Yaxel Lendeborg's 86th percentile assist percentage contributed to Gui Santos scoring in the clutch, securing a Warriors win.",
+      "wce_line": null,
       "players": [
         {
           "name": "Yaxel Lendeborg",
@@ -186,7 +269,7 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2026-11-30T01:36:15+00:00",
       "also_covered_by": [],
-      "wce_line": "Scottie Barnes' defensive prowess, highlighted by his 83rd percentile steals, was crucial in the Raptors' victory over the Nuggets.",
+      "wce_line": "Scottie Barnes' defensive prowess, highlighted by his 83rd percentile steals, was key in the Raptors' victory over the Nuggets.",
       "players": [
         {
           "name": "Scottie Barnes",
@@ -220,7 +303,7 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2026-11-30T01:21:55+00:00",
       "also_covered_by": [],
-      "wce_line": "Doncic's late-game heroics included scoring or assisting on every Lakers basket in the final 5:03, securing their win despite a 23-point deficit.",
+      "wce_line": "Doncic's late-game heroics pushed his points per 75 possessions to a 99th percentile performance this season.",
       "players": [
         {
           "name": "Luka Dončić",
@@ -235,7 +318,7 @@
       "outlet": "Hoops Rumors",
       "published": "2026-11-30T00:51:05+00:00",
       "also_covered_by": [],
-      "wce_line": "Cam Thomas joins the Jazz, replacing Tony Bradley who was at the 17th percentile in box plus/minus this season.",
+      "wce_line": "Cam Thomas joins the Jazz with a two-year deal, replacing Tony Bradley who was cut due to his below-average defensive impact.",
       "players": [
         {
           "name": "Tony Bradley",
@@ -265,11 +348,30 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2026-11-29T23:44:11+00:00",
       "also_covered_by": [],
-      "wce_line": "Luka Doncic's 10 points in the final five minutes helped the Lakers secure a close win over the Grizzlies, despite their big lead slipping in the second half.",
+      "wce_line": "Luka Doncic's heroics, scoring or assisting on all of the Lakers' final 15 points, secured their win over the Grizzlies despite a late surge.",
       "players": [
         {
           "name": "Luka Dončić",
           "savant_url": "/nba-savant?p=1629029"
+        }
+      ]
+    },
+    {
+      "id": "a9f77f82e35e87bc",
+      "title": "Yaxel Lendeborg, Brandin Podziemski show signs of growth when Warriors needed it",
+      "url": "https://sports.yahoo.com/nba/articles/yaxel-lendeborg-brandin-podziemski-show-223858844.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-11-29T22:38:58+00:00",
+      "also_covered_by": [],
+      "wce_line": "Yaxel Lendeborg and Brandin Podziemski combined for 50 points, with Lendeborg scoring a game-high 26 in the Warriors' victory over the Clippers.",
+      "players": [
+        {
+          "name": "Yaxel Lendeborg",
+          "savant_url": "/nba-savant?p=1642865"
+        },
+        {
+          "name": "Brandin Podziemski",
+          "savant_url": "/nba-savant?p=1641764"
         }
       ]
     },
@@ -280,41 +382,11 @@
       "outlet": "RealGM",
       "published": "2026-11-29T21:47:56+00:00",
       "also_covered_by": [],
-      "wce_line": "Giannis Antetokounmpo, normally a dominant starter, played from the bench and scored 17 points in 15 minutes despite Achilles discomfort.",
+      "wce_line": "Giannis Antetokounmpo, normally a dominant starter, played from the bench for the first time in nearly eight years due to Achilles discomfort.",
       "players": [
         {
           "name": "Giannis Antetokounmpo",
           "savant_url": "/nba-savant?p=203507"
-        }
-      ]
-    },
-    {
-      "id": "4920689e113430ef",
-      "title": "Cavs provide injury update for Evan Mobley",
-      "url": "https://sports.yahoo.com/nba/articles/cavs-injury-evan-mobley-210049149.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-29T21:00:49+00:00",
-      "also_covered_by": [],
-      "wce_line": "Evan Mobley has been sidelined since November 11th due to a left great toe sprain.",
-      "players": [
-        {
-          "name": "Evan Mobley",
-          "savant_url": "/nba-savant?p=1630596"
-        }
-      ]
-    },
-    {
-      "id": "0238a678ddddc4ff",
-      "title": "Lakers assign Bronny James to G League affiliate again for Tip-Off Tournament opener",
-      "url": "https://sports.yahoo.com/nba/article/lakers-assign-bronny-james-to-g-league-affiliate-again-for-tip-off-tournament-opener-201632904.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-11-29T20:06:10+00:00",
-      "also_covered_by": [],
-      "wce_line": "Bronny James will play his second G League game, facing the Salt Lake City Stars after scoring 22 points with 5 rebounds and 7 assists in his debut.",
-      "players": [
-        {
-          "name": "Bronny James",
-          "savant_url": "/nba-savant?p=1642355"
         }
       ]
     },
@@ -325,7 +397,7 @@
       "outlet": "RealGM",
       "published": "2026-11-29T19:52:44+00:00",
       "also_covered_by": [],
-      "wce_line": "Winger emphasizes that Trae Young's role adjustments are challenging, despite his high assist and usage percentages.",
+      "wce_line": "Winger emphasizes Trae Young's adaptability, citing the point guard's \"Wizards version\" as crucial for future success despite current struggles.",
       "players": [
         {
           "name": "Trae Young",
@@ -340,7 +412,7 @@
       "outlet": "Hoops Rumors",
       "published": "2026-11-29T18:24:06+00:00",
       "also_covered_by": [],
-      "wce_line": "Winger noted that Trae Young's contract, despite his recent struggles, reflects the Wizards' long-term commitment to him for over 600 games.",
+      "wce_line": "Winger emphasized that Trae Young's contract reflects his long-term value, despite his current poor shooting and points per game being below league average this season.",
       "players": [
         {
           "name": "Trae Young",
@@ -355,7 +427,7 @@
       "outlet": "RealGM",
       "published": "2026-11-29T01:04:48+00:00",
       "also_covered_by": [],
-      "wce_line": "Zach LaVine, despite being among the league's top scorers and shooters, faces a final-year contract with trade rumors swirling.",
+      "wce_line": "Zach LaVine is performing at an elite level in points and true shooting, despite trade rumors and reported dissatisfaction.",
       "players": [
         {
           "name": "Zach LaVine",
@@ -393,84 +465,28 @@
       "outlet": "RealGM",
       "published": "2026-11-28T16:15:55+00:00",
       "also_covered_by": [],
-      "wce_line": "Robinson is working to improve his defensive impact and offensive efficiency as he recovers from COVID.",
+      "wce_line": "Robinson's return could boost the team defensively, given his high 92nd percentile rebounding rate despite overall season disappointments.",
       "players": [
         {
           "name": "Mitchell Robinson",
           "savant_url": "/nba-savant?p=1629011"
         }
       ]
-    },
-    {
-      "id": "5a998892cd6b82a9",
-      "title": "Stephen Curry injury update: Warriors close to getting their star back, and it can't come soon enough",
-      "url": "https://www.cbssports.com/nba/news/stephen-curry-injury-update-timeline-warriors/",
-      "outlet": "CBS Sports NBA",
-      "published": "2026-11-28T13:58:31+00:00",
-      "also_covered_by": [],
-      "wce_line": "The Warriors' schedule will be lighter as Curry approaches his next evaluation, offering a potential easing back into games if cleared.",
-      "players": [
-        {
-          "name": "Stephen Curry",
-          "savant_url": "/nba-savant?p=201939"
-        }
-      ]
-    },
-    {
-      "id": "e81158a38427e1f2",
-      "title": "Fan shoves Luka Dončić after he flings his wristband at a woman in crowd",
-      "url": "https://www.cbssports.com/nba/news/fan-shoves-luka-doncic-after-he-flings-his-wristband-at-a-woman-in-crowd/",
-      "outlet": "CBS Sports NBA",
-      "published": "2026-11-28T13:38:42+00:00",
-      "also_covered_by": [],
-      "wce_line": "Luka Dončić, despite his high efficiency and usage rates, struggled with a poor 3-point shooting performance that night.",
-      "players": [
-        {
-          "name": "Luka Dončić",
-          "savant_url": "/nba-savant?p=1629029"
-        }
-      ]
-    },
-    {
-      "id": "698cc4860f10d3e6",
-      "title": "Luka Dončić reveals he 'wanted Walker' Kessler, helped push Lakers GM Rob Pelinka for big trade",
-      "url": "https://www.cbssports.com/nba/news/luka-doncic-walker-kessler-lakers-rob-pelinka-trade/",
-      "outlet": "CBS Sports NBA",
-      "published": "2026-11-27T17:46:57+00:00",
-      "also_covered_by": [],
-      "wce_line": "Luka Dončić's push for Walker Kessler led to a trade that gave the Lakers a top rebounder and shot-blocker, improving their season start in the Western Conference.",
-      "players": [
-        {
-          "name": "Luka Dončić",
-          "savant_url": "/nba-savant?p=1629029"
-        },
-        {
-          "name": "Walker Kessler",
-          "savant_url": "/nba-savant?p=1631117"
-        }
-      ]
-    },
-    {
-      "id": "bec24bbefabc7091",
-      "title": "Luka Doncic Says He Asked Lakers To Acquire Walker Kessler",
-      "url": "https://basketball.realgm.com/wiretap/288263/Luka-Doncic-Says-He-Asked-Lakers-To-Acquire-Walker-Kessler",
-      "outlet": "RealGM",
-      "published": "2026-11-27T16:41:53+00:00",
-      "also_covered_by": [],
-      "wce_line": "Walker Kessler, known for his defensive prowess (98th percentile in blocks), was acquired by the Lakers after Luka Doncic personally requested his trade to the front office.",
-      "players": [
-        {
-          "name": "Luka Dončić",
-          "savant_url": "/nba-savant?p=1629029"
-        },
-        {
-          "name": "Walker Kessler",
-          "savant_url": "/nba-savant?p=1631117"
-        }
-      ]
     }
   ],
   "analytics": [
+    {
+      "id": "01ad2314d023af4b",
+      "title": "Cooper Flagg’s defensive future",
+      "url": "https://thinkingbasketball.net/2026/11/29/cooper-flaggs-defensive-future/",
+      "outlet": "Thinking Basketball",
+      "published": "2026-11-30T04:44:06+00:00",
+      "authors": [
+        "ElGee"
+      ],
+      "wce_line": "The article analyzes Cooper Flagg's potential as a defensive player in the NBA.",
+      "source_type": "article"
+    },
     {
       "id": "9e32231ae6379f57",
       "title": "NBA Overtime Rules: Length, Fouls, Timeouts",
@@ -480,7 +496,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Each overtime period lasts five minutes but feels longer due to frequent timeouts and intentional fouls.",
+      "wce_line": "Each overtime period lasts five minutes but can feel much longer due to timeouts and intentional fouls extending gameplay.",
       "source_type": "article"
     },
     {
@@ -493,7 +509,7 @@
         "Tianyu Guan",
         "Yang Zhou"
       ],
-      "wce_line": "A greater similarity in role profiles between teammates correlates with an additional 0.63 minutes played when a core player is ruled out, according to the study.",
+      "wce_line": "A higher statistical role similarity among teammates correlates with an increase of about 0.63 additional minutes played when a key player is ruled out for a medical reason.",
       "source_type": "paper"
     },
     {
@@ -505,7 +521,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Modern indoor training facilities allow NBA teams to maintain consistent practice routines and monitor athletes' progress year-round, enhancing overall performance through targeted feedback and advanced analytics.",
+      "wce_line": "Modern indoor training facilities help maintain consistent practice routines and allow for targeted feedback on movement patterns in basketball.",
       "source_type": "article"
     },
     {
@@ -517,7 +533,7 @@
       "authors": [
         "Paola Zuccolotto Marica Manisera"
       ],
-      "wce_line": "The book covers advanced statistical methods, machine learning, and computer-vision techniques to offer readers fully reproducible workflows and real-world case studies for applying these tools in basketball analytics.",
+      "wce_line": "The book covers advanced statistical methods, machine learning, and computer-vision techniques to provide a unified framework for basketball analytics using fully reproducible workflows and real-world case studies.",
       "source_type": "article"
     },
     {
@@ -529,7 +545,7 @@
       "authors": [
         "Lawrence Feldman"
       ],
-      "wce_line": "The paper compares nine NCAA Division I sports, highlighting how different factors like schedule density and head-to-head meetings affect rankings across various sports.",
+      "wce_line": "The study compares nine NCAA Division I sports, highlighting how different factors like schedule density and head-to-head meetings affect ranking methodologies across various sports.",
       "source_type": "paper"
     },
     {
@@ -541,7 +557,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The article explains how advanced metrics like Offensive and Defensive Ratings offer deeper insights into team performance beyond traditional stats like points per game.",
+      "wce_line": "Advanced metrics like Offensive and Defensive Ratings offer deeper insights into team performance beyond simple points scored or allowed.",
       "source_type": "article"
     },
     {
@@ -553,7 +569,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The article examines seven key stats beyond points per game, including true shooting percentage and usage rate, to provide deeper insights into player performance and impact.",
+      "wce_line": "The article examines seven stats beyond points per game, including true shooting percentage and usage rate, to provide a fuller understanding of player performance and impact.",
       "source_type": "article"
     },
     {
@@ -565,7 +581,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The Thunder's rotation players are stepping up despite losing key All-Star and All-NBA talents to injuries.",
+      "wce_line": "The Thunder's rotation players have stepped up, maintaining their record despite significant injuries and shifting playoff odds.",
       "source_type": "article"
     },
     {
@@ -577,7 +593,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This article contains a live Q&A session with Ben Taylor available only to Patreon members.",
+      "wce_line": "This article contains a live Q&A session with Ben Taylor available only to Patreon members who support him.",
       "source_type": "article"
     },
     {
@@ -589,7 +605,19 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes Luka Doncic's ball handling and dribbling techniques, showing how he creates scoring opportunities for himself and teammates.",
+      "wce_line": "The article analyzes Luka Doncic's ball-handling and scoring patterns against defensive strategies.",
+      "source_type": "article"
+    },
+    {
+      "id": "47552247ed548335",
+      "title": "NBA Smart Ball Tests Open a New Data Frontier",
+      "url": "https://www.nbastuffer.com/nba-smart-ball-tests-open-a-new-data-frontier/",
+      "outlet": "NBAstuffer",
+      "published": "2026-11-06T07:13:30+00:00",
+      "authors": [
+        "nbastuffer.com"
+      ],
+      "wce_line": "The experiment aimed to gather data on ball movement for potential use in officiating and analytics, without altering traditional game procedures.",
       "source_type": "article"
     },
     {
@@ -601,7 +629,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This new app aims to provide easier access to advanced basketball statistics for users.",
+      "wce_line": "This article discusses the development of a new statistics application for basketball analysis.",
       "source_type": "article"
     },
     {
@@ -613,7 +641,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Scoring efficiency and defensive contributions shape MVP discussions, with Victor Wembanyama's two-way dominance and Shai Gilgeous-Alexander's high-scoring consistency setting early benchmarks.",
+      "wce_line": "Scoring efficiency and defensive impact shape MVP discussions, with Victor Wembanyama's two-way dominance and Shai Gilgeous-Alexander's high-field-goal percentage key factors.",
       "source_type": "article"
     },
     {
@@ -641,18 +669,6 @@
       "source_type": "article"
     },
     {
-      "id": "4e866089374bd26f",
-      "title": "How NBA Analysts Turn Gut Feel Into Probability",
-      "url": "https://www.nbastuffer.com/how-nba-analysts-turn-gut-feel-into-probability/",
-      "outlet": "NBAstuffer",
-      "published": "2026-10-23T14:16:48+00:00",
-      "authors": [
-        "nbastuffer.com"
-      ],
-      "wce_line": "The article tests whether converting analysts' gut feelings into probabilities and comparing them with prediction market odds improves basketball team strength estimation.",
-      "source_type": "article"
-    },
-    {
       "id": "ac0f304242d00e79",
       "title": "Philly’s experiment begins",
       "url": "https://thinkingbasketball.net/2026/10/20/phillys-experiment-begins/",
@@ -673,7 +689,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This article analyzes how LaMelo Ball impacts both on and off the court for the Minnesota Timberwolves.",
+      "wce_line": "The article analyzes how LaMelo Ball impacts both on and off the court for the Minnesota Wolves.",
       "source_type": "article"
     },
     {
@@ -685,7 +701,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how Boston's defensive strategy impacts team performance.",
+      "wce_line": "The article analyzes how Boston's defensive strategy impacts their performance.",
       "source_type": "article"
     },
     {
@@ -698,7 +714,7 @@
         "Abhijit Brahme",
         "Alexander Franks"
       ],
-      "wce_line": "The study found that athleticism-driven NBA stats like blocks and rebounds peak earlier than skill-based shooting metrics, which peak later in a player’s career.",
+      "wce_line": "The study found that athleticism-related skills like blocks and rebounds peak earlier than shooting abilities, which reach their peaks in mid-twenties.",
       "source_type": "paper"
     },
     {
@@ -711,7 +727,7 @@
         "Yang Zhou",
         "Tianyu Guan"
       ],
-      "wce_line": "The review identifies gaps in NBA analytics, particularly at interfaces combining individual metrics into actionable decisions across different contexts.",
+      "wce_line": "The review identifies gaps in NBA analytics, particularly at interfaces combining individual component predictions into actionable decisions across different settings.",
       "source_type": "paper"
     },
     {
@@ -740,7 +756,7 @@
         "Carmen Armero",
         "Virgilio Gómez-Rubio"
       ],
-      "wce_line": "The study uses Bayesian networks to analyze the performance of the Philadelphia 76ers over the 2005-06 NBA season, considering factors like player participation and shooting statistics.",
+      "wce_line": "The study uses Bayesian networks to analyze the performance of the Philadelphia 76ers over the 2005-06 NBA season, considering factors like player participation and shot attempts.",
       "source_type": "paper"
     },
     {
@@ -753,7 +769,7 @@
         "Nirek Duma",
         "Leo Benaharon"
       ],
-      "wce_line": "The study finds that increasing rim attempts while decreasing mid-range and perimeter shots could improve overall team performance according to an efficient frontier analysis.",
+      "wce_line": "The study found that increasing rim attempts while decreasing mid-range and perimeter shots could improve overall team performance according to an optimized model.",
       "source_type": "paper"
     },
     {
@@ -765,7 +781,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how the Spurs exploited weaknesses in the Knicks' defensive strategy.",
+      "wce_line": "The article analyzes how the Spurs exploited the Knicks' defensive weaknesses.",
       "source_type": "article"
     },
     {
@@ -777,7 +793,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how New York's defensive strategies have positively impacted KAT's performance.",
+      "wce_line": "The article analyzes how New York's defensive strategy has improved Karl-Anthony Towns' performance.",
       "source_type": "article"
     },
     {
@@ -789,7 +805,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article explores how regular-season performance correlates with teams' success in the NBA Finals.",
+      "wce_line": "The article explores how regular-season performance correlates with NBA Finals success.",
       "source_type": "article"
     }
   ]
