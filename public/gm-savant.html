@@ -462,7 +462,7 @@ table.t td.tm{font-family:var(--body);font-size:12.5px}
   <header class="top">
     <div>
       <div class="brandwrap"><a class="wce" href="/" aria-label="WCE Hoops home">WCE</a><div><div class="brand-word">NBA GM <span>Savant</span></div>
-      <div style="margin-top:5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="eyebrow-pill">Every NBA GM, 1979-80 on</span><span class="vchip" id="ver" title="Version">v1.1.0</span><a class="backlink" href="/nba-savant">NBA Savant</a><a class="backlink" href="/nba-coaching-savant">NBA Coaching Savant</a></div></div></div>
+      <div style="margin-top:5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="eyebrow-pill">Every NBA GM, 1979-80 on</span><span class="vchip" id="ver" title="Version">v1.0.2</span><a class="backlink" href="/nba-savant">NBA Savant</a><a class="backlink" href="/nba-coaching-savant">NBA Coaching Savant</a></div></div></div>
     </div>
     <div class="search"><label for="q" class="sr">Find a GM</label><input id="q" type="search" placeholder="Find a GM — Presti, Riley, Ainge…" autocomplete="off" aria-controls="res"/><div class="results" id="res" role="listbox" hidden></div></div>
   </header>
@@ -539,7 +539,7 @@ table.t td.tm{font-family:var(--body);font-size:12.5px}
 
   <div class="expl" id="expl" role="dialog" aria-label="Explainer" hidden></div>
   <footer class="foot">
-    <p><b>NBA GM Savant</b> <span id="footVer">v1.1.0</span> · Sources: Basketball-Reference (executives, transactions, drafts, team totals), ESPN transactions, NBA.com player movement and team releases, Hoops Rumors, Wikipedia (dated with its references), press coverage for pick protections, and WCE's own Savant value and NBA Coaching Savant. Grades are the model's view, not a verdict.</p>
+    <p><b>NBA GM Savant</b> <span id="footVer">v1.0.2</span> · Sources: Basketball-Reference (executives, transactions, drafts, team totals), ESPN transactions, NBA.com player movement and team releases, Hoops Rumors, Wikipedia (dated with its references), press coverage for pick protections, and WCE's own Savant value and NBA Coaching Savant. Grades are the model's view, not a verdict.</p>
     <p><a href="/#ai">Ask it through the WCE AI connector</a> (nba_search_gms, nba_get_gm_profile, nba_gm_leaders, nba_gm_decisions, nba_gm_asset_tree) · Data Room through the same connector: nba gm_tenures, assets, asset_events, gm_decisions, gm_seasons</p>
   </footer>
 </div>
@@ -850,14 +850,14 @@ const EXPL = {
  "blended": {
   "title": "Blended",
   "what": "One number for a GM that counts both the good teams he built and the titles those teams were in position to win.",
-  "how": "GM Value Added in points, plus expected titles added times 4,645 points. At that rate the two halves spread GMs out equally across every GM spell since 1979-80, so neither drowns out the other. The slider changes the rate, from wins only to titles only.",
+  "how": "GM Value Added in points, plus expected titles added times 4,646 points. At that rate the two halves spread GMs out equally across every GM spell since 1979-80, so neither drowns out the other. The slider changes the rate, from wins only to titles only.",
   "data": "GM Value Added and expected titles added, both from the same luck-adjusted team strength.",
   "limits": "The rate is a choice, not a measurement: it says how much a title is worth against regular-season strength, and reasonable people differ. Move the slider to see how much the order depends on it."
  },
  "lambda": {
   "title": "The blend, and the slider",
   "what": "How many points one expected title is worth in the blend.",
-  "how": "The default, 4,645 points a title (about 146 wins), is set so that points and titles each account for half of the spread across every GM spell. The slider runs from wins only (points alone) through the default in the middle to titles only (expected titles added alone). Each position in between is a different rate, shown beside it.",
+  "how": "The default, 4,646 points a title (about 147 wins), is set so that points and titles each account for half of the spread across every GM spell. The slider runs from wins only (points alone) through the default in the middle to titles only (expected titles added alone). Each position in between is a different rate, shown beside it.",
   "data": "Every GM spell in NBA GM Savant, finished and active.",
   "limits": "Percentiles on the board follow the slider: they rank the number you are looking at, against the pool named above the table."
  },
@@ -920,7 +920,7 @@ const EXPL = {
  "dec_blended": {
   "title": "A decision, blended",
   "what": "The decision's points plus its expected titles at the default rate.",
-  "how": "How it turned out, in points, plus expected titles as it turned out times 4,645.",
+  "how": "How it turned out, in points, plus expected titles as it turned out times 4,646.",
   "data": "The two grades beside it.",
   "limits": "The rate is the GM-level default; a single decision is not ranked on it."
  },
