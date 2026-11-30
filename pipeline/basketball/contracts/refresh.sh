@@ -9,6 +9,8 @@ PY="${CT_PYTHON:-python3}"
 set -a; source "${WCE_CONTROL_ROOM_ENV:-$HOME/.config/wce/control-room.env}" 2>/dev/null; set +a
 ROOT="$(cd ../../.. && pwd)"
 "$PY" -c "import sys; sys.path.insert(0,'.'); import refresh, json, os, datetime as d; last=json.load(open(refresh.STATE)) if os.path.exists(refresh.STATE) else {}; ok,why=refresh.due(d.datetime.now(), last.get('success_at')); sys.exit(0 if ok else 9)" || { echo "$(date '+%F %T') not due"; exit 0; }
+# never beside GM Savant's Mac lane (both read Basketball-Reference): wait for it up to 30 minutes, else the next wake
+. ../gm/mac_lock.sh; mac_lock contracts-refresh 30 || exit 0
 bash "$ROOT/.github/scripts/control-room.sh" contracts-refresh start 2>/dev/null || true
 "$PY" refresh.py --force; rc=$?
 detail=$("$PY" scripts_detail.py 2>/dev/null || echo "see out/refresh_last.json")

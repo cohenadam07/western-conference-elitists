@@ -11,6 +11,8 @@ set -uo pipefail
 cd "$(dirname "$0")"
 PY="${GM_PYTHON:-python3}"
 set -a; source "${WCE_CONTROL_ROOM_ENV:-$HOME/.config/wce/control-room.env}" 2>/dev/null; set +a   # exported, so control-room.sh sees WCE_STATUS_KEY
+# never beside the Contract tab's refresh (both read Basketball-Reference): wait for it up to 45 minutes
+. ./mac_lock.sh; mac_lock gm-mac-pull 45 || { bash ../../../.github/scripts/control-room.sh gm-mac-pull failure "the contracts refresh was still running" 2>/dev/null; exit 1; }
 bash ../../../.github/scripts/control-room.sh gm-mac-pull start 2>/dev/null || true
 rc=0
 # the launchd job runs from a clean checkout of main (.worktrees/savant-bot), whose out/ holds no pipeline state: it
