@@ -144,6 +144,7 @@ test('the connector quotes the tab, for every player', () => {
     const { structured: s, lines } = contractBlock(d, { history: true })
     assert.deepEqual(s.salary_history.map((r) => [r.season, r.salary]), d.history.map((r) => [r.season, r.salary]), d.name)
     assert.deepEqual(s.years.map((y) => [y.season, y.salary, y.option]), d.years.map((y) => [y.season, y.salary, y.option]), d.name)
+    if (s.team_line) assert.equal(s.team_line.settled, !d.team_line.incomplete, `${d.name}: settled`)
     if (d.current) assert.deepEqual([s.current.salary, s.current.years_left, s.current.dollars_left], [d.current.salary, d.current.years_left, d.current.dollars_left], d.name)
     if (d.extension) assert.deepEqual([s.extension.status, s.extension.window, s.extension.first_year], [d.extension.status, d.extension.window || null, d.extension.first_year ?? null], d.name)
     assert.ok(!/\b(undefined|NaN)\b/.test(lines.join(' ')), `${d.name}: ${lines.join(' ').match(/.{30}(undefined|NaN).{10}/)}`)
@@ -237,6 +238,11 @@ test('an incomplete payroll has no total anywhere: what is on file is a floor, a
       assert.deepEqual([d.team_line.at_least, d.team_line.at_least_line, d.team_line.missing.map((m) => m.player)], [floor, pay[t].floor_line, who], d.name)
       assert.ok(d.team_line.missing.every((m) => m.short), d.name)
       const { structured, lines } = contractBlock(d)
+      const l = structured.team_line, all = ['salary cap', 'tax', 'first apron', 'second apron'], th = TH['2026-27']
+      const level = { 'salary cap': th.salary_cap.value, tax: th.tax_level.value, 'first apron': th.first_apron.value, 'second apron': th.second_apron.value }
+      assert.deepEqual([l.settled, l.over_for_certain, l.not_settled], [false, all.filter((k) => floor > level[k]), all.filter((k) => floor <= level[k])], `${d.name}: what the floor settles`)
+      assert.equal(l.at_least_line, l.over_for_certain.length ? pay[t].floor_line : null, `${d.name}: a floor over no line names no line`)
+      assert.ok(!JSON.stringify(l).includes('under the cap'), `${d.name}: an open cap position read as under it`)
       assert.ok(structured.team_line.incomplete && structured.team_line.team_salary === null && lines.some((x) => x.includes(`at least $${floor.toLocaleString('en-US')}`) && who.every((p) => x.includes(p))), d.name)
       assert.ok(!/[A-Z]{6,}/.test(lines.find((x) => /at least \$/.test(x)).replace(/FA|CBA/g, '')), `${d.name}: no shouting`)
     }

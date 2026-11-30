@@ -3,7 +3,7 @@
     python3 refresh.py            run if due (see DUE), else say why not and exit 0
     python3 refresh.py --force    run now
 
-Due: once a day in and out of season; every run (launchd wakes it every three hours) inside the busy windows, the draft
+Due: 20 hours since the last run (launchd starts it at 10:40 PM every night); every run inside the busy windows, the draft
 (June 20-30), free agency (June 30-July 15) and the week before the trade deadline (Feb 4-11, 2027, from data/calendar_2026_27.json). One run:
   1. fetch_current.py refresh: Basketball-Reference's 30 contract pages (10 s a page; a 403 or 429 writes
      ~/.config/wce/contracts-br-hold and stops, and later runs use the cache until it is deleted), ESPN's rosters, and
