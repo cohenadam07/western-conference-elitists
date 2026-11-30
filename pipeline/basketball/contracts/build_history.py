@@ -34,7 +34,10 @@ import br_crosswalk  # noqa: E402
 import season_end  # noqa: E402
 from cba_engine import Engine  # noqa: E402
 
-GM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gm', 'out')
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gm_path  # noqa: E402
+GM = gm_path.out()
 TH = json.load(open(os.path.join(HERE, 'cba_thresholds.json')))['seasons']
 DATA = os.path.join(HERE, 'data')
 E = Engine()

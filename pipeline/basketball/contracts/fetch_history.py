@@ -25,7 +25,10 @@ DISK = guard           # pull_job.py swaps in a version that pauses on low disk 
 STOP = {'requested': False, 'busy': False}
 from releases import get  # noqa: E402
 
-GM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gm', 'out', 'facts')
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gm_path  # noqa: E402
+GM = gm_path.out('facts')
 
 
 def out_path(step):

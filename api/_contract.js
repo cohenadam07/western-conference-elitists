@@ -57,7 +57,7 @@ export function contractBlock(d, { history = false, season = null } = {}) {
       hard_cap: d.team_line.hard_cap ? { line: d.team_line.hard_cap.line, amount: d.team_line.hard_cap.amount, trigger: d.team_line.hard_cap.trigger } : null } : null,
     apron: d.apron.map((a) => ({ text: a.text, rules: cites(a.rules) })),
     extension: d.extension ? { status: d.extension.status, reason: d.extension.reason || null, window: d.extension.window || null,
-      max_seasons_from_signing: d.extension.max_seasons_from_signing ?? null, first_year_max: d.extension.first_year_max ?? null,
+      max_seasons_from_signing: d.extension.max_seasons_from_signing ?? null, first_year_max: d.extension.first_year_max ?? null, first_year: d.extension.first_year ?? null,
       higher_max: d.extension.higher_max ? d.extension.higher_max.meets : null, rules: cites(d.extension.rules) } : null,
     free_agency: d.free_agency ? { summer: d.free_agency.summer, type: d.free_agency.type, team_rights: d.free_agency.team_rights ? d.free_agency.team_rights.rights : null } : null,
     tags: TAG_WORDS,
@@ -82,7 +82,7 @@ export function contractBlock(d, { history = false, season = null } = {}) {
     if (later.length) L.push(`Later seasons: ${later.map((y) => `${y.season} ${money(y.salary)}${y.option ? ` (${y.option} option${y.option_status && y.option_status.startsWith('exercised') ? ', exercised' : ''})` : ''}`).join('; ')}.`)
     if (d.team_line) L.push(`${d.team_line.team_name || d.team_line.team}: ${money(d.team_line.team_salary)} Team Salary, ${d.team_line.line}${d.team_line.hard_cap ? `; hard-capped at the ${d.team_line.hard_cap.line}` : ''}.`)
     for (const a of d.apron) L.push(`${a.text} [${cites(a.rules).join('; ')}]`)
-    if (d.extension) L.push(`Extension: ${d.extension.status}${d.extension.reason ? ` (${d.extension.reason})` : ''}${d.extension.window && d.extension.window.closes ? `; window ${d.extension.window.opens} to ${d.extension.window.closes}${d.extension.window.offseason_only_before ? `, off-season only before ${d.extension.window.offseason_only_before}` : ''}` : ''}${d.extension.first_year_max ? `; first year up to ${money(d.extension.first_year_max)}` : ''}.`)
+    if (d.extension) L.push(`Extension: ${d.extension.status}${d.extension.reason ? ` (${d.extension.reason})` : ''}${d.extension.window && d.extension.window.closes ? `; window ${d.extension.window.opens} to ${d.extension.window.closes}${d.extension.window.offseason_only_before ? `, off-season only before ${d.extension.window.offseason_only_before}` : ''}` : ''}${d.extension.first_year_max ? `; first year up to ${money(d.extension.first_year_max)}` : ''}.${d.extension.first_year ? ` ${d.extension.first_year.text}.` : ''}`)
     const proj = d.years.filter((y) => y.share_projected)
     if (proj.length) L.push(`Projected share of the cap: ${proj.map((y) => `${y.season} ${pct(y.share_projected.share)}% of a projected ${money(y.share_projected.cap)} (${pct(y.share_projected.share_at_ceiling)}% at the 10% ceiling, ${money(y.share_projected.ceiling)}; reported ${y.share_projected.reported})`).join('; ')}.`)
   } else {

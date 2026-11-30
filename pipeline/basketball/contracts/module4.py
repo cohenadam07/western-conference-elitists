@@ -22,7 +22,10 @@ import taxcheck  # noqa: E402
 E = Engine()
 D = lambda f: json.load(open(os.path.join(HERE, 'data', f)))
 TH = json.load(open(os.path.join(HERE, 'cba_thresholds.json')))['seasons']
-GM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gm', 'out')
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gm_path  # noqa: E402
+GM = gm_path.out()
 HIST = D('salaries_history.json')['rows']
 CUR = D('contracts_current.json')['contracts']
 TEAMS = D('team_payroll_history.json')['teams']

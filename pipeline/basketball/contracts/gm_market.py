@@ -34,7 +34,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, 'data')
 OUT = os.path.join(DATA, 'gm_feed')
 # this branch's own GM Savant (1.0.2 is merged here): its models, its players' ids, its ledger
-GM_OUT = os.environ.get('GM_OUT', os.path.join(HERE, '..', 'gm', 'out'))
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gm_path  # noqa: E402
+GM_OUT = gm_path.out()
 TH = json.load(open(os.path.join(HERE, 'cba_thresholds.json')))['seasons']
 VERIFIED = {'two_source', 'rule_confirmed', 'hand_checked'}
 ERAS = [('1984-85', '1998-99', '1984-99'), ('1999-00', '2004-05', '1999-2005'), ('2005-06', '2010-11', '2005-11'),

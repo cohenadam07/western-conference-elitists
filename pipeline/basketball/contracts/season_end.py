@@ -18,7 +18,10 @@ import json
 import os
 from collections import defaultdict
 
-GM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gm', 'out')
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gm_path  # noqa: E402
+GM = gm_path.out()
 LEDGER = os.path.join(GM, 'ledger_events.json')
 GAMES = os.path.join(GM, 'games.json')
 

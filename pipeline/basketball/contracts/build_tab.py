@@ -27,7 +27,10 @@ D = lambda f: json.load(open(os.path.join(HERE, 'data', f)))
 E = Engine()
 TH = E.T
 SEASON = '2026-27'
-GM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gm', 'out')
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gm_path  # noqa: E402
+GM = gm_path.out()
 nxt = lambda s, k=1: f'{int(s[:4]) + k}-{str(int(s[:4]) + k + 1)[2:]}'
 TAGS = {'cba': 'set by the CBA', 'rule_confirmed': 'one source, equal to a CBA amount', 'two_source': 'two independent sources agree',
         'rule_supported': 'disputed; the CBA rule checks support this figure', 'hand_checked': 'checked by hand',
