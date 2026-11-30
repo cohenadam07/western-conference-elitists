@@ -22,12 +22,11 @@ Pairings tested (the study's estimates in brackets):
 
     python3 pairings.py            # prints the table and writes out/bcs/pairings.json
 
-build.py reads pairings.json: a pairing that replicates is added to the projection from parts
-for seasons 2018-19 on, with its pooled coefficient. The rule (Adam's call, 2026-10-27, after the
-first run): the effect keeps its sign in both halves and the pooled estimate clears p < .05. That
-admits spacer + stopper (-1.20 then -1.62, pooled -1.43, SE 0.60) and leaves out the three that
-flip sign or whose pooled estimate does not clear (hub + stretch, rim protector + stretch,
-two bigs where neither shoots). The stricter rule, p < .05 in each half, admitted nothing.
+The record of a test: build.py does not read pairings.json, and no pairing is in the projection. The
+bar is p < .05 in each half with one sign, and none of the four meets it. From Oct 27 to Nov 29, 2026
+the rule was looser (same sign in both halves, pooled p < .05), which admitted spacer + stopper alone
+(-1.20 then -1.62, pooled -1.43, SE 0.60 on the first run); Adam dropped it on Nov 29, 2026 because it
+passed only the pooled test (BUILD-NOTES.md).
 """
 import gzip
 import json
@@ -240,12 +239,10 @@ def study(log=print):
     replicated = {}
     for pair in PAIRS:
         d, r = res["discovery_even"][pair], res["replication_odd"][pair]
-        p = res["pooled"][pair]
         same_sign = np.sign(d["coef"]) == np.sign(r["coef"])
         strict = d["t"] is not None and r["t"] is not None and abs(d["t"]) >= 1.96 and abs(r["t"]) >= 1.96 and same_sign
-        ok = same_sign and p["t"] is not None and abs(p["t"]) >= 1.96
-        replicated[pair] = dict(replicates=bool(ok), coef=p["coef"] if ok else None, same_sign=bool(same_sign), strict=bool(strict),
-                                rule="same sign in both halves and pooled p < .05")
+        replicated[pair] = dict(replicates=bool(strict), coef=p["coef"] if strict else None, same_sign=bool(same_sign), strict=bool(strict),
+                                rule="same sign and p < .05 in each half")
     log("")
     log(f"{'pairing':20s} {'study':>8s} {'discover (even)':>22s} {'replicate (odd)':>22s} {'pooled':>22s} {'share':>6s}")
     for pair in PAIRS:

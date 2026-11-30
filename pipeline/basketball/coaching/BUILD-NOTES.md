@@ -47,11 +47,17 @@ measured in this build; the numbers are also in `public/bcs/index.json` under `m
   +2.72 / +1.46 / +1.99 (SE 1.51); spacer + stopper −1.21 / −1.51 / **−1.38 (SE 0.59, t −2.3)**
   (63% of units); two bigs where neither shoots −0.77 / +0.54 / −0.12. The strict rule (p < .05 in
   each half) admitted nothing. Adam's rule (Oct 27): same sign in both halves and the pooled
-  estimate past p < .05. That admits spacer + stopper alone, and it is in the projection from
-  2018-19 on at the pooled coefficient (`pair_adj` in the units table says by how much, for the
+  estimate past p < .05. That admitted spacer + stopper alone, and it was in the projection from
+  2018-19 on at the pooled coefficient (`pair_adj` in the units table said by how much, for the
   units whose five men all have a player type). The sign matches the study's (−1.53); the three
   others flip or do not clear and are left out. On the first run, before the rebuild, the pooled
   estimate was −1.43 (SE 0.60); the acting-coach splits and the BPM fill-in moved it by 0.05.
+  **Dropped for good (Adam, Nov 29, 2026):** it passed only the pooled test, not p < .05 in each
+  half, so no pairing adjustment is applied. `build.py` no longer reads `pairings.json` (so a Mac
+  build cannot add it back, and Mac and cloud projections match), `pairings.py` stays as the record
+  of the test with the strict rule, and `pair_adj` stays in the units table, always empty. Live
+  numbers did not move: `pairings.json` was never among the files sent to the cloud, so every cloud
+  build since Oct 29, 2026 (05:26 UTC, 50 minutes after the Mac's) had left it out.
 - **Spread curve**: empirical P(win) by closing spread from 28,476 team-games, football's method.
 - **Fair-minutes line**: per season, mean minutes per game by whole-BPM bin over players with
   200+ minutes, monotone-smoothed; `overplay` is minutes above it.

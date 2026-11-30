@@ -219,7 +219,7 @@ function renderQuadrant(srow){
   svg += lab(W - 22, 32, 'rode it, it should work', 'end') + lab(W - 22, H - 46, 'rode it, the parts say no', 'end') + lab(54, 32, 'left on the table', 'start') + lab(54, H - 46, 'rightly benched', 'start');
   for (const u of units) {
     const r = 3 + Math.sqrt(u.poss) / 6;
-    const tip = `<b>${u.ids.map(p => playerLink(p, name(p))).join(' · ')}</b><br>${Math.round(u.min)} minutes, ${u.poss.toLocaleString()} possessions over ${u.gp} games<br>projected <b>${signed(u.proj)}</b> from the parts (Σ BPM ${u.sum_bpm}${u.pair_adj ? `, pairing ${signed(u.pair_adj)}` : ''})<br>played <b>${signed(u.adj)}</b> luck-adjusted, ${signed(u.est)} sample-adjusted${u.oppq != null ? `<br><span class="k">opposing fives Σ BPM ${u.oppq}</span>` : ''}`;
+    const tip = `<b>${u.ids.map(p => playerLink(p, name(p))).join(' · ')}</b><br>${Math.round(u.min)} minutes, ${u.poss.toLocaleString()} possessions over ${u.gp} games<br>projected <b>${signed(u.proj)}</b> from the parts (Σ BPM ${u.sum_bpm})<br>played <b>${signed(u.adj)}</b> luck-adjusted, ${signed(u.est)} sample-adjusted${u.oppq != null ? `<br><span class="k">opposing fives Σ BPM ${u.oppq}</span>` : ''}`;
     svg += `<circle class="hit" cx="${x(u.min)}" cy="${y(u.proj)}" r="${r}" fill="${u.adj > u.proj ? '#BC3A2C' : '#22395A'}" opacity=".7"${tipAttr(tip)}></circle>`;
   }
   svg += lab(W / 2, H - 8, 'minutes together', 'middle') + `<text transform="translate(14 ${H/2}) rotate(-90)" font-size="10" fill="#8A95A3" text-anchor="middle">projected net, from the parts</text>`;

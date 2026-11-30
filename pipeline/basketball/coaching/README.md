@@ -66,8 +66,8 @@ Checks: `npm run check:savant-bcoaching` (the files, the page and the connector 
 - Negative results are recorded: the archetype pairing effects did not add out-of-sample variance
   explained on 6,918 units and are dropped (`meta.fits.parts.note`); of the four lineup pairings
   retested the study's way (`pairings.py`, team-season fixed effects, discover on even seasons and
-  replicate on odd) only spacer + stopper kept its sign in both halves with a pooled estimate past
-  p < .05, and it alone is in the projection (`meta.fits.pairings`); the NBA's staff table names
+  replicate on odd) none cleared p < .05 in each half, so no pairing is in the projection (spacer +
+  stopper passed only the pooled test, and was dropped Nov 29, 2026); the NBA's staff table names
   next season's coach as often as this one's, so it is a cross-check, not a source.
 - Nothing ships without an explainer: a stat is one entry in `config.STATS`, and the connector's
   dictionary and the page's click-through both read it.
