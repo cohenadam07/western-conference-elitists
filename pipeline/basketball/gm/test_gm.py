@@ -227,6 +227,8 @@ class Replay(unittest.TestCase):
         self.assertIn('0 differ in anything else', r)
         self.assertIn('Decisions in the replay dated after', r)
         self.assertRegex(r, r'at-the-time grades identical (\d+) of \1;')
+        for f in ('frozen_at_time', 'frozen_titles_at_time'):
+            self.assertRegex(r, f + r'\.json: stored grades of the decisions that exist identical (\d+) of \1;')
 
 
 if __name__ == '__main__':

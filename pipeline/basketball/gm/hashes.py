@@ -10,7 +10,7 @@ import glob, gzip, hashlib, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP = {'chain_status.txt', 'chain_peaks.txt', 'update_peaks.txt', 'chain_hashes.txt', 'control_detail.txt', 'replay_report.txt',
-        'frozen_at_time.json', 'pending.json', 'confirmed_through.json', 'review_report.txt',
+        'frozen_at_time.json', 'frozen_titles_at_time.json', 'pending.json', 'confirmed_through.json', 'review_report.txt',
         'update_state.json', 'grade_state.json', 'model_data_basis.json', 'fo_pending.json'}   # state, not output
 
 
