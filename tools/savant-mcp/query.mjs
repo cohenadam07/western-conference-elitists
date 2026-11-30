@@ -56,7 +56,7 @@ const json200 = (res, body) => { res.writeHead(200, { 'content-type': 'applicati
 const html200 = (res) => { res.writeHead(200, { 'content-type': 'text/html', connection: 'close' }); res.end('<!doctype html><title>WCE</title>') }
 const cdn = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0])
-  if (/^\/(savant-ext)\/[\w/.-]+\.json$/.test(url)) {
+  if (/^\/(savant-ext|contracts)\/[\w/.-]+\.json$/.test(url)) {
     const f = path.join(ROOT, 'public', url)
     return existsSync(f) ? json200(res, readFileSync(f)) : html200(res)
   }
@@ -557,4 +557,21 @@ test('NFL reads at most 8 seasons a call; group examples follow the order asked;
   const b = await ask({ dataset: 'nba_players', season: FULL, where: [{ stat: 'mpg', op: 'between', value: [9, 30] }], limit: 1 })
   assert.equal(a.matching, b.matching)
   assert.match(a.filters[0], /between 9 and 30/)
+})
+
+test('salary and cap_share (the Contract tab): fields that filter and sort, equal to the tab\'s own file', async () => {
+  const sal = JSON.parse(readFileSync(path.join(ROOT, 'public', 'contracts', 's', `${FULL}.json`), 'utf8')).players
+  const out = await ask({ dataset: 'nba_players', season: FULL, where: [{ stat: 'salary', op: 'gte', value: 20000000 }], sort: { by: 'salary', order: 'high' }, limit: 100 })
+  const file = nbaSeason(FULL)
+  const want = file.players.filter((p) => p.qualified && sal[String(p.id)] && sal[String(p.id)][0] >= 20000000)
+  assert.equal(out.matching, want.length)
+  assert.ok(out.rows.length > 5)
+  for (const r of out.rows) {
+    assert.equal(r.salary, sal[r.id][0])
+  }
+  const cs = await ask({ dataset: 'nba_players', season: FULL, where: [{ stat: 'cap_share', op: 'gte', value: 25 }], limit: 100 })
+  for (const r of cs.rows) assert.equal(r.cap_share, +(100 * sal[r.id][1]).toFixed(2))
+  for (let i = 1; i < out.rows.length; i++) assert.ok(out.rows[i - 1].salary >= out.rows[i].salary, 'sorted by salary, highest first')
+  const ls = await keyedClient.callTool({ name: 'savant_query', arguments: { dataset: 'nba_players', list_stats: true } })
+  assert.match(ls.content.map((c) => c.text).join('\n'), /salary \(Salary that season/)
 })

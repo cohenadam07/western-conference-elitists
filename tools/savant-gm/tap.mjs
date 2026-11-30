@@ -138,26 +138,28 @@ const sh = d.querySelector('#titleTiles .tipb.sh');
 ok(sh && /^4\.0\*$/.test(sh.textContent.trim()), `Jerry West's titles won read 4.0 with the marker (${sh ? sh.textContent.trim() : 'none'})`);
 if (sh) { tap(sh); ok(!pop().hidden && /Shared credit: 4\.01 titles/.test(pop().textContent), 'its tap explains shared credit'); tap(d.body); }
 
-// salaries (null until 1.1.0): the banner lists what they will change, every badge opens it at its own line
-const ban = d.getElementById('salaries'), keysSoon = [...d.querySelectorAll('#salList li')].map((li) => li.dataset.k);
-ok(!ban.hidden && keysSoon.join() === 'fa,resign,trades,lists,left_fa,cap', `the salaries banner shows, with its six lines (${keysSoon.join()})`);
-w.location.hash = 'g=' + file('Jerry Krause');
-for (let i = 0; i < 60 && !(d.querySelector('#skills .soon')); i++) await wait(50);
-await wait(300);
-const badges = [...d.querySelectorAll('#card .soon')].filter((b) => !b.closest('[hidden]'));
-const seen = new Set(badges.map((b) => b.dataset.soon));
-ok(['fa', 'resign', 'trades', 'lists'].every((k) => seen.has(k)) && d.querySelector('#inhSoon .soon') && d.querySelector('#leftSoon .soon'), `the card carries badges on free agency, re-signing, trades and both lists (${[...seen].join()})`);
-ok(badges.every((b) => b.tagName === 'BUTTON' && b.type === 'button' && b.textContent.trim()), 'every badge is a labelled button, so it takes focus');
-const wrongSoon = badges.filter((b) => { ban.open = false; tap(b); const hl = [...d.querySelectorAll('#salList li.hl')].map((li) => li.dataset.k); return !ban.open || hl.join() !== b.dataset.soon; }).map((b) => b.dataset.soon);
-ok(!wrongSoon.length, `every badge opens the banner at its own line (${badges.length}; wrong: ${wrongSoon.join(', ') || 'none'})`);
+// salaries (1.1.0): no banner and no "coming" badge; the cost rows, cap management, the log's salary columns, the dated
+// lists and the cap outlook are there
+ok(d.getElementById('salaries').hidden, 'the salaries-coming banner is gone');
+const open = async (n, sel) => { w.location.hash = 'g=' + file(n); for (let i = 0; i < 60 && !d.querySelector(sel); i++) await wait(50); await wait(300); };
+await open('Dell Demps', '#skills .vrow');
+ok(!d.querySelector('#card .soon'), 'no "salaries coming" badge on the card');
+const skillText = d.getElementById('skills').textContent;
+ok(/Free agency against cost/.test(skillText) && /Re-signing and extensions against cost/.test(skillText), 'the against-cost rows show (Dell Demps)');
+ok(/Cap management/.test(skillText) && /over the tax in/.test(skillText), 'cap management shows');
+ok(/Against cost, at signing/.test(d.getElementById('log').textContent), 'the log has the against-cost columns');
+ok(/^on \d{4}-\d\d-\d\d|^today|^nothing/.test(d.getElementById('inhDay').textContent) && d.getElementById('leftDay').textContent, `each list is dated (${d.getElementById('inhDay').textContent} / ${d.getElementById('leftDay').textContent})`);
+await open('Jerry Krause', '#skills .vrow');
 const lfChip = [...d.querySelectorAll('#logFilter button, #logFilter .chip')].find((c) => /free agency/i.test(c.textContent) && /left/i.test(c.textContent));
 ok(lfChip, 'the log has a left-in-free-agency filter (Krause)');
-if (lfChip) { tap(lfChip); await wait(50); ok(!d.getElementById('logNote').hidden && d.querySelector('#logNote .soon[data-soon="left_fa"]'), 'the log filtered to left in free agency carries its badge'); }
-w.location.hash = 'g=' + file('Sam Presti');
-for (let i = 0; i < 60 && !(d.querySelector('#activeTiles .soon-card')); i++) await wait(50);
-const cap = d.querySelector('#activeTiles .soon-card');
-ok(cap && cap.querySelector('.soon[data-soon="cap"]') && !/null|undefined|NaN/.test(cap.textContent), 'an active GM shows a clean cap outlook "coming soon" card (Sam Presti)');
-ok(!/\b(null|undefined|NaN)\b/.test(d.getElementById('card').textContent), 'no null, undefined or NaN anywhere on the card');
+if (lfChip) { tap(lfChip); await wait(50); ok(!d.getElementById('logNote').hidden, 'the log filtered to left in free agency carries its note'); }
+ok(!/Free agency against cost/.test(d.getElementById('skills').textContent), 'a tenure before 2005-06 has no against-cost rows');
+await open('Sam Presti', '#capOut table');
+const capRows = [...d.querySelectorAll('#capOut table tr')].slice(1);
+ok(capRows.length === 3 && /2026-27/.test(capRows[0].textContent) && /\$\d/.test(capRows[0].textContent), 'an active GM shows the cap outlook: this season and the next two (Sam Presti)');
+ok(/projected/.test(d.getElementById('capOut').textContent) && /cap holds/i.test(d.getElementById('capOut').textContent), 'the outlook says what is projected and what it leaves out');
+ok(/Still in office/.test(d.getElementById('inh').textContent), 'an active GM\'s inherited list carries its note');
+for (const n of ['Sam Presti', 'Mitch Kupchak', 'Scott Perry', 'Red Auerbach']) { await open(n, '#skills'); ok(!/\b(null|undefined|NaN)\b/.test(d.getElementById('card').textContent), `no null, undefined or NaN anywhere on the card (${n})`); }
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

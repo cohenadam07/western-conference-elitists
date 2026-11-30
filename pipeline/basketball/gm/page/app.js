@@ -201,16 +201,15 @@ function card() {
     t('Produced', sgn(s.produced_margin_adj), 'luck-adjusted margin, above average', 'produced') + t('Left behind', num(s.left['0.05']), `${s.active ? 'projected' : 'as it turned out'}, ten seasons`, 'left') +
     t('Inherited', num(s.inherited['0.05']), `${s.active ? 'projected' : 'as it turned out'}, ten seasons`, 'inherited') + t('Player-value line', sgn(s.gm_value_added_player['0.05']), 'production as Savant player value', 'player_line') +
     (s.active ? '' : t('At the time', sgn(s.gm_value_added_at_time['0.05']), `inherited ${num(s.inherited_at_time['0.05'])}, left ${num(s.left_at_time['0.05'])}, as projected`, 'gva_at_time')) +
-    (s.value_per_dollar == null ? '' : t('Value per dollar', vpd(s.value_per_dollar), 'points per $1M of payroll', 'fa') + t('Payroll', money(s.payroll_per_season), 'a season, his share', 'cap') +
-      t('Tax paid', money(s.tax_paid), 'his share', 'cap') + t('Dead money', money(s.dead_money), 'his share', 'cap'));
+    (s.value_per_dollar == null ? '' : t('Value per dollar', vpd(s.value_per_dollar), 'points per $1M of payroll', 'value_per_dollar') + t('Payroll', money(s.payroll_per_season), 'a season, his share', 'cap_management') +
+      t('Tax paid', money(s.tax_paid), 'his share', 'cap_management') + t('Dead money', money(s.dead_money), 'on the cap, his share', 'cap_management'));
   $('rates').innerHTML = `<table class="t"><tr><th>Discount a year ${info('rates')}</th><th>0%</th><th>5% (headline)</th><th>10%</th><th>20%</th></tr>
     <tr><td>GM Value Added</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added[k])}</td>`).join('')}</tr>${s.active ? '' : `
     <tr><td>At the time ${info('gva_at_time')}</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added_at_time[k])}</td>`).join('')}</tr>`}</table>`;
   const sp = s.splits.length ? `<p class="cap"><b>Shared credit.</b> ${info('shared')} ${s.splits.slice(0, 6).map((x) => `${x.from} to ${x.to}: ${x.people.map((p) => `${esc(p[0])} ${Math.round(p[1] * 100)}%`).join(', ')} (${esc(x.why)})`).join('; ')}${s.splits.length > 6 ? `; and ${s.splits.length - 6} more` : ''}.</p>` : '';
   const over = s.leads_over.length ? `<p class="cap">Ran the team over ${s.leads_over.map(esc).join(', ')} (shown under him, not counted).</p>` : '';
   const und = (g.under || []).length ? `<p class="cap">Also worked under: ${g.under.map((u) => `${esc(u.under)} (${esc(u.team_name || u.team)} ${yr(u.from)}–${yr(u.to)}, ${esc(u.title || '')})`).join('; ')}.</p>` : '';
-  const walked = s.walked_before_left.length ? `<p class="cap">Not counted in what he left: ${s.walked_before_left.map(esc).join(', ')}, who left in free agency before a game for the next GM. ${soon('left_fa')}</p>` : '';
-  $('splits').innerHTML = sp + over + und + walked;
+  $('splits').innerHTML = sp + over + und;
   // titles: the blend's percentile and expected titles added, each with its pool
   const basis = s.active ? 'on projection (still in office)' : 'as it turned out';
   $('tbars').innerHTML = s.pct_blended == null ? `<p class="cap">Under two seasons in charge: blended ${sgn(s.blended)}, expected titles added ${tt(s.titles_added)}, not ranked.</p>` :
@@ -228,16 +227,18 @@ function card() {
     t('Grade gap', sgn(L.grade_gap), 'how it turned out minus at the time', 'grade_gap');
   skills(s);
   portfolio(s);
-  const lst = (rows) => rows.length ? rows.map((a) => `<div class="lrow"><span class="lv">${num(a.value)}</span><span>${a.player_id ? pl(a.player_id, a.label) : esc(a.label)}${a.years_of_control == null ? '' : ` <span class="ts">${a.years_of_control} yr${a.years_of_control === 1 ? '' : 's'} of control</span>`}</span></div>`).join('') : '<p class="cap">Nothing of value on the books.</p>';
+  const lst = (rows) => rows.length ? rows.map((a) => `<div class="lrow"><span class="lv">${num(a.value)}</span><span>${a.player_id ? pl(a.player_id, a.label) : esc(a.label)}${a.years_of_control == null ? '' : ` <span class="ts">${a.years_of_control} yr${a.years_of_control === 1 ? '' : 's'} left under contract</span>`}</span></div>`).join('') : '<p class="cap">Nothing of value on the books.</p>';
   $('inhSoon').innerHTML = $('leftSoon').innerHTML = soon('lists');
-  $('inhDay').textContent = `on ${s.start}`; $('leftDay').textContent = s.end ? `on ${s.end}` : 'today';
-  $('inh').innerHTML = lst(s.inherited_list); $('left').innerHTML = lst(s.left_list);
+  // the day each list is valued: when charge of the team changed hands (an undated handover: the day the successor took sole charge)
+  const onDay = (x) => !x ? 'nothing changed hands' : `on ${x.date}${x.share < 0.999 ? `, ${Math.round(x.share * 100)}% of it his` : ''}${(x.others || []).map((o) => ` (and ${Math.round(o[1] * 100)}% on ${o[0]})`).join('')}`;
+  $('inhDay').textContent = onDay(s.lists_on.inherited); $('leftDay').textContent = s.active ? 'today' : onDay(s.lists_on.left);
+  $('inh').innerHTML = (s.active ? '<p class="cap">Still in office, so this is what the roster was projected to be worth on that day. The previous GM\'s card shows what it went on to produce, so the two figures differ.</p>' : '') + lst(s.inherited_list); $('left').innerHTML = lst(s.left_list);
   $('activePanel').hidden = !s.active;
   if (s.active) {
     $('activeTiles').innerHTML = t("Today's minutes he built", s.roster_built == null ? '—' : Math.round(s.roster_built * 100) + '%', 'players who came in on his watch, 2026-27 minutes', 'built') +
       t('Picks owned', (s.picks_owned || []).length, 'future picks on the books', 'picks') +
-      (s.cap_outlook ? t('Cap outlook', money(s.cap_outlook.payroll), `${esc(s.cap_outlook.apron_status || '')}${s.cap_outlook.cap_space != null ? `, ${money(s.cap_outlook.cap_space)} of space` : ''}`, 'cap')
-        : `<div class="tile soon-card"><div class="tl">Cap outlook ${info('cap')}</div><div class="tv">Coming soon</div><div class="ts">payroll, cap space, tax and aprons arrive with salaries in v${esc(IDX.meta.salaries.arrives)}</div>${soon('cap')}</div>`);
+      (s.cap_outlook ? '' : `<div class="tile soon-card"><div class="tl">Cap outlook ${info('cap')}</div><div class="tv">Coming soon</div><div class="ts">payroll, cap space, tax and aprons arrive with salaries in v${esc(IDX.meta.salaries.arrives)}</div>${soon('cap')}</div>`);
+    $('capOut').innerHTML = outlook(s.cap_outlook);
     $('picks').innerHTML = (s.picks_owned || []).map((a) => `<div class="lrow"><span class="lv">${num(a.value)}</span><span>${esc(a.label)}</span></div>`).join('');
   }
   moves(s);
@@ -263,14 +264,35 @@ function skills(s) {
   const max = Math.max(...rows.map((r) => Math.abs(r[1] || 0)), 1);
   const pass = (d.drafting.passed_on || []).map((x) => `${x.year}: took ${esc(x.took)} at ${x.slot}; ${esc(x.passed_on)} went ${x.their_slot}th (${sgn(x.by)})`).join(' · ');
   const tw = d.trades.by_window || {}, bs = d.trades.buying_vs_selling || {};
+  // the same deals against what they cost (from 2005-06): points a deal was worth beyond what its pay bought
+  const co = d.cost, cr = co ? [['Free agency against cost', co.fa, co.fa_at_time, co.fa_n, co.fa_pay, co.fa_biggest, 'cost_fa'], ['Re-signing and extensions against cost', co.resign, co.resign_at_time, co.resign_n, co.resign_pay, co.resign_biggest, 'cost_resign']].filter((r) => r[3]) : [];
+  const cmax = Math.max(...cr.map((r) => Math.abs(r[1] || 0)), 1) * 1.1;
+  const costBlock = cr.length ? `<div class="group-h">Against cost, from 2005-06</div>` + cr.map((r) => vbar(r[0], r[1] || 0, cmax, `${r[1] == null ? 'no deal has run out yet, so 0 as it turned out; ' : ''}${r[3]} deal${r[3] === 1 ? '' : 's'}, ${money(r[4])}; at signing ${sgn(r[2])}${r[5].length ? ` · biggest: ${r[5].map((x) => `${x.player} ${sgn(x.turned_out)}`).join(', ')}` : ''}`, r[6])).join('') : '';
   $('skills').innerHTML = rows.map((r) => vbar(r[0], r[1] || 0, max, r[2], r[3], r[4] ? soon(r[4]) : '')).join('') +
-    `<div class="group-h">On its own scale</div>` + vbar(re[0], re[1] || 0, Math.max(Math.abs(re[1] || 0), 1) * 1.25, re[2], re[3], soon(re[4])) +
+    `<div class="group-h">On its own scale</div>` + vbar(re[0], re[1] || 0, Math.max(Math.abs(re[1] || 0), 1) * 1.25, re[2], re[3], soon(re[4])) + costBlock +
     `<div class="cap">${info('windows')} Trades by window: deadline ${sgn(tw.deadline)}, offseason ${sgn(tw.offseason)}, other ${sgn(tw.other)} · buying ${sgn(bs.buying)}, selling ${sgn(bs.selling)}` +
     `${d.trades.best_partner ? ` · best against ${esc(d.trades.best_partner[0])} (${sgn(d.trades.best_partner[1])}), worst against ${esc(d.trades.worst_partner[0])} (${sgn(d.trades.worst_partner[1])})` : ''}` +
     `${pass ? `<br><b>Who he passed on</b> ${info('passed')}: ${pass}` : ''}` +
     `${draftStyle(d.draft_style)}` +
     `${(d.holding && d.holding.biggest.length) ? `<br><b>Holding</b> ${info('holding')}: ${d.holding.biggest.map((x) => `${esc(x.player)} ${sgn(x.turned_out)} (${x.windows} windows)`).join(' · ')}` : ''}` +
-    `<br><b>Style</b> ${info('style')}: ${d.style.decisions_per_season} decisions a season${d.style.age_acquired ? `, players acquired by trade averaged ${d.style.age_acquired}` : ''}. Value per dollar and cap management arrive with salaries.</div>`;
+    `<br><b>Style</b> ${info('style')}: ${d.style.decisions_per_season} decisions a season${d.style.age_acquired ? `, players acquired by trade averaged ${d.style.age_acquired}` : ''}.${SALON() ? '' : ' Value per dollar and cap management arrive with salaries.'}</div>` + capMan(s.cap_management);
+}
+function capMan(c) {
+  if (!c) return '';
+  const n = (x) => (Math.round(x * 10) / 10).toString();
+  const span = c.seasons.length > 1 ? `${c.seasons[0]} to ${c.seasons[c.seasons.length - 1]}` : c.seasons[0];
+  return `<div class="group-h">Cap management</div><div class="cap">${info('cap_management')} ${span}, ${c.seasons.length} season${c.seasons.length === 1 ? '' : 's'} with every salary on file (${n(c.share_seasons)} by his share): ` +
+    `over the tax in ${n(c.seasons_over_tax)}, over the first apron in ${n(c.seasons_over_first_apron)}, over the second in ${n(c.seasons_over_second_apron)}; ` +
+    `luxury tax ${money(c.tax_paid)}${c.tax_per_point != null ? ` (${money(c.tax_per_point)} for each point his teams were above average)` : ''}; ` +
+    `dead money created ${money(c.dead_money_created)}; cap space left unused ${money(c.unused_cap_space_per_season)} a season.</div>`;
+}
+function outlook(rows) {
+  if (!rows || !rows.length) return '';
+  const cell = (r) => r.lines.status === 'not set yet' ? '<span class="na">lines not set yet</span>' : `${esc(r.status || '')}${r.cap_space ? `, ${money(r.cap_space)} of space` : ''}${r.over_tax_by ? `, ${money(r.over_tax_by)} over the tax` : ''}`;
+  return `<div class="group-h">Cap outlook ${info('cap')}</div><div class="scroll"><table class="t"><tr><th>Season</th><th>Committed</th><th>Dead money</th><th>Options</th><th>Cap</th><th>Where that stands</th><th>With options</th></tr>` +
+    rows.map((r) => `<tr><td>${r.season}</td><td>${money(r.committed)}</td><td>${money(r.dead_money)}</td><td>${money(r.player_options + r.team_options)}</td>` +
+      `<td>${r.lines.cap ? money(r.lines.cap) + (r.lines.status === 'projected' ? ' <span class="ts">projected</span>' : '') : '—'}</td><td>${cell(r)}</td><td>${esc(r.status_with_options || '—')}</td></tr>`).join('') +
+    `</table></div><p class="cap">${esc(rows[0].note[0].toUpperCase() + rows[0].note.slice(1))}.${rows.filter((r) => r.lines.status === 'projected').map((r) => ` ${r.season} lines are projected: ${esc(r.lines.basis)} (reported ${r.lines.reported}).`).join('')}</p>`;
 }
 function draftStyle(ds) {
   if (!ds) return '';
@@ -334,11 +356,11 @@ function log() {
   const rows = D.filter((d) => LOGTYPE === 'all' || d.type === LOGTYPE).slice().reverse();
   $('logSince').textContent = `${D.length} decisions`;
   const sal = D.some((d) => d.salary_cost != null);
-  $('logNote').innerHTML = LOGTYPE === 'left in free agency' ? `Players whose rights ended and who signed elsewhere ${info('left_fa')}. What keeping each would have cost, and whether it fit under the cap and aprons, arrives with salaries. ${soon('left_fa')}` : '';
+  $('logNote').innerHTML = LOGTYPE === 'left in free agency' ? `Players whose rights ended and who signed elsewhere ${info('left_fa')}.` : '';
   $('logNote').hidden = !$('logNote').innerHTML;
-  $('log').innerHTML = `<tr><th>Date</th><th>Team</th><th>Decision</th><th>At the time ${info('at_time')}</th><th>How it turned out ${info('turned_out')}</th><th>Titles, at the time ${info('dec_titles')}</th><th>Titles, turned out ${info('dec_titles')}</th><th>Blended ${info('dec_blended')}</th>${sal ? `<th>Cost</th><th>Cap hit</th><th>Value per $1M</th><th>Dead money</th><th>Years of control</th>` : ''}<th>His share ${info('share')}</th><th>Graded by ${info('graded_by')}</th></tr>` + rows.slice(0, 400).map((d) => `<tr>
+  $('log').innerHTML = `<tr><th>Date</th><th>Team</th><th>Decision</th><th>At the time ${info('at_time')}</th><th>How it turned out ${info('turned_out')}</th><th>Titles, at the time ${info('dec_titles')}</th><th>Titles, turned out ${info('dec_titles')}</th><th>Blended ${info('dec_blended')}</th>${sal ? `<th>Cost</th><th>Cap hit</th><th>Value per $1M</th><th>Dead money</th><th>Years under contract</th><th>Against cost, at signing ${info('cost_fa')}</th><th>Against cost, turned out ${info('cost_fa')}</th>` : ''}<th>His share ${info('share')}</th><th>Graded by ${info('graded_by')}</th></tr>` + rows.slice(0, 400).map((d) => `<tr>
     <td>${esc(d.date)}</td><td>${esc(d.team_name || d.team)}</td><td class="dl">${d.player_id && !d.label.includes(' traded ') ? pl(d.player_id, d.label) : esc(d.label.length > 140 ? d.label.slice(0, 137) + '…' : d.label)}${d.coach_id ? ` <a href="${COACH}${encodeURIComponent(d.coach_id)}">coach</a>` : ''}${d.type === 'left in free agency' ? ` ${info('left_fa')}` : ''}${d.type === 'draft' ? ` <span class="ts">${boardNote(d)}</span>` : ''}${d.low_confidence.length ? ` ${tip(d.low_confidence.join('; '), 'low confidence', 'lc')}${info('low_conf')}` : ''}</td>
-    <td>${tip(d.at_time_note || (d.models || []).join(', '), d.at_time == null ? '<span class="na">—</span>' : sgn(d.at_time))}</td><td>${sgn(d.turned_out)}</td><td class="tn">${td3(d.titles_at_time)}</td><td class="tn">${td3(d.titles_turned_out)}</td><td>${sgn(d.blended_turned_out)}</td>${sal ? `<td>${money(d.salary_cost)}</td><td>${money(d.cap_hit)}</td><td>${vpd(d.value_per_dollar)}</td><td>${money(d.dead_money)}</td><td>${d.years_of_control ?? '—'}</td>` : ''}<td>${d.weight < 1 ? Math.round(d.weight * 100) + '%' : ''}</td><td class="gb">${tip(`Graded by ${(d.models || []).join(', ') || 'no model'}; grade version ${d.grade_version || ''}${d.frozen_on ? `; frozen ${d.frozen_on}` : ''}`, esc((d.models || []).join(', ') || '—') + (d.frozen_on ? ` · frozen ${esc(d.frozen_on)}` : ''))}</td></tr>`).join('');
+    <td>${tip(d.at_time_note || (d.models || []).join(', '), d.at_time == null ? '<span class="na">—</span>' : sgn(d.at_time))}</td><td>${sgn(d.turned_out)}</td><td class="tn">${td3(d.titles_at_time)}</td><td class="tn">${td3(d.titles_turned_out)}</td><td>${sgn(d.blended_turned_out)}</td>${sal ? `<td>${money(d.salary_cost)}</td><td>${money(d.cap_hit)}</td><td>${vpd(d.value_per_dollar)}</td><td>${money(d.dead_money)}</td><td>${d.years_of_control ?? '—'}</td><td>${d.cost_grade == null ? '—' : sgn(d.cost_grade)}</td><td>${d.cost_grade_turned_out == null ? '—' : sgn(d.cost_grade_turned_out)}</td>` : ''}<td>${d.weight < 1 ? Math.round(d.weight * 100) + '%' : ''}</td><td class="gb">${tip(`Graded by ${(d.models || []).join(', ') || 'no model'}; grade version ${d.grade_version || ''}${d.frozen_on ? `; frozen ${d.frozen_on}` : ''}`, esc((d.models || []).join(', ') || '—') + (d.frozen_on ? ` · frozen ${esc(d.frozen_on)}` : ''))}</td></tr>`).join('');
   $('logMore').textContent = rows.length > 400 ? `Showing the latest 400 of ${rows.length}. Every one is in the Data Room (nba gm_decisions).` : `Grades by ${CUR.decisions[0] ? CUR.decisions[0].grade_version : ''}; tap an at-the-time grade for the model that made it.`;
 }
 

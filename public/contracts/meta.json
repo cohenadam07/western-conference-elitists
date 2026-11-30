@@ -1,0 +1,58 @@
+{
+ "season": "2026-27",
+ "as_of": "2026-11-25",
+ "cap": {
+  "salary_cap": 164961000,
+  "tax_level": 200428000,
+  "first_apron": 209015000,
+  "second_apron": 221686000,
+  "minimum_team_salary": 148465000
+ },
+ "tags": {
+  "cba": "set by the CBA",
+  "rule_confirmed": "one source, equal to a CBA amount",
+  "two_source": "two independent sources agree",
+  "rule_supported": "disputed; the CBA rule checks support this figure",
+  "hand_checked": "checked by hand",
+  "auto_switched": "ESPN predates his move; Basketball-Reference fits it",
+  "reported": "one source",
+  "disputed": "the sources disagree",
+  "not_available": "not available"
+ },
+ "sources": [
+  {
+   "name": "ESPN",
+   "what": "cap hits, current and by season since 1999-00",
+   "checked": "2026-11-25"
+  },
+  {
+   "name": "Basketball-Reference",
+   "what": "team salary tables 2016-17 to 2025-26 and current contracts",
+   "checked": "2026-11-24",
+   "url": "https://www.basketball-reference.com/contracts/"
+  },
+  {
+   "name": "Patricia Bender",
+   "what": "team salary lists 1988-89 to 2015-16",
+   "url": "https://www.eskimo.com/~pbender/"
+  },
+  {
+   "name": "GM Savant transaction ledger",
+   "what": "signings, trades and waivers (Basketball-Reference, ESPN and NBA.com transactions)"
+  },
+  {
+   "name": "The NBA-NBPA Collective Bargaining Agreements (1999, 2005, 2011, 2017, 2023) and NBA releases",
+   "what": "every rule and threshold"
+  }
+ ],
+ "cba_links": {
+  "1999": "https://atlhawksfanatic.github.io/research/CBA/1999-NBA-NBPA-Collective-Bargaining-Agreement.pdf",
+  "2011": "https://cosmic-s3.imgix.net/3d8ade10-8e11-11e9-875d-3d44e94ae33f-2011-NBA-NBPA-Collective-Bargaining-Agreement.pdf",
+  "2023": "https://imgix.cosmicjs.com/25da5eb0-15eb-11ee-b5b3-fbd321202bdf-Final-2023-NBA-Collective-Bargaining-Agreement-6-28-23.pdf",
+  "1995": "https://atlhawksfanatic.github.io/research/CBA/1995-NBA-NBPA-Collective-Bargaining-Agreement.pdf",
+  "2017": "https://cosmic-s3.imgix.net/3c7a0a50-8e11-11e9-875d-3d44e94ae33f-2017-NBA-NBPA-Collective-Bargaining-Agreement.pdf",
+  "2005": "https://atlhawksfanatic.github.io/research/CBA/2005-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+ },
+ "thresholds": "/contracts/thresholds.json",
+ "players": 3250
+}

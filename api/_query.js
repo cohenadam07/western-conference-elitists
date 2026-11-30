@@ -36,6 +36,7 @@ import * as nbaMod from './_basketball.js'
 import * as nflMod from './_football.js'
 import { parsePosition as nflPosition } from './_football-lists.js'
 import { extCells, loadExtSeason, wholeAge } from './_basketball-ext.js'
+import { salariesOf } from './_contract.js'
 
 export const MAX_SEASONS = 10
 const LOAD_AT_ONCE = 4 // season files fetched in parallel
@@ -67,9 +68,11 @@ const nba = {
     exp: { label: 'Years in the league', get: (r) => (miss(r.exp) ? null : +r.exp) },
     gp: { label: 'Games played', get: (r) => (miss(r.gp) ? null : +r.gp) },
     min: { label: 'Minutes played', get: (r) => (miss(r.min) ? null : +r.min) },
+    salary: { label: 'Salary that season, $ (cap hits, dead money left out; 1984-85 on, verification on the Contract tab)', get: (r) => r._salary ?? null },
+    cap_share: { label: 'Salary as % of that season\'s cap', get: (r) => r._capShare ?? null },
   }),
   // what `sum` may add up: counts, never rates or grades
-  summable: new Set(['gp', 'min', 'tech']),
+  summable: new Set(['gp', 'min', 'tech', 'salary']),
   loadMeta: () => nbaMod.loadMeta(),
   async defaultSeason(meta) {
     for (const s of meta.seasons) if ((meta.qualified[s] || {}).league >= 30) return s
@@ -87,6 +90,12 @@ const nba = {
   },
   async season(meta, season, metrics) {
     const file = await nbaMod.loadSeason(season)
+    const sal = await salariesOf(season)                      // the Contract tab's salaries (one small file a season)
+    for (const r of file.players) {
+      const v = sal && sal.players ? sal.players[String(r.id)] : null
+      r._salary = v ? v[0] : null
+      r._capShare = v && v[1] != null ? +(100 * v[1]).toFixed(2) : null
+    }
     let ext = null
     let withheld = {}
     if (metrics.some((m) => m.ext)) {

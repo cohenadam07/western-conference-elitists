@@ -27,9 +27,9 @@ const span = (s) => `${String(s.start).slice(0, 4)}-${s.end ? String(s.end).slic
 const POINTS = 'Savant points (31.7 = one win), ten seasons ahead at 5% a year'
 const VIEW = "Grades are the model's view, not a verdict."
 const tt = (v) => (v == null ? 'n/a' : `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v).toFixed(Math.abs(v) >= 0.1 || v === 0 ? 2 : 3)}`)
-// salaries: every field exists now, null until NBA GM Savant 1.1.0 (pipeline/basketball/gm/SALARY_SLOTS.md)
-const SAL_SPELL = ['payroll_per_season', 'tax_paid', 'dead_money', 'value_per_dollar', 'cap_outlook']
-const SAL_DEC = ['salary_cost', 'cap_hit', 'value_per_dollar', 'dead_money', 'years_of_control']
+// salaries: from 2005-06 (pipeline/basketball/gm/SALARY_SLOTS.md); null where not on file
+const SAL_SPELL = ['payroll_per_season', 'tax_paid', 'dead_money', 'value_per_dollar', 'cap_outlook', 'cap_management']
+const SAL_DEC = ['salary_cost', 'cap_hit', 'value_per_dollar', 'dead_money', 'years_of_control', 'cost_grade', 'cost_grade_turned_out', 'market_would_pay']
 const pickNull = (o, ks) => Object.fromEntries(ks.map((k) => [k, o[k] ?? null]))
 const SALNOTE = (m) => (m.salaries && m.salaries.available ? '' : `Salaries: not in NBA GM Savant yet (they arrive in ${(m.salaries && m.salaries.arrives) || '1.1.0'}); value is counted without what it cost, so the salary fields are null.`)
 const TITLES = (m) => `expected titles: each season simulated on its real schedule, seeding and bracket; blended = points + ${Math.round(m.titles.lambda)} x expected titles added (one title = ${Math.round(m.titles.lambda)} points, set so each is half the spread across GM spells)`
@@ -67,7 +67,7 @@ function spellCard(s) {
     headline_basis: s.headline_basis,
     // finished tenures: the headline is as it turned out; this is the same on projection (active GMs: the headline itself)
     at_the_time: s.active ? null : { gm_value_added: s.gm_value_added_at_time[K], inherited: s.inherited_at_time[K], left: s.left_at_time[K] },
-    not_counted_walked: s.walked_before_left, luck: s.detail && s.detail.luck ? { lottery: s.detail.luck.lottery, games_missed_value: s.detail.luck.games_missed_value, grade_gap: s.detail.luck.grade_gap } : null,
+    valued_on: s.valued_on ?? null, luck: s.detail && s.detail.luck ? { lottery: s.detail.luck.lottery, games_missed_value: s.detail.luck.games_missed_value, grade_gap: s.detail.luck.grade_gap } : null,
     skills: s.detail && s.detail.drafting ? { drafting_over_slot: s.detail.drafting.over_slot, picks: s.detail.drafting.picks, trades_turned_out: s.detail.trades.turned_out, trades_at_time: s.detail.trades.at_time, trades: s.detail.trades.n,
       free_agency: s.detail.free_agency.stars + s.detail.free_agency.role, role_players: s.detail.role_players, re_signing: s.detail.re_signing, development: s.detail.development.value_over_projection, coach_hiring: s.detail.coach_hiring } : null,
     shared_credit: s.splits.map((x) => ({ from: x.from, to: x.to, people: x.people.map((p) => ({ name: p[0], weight: p[1] })), why: x.why })),

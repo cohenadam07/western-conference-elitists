@@ -1,0 +1,198 @@
+{
+ "season": "2026-27",
+ "source": "https://www.hoopsrumors.com/2026/07/nba-teams-with-hard-caps-for-2026-27.html",
+ "note": "Hard caps reported for 2026-27 (list updated through the league year; read Nov 25 2026). Facts and link only. Triggers: the first hard-capping move per team, as a transaction type and the players involved (parsed facts).",
+ "hard_capped_first_apron": [
+  "ATL",
+  "BOS",
+  "CHA",
+  "CHI",
+  "CLE",
+  "DAL",
+  "DET",
+  "IND",
+  "LAC",
+  "LAL",
+  "MEM",
+  "MIA",
+  "MIL",
+  "NOP",
+  "PHI",
+  "POR",
+  "SAC",
+  "SAS",
+  "TOR",
+  "UTA",
+  "WAS"
+ ],
+ "hard_capped_second_apron": [
+  "GSW",
+  "HOU",
+  "MIN",
+  "PHX"
+ ],
+ "no_hard_cap": [
+  "BKN",
+  "DEN",
+  "NYK",
+  "OKC",
+  "ORL"
+ ],
+ "projected_substantial_tax": [
+  "OKC",
+  "NYK",
+  "ORL"
+ ],
+ "hard_cap_triggers": {
+  "ATL": {
+   "transaction": "standard_tpe_late",
+   "players": [
+    "Devin Carter"
+   ]
+  },
+  "BOS": {
+   "transaction": "mle_non_taxpayer",
+   "players": [
+    "Mitchell Robinson"
+   ]
+  },
+  "CHA": {
+   "transaction": "mle_non_taxpayer",
+   "players": [
+    "Dorian Finney-Smith"
+   ]
+  },
+  "CHI": {
+   "transaction": "standard_tpe_late",
+   "players": [
+    "Kam Jones"
+   ]
+  },
+  "CLE": {
+   "transaction": "receive_sign_and_trade",
+   "players": [
+    "Peyton Watson"
+   ]
+  },
+  "DAL": {
+   "transaction": "expanded_tpe",
+   "players": [
+    "Santi Aldama"
+   ]
+  },
+  "DET": {
+   "transaction": "mle_non_taxpayer",
+   "players": [
+    "Isaiah Joe"
+   ]
+  },
+  "IND": {
+   "transaction": "mle_non_taxpayer",
+   "players": [
+    "Kelly Oubre Jr"
+   ]
+  },
+  "LAC": {
+   "transaction": "mle_non_taxpayer",
+   "players": [
+    "Rui Hachimura"
+   ]
+  },
+  "LAL": {
+   "transaction": "receive_sign_and_trade",
+   "players": [
+    "Walker Kessler"
+   ]
+  },
+  "MEM": {
+   "transaction": "expanded_tpe",
+   "players": [
+    "Isaiah Stewart",
+    "AJ Johnson"
+   ]
+  },
+  "MIA": {
+   "transaction": "expanded_tpe",
+   "players": [
+    "Giannis Antetokounmpo"
+   ]
+  },
+  "MIL": {
+   "transaction": "expanded_tpe",
+   "players": [
+    "Caris LeVert"
+   ]
+  },
+  "NOP": {
+   "transaction": "expanded_tpe",
+   "players": [
+    "AJ Johnson"
+   ]
+  },
+  "PHI": {
+   "transaction": "mle_non_taxpayer",
+   "players": [
+    "Dean Wade"
+   ]
+  },
+  "POR": {
+   "transaction": "expanded_tpe",
+   "players": [
+    "Ja Morant"
+   ]
+  },
+  "SAC": {
+   "transaction": "bae",
+   "players": [
+    "Precious Achiuwa"
+   ]
+  },
+  "SAS": {
+   "transaction": "mle_non_taxpayer",
+   "players": [
+    "Tobias Harris"
+   ]
+  },
+  "TOR": {
+   "transaction": "expanded_tpe",
+   "players": [
+    "Kawhi Leonard"
+   ]
+  },
+  "UTA": {
+   "transaction": "mle_non_taxpayer",
+   "players": [
+    "Jaxson Hayes"
+   ]
+  },
+  "WAS": {
+   "transaction": "standard_tpe_late",
+   "players": [
+    "Deandre Ayton"
+   ]
+  },
+  "GSW": {
+   "transaction": "mle_taxpayer",
+   "players": [
+    "De\u2019Anthony Melton"
+   ]
+  },
+  "HOU": {
+   "transaction": "mle_taxpayer",
+   "players": [
+    "Marcus Smart"
+   ]
+  },
+  "MIN": {
+   "transaction": "aggregate_salaries",
+   "players": [
+    "Julius Randle",
+    "Naz Reid"
+   ]
+  },
+  "PHX": {
+   "transaction": "send_cash",
+   "players": []
+  }
+ }
+}

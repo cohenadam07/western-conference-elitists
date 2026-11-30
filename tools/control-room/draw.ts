@@ -148,11 +148,13 @@ export function groupStatus(id: string, jobs: Map<string, Job>): JobStatus {
   return st.length ? RANK.find((r) => st.includes(r))! : 'waiting'
 }
 
-// The Mac's quiet jobs: private raw archives, nothing they do reaches the site (except the college
-// basketball pull's rescue push when the cloud is blocked from ESPN).
+// The Mac's smaller jobs: the private raw archives (nothing they do reaches the site, except the college
+// basketball pull's rescue push when the cloud is blocked from ESPN), and the Contract tab's refresh, a
+// Basketball-Reference lane the cloud is refused (it pushes the tab's files). GM Savant's pull is in its group.
 export const MAC_CHIPS: Box[] = [
   node('cbb-mac-pull', ENG_X, 186, 100, 22, 'CBB pull'),
   node('cfb-mac-archive', ENG_X + 108, 186, 100, 22, 'CFB archive'),
+  node('contracts-refresh', ENG_X, 214, 100, 22, 'Contracts'),
 ]
 
 // Checks and alarms: every job that watches rather than publishes, in one band across the bottom,
@@ -502,7 +504,7 @@ export function drawMap(feed: Feed | null, reach: Reach | null, pulses: Pulse[],
  * ------------------------------------------------------------------ */
 
 export const TIMELINE_ORDER = [
-  'basketball-tracking', 'news', 'cbb-mac-pull', 'cfb-mac-archive', 'gm-mac-pull',
+  'basketball-tracking', 'news', 'cbb-mac-pull', 'cfb-mac-archive', 'gm-mac-pull', 'contracts-refresh',
   'basketball-savant', 'basketball-history', 'gm-savant', 'college-savant', 'college-football-savant', 'football-savant', 'football-injuries',
   'ufc-savant', 'weekly-snapshot', 'football-rebuild',
   'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'college-football-savant-freshness',

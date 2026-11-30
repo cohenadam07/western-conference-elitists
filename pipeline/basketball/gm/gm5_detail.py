@@ -78,6 +78,30 @@ def holding(sp):
             'players': len(by), 'biggest': [{'player': k, 'turned_out': round(v[0], 1), 'at_time': round(v[1], 1), 'windows': v[2]} for k, v in top]}
 
 
+def costs_of(sp):
+    """His free-agency and re-signing credits against cost (gm5.COSTS), from 2005-06, credit-weighted, as it turned out
+    where every season is played, with the same at signing; None without a graded contract."""
+    end = sp['end'] or GR.TODAY
+    xs = []
+    for c in gm5.COSTS:
+        if c['team'] == sp['team'] and sp['start'] <= c['agreed'] <= end:
+            w = sum(p['weight'] for p in c['credit']['people'] if gm5.TID.get(p['tenure_id'], {}).get('person_id', p['tenure_id']) == sp['person_id'])
+            if w:
+                xs.append((c, w))
+    if not xs:
+        return None
+    out = {}
+    for t, k in (('cost fa', 'fa'), ('cost resign', 'resign')):
+        done = [(c, w) for c, w in xs if c['type'] == t and c['turned_out'] is not None]
+        al = [(c, w) for c, w in xs if c['type'] == t]
+        out[k] = round(sum(c['turned_out'] * w for c, w in done), 1) if done else None
+        out[k + '_at_time'] = round(sum(c['at_time'] * w for c, w in al), 1) if al else None
+        out[k + '_n'], out[k + '_pay'] = len(al), int(round(sum(c['pay'] * w for c, w in al)))
+        top = sorted(done, key=lambda x: -abs(x[0]['turned_out'] * x[1]))[:3]
+        out[k + '_biggest'] = [{'player': c['player'], 'signed': c['agreed'], 'turned_out': round(c['turned_out'] * w, 1), 'at_time': round(c['at_time'] * w, 1)} for c, w in top]
+    return out
+
+
 def draft_style(dr):
     """Board picks only (drafts with two or more boards): how often and how far he left the consensus board, how those
     picks did against the player he passed on, and fit against talent (inferred from roster needs)."""
@@ -236,7 +260,7 @@ def detail(sp):
                      'bust_rate': round(np.mean([d['outcome'] < 0.25 * d['slot_expected'] for d, w in dr if d['round'] == 1]), 3) if any(d['round'] == 1 for d, w in dr) else None,
                      'second_round_finds': round(sum(max(0, d['turned_out']) * w for d, w in dr if d['round'] == 2), 1),
                      'passed_on': sorted(passed, key=lambda x: -x['by'])[:3]},
-        'holding': holding(sp),
+        'holding': holding(sp), 'cost': costs_of(sp),
         'draft_style': draft_style(dr),
         'undrafted_finds': round(sum(max(0, d['turned_out']) * w for d, w in sg if GR.A.get(d['asset'], {}).get('drafted') is None and d['turned_out'] is not None), 1),
         'trades': {'n': len(tr), 'at_time': round(sum((d['at_time'] or 0) * w for d, w in tr), 1), 'turned_out': round(sum(d['turned_out'] * w for d, w in tr), 1),

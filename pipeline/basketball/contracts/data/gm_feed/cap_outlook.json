@@ -1,0 +1,2375 @@
+{
+"as_of": "2026-11-25",
+"teams": {
+"ATL": [
+{
+"season": "2026-27",
+"committed": 193345720,
+"dead_money": 5158080,
+"player_options": 0,
+"team_options": 0,
+"total": 198503800,
+"total_with_options": 198503800,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 138970127,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 138970127,
+"total_with_options": 138970127,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 37029873,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "under the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 57694363,
+"dead_money": 0,
+"player_options": 29254890,
+"team_options": 39320651,
+"total": 57694363,
+"total_with_options": 126269904,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"BKN": [
+{
+"season": "2026-27",
+"committed": 160105138,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 160105138,
+"total_with_options": 160105138,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 4855862,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "under the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 69031579,
+"dead_money": 0,
+"player_options": 35802468,
+"team_options": 14500000,
+"total": 69031579,
+"total_with_options": 119334047,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 106968421,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "under the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 0,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 46411932,
+"total": 0,
+"total_with_options": 46411932,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"BOS": [
+{
+"season": "2026-27",
+"committed": 198722433,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 198722433,
+"total_with_options": 198722433,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 162725431,
+"dead_money": 0,
+"player_options": 56586670,
+"team_options": 0,
+"total": 162725431,
+"total_with_options": 219312101,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 13274569,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "over the tax",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 139314582,
+"dead_money": 0,
+"player_options": 34844000,
+"team_options": 8815465,
+"total": 139314582,
+"total_with_options": 182974047,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"CHA": [
+{
+"season": "2026-27",
+"committed": 157719785,
+"dead_money": 12856098,
+"player_options": 0,
+"team_options": 0,
+"total": 170575883,
+"total_with_options": 170575883,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 152354425,
+"dead_money": 0,
+"player_options": 19375000,
+"team_options": 0,
+"total": 152354425,
+"total_with_options": 171729425,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 23645575,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "under the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 92135206,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 35329668,
+"total": 92135206,
+"total_with_options": 127464874,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"CHI": [
+{
+"season": "2026-27",
+"committed": 166439944,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 166439944,
+"total_with_options": 166439944,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 102639264,
+"dead_money": 0,
+"player_options": 10097560,
+"team_options": 30575000,
+"total": 102639264,
+"total_with_options": 143311824,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 73360736,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "under the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 25000000,
+"dead_money": 0,
+"player_options": 18000000,
+"team_options": 25444704,
+"total": 25000000,
+"total_with_options": 68444704,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"CLE": [
+{
+"season": "2026-27",
+"committed": 206725845,
+"dead_money": 2244109,
+"player_options": 0,
+"team_options": 0,
+"total": 208969954,
+"total_with_options": 208969954,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 8541954,
+"status": "over the tax",
+"status_with_options": "over the tax",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 160320954,
+"dead_money": 1819437,
+"player_options": 60911900,
+"team_options": 0,
+"total": 162140391,
+"total_with_options": 223052291,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 13859609,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "over the first apron",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 194211746,
+"dead_money": 1819437,
+"player_options": 33712381,
+"team_options": 2735698,
+"total": 196031183,
+"total_with_options": 232479262,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"DAL": [
+{
+"season": "2026-27",
+"committed": 177194561,
+"dead_money": 10871533,
+"player_options": 0,
+"team_options": 0,
+"total": 188066094,
+"total_with_options": 188066094,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 103370023,
+"dead_money": 3211216,
+"player_options": 60645056,
+"team_options": 20007043,
+"total": 106581239,
+"total_with_options": 187233338,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 69418761,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 59258894,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 30109666,
+"total": 59258894,
+"total_with_options": 89368560,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"DEN": [
+{
+"season": "2026-27",
+"committed": 219140560,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 219140560,
+"total_with_options": 219140560,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 18712560,
+"status": "over the first apron",
+"status_with_options": "over the first apron",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 88390157,
+"dead_money": 0,
+"player_options": 106659049,
+"team_options": 0,
+"total": 88390157,
+"total_with_options": 195049206,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 87609843,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 121572007,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 121572007,
+"total_with_options": 121572007,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"DET": [
+{
+"season": "2026-27",
+"committed": 189508608,
+"dead_money": 3815861,
+"player_options": 0,
+"team_options": 0,
+"total": 193324469,
+"total_with_options": 193324469,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 188685838,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 188685838,
+"total_with_options": 188685838,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 152013244,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 7665058,
+"total": 152013244,
+"total_with_options": 159678302,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"GSW": [
+{
+"season": "2026-27",
+"committed": 219763626,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 219763626,
+"total_with_options": 219763626,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 19335626,
+"status": "over the first apron",
+"status_with_options": "over the first apron",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 109181723,
+"dead_money": 0,
+"player_options": 26238655,
+"team_options": 0,
+"total": 109181723,
+"total_with_options": 135420378,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 66818277,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "under the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 80638759,
+"dead_money": 0,
+"player_options": 5370370,
+"team_options": 9441898,
+"total": 80638759,
+"total_with_options": 95451027,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"HOU": [
+{
+"season": "2026-27",
+"committed": 200412291,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 200412291,
+"total_with_options": 200412291,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 194466844,
+"dead_money": 0,
+"player_options": 6367200,
+"team_options": 0,
+"total": 194466844,
+"total_with_options": 200834044,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 120405505,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 120405505,
+"total_with_options": 120405505,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"IND": [
+{
+"season": "2026-27",
+"committed": 206299932,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 206299932,
+"total_with_options": 206299932,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 5871932,
+"status": "over the tax",
+"status_with_options": "over the tax",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 206084177,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 2486995,
+"total": 206084177,
+"total_with_options": 208571172,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 76644288,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 11800000,
+"total": 76644288,
+"total_with_options": 88444288,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"LAC": [
+{
+"season": "2026-27",
+"committed": 186797315,
+"dead_money": 2150917,
+"player_options": 0,
+"team_options": 0,
+"total": 188948232,
+"total_with_options": 188948232,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 74511266,
+"dead_money": 0,
+"player_options": 48650802,
+"team_options": 14000000,
+"total": 74511266,
+"total_with_options": 137162068,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 101488734,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "under the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 5578716,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 21090316,
+"total": 5578716,
+"total_with_options": 26669032,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"LAL": [
+{
+"season": "2026-27",
+"committed": 197131682,
+"dead_money": 4201080,
+"player_options": 0,
+"team_options": 0,
+"total": 201332762,
+"total_with_options": 201332762,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 904762,
+"status": "over the tax",
+"status_with_options": "over the tax",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 170384199,
+"dead_money": 0,
+"player_options": 13285714,
+"team_options": 11012896,
+"total": 170384199,
+"total_with_options": 194682809,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 5615801,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 109443341,
+"dead_money": 0,
+"player_options": 57768000,
+"team_options": 3646800,
+"total": 109443341,
+"total_with_options": 170858141,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"MEM": [
+{
+"season": "2026-27",
+"committed": 119836765,
+"dead_money": 41241603,
+"player_options": 0,
+"team_options": 0,
+"total": 161078368,
+"total_with_options": 161078368,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 3882632,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "under the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 44836986,
+"dead_money": 3700000,
+"player_options": 46072890,
+"team_options": 17486995,
+"total": 48536986,
+"total_with_options": 112096871,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 127463014,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "under the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 9114286,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 28330068,
+"total": 9114286,
+"total_with_options": 37444354,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"MIA": [
+{
+"season": "2026-27",
+"committed": 206935775,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 206935775,
+"total_with_options": 206935775,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 6507775,
+"status": "over the tax",
+"status_with_options": "over the tax",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 89854425,
+"dead_money": 0,
+"player_options": 84263756,
+"team_options": 16327599,
+"total": 89854425,
+"total_with_options": 190445780,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 86145575,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 47214132,
+"dead_money": 0,
+"player_options": 57768000,
+"team_options": 2694363,
+"total": 47214132,
+"total_with_options": 107676495,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"MIL": [
+{
+"season": "2026-27",
+"committed": 162784895,
+"dead_money": 28573970,
+"player_options": 0,
+"team_options": 0,
+"total": 191358865,
+"total_with_options": 191358865,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 86818374,
+"dead_money": 23183270,
+"player_options": 4000000,
+"team_options": 0,
+"total": 110001644,
+"total_with_options": 114001644,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 65998356,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "under the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 30746149,
+"dead_money": 22516603,
+"player_options": 29115990,
+"team_options": 25066407,
+"total": 53262752,
+"total_with_options": 107445149,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"MIN": [
+{
+"season": "2026-27",
+"committed": 213272417,
+"dead_money": 2055000,
+"player_options": 0,
+"team_options": 0,
+"total": 215327417,
+"total_with_options": 215327417,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 14899417,
+"status": "over the first apron",
+"status_with_options": "over the first apron",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 205716040,
+"dead_money": 2055000,
+"player_options": 6367200,
+"team_options": 0,
+"total": 207771040,
+"total_with_options": 214138240,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the tax",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 160555288,
+"dead_money": 2055000,
+"player_options": 0,
+"team_options": 7098163,
+"total": 162610288,
+"total_with_options": 169708451,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"NOP": [
+{
+"season": "2026-27",
+"committed": 196409525,
+"dead_money": 148828,
+"player_options": 0,
+"team_options": 0,
+"total": 196558353,
+"total_with_options": 196558353,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 143914978,
+"dead_money": 0,
+"player_options": 38946626,
+"team_options": 0,
+"total": 143914978,
+"total_with_options": 182861604,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 32085022,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 72026964,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 18613307,
+"total": 72026964,
+"total_with_options": 90640271,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"NYK": [
+{
+"season": "2026-27",
+"committed": 220398175,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 220398175,
+"total_with_options": 220398175,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 19970175,
+"status": "over the first apron",
+"status_with_options": "over the first apron",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 162932105,
+"dead_money": 0,
+"player_options": 61015192,
+"team_options": 2486995,
+"total": 162932105,
+"total_with_options": 226434292,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 13067895,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "over the first apron",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 52862857,
+"dead_money": 0,
+"player_options": 91692629,
+"team_options": 0,
+"total": 52862857,
+"total_with_options": 144555486,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"OKC": [
+{
+"season": "2026-27",
+"committed": 218062392,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 218062392,
+"total_with_options": 218062392,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 17634392,
+"status": "over the first apron",
+"status_with_options": "over the first apron",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 246967025,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 10624648,
+"total": 246967025,
+"total_with_options": 257591673,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 0,
+"over_tax_by": 33967025,
+"status": "over the second apron",
+"status_with_options": "over the second apron",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 237346491,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 25389614,
+"total": 237346491,
+"total_with_options": 262736105,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"ORL": [
+{
+"season": "2026-27",
+"committed": 210125070,
+"dead_money": 8000000,
+"player_options": 0,
+"team_options": 0,
+"total": 218125070,
+"total_with_options": 218125070,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 17697070,
+"status": "over the first apron",
+"status_with_options": "over the first apron",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 192930667,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 192930667,
+"total_with_options": 192930667,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 188765820,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 8646580,
+"total": 188765820,
+"total_with_options": 197412400,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"PHI": [
+{
+"season": "2026-27",
+"committed": 206643098,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 206643098,
+"total_with_options": 206643098,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 6215098,
+"status": "over the tax",
+"status_with_options": "over the tax",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 192791952,
+"dead_money": 0,
+"player_options": 10370355,
+"team_options": 5103749,
+"total": 192791952,
+"total_with_options": 208266056,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 121245696,
+"dead_money": 0,
+"player_options": 67396000,
+"team_options": 19402487,
+"total": 121245696,
+"total_with_options": 208044183,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"PHX": [
+{
+"season": "2026-27",
+"committed": 189579034,
+"dead_money": 24197051,
+"player_options": 0,
+"team_options": 0,
+"total": 213776085,
+"total_with_options": 213776085,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 13348085,
+"status": "over the first apron",
+"status_with_options": "over the first apron",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 131359179,
+"dead_money": 22490153,
+"player_options": 42367200,
+"team_options": 2486995,
+"total": 153849332,
+"total_with_options": 198703527,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 22150668,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 123383411,
+"dead_money": 22490153,
+"player_options": 6802469,
+"team_options": 14392418,
+"total": 145873564,
+"total_with_options": 167068451,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"POR": [
+{
+"season": "2026-27",
+"committed": 191792893,
+"dead_money": 268032,
+"player_options": 0,
+"team_options": 0,
+"total": 192060925,
+"total_with_options": 192060925,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 164267030,
+"dead_money": 268032,
+"player_options": 14104000,
+"team_options": 3005085,
+"total": 164535062,
+"total_with_options": 181644147,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 11464938,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 59641864,
+"dead_money": 268032,
+"player_options": 0,
+"team_options": 7462788,
+"total": 59909896,
+"total_with_options": 67372684,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"SAC": [
+{
+"season": "2026-27",
+"committed": 192823143,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 192823143,
+"total_with_options": 192823143,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 96905146,
+"dead_money": 0,
+"player_options": 21582451,
+"team_options": 2525901,
+"total": 96905146,
+"total_with_options": 121013498,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 79094854,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "under the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 27999999,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 14761083,
+"total": 27999999,
+"total_with_options": 42761082,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"SAS": [
+{
+"season": "2026-27",
+"committed": 196130555,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 196130555,
+"total_with_options": 196130555,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 201629313,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 201629313,
+"total_with_options": 201629313,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 147859111,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 42183893,
+"total": 147859111,
+"total_with_options": 190043004,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"TOR": [
+{
+"season": "2026-27",
+"committed": 201188888,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 201188888,
+"total_with_options": 201188888,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 760888,
+"status": "over the tax",
+"status_with_options": "over the tax",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 187552020,
+"dead_money": 0,
+"player_options": 2571895,
+"team_options": 0,
+"total": 187552020,
+"total_with_options": 190123915,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 179521372,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 13347324,
+"total": 179521372,
+"total_with_options": 192868696,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"UTA": [
+{
+"season": "2026-27",
+"committed": 179634270,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 179634270,
+"total_with_options": 179634270,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 176293586,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 15700320,
+"total": 176293586,
+"total_with_options": 191993906,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 135384209,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 27155622,
+"total": 135384209,
+"total_with_options": 162539831,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+],
+"WAS": [
+{
+"season": "2026-27",
+"committed": 194462525,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 0,
+"total": 194462525,
+"total_with_options": 194462525,
+"lines": {
+"status": "set",
+"cap": 164961000,
+"tax": 200428000,
+"first_apron": 209015000,
+"second_apron": 221686000
+},
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2027-28",
+"committed": 116070689,
+"dead_money": 0,
+"player_options": 62786682,
+"team_options": 8000000,
+"total": 116070689,
+"total_with_options": 186857371,
+"lines": {
+"status": "projected",
+"cap": 176000000,
+"tax": 213000000,
+"first_apron": 223001566,
+"second_apron": 236520420,
+"source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+"reported": "2026-09-13",
+"basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+"aprons_basis": "each apron's 2023-24 level times the projected cap over the 2023-24 cap",
+"rules": [
+{
+"rule": "apron_levels_2023",
+"cba": "2023",
+"section": "Art. VII s.2(a) (First and Second Apron Levels)",
+"page": 195
+},
+{
+"rule": "cap_growth_limit",
+"cba": "2023",
+"section": "Art. VII s.2(a)(6)",
+"page": 199
+}
+]
+},
+"cap_space": 59929311,
+"over_tax_by": 0,
+"status": "under the cap",
+"status_with_options": "over the cap",
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+},
+{
+"season": "2028-29",
+"committed": 60587364,
+"dead_money": 0,
+"player_options": 0,
+"team_options": 33868603,
+"total": 60587364,
+"total_with_options": 94455967,
+"lines": {
+"status": "not set yet"
+},
+"cap_space": null,
+"over_tax_by": null,
+"status": null,
+"status_with_options": null,
+"note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
+}
+]
+}
+}

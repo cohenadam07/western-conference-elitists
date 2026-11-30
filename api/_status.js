@@ -63,6 +63,11 @@ export const JOBS = [
     cadence: '6:10am and 4:10pm on the Mac, and on wake. Parses this season\'s Basketball-Reference and NBA.com pages (which refuse the cloud) into encrypted facts, then starts an NBA GM Savant refresh.',
   },
   {
+    id: 'contracts-refresh', name: 'NBA Contract tab refresh', lane: 'mac', product: 'basketball',
+    cron: ['40 1,4,7,10,13,16,19,22 * * *'], tz: 'America/New_York', maxAgeH: 30,
+    cadence: 'Wakes every three hours on the Mac and runs once a day, or every wake in the draft, free-agency and trade-deadline windows. Reads Basketball-Reference\'s contract pages and ESPN\'s rosters, rebuilds and re-verifies every 2026-27 contract, and pushes the Contract tab\'s files. Last checked: its last success.',
+  },
+  {
     id: 'news', name: 'News feed', lane: 'mac', product: 'news',
     cron: ['0 8,14 * * *', '30 23 * * *'], tz: 'America/New_York', maxAgeH: 10,
     cadence: '8am, 2pm and 11:30pm on the Mac. Runs only while the Mac is awake.',

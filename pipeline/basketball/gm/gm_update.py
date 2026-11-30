@@ -235,6 +235,12 @@ def code_hash():
     return h.hexdigest()
 
 
+def contract_files():
+    """The Contract tab's files the numbers read (salary_slots.FILES): a refresh of theirs is news here."""
+    import salary_slots as SAL
+    return [sha(os.path.join(SAL.DATA, f)) for f in SAL.FILES.values()] + [sha(os.path.join(SAL.DATA, '..', 'cba_thresholds.json'))]
+
+
 def fingerprints(date):
     """(transactions, everything): what the ledger and credit read, and what any output reads. A stat of the fetch
     cache (name and size: a refetched page with the same content keeps its size) catches a page added or changed."""
@@ -250,7 +256,7 @@ def fingerprints(date):
     facts = sorted((f, sha(os.path.join(pagefacts.DIR, f))) for f in os.listdir(pagefacts.DIR)) if os.path.isdir(pagefacts.DIR) else []
     tx.append(facts)
     rest = [sha(os.path.join(OUT, f)) for f in ('games.json', 'results.json', 'model_seasons.json', 'luck_margins.json', 'frozen_at_time.json')] + \
-           [sha(os.path.join(ROOT, 'public', 'bcs', 'index.json'))] + \
+           [sha(os.path.join(ROOT, 'public', 'bcs', 'index.json'))] + contract_files() + \
            (sorted((f, os.path.getsize(os.path.join(CACHE, 'dataroom', f))) for f in os.listdir(os.path.join(CACHE, 'dataroom')))
             if os.path.isdir(os.path.join(CACHE, 'dataroom')) else [])
     import hashlib

@@ -20,7 +20,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
-import grade as GR  # noqa: E402
+import grade as GR
+import salary_slots as SAL  # noqa: E402  (years of control, cost: Module 6)
 from tenures import franchise, shift  # noqa: E402
 
 RATES = (0.0, 0.05, 0.10, 0.20)
@@ -193,67 +194,134 @@ for _v in TEAM_GAMES.values():
     _v.sort()
 
 
-def walks_first(a, d, team, games_from=None):
-    """True if his next move on or after d is a free-agency departure from the team with no team game in between:
-    he never plays for the GM on the other side of d, so he is neither left nor inherited."""
-    ev = NEXT.get(a, [])
-    i = bisect.bisect_left(ev, (d,))
-    if i >= len(ev):
-        return False
-    dd, kind, frm = ev[i]
-    if kind != 'lapsed (inferred)' or frm != team:
-        return False
-    g = TEAM_GAMES.get(team, [])
-    j = bisect.bisect_left(g, games_from or d)       # games under the other GM's sole charge
-    return not (j < len(g) and g[j] <= dd)
+def weighted(a, d, team):
+    """[(season, projected value x the chance the team still controls him)] for the ten seasons from d's (expected
+    control: control_model.py), and whether the projection is early-era."""
+    s, e = asset_seasons(a, d)
+    w = CM.weights_of(a, team, d) if s else {}
+    return [(y, v * w[y]) for y, v in s.items() if y in w], e
 
 
-def pv_rates(assets, d, team=None, dropped=None, games_from=None, by=None):
-    """by: a Counter to collect the undiscounted value by season (for the titles version)."""
+def held(assets, d, team):
+    """What a team held for valuing: its assets, and in July and August the free agents it could still keep."""
+    have = set(assets)
+    return list(assets) + [a for a in CM.pending(team, d) if a not in have]
+
+
+def pv_rates(assets, d, team, by=None):
+    """The projected value of what a team held on d, weighted by expected control. by: a Counter to collect the
+    undiscounted value by season (for the titles version)."""
     y0 = GR.season_of(d)
     tot = {r: 0.0 for r in RATES}
     early = False
-    for a in assets:
-        if team and a.startswith('player:') and walks_first(a, d, team, games_from):
-            if dropped is not None:
-                dropped.append(a)
-            continue
-        s, e = asset_seasons(a, d)
+    for a in held(assets, d, team):
+        s, e = weighted(a, d, team)
         early = early or e
-        for y, v in s.items():
-            if y0 <= y < y0 + GR.HORIZON:
-                if by is not None:
-                    by[y] += v
-                for r in RATES:
-                    tot[r] += v / (1 + r) ** (y - y0)
+        for y, v in s:
+            if by is not None:
+                by[y] += v
+            for r in RATES:
+                tot[r] += v / (1 + r) ** (y - y0)
     return tot, early
 
 
-def realized_rates(assets, d, team, games_from=None, by=None):
-    """As pv_rates, valued at what the team actually got from the assets (GR.rv): each player's production for this team
-    while it held him, then whatever he was traded for, followed through the asset tree; a pick at its slot's
-    expectation once it conveys (the player chosen is the grade of whoever made the pick); draft rights at the slot.
-    Never a player's production for another team. The first season counts from day d on (its share of games left)."""
+class controlled:
+    """Inside it, grade.rv weights what has not been played yet (and a used pick's slot) by expected control. Its own
+    memory, so no decision's grade reads a weighted value."""
+    _mem = None
+
+    def __enter__(self):
+        if controlled._mem is None:
+            controlled._mem = (type(GR._RV)(), type(GR._LIVE)())
+        self.keep = (GR._RV, GR._LIVE, GR.CTL)
+        GR._RV, GR._LIVE = controlled._mem
+        GR.CTL = CM
+
+    def __exit__(self, *x):
+        GR._RV, GR._LIVE, GR.CTL = self.keep
+
+
+def realized_seasons(a, d, team):
+    """[(season, what the team got)] over ten seasons: his production for it while it held him, then whatever he was
+    traded for, followed through the asset tree; a pick at its slot's expectation once it conveys (the player chosen is
+    the grade of whoever made the pick), draft rights at the slot. Never production for another team. Seasons not played
+    yet, and slots, by expected control. The first season counts from day d on (its share of games left)."""
     y0 = GR.season_of(d)
     g = season_games(team, y0)
     after = (sum(1 for x in g if x >= d) / len(g)) if g else 1.0
+    with controlled():
+        vals = GR.rv(a, team, d)
+    return [(y, v * after if y == y0 and a.startswith('player:') and not GR.rights_window(a, d) else v)
+            for y, v in vals if y0 <= y < y0 + GR.HORIZON]
+
+
+def realized_rates(assets, d, team, by=None):
+    """As pv_rates, valued at what the team actually got from the assets."""
+    y0 = GR.season_of(d)
     tot = {r: 0.0 for r in RATES}
     for a in assets:
-        if a.startswith('player:') and walks_first(a, d, team, games_from):
-            continue
-        for y, v in GR.rv(a, team, d):
-            if y0 <= y < y0 + GR.HORIZON:
-                v = v * after if y == y0 and a.startswith('player:') and not GR.rights_window(a, d) else v
-                if by is not None:
-                    by[y] += v
-                for r in RATES:
-                    tot[r] += v / (1 + r) ** (y - y0)
+        for y, v in realized_seasons(a, d, team):
+            if by is not None:
+                by[y] += v
+            for r in RATES:
+                tot[r] += v / (1 + r) ** (y - y0)
     return tot
+
+
+COSTS = SAL.costs(D)
+
+# a handover's uncertain days (no source dates it, or both men's names are on one day): the decisions in it are split
+# between the people it names, and so is the roster: each share changes hands when the credit does (Adam, Nov 29), half at
+# the window's start and half at its end for two people.
+WINDOW = ('undated handover', 'same-day handover', 'hierarchy not sourced')
+EDGE = 15           # days after a season's first game: a window over the opener that ends by then is valued the day before it
+
+
+def handovers(SP):
+    """([(day, share, day as it turned out)] inherited, the same left) for every spell, by its index in SP. On each day a team's shares of
+    charge change, whoever's rises inherits the rise and whoever's falls leaves the fall, both valued the same day: what
+    is left always equals what is inherited. A vacancy changes hands when it ends. A window that runs over a season's
+    first game and ends within EDGE days is valued the day before that game at the time (the projection turns in-season,
+    with no games played, on opening day), and as it turned out on its own last day: from opening day a man drafted in the
+    window counts for what he became, so that is shared half and half, as his draft is (Adam, Nov 29). The shares held
+    today are left today."""
+    inh, left = collections.defaultdict(list), collections.defaultdict(list)
+    by_team = collections.defaultdict(list)
+    for i, (pid, team, segs) in enumerate(SP):
+        for s in segs:
+            by_team[team].append((s[0], s[1], s[2], s[3], i))
+    for team, L in by_team.items():
+        cur, win = {}, None                               # win: the day the window now open began
+        for a in sorted({s[0] for s in L} | {shift(s[1], 1) for s in L}):
+            on = [s for s in L if s[0] <= a <= s[1]]
+            if not on:
+                continue                                  # a vacancy: whoever held it still does
+            new = {s[4]: s[2] for s in on}
+            tot = sum(new.values())
+            new = {k: v / tot for k, v in new.items()}
+            day = a
+            op = CM.OPENER.get(GR.season_of(a))
+            if win and op and win < op <= a <= shift(op, EDGE):
+                day = shift(op, -1)
+            for k in set(cur) | set(new):
+                dv = new.get(k, 0.0) - cur.get(k, 0.0)
+                if abs(dv) > 1e-4:
+                    (inh if dv > 0 else left)[k].append((day, abs(dv), a))
+            w_ = any(s[3] in WINDOW for s in on)
+            win = (win or a) if w_ else None
+            cur = new
+        for k, v in cur.items():
+            left[k].append((GR.TODAY, v, GR.TODAY))
+    return inh, left
+
+
+import control_model as CM  # noqa: E402  (it reads this module's holdings and projections)
+CM.bind(sys.modules[__name__])
 
 
 # ---------------------------------------------------------------- skills from decisions
 SKILLS = ['drafting', 'second-round finds', 'deviation success', 'fit picks', 'holding', 'trades', 'free agency', 'role players',
-          're-signing and extensions', 'coach hiring']
+          're-signing and extensions', 'coach hiring', 'free agency against cost', 're-signing against cost']
 
 def skill_of(d):
     """Which skill a decision feeds, and its per-decision value under each grade."""
@@ -264,6 +332,8 @@ def skill_of(d):
             (['deviation success'] if st.get('deviation') else []) + (['fit picks'] if st.get('fit_class') == 'fit' else [])
     if t == 'hold':
         return ['holding']
+    if t in ('cost fa', 'cost resign'):               # the same deals against what they cost (salary_slots.costs)
+        return ['free agency against cost' if t == 'cost fa' else 're-signing against cost']
     if t in ('trade',):
         return ['trades']
     if t == 'signing':
@@ -279,13 +349,14 @@ def skill_of(d):
 
 
 # ---------------------------------------------------------------- titles (titlecurve.py; titles.py has the model)
-def spell_titles(team, segs, active, i_day, l_day, by_inh, by_left, by_inh_to, by_left_to, w0, w1):
+def spell_titles(team, segs, active, inh, left, inh_to, left_to):
     """Expected titles added, the same formula as the points: expected titles above an average team's while he ran it
     (each played season's title chance less 1/N, times his share of its games; the season in progress at today's
     projected chance) + the titles of what he left - the titles of what he inherited: the roster's share of the team's
     expected titles by its share of the team's player value, season by season (titlecurve.rate_level_*: projected as of
     the day for "at the time"; the played seasons, then today's projection, for "as it turned out"). Titles won,
-    expected titles and their gap (playoff luck) count played seasons only."""
+    expected titles and their gap (playoff luck) count played seasons only. inh, left, inh_to, left_to: [(value by season,
+    day, share)], one for each day he took charge or gave it up (handovers)."""
     import titlecurve as TC
     above = expected = won = 0.0
     above_by = {}
@@ -320,12 +391,14 @@ def spell_titles(team, segs, active, i_day, l_day, by_inh, by_left, by_inh_to, b
         lv = league_value(GR.TODAY)
         return sum(v * GR.w(y, y0) * (TC.rate_level_played(team, y, TEAMVAL.get((team, y), 0.0)) if y <= TC.LAST_PLAYED
                                       else TC.rate_level_projected(team, y, lv, today=True)) for y, v in by.items())
-    inh_at, left_at = w0 * proj(by_inh, i_day, False), w1 * proj(by_left, l_day, active)
+    inh_at = sum(w * proj(by, d, False) for by, d, w in inh)
+    left_at = sum(w * proj(by, d, d == GR.TODAY) for by, d, w in left)
     res = {'titles_produced_above_average': round(above, 4), 'titles_expected': round(expected, 4), 'titles_won': round(won, 4),
            'playoff_luck': round(won - expected, 4), 'titles_inherited_at_time': round(inh_at, 4), 'titles_left_at_time': round(left_at, 4),
            'titles_added_at_time': round(above + left_at - inh_at, 4)}
-    if by_inh_to is not None:
-        inh_to, left_to = w0 * real(by_inh_to, i_day), w1 * real(by_left_to, l_day)
+    if inh_to is not None:
+        inh_to = sum(w * real(by, d) for by, d, w in inh_to)
+        left_to = sum(w * real(by, d) for by, d, w in left_to)
         res.update({'titles_inherited_turned_out': round(inh_to, 4), 'titles_left_turned_out': round(left_to, 4),
                     'titles_added_turned_out': round(above + left_to - inh_to, 4)})
         res['titles_added'] = res['titles_added_turned_out']
@@ -359,40 +432,44 @@ def blend(rows):
 def main():
     SP = spells()
     print('spells', len(SP), flush=True)
-    q = []
-    for pid, team, segs in SP:
-        top = max(sg[2] for sg in segs)
-        full = [sg for sg in segs if sg[2] == top]
-        q += [(full[0][0], team), (shift(full[-1][1], 1) if full[-1][1] < GR.TODAY else GR.TODAY, team)]
+    INH, LEFT = handovers(SP)
+    q = sorted({(d, SP[i][1]) for m in (INH, LEFT) for i, ev in m.items() for x in ev for d in (x[0], x[2])})
     H = holdings(q)
     print('holdings', len(H), flush=True)
     by_person_dec = collections.defaultdict(list)
     rows = []
-    for pid, team, segs in SP:
+    for n_, (pid, team, segs) in enumerate(SP):
         start, end = segs[0][0], segs[-1][1]
         active = end >= shift(GR.TODAY, -1)
         endq = GR.TODAY if active else shift(end, 1)
         prod, prod_by, prod_above = produced(team, segs)
-        # inherited and left are valued at the edges of his fullest charge: a 50/50 handover window at either end is
-        # split in the decisions, not by halving what he took over or handed on
-        top = max(sg[2] for sg in segs)
-        full = [sg for sg in segs if sg[2] == top]
-        i_day = full[0][0]
-        l_day = shift(full[-1][1], 1) if full[-1][1] < GR.TODAY else GR.TODAY
-        w0 = w1 = top
-        walked_in, walked_out = [], []
-        by_inh, by_left, by_inh_to, by_left_to = (collections.Counter() for _ in range(4))
-        inh, e0 = pv_rates(H[(i_day, team)], i_day, team, walked_in, by=by_inh)
-        left, e1 = pv_rates(H[(l_day, team)], l_day, team, walked_out, None if active else shift(end, 1), by=by_left)
+        # inherited and left: valued the day charge changed hands (handovers), the same day for both sides
         pm = produced_margin(team, segs)
+
+        def total(events, fn, real=False):
+            tot, bys, early = {r: 0.0 for r in RATES}, [], False
+            for d, w, d_real in events:
+                d = d_real if real else d
+                by = collections.Counter()
+                v = fn(H[(d, team)], d, team, by=by)
+                if isinstance(v, tuple):
+                    v, e = v
+                    early = early or e
+                for r in RATES:
+                    tot[r] += w * v[r]
+                bys.append((by, d, w))
+            return tot, bys, early
+        inh, b_inh, e0 = total(INH[n_], pv_rates)
+        left, b_left, e1 = total(LEFT[n_], pv_rates)
+        inh_to = left_to = b_inh_to = b_left_to = None
         # as it turned out (finished tenures): what he inherited and left, at what it went on to produce
         if not active:
-            inh_to = realized_rates(H[(i_day, team)], i_day, team, by=by_inh_to)
-            left_to = realized_rates(H[(l_day, team)], l_day, team, shift(end, 1), by=by_left_to)
-        tt = spell_titles(team, segs, active, i_day, l_day, by_inh, by_left, None if active else by_inh_to, None if active else by_left_to, w0, w1)
+            inh_to, b_inh_to, _ = total(INH[n_], realized_rates, True)
+            left_to, b_left_to, _ = total(LEFT[n_], realized_rates, True)
+        tt = spell_titles(team, segs, active, b_inh, b_left, b_inh_to, b_left_to)
         seasons = max(1e-9, sum(len([x for x in season_games(team, y) if weight_on(segs, x) > 0]) / max(1, len(season_games(team, y)))
                                 for y in range(GR.season_of(start), min(GR.season_of(end), GR.NOW_SEASON) + 1)))
-        gmva = {r: prod + w1 * left[r] - w0 * inh[r] for r in RATES}
+        gmva = {r: prod + left[r] - inh[r] for r in RATES}
         # decisions credited to him at this team in this spell
         decs = []
         for d in D:
@@ -402,7 +479,7 @@ def main():
             if wt:
                 decs.append((d, wt))
                 by_person_dec[pid].append((d, wt))
-        for d in HOLDS:                       # holding: a skill only, not one of his decisions
+        for d in HOLDS + COSTS:               # holding, and deals against cost: skills only, not his decisions
             if d['team'] != team or not (start <= d['agreed'] <= end):
                 continue
             wt = sum(p['weight'] for p in d['credit']['people'] if TID.get(p['tenure_id'], {}).get('person_id', p['tenure_id']) == pid)
@@ -415,20 +492,21 @@ def main():
         rows.append({'person_id': pid, 'person': NAME.get(pid, pid), 'team': team, 'start': start, 'end': None if active else end, 'active': active,
                      'seasons': round(seasons, 2), 'produced': round(prod, 1),
                      'headline_basis': 'projected (still in office)' if active else 'as it turned out',
-                     'inherited': rate(lambda r: w0 * hi[r]), 'left': rate(lambda r: w1 * hl[r]),
+                     'inherited': rate(lambda r: hi[r]), 'left': rate(lambda r: hl[r]),
                      'gmva_original': {str(r): round(gmva[r], 1) for r in RATES},          # the spec's formula: Data Room only
-                     'gm_value_added': rate(lambda r: pm + w1 * hl[r] - w0 * hi[r]),     # the headline: luck-adjusted margin
-                     'gm_value_added_player': rate(lambda r: prod_above + w1 * hl[r] - w0 * hi[r]),   # second line: player value
+                     'gm_value_added': rate(lambda r: pm + hl[r] - hi[r]),     # the headline: luck-adjusted margin
+                     'gm_value_added_player': rate(lambda r: prod_above + hl[r] - hi[r]),   # second line: player value
                      'produced_margin_adj': round(pm, 1),
-                     'gm_value_added_at_time': rate(lambda r: pm + w1 * left[r] - w0 * inh[r]),   # on projection, every tenure
-                     'inherited_at_time': rate(lambda r: w0 * inh[r]), 'left_at_time': rate(lambda r: w1 * left[r]),
-                     'gm_value_added_turned_out': None if active else rate(lambda r: pm + w1 * left_to[r] - w0 * inh_to[r]),
-                     'inherited_turned_out': None if active else rate(lambda r: w0 * inh_to[r]),
-                     'left_turned_out': None if active else rate(lambda r: w1 * left_to[r]),
-                     'walked_before_inherited': [GR.A.get(a, {}).get('name', a) for a in walked_in],
-                     'walked_before_left': [GR.A.get(a, {}).get('name', a) for a in walked_out],
+                     'gm_value_added_at_time': rate(lambda r: pm + left[r] - inh[r]),   # on projection, every tenure
+                     'inherited_at_time': rate(lambda r: inh[r]), 'left_at_time': rate(lambda r: left[r]),
+                     'gm_value_added_turned_out': None if active else rate(lambda r: pm + left_to[r] - inh_to[r]),
+                     'inherited_turned_out': None if active else rate(lambda r: inh_to[r]),
+                     'left_turned_out': None if active else rate(lambda r: left_to[r]),
+                     # the days behind the headline, and behind the at-the-time version
+                     'valued_on': {'inherited': [[d if active else t, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d if active else t, round(w, 4)] for d, w, t in LEFT[n_]]},
+                     'valued_on_at_time': {'inherited': [[d, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d, round(w, 4)] for d, w, t in LEFT[n_]]},
                      'ranked': seasons >= MIN_SEASONS,
-                     'gm_value_added_per_season': round((pm + w1 * hl[0.05] - w0 * hi[0.05]) / max(seasons, 0.25), 1),
+                     'gm_value_added_per_season': round((pm + hl[0.05] - hi[0.05]) / max(seasons, 0.25), 1),
                      'produced_above_average': round(prod_above, 1),
                      'produced_from_margin_raw': round(produced_margin(team, segs, adjusted=False), 1), 'early_era': e0 or e1 or start < '1985-07-01',
                      'n_decisions': len(decs), 'shared': any(s[3] in ('co-leads',) for s in segs),

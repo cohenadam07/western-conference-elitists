@@ -1,0 +1,8146 @@
+{
+"note": "Each team-season's cap line in NBA GM Savant's five values (salary_slots.APRON_STATUS).",
+"teams": {
+"1984-85|ATL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1984-85|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1984-85|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1984-85|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1984-85|CLE": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1984-85|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1984-85|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1984-85|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1984-85|GSW": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1984-85|HOU": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1984-85|IND": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1984-85|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1984-85|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1984-85|MIL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1984-85|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1984-85|OKC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1984-85|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1984-85|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1984-85|POR": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1984-85|SAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1984-85|SAS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1984-85|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1984-85|WAS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1985-86|ATL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1985-86|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1985-86|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1985-86|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1985-86|CLE": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1985-86|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1985-86|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1985-86|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1985-86|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1985-86|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1985-86|IND": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1985-86|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1985-86|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1985-86|MIL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1985-86|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1985-86|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1985-86|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1985-86|PHX": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1985-86|POR": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1985-86|SAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1985-86|SAS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1985-86|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1985-86|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1986-87|ATL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|BKN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|BOS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|CHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|CLE": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|DET": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|HOU": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|IND": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|LAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1986-87|PHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|PHX": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|SAS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1986-87|WAS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1987-88|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1987-88|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1987-88|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1987-88|CHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1987-88|CLE": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1987-88|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1987-88|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1987-88|DET": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1987-88|GSW": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1987-88|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1987-88|IND": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1987-88|LAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1987-88|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1987-88|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1987-88|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1987-88|OKC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1987-88|PHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1987-88|PHX": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1987-88|POR": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1987-88|SAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1987-88|SAS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1987-88|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1987-88|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1988-89|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1988-89|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1988-89|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1988-89|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1988-89|CHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1988-89|CLE": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1988-89|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1988-89|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1988-89|DET": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1988-89|GSW": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1988-89|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1988-89|IND": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1988-89|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1988-89|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1988-89|MIA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1988-89|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1988-89|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1988-89|OKC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1988-89|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1988-89|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1988-89|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1988-89|SAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1988-89|SAS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1988-89|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1988-89|WAS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|ATL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|BKN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|BOS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|CHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|CLE": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|DET": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|GSW": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|HOU": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|LAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|LAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|MIA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|MIL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1989-90|NYK": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1990-91|BKN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|BOS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|CHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1990-91|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1990-91|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1990-91|GSW": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1990-91|IND": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|LAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1990-91|MIA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|MIL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|MIN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1990-91|OKC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|ORL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1990-91|PHX": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1990-91|POR": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|SAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|SAS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1990-91|WAS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1991-92|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1991-92|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1991-92|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1991-92|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|GSW": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1991-92|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1991-92|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|MIA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1991-92|MIL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1991-92|MIN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1991-92|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|ORL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1991-92|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1991-92|SAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1991-92|SAS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1991-92|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1991-92|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1992-93|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1992-93|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1992-93|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1992-93|MIL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1992-93|MIN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1992-93|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1992-93|OKC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1992-93|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1992-93|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|SAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1992-93|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1992-93|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1993-94|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|MIL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1993-94|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1993-94|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1994-95|BOS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1994-95|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1994-95|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1994-95|GSW": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1994-95|MIA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1994-95|MIL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1994-95|PHX": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1995-96|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1995-96|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1995-96|BOS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1995-96|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1995-96|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1995-96|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1995-96|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1995-96|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1995-96|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1995-96|GSW": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1995-96|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1995-96|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1995-96|LAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1995-96|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1995-96|MEM": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1995-96|MIA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1995-96|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1995-96|MIN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1995-96|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1995-96|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1995-96|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1995-96|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1995-96|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1995-96|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1995-96|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1995-96|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1995-96|TOR": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1995-96|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1995-96|WAS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1996-97|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1996-97|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|CLE": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1996-97|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1996-97|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1996-97|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1996-97|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1996-97|LAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1996-97|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|MEM": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1996-97|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|MIL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1996-97|MIN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1996-97|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1996-97|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|PHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1996-97|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|TOR": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1996-97|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1996-97|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1997-98|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1997-98|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|CLE": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1997-98|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1997-98|DET": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1997-98|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1997-98|LAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1997-98|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1997-98|MEM": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1997-98|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|MIL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1997-98|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1997-98|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1997-98|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1997-98|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1997-98|TOR": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1997-98|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1997-98|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1998-99|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|CHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1998-99|CLE": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1998-99|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1998-99|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1998-99|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1998-99|LAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1998-99|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1998-99|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1998-99|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1998-99|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1999-00|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1999-00|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1999-00|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1999-00|CHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"1999-00|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1999-00|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1999-00|LAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"1999-00|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1999-00|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1999-00|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1999-00|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1999-00|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1999-00|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1999-00|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"1999-00|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"1999-00|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2000-01|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|CHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2000-01|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2000-01|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2000-01|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|LAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2000-01|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2000-01|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2000-01|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2001-02|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2001-02|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2001-02|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2001-02|DET": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2001-02|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2001-02|LAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2001-02|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2001-02|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2001-02|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2001-02|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2001-02|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2001-02|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2001-02|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2001-02|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2001-02|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2002-03|ATL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2002-03|BKN": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2002-03|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2002-03|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2002-03|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2002-03|DAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2002-03|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2002-03|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2002-03|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2002-03|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2002-03|IND": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2002-03|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2002-03|LAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2002-03|MEM": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2002-03|MIA": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2002-03|MIL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2002-03|MIN": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2002-03|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2002-03|NYK": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2002-03|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2002-03|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2002-03|PHI": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2002-03|PHX": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2002-03|POR": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2002-03|SAC": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2002-03|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2002-03|TOR": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2002-03|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2002-03|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2003-04|ATL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2003-04|BKN": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2003-04|BOS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2003-04|CHI": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2003-04|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2003-04|DAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2003-04|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2003-04|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2003-04|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2003-04|HOU": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2003-04|IND": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2003-04|LAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2003-04|LAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2003-04|MEM": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2003-04|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2003-04|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2003-04|MIN": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2003-04|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2003-04|NYK": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2003-04|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2003-04|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2003-04|PHI": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2003-04|PHX": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2003-04|POR": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2003-04|SAC": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2003-04|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2003-04|TOR": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2003-04|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2003-04|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2004-05|ATL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2004-05|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2004-05|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2004-05|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2004-05|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2004-05|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2004-05|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2004-05|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2004-05|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2004-05|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2004-05|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2004-05|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2004-05|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2004-05|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2004-05|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2005-06|ATL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2005-06|BKN": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2005-06|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2005-06|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2005-06|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2005-06|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2005-06|DAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2005-06|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2005-06|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2005-06|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2005-06|HOU": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2005-06|IND": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2005-06|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2005-06|LAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2005-06|MEM": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2005-06|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2005-06|MIL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2005-06|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2005-06|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2005-06|NYK": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2005-06|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2005-06|ORL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2005-06|PHI": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2005-06|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2005-06|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2005-06|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2005-06|SAS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2005-06|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2005-06|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2005-06|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2006-07|ATL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2006-07|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2006-07|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2006-07|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2006-07|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|DAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2006-07|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2006-07|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|LAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2006-07|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|MIN": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2006-07|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|NYK": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2006-07|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2006-07|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|PHI": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2006-07|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|POR": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2006-07|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|TOR": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2006-07|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2006-07|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2007-08|ATL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2007-08|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2007-08|BOS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2007-08|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2007-08|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2007-08|CLE": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2007-08|DAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2007-08|DEN": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2007-08|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2007-08|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2007-08|HOU": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2007-08|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2007-08|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2007-08|LAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2007-08|MEM": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2007-08|MIA": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2007-08|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2007-08|MIN": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2007-08|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2007-08|NYK": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2007-08|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2007-08|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2007-08|PHI": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2007-08|PHX": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2007-08|POR": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2007-08|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2007-08|SAS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2007-08|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2007-08|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2007-08|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|BOS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2008-09|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|CLE": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2008-09|DAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2008-09|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|HOU": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2008-09|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|LAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2008-09|MEM": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2008-09|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|NYK": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2008-09|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|PHX": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2008-09|POR": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2008-09|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2008-09|TOR": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2008-09|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2008-09|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|BOS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2009-10|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|CLE": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2009-10|DAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2009-10|DEN": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2009-10|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2009-10|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|LAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2009-10|MEM": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2009-10|MIA": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2009-10|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|NYK": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2009-10|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2009-10|ORL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2009-10|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2009-10|POR": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2009-10|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|SAS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2009-10|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2009-10|UTA": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2009-10|WAS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2010-11|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2010-11|BOS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2010-11|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|CHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2010-11|CLE": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2010-11|DAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2010-11|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|HOU": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2010-11|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|LAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2010-11|LAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2010-11|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|MIN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2010-11|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|OKC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2010-11|ORL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2010-11|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2010-11|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|POR": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2010-11|SAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2010-11|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2010-11|UTA": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2010-11|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2011-12|ATL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2011-12|BKN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2011-12|BOS": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2011-12|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2011-12|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2011-12|CLE": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2011-12|DAL": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2011-12|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2011-12|DET": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2011-12|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2011-12|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2011-12|IND": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2011-12|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2011-12|LAL": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2011-12|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2011-12|MIA": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2011-12|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2011-12|MIN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2011-12|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2011-12|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2011-12|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2011-12|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2011-12|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2011-12|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2011-12|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2011-12|SAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2011-12|SAS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2011-12|TOR": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2011-12|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2011-12|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2012-13|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2012-13|BKN": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2012-13|BOS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2012-13|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2012-13|CHI": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2012-13|CLE": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2012-13|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2012-13|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2012-13|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2012-13|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2012-13|HOU": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2012-13|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2012-13|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2012-13|LAL": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "partial"
+},
+"2012-13|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2012-13|MIA": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2012-13|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2012-13|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2012-13|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2012-13|NYK": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2012-13|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2012-13|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2012-13|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2012-13|PHX": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2012-13|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2012-13|SAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2012-13|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2012-13|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2012-13|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2012-13|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|ATL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2013-14|BKN": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2013-14|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2013-14|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|LAC": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2013-14|LAL": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2013-14|MEM": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2013-14|MIA": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2013-14|MIL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2013-14|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|NYK": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2013-14|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|ORL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2013-14|PHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2013-14|PHX": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2013-14|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2013-14|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2013-14|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2013-14|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|ATL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2014-15|BKN": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2014-15|BOS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2014-15|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|CLE": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2014-15|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2014-15|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|LAC": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2014-15|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|MIL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2014-15|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|NYK": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "partial"
+},
+"2014-15|OKC": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2014-15|ORL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2014-15|PHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2014-15|PHX": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2014-15|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2014-15|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2014-15|TOR": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2014-15|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2014-15|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2015-16|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2015-16|BKN": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2015-16|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2015-16|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2015-16|CHI": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2015-16|CLE": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2015-16|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2015-16|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2015-16|DET": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2015-16|GSW": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2015-16|HOU": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2015-16|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2015-16|LAC": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2015-16|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2015-16|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2015-16|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2015-16|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2015-16|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2015-16|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2015-16|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2015-16|OKC": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2015-16|ORL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2015-16|PHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2015-16|PHX": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2015-16|POR": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2015-16|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2015-16|SAS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2015-16|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2015-16|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2015-16|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|BKN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2016-17|BOS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2016-17|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|CHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2016-17|CLE": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2016-17|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|DEN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2016-17|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|HOU": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2016-17|IND": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2016-17|LAC": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2016-17|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|MIL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2016-17|MIN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2016-17|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|OKC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2016-17|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|PHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2016-17|PHX": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2016-17|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2016-17|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2016-17|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2016-17|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|ATL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2017-18|BKN": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2017-18|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|CHI": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2017-18|CLE": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2017-18|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2017-18|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|GSW": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2017-18|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|IND": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2017-18|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2017-18|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|OKC": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2017-18|ORL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2017-18|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|PHX": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2017-18|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|SAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2017-18|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2017-18|WAS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2018-19|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|BOS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2018-19|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2018-19|DAL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2018-19|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|GSW": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2018-19|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2018-19|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2018-19|MEM": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2018-19|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|MIL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2018-19|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|OKC": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2018-19|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|POR": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2018-19|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|TOR": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2018-19|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2018-19|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2019-20|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|GSW": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|LAC": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2019-20|LAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2019-20|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2019-20|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|MIL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2019-20|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2019-20|OKC": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2019-20|ORL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2019-20|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|POR": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2019-20|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2019-20|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2019-20|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|BKN": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2020-21|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2020-21|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|GSW": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2020-21|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|LAC": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2020-21|LAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "partial"
+},
+"2020-21|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|NYK": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2020-21|OKC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2020-21|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|PHI": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2020-21|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|SAC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2020-21|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2020-21|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2020-21|UTA": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2020-21|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|BKN": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2021-22|BOS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|GSW": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2021-22|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|LAC": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "partial"
+},
+"2021-22|LAL": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2021-22|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|MIL": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2021-22|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|OKC": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2021-22|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|PHI": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2021-22|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2021-22|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2021-22|UTA": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2021-22|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|BKN": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2022-23|BOS": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2022-23|CHA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2022-23|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|DAL": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2022-23|DEN": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2022-23|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2022-23|GSW": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2022-23|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|IND": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2022-23|LAC": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2022-23|LAL": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2022-23|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|MIL": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2022-23|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|PHX": {
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
+"coverage": "complete"
+},
+"2022-23|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|SAS": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2022-23|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2022-23|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2023-24|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|BOS": {
+"apron_status": "over the second apron",
+"label": "over the second apron",
+"note": null,
+"line": "second apron",
+"coverage": "complete"
+},
+"2023-24|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|CHI": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2023-24|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|DEN": {
+"apron_status": "over the first apron",
+"label": "over the first apron",
+"note": null,
+"line": "first apron",
+"coverage": "complete"
+},
+"2023-24|DET": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "complete"
+},
+"2023-24|GSW": {
+"apron_status": "over the second apron",
+"label": "over the second apron",
+"note": null,
+"line": "second apron",
+"coverage": "complete"
+},
+"2023-24|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|LAC": {
+"apron_status": "over the second apron",
+"label": "over the second apron",
+"note": null,
+"line": "second apron",
+"coverage": "complete"
+},
+"2023-24|LAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2023-24|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|MIA": {
+"apron_status": "over the first apron",
+"label": "over the first apron",
+"note": null,
+"line": "first apron",
+"coverage": "complete"
+},
+"2023-24|MIL": {
+"apron_status": "over the first apron",
+"label": "over the first apron",
+"note": null,
+"line": "first apron",
+"coverage": "partial"
+},
+"2023-24|MIN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2023-24|NYK": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|ORL": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2023-24|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|PHX": {
+"apron_status": "over the second apron",
+"label": "over the second apron",
+"note": null,
+"line": "second apron",
+"coverage": "complete"
+},
+"2023-24|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2023-24|UTA": {
+"apron_status": "under the cap",
+"label": "under the cap",
+"note": null,
+"line": "under the cap",
+"coverage": "partial"
+},
+"2023-24|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|BOS": {
+"apron_status": "over the second apron",
+"label": "over the second apron",
+"note": null,
+"line": "second apron",
+"coverage": "complete"
+},
+"2024-25|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|CLE": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|DAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2024-25|DEN": {
+"apron_status": "over the first apron",
+"label": "over the first apron",
+"note": null,
+"line": "first apron",
+"coverage": "complete"
+},
+"2024-25|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|GSW": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2024-25|HOU": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|IND": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|LAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|LAL": {
+"apron_status": "over the first apron",
+"label": "over the first apron",
+"note": null,
+"line": "first apron",
+"coverage": "complete"
+},
+"2024-25|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|MIA": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2024-25|MIL": {
+"apron_status": "over the first apron",
+"label": "over the first apron",
+"note": null,
+"line": "first apron",
+"coverage": "complete"
+},
+"2024-25|MIN": {
+"apron_status": "over the second apron",
+"label": "over the second apron",
+"note": null,
+"line": "second apron",
+"coverage": "complete"
+},
+"2024-25|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|NYK": {
+"apron_status": "over the first apron",
+"label": "over the first apron",
+"note": null,
+"line": "first apron",
+"coverage": "complete"
+},
+"2024-25|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2024-25|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|PHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|PHX": {
+"apron_status": "over the second apron",
+"label": "over the second apron",
+"note": null,
+"line": "second apron",
+"coverage": "complete"
+},
+"2024-25|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2024-25|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2024-25|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2024-25|WAS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2025-26|ATL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|BKN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|BOS": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2025-26|CHA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|CHI": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|CLE": {
+"apron_status": "over the second apron",
+"label": "over the second apron",
+"note": null,
+"line": "second apron",
+"coverage": "complete"
+},
+"2025-26|DAL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|DEN": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|DET": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|GSW": {
+"apron_status": "over the first apron",
+"label": "over the first apron",
+"note": null,
+"line": "first apron",
+"coverage": "complete"
+},
+"2025-26|HOU": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2025-26|IND": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2025-26|LAC": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2025-26|LAL": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2025-26|MEM": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|MIA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|MIL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|MIN": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2025-26|NOP": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|NYK": {
+"apron_status": "over the first apron",
+"label": "over the first apron",
+"note": null,
+"line": "first apron",
+"coverage": "complete"
+},
+"2025-26|OKC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|ORL": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|PHI": {
+"apron_status": "over the tax",
+"label": "over the tax",
+"note": null,
+"line": "taxpayer",
+"coverage": "complete"
+},
+"2025-26|PHX": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|POR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|SAC": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|SAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|TOR": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+},
+"2025-26|UTA": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "partial"
+},
+"2025-26|WAS": {
+"apron_status": "over the cap",
+"label": "over the cap",
+"note": null,
+"line": "over the cap",
+"coverage": "complete"
+}
+}
+}

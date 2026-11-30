@@ -1,0 +1,326 @@
+{
+ "version": 1,
+ "notes": [
+  [
+   "salaries",
+   "Nothing is estimated: a salary not on file is null and its season says not available."
+  ],
+  [
+   "tags",
+   "cba = set by the CBA; rule_confirmed = one source, equal to a CBA amount; two_source = two independent sources agree; rule_supported = disputed; the CBA rule checks support this figure; hand_checked = checked by hand; auto_switched = ESPN predates his move; Basketball-Reference fits it; reported = one source; disputed = the sources disagree; not_available = not available"
+  ],
+  [
+   "years of service",
+   "counted from seasons he played or was under contract on a roster (waived pay and two-way contracts without games don't count)"
+  ]
+ ],
+ "tables": {
+  "salaries": {
+   "row": "player-season-team salary (traded players have a row per team; dead money is its own row)",
+   "columns": {
+    "season": {
+     "unit": "season",
+     "what": "season",
+     "source": "",
+     "first": "1984-85"
+    },
+    "player_id": {
+     "unit": "id",
+     "what": "NBA person id (null where not matched)",
+     "source": "NBA.com"
+    },
+    "br_id": {
+     "unit": "id",
+     "what": "Basketball-Reference player id",
+     "source": "Basketball-Reference"
+    },
+    "player": {
+     "unit": "text",
+     "what": "name as listed",
+     "source": ""
+    },
+    "team": {
+     "unit": "code",
+     "what": "franchise code (today's, for joins)",
+     "source": ""
+    },
+    "team_code": {
+     "unit": "code",
+     "what": "the team's code that season (NJN, SEA ...)",
+     "source": "Basketball-Reference"
+    },
+    "team_name": {
+     "unit": "text",
+     "what": "the team's name that season",
+     "source": ""
+    },
+    "salary": {
+     "unit": "$",
+     "what": "the cap hit that counts in Team Salary (the figure the Contract tab shows)",
+     "source": "see figure_basis"
+    },
+    "cash": {
+     "unit": "$",
+     "what": "what he was paid, where it differs (one-year minimums, lockout pay, amnesty)",
+     "source": ""
+    },
+    "share_of_cap": {
+     "unit": "share",
+     "what": "salary / that season's salary cap",
+     "source": "cap_thresholds"
+    },
+    "tag": {
+     "unit": "code",
+     "what": "how the salary was verified: cba = set by the CBA; rule_confirmed = one source, equal to a CBA amount; two_source = two independent sources agree; rule_supported = disputed; the CBA rule checks support this figure; hand_checked = checked by hand; auto_switched = ESPN predates his move; Basketball-Reference fits it; reported = one source; disputed = the sources disagree; not_available = not available",
+     "source": ""
+    },
+    "marker": {
+     "unit": "code",
+     "what": "for disputed: quiet (gap under 15%) or flag (15% or more)",
+     "source": ""
+    },
+    "figure_basis": {
+     "unit": "text",
+     "what": "which figure the salary is",
+     "source": ""
+    },
+    "reason": {
+     "unit": "text",
+     "what": "why the salary differs from a listed figure (a rule), when it does",
+     "source": ""
+    },
+    "dead_money": {
+     "unit": "bool",
+     "what": "waived and still paid (no games for the team that season)",
+     "source": "GM Savant's transaction ledger"
+    },
+    "two_way": {
+     "unit": "bool",
+     "what": "two-way contract (2017-18 on; not in Team Salary)",
+     "source": ""
+    },
+    "option": {
+     "unit": "code",
+     "what": "player, team or mutual option in that season (current contracts only)",
+     "source": "Basketball-Reference",
+     "first": "2026-27"
+    },
+    "espn": {
+     "unit": "$",
+     "what": "ESPN's figure (its cap hit)",
+     "source": "ESPN",
+     "first": "1999-00"
+    },
+    "bender": {
+     "unit": "$",
+     "what": "Patricia Bender's team-list figure",
+     "source": "Patricia Bender",
+     "first": "1988-89"
+    },
+    "basketball_reference": {
+     "unit": "$",
+     "what": "Basketball-Reference's team-list figure (independent from 2016-17; Bender's figures before)",
+     "source": "Basketball-Reference",
+     "first": "1984-85"
+    },
+    "partial_list": {
+     "unit": "bool",
+     "what": "the only source is a partial list for that season",
+     "source": ""
+    }
+   }
+  },
+  "team_payroll": {
+   "row": "team-season",
+   "columns": {
+    "season": {
+     "unit": "season",
+     "what": "season",
+     "source": ""
+    },
+    "team": {
+     "unit": "code",
+     "what": "franchise code",
+     "source": ""
+    },
+    "team_code": {
+     "unit": "code",
+     "what": "code that season",
+     "source": ""
+    },
+    "team_name": {
+     "unit": "text",
+     "what": "name that season",
+     "source": ""
+    },
+    "team_salary": {
+     "unit": "$",
+     "what": "Team Salary at the start of the team's last regular-season game (2026-27: now, on ESPN cap hits)",
+     "source": "salaries; CBA"
+    },
+    "tax_team_salary": {
+     "unit": "$",
+     "what": "Team Salary for the tax (0-1 year minimums at the 2-year amount)",
+     "source": "CBA"
+    },
+    "line": {
+     "unit": "text",
+     "what": "under the cap, over the cap, taxpayer, apron(s)",
+     "source": "CBA thresholds"
+    },
+    "tax_level": {
+     "unit": "$",
+     "what": "the tax line that season",
+     "source": "CBA / NBA release"
+    },
+    "tax_owed": {
+     "unit": "$",
+     "what": "tax computed from the CBA (not the league's bill)",
+     "source": "CBA",
+     "first": "2001-02"
+    },
+    "repeater": {
+     "unit": "bool",
+     "what": "charged the repeater rate",
+     "source": ""
+    },
+    "repeater_basis": {
+     "unit": "text",
+     "what": "reported (with source) or computed",
+     "source": ""
+    },
+    "reported_taxpayer": {
+     "unit": "bool",
+     "what": "on the reported taxpayer list",
+     "source": "Hoops Rumors and the sources it cites",
+     "first": "2011-12"
+    },
+    "reported_bill": {
+     "unit": "$",
+     "what": "the reported tax bill, where published",
+     "source": "Hoops Rumors and the sources it cites",
+     "first": "2011-12"
+    },
+    "reported_source": {
+     "unit": "url",
+     "what": "where the list or bill is from",
+     "source": ""
+    },
+    "hard_cap": {
+     "unit": "text",
+     "what": "hard-capped at the first or second apron (2026-27)",
+     "source": "Hoops Rumors",
+     "first": "2026-27"
+    },
+    "coverage": {
+     "unit": "text",
+     "what": "complete: every player who played has a salary on file; partial otherwise",
+     "source": ""
+    },
+    "roster_share_with_salary": {
+     "unit": "share",
+     "what": "share of players who played with a salary on file (two-way players with no figure left out)",
+     "source": ""
+    },
+    "players_with_salary": {
+     "unit": "count",
+     "what": "players with a salary on the team list",
+     "source": ""
+    },
+    "dead_money_rows": {
+     "unit": "count",
+     "what": "salaries for players who did not play for the team",
+     "source": ""
+    },
+    "last_game": {
+     "unit": "date",
+     "what": "the team's last regular-season game",
+     "source": "GM Savant's game log"
+    }
+   }
+  },
+  "cap_thresholds": {
+   "row": "season (every season in one table)",
+   "columns": {
+    "season": {
+     "unit": "season",
+     "what": "season",
+     "source": ""
+    },
+    "salary_cap": {
+     "unit": "$",
+     "what": "salary cap",
+     "source": ""
+    },
+    "tax_level": {
+     "unit": "$",
+     "what": "luxury tax line",
+     "source": "",
+     "first": "2001-02"
+    },
+    "first_apron": {
+     "unit": "$",
+     "what": "first apron (the apron 2011-12 to 2022-23)",
+     "source": "",
+     "first": "2011-12"
+    },
+    "second_apron": {
+     "unit": "$",
+     "what": "second apron",
+     "source": "",
+     "first": "2023-24"
+    },
+    "minimum_team_salary": {
+     "unit": "$",
+     "what": "minimum team salary",
+     "source": ""
+    },
+    "mle_non_taxpayer": {
+     "unit": "$",
+     "what": "non-taxpayer mid-level exception",
+     "source": ""
+    },
+    "mle_taxpayer": {
+     "unit": "$",
+     "what": "taxpayer mid-level exception",
+     "source": ""
+    },
+    "mle_room": {
+     "unit": "$",
+     "what": "room mid-level exception",
+     "source": ""
+    },
+    "bae": {
+     "unit": "$",
+     "what": "bi-annual exception",
+     "source": ""
+    },
+    "max_0_6": {
+     "unit": "$",
+     "what": "maximum salary, 0-6 years of service",
+     "source": ""
+    },
+    "max_7_9": {
+     "unit": "$",
+     "what": "maximum salary, 7-9 years",
+     "source": ""
+    },
+    "max_10_plus": {
+     "unit": "$",
+     "what": "maximum salary, 10+ years",
+     "source": ""
+    },
+    "cba": {
+     "unit": "text",
+     "what": "the CBA in force",
+     "source": ""
+    },
+    "sources": {
+     "unit": "json",
+     "what": "where each line comes from: CBA section and page, or NBA release URL",
+     "source": ""
+    }
+   }
+  }
+ }
+}

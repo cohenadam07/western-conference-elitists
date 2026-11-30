@@ -305,6 +305,7 @@ function renderPlayer(ctx, e) {
       `<td>${miss(ts) ? '—' : '.' + String(Math.round(ts * 1000)).padStart(3, '0')}<td>${miss(bpm) ? '—' : (bpm >= 0 ? '+' : '−') + Math.abs(bpm).toFixed(1)}<td>${bp == null ? '—' : bp}<td>${esc(hon)}`
     )
   })
+  body += contractSection(ctx, e)
   body +=
     `<section class=c><h2>Season by season</h2><div class=tw><table class=t data-p="${esc(e.id)}"><thead><tr><th>Season<th>Team<th>Age<th>GP<th>MPG<th>PPG<th>RPG<th>APG<th>TS%<th>BPM<th>BPM %ile<th>Honours<tbody>${rows.join('')}</table></div>` +
     `<p class=fn>BPM %ile ranks his Box Plus/Minus against that season’s qualified players.${peak ? ' ★ is his best season by Box Plus/Minus, among seasons that clear the games floor.' : ''}</section>`
@@ -316,6 +317,26 @@ function renderPlayer(ctx, e) {
     `</div><script type=application/json id=card>${JSON.stringify(card).replace(/</g, '\\u003c')}</script><script defer src=/player/p.js></script>`
 
   return head({ title, ogTitle: `${e.name} — NBA Percentile Profile`, description, url, image, imageAlt: `${e.name} percentile bars, ${season}`, type: 'profile' }) + body
+}
+
+// ---------------------------------------------------------------- the contract (Contract tab, Module 5)
+// This season's salary and a short table of his remaining seasons, from the same file the tool's Contract tab reads
+// (public/contracts/p/<id>.json). Only players under contract get it; it costs ~500 bytes a page.
+function contractSection(ctx, e) {
+  const f = ctx.root && path.join(ctx.root, 'public', 'contracts', 'p', `${e.id}.json`)
+  if (!f || !existsSync(f)) return ''
+  let d
+  try { d = JSON.parse(readFileSync(f, 'utf8')) } catch { return '' }
+  const c = d.current
+  if (!c || c.type === 'two-way' || c.salary == null) return ''
+  const m = (v) => (v == null ? '—' : '$' + Math.round(v).toLocaleString('en-US'))
+  const fa = c.free_agent || {}
+  const rows = (d.years || []).map((y) => `<tr><th>${esc(y.season)}<td>${m(y.salary)}<td>${y.option ? esc(y.option) + ' option' : '—'}`).join('')
+  return `<section class=c><h2>Contract</h2><p class=cap>${esc(d.season)}: <b>${m(c.salary)}</b>` +
+    (c.share_of_cap != null ? `, ${(100 * c.share_of_cap).toFixed(1)}% of the salary cap` : '') + ` · ${esc(c.team_name || c.team)}` +
+    (fa.summer ? ` · free agent ${esc(fa.summer)}` : '') +
+    `<div class=tw><table class=t><thead><tr><th>Season<th>Salary<th>Option<tbody>${rows}</table></div>` +
+    `<p class=fn>Each salary’s sources, his team’s apron position and his extension eligibility: <a href="${TOOL}?p=${esc(e.id)}&amp;tab=contract">full contract</a>.</section>`
 }
 
 // ---------------------------------------------------------------- the directory
@@ -417,6 +438,7 @@ export { renderPlayer, renderDirectory }
  */
 export function buildPlayerPages({ root, dist, site }) {
   const ctx = makeContext({ ...loadSavant(root), site })
+  ctx.root = root
   ctx.college = collegeHonours(root)
   const { eng, slugs } = ctx
   const cur = eng.seasons[0]

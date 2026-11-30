@@ -1,0 +1,325 @@
+{
+ "note": "The 40 salaries Adam audited (Module 4 report, Nov 25 2026), frozen so the numbers keep pointing at the same rows.",
+ "rows": [
+  {
+   "n": 1,
+   "player": "Bob Hansen",
+   "season": "1985-86",
+   "team": "UTA",
+   "number_shown": 80000,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 2,
+   "player": "Kenny Battle",
+   "season": "1990-91",
+   "team": "DEN",
+   "number_shown": 350000,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 3,
+   "player": "Hakeem Olajuwon",
+   "season": "1992-93",
+   "team": "HOU",
+   "number_shown": 3170000,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 4,
+   "player": "Jaren Jackson",
+   "season": "1992-93",
+   "team": "LAC",
+   "number_shown": 140000,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 5,
+   "player": "Tyrone Corbin",
+   "season": "1993-94",
+   "team": "UTA",
+   "number_shown": 1400000,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 6,
+   "player": "Gheorghe Mure\u0219an",
+   "season": "1996-97",
+   "team": "WAS",
+   "number_shown": 2363000,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 7,
+   "player": "Greg Buckner",
+   "season": "1999-00",
+   "team": "DAL",
+   "number_shown": 47647,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 8,
+   "player": "Horace Grant",
+   "season": "2002-03",
+   "team": "ORL",
+   "number_shown": 2661538,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 9,
+   "player": "Matt Harpring",
+   "season": "2004-05",
+   "team": "UTA",
+   "number_shown": 4690000,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 10,
+   "player": "Carlos Arroyo",
+   "season": "2003-04",
+   "team": "UTA",
+   "number_shown": 800000,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 11,
+   "player": "Mark Blount",
+   "season": "2003-04",
+   "team": "BOS",
+   "number_shown": 944922,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 12,
+   "player": "P.J. Brown",
+   "season": "1999-00",
+   "team": "MIA",
+   "number_shown": 5124800,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 13,
+   "player": "Alec Kessler",
+   "season": "1995-96",
+   "team": "MIA",
+   "number_shown": 1600000,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 14,
+   "player": "Andre Drummond",
+   "season": "2015-16",
+   "team": "DET",
+   "number_shown": 3272091,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 15,
+   "player": "Luther Head",
+   "season": "2006-07",
+   "team": "HOU",
+   "number_shown": 1048800,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 16,
+   "player": "Kevin Martin",
+   "season": "2006-07",
+   "team": "SAC",
+   "number_shown": 1002840,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 17,
+   "player": "Andrea Bargnani",
+   "season": "2009-10",
+   "team": "TOR",
+   "number_shown": 6527491,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 18,
+   "player": "Mile Ili\u0107",
+   "season": "2006-07",
+   "team": "BKN",
+   "number_shown": 800000,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 19,
+   "player": "Justin Harper",
+   "season": "2012-13",
+   "team": "ORL",
+   "number_shown": 762195,
+   "tag_shown": "rule_confirmed"
+  },
+  {
+   "n": 20,
+   "player": "Pavel Podkolzin",
+   "season": "2005-06",
+   "team": "DAL",
+   "number_shown": 1141560,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 21,
+   "player": "Paul George",
+   "season": "2013-14",
+   "team": "IND",
+   "number_shown": 3282003,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 22,
+   "player": "Jarron Collins",
+   "season": "2010-11",
+   "team": "LAC",
+   "number_shown": 447298,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 23,
+   "player": "Chimezie Metu",
+   "season": "2018-19",
+   "team": "SAS",
+   "number_shown": 838464,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 24,
+   "player": "DaQuan Jeffries",
+   "season": "2021-22",
+   "team": "MEM",
+   "number_shown": 95930,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 25,
+   "player": "Marko Guduri\u0107",
+   "season": "2019-20",
+   "team": "MEM",
+   "number_shown": 2625000,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 26,
+   "player": "Alex Len",
+   "season": "2020-21",
+   "team": "WAS",
+   "number_shown": 1265372,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 27,
+   "player": "Aaron Nesmith",
+   "season": "2021-22",
+   "team": "BOS",
+   "number_shown": 3631200,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 28,
+   "player": "Monte Morris",
+   "season": "2021-22",
+   "team": "DEN",
+   "number_shown": 8849071,
+   "tag_shown": "disputed (quiet)"
+  },
+  {
+   "n": 29,
+   "player": "Ish Smith",
+   "season": "2023-24",
+   "team": "CHA",
+   "number_shown": 2019706,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 30,
+   "player": "Buddy Hield",
+   "season": "2025-26",
+   "team": "ATL",
+   "number_shown": 9219512,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 31,
+   "player": "John Collins",
+   "season": "2017-18",
+   "team": "ATL",
+   "number_shown": 1936920,
+   "tag_shown": "rule_confirmed"
+  },
+  {
+   "n": 32,
+   "player": "E'Twaun Moore",
+   "season": "2020-21",
+   "team": "PHX",
+   "number_shown": 1620564,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 33,
+   "player": "Buddy Hield",
+   "season": "2026-27",
+   "team": "CHI",
+   "number_shown": 9658536,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 34,
+   "player": "Alex Sarr",
+   "season": "2026-27",
+   "team": "WAS",
+   "number_shown": 12370680,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 35,
+   "player": "Tyler Herro",
+   "season": "2026-27",
+   "team": "MIL",
+   "number_shown": 33000000,
+   "tag_shown": "two_source"
+  },
+  {
+   "n": 36,
+   "player": "Pelle Larsson",
+   "season": "2027-28",
+   "team": "MIA",
+   "number_shown": 13392857,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 37,
+   "player": "Donovan Clingan",
+   "season": "2027-28",
+   "team": "POR",
+   "number_shown": 9550298,
+   "tag_shown": "rule_confirmed"
+  },
+  {
+   "n": 38,
+   "player": "Nikola Joki\u0107",
+   "season": "2027-28",
+   "team": "DEN",
+   "number_shown": 62841702,
+   "tag_shown": "reported"
+  },
+  {
+   "n": 39,
+   "player": "Pete Nance",
+   "season": "2026-27",
+   "team": "MIL",
+   "number_shown": 2537526,
+   "tag_shown": "rule_confirmed"
+  },
+  {
+   "n": 40,
+   "player": "Derrick White",
+   "season": "2028-29",
+   "team": "BOS",
+   "number_shown": 34844000,
+   "tag_shown": "reported"
+  }
+ ]
+}

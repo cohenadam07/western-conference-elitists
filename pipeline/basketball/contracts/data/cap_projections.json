@@ -1,0 +1,12 @@
+{
+ "note": "Reported league cap projections for seasons whose cap is not set yet (labelled \"projected\" on the tab). Facts and links only.",
+ "seasons": {
+  "2027-28": {
+   "salary_cap": 176000000,
+   "reported": "2026-09-13",
+   "source": "https://www.nbcsports.com/nba/news/nba-informs-teams-of-slight-increase-in-salary-cap-projection-for-2027-28-season-to-176-million",
+   "basis": "the league told teams its projections, $176 million cap and $213 million tax line (The Athletic, via NBC Sports); the cap was $174 million on June 30, 2026",
+   "tax_level": 213000000
+  }
+ }
+}
