@@ -142,10 +142,10 @@ if (sh) { tap(sh); ok(!pop().hidden && /Shared credit: 4\.01 titles/.test(pop().
 // lists and the cap outlook are there
 ok(d.getElementById('salaries').hidden, 'the salaries-coming banner is gone');
 const open = async (n, sel) => { w.location.hash = 'g=' + file(n); for (let i = 0; i < 60 && !d.querySelector(sel); i++) await wait(50); await wait(300); };
-await open('Masai Ujiri', '#skills .vrow');
+await open('Dell Demps', '#skills .vrow');
 ok(!d.querySelector('#card .soon'), 'no "salaries coming" badge on the card');
 const skillText = d.getElementById('skills').textContent;
-ok(/Free agency against cost/.test(skillText) && /Re-signing and extensions against cost/.test(skillText), 'the against-cost rows show (Masai Ujiri)');
+ok(/Free agency against cost/.test(skillText) && /Re-signing and extensions against cost/.test(skillText), 'the against-cost rows show (Dell Demps)');
 ok(/Cap management/.test(skillText) && /over the tax in/.test(skillText), 'cap management shows');
 ok(/Against cost, at signing/.test(d.getElementById('log').textContent), 'the log has the against-cost columns');
 ok(/^on \d{4}-\d\d-\d\d|^today|^nothing/.test(d.getElementById('inhDay').textContent) && d.getElementById('leftDay').textContent, `each list is dated (${d.getElementById('inhDay').textContent} / ${d.getElementById('leftDay').textContent})`);

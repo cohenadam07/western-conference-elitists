@@ -435,14 +435,17 @@ def status_of(total, ln):
     return 'over the cap' if total > ln['cap'] else 'under the cap'
 
 
-def cap_outlook():
+def cap_outlook(T):
     seasons = [SEASON, nxt(SEASON), nxt(SEASON, 2)]
     by = defaultdict(lambda: {s: Counter() for s in seasons})
     for c in CUR['contracts']:
+        status = {y['season']: y['option_status'] for y in T.year_rows(c)}
         for s in c['seasons']:
             if s['season'] not in seasons or not s['cap_hit'] or s['two_way']:
                 continue
-            k = 'dead_money' if s['dead_money'] else f"{s['option']}_option" if s.get('option') in ('player', 'team') else 'committed'
+            # an option already picked up is committed (the season in progress, or past its deadline: build_tab's own status)
+            k = 'dead_money' if s['dead_money'] else 'committed' if s.get('option') not in ('player', 'team') \
+                or str(status.get(s['season']) or '').startswith('exercised') else f"{s['option']}_option"
             by[c['team']][s['season']][k] += s['cap_hit']
     out = {}
     for team, ss in sorted(by.items()):
@@ -477,7 +480,7 @@ def main():
     rows, n = control(T)
     json.dump({'note': __doc__.split('control.json.gz')[1].split('cap_outlook.json')[0].strip(), 'rows': rows},
               gzip.open(os.path.join(OUT, 'control.json.gz'), 'wt'))
-    co = cap_outlook()
+    co = cap_outlook(T)
     json.dump({'as_of': CUR.get('as_of'), 'teams': co}, open(os.path.join(OUT, 'cap_outlook.json'), 'w'), indent=0)
     cov = coverage()
     json.dump({'note': 'team-seasons with complete salary coverage (Module 3)', 'complete': sorted(k for k, v in cov.items() if v),

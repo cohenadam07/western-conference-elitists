@@ -177,6 +177,13 @@ test('ten players against the pipeline\'s salary file', () => {
   }
 })
 
+test('GM Savant\'s cap outlook starts from the same Team Salary as the tab', () => {
+  const D = path.join(ROOT, 'pipeline', 'basketball', 'contracts', 'data')
+  const out = json(D, 'gm_feed', 'cap_outlook.json').teams, pay = json(D, 'team_payroll_2026_27.json').teams
+  assert.equal(Object.keys(out).length, 30)
+  for (const [t, rows] of Object.entries(out)) assert.equal(rows[0].total, pay[t].team_salary, t)     // options already picked up are committed
+})
+
 test('the page script parses, escapes links and never draws an empty number', () => {
   const src = readFileSync(path.join(ROOT, 'public', 'savant-contract.js'), 'utf8')
   new Function(src)
