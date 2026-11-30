@@ -10,6 +10,7 @@
 // College basketball's player_games, units and possessions are kept per team-season on the site,
 // so their Parquet season is every team's rows together, with `team_id` and `team` in front.
 
+import { createHash } from 'node:crypto'
 import http from 'node:http'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -113,6 +114,19 @@ export const EXTRA = {
 Object.assign(EXTRA, MORE(start))
 
 export const SOURCES = { ...Object.fromEntries(Object.entries(catalog().sports).flatMap(([s, tt]) => Object.keys(tt).map((t) => [`${s}.${t}`, true]))), ...Object.fromEntries(Object.keys(EXTRA).map((k) => [k, true])) }
+
+// The JSON a season of a site table is copied from, as a checksum of its contents (not of the gzip): how a later
+// run sees that a past season's file changed under the same row count (a GM Savant rebuild re-grades every season).
+// null where the rows are not one file on the site (release-hosted tables, CBB Savant's per-team files, EXTRA).
+export function sourceSha(sport, table, season) {
+  const e = (catalog().sports[sport] || {})[table]
+  if (!e || e.hosting !== 'site' || !['gms', 'contracts', 'bcs', 'cbcs'].includes(e.source) || EXTRA[`${sport}.${table}`]) return null
+  const base = path.join(PUB, e.source, 'data', table.replace(/^coaching_/, ''), `${season}.json`)
+  const f = existsSync(base + '.gz') ? base + '.gz' : existsSync(base) ? base : null
+  if (!f) return null
+  const b = readFileSync(f)
+  return createHash('sha256').update(f.endsWith('.gz') ? gunzipSync(b) : b).digest('hex')
+}
 
 export function sourceFor(sport, table) {
   if (EXTRA[`${sport}.${table}`]) return EXTRA[`${sport}.${table}`]

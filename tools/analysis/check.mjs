@@ -328,6 +328,22 @@ test('the settle-point copy is the page\'s SETTLE_K', async () => {
   assert.deepEqual(SETTLE_K, page)
 })
 
+test('a file is read from the release its manifest entry names; a local stand-in serves them all', () => {
+  const keep = process.env.DATAROOM_ASSETS
+  try {
+    delete process.env.DATAROOM_ASSETS
+    assert.match(S.parquetUrl('nba', 'salaries', '2025-26', 'dataroom-2'), /\/releases\/download\/dataroom-2\/nba-salaries-2025-26\.parquet\?/)
+    assert.match(S.parquetUrl('nba', 'shots', '2025-26'), /\/releases\/download\/dataroom\/nba-shots-2025-26\.parquet\?/)
+    process.env.DATAROOM_ASSETS = 'http://127.0.0.1:1/assets'
+    assert.match(S.parquetUrl('nba', 'salaries', '2025-26', 'dataroom-2'), /^http:\/\/127\.0\.0\.1:1\/assets\/nba-salaries/)
+  } finally { if (keep === undefined) delete process.env.DATAROOM_ASSETS; else process.env.DATAROOM_ASSETS = keep }
+})
+
+test('a table in one file keeps its own seasons (never "all")', { skip }, async () => {
+  const r = await S.runSql('SELECT count(DISTINCT season) FROM cbb.coaching_programs')
+  assert.ok(Number(r.rows[0][0]) > 5, `seasons: ${r.rows[0][0]}`)
+})
+
 test('the Parquet manifest covers every Data Room table and season, with the catalog\'s row counts', async () => {
   const { gunzipSync } = await import('node:zlib')
   const cat = JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'public/dataroom/catalog.json.gz'))))

@@ -54,7 +54,10 @@ function bundledManifest() {
 export async function manifest() {
   try { return await room.load('parquet.json') } catch { const b = bundledManifest(); if (b) return b; throw new SavantError('The analysis tables could not be read right now. Try again in a minute.') }
 }
-export const parquetUrl = (sport, table, season) => `${assetBase()}/${sport}-${table}-${season}.parquet?p=/season=${season}/`
+// A file's release: the manifest names it when it is not "dataroom" (GitHub holds 1,000 files a release). A local
+// stand-in for the assets (the checks) serves every file from one folder.
+const releaseBase = (release) => (release && /\/dataroom$/.test(assetBase()) ? assetBase().replace(/dataroom$/, release) : assetBase())
+export const parquetUrl = (sport, table, season, release) => `${releaseBase(release)}/${sport}-${table}-${season}.parquet?p=/season=${season}/`
 
 // ---- the engine --------------------------------------------------------------------------------
 let current = null   // { at, db, con, profile, tables, ready }
@@ -96,10 +99,11 @@ async function setup() {
     if (!seasons.length) continue
     // Newest first: DuckDB takes a view's columns from the first file's footer, so a question about the
     // season in progress (the commonest) opens one file, and any other season opens two footers at most.
-    const list = seasons.slice().reverse().map((s) => parquetUrl(sport, table, s))
+    const list = seasons.slice().reverse().map((s) => parquetUrl(sport, table, s, t.seasons[s].release))
     urls.push(...list)
     // A table that carries its own season column (coaching_programs: one file, every season) is read as it is.
-    const hive = t.own_season ? '' : ", hive_partitioning = true, hive_types = {'season': VARCHAR}"
+    // Said outright: left to itself the engine sees season=all in the URL and puts "all" over the table's own seasons.
+    const hive = t.own_season ? ', hive_partitioning = false' : ", hive_partitioning = true, hive_types = {'season': VARCHAR}"
     // The view is made the first time a query names the table (ensureViews): making it reads a footer
     // over HTTP, and 26 of them up front cost 3 to 8 seconds of every new copy's first call.
     tables[key] = { sport, table, seasons, view: `CREATE VIEW ${sport}.${ident(table)} AS SELECT * FROM read_parquet([${list.map(sqlStr).join(', ')}]${hive})`, made: false, columns: t.columns.map(([c, k]) => [c, k === 'JSON' || !k ? 'VARCHAR' : k]), through: Object.fromEntries(seasons.map((s) => [s, t.seasons[s].through || null])), rows: Object.fromEntries(seasons.map((s) => [s, t.seasons[s].rows])), bytes: Object.fromEntries(seasons.map((s) => [s, t.seasons[s].bytes])), colBytes: Object.fromEntries(seasons.map((s) => [s, t.seasons[s].col_bytes || null])) }

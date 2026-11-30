@@ -254,7 +254,8 @@ test('the Parquet backfill plans every missing season, and a run over the cap bu
   assert.match(within, /the cap is 200 files or 500 MB/)
   if (missing) {
     assert.match(within, new RegExp(`backfill: ${missing} missing files`))
-    const over = run({ PARQUET_BACKFILL_MAX_FILES: String(missing - 1) })
+    // (past seasons whose JSON changed are no new files and have their own limit, so they are left out here)
+    const over = run({ PARQUET_BACKFILL_MAX_FILES: String(missing - 1), PARQUET_STALE_MAX_FILES: '0' })
     assert.match(over, /is OVER it and would build no missing season/)
     for (const line of over.split('\n').filter((l) => /^ {2}nba\./.test(l))) assert.ok(line.trim().split(' ').length === 2, `over the cap, only the season in progress: ${line}`)
   } else assert.doesNotMatch(within, /backfill:/)

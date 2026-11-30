@@ -173,3 +173,13 @@ All must pass before the PR:
 - Exam self-check on the 20 new questions.
 - The founder-tier command to run after merge.
 - Every judgment call.
+
+## Nov 30, 2026: the release filled up
+
+GitHub holds 1,000 files a release. The Contract tab's 92 Parquet files took `dataroom` to exactly 1,000; 18 uploads
+failed, and one failed upload put the whole manifest back, so every NBA table's dates stopped too. Since then
+(`pipeline/dataroom/parquet_publish.sh`): a new season goes to the first release with under 900 files (`dataroom-2`
+next; its manifest entry names it); a failed upload holds back only that table's season and later ones; a past season
+whose JSON changed is written again (source checksum; before, a GM rebuild's past seasons were never copied, which is why
+the manifest check failed); a table that gains a column is rewritten whole. A table in one file keeps its own season
+column (`hive_partitioning = false`): `cbb.coaching_programs` and `nba.cap_thresholds` read as season "all".
