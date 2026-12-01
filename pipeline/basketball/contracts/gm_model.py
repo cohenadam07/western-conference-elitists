@@ -138,7 +138,7 @@ def build():
             out.append({'player': (T.HIST_BY.get(b) or [{'player': next((x['player'] for x in T.CUR['contracts'] if x.get('br_id') == b), b)}])[0]['player'],
                         'br_id': b, 'team': c['team'], 'date': c['date'], 'kind': c['kind'], 'summer': summer, 'start': s0, 'rows': rows, 'max_deal': mx,
                         'age': round(float(last['age'] + int(s0[:4]) + 1 - last['y']), 1), 'pos': last.get('pos'), 'length': int(c.get('signed_years') or len(rows)),
-                        'resign': c['ledger_kind'] == 're-sign', 'yos': yos, 'prev': None if prev is None else min(prev, 0.36), 'prev_rookie': rk,
+                        'prev_first': bool(pp and all(p['kind'] in ('10-day', 'two-way') for p in cs[:i] if p is not pp)), 'resign': c['ledger_kind'] == 're-sign', 'yos': yos, 'prev': None if prev is None else min(prev, 0.36), 'prev_rookie': rk,
                         'prev_max': bool(prev and prev >= 0.93 * r0['hi'] / r0['cap']) if r0['hi'] else False,
                         'rfa': bool(c['kind'] == 'signing' and ((rk and len(pp['seasons']) >= 4) or (pp and yos <= 3 and c['ledger_kind'] == 're-sign'))),
                         'let_go': bool(pp and pp.get('waived_on') and pp['waived_on'] < c['date'] and int(c['date'][:4]) - int(pp['waived_on'][:4]) <= 1),
@@ -172,6 +172,7 @@ INPUTS = {
     'his own team': lambda c: [float(c['resign'])],
     'signed during the season': lambda c: [float(c['in_season']), float(c['in_season']) * c['p1']],
     'days into the summer': lambda c: [min(c['late'], 1.0), max(c['late'] - 1, 0.0), min(c['late'], 1.0) * c['p1']],
+    'his contract before was his first': lambda c: [float(c['prev_first']), float(c['prev_first']) * c['p1'], float(c['prev_first']) * (c['prev'] or 0)],
     'an extension': lambda c: [float(c['kind'] == 'extension'), float(c['kind'] == 'extension') * c['p1']],
     'age past 33 and one-year deals': lambda c: [max(c['age'] - 33, 0) / 4, float(c['length'] == 1), float(c['length'] == 1) * c['p1']],
 }

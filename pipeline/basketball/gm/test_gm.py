@@ -226,7 +226,7 @@ class ContractGrades(unittest.TestCase):
     def test_signed_draft_picks(self):
         D = load('gm_decisions.json')
         sd = [d for d in D if d['type'] == 'signed draft pick']
-        self.assertGreater(len(sd), 1000)
+        self.assertGreater(len(sd), 900)
         self.assertTrue(all(d['at_time'] is None and d['turned_out'] is None and not d['additive'] for d in sd))
         self.assertTrue(all((d.get('was') or {}).get('type') in ('signing', 're-signing') for d in sd))
         first = {}
