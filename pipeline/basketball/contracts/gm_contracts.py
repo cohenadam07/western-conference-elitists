@@ -202,7 +202,21 @@ class Builder:
             return []
         hist = [{'season': c['season'], 'team': c['team'], 'cap_hit': c['pay']} for c in self.cells(b)]
         rk = T.rookie_deal(b, hist)
-        return [s for s, _, _ in rk['seasons']] if rk and 'seasons' in rk else []
+        if not rk or 'seasons' not in rk:
+            return []
+        ss = [x for x, _, _ in rk['seasons']]
+        # the last option year can be paid past 120% of the scale (bonuses: Kyrie Irving 2014-15): still the rookie deal, unless
+        # he signed for it and no step follows
+        pay = {}
+        for c in hist:
+            pay[c['season']] = pay.get(c['season'], 0) + c['cap_hit']
+        while len(ss) < rk['term'] and nxt(ss[-1]) in pay and len(ss) >= 2 and 0.9 <= pay[nxt(ss[-1])] / pay[ss[-1]] <= 1.9:
+            s1 = nxt(ss[-1])
+            signed = any(e['kind'] in ('sign', 're-sign') and e.get('contract') not in NOT_A_CONTRACT and self.effective(e['date']) == s1 for e in self.events.get(b, []))
+            if signed and not (nxt(s1) in pay and pay[nxt(s1)] / pay[s1] > 1.3):
+                break
+            ss.append(s1)
+        return ss
 
     def records(self, b):
         """Current contracts whose length is on file, laid end to end from the last season listed: {first season:
@@ -230,10 +244,18 @@ class Builder:
                                               'source': chk.get('url'), 'team': None}
                         last = nxt(chk['starts'], -1)
                 evs = [e for e in evs if e['date'] != signed]
+            pays = {x['season']: x['pay'] for x in self.cells(b)}
             for e in evs:
                 if not e.get('years') or last < self.T.SEASON and not out:
                     continue
                 st = nxt(last, -(e['years'] - 1))
+                # an extension's note, with its last season already replaced by the next extension (Donovan Mitchell, July 2024:
+                # three seasons from 2025-26, the third an option he declined): it starts at the step, not a season early
+                q = st
+                while q < last:
+                    if q in pays and nxt(q) in pays and pays[q] > SMALL * (cap(q) or 1e12) and not step_ok(pays[q], pays[nxt(q)]):
+                        st = nxt(q)
+                    q = nxt(q)
                 if e['kind'] == 'rookie_scale' or st < self.effective(e['date']) or int(st[:4]) - int(self.effective(e['date'])[:4]) > 2:
                     break                                   # the note's length does not fit the seasons listed: not used
                 out[st] = {'years': e['years'], 'date': e['date'], 'total': e.get('total_reported'), 'source': 'Basketball-Reference note', 'team': None,
@@ -436,13 +458,28 @@ class Builder:
         the raises change (a contract's raises are one amount a season: LeBron James 2018 to 2024 reads +1.8, +1.8, +2.0, +3.3,
         +3.1 million), if one split alone explains the pay; and a run longer than the longest contract allowed is cut there,
         both ends marked not known."""
+        # a contract renegotiated and extended the same day is one signing (Domantas Sabonis, SAC, July 6, 2023: 2023-24 raised,
+        # then four seasons)
+        merged = []
+        for c in out:
+            p = merged[-1] if merged else None
+            if p and p['date'] == c['date'] and p['team'] == c['team'] and p['kind'] == c['kind'] == 'extension' and c['start'] == nxt(p['seasons'][-1]['season']):
+                p['seasons'] += c['seasons']
+                p['trades'] += c['trades']
+                p['ended'], p['closed'] = c.get('ended'), c.get('closed')
+                for k in ('signed_years', 'total_reported', 'length_source'):
+                    p.pop(k, None)
+                p['renegotiated'] = True
+                continue
+            merged.append(c)
+        out = merged
         res = []
         used = {c['date'] for c in out}
         todo = list(out)
         while todo:
             c = todo.pop(0)
             ss = c['seasons']
-            x = next((x for x in sorted(ext) if x[2] == 'extension on record' and x[0] not in used and (c['date'] or '0') < x[0]
+            x = next((x for x in sorted(ext) if x[0] not in used and (c['date'] or '0') < x[0]
                       and x[1] in {y['team'] for y in ss} and self.effective(x[0]) <= ss[-1]['season'] and c['kind'] != 'rookie scale'), None)
             k = None
             if x and not c.get('signed_years'):
