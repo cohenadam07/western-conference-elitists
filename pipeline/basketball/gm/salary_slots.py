@@ -28,7 +28,8 @@ JUDGED_WITHOUT = 'judged without salaries'
 
 # the fields, in the order the Data Room columns carry them (the last two arrive with 1.1.0: the cost-adjusted grade
 # beside the value grade, and what the market would have paid, for context)
-DECISION_FIELDS = ('salary_cost', 'cap_hit', 'value_per_dollar', 'dead_money', 'years_of_control', 'cost_grade', 'cost_grade_turned_out', 'market_would_pay')
+DECISION_FIELDS = ('salary_cost', 'cap_hit', 'value_per_dollar', 'dead_money', 'years_of_control', 'cost_grade', 'cost_grade_turned_out', 'market_would_pay',
+                   'contract_last_season', 'in_progress', 'cost_grade_1_1_0', 'cost_grade_turned_out_1_1_0', 'salary_cost_1_1_0', 'market_would_pay_1_1_0')
 SEASON_FIELDS = ('payroll', 'tax_paid', 'apron_status', 'dead_money', 'value_per_dollar')
 SPELL_FIELDS = ('payroll_per_season', 'tax_paid', 'dead_money', 'value_per_dollar', 'cap_outlook', 'cap_management')
 APRON_STATUS = ('under the cap', 'over the cap', 'over the tax', 'over the first apron', 'over the second apron')
@@ -101,6 +102,10 @@ def _data():
     for x in _load('grades')['contracts']:
         g.setdefault(x['br_id'], []).append(x)
     _C['grades'] = g
+    _C['old'] = {}
+    p = os.path.join(DATA, 'gm_feed', 'contract_grades_1_1_0.json.gz')
+    for x in (json.load(gzip.open(p))['contracts'] if os.path.exists(p) else []):
+        _C['old'].setdefault(x['br_id'], []).append(x)
     ctl = {}
     for r in _load('feed_control')['rows']:
         ctl.setdefault(r['br_id'], []).append(r)
@@ -155,7 +160,7 @@ def _control_on(br, team, day):
 def contract_grade(d):
     """The market model's grade of the contract a signing, re-signing or extension made (contract_grades.json), or None."""
     br = _pid(d.get('asset'))
-    if not AVAILABLE or not br or d['type'] not in ('signing', 're-signing', 'extension', 'sign-and-trade') or _y(d['agreed']) < PRICED_FROM:
+    if not AVAILABLE or not br or d['type'] not in COSTED or _y(d['agreed']) < PRICED_FROM:
         return None
     import datetime as dt
     day, team = dt.date.fromisoformat(d['agreed']), _team(d['team'], _y(d['agreed']))
@@ -164,11 +169,33 @@ def contract_grade(d):
     return min(near, key=lambda x: x[0])[1] if near else None
 
 
+COSTED = ('signing', 're-signing', 'extension')
+
+
+def headline(d):
+    """The grades a decision is shown by (page, connector, Data Room). A signing, re-signing or extension with its contract on
+    file (2005-06 on): value over what he was paid, over the contract (the cost grades); the value itself stays beside it, as
+    value, not a grade. Every other decision: its own grades; one of those three without a contract on file is 'judged
+    without salaries'. -> {at_time, turned_out, basis, note, value_at_time, value_turned_out, in_progress, last_season}"""
+    out = {'at_time': d.get('at_time'), 'turned_out': d.get('turned_out'), 'basis': d.get('grade_basis') or 'value', 'cost_note': None,
+           'value_at_time': None, 'value_turned_out': None, 'in_progress': None, 'last_season': None}
+    if d['type'] not in COSTED:
+        return out
+    out.update(value_at_time=d.get('at_time'), value_turned_out=d.get('turned_out'))
+    g = contract_grade(d)
+    if not g:
+        out.update(basis='judged without salaries', cost_note=JUDGED_WITHOUT if AVAILABLE else None)
+        return out
+    out.update(at_time=g['grade'], turned_out=g['grade_turned_out'], basis='value over what he was paid', in_progress=g['in_progress'], last_season=g['last_season'],
+               cost_note=f"in progress: seasons not played yet count today's projection (the contract runs through {g['last_season']})" if g['in_progress'] else None)
+    return out
+
+
 def costs(decisions):
     """Free-agency and re-signing grades against cost, as skill credits (gm5.COSTS): one per graded contract. At the
-    time: the points the market would have had to be paid for, less those his pay bought (gm_model.grade). As it turned
-    out: the same with what he produced over the contract in place of the projection. One credit a contract (a signing
-    two records describe counts once)."""
+    time: the points the market would have had to be paid for, less those his pay bought (gm_model.grades). As it turned
+    out: the same with what he produced over the contract in place of the projection (a contract still running counts
+    today's projection of what is left). One credit a contract (a signing two records describe counts once)."""
     out, seen = [], set()
     for d in sorted(decisions, key=lambda d: (d['agreed'], d['type'] != 'signing')):
         g = contract_grade(d)
@@ -177,7 +204,7 @@ def costs(decisions):
         seen.add(id(g))
         out.append({'type': 'cost fa' if d['type'] == 'signing' else 'cost resign', 'team': d['team'], 'agreed': d['agreed'], 'asset': d['asset'],
                     'credit': d['credit'], 'at_time': g['grade'], 'turned_out': g['grade_turned_out'], 'pay': g['pay'], 'max_deal': g['max_deal'],
-                    'player': g['player']})
+                    'player': g['player'], 'in_progress': g['in_progress']})
     return out
 
 
@@ -209,6 +236,14 @@ def cap_management(team, seasons, decs):
             'note': 'team salary on file at the last regular-season game; the first apron before 2023-24 is the one apron the CBA then had'}
 
 
+def _old_grade(d, br, team):
+    import datetime as dt
+    day = dt.date.fromisoformat(d['agreed'])
+    near = [(abs((dt.date.fromisoformat(x['signed']) - day).days), x) for x in _data()['old'].get(br, []) if x['team'] == team]
+    near = [x for x in near if x[0] <= 7]
+    return min(near, key=lambda x: x[0])[1] if near else None
+
+
 def decision(d):
     """Salary fields for one graded decision (grade.py's row). Before 2005-06, or for a decision the files cannot
     speak to, the fields stay null and salary_note says why."""
@@ -223,12 +258,16 @@ def decision(d):
     t = d['type']
     br = _pid(d.get('asset'))
     team = _team(d['team'], y)
-    if t in ('signing', 're-signing', 'extension', 'sign-and-trade') and br:
+    if t in COSTED and br:
+        old = _old_grade(d, br, team)
+        if old:                                  # this release only: 1.1.0's numbers beside the new ones
+            out.update(cost_grade_1_1_0=old['grade'], cost_grade_turned_out_1_1_0=old['grade_turned_out'], salary_cost_1_1_0=old['pay'], market_would_pay_1_1_0=old['market'])
         g = contract_grade(d)
         if g:
             cost = g['pay']
             out.update(salary_cost=cost, cap_hit=g['seasons'][0]['pay'], cost_grade=g['grade'], cost_grade_turned_out=g['grade_turned_out'], market_would_pay=g['market_would_pay'],
-                       value_per_dollar=round(d['turned_out'] / (cost / 1e6), 2) if cost and d.get('turned_out') is not None else None,
+                       contract_last_season=g['last_season'], in_progress=g['in_progress'],
+                       value_per_dollar=round(sum(x['value'] for x in g['seasons']) / (cost / 1e6), 2) if cost else None,
                        salary_seasons=[x['season'] for x in g['seasons']], comps=g.get('comps'))
         else:
             out['salary_note'] = 'no verified salaries for this signing, or no projection on its date'

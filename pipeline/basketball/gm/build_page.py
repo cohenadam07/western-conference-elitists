@@ -81,6 +81,12 @@ for _d in D:
     _d.update(TITLES.get(_d.get('decision_id'), {}))
 
 
+def blended(d, h, which):
+    """A decision's blended grade: its points plus its titles. None for one graded against what it cost: its titles are the
+    value's, which the cost is not taken off."""
+    return None if h['basis'] == 'value over what he was paid' else blend(d[which], d.get('titles_' + which))
+
+
 def blend(points, titles):
     return None if points is None or titles is None else round(points + LAM * titles, 1)
 # which skills repeat, and in how many of the five tests (the notes and explainers say it from this, not typed)
@@ -281,7 +287,7 @@ def decision_label(d):
     if d.get('text'):
         return d['text']
     verb = {'signing': 'Signed', 're-signing': 'Re-signed', 'extension': 'Extended', 'left in free agency': 'Left in free agency:', 'waiver': 'Waived', 'release': 'Released',
-            'waiver claim': 'Claimed'}.get(d['type'], d['type'])
+            'waiver claim': 'Claimed', 'signed draft pick': 'Signed draft pick'}.get(d['type'], d['type'])
     return f"{verb} {d.get('player') or d.get('asset')}"
 
 
@@ -529,8 +535,8 @@ def main():
             card['big_moves'] = [{'id': did(d), 'date': d['agreed'], 'label': decision_label(d), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'weight': w,
                                   'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'), 'blended': blend(d['turned_out'], d.get('titles_turned_out')),
                                   'tree': move_tree(d)} for d, w in big]
-            card['marks'] = [{'date': d['agreed'], 'label': decision_label(d)[:90], 'turned_out': round((d['turned_out'] or 0) * w, 1)} for d, w in
-                             sorted(decs, key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:10]]
+            card['marks'] = [{'date': d['agreed'], 'label': decision_label(d)[:90], 'turned_out': round((SAL.headline(d)['turned_out'] or 0) * w, 1)} for d, w in
+                             sorted(decs, key=lambda x: -abs((SAL.headline(x[0])['turned_out'] or 0) * x[1]))[:10]]
             if r['active']:
                 share, n = built_share(r)
                 card['roster_built'] = share
@@ -540,14 +546,17 @@ def main():
             card.update(SAL.spell(r, {y: sh for y, sh, _ in ss}, ss, decs))      # payroll, tax, dead money, value per dollar, cap management, cap outlook: null until 1.1.0
             card['report'] = scouting(name, r, card, det, decs)
             cards.append(card)
+        HL = {did(d): SAL.headline(d) for d, _ in dec_by[pid]}
         log = [{'id': did(d), 'date': d['agreed'], 'official': d['date'], 'type': d['type'], 'team': d['team'], 'team_name': team_name(d['team'], d['agreed']), 'label': decision_label(d), 'weight': w,
-                'source_text': d.get('text'), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'at_time_note': d.get('at_time_note'), 'low_confidence': d['low_confidence'],
+                'source_text': d.get('text'), 'at_time': HL[did(d)]['at_time'], 'turned_out': HL[did(d)]['turned_out'], 'at_time_note': d.get('at_time_note'),
+                'low_confidence': d['low_confidence'] + ([SAL.JUDGED_WITHOUT] if HL[did(d)]['basis'] == SAL.JUDGED_WITHOUT else []),
+                'basis': HL[did(d)]['basis'], 'cost_note': HL[did(d)]['cost_note'], 'value_at_time': HL[did(d)]['value_at_time'], 'value_turned_out': HL[did(d)]['value_turned_out'], 'was': d.get('was'),
                 'models': d.get('models'), 'frozen_on': d.get('frozen_on'), 'grade_version': GR.VERSION, 'player_id': d.get('player_id') or pid_num(d.get('asset') or ''),
                 'coach_id': d.get('coach_id'), 'in': [asset_ref(a) for a in d.get('in', [])], 'out': [asset_ref(a) for a in d.get('out', [])],
                 'grade_label': d.get('grade_label'), 'best_available': d.get('best_available'), 'best_available_rank': d.get('best_available_rank'),
                 'consensus_rank': d.get('consensus_rank'), 'easy_pick': d.get('easy_pick'),
                 'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'),
-                'blended_at_time': blend(d['at_time'], d.get('titles_at_time')), 'blended_turned_out': blend(d['turned_out'], d.get('titles_turned_out')), **SAL.decision(d)}
+                'blended_at_time': blended(d, HL[did(d)], 'at_time'), 'blended_turned_out': blended(d, HL[did(d)], 'turned_out'), **SAL.decision(d)}
                for d, w in sorted(dec_by[pid], key=lambda x: x[0]['agreed'])]
         coach = next((t.get('coach_id') for t in TEN if t['person_id'] == pid and t.get('coach_id')), None)
         g = {'id': pid, 'name': name, 'coach_id': coach, 'spells': cards, 'decisions': log,
@@ -857,11 +866,13 @@ def dataroom(dec_by):
     by = collections.defaultdict(list)
     for d in D:
         cr = ' | '.join(f"{p['person']}:{p['weight']}" for p in d['credit']['people'])
-        by[season_label(GR.season_of(d['agreed']))].append([did(d), d['agreed'], d['date'], d['type'], d['team'], cr, d['at_time'], d['turned_out'], d.get('at_time_note'),
+        h = SAL.headline(d)
+        by[season_label(GR.season_of(d['agreed']))].append([did(d), d['agreed'], d['date'], d['type'], d['team'], cr, h['at_time'], h['turned_out'], d.get('at_time_note'),
                                                             ' | '.join(d['low_confidence']), ' | '.join(d.get('models') or []), GR.VERSION, decision_label(d),
                                                             d.get('grade_basis'), d.get('consensus_rank'), d.get('best_available'), d.get('best_available_rank'),
-                                                            d.get('titles_at_time'), d.get('titles_turned_out'), blend(d['at_time'], d.get('titles_at_time')),
-                                                            blend(d['turned_out'], d.get('titles_turned_out'))] + [SAL.decision(d)[k] for k in SAL.DECISION_FIELDS])
+                                                            d.get('titles_at_time'), d.get('titles_turned_out'), blended(d, h, 'at_time'),
+                                                            blended(d, h, 'turned_out')] + [SAL.decision(d)[k] for k in SAL.DECISION_FIELDS]
+                                                           + [h['basis'], h['value_at_time'], h['value_turned_out'], (d.get('was') or {}).get('type')])
     for s, rows in by.items():
         # agreed, then the decision's own id: moves agreed the same day used to keep whatever order grading produced,
         # which varied run to run, so a refresh with nothing new rewrote every season file (Nov 25, 2026)
@@ -883,9 +894,10 @@ def dataroom(dec_by):
                 continue
             k = (r['team'], y)
             ds = [(d, w) for d, w in dec_by[r['person_id']] if d['team'] == r['team'] and GR.season_of(d['agreed']) == y]
+            hs = [(SAL.headline(d), w) for d, w in ds]
             by[season_label(y)].append([r['person_id'], r['person'], r['team'], round(share, 3), round(gm5.ADJ.get(k, 0) * gm5.ADJ_TO_VALUE * share, 1),
                                         round((gm5.TEAMVAL.get(k, 0) - gm5.LEAGUE_AVG.get(y, 0)) * share, 1), len(ds),
-                                        round(sum((d['turned_out'] or 0) * w for d, w in ds), 1), round(sum((d['at_time'] or 0) * w for d, w in ds if d['at_time'] is not None), 1)]
+                                        round(sum((h['turned_out'] or 0) * w for h, w in hs), 1), round(sum((h['at_time'] or 0) * w for h, w in hs if h['at_time'] is not None), 1)]
                                        + season_titles(r['team'], y, share) + [SAL.season(r['team'], y)[k] for k in SAL.SEASON_FIELDS])
     for s, rows in by.items():
         table_file('gm_seasons', s, c, rows)

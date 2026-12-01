@@ -510,7 +510,9 @@ def main():
                      'produced_above_average': round(prod_above, 1),
                      'produced_from_margin_raw': round(produced_margin(team, segs, adjusted=False), 1), 'early_era': e0 or e1 or start < '1985-07-01',
                      'n_decisions': len(decs), 'shared': any(s[3] in ('co-leads',) for s in segs),
-                     'luck_gap': round(sum((d['turned_out'] - d['at_time']) * wt for d, wt in decs if d.get('turned_out') is not None and d.get('at_time') is not None), 1),
+                     # the gap between the two grades a decision is shown by (a signing with its contract on file: against cost, 1.2.0)
+                     'luck_gap': round(sum((h['turned_out'] - h['at_time']) * wt for h, wt in ((SAL.headline(d), wt) for d, wt in decs)
+                                           if h['turned_out'] is not None and h['at_time'] is not None), 1),
                      **tt})
     lam = blend(rows)
     json.dump(rows, open(os.path.join(OUT, 'gm_spells.json'), 'w'), indent=0)
