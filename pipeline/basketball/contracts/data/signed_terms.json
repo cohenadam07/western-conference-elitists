@@ -1,0 +1,213 @@
+{
+ "note": "Contract lengths as signed that no file here carries, each with its sources (facts and links only). Used by gm_contracts.py: the signed length, and the option that ended the contract early.",
+ "terms": [
+  {
+   "br_id": "champju02",
+   "team": "SAS",
+   "signed": "2023-07-06",
+   "years": 4,
+   "total": 12000000,
+   "option_declined": "2026-27",
+   "option": "team",
+   "fact": "four years, $12M, signed July 2023; the Spurs declined the $3M team option for 2026-27 on June 29, 2026 to sign him to a new three-year, $45M deal",
+   "sources": [
+    "https://www.yardbarker.com/nba/articles/spurs_to_sign_julian_champagnie_to_three_year_contract/s1_14822_44009376",
+    "https://www.foxsports.com/articles/nba/spurs-sign-starting-forward-julian-champagnie-to-a-3year-45-million-contract-after-finals-run"
+   ]
+  },
+  {
+   "br_id": "jamesle01",
+   "team": "LAL",
+   "signed": "2018-07-09",
+   "years": 4,
+   "fact": "four years, $154 million as a free agent in 2018",
+   "sources": [
+    "https://www.sportico.com/personalities/athletes/2024/lebron-james-returning-lakers-two-year-deal-player-option-1234786555/"
+   ]
+  },
+  {
+   "br_id": "jamesle01",
+   "team": "LAL",
+   "signed": "2020-12-03",
+   "years": 2,
+   "fact": "two-year, $85 million extension for 2021-22 and 2022-23, agreed Dec 2, 2020",
+   "sources": [
+    "https://www.espn.com/nba/story/_/id/30436210/agent-lebron-james-lakers-agree-two-year-85-million-extension"
+   ],
+   "starts": "2021-22"
+  },
+  {
+   "br_id": "jamesle01",
+   "team": "LAL",
+   "signed": "2022-08-18",
+   "years": 2,
+   "fact": "two-year, $97.1 million extension through 2024-25 (player option)",
+   "sources": [
+    "https://www.npr.org/2022/08/18/1118180211/lebron-james-contract-extension-lakers-nba"
+   ],
+   "starts": "2023-24"
+  },
+  {
+   "br_id": "capelca01",
+   "team": "HOU",
+   "signed": "2018-07-27",
+   "years": 5,
+   "fact": "five years, through 2022-23",
+   "sources": [
+    "https://www.hoopsrumors.com/2021/09/hawks-clint-capela-agree-to-two-year-extension.html"
+   ]
+  },
+  {
+   "br_id": "capelca01",
+   "team": "ATL",
+   "signed": "2021-09-01",
+   "years": 2,
+   "fact": "two years, $46 million, 2023-24 and 2024-25",
+   "sources": [
+    "https://www.hoopsrumors.com/2021/09/hawks-clint-capela-agree-to-two-year-extension.html"
+   ],
+   "starts": "2023-24"
+  },
+  {
+   "br_id": "georgpa01",
+   "team": "OKC",
+   "signed": "2018-07-06",
+   "years": 4,
+   "fact": "four years, $137 million, 2021-22 a player option",
+   "sources": [
+    "https://abcnews.com/Sports/paul-george-extension-adds-190-million-la-clippers/story?id=74654375"
+   ]
+  },
+  {
+   "br_id": "georgpa01",
+   "team": "LAC",
+   "signed": "2020-12-10",
+   "years": 4,
+   "fact": "four years, $190 million, replacing his 2021-22 option, with a player option for 2024-25",
+   "sources": [
+    "https://abcnews.com/Sports/paul-george-extension-adds-190-million-la-clippers/story?id=74654375"
+   ],
+   "starts": "2021-22"
+  },
+  {
+   "br_id": "mccolcj01",
+   "team": "POR",
+   "signed": "2019-07-30",
+   "years": 3,
+   "fact": "three-year, $100 million extension through 2023-24, after the two years left on his contract",
+   "sources": [
+    "https://www.cbssports.com/nba/news/cj-mccollum-trail-blazers-agree-to-three-year-100-million-contract-extension",
+    "https://www.espn.com/nba/story/_/id/27287727/blazers-mccollum-gets-3-year-100m-extension"
+   ],
+   "starts": "2021-22"
+  },
+  {
+   "br_id": "mccolcj01",
+   "team": "NOP",
+   "signed": "2022-09-26",
+   "years": 2,
+   "fact": "two-year, $64 million extension through 2025-26",
+   "sources": [
+    "https://www.bostonglobe.com/2022/09/24/sports/pelicans-cj-mccollum-agrees-2-year-64-million-contract-extension/"
+   ],
+   "starts": "2024-25"
+  },
+  {
+   "br_id": "duranke01",
+   "team": "GSW",
+   "signed": "2019-07-07",
+   "years": 4,
+   "fact": "four years, about $164 million, a sign-and-trade to Brooklyn",
+   "sources": [
+    "https://www.si.com/nba/2021/08/06/kevin-durant-nets-agree-four-year-contract-extension"
+   ]
+  },
+  {
+   "br_id": "duranke01",
+   "team": "BKN",
+   "signed": "2021-08-08",
+   "years": 4,
+   "fact": "four-year, $198 million extension from 2022-23, in place of his 2022-23 player option",
+   "sources": [
+    "https://www.cbsnews.com/newyork/news/kevin-durant-contract-extension-brooklyn-nets/",
+    "https://www.thescore.com/nba/news/2190991"
+   ],
+   "starts": "2022-23"
+  },
+  {
+   "br_id": "willilo02",
+   "team": "LAL",
+   "signed": "2015-07-09",
+   "years": 3,
+   "fact": "three years, $21 million",
+   "sources": [
+    "https://www.nba.com/news/report-la-clippers-lou-williams-working-contract-extension"
+   ]
+  },
+  {
+   "br_id": "willilo02",
+   "team": "LAC",
+   "signed": "2018-02-07",
+   "years": 3,
+   "fact": "three-year, $24 million extension",
+   "sources": [
+    "https://sports.yahoo.com/sources-lou-williams-agrees-3-year-extension-clippers-181512999.html"
+   ],
+   "starts": "2018-19"
+  },
+  {
+   "br_id": "bogdabo01",
+   "team": "ATL",
+   "signed": "2020-11-24",
+   "years": 4,
+   "fact": "four years, $72 million, a player option on the last season",
+   "sources": [
+    "https://www.cbsnews.com/sacramento/news/kings-offer-sheet-bogdan-bogdanovic-hawks/"
+   ]
+  },
+  {
+   "br_id": "bogdabo01",
+   "team": "ATL",
+   "signed": "2023-03-16",
+   "years": 4,
+   "fact": "four-year, $68 million extension from 2023-24 (his 2023-24 option declined)",
+   "sources": [
+    "https://www.espn.com/nba/story/_/id/35873955/hawks-bogdan-bogdanovic-agree-4-year-68-million-deal"
+   ],
+   "starts": "2023-24"
+  },
+  {
+   "br_id": "bogdabo02",
+   "team": "DET",
+   "signed": "2022-10-30",
+   "years": 2,
+   "fact": "two-year, $39.1 million extension through 2024-25; he was in the last year of his contract",
+   "sources": [
+    "https://www.espn.com/nba/story/_/id/34912353/bojan-bogdanovic-pistons-reach-2-year-391-million-extension"
+   ],
+   "starts": "2023-24"
+  },
+  {
+   "br_id": "curryst01",
+   "team": "GSW",
+   "signed": "2017-07-25",
+   "years": 5,
+   "fact": "five years, about $201 million",
+   "sources": [
+    "https://africa.espn.com/nba/story/_/id/19779626/golden-state-warriors-star-stephen-curry-inks-super-max-contract-five-years-201-million"
+   ],
+   "starts": "2017-18"
+  },
+  {
+   "br_id": "curryst01",
+   "team": "GSW",
+   "signed": "2021-08-06",
+   "years": 4,
+   "fact": "four-year, $215 million extension, 2022-23 to 2025-26",
+   "sources": [
+    "https://www.si.com/nba/2021/08/03/steph-curry-warriors-contract-extension-215-million"
+   ],
+   "starts": "2022-23"
+  }
+ ]
+}
