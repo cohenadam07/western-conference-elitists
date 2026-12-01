@@ -1,1155 +1,1495 @@
 {
  "chosen_on": "2026-12-01",
  "inputs": [
-  "what he was paid before",
   "waived or bought out since",
   "days into the summer",
   "years of service",
   "a bend at zero"
  ],
  "power": 0.85,
- "ridge": 30.0,
+ "ridge": 100.0,
  "tried": [
   {
    "with": [],
-   "input": "what he was paid before",
-   "grading": 0.04109,
-   "forecast": 0.04654,
-   "before": [
-    0.05206,
-    0.0565
-   ]
-  },
-  {
-   "with": [],
    "input": "how he came in",
-   "grading": 0.051,
-   "forecast": 0.05559,
+   "grading": 0.05056,
+   "forecast": 0.05519,
    "before": [
-    0.05206,
-    0.0565
+    0.05164,
+    0.05608
    ]
   },
   {
    "with": [],
    "input": "waived or bought out since",
-   "grading": 0.05179,
-   "forecast": 0.05607,
+   "grading": 0.05113,
+   "forecast": 0.05535,
    "before": [
-    0.05206,
-    0.0565
+    0.05164,
+    0.05608
    ]
   },
   {
    "with": [],
    "input": "restricted free agent",
-   "grading": 0.05186,
-   "forecast": 0.05657,
+   "grading": 0.05142,
+   "forecast": 0.05618,
    "before": [
-    0.05206,
-    0.0565
+    0.05164,
+    0.05608
    ]
   },
   {
    "with": [],
    "input": "years of service",
-   "grading": 0.04901,
-   "forecast": 0.05273,
+   "grading": 0.0487,
+   "forecast": 0.05237,
    "before": [
-    0.05206,
-    0.0565
+    0.05164,
+    0.05608
    ]
   },
   {
    "with": [],
    "input": "the first season's projection",
-   "grading": 0.05115,
-   "forecast": 0.0546,
+   "grading": 0.05065,
+   "forecast": 0.05418,
    "before": [
-    0.05206,
-    0.0565
+    0.05164,
+    0.05608
    ]
   },
   {
    "with": [],
    "input": "position",
-   "grading": 0.05196,
-   "forecast": 0.05627,
+   "grading": 0.05148,
+   "forecast": 0.05586,
    "before": [
-    0.05206,
-    0.0565
+    0.05164,
+    0.05608
    ]
   },
   {
    "with": [],
    "input": "his own team",
-   "grading": 0.05224,
-   "forecast": 0.05636,
+   "grading": 0.05178,
+   "forecast": 0.05598,
    "before": [
-    0.05206,
-    0.0565
+    0.05164,
+    0.05608
    ]
   },
   {
    "with": [],
    "input": "signed during the season",
-   "grading": 0.05174,
-   "forecast": 0.05638,
-   "before": [
-    0.05206,
-    0.0565
-   ]
-  },
-  {
-   "with": [],
-   "input": "days into the summer",
-   "grading": 0.05141,
-   "forecast": 0.05488,
-   "before": [
-    0.05206,
-    0.0565
-   ]
-  },
-  {
-   "with": [],
-   "input": "an extension",
-   "grading": 0.05145,
-   "forecast": 0.05421,
-   "before": [
-    0.05206,
-    0.0565
-   ]
-  },
-  {
-   "with": [],
-   "input": "age past 33 and one-year deals",
-   "grading": 0.05202,
-   "forecast": 0.05663,
-   "before": [
-    0.05206,
-    0.0565
-   ]
-  },
-  {
-   "with": [],
-   "input": "the squared projection",
-   "grading": 0.05217,
+   "grading": 0.05135,
    "forecast": 0.05597,
    "before": [
-    0.05206,
-    0.0565
+    0.05164,
+    0.05608
+   ]
+  },
+  {
+   "with": [],
+   "input": "days into the summer",
+   "grading": 0.051,
+   "forecast": 0.05447,
+   "before": [
+    0.05164,
+    0.05608
+   ]
+  },
+  {
+   "with": [],
+   "input": "his contract before was his first",
+   "grading": 0.0513,
+   "forecast": 0.05586,
+   "before": [
+    0.05164,
+    0.05608
+   ]
+  },
+  {
+   "with": [],
+   "input": "an extension",
+   "grading": 0.05105,
+   "forecast": 0.05374,
+   "before": [
+    0.05164,
+    0.05608
+   ]
+  },
+  {
+   "with": [],
+   "input": "age past 33 and one-year deals",
+   "grading": 0.05155,
+   "forecast": 0.05618,
+   "before": [
+    0.05164,
+    0.05608
+   ]
+  },
+  {
+   "with": [],
+   "input": "the squared projection",
+   "grading": 0.05168,
+   "forecast": 0.05554,
+   "before": [
+    0.05164,
+    0.05608
    ]
   },
   {
    "with": [],
    "input": "a bend at zero",
-   "grading": 0.05135,
-   "forecast": 0.05572,
+   "grading": 0.05091,
+   "forecast": 0.05528,
    "before": [
-    0.05206,
-    0.0565
+    0.05164,
+    0.05608
    ]
   },
   {
    "with": [],
    "input": "a bend at 110 points",
-   "grading": 0.05219,
-   "forecast": 0.05625,
+   "grading": 0.05175,
+   "forecast": 0.05582,
    "before": [
-    0.05206,
-    0.0565
+    0.05164,
+    0.05608
    ]
   },
   {
    "with": [
-    "what he was paid before"
+    "years of service"
    ],
    "input": "how he came in",
-   "grading": 0.04107,
-   "forecast": 0.04654,
+   "grading": 0.04866,
+   "forecast": 0.05239,
    "before": [
-    0.04109,
-    0.04654
+    0.0487,
+    0.05237
    ]
   },
   {
    "with": [
-    "what he was paid before"
+    "years of service"
    ],
    "input": "waived or bought out since",
-   "grading": 0.04,
-   "forecast": 0.0452,
+   "grading": 0.04816,
+   "forecast": 0.0516,
    "before": [
-    0.04109,
-    0.04654
+    0.0487,
+    0.05237
    ]
   },
   {
    "with": [
-    "what he was paid before"
+    "years of service"
    ],
    "input": "restricted free agent",
-   "grading": 0.0411,
-   "forecast": 0.04668,
+   "grading": 0.04866,
+   "forecast": 0.05256,
    "before": [
-    0.04109,
-    0.04654
+    0.0487,
+    0.05237
    ]
   },
   {
    "with": [
-    "what he was paid before"
-   ],
-   "input": "years of service",
-   "grading": 0.04085,
-   "forecast": 0.04603,
-   "before": [
-    0.04109,
-    0.04654
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before"
+    "years of service"
    ],
    "input": "the first season's projection",
-   "grading": 0.04119,
-   "forecast": 0.04608,
+   "grading": 0.04802,
+   "forecast": 0.05097,
    "before": [
-    0.04109,
-    0.04654
+    0.0487,
+    0.05237
    ]
   },
   {
    "with": [
-    "what he was paid before"
+    "years of service"
    ],
    "input": "position",
-   "grading": 0.04121,
-   "forecast": 0.04652,
+   "grading": 0.04867,
+   "forecast": 0.0523,
    "before": [
-    0.04109,
-    0.04654
+    0.0487,
+    0.05237
    ]
   },
   {
    "with": [
-    "what he was paid before"
+    "years of service"
    ],
    "input": "his own team",
-   "grading": 0.04122,
-   "forecast": 0.04575,
+   "grading": 0.04883,
+   "forecast": 0.05194,
    "before": [
-    0.04109,
-    0.04654
+    0.0487,
+    0.05237
    ]
   },
   {
    "with": [
-    "what he was paid before"
+    "years of service"
    ],
    "input": "signed during the season",
-   "grading": 0.04043,
-   "forecast": 0.04625,
+   "grading": 0.04845,
+   "forecast": 0.05227,
    "before": [
-    0.04109,
-    0.04654
+    0.0487,
+    0.05237
    ]
   },
   {
    "with": [
-    "what he was paid before"
+    "years of service"
    ],
    "input": "days into the summer",
-   "grading": 0.04032,
-   "forecast": 0.0452,
+   "grading": 0.04821,
+   "forecast": 0.05121,
    "before": [
-    0.04109,
-    0.04654
+    0.0487,
+    0.05237
    ]
   },
   {
    "with": [
-    "what he was paid before"
+    "years of service"
+   ],
+   "input": "his contract before was his first",
+   "grading": 0.04869,
+   "forecast": 0.05221,
+   "before": [
+    0.0487,
+    0.05237
+   ]
+  },
+  {
+   "with": [
+    "years of service"
    ],
    "input": "an extension",
-   "grading": 0.04075,
-   "forecast": 0.04488,
+   "grading": 0.04829,
+   "forecast": 0.05072,
    "before": [
-    0.04109,
-    0.04654
+    0.0487,
+    0.05237
    ]
   },
   {
    "with": [
-    "what he was paid before"
+    "years of service"
    ],
    "input": "age past 33 and one-year deals",
-   "grading": 0.04113,
-   "forecast": 0.04658,
+   "grading": 0.04854,
+   "forecast": 0.05227,
    "before": [
-    0.04109,
-    0.04654
+    0.0487,
+    0.05237
    ]
   },
   {
    "with": [
-    "what he was paid before"
+    "years of service"
    ],
    "input": "the squared projection",
-   "grading": 0.04124,
-   "forecast": 0.04617,
+   "grading": 0.04888,
+   "forecast": 0.05209,
    "before": [
-    0.04109,
-    0.04654
+    0.0487,
+    0.05237
    ]
   },
   {
    "with": [
-    "what he was paid before"
+    "years of service"
    ],
    "input": "a bend at zero",
-   "grading": 0.04083,
-   "forecast": 0.04626,
+   "grading": 0.04806,
+   "forecast": 0.05169,
    "before": [
-    0.04109,
-    0.04654
+    0.0487,
+    0.05237
    ]
   },
   {
    "with": [
-    "what he was paid before"
+    "years of service"
    ],
    "input": "a bend at 110 points",
-   "grading": 0.0413,
-   "forecast": 0.04644,
+   "grading": 0.04888,
+   "forecast": 0.05231,
    "before": [
-    0.04109,
-    0.04654
+    0.0487,
+    0.05237
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection"
+   ],
+   "input": "how he came in",
+   "grading": 0.048,
+   "forecast": 0.05101,
+   "before": [
+    0.04802,
+    0.05097
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection"
+   ],
+   "input": "waived or bought out since",
+   "grading": 0.04746,
+   "forecast": 0.05024,
+   "before": [
+    0.04802,
+    0.05097
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection"
+   ],
+   "input": "restricted free agent",
+   "grading": 0.04786,
+   "forecast": 0.05111,
+   "before": [
+    0.04802,
+    0.05097
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection"
+   ],
+   "input": "position",
+   "grading": 0.04796,
+   "forecast": 0.05089,
+   "before": [
+    0.04802,
+    0.05097
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection"
+   ],
+   "input": "his own team",
+   "grading": 0.04814,
+   "forecast": 0.05064,
+   "before": [
+    0.04802,
+    0.05097
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection"
+   ],
+   "input": "signed during the season",
+   "grading": 0.04772,
+   "forecast": 0.05083,
+   "before": [
+    0.04802,
+    0.05097
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection"
+   ],
+   "input": "days into the summer",
+   "grading": 0.0476,
+   "forecast": 0.05008,
+   "before": [
+    0.04802,
+    0.05097
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection"
+   ],
+   "input": "his contract before was his first",
+   "grading": 0.04796,
+   "forecast": 0.05078,
+   "before": [
+    0.04802,
+    0.05097
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection"
+   ],
+   "input": "an extension",
+   "grading": 0.04765,
+   "forecast": 0.04971,
+   "before": [
+    0.04802,
+    0.05097
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection"
+   ],
+   "input": "age past 33 and one-year deals",
+   "grading": 0.04805,
+   "forecast": 0.05114,
+   "before": [
+    0.04802,
+    0.05097
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection"
+   ],
+   "input": "the squared projection",
+   "grading": 0.04803,
+   "forecast": 0.05097,
+   "before": [
+    0.04802,
+    0.05097
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection"
+   ],
+   "input": "a bend at zero",
+   "grading": 0.04791,
+   "forecast": 0.05085,
+   "before": [
+    0.04802,
+    0.05097
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection"
+   ],
+   "input": "a bend at 110 points",
+   "grading": 0.04775,
+   "forecast": 0.05087,
+   "before": [
+    0.04802,
+    0.05097
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
     "waived or bought out since"
    ],
    "input": "how he came in",
-   "grading": 0.04005,
-   "forecast": 0.04529,
+   "grading": 0.04748,
+   "forecast": 0.05031,
    "before": [
-    0.04,
-    0.0452
+    0.04746,
+    0.05024
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since"
    ],
    "input": "restricted free agent",
-   "grading": 0.03999,
-   "forecast": 0.04532,
+   "grading": 0.04731,
+   "forecast": 0.05038,
    "before": [
-    0.04,
-    0.0452
+    0.04746,
+    0.05024
    ]
   },
   {
    "with": [
-    "what he was paid before",
-    "waived or bought out since"
-   ],
-   "input": "years of service",
-   "grading": 0.03974,
-   "forecast": 0.04473,
-   "before": [
-    0.04,
-    0.0452
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since"
-   ],
-   "input": "the first season's projection",
-   "grading": 0.04009,
-   "forecast": 0.04481,
-   "before": [
-    0.04,
-    0.0452
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since"
    ],
    "input": "position",
-   "grading": 0.04011,
-   "forecast": 0.0452,
+   "grading": 0.04742,
+   "forecast": 0.05018,
    "before": [
-    0.04,
-    0.0452
+    0.04746,
+    0.05024
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since"
    ],
    "input": "his own team",
-   "grading": 0.04012,
-   "forecast": 0.04439,
+   "grading": 0.04758,
+   "forecast": 0.04992,
    "before": [
-    0.04,
-    0.0452
+    0.04746,
+    0.05024
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since"
    ],
    "input": "signed during the season",
-   "grading": 0.03954,
-   "forecast": 0.04496,
+   "grading": 0.04737,
+   "forecast": 0.05027,
    "before": [
-    0.04,
-    0.0452
+    0.04746,
+    0.05024
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since"
    ],
    "input": "days into the summer",
-   "grading": 0.03952,
-   "forecast": 0.04415,
+   "grading": 0.04723,
+   "forecast": 0.04954,
    "before": [
-    0.04,
-    0.0452
+    0.04746,
+    0.05024
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since"
+   ],
+   "input": "his contract before was his first",
+   "grading": 0.0474,
+   "forecast": 0.05004,
+   "before": [
+    0.04746,
+    0.05024
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
     "waived or bought out since"
    ],
    "input": "an extension",
-   "grading": 0.03973,
-   "forecast": 0.04373,
+   "grading": 0.04713,
+   "forecast": 0.04906,
    "before": [
-    0.04,
-    0.0452
+    0.04746,
+    0.05024
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since"
    ],
    "input": "age past 33 and one-year deals",
-   "grading": 0.04009,
-   "forecast": 0.04532,
+   "grading": 0.04753,
+   "forecast": 0.05051,
    "before": [
-    0.04,
-    0.0452
+    0.04746,
+    0.05024
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since"
    ],
    "input": "the squared projection",
-   "grading": 0.04016,
-   "forecast": 0.04494,
+   "grading": 0.04748,
+   "forecast": 0.05024,
    "before": [
-    0.04,
-    0.0452
+    0.04746,
+    0.05024
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since"
    ],
    "input": "a bend at zero",
-   "grading": 0.03968,
-   "forecast": 0.04483,
+   "grading": 0.04732,
+   "forecast": 0.05006,
    "before": [
-    0.04,
-    0.0452
+    0.04746,
+    0.05024
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since"
    ],
    "input": "a bend at 110 points",
-   "grading": 0.04019,
-   "forecast": 0.04518,
+   "grading": 0.04719,
+   "forecast": 0.05013,
    "before": [
-    0.04,
-    0.0452
+    0.04746,
+    0.05024
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since",
+    "an extension"
+   ],
+   "input": "how he came in",
+   "grading": 0.04718,
+   "forecast": 0.04911,
+   "before": [
+    0.04713,
+    0.04906
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension"
+   ],
+   "input": "restricted free agent",
+   "grading": 0.04713,
+   "forecast": 0.04934,
+   "before": [
+    0.04713,
+    0.04906
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension"
+   ],
+   "input": "position",
+   "grading": 0.0471,
+   "forecast": 0.049,
+   "before": [
+    0.04713,
+    0.04906
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension"
+   ],
+   "input": "his own team",
+   "grading": 0.04671,
+   "forecast": 0.04814,
+   "before": [
+    0.04713,
+    0.04906
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension"
+   ],
+   "input": "signed during the season",
+   "grading": 0.04704,
+   "forecast": 0.04909,
+   "before": [
+    0.04713,
+    0.04906
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension"
+   ],
+   "input": "days into the summer",
+   "grading": 0.04715,
+   "forecast": 0.04874,
+   "before": [
+    0.04713,
+    0.04906
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension"
+   ],
+   "input": "his contract before was his first",
+   "grading": 0.04714,
+   "forecast": 0.04895,
+   "before": [
+    0.04713,
+    0.04906
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension"
+   ],
+   "input": "age past 33 and one-year deals",
+   "grading": 0.04724,
+   "forecast": 0.04934,
+   "before": [
+    0.04713,
+    0.04906
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension"
+   ],
+   "input": "the squared projection",
+   "grading": 0.04714,
+   "forecast": 0.04907,
+   "before": [
+    0.04713,
+    0.04906
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension"
+   ],
+   "input": "a bend at zero",
+   "grading": 0.04698,
+   "forecast": 0.0489,
+   "before": [
+    0.04713,
+    0.04906
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension"
+   ],
+   "input": "a bend at 110 points",
+   "grading": 0.04685,
+   "forecast": 0.0489,
+   "before": [
+    0.04713,
+    0.04906
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team"
+   ],
+   "input": "how he came in",
+   "grading": 0.04676,
+   "forecast": 0.04811,
+   "before": [
+    0.04671,
+    0.04814
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team"
+   ],
+   "input": "restricted free agent",
+   "grading": 0.04678,
+   "forecast": 0.04859,
+   "before": [
+    0.04671,
+    0.04814
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team"
+   ],
+   "input": "position",
+   "grading": 0.0467,
+   "forecast": 0.0481,
+   "before": [
+    0.04671,
+    0.04814
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team"
+   ],
+   "input": "signed during the season",
+   "grading": 0.04664,
+   "forecast": 0.04819,
+   "before": [
+    0.04671,
+    0.04814
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team"
+   ],
+   "input": "days into the summer",
+   "grading": 0.0467,
+   "forecast": 0.04786,
+   "before": [
+    0.04671,
+    0.04814
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team"
+   ],
+   "input": "his contract before was his first",
+   "grading": 0.04672,
+   "forecast": 0.04803,
+   "before": [
+    0.04671,
+    0.04814
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team"
+   ],
+   "input": "age past 33 and one-year deals",
+   "grading": 0.04687,
+   "forecast": 0.04841,
+   "before": [
+    0.04671,
+    0.04814
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team"
+   ],
+   "input": "the squared projection",
+   "grading": 0.04673,
+   "forecast": 0.04816,
+   "before": [
+    0.04671,
+    0.04814
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team"
+   ],
+   "input": "a bend at zero",
+   "grading": 0.04657,
+   "forecast": 0.04797,
+   "before": [
+    0.04671,
+    0.04814
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team"
+   ],
+   "input": "a bend at 110 points",
+   "grading": 0.04647,
+   "forecast": 0.04803,
+   "before": [
+    0.04671,
+    0.04814
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points"
+   ],
+   "input": "how he came in",
+   "grading": 0.04651,
+   "forecast": 0.048,
+   "before": [
+    0.04647,
+    0.04803
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points"
+   ],
+   "input": "restricted free agent",
+   "grading": 0.04654,
+   "forecast": 0.04852,
+   "before": [
+    0.04647,
+    0.04803
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points"
+   ],
+   "input": "position",
+   "grading": 0.04646,
+   "forecast": 0.04798,
+   "before": [
+    0.04647,
+    0.04803
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points"
+   ],
+   "input": "signed during the season",
+   "grading": 0.04639,
+   "forecast": 0.04809,
+   "before": [
+    0.04647,
+    0.04803
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points"
+   ],
+   "input": "days into the summer",
+   "grading": 0.04643,
+   "forecast": 0.04772,
+   "before": [
+    0.04647,
+    0.04803
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points"
+   ],
+   "input": "his contract before was his first",
+   "grading": 0.04648,
+   "forecast": 0.0479,
+   "before": [
+    0.04647,
+    0.04803
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points"
+   ],
+   "input": "age past 33 and one-year deals",
+   "grading": 0.04661,
+   "forecast": 0.0483,
+   "before": [
+    0.04647,
+    0.04803
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points"
+   ],
+   "input": "the squared projection",
+   "grading": 0.04662,
+   "forecast": 0.04807,
+   "before": [
+    0.04647,
+    0.04803
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points"
+   ],
+   "input": "a bend at zero",
+   "grading": 0.04647,
+   "forecast": 0.04798,
+   "before": [
+    0.04647,
+    0.04803
+   ]
+  },
+  {
+   "with": [
+    "years of service",
+    "the first season's projection",
+    "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points",
     "days into the summer"
    ],
    "input": "how he came in",
-   "grading": 0.03955,
-   "forecast": 0.04425,
+   "grading": 0.04648,
+   "forecast": 0.04772,
    "before": [
-    0.03952,
-    0.04415
+    0.04643,
+    0.04772
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points",
     "days into the summer"
    ],
    "input": "restricted free agent",
-   "grading": 0.03949,
-   "forecast": 0.04424,
+   "grading": 0.04651,
+   "forecast": 0.04826,
    "before": [
-    0.03952,
-    0.04415
+    0.04643,
+    0.04772
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since",
-    "days into the summer"
-   ],
-   "input": "years of service",
-   "grading": 0.03922,
-   "forecast": 0.04374,
-   "before": [
-    0.03952,
-    0.04415
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer"
-   ],
-   "input": "the first season's projection",
-   "grading": 0.03973,
-   "forecast": 0.04391,
-   "before": [
-    0.03952,
-    0.04415
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points",
     "days into the summer"
    ],
    "input": "position",
-   "grading": 0.03966,
-   "forecast": 0.04414,
+   "grading": 0.04643,
+   "forecast": 0.04773,
    "before": [
-    0.03952,
-    0.04415
+    0.04643,
+    0.04772
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since",
-    "days into the summer"
-   ],
-   "input": "his own team",
-   "grading": 0.03959,
-   "forecast": 0.04325,
-   "before": [
-    0.03952,
-    0.04415
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points",
     "days into the summer"
    ],
    "input": "signed during the season",
-   "grading": 0.03952,
-   "forecast": 0.04427,
+   "grading": 0.04649,
+   "forecast": 0.04788,
    "before": [
-    0.03952,
-    0.04415
+    0.04643,
+    0.04772
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points",
     "days into the summer"
    ],
-   "input": "an extension",
-   "grading": 0.0394,
-   "forecast": 0.04321,
+   "input": "his contract before was his first",
+   "grading": 0.04643,
+   "forecast": 0.04758,
    "before": [
-    0.03952,
-    0.04415
+    0.04643,
+    0.04772
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points",
     "days into the summer"
    ],
    "input": "age past 33 and one-year deals",
-   "grading": 0.03962,
-   "forecast": 0.0443,
+   "grading": 0.04658,
+   "forecast": 0.04802,
    "before": [
-    0.03952,
-    0.04415
+    0.04643,
+    0.04772
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points",
     "days into the summer"
    ],
    "input": "the squared projection",
-   "grading": 0.03965,
-   "forecast": 0.044,
+   "grading": 0.04659,
+   "forecast": 0.0477,
    "before": [
-    0.03952,
-    0.04415
+    0.04643,
+    0.04772
    ]
   },
   {
    "with": [
-    "what he was paid before",
+    "years of service",
+    "the first season's projection",
     "waived or bought out since",
+    "an extension",
+    "his own team",
+    "a bend at 110 points",
     "days into the summer"
    ],
    "input": "a bend at zero",
-   "grading": 0.03927,
-   "forecast": 0.04378,
+   "grading": 0.04644,
+   "forecast": 0.04766,
    "before": [
-    0.03952,
-    0.04415
+    0.04643,
+    0.04772
    ]
   },
   {
+   "without": "waived or bought out since",
+   "grading": 0.04746,
+   "forecast": 0.05042,
    "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer"
+    0.04708,
+    0.04983
    ],
-   "input": "a bend at 110 points",
-   "grading": 0.03968,
-   "forecast": 0.04419,
-   "before": [
-    0.03952,
-    0.04415
-   ]
+   "kept": true
   },
   {
+   "without": "days into the summer",
+   "grading": 0.04739,
+   "forecast": 0.05081,
    "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service"
+    0.04708,
+    0.04983
    ],
-   "input": "how he came in",
-   "grading": 0.03926,
-   "forecast": 0.04383,
-   "before": [
-    0.03922,
-    0.04374
-   ]
+   "kept": true
   },
   {
+   "without": "years of service",
+   "grading": 0.04971,
+   "forecast": 0.05298,
    "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service"
+    0.04708,
+    0.04983
    ],
-   "input": "restricted free agent",
-   "grading": 0.03924,
-   "forecast": 0.04377,
-   "before": [
-    0.03922,
-    0.04374
-   ]
+   "kept": true
   },
   {
+   "without": "a bend at zero",
+   "grading": 0.04786,
+   "forecast": 0.05077,
    "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service"
+    0.04708,
+    0.04983
    ],
-   "input": "the first season's projection",
-   "grading": 0.0395,
-   "forecast": 0.04359,
-   "before": [
-    0.03922,
-    0.04374
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service"
-   ],
-   "input": "position",
-   "grading": 0.03936,
-   "forecast": 0.0437,
-   "before": [
-    0.03922,
-    0.04374
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service"
-   ],
-   "input": "his own team",
-   "grading": 0.03922,
-   "forecast": 0.04278,
-   "before": [
-    0.03922,
-    0.04374
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service"
-   ],
-   "input": "signed during the season",
-   "grading": 0.03922,
-   "forecast": 0.04386,
-   "before": [
-    0.03922,
-    0.04374
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service"
-   ],
-   "input": "an extension",
-   "grading": 0.03947,
-   "forecast": 0.04336,
-   "before": [
-    0.03922,
-    0.04374
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service"
-   ],
-   "input": "age past 33 and one-year deals",
-   "grading": 0.0393,
-   "forecast": 0.04387,
-   "before": [
-    0.03922,
-    0.04374
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service"
-   ],
-   "input": "the squared projection",
-   "grading": 0.03938,
-   "forecast": 0.04357,
-   "before": [
-    0.03922,
-    0.04374
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service"
-   ],
-   "input": "a bend at zero",
-   "grading": 0.03909,
-   "forecast": 0.04345,
-   "before": [
-    0.03922,
-    0.04374
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service"
-   ],
-   "input": "a bend at 110 points",
-   "grading": 0.03953,
-   "forecast": 0.04388,
-   "before": [
-    0.03922,
-    0.04374
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service",
-    "a bend at zero"
-   ],
-   "input": "how he came in",
-   "grading": 0.03914,
-   "forecast": 0.04354,
-   "before": [
-    0.03909,
-    0.04345
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service",
-    "a bend at zero"
-   ],
-   "input": "restricted free agent",
-   "grading": 0.03916,
-   "forecast": 0.04361,
-   "before": [
-    0.03909,
-    0.04345
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service",
-    "a bend at zero"
-   ],
-   "input": "the first season's projection",
-   "grading": 0.03943,
-   "forecast": 0.04348,
-   "before": [
-    0.03909,
-    0.04345
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service",
-    "a bend at zero"
-   ],
-   "input": "position",
-   "grading": 0.03922,
-   "forecast": 0.0434,
-   "before": [
-    0.03909,
-    0.04345
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service",
-    "a bend at zero"
-   ],
-   "input": "his own team",
-   "grading": 0.0391,
-   "forecast": 0.04249,
-   "before": [
-    0.03909,
-    0.04345
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service",
-    "a bend at zero"
-   ],
-   "input": "signed during the season",
-   "grading": 0.03909,
-   "forecast": 0.04353,
-   "before": [
-    0.03909,
-    0.04345
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service",
-    "a bend at zero"
-   ],
-   "input": "an extension",
-   "grading": 0.03937,
-   "forecast": 0.0431,
-   "before": [
-    0.03909,
-    0.04345
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service",
-    "a bend at zero"
-   ],
-   "input": "age past 33 and one-year deals",
-   "grading": 0.03917,
-   "forecast": 0.04359,
-   "before": [
-    0.03909,
-    0.04345
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service",
-    "a bend at zero"
-   ],
-   "input": "the squared projection",
-   "grading": 0.03919,
-   "forecast": 0.04303,
-   "before": [
-    0.03909,
-    0.04345
-   ]
-  },
-  {
-   "with": [
-    "what he was paid before",
-    "waived or bought out since",
-    "days into the summer",
-    "years of service",
-    "a bend at zero"
-   ],
-   "input": "a bend at 110 points",
-   "grading": 0.0394,
-   "forecast": 0.04344,
-   "before": [
-    0.03909,
-    0.04345
-   ]
+   "kept": true
   }
  ],
  "power_oos": {
   "1.0": [
-   0.03868,
-   0.04291
+   0.04692,
+   0.04977
   ],
   "0.85": [
-   0.03861,
-   0.04318
+   0.04702,
+   0.05013
   ],
   "0.75": [
-   0.03865,
-   0.04342
+   0.04717,
+   0.05042
   ],
   "0.6": [
-   0.03888,
-   0.04388
+   0.04749,
+   0.05092
   ],
   "0.5": [
-   0.03917,
-   0.04426
+   0.04777,
+   0.0513
   ]
  },
  "power_calibration_miss": {
-  "1.0": 22.3,
-  "0.85": 19.8
+  "1.0": 73.0,
+  "0.85": 66.4
  },
  "ridge_oos": {
   "10.0": [
-   0.03896,
-   0.04286
+   0.0475,
+   0.04984
   ],
   "30.0": [
-   0.03868,
-   0.04291
+   0.04708,
+   0.04983
   ],
   "100.0": [
-   0.03883,
-   0.0429
+   0.04692,
+   0.04977
   ],
   "300.0": [
-   0.03968,
-   0.04285
+   0.04734,
+   0.04969
   ]
  },
  "extensions_in_fit_error_on_signings": {
   "signing": [
-   0.04705,
-   0.05023
+   0.04671,
+   0.04992
   ],
   "signing and extension": [
-   0.04646,
-   0.04967
+   0.04607,
+   0.0493
   ]
  },
  "out_of_sample": {
   "this model | grading": {
    "rows": 3287,
-   "rmse_share": 0.03861,
-   "mae_share": 0.02551,
-   "median_abs_dollars": 1625259,
-   "bias_share": -0.00378,
+   "rmse_share": 0.04702,
+   "mae_share": 0.03061,
+   "median_abs_dollars": 1822383,
+   "bias_share": -0.00643,
    "by_era_rmse": {
-    "2005-11": 0.0329,
-    "2011-17": 0.04052,
-    "2017-23": 0.03877,
-    "2023-27": 0.03784
+    "2005-11": 0.03548,
+    "2011-17": 0.04723,
+    "2017-23": 0.04793,
+    "2023-27": 0.04923
    },
    "signings": {
     "rows": 2754,
-    "rmse_share": 0.03598,
-    "mae_share": 0.02306,
-    "median_abs_dollars": 1285154,
-    "bias_share": -0.00298
+    "rmse_share": 0.04215,
+    "mae_share": 0.02702,
+    "median_abs_dollars": 1499598,
+    "bias_share": -0.00456
    },
    "extensions": {
     "rows": 533,
-    "rmse_share": 0.05004,
-    "mae_share": 0.03815,
-    "median_abs_dollars": 4084253,
-    "bias_share": -0.00793
+    "rmse_share": 0.06672,
+    "mae_share": 0.04914,
+    "median_abs_dollars": 4945004,
+    "bias_share": -0.01605
    }
   },
   "this model | forecast": {
    "rows": 3287,
-   "rmse_share": 0.04318,
-   "mae_share": 0.02809,
-   "median_abs_dollars": 1725700,
-   "bias_share": -0.01217,
+   "rmse_share": 0.05013,
+   "mae_share": 0.03217,
+   "median_abs_dollars": 1880406,
+   "bias_share": -0.01296,
    "by_era_rmse": {
-    "2005-11": 0.02967,
-    "2011-17": 0.04688,
-    "2017-23": 0.04532,
-    "2023-27": 0.03824
+    "2005-11": 0.03223,
+    "2011-17": 0.05079,
+    "2017-23": 0.05305,
+    "2023-27": 0.04978
    }
   },
   "1.1.0 model | grading": {
    "rows": 3287,
-   "rmse_share": 0.05345,
+   "rmse_share": 0.05343,
    "mae_share": 0.04003,
-   "median_abs_dollars": 3152806,
-   "bias_share": 0.0022,
+   "median_abs_dollars": 3114972,
+   "bias_share": 0.00212,
    "by_era_rmse": {
-    "2005-11": 0.03792,
-    "2011-17": 0.0509,
-    "2017-23": 0.05745,
-    "2023-27": 0.05471
+    "2005-11": 0.03855,
+    "2011-17": 0.05095,
+    "2017-23": 0.05727,
+    "2023-27": 0.05473
    }
   },
   "1.1.0 model | forecast": {
    "rows": 3287,
-   "rmse_share": 0.05603,
-   "mae_share": 0.04063,
-   "median_abs_dollars": 2915837,
-   "bias_share": -0.00723,
+   "rmse_share": 0.05613,
+   "mae_share": 0.04067,
+   "median_abs_dollars": 2899705,
+   "bias_share": -0.00743,
    "by_era_rmse": {
-    "2005-11": 0.03724,
-    "2011-17": 0.05302,
-    "2017-23": 0.06167,
-    "2023-27": 0.05558
+    "2005-11": 0.03791,
+    "2011-17": 0.05301,
+    "2017-23": 0.06174,
+    "2023-27": 0.05571
    }
   }
  },
  "prices_2026_27_cap": {
-  "2005-06": 118406,
-  "2006-07": 114449,
-  "2007-08": 110271,
-  "2008-09": 130034,
-  "2009-10": 111204,
-  "2010-11": 86293,
-  "2011-12": 101474,
-  "2012-13": 113027,
-  "2013-14": 142789,
-  "2014-15": 113126,
-  "2015-16": 84909,
-  "2016-17": 107578,
-  "2017-18": 181117,
-  "2018-19": 136388,
-  "2019-20": 185871,
-  "2020-21": 177211,
-  "2021-22": 160097,
-  "2022-23": 153847,
-  "2023-24": 154406,
-  "2024-25": 198828,
-  "2025-26": 143329,
-  "2026-27": 137833
+  "2005-06": 111790,
+  "2006-07": 114769,
+  "2007-08": 111741,
+  "2008-09": 119310,
+  "2009-10": 111534,
+  "2010-11": 91020,
+  "2011-12": 99989,
+  "2012-13": 106354,
+  "2013-14": 128214,
+  "2014-15": 114097,
+  "2015-16": 94695,
+  "2016-17": 111549,
+  "2017-18": 155298,
+  "2018-19": 129862,
+  "2019-20": 165743,
+  "2020-21": 158647,
+  "2021-22": 151281,
+  "2022-23": 145224,
+  "2023-24": 146578,
+  "2024-25": 172866,
+  "2025-26": 138812,
+  "2026-27": 136692
  },
  "calibration": {
   "by_type": {
    "minimum": {
     "seasons": 907,
-    "mean": 11.4
+    "mean": 10.7
    },
    "negotiated": {
     "seasons": 2115,
-    "mean": -5.5
+    "mean": -7.3
    },
    "max": {
     "seasons": 265,
-    "mean": -17.3
+    "mean": -43.3
+   },
+   "max, not a young max extension": {
+    "seasons": 140,
+    "mean": -66.4
    }
   },
   "by_decile": [
@@ -1159,7 +1499,7 @@
      -4.5
     ],
     "seasons": 329,
-    "mean": -6.9
+    "mean": -9.4
    },
    {
     "projected": [
@@ -1167,7 +1507,7 @@
      3.5
     ],
     "seasons": 329,
-    "mean": -4.5
+    "mean": -3.9
    },
    {
     "projected": [
@@ -1175,7 +1515,7 @@
      10.5
     ],
     "seasons": 329,
-    "mean": -2.2
+    "mean": -5.6
    },
    {
     "projected": [
@@ -1183,7 +1523,7 @@
      17.9
     ],
     "seasons": 329,
-    "mean": -2.7
+    "mean": -5.0
    },
    {
     "projected": [
@@ -1191,7 +1531,7 @@
      29.3
     ],
     "seasons": 329,
-    "mean": -3.8
+    "mean": -4.7
    },
    {
     "projected": [
@@ -1199,7 +1539,7 @@
      43.2
     ],
     "seasons": 329,
-    "mean": -3.4
+    "mean": -5.6
    },
    {
     "projected": [
@@ -1207,7 +1547,7 @@
      60.1
     ],
     "seasons": 329,
-    "mean": -6.5
+    "mean": -10.0
    },
    {
     "projected": [
@@ -1215,7 +1555,7 @@
      84.8
     ],
     "seasons": 328,
-    "mean": -4.1
+    "mean": -8.1
    },
    {
     "projected": [
@@ -1223,7 +1563,7 @@
      125.7
     ],
     "seasons": 328,
-    "mean": -3.5
+    "mean": -9.7
    },
    {
     "projected": [
@@ -1231,32 +1571,36 @@
      684.5
     ],
     "seasons": 328,
-    "mean": 19.8
+    "mean": 9.5
    }
   ],
   "all": {
    "seasons": 3287,
-   "mean": -1.8
+   "mean": -5.2
   },
   "fails": [
    "minimum",
    "max",
-   "decile 10"
+   "max, not a young max extension"
   ]
  },
  "calibration_signings": {
   "by_type": {
    "minimum": {
     "seasons": 907,
-    "mean": 11.4
+    "mean": 10.7
    },
    "negotiated": {
     "seasons": 1751,
-    "mean": -7.9
+    "mean": -9.0
    },
    "max": {
     "seasons": 96,
-    "mean": -14.8
+    "mean": -42.1
+   },
+   "max, not a young max extension": {
+    "seasons": 72,
+    "mean": -46.2
    }
   },
   "by_decile": [
@@ -1266,7 +1610,7 @@
      -6.3
     ],
     "seasons": 276,
-    "mean": -6.4
+    "mean": -9.5
    },
    {
     "projected": [
@@ -1274,7 +1618,7 @@
      1.6
     ],
     "seasons": 276,
-    "mean": -2.3
+    "mean": -0.8
    },
    {
     "projected": [
@@ -1282,7 +1626,7 @@
      8.0
     ],
     "seasons": 276,
-    "mean": 0.3
+    "mean": -0.4
    },
    {
     "projected": [
@@ -1290,7 +1634,7 @@
      14.0
     ],
     "seasons": 276,
-    "mean": -2.9
+    "mean": -5.4
    },
    {
     "projected": [
@@ -1298,7 +1642,7 @@
      22.5
     ],
     "seasons": 275,
-    "mean": -2.3
+    "mean": -4.0
    },
    {
     "projected": [
@@ -1306,7 +1650,7 @@
      33.5
     ],
     "seasons": 275,
-    "mean": -3.7
+    "mean": -4.5
    },
    {
     "projected": [
@@ -1314,7 +1658,7 @@
      49.3
     ],
     "seasons": 275,
-    "mean": -2.6
+    "mean": -2.9
    },
    {
     "projected": [
@@ -1322,7 +1666,7 @@
      68.8
     ],
     "seasons": 275,
-    "mean": -3.5
+    "mean": -5.3
    },
    {
     "projected": [
@@ -1330,7 +1674,7 @@
      103.4
     ],
     "seasons": 275,
-    "mean": -1.5
+    "mean": -4.0
    },
    {
     "projected": [
@@ -1338,27 +1682,32 @@
      684.5
     ],
     "seasons": 275,
-    "mean": 7.0
+    "mean": 0.3
    }
   ],
   "all": {
    "seasons": 2754,
-   "mean": -1.8
+   "mean": -3.7
   },
   "fails": [
    "minimum",
-   "max"
+   "max",
+   "max, not a young max extension"
   ]
  },
  "calibration_extensions": {
   "by_type": {
    "negotiated": {
     "seasons": 364,
-    "mean": 6.1
+    "mean": 0.7
    },
    "max": {
     "seasons": 169,
-    "mean": -18.8
+    "mean": -43.9
+   },
+   "max, not a young max extension": {
+    "seasons": 68,
+    "mean": -87.7
    }
   },
   "by_decile": [
@@ -1368,7 +1717,7 @@
      15.2
     ],
     "seasons": 54,
-    "mean": -32.8
+    "mean": -45.3
    },
    {
     "projected": [
@@ -1376,7 +1725,7 @@
      34.7
     ],
     "seasons": 54,
-    "mean": -3.9
+    "mean": -11.1
    },
    {
     "projected": [
@@ -1384,7 +1733,7 @@
      49.0
     ],
     "seasons": 54,
-    "mean": -8.6
+    "mean": -15.9
    },
    {
     "projected": [
@@ -1392,7 +1741,7 @@
      62.3
     ],
     "seasons": 53,
-    "mean": -24.4
+    "mean": -35.2
    },
    {
     "projected": [
@@ -1400,7 +1749,7 @@
      81.8
     ],
     "seasons": 53,
-    "mean": -21.9
+    "mean": -35.1
    },
    {
     "projected": [
@@ -1408,7 +1757,7 @@
      97.7
     ],
     "seasons": 53,
-    "mean": -2.0
+    "mean": -11.7
    },
    {
     "projected": [
@@ -1416,7 +1765,7 @@
      119.7
     ],
     "seasons": 53,
-    "mean": 5.3
+    "mean": -4.1
    },
    {
     "projected": [
@@ -1424,7 +1773,7 @@
      148.2
     ],
     "seasons": 53,
-    "mean": -15.8
+    "mean": -27.6
    },
    {
     "projected": [
@@ -1432,7 +1781,7 @@
      201.9
     ],
     "seasons": 53,
-    "mean": -12.0
+    "mean": -26.3
    },
    {
     "projected": [
@@ -1440,18 +1789,22 @@
      522.5
     ],
     "seasons": 53,
-    "mean": 99.3
+    "mean": 78.1
    }
   ],
   "all": {
    "seasons": 533,
-   "mean": -1.8
+   "mean": -13.5
   },
   "fails": [
    "max",
+   "max, not a young max extension",
    "decile 1",
+   "decile 2",
+   "decile 3",
    "decile 4",
    "decile 5",
+   "decile 6",
    "decile 8",
    "decile 9",
    "decile 10"
@@ -1464,126 +1817,599 @@
    "seasons": 88,
    "median_pay": 2019706,
    "model_median": 2905851,
-   "mean_grade": 7.3
+   "mean_grade": 7.1
   },
   {
    "projected": "below 0",
    "type": "negotiated",
    "seasons": 51,
    "median_pay": 13000000,
-   "model_median": 7880818,
-   "mean_grade": -32.2
+   "model_median": 7379801,
+   "mean_grade": -36.5
   },
   {
    "projected": "0 to 35",
    "type": "minimum",
    "seasons": 203,
    "median_pay": 2019706,
-   "model_median": 2528233,
-   "mean_grade": 8.3
+   "model_median": 2463490,
+   "mean_grade": 7.2
   },
   {
    "projected": "0 to 35",
    "type": "negotiated",
    "seasons": 257,
    "median_pay": 9130000,
-   "model_median": 8066518,
-   "mean_grade": -8.8
+   "model_median": 8510799,
+   "mean_grade": -10.4
   },
   {
    "projected": "35 to 70",
    "type": "minimum",
    "seasons": 27,
    "median_pay": 2019706,
-   "model_median": 3196448,
-   "mean_grade": 13.0
+   "model_median": 3543012,
+   "mean_grade": 19.1
   },
   {
    "projected": "35 to 70",
    "type": "negotiated",
    "seasons": 225,
    "median_pay": 11215260,
-   "model_median": 14890796,
-   "mean_grade": 3.8
+   "model_median": 14466194,
+   "mean_grade": 3.3
   },
   {
    "projected": "35 to 70",
    "type": "max",
    "seasons": 21,
    "median_pay": 36016200,
-   "model_median": 26699260,
-   "mean_grade": -92.0
+   "model_median": 24646772,
+   "mean_grade": -116.3
   },
   {
    "projected": "70 to 110",
    "type": "minimum",
    "seasons": 5,
    "median_pay": 2087519,
-   "model_median": 3993262,
-   "mean_grade": 14.2
+   "model_median": 3634153,
+   "mean_grade": 21.2
   },
   {
    "projected": "70 to 110",
    "type": "negotiated",
    "seasons": 139,
    "median_pay": 16071429,
-   "model_median": 20188229,
-   "mean_grade": 16.6
+   "model_median": 19933507,
+   "mean_grade": 24.0
   },
   {
    "projected": "70 to 110",
    "type": "max",
    "seasons": 29,
    "median_pay": 37096620,
-   "model_median": 29629773,
-   "mean_grade": -64.4
+   "model_median": 28443902,
+   "mean_grade": -89.4
   },
   {
    "projected": "110 to 160",
    "type": "negotiated",
    "seasons": 55,
    "median_pay": 18706896,
-   "model_median": 23010895,
-   "mean_grade": 26.0
+   "model_median": 23640139,
+   "mean_grade": 29.0
   },
   {
    "projected": "110 to 160",
    "type": "max",
    "seasons": 49,
    "median_pay": 38172414,
-   "model_median": 35147000,
-   "mean_grade": -30.7
+   "model_median": 30899398,
+   "mean_grade": -58.7
   },
   {
    "projected": "160 and up",
    "type": "negotiated",
    "seasons": 15,
    "median_pay": 33047804,
-   "model_median": 34646888,
-   "mean_grade": 27.2
+   "model_median": 32819091,
+   "mean_grade": 1.2
   },
   {
    "projected": "160 and up",
    "type": "max",
    "seasons": 56,
    "median_pay": 39755155,
-   "model_median": 38661750,
-   "mean_grade": 52.5
+   "model_median": 36693480,
+   "mean_grade": 29.5
   }
  ],
+ "gate": {
+  "passed": false,
+  "fails": [
+   "everything: decile 10 (126 to 684 points)",
+   "everything: decile 2 (-4 to 4 points)",
+   "everything: decile 3 (4 to 10 points)",
+   "everything: decile 4 (10 to 18 points)",
+   "everything: decile 5 (18 to 29 points)",
+   "everything: decile 9 (85 to 126 points)",
+   "everything: max",
+   "everything: max, not a young max extension",
+   "everything: negotiated",
+   "everything: the average season",
+   "signings: decile 10 (104 to 684 points)",
+   "signings: decile 2 (-6 to 2 points)",
+   "signings: decile 3 (2 to 8 points)",
+   "signings: decile 4 (8 to 14 points)",
+   "signings: decile 5 (14 to 22 points)",
+   "signings: max",
+   "signings: max, not a young max extension",
+   "signings: negotiated",
+   "extensions: decile 1 (-132 to 15 points)",
+   "extensions: decile 10 (206 to 522 points)",
+   "extensions: decile 4 (49 to 62 points)",
+   "extensions: decile 5 (62 to 82 points)",
+   "extensions: decile 8 (120 to 148 points)",
+   "extensions: decile 9 (149 to 202 points)",
+   "extensions: max",
+   "extensions: max, not a young max extension",
+   "extensions: the average season"
+  ],
+  "known_exception": [],
+  "sets": {
+   "everything": {
+    "average_season": {
+     "seasons": 3287,
+     "mean": -5.2
+    },
+    "groups": [
+     {
+      "group": "minimum",
+      "seasons": 907,
+      "mean": 10.7,
+      "right_model_90": [
+       9.9,
+       13.5
+      ],
+      "inside": true
+     },
+     {
+      "group": "negotiated",
+      "seasons": 2115,
+      "mean": -7.3,
+      "right_model_90": [
+       -15.0,
+       -8.3
+      ],
+      "inside": false
+     },
+     {
+      "group": "max",
+      "seasons": 265,
+      "mean": -43.3,
+      "right_model_90": [
+       13.2,
+       41.6
+      ],
+      "inside": false
+     },
+     {
+      "group": "max, not a young max extension",
+      "seasons": 140,
+      "mean": -66.4,
+      "right_model_90": [
+       0.7,
+       42.8
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 1 (-132 to -4 points)",
+      "seasons": 329,
+      "mean": -9.4,
+      "right_model_90": [
+       -15.5,
+       -5.3
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 2 (-4 to 4 points)",
+      "seasons": 329,
+      "mean": -3.9,
+      "right_model_90": [
+       -15.4,
+       -5.9
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 3 (4 to 10 points)",
+      "seasons": 329,
+      "mean": -5.6,
+      "right_model_90": [
+       -16.2,
+       -6.4
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 4 (10 to 18 points)",
+      "seasons": 329,
+      "mean": -5.0,
+      "right_model_90": [
+       -15.7,
+       -6.7
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 5 (18 to 29 points)",
+      "seasons": 329,
+      "mean": -4.7,
+      "right_model_90": [
+       -16.1,
+       -5.1
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 6 (29 to 43 points)",
+      "seasons": 329,
+      "mean": -5.6,
+      "right_model_90": [
+       -14.2,
+       -0.3
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 7 (43 to 60 points)",
+      "seasons": 329,
+      "mean": -10.0,
+      "right_model_90": [
+       -12.7,
+       1.6
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 8 (60 to 85 points)",
+      "seasons": 328,
+      "mean": -8.1,
+      "right_model_90": [
+       -11.1,
+       5.6
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 9 (85 to 126 points)",
+      "seasons": 328,
+      "mean": -9.7,
+      "right_model_90": [
+       -8.2,
+       8.1
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 10 (126 to 684 points)",
+      "seasons": 328,
+      "mean": 9.5,
+      "right_model_90": [
+       29.3,
+       44.8
+      ],
+      "inside": false
+     }
+    ]
+   },
+   "signings": {
+    "average_season": {
+     "seasons": 2754,
+     "mean": -3.7
+    },
+    "groups": [
+     {
+      "group": "minimum",
+      "seasons": 907,
+      "mean": 10.7,
+      "right_model_90": [
+       9.3,
+       12.8
+      ],
+      "inside": true
+     },
+     {
+      "group": "negotiated",
+      "seasons": 1751,
+      "mean": -9.0,
+      "right_model_90": [
+       -19.2,
+       -12.2
+      ],
+      "inside": false
+     },
+     {
+      "group": "max",
+      "seasons": 96,
+      "mean": -42.1,
+      "right_model_90": [
+       -1.2,
+       46.8
+      ],
+      "inside": false
+     },
+     {
+      "group": "max, not a young max extension",
+      "seasons": 72,
+      "mean": -46.2,
+      "right_model_90": [
+       1.6,
+       62.6
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 1 (-69 to -6 points)",
+      "seasons": 276,
+      "mean": -9.5,
+      "right_model_90": [
+       -17.1,
+       -5.3
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 2 (-6 to 2 points)",
+      "seasons": 276,
+      "mean": -0.8,
+      "right_model_90": [
+       -15.1,
+       -6.5
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 3 (2 to 8 points)",
+      "seasons": 276,
+      "mean": -0.4,
+      "right_model_90": [
+       -15.1,
+       -6.4
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 4 (8 to 14 points)",
+      "seasons": 276,
+      "mean": -5.4,
+      "right_model_90": [
+       -16.1,
+       -5.8
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 5 (14 to 22 points)",
+      "seasons": 275,
+      "mean": -4.0,
+      "right_model_90": [
+       -16.3,
+       -5.9
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 6 (22 to 34 points)",
+      "seasons": 275,
+      "mean": -4.5,
+      "right_model_90": [
+       -15.5,
+       -3.8
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 7 (34 to 49 points)",
+      "seasons": 275,
+      "mean": -2.9,
+      "right_model_90": [
+       -14.9,
+       -1.3
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 8 (49 to 69 points)",
+      "seasons": 275,
+      "mean": -5.3,
+      "right_model_90": [
+       -13.3,
+       2.1
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 9 (69 to 103 points)",
+      "seasons": 275,
+      "mean": -4.0,
+      "right_model_90": [
+       -12.1,
+       5.4
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 10 (104 to 684 points)",
+      "seasons": 275,
+      "mean": 0.3,
+      "right_model_90": [
+       9.2,
+       28.3
+      ],
+      "inside": false
+     }
+    ]
+   },
+   "extensions": {
+    "average_season": {
+     "seasons": 533,
+     "mean": -13.5
+    },
+    "groups": [
+     {
+      "group": "negotiated",
+      "seasons": 364,
+      "mean": 0.7,
+      "right_model_90": [
+       -3.2,
+       13.7
+      ],
+      "inside": true
+     },
+     {
+      "group": "max",
+      "seasons": 169,
+      "mean": -43.9,
+      "right_model_90": [
+       15.5,
+       46.4
+      ],
+      "inside": false
+     },
+     {
+      "group": "max, not a young max extension",
+      "seasons": 68,
+      "mean": -87.7,
+      "right_model_90": [
+       -19.1,
+       29.4
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 1 (-132 to 15 points)",
+      "seasons": 54,
+      "mean": -45.3,
+      "right_model_90": [
+       -29.7,
+       13.7
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 2 (15 to 35 points)",
+      "seasons": 54,
+      "mean": -11.1,
+      "right_model_90": [
+       -25.9,
+       10.0
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 3 (35 to 49 points)",
+      "seasons": 54,
+      "mean": -15.9,
+      "right_model_90": [
+       -24.1,
+       11.6
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 4 (49 to 62 points)",
+      "seasons": 53,
+      "mean": -35.2,
+      "right_model_90": [
+       -19.0,
+       16.5
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 5 (62 to 82 points)",
+      "seasons": 53,
+      "mean": -35.1,
+      "right_model_90": [
+       -22.3,
+       16.7
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 6 (82 to 98 points)",
+      "seasons": 53,
+      "mean": -11.7,
+      "right_model_90": [
+       -16.5,
+       16.3
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 7 (98 to 120 points)",
+      "seasons": 53,
+      "mean": -4.1,
+      "right_model_90": [
+       -13.9,
+       21.8
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 8 (120 to 148 points)",
+      "seasons": 53,
+      "mean": -27.6,
+      "right_model_90": [
+       -5.3,
+       27.4
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 9 (149 to 202 points)",
+      "seasons": 53,
+      "mean": -26.3,
+      "right_model_90": [
+       0.7,
+       38.8
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 10 (206 to 522 points)",
+      "seasons": 53,
+      "mean": 78.1,
+      "right_model_90": [
+       91.9,
+       114.2
+      ],
+      "inside": false
+     }
+    ]
+   }
+  }
+ },
  "calibration_1_1_0": {
   "by_type": {
    "minimum": {
     "seasons": 907,
-    "mean": 44.8
+    "mean": 44.6
    },
    "negotiated": {
     "seasons": 2115,
-    "mean": 0.9
+    "mean": 0.8
    },
    "max": {
     "seasons": 265,
-    "mean": -97.8
+    "mean": -97.5
+   },
+   "max, not a young max extension": {
+    "seasons": 140,
+    "mean": -129.8
    }
   },
   "by_decile": [
@@ -1593,7 +2419,7 @@
      -4.5
     ],
     "seasons": 329,
-    "mean": -9.3
+    "mean": -9.1
    },
    {
     "projected": [
@@ -1601,7 +2427,7 @@
      3.5
     ],
     "seasons": 329,
-    "mean": 21.0
+    "mean": 21.2
    },
    {
     "projected": [
@@ -1609,7 +2435,7 @@
      10.5
     ],
     "seasons": 329,
-    "mean": 25.8
+    "mean": 25.6
    },
    {
     "projected": [
@@ -1617,7 +2443,7 @@
      17.9
     ],
     "seasons": 329,
-    "mean": 25.4
+    "mean": 25.0
    },
    {
     "projected": [
@@ -1625,7 +2451,7 @@
      29.3
     ],
     "seasons": 329,
-    "mean": 22.4
+    "mean": 21.7
    },
    {
     "projected": [
@@ -1633,7 +2459,7 @@
      43.2
     ],
     "seasons": 329,
-    "mean": 12.5
+    "mean": 13.3
    },
    {
     "projected": [
@@ -1641,7 +2467,7 @@
      60.1
     ],
     "seasons": 329,
-    "mean": -3.7
+    "mean": -3.8
    },
    {
     "projected": [
@@ -1649,7 +2475,7 @@
      84.8
     ],
     "seasons": 328,
-    "mean": -6.9
+    "mean": -6.6
    },
    {
     "projected": [
@@ -1657,7 +2483,7 @@
      125.7
     ],
     "seasons": 328,
-    "mean": -14.8
+    "mean": -15.3
    },
    {
     "projected": [
@@ -1665,16 +2491,17 @@
      684.5
     ],
     "seasons": 328,
-    "mean": -22.1
+    "mean": -22.7
    }
   ],
   "all": {
    "seasons": 3287,
-   "mean": 5.1
+   "mean": 5.0
   },
   "fails": [
    "minimum",
    "max",
+   "max, not a young max extension",
    "decile 2",
    "decile 3",
    "decile 4",
@@ -1690,104 +2517,104 @@
    "type": "minimum",
    "seasons": 88,
    "median_pay": 2019706,
-   "model_median": 3775231,
-   "mean_grade": 20.2
+   "model_median": 3712674,
+   "mean_grade": 19.9
   },
   {
    "projected": "below 0",
    "type": "negotiated",
    "seasons": 51,
    "median_pay": 13000000,
-   "model_median": 5347432,
-   "mean_grade": -73.7
+   "model_median": 5359490,
+   "mean_grade": -74.7
   },
   {
    "projected": "0 to 35",
    "type": "minimum",
    "seasons": 203,
    "median_pay": 2019706,
-   "model_median": 5172512,
-   "mean_grade": 35.4
+   "model_median": 5208518,
+   "mean_grade": 35.3
   },
   {
    "projected": "0 to 35",
    "type": "negotiated",
    "seasons": 257,
    "median_pay": 9130000,
-   "model_median": 10922447,
-   "mean_grade": 4.7
+   "model_median": 10990481,
+   "mean_grade": 4.1
   },
   {
    "projected": "35 to 70",
    "type": "minimum",
    "seasons": 27,
    "median_pay": 2019706,
-   "model_median": 8174279,
-   "mean_grade": 58.6
+   "model_median": 8142025,
+   "mean_grade": 58.9
   },
   {
    "projected": "35 to 70",
    "type": "negotiated",
    "seasons": 225,
    "median_pay": 11215260,
-   "model_median": 14809144,
-   "mean_grade": 5.8
+   "model_median": 14722978,
+   "mean_grade": 4.9
   },
   {
    "projected": "35 to 70",
    "type": "max",
    "seasons": 21,
    "median_pay": 36016200,
-   "model_median": 20514891,
-   "mean_grade": -180.4
+   "model_median": 20962350,
+   "mean_grade": -174.1
   },
   {
    "projected": "70 to 110",
    "type": "minimum",
    "seasons": 5,
    "median_pay": 2087519,
-   "model_median": 12242952,
-   "mean_grade": 55.1
+   "model_median": 12600758,
+   "mean_grade": 60.6
   },
   {
    "projected": "70 to 110",
    "type": "negotiated",
    "seasons": 139,
    "median_pay": 16071429,
-   "model_median": 18358214,
-   "mean_grade": 18.9
+   "model_median": 18630724,
+   "mean_grade": 19.2
   },
   {
    "projected": "70 to 110",
    "type": "max",
    "seasons": 29,
    "median_pay": 37096620,
-   "model_median": 24186632,
-   "mean_grade": -166.3
+   "model_median": 24041277,
+   "mean_grade": -161.9
   },
   {
    "projected": "110 to 160",
    "type": "negotiated",
    "seasons": 55,
    "median_pay": 18706896,
-   "model_median": 22062031,
-   "mean_grade": 18.7
+   "model_median": 22030003,
+   "mean_grade": 19.1
   },
   {
    "projected": "110 to 160",
    "type": "max",
    "seasons": 49,
    "median_pay": 38172414,
-   "model_median": 27605314,
-   "mean_grade": -113.0
+   "model_median": 27416118,
+   "mean_grade": -114.4
   },
   {
    "projected": "160 and up",
    "type": "negotiated",
    "seasons": 15,
    "median_pay": 33047804,
-   "model_median": 29332889,
-   "mean_grade": -37.8
+   "model_median": 29391304,
+   "mean_grade": -38.5
   },
   {
    "projected": "160 and up",
@@ -1795,107 +2622,122 @@
    "seasons": 56,
    "median_pay": 39755155,
    "model_median": 34005250,
-   "mean_grade": -31.0
+   "mean_grade": -32.1
   }
  ],
  "simulated_if_right": {
   "by_type": {
    "minimum": {
-    "mean": 8.2,
+    "mean": 11.7,
     "range_90": [
-     6.8,
-     9.7
+     9.9,
+     13.5
     ],
-    "share_of_seasons": 0.278
+    "share_of_seasons": 0.275
    },
    "negotiated": {
-    "mean": -8.3,
+    "mean": -11.6,
     "range_90": [
-     -10.6,
-     -5.6
+     -15.0,
+     -8.3
     ],
-    "share_of_seasons": 0.674
+    "share_of_seasons": 0.678
    },
    "max": {
-    "mean": 46.5,
+    "mean": 27.1,
     "range_90": [
-     34.4,
-     58.8
+     13.2,
+     41.6
     ],
-    "share_of_seasons": 0.048
+    "share_of_seasons": 0.047
+   },
+   "max, not a young max extension": {
+    "mean": 20.0,
+    "range_90": [
+     0.7,
+     42.8
+    ],
+    "share_of_seasons": 0.028
    }
   },
   "by_decile": [
    {
-    "mean": -7.3,
+    "mean": -10.6,
     "range_90": [
-     -11.8,
-     -2.4
+     -15.5,
+     -5.3
     ]
    },
    {
-    "mean": -6.6,
+    "mean": -10.6,
     "range_90": [
-     -10.6,
-     -3.1
+     -15.4,
+     -5.9
     ]
    },
    {
-    "mean": -7.3,
+    "mean": -10.7,
     "range_90": [
-     -11.0,
-     -3.4
+     -16.2,
+     -6.4
     ]
    },
    {
-    "mean": -8.1,
+    "mean": -11.0,
     "range_90": [
-     -11.7,
-     -4.4
+     -15.7,
+     -6.7
     ]
    },
    {
-    "mean": -7.1,
+    "mean": -10.3,
     "range_90": [
-     -11.4,
-     -2.6
+     -16.1,
+     -5.1
     ]
    },
    {
-    "mean": -5.5,
+    "mean": -7.9,
     "range_90": [
-     -10.4,
-     -0.5
+     -14.2,
+     -0.3
     ]
    },
    {
-    "mean": -4.2,
+    "mean": -5.7,
     "range_90": [
-     -9.6,
-     1.7
+     -12.7,
+     1.6
     ]
    },
    {
-    "mean": -2.7,
+    "mean": -3.1,
     "range_90": [
-     -8.7,
-     3.1
+     -11.1,
+     5.6
     ]
    },
    {
-    "mean": -0.7,
+    "mean": -0.6,
     "range_90": [
-     -7.7,
-     6.7
+     -8.2,
+     8.1
     ]
    },
    {
-    "mean": 38.5,
+    "mean": 37.1,
     "range_90": [
-     31.8,
-     45.4
+     29.3,
+     44.8
     ]
    }
-  ]
+  ],
+  "all": {
+   "mean": -3.4,
+   "range_90": [
+    -5.9,
+    -0.7
+   ]
+  }
  }
 }

@@ -129,16 +129,46 @@ def build():
                              'verified': x['row']['verification'] in M.VERIFIED and st == 'set', 'yos': yos + k, 'lo': lo, 'hi': hi, 'option': x.get('option'), 'team': x['team'],
                              'minimum': any(m.startswith('minimum') for m in rm) or bool(lo and full <= lo * 1.02),
                              'rookie_scale': any(m.startswith('rookie scale') for m in rm)})
+            # waived: at the time, the contract as signed (the waiver is hindsight). The seasons after it are rebuilt: their number
+            # from the length signed, else from the dead money (a stretch spreads n seasons over 2n + 1, in equal parts); their pay
+            # continues the last raise. As it turned out, they produce nothing and cost what the team still owed (Adam, Dec 1).
+            dm = c.get('dead_money_after') if c.get('waived_on') else None
+            n_after = 0
+            if c.get('waived_on') and c['ended'] == 'waived':
+                if c.get('signed_years') and c['signed_years'] > len(rows):
+                    n_after = c['signed_years'] - len(rows)
+                elif dm:
+                    a_ = [x[1] for x in dm['by_season']]
+                    m_ = len(a_)
+                    n_after = (m_ - 1) // 2 if m_ >= 3 and m_ % 2 and max(a_) - min(a_) <= 0.01 * max(a_) else m_
+            lr = rows[-1]
+            g_ = max(-0.08, min(0.08, rows[-1]['pay'] / rows[-2]['pay'] - 1)) if len(rows) >= 2 and rows[-2]['frac'] == 1 else 0.0
+            for j in range(1, n_after + 1):
+                s = M.nxt(lr['season'], j)
+                if s not in pr:
+                    break
+                cp, st = M.cap_or_projected(s)
+                pay = lr['pay'] / lr['frac'] * (1 + g_) ** j
+                lo, hi = M.min_for(s, yos + len(rows)), M.max_for(s, yos + len(rows))
+                rows.append({'season': s, 'k': len(rows) + 1, 'pay': int(round(pay)), 'cap': cp, 'cap_status': st, 'share': pay / cp, 'frac': 1.0, 'proj': pr[s], 'realized': 0.0,
+                             'how': 'after the waiver', 'after_waiver': True, 'verified': False, 'yos': yos + len(rows), 'lo': lo, 'hi': hi, 'option': None, 'team': lr['team'],
+                             'minimum': bool(lo and pay <= lo * 1.02), 'rookie_scale': False})
+            owed = sum(a / M.cap_or_projected(x)[0] for x, a in dm['by_season']) if dm else 0.0
             r0 = rows[0]
             mx = bool(r0['hi'] and r0['pay'] / r0['frac'] >= r0['hi'] - 1) or any(m.startswith('maximum') for m in (c['seasons'][0]['row'].get('detail') or {}).get('rule_match') or [])
             for r in rows:
                 r['type'] = 'max' if mx else 'minimum' if r['minimum'] else 'negotiated'
             p = [max(r['proj'], 0) / 100 for r in rows]
             rk = bool(pp and pp['kind'] == 'rookie scale')
+            # a young player's max or near-max deal, signed on his rookie deal or right after it (an extension, or his restricted
+            # free agency): the projection underrates young stars, so these grade low (until the models revisit)
+            near_max = bool(r0['hi'] and r0['pay'] / r0['frac'] >= 0.9 * r0['hi'])
+            after_rookie = bool(rk and (c['kind'] == 'extension' or c['ledger_kind'] == 're-sign')
+                                and c['date'] <= f"{int(pp['seasons'][-1]['season'][:4]) + 2}-06-30")
             out.append({'player': (T.HIST_BY.get(b) or [{'player': next((x['player'] for x in T.CUR['contracts'] if x.get('br_id') == b), b)}])[0]['player'],
                         'br_id': b, 'team': c['team'], 'date': c['date'], 'kind': c['kind'], 'summer': summer, 'start': s0, 'rows': rows, 'max_deal': mx,
                         'age': round(float(last['age'] + int(s0[:4]) + 1 - last['y']), 1), 'pos': last.get('pos'), 'length': int(c.get('signed_years') or len(rows)),
-                        'prev_first': bool(pp and all(p['kind'] in ('10-day', 'two-way') for p in cs[:i] if p is not pp)), 'resign': c['ledger_kind'] == 're-sign', 'yos': yos, 'prev': None if prev is None else min(prev, 0.36), 'prev_rookie': rk,
+                        'young_max': bool(near_max and after_rookie), 'prev_first': bool(pp and all(p['kind'] in ('10-day', 'two-way') for p in cs[:i] if p is not pp)), 'resign': c['ledger_kind'] == 're-sign', 'yos': yos, 'prev': None if prev is None else min(prev, 0.36), 'prev_rookie': rk,
                         'prev_max': bool(prev and prev >= 0.93 * r0['hi'] / r0['cap']) if r0['hi'] else False,
                         'rfa': bool(c['kind'] == 'signing' and ((rk and len(pp['seasons']) >= 4) or (pp and yos <= 3 and c['ledger_kind'] == 're-sign'))),
                         'let_go': bool(pp and pp.get('waived_on') and pp['waived_on'] < c['date'] and int(c['date'][:4]) - int(pp['waived_on'][:4]) <= 1),
@@ -147,7 +177,7 @@ def build():
                         'in_season': in_season, 'p1': p[0], 'proj_mean': float(np.mean([r['proj'] for r in rows])),
                         'late': min(max((dt.date.fromisoformat(c['date']) - dt.date.fromisoformat(opens.get(summer, c['date']))).days, 0), 90) / 30 if c['kind'] == 'signing' else 0.0,
                         'signed_years': c.get('signed_years'), 'option_declined': c.get('option_declined'), 'ended': c.get('ended'), 'waived_on': c.get('waived_on'),
-                        'dead_money_after': c.get('dead_money_after'), 'running': rows[-1]['season'] >= now, 'total_reported': c.get('total_reported')})
+                        'dead_money_after': dm, 'owed_share': owed, 'running': rows[-1]['season'] >= now, 'total_reported': c.get('total_reported')})
     return out, dict(left), now
 
 
@@ -156,15 +186,17 @@ def fit_rows(cs, kinds=('signing', 'extension')):
 
 
 # ------------------------------------------------------------------ the inputs (each kept only if it lowers the error both ways)
+# What he was paid before is not an input (Adam, Dec 1 2026): a market grade must not depend on his last contract. It cut the
+# out-of-sample error most of anything (5.05% to 4.11%), but it priced Jalen Brunson's 2022 deal off his second-round pay and
+# made veterans who took the minimum after big contracts look like $50M bargains (LeBron James, Khris Middleton, 2026).
 def _prev(c):
     q = c['prev'] or 0.0
     return [q, float(c['prev'] is None), q * q * 4, float(c['prev'] is not None and q < 0.022), float(c['prev_max']), q * c['p1'] * 4]
 
 
 INPUTS = {
-    'what he was paid before': _prev,
     'how he came in': lambda c: [float(c[k]) for k in ('two_way', 'undrafted', 'ten_day', 'claimed')],
-    'waived or bought out since': lambda c: [float(c['let_go']), float(c['let_go']) * (c['prev'] or 0)],
+    'waived or bought out since': lambda c: [float(c['let_go'])],
     'restricted free agent': lambda c: [float(c['rfa']), float(c['rfa']) * c['p1']],
     'years of service': lambda c: [min(c['yos'], 12) / 10, float(c['yos'] <= 3), float(c['prev_rookie']), float(c['prev_rookie']) * c['p1']],
     'the first season\'s projection': lambda c: [c['p1'], c['p1'] ** 2, c['length'] / 5 * c['p1']],
@@ -172,7 +204,7 @@ INPUTS = {
     'his own team': lambda c: [float(c['resign'])],
     'signed during the season': lambda c: [float(c['in_season']), float(c['in_season']) * c['p1']],
     'days into the summer': lambda c: [min(c['late'], 1.0), max(c['late'] - 1, 0.0), min(c['late'], 1.0) * c['p1']],
-    'his contract before was his first': lambda c: [float(c['prev_first']), float(c['prev_first']) * c['p1'], float(c['prev_first']) * (c['prev'] or 0)],
+    'his contract before was his first': lambda c: [float(c['prev_first']), float(c['prev_first']) * c['p1']],
     'an extension': lambda c: [float(c['kind'] == 'extension'), float(c['kind'] == 'extension') * c['p1']],
     'age past 33 and one-year deals': lambda c: [max(c['age'] - 33, 0) / 4, float(c['length'] == 1), float(c['length'] == 1) * c['p1']],
 }
@@ -312,9 +344,21 @@ def season_grade(v, r, price):
     return (max(v, (r['lo'] or 0) / r['cap']) - r['share']) * r['frac'] / price
 
 
+YOUNG = 'max, not a young max extension'
+
+
+def _groups(r, c):
+    out = [r['type']]
+    if r['type'] == 'max' and not c['young_max']:
+        out.append(YOUNG)
+    return out
+
+
 def calibration(cs, P, prices, kinds=('signing', 'extension')):
-    g = [(r['type'], r['proj'], season_grade(P[(id(c), r['k'])][0], r, prices[c['summer']]), c['kind']) for c, r in fit_rows(cs, kinds) if (id(c), r['k']) in P]
-    out = {'by_type': {t: {'seasons': len(v), 'mean': round(float(np.mean(v)), 1)} for t in ('minimum', 'negotiated', 'max') for v in [[x[2] for x in g if x[0] == t]] if v}}
+    """The average grade a season, out of sample, by deal type and by projection decile."""
+    g = [(_groups(r, c), r['proj'], season_grade(P[(id(c), r['k'])][0], r, prices[c['summer']])) for c, r in fit_rows(cs, kinds) if (id(c), r['k']) in P]
+    out = {'by_type': {t: {'seasons': len(v), 'mean': round(float(np.mean(v)), 1)} for t in ('minimum', 'negotiated', 'max', YOUNG)
+                       for v in [[x[2] for x in g if t in x[0]]] if v}}
     p = np.array([x[1] for x in g])
     o = np.argsort(p, kind='stable')
     out['by_decile'] = [{'projected': [round(float(p[ix[0]]), 1), round(float(p[ix[-1]]), 1)], 'seasons': len(ix), 'mean': round(float(np.mean([g[i][2] for i in ix])), 1)} for ix in np.array_split(o, 10)]
@@ -329,28 +373,65 @@ def simulated(cs, P, prices, make, n=200, kinds=('signing', 'extension')):
     Deal type is read off the pay, so a right model grades the low draws (minimum deals) above zero and the rest below."""
     rng, m = np.random.default_rng(5), make()
     items = [(c, r) + P[(id(c), r['k'])] for c, r in fit_rows(cs, kinds) if (id(c), r['k']) in P]
+    if not items:
+        return {}
+    cid = {}
+    ci = np.array([cid.setdefault(id(c), len(cid)) for c, *_ in items])
+    v = np.array([x[2] for x in items]); l = np.array([x[3] for x in items]); sg = np.array([x[4] for x in items])
+    cap = np.array([r['cap'] for _, r, *_ in items]); frac = np.array([r['frac'] for _, r, *_ in items])
+    lo = np.array([(r['lo'] or 0) / r['cap'] for _, r, *_ in items]); hi = np.maximum(np.array([(r['hi'] or 1e12) / r['cap'] for _, r, *_ in items]), lo + 1e-9)
+    price = np.array([prices[c['summer']] for c, *_ in items]); young = np.array([c['young_max'] for c, *_ in items])
     p = np.array([r['proj'] for _, r, *_ in items])
     dec = np.empty(len(items), int)
     for i, ix in enumerate(np.array_split(np.argsort(p, kind='stable'), 10)):
         dec[ix] = i
     T, D, S = defaultdict(list), [[] for _ in range(10)], defaultdict(list)
     for _ in range(n):
-        eps, g, kinds_ = {}, np.empty(len(items)), []
-        for j, (c, r, v, l, s) in enumerate(items):
-            e = eps.setdefault(id(c), rng.normal())
-            y = float(m.down(l + s * e))
-            lo, hi = (r['lo'] or 0) / r['cap'], (r['hi'] or 1e12) / r['cap']
-            kinds_.append('minimum' if y <= lo else 'max' if y >= hi else 'negotiated')
-            g[j] = season_grade(v, {**r, 'share': clipped(y, r)}, prices[c['summer']])
-        kinds_ = np.array(kinds_)
-        for t in ('minimum', 'negotiated', 'max'):
-            if (kinds_ == t).any():
-                T[t].append(g[kinds_ == t].mean())
-                S[t].append((kinds_ == t).mean())
+        y = m.down(l + sg * rng.normal(size=len(cid))[ci])
+        k = np.where(y <= lo, 0, np.where(y >= hi, 2, 1))
+        g = (np.maximum(v, lo) - np.clip(y, lo, hi)) * frac / price
+        for t, mask in (('minimum', k == 0), ('negotiated', k == 1), ('max', k == 2), (YOUNG, (k == 2) & ~young)):
+            if mask.any():
+                T[t].append(g[mask].mean())
+                S[t].append(mask.mean())
         for i in range(10):
             D[i].append(g[dec == i].mean())
+        T['all'].append(g.mean())
     q = lambda v: {'mean': round(float(np.mean(v)), 1), 'range_90': [round(float(np.percentile(v, 5)), 1), round(float(np.percentile(v, 95)), 1)]}
-    return {'by_type': {t: {**q(v), 'share_of_seasons': round(float(np.mean(S[t])), 3)} for t, v in T.items()}, 'by_decile': [q(v) for v in D]}
+    return {'by_type': {t: {**q(v), 'share_of_seasons': round(float(np.mean(S[t])), 3)} for t, v in T.items() if t != 'all'}, 'by_decile': [q(v) for v in D], 'all': q(T['all'])}
+
+
+AVERAGE = 5.0                                # the average season, points (Adam, Dec 1 2026)
+
+
+def gate(cs, P, prices, make):
+    """The calibration gate (Adam, Dec 1 2026, in place of the first one): for everything, for signings and for extensions, every
+    group (deal type, projection decile) inside the 90% range a right model shows (simulated), and the average season within
+    +-5 points. Max deals may miss only where the miss is young players' max extensions (a known exception: the projection
+    underrates young stars; the models revisit fixes it), so a max group that misses passes if it does without them."""
+    out = {'passed': True, 'fails': [], 'known_exception': [], 'sets': {}}
+    for name, kinds in (('everything', ('signing', 'extension')), ('signings', ('signing',)), ('extensions', ('extension',))):
+        cal, sim = calibration(cs, P, prices, kinds), simulated(cs, P, prices, make, kinds=kinds)
+        rows = []
+        for t, v in cal['by_type'].items():
+            rng_ = (sim['by_type'].get(t) or {}).get('range_90')
+            rows.append((t, v['mean'], rng_, v['seasons']))
+        for i, (v, sv) in enumerate(zip(cal['by_decile'], sim['by_decile'])):
+            rows.append((f'decile {i + 1} ({v["projected"][0]:.0f} to {v["projected"][1]:.0f} points)', v['mean'], sv['range_90'], v['seasons']))
+        groups = []
+        for t, mean, rng_, n in rows:
+            ok = rng_ is not None and rng_[0] <= mean <= rng_[1]
+            groups.append({'group': t, 'seasons': n, 'mean': mean, 'right_model_90': rng_, 'inside': ok})
+        miss = {g['group'] for g in groups if not g['inside'] and g['right_model_90'] is not None}
+        if 'max' in miss and YOUNG not in miss and YOUNG in {g['group'] for g in groups}:
+            miss.discard('max')
+            out['known_exception'].append(f'{name}: max deals (inside without young players\' max extensions)')
+        if abs(cal['all']['mean']) > AVERAGE:
+            miss.add('the average season')
+        out['fails'] += [f'{name}: {x}' for x in sorted(miss)]
+        out['sets'][name] = {'average_season': cal['all'], 'groups': groups}
+    out['passed'] = not out['fails']
+    return out
 
 
 def bands(cs, P, prices, lo_s='2021-22', hi_s='2025-26'):
@@ -414,14 +495,21 @@ def grades(cs, P, prices, comps):
             g = season_grade(v[0], r, price)
             pred = max(v[0] * r['cap'], r['lo'] or 0) * r['frac']
             ctx = clipped(v[0], r) * r['cap'] * r['frac']
-            rows.append({'season': r['season'], 'team': r['team'], 'type': r['type'], 'pay': r['pay'], 'projected': round(r['proj'] * r['frac'], 1), 'value': round(r['realized'], 1), 'how': r['how'],
+            rows.append({'season': r['season'], 'team': r['team'], 'type': r['type'], 'pay': r['pay'], **({'after_waiver': True} if r.get('after_waiver') else {}), 'projected': round(r['proj'] * r['frac'], 1), 'value': round(r['realized'], 1), 'how': r['how'],
                          'predicted_pay': int(round(pred)), 'market_would_pay': int(round(ctx)), 'price_per_point': int(round(price * r['cap'])), 'grade': round(g, 1),
                          **({'cap': 'projected'} if r['cap_status'] == 'projected' else {}), **({'option': r['option']} if r['option'] else {})})
         if not rows:
             continue
-        to = sum(x['grade'] + x['value'] - x['projected'] for x in rows)
+        # as it turned out: what he produced against what he was paid; seasons after a waiver produce nothing and cost what the team
+        # still owed in place of what the contract would have paid
+        after = [r for r in c['rows'] if r.get('after_waiver')]
+        owed_adj = (sum(r['share'] for r in after) - c['owed_share']) / prices[c['summer']]
+        to = sum(x['grade'] + x['value'] - x['projected'] for x in rows) + owed_adj
+        played = sum(x['pay'] for x in rows if not x.get('after_waiver'))
+        owed = (c.get('dead_money_after') or {}).get('total') or 0
         out.append({'player': c['player'], 'br_id': c['br_id'], 'team': c['team'], 'signed': c['date'], 'kind': c['kind'], 'age': c['age'], 'pos': c['pos'], 'length': c['length'],
-                    'max_deal': c['max_deal'], 'seasons': rows, 'last_season': rows[-1]['season'], 'in_progress': any(x['how'] != 'played' for x in rows),
+                    'max_deal': c['max_deal'], 'young_max_extension': c['young_max'], 'seasons': rows, 'last_season': rows[-1]['season'], 'in_progress': any(x['how'] in ('in progress', 'not played yet') for x in rows),
+                    'cost': played + owed, 'paid_while_he_played': played, 'owed_after_waiver': owed or None,
                     'pay': sum(x['pay'] for x in rows), 'predicted_pay': sum(x['predicted_pay'] for x in rows), 'market_would_pay': sum(x['market_would_pay'] for x in rows),
                     'grade': round(sum(x['grade'] for x in rows), 1), 'grade_turned_out': round(to, 1), 'ended': c['ended'],
                     **{k: c[k] for k in ('signed_years', 'option_declined', 'waived_on', 'dead_money_after') if c.get(k)}, 'comps': comps.get(id(c), [])})
@@ -439,6 +527,7 @@ def evaluate(cs, spec, full=True):
     res['calibration_signings'] = calibration(cs, Pg, prices, ('signing',))
     res['calibration_extensions'] = calibration(cs, Pg, prices, ('extension',))
     res['bands_2021_26'] = bands(cs, Pg, prices)
+    res['gate'] = gate(cs, Pg, prices, mk)
     if full:
         Pf = oos(cs, mk, 'forecast')
         res['out_of_sample']['this model | forecast'] = {**score(cs, Pf), 'by_era_rmse': by_era(cs, Pf)}
@@ -477,6 +566,19 @@ def select(cs, kept0=None, old=None):
     tried = []
     if kept0 is not None:                        # `gm_model.py select power`: the inputs as chosen, the rest again
         kept, tried = tuple(kept0), (old or {}).get('tried', [])
+    if kept0 is not None and 'backward' in sys.argv:
+        # Round 2 (Adam, Dec 1 2026): the inputs kept before, less what he was paid before, each kept only if it still wins out of
+        # sample both ways: dropping it must raise the error under both protocols
+        kept = tuple(n for n in kept0 if n in INPUTS or n in BENDS or n == SQUARE)
+        best = err(kept, power, lam)
+        for n in list(kept):
+            e = err(tuple(x for x in kept if x != n), power, lam)
+            win = e[0] > best[0] + 1e-5 and e[1] > best[1] + 1e-5
+            tried.append({'without': n, 'grading': e[0], 'forecast': e[1], 'with': best, 'kept': win})
+            print('  without', n, e, 'with', best, 'kept' if win else 'dropped', flush=True)
+            if not win:
+                kept = tuple(x for x in kept if x != n)
+                best = e
     while kept0 is None:
         res = []
         for n in list(INPUTS) + [SQUARE] + list(BENDS):
@@ -515,7 +617,9 @@ def main():
     print(f'contracts since {FIRST}: {len(cs)} ({sum(c["kind"] == "extension" for c in cs)} extensions), running {sum(c["running"] for c in cs)} | left out {left}'
           f' | fit rows {dict(Counter(r["type"] for _, r in fit_rows(cs)))}', flush=True)
     if 'select' in sys.argv:
-        old = json.load(open(SPEC)) if 'power' in sys.argv else None
+        old = json.load(open(SPEC)) if 'power' in sys.argv or 'backward' in sys.argv else None
+        if 'backward' in sys.argv:
+            old = {**old, 'inputs': ['what he was paid before', 'waived or bought out since', 'days into the summer', 'years of service', 'a bend at zero']}
         spec = select(cs, old and old['inputs'], old)
         res, _ = evaluate(cs, spec)
         json.dump({'chosen_on': dt.date.today().isoformat(), **spec, **res}, open(SPEC, 'w'), indent=1)
@@ -530,11 +634,12 @@ def main():
     G = grades(cs, P, prices, comps_for(cs))
     os.makedirs(OUT, exist_ok=True)
     json.dump({'note': __doc__.split('    python3')[0].strip(), 'spec': {k: spec[k] for k in ('inputs', 'power', 'ridge', 'chosen_on')}, 'as_of': now, 'left_out': left,
-               'graded': len(G), **res, 'gate': {'points_a_season': GATE, 'fails': res['calibration']['fails'],
-                                                 'a_right_model_would_show': spec.get('simulated_if_right')}},
+               'graded': len(G), **res},
               open(os.path.join(OUT, 'market_model.json'), 'w'), indent=1)
     json.dump({'model': 'two-sided Tobit', 'season': now, 'contracts': G}, open(os.path.join(OUT, 'contract_grades.json'), 'w'))
     print('graded', len(G), 'in progress', sum(g['in_progress'] for g in G), '| calibration', json.dumps(res['calibration']))
+    gt = res['gate']
+    print('GATE', 'passed' if gt['passed'] else 'FAILED: ' + '; '.join(gt['fails']), '| known exception:', '; '.join(gt['known_exception']) or 'none')
     GG = sorted(G, key=lambda g: g['grade'])
     f = lambda g: (f"{g['player']} | {g['team']} {g['signed'][:7]} {g['kind']} | {g['seasons'][0]['season']} to {g['last_season']} | {g['grade']:+.0f} | "
                    f"turned out {g['grade_turned_out']:+.0f}{' so far' if g['in_progress'] else ''} | pay ${g['pay'] / 1e6:.1f}M, market ${g['market_would_pay'] / 1e6:.1f}M{' | max' if g['max_deal'] else ''}")

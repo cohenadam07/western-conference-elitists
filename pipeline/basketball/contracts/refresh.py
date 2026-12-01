@@ -158,6 +158,10 @@ def main():
             f" | {report['auto_switched']} auto-switched, {report['held']} held, {len(report['espn_dead_money'])} ESPN-only figures left out as dead money | {len(new_f)} new rule-check findings"
             f"{' (' + str(len(new_touched)) + ' on changed contracts)' if new_touched else ''}")
     line += ' | ' + inc['line']
+    mm = os.path.join(HERE, 'data', 'gm_feed', 'market_model.json')
+    g = (json.load(open(mm)).get('gate') or {}) if os.path.exists(mm) else {}
+    if g and not g.get('passed'):
+        line += ' | contract grades outside the calibration gate: ' + '; '.join(g.get('fails') or [])
     open(STATUS, 'a').write(line + '\n')
     print(line)
     return 0

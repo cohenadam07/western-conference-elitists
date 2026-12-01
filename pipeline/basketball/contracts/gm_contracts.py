@@ -617,7 +617,8 @@ class Builder:
             if w:
                 c['ended'], c['waived_on'] = 'waived' if w[0]['kind'] != 'retired' else 'retired', w[0]['date']
                 dm = [x for x in dead.get(z['team'], []) if x[0] > z['season'] and (x[1] is None or x[1] == w[0]['date'])]
-                c['dead_money_after'] = {'team': z['team'], 'seasons': sorted(x[0] for x in dm), 'total': sum(x[2] for x in dm)} if dm else None
+                c['dead_money_after'] = {'team': z['team'], 'seasons': sorted(x[0] for x in dm), 'total': sum(x[2] for x in dm),
+                                         'by_season': sorted([x[0], x[2]] for x in dm)} if dm else None
             if z['season'] >= T.SEASON:
                 c['running'] = True
                 c['ended'] = None

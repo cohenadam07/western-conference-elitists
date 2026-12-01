@@ -261,6 +261,13 @@ def contracts(env):
         run(os.path.join('..', 'contracts', s), e)
 
 
+def gate():
+    """The market model's calibration gate, as tonight's run left it (gm_model.gate): None if it passed or did not run."""
+    p = os.path.join(CT, 'data', 'gm_feed', 'market_model.json')
+    g = (json.load(open(p)).get('gate') or {}) if os.path.exists(p) else {}
+    return None if not g or g.get('passed') else '; '.join(g.get('fails') or [])
+
+
 def fingerprints(date):
     """(transactions, everything): what the ledger and credit read, and what any output reads. A stat of the fetch
     cache (name and size: a refetched page with the same content keeps its size) catches a page added or changed."""
@@ -376,14 +383,18 @@ def main():
             'held': len(held), 'unconfirmed_over_48h': [{'date': h['date'], 'text': h['text'][:200], 'first_seen': h['first_seen']} for h in old],
             'front_office_pending': [{k: r[k] for k in ('team', 'person', 'kind', 'date', 'line', 'first_seen')} for r in fo],
             'front_office_over_48h': len(old_fo), 'window': windows(today)}
-    detail = f"{len(held)} transaction(s) waiting for a second source, {len(fo)} front-office change(s) pending confirmation" + (
+    bad_gate = gate()
+    detail = (f'contract grades outside the calibration gate: {bad_gate}; ' if bad_gate else '') + \
+        (f'unconfirmed for {WARN_H} hours: ' if old or old_fo else '') + f"{len(held)} transaction(s) waiting for a second source, {len(fo)} front-office change(s) pending confirmation" + (
         '; pending: ' + '; '.join(f"{r['person']} ({r['team']}, {r['kind']})" for r in fo[:3]) if fo else '')
     open(os.path.join(OUT, 'control_detail.txt'), 'w').write(detail)
     if not a.asof:
         os.makedirs(os.path.dirname(BEAT), exist_ok=True)
         json.dump(beat, open(BEAT, 'w'), indent=1)
     print(json.dumps({k: beat[k] for k in ('asof', 'through', 'held', 'front_office_over_48h')}))
-    if old or old_fo:
+    if bad_gate:
+        print(f'::warning::the contract grades are outside the calibration gate: {bad_gate}')
+    if old or old_fo or bad_gate:
         print(f'::warning::{len(old)} transaction(s) and {len(old_fo)} front-office change(s) unconfirmed for more than {WARN_H} hours')
         sys.exit(2)                                  # the workflow reports exit 2 to the Control Room as a warning
 

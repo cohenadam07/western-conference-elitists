@@ -29,7 +29,8 @@ JUDGED_WITHOUT = 'judged without salaries'
 # the fields, in the order the Data Room columns carry them (the last two arrive with 1.1.0: the cost-adjusted grade
 # beside the value grade, and what the market would have paid, for context)
 DECISION_FIELDS = ('salary_cost', 'cap_hit', 'value_per_dollar', 'dead_money', 'years_of_control', 'cost_grade', 'cost_grade_turned_out', 'market_would_pay',
-                   'contract_last_season', 'in_progress', 'cost_grade_1_1_0', 'cost_grade_turned_out_1_1_0', 'salary_cost_1_1_0', 'market_would_pay_1_1_0')
+                   'contract_last_season', 'in_progress', 'cost_grade_1_1_0', 'cost_grade_turned_out_1_1_0', 'salary_cost_1_1_0', 'market_would_pay_1_1_0',
+                   'grade_runs_low', 'owed_after_waiver')
 SEASON_FIELDS = ('payroll', 'tax_paid', 'apron_status', 'dead_money', 'value_per_dollar')
 SPELL_FIELDS = ('payroll_per_season', 'tax_paid', 'dead_money', 'value_per_dollar', 'cap_outlook', 'cap_management')
 APRON_STATUS = ('under the cap', 'over the cap', 'over the tax', 'over the first apron', 'over the second apron')
@@ -177,17 +178,19 @@ def headline(d):
     file (2005-06 on): value over what he was paid, over the contract (the cost grades); the value itself stays beside it, as
     value, not a grade. Every other decision: its own grades; one of those three without a contract on file is 'judged
     without salaries'. -> {at_time, turned_out, basis, note, value_at_time, value_turned_out, in_progress, last_season}"""
-    out = {'at_time': d.get('at_time'), 'turned_out': d.get('turned_out'), 'basis': d.get('grade_basis') or 'value', 'cost_note': None,
+    out = {'at_time': d.get('at_time'), 'turned_out': d.get('turned_out'), 'basis': d.get('grade_basis') or 'value', 'cost_note': None, 'ranked': True, 'runs_low': False,
            'value_at_time': None, 'value_turned_out': None, 'in_progress': None, 'last_season': None}
     if d['type'] not in COSTED:
         return out
     out.update(value_at_time=d.get('at_time'), value_turned_out=d.get('turned_out'))
     g = contract_grade(d)
     if not g:
-        out.update(basis='judged without salaries', cost_note=JUDGED_WITHOUT if AVAILABLE else None)
+        # not ranked beside the grades against pay (Adam, Dec 1 2026): its number is value, not value over pay
+        out.update(basis='judged without salaries', cost_note=JUDGED_WITHOUT if AVAILABLE else None, ranked=not AVAILABLE or _y(d['agreed']) < PRICED_FROM)
         return out
     out.update(at_time=g['grade'], turned_out=g['grade_turned_out'], basis='value over what he was paid', in_progress=g['in_progress'], last_season=g['last_season'],
-               cost_note=f"in progress: seasons not played yet count today's projection (the contract runs through {g['last_season']})" if g['in_progress'] else None)
+               cost_note=f"in progress: seasons not played yet count today's projection (the contract runs through {g['last_season']})" if g['in_progress'] else None,
+               runs_low=bool(g.get('young_max_extension')))
     return out
 
 
@@ -203,7 +206,7 @@ def costs(decisions):
             continue
         seen.add(id(g))
         out.append({'type': 'cost fa' if d['type'] == 'signing' else 'cost resign', 'team': d['team'], 'agreed': d['agreed'], 'asset': d['asset'],
-                    'credit': d['credit'], 'at_time': g['grade'], 'turned_out': g['grade_turned_out'], 'pay': g['pay'], 'max_deal': g['max_deal'],
+                    'credit': d['credit'], 'at_time': g['grade'], 'turned_out': g['grade_turned_out'], 'pay': g.get('cost', g['pay']), 'max_deal': g['max_deal'],
                     'player': g['player'], 'in_progress': g['in_progress']})
     return out
 
@@ -264,9 +267,10 @@ def decision(d):
             out.update(cost_grade_1_1_0=old['grade'], cost_grade_turned_out_1_1_0=old['grade_turned_out'], salary_cost_1_1_0=old['pay'], market_would_pay_1_1_0=old['market'])
         g = contract_grade(d)
         if g:
-            cost = g['pay']
+            cost = g.get('cost', g['pay'])          # what it cost: the seasons he played, plus what was still owed after a waiver
             out.update(salary_cost=cost, cap_hit=g['seasons'][0]['pay'], cost_grade=g['grade'], cost_grade_turned_out=g['grade_turned_out'], market_would_pay=g['market_would_pay'],
-                       contract_last_season=g['last_season'], in_progress=g['in_progress'],
+                       contract_last_season=g['last_season'], in_progress=g['in_progress'], grade_runs_low=bool(g.get('young_max_extension')),
+                       owed_after_waiver=g.get('owed_after_waiver'),
                        value_per_dollar=round(sum(x['value'] for x in g['seasons']) / (cost / 1e6), 2) if cost else None,
                        salary_seasons=[x['season'] for x in g['seasons']], comps=g.get('comps'))
         else:

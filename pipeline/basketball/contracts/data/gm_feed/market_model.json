@@ -2,14 +2,13 @@
  "note": "gm_model.py \u2014 what the market would have paid for a contract, and the grade against it (NBA GM Savant 1.2.0).",
  "spec": {
   "inputs": [
-   "what he was paid before",
    "waived or bought out since",
    "days into the summer",
    "years of service",
    "a bend at zero"
   ],
   "power": 0.85,
-  "ridge": 30.0,
+  "ridge": 100.0,
   "chosen_on": "2026-12-01"
  },
  "as_of": "2026-27",
@@ -21,69 +20,73 @@
  "out_of_sample": {
   "this model | grading": {
    "rows": 3287,
-   "rmse_share": 0.03861,
-   "mae_share": 0.02551,
-   "median_abs_dollars": 1625259,
-   "bias_share": -0.00378,
+   "rmse_share": 0.04702,
+   "mae_share": 0.03061,
+   "median_abs_dollars": 1822383,
+   "bias_share": -0.00643,
    "by_era_rmse": {
-    "2005-11": 0.0329,
-    "2011-17": 0.04052,
-    "2017-23": 0.03877,
-    "2023-27": 0.03784
+    "2005-11": 0.03548,
+    "2011-17": 0.04723,
+    "2017-23": 0.04793,
+    "2023-27": 0.04923
    },
    "signings": {
     "rows": 2754,
-    "rmse_share": 0.03598,
-    "mae_share": 0.02306,
-    "median_abs_dollars": 1285154,
-    "bias_share": -0.00298
+    "rmse_share": 0.04215,
+    "mae_share": 0.02702,
+    "median_abs_dollars": 1499598,
+    "bias_share": -0.00456
    },
    "extensions": {
     "rows": 533,
-    "rmse_share": 0.05004,
-    "mae_share": 0.03815,
-    "median_abs_dollars": 4084253,
-    "bias_share": -0.00793
+    "rmse_share": 0.06672,
+    "mae_share": 0.04914,
+    "median_abs_dollars": 4945004,
+    "bias_share": -0.01605
    }
   }
  },
  "prices_2026_27_cap": {
-  "2005-06": 118406,
-  "2006-07": 114449,
-  "2007-08": 110271,
-  "2008-09": 130034,
-  "2009-10": 111204,
-  "2010-11": 86293,
-  "2011-12": 101474,
-  "2012-13": 113027,
-  "2013-14": 142789,
-  "2014-15": 113126,
-  "2015-16": 84909,
-  "2016-17": 107578,
-  "2017-18": 181117,
-  "2018-19": 136388,
-  "2019-20": 185871,
-  "2020-21": 177211,
-  "2021-22": 160097,
-  "2022-23": 153847,
-  "2023-24": 154406,
-  "2024-25": 198828,
-  "2025-26": 143329,
-  "2026-27": 137833
+  "2005-06": 111790,
+  "2006-07": 114769,
+  "2007-08": 111741,
+  "2008-09": 119310,
+  "2009-10": 111534,
+  "2010-11": 91020,
+  "2011-12": 99989,
+  "2012-13": 106354,
+  "2013-14": 128214,
+  "2014-15": 114097,
+  "2015-16": 94695,
+  "2016-17": 111549,
+  "2017-18": 155298,
+  "2018-19": 129862,
+  "2019-20": 165743,
+  "2020-21": 158647,
+  "2021-22": 151281,
+  "2022-23": 145224,
+  "2023-24": 146578,
+  "2024-25": 172866,
+  "2025-26": 138812,
+  "2026-27": 136692
  },
  "calibration": {
   "by_type": {
    "minimum": {
     "seasons": 907,
-    "mean": 11.4
+    "mean": 10.7
    },
    "negotiated": {
     "seasons": 2115,
-    "mean": -5.5
+    "mean": -7.3
    },
    "max": {
     "seasons": 265,
-    "mean": -17.3
+    "mean": -43.3
+   },
+   "max, not a young max extension": {
+    "seasons": 140,
+    "mean": -66.4
    }
   },
   "by_decile": [
@@ -93,7 +96,7 @@
      -4.5
     ],
     "seasons": 329,
-    "mean": -6.9
+    "mean": -9.4
    },
    {
     "projected": [
@@ -101,7 +104,7 @@
      3.5
     ],
     "seasons": 329,
-    "mean": -4.5
+    "mean": -3.9
    },
    {
     "projected": [
@@ -109,7 +112,7 @@
      10.5
     ],
     "seasons": 329,
-    "mean": -2.2
+    "mean": -5.6
    },
    {
     "projected": [
@@ -117,7 +120,7 @@
      17.9
     ],
     "seasons": 329,
-    "mean": -2.7
+    "mean": -5.0
    },
    {
     "projected": [
@@ -125,7 +128,7 @@
      29.3
     ],
     "seasons": 329,
-    "mean": -3.8
+    "mean": -4.7
    },
    {
     "projected": [
@@ -133,7 +136,7 @@
      43.2
     ],
     "seasons": 329,
-    "mean": -3.4
+    "mean": -5.6
    },
    {
     "projected": [
@@ -141,7 +144,7 @@
      60.1
     ],
     "seasons": 329,
-    "mean": -6.5
+    "mean": -10.0
    },
    {
     "projected": [
@@ -149,7 +152,7 @@
      84.8
     ],
     "seasons": 328,
-    "mean": -4.1
+    "mean": -8.1
    },
    {
     "projected": [
@@ -157,7 +160,7 @@
      125.7
     ],
     "seasons": 328,
-    "mean": -3.5
+    "mean": -9.7
    },
    {
     "projected": [
@@ -165,32 +168,36 @@
      684.5
     ],
     "seasons": 328,
-    "mean": 19.8
+    "mean": 9.5
    }
   ],
   "all": {
    "seasons": 3287,
-   "mean": -1.8
+   "mean": -5.2
   },
   "fails": [
    "minimum",
    "max",
-   "decile 10"
+   "max, not a young max extension"
   ]
  },
  "calibration_signings": {
   "by_type": {
    "minimum": {
     "seasons": 907,
-    "mean": 11.4
+    "mean": 10.7
    },
    "negotiated": {
     "seasons": 1751,
-    "mean": -7.9
+    "mean": -9.0
    },
    "max": {
     "seasons": 96,
-    "mean": -14.8
+    "mean": -42.1
+   },
+   "max, not a young max extension": {
+    "seasons": 72,
+    "mean": -46.2
    }
   },
   "by_decile": [
@@ -200,7 +207,7 @@
      -6.3
     ],
     "seasons": 276,
-    "mean": -6.4
+    "mean": -9.5
    },
    {
     "projected": [
@@ -208,7 +215,7 @@
      1.6
     ],
     "seasons": 276,
-    "mean": -2.3
+    "mean": -0.8
    },
    {
     "projected": [
@@ -216,7 +223,7 @@
      8.0
     ],
     "seasons": 276,
-    "mean": 0.3
+    "mean": -0.4
    },
    {
     "projected": [
@@ -224,7 +231,7 @@
      14.0
     ],
     "seasons": 276,
-    "mean": -2.9
+    "mean": -5.4
    },
    {
     "projected": [
@@ -232,7 +239,7 @@
      22.5
     ],
     "seasons": 275,
-    "mean": -2.3
+    "mean": -4.0
    },
    {
     "projected": [
@@ -240,7 +247,7 @@
      33.5
     ],
     "seasons": 275,
-    "mean": -3.7
+    "mean": -4.5
    },
    {
     "projected": [
@@ -248,7 +255,7 @@
      49.3
     ],
     "seasons": 275,
-    "mean": -2.6
+    "mean": -2.9
    },
    {
     "projected": [
@@ -256,7 +263,7 @@
      68.8
     ],
     "seasons": 275,
-    "mean": -3.5
+    "mean": -5.3
    },
    {
     "projected": [
@@ -264,7 +271,7 @@
      103.4
     ],
     "seasons": 275,
-    "mean": -1.5
+    "mean": -4.0
    },
    {
     "projected": [
@@ -272,27 +279,32 @@
      684.5
     ],
     "seasons": 275,
-    "mean": 7.0
+    "mean": 0.3
    }
   ],
   "all": {
    "seasons": 2754,
-   "mean": -1.8
+   "mean": -3.7
   },
   "fails": [
    "minimum",
-   "max"
+   "max",
+   "max, not a young max extension"
   ]
  },
  "calibration_extensions": {
   "by_type": {
    "negotiated": {
     "seasons": 364,
-    "mean": 6.1
+    "mean": 0.7
    },
    "max": {
     "seasons": 169,
-    "mean": -18.8
+    "mean": -43.9
+   },
+   "max, not a young max extension": {
+    "seasons": 68,
+    "mean": -87.7
    }
   },
   "by_decile": [
@@ -302,7 +314,7 @@
      15.2
     ],
     "seasons": 54,
-    "mean": -32.8
+    "mean": -45.3
    },
    {
     "projected": [
@@ -310,7 +322,7 @@
      34.7
     ],
     "seasons": 54,
-    "mean": -3.9
+    "mean": -11.1
    },
    {
     "projected": [
@@ -318,7 +330,7 @@
      49.0
     ],
     "seasons": 54,
-    "mean": -8.6
+    "mean": -15.9
    },
    {
     "projected": [
@@ -326,7 +338,7 @@
      62.3
     ],
     "seasons": 53,
-    "mean": -24.4
+    "mean": -35.2
    },
    {
     "projected": [
@@ -334,7 +346,7 @@
      81.8
     ],
     "seasons": 53,
-    "mean": -21.9
+    "mean": -35.1
    },
    {
     "projected": [
@@ -342,7 +354,7 @@
      97.7
     ],
     "seasons": 53,
-    "mean": -2.0
+    "mean": -11.7
    },
    {
     "projected": [
@@ -350,7 +362,7 @@
      119.7
     ],
     "seasons": 53,
-    "mean": 5.3
+    "mean": -4.1
    },
    {
     "projected": [
@@ -358,7 +370,7 @@
      148.2
     ],
     "seasons": 53,
-    "mean": -15.8
+    "mean": -27.6
    },
    {
     "projected": [
@@ -366,7 +378,7 @@
      201.9
     ],
     "seasons": 53,
-    "mean": -12.0
+    "mean": -26.3
    },
    {
     "projected": [
@@ -374,18 +386,22 @@
      522.5
     ],
     "seasons": 53,
-    "mean": 99.3
+    "mean": 78.1
    }
   ],
   "all": {
    "seasons": 533,
-   "mean": -1.8
+   "mean": -13.5
   },
   "fails": [
    "max",
+   "max, not a young max extension",
    "decile 1",
+   "decile 2",
+   "decile 3",
    "decile 4",
    "decile 5",
+   "decile 6",
    "decile 8",
    "decile 9",
    "decile 10"
@@ -398,219 +414,580 @@
    "seasons": 88,
    "median_pay": 2019706,
    "model_median": 2905851,
-   "mean_grade": 7.3
+   "mean_grade": 7.1
   },
   {
    "projected": "below 0",
    "type": "negotiated",
    "seasons": 51,
    "median_pay": 13000000,
-   "model_median": 7880818,
-   "mean_grade": -32.2
+   "model_median": 7379801,
+   "mean_grade": -36.5
   },
   {
    "projected": "0 to 35",
    "type": "minimum",
    "seasons": 203,
    "median_pay": 2019706,
-   "model_median": 2528233,
-   "mean_grade": 8.3
+   "model_median": 2463490,
+   "mean_grade": 7.2
   },
   {
    "projected": "0 to 35",
    "type": "negotiated",
    "seasons": 257,
    "median_pay": 9130000,
-   "model_median": 8066518,
-   "mean_grade": -8.8
+   "model_median": 8510799,
+   "mean_grade": -10.4
   },
   {
    "projected": "35 to 70",
    "type": "minimum",
    "seasons": 27,
    "median_pay": 2019706,
-   "model_median": 3196448,
-   "mean_grade": 13.0
+   "model_median": 3543012,
+   "mean_grade": 19.1
   },
   {
    "projected": "35 to 70",
    "type": "negotiated",
    "seasons": 225,
    "median_pay": 11215260,
-   "model_median": 14890796,
-   "mean_grade": 3.8
+   "model_median": 14466194,
+   "mean_grade": 3.3
   },
   {
    "projected": "35 to 70",
    "type": "max",
    "seasons": 21,
    "median_pay": 36016200,
-   "model_median": 26699260,
-   "mean_grade": -92.0
+   "model_median": 24646772,
+   "mean_grade": -116.3
   },
   {
    "projected": "70 to 110",
    "type": "minimum",
    "seasons": 5,
    "median_pay": 2087519,
-   "model_median": 3993262,
-   "mean_grade": 14.2
+   "model_median": 3634153,
+   "mean_grade": 21.2
   },
   {
    "projected": "70 to 110",
    "type": "negotiated",
    "seasons": 139,
    "median_pay": 16071429,
-   "model_median": 20188229,
-   "mean_grade": 16.6
+   "model_median": 19933507,
+   "mean_grade": 24.0
   },
   {
    "projected": "70 to 110",
    "type": "max",
    "seasons": 29,
    "median_pay": 37096620,
-   "model_median": 29629773,
-   "mean_grade": -64.4
+   "model_median": 28443902,
+   "mean_grade": -89.4
   },
   {
    "projected": "110 to 160",
    "type": "negotiated",
    "seasons": 55,
    "median_pay": 18706896,
-   "model_median": 23010895,
-   "mean_grade": 26.0
+   "model_median": 23640139,
+   "mean_grade": 29.0
   },
   {
    "projected": "110 to 160",
    "type": "max",
    "seasons": 49,
    "median_pay": 38172414,
-   "model_median": 35147000,
-   "mean_grade": -30.7
+   "model_median": 30899398,
+   "mean_grade": -58.7
   },
   {
    "projected": "160 and up",
    "type": "negotiated",
    "seasons": 15,
    "median_pay": 33047804,
-   "model_median": 34646888,
-   "mean_grade": 27.2
+   "model_median": 32819091,
+   "mean_grade": 1.2
   },
   {
    "projected": "160 and up",
    "type": "max",
    "seasons": 56,
    "median_pay": 39755155,
-   "model_median": 38661750,
-   "mean_grade": 52.5
+   "model_median": 36693480,
+   "mean_grade": 29.5
   }
  ],
  "gate": {
-  "points_a_season": 10.0,
+  "passed": false,
   "fails": [
-   "minimum",
-   "max",
-   "decile 10"
+   "everything: decile 10 (126 to 684 points)",
+   "everything: decile 2 (-4 to 4 points)",
+   "everything: decile 3 (4 to 10 points)",
+   "everything: decile 4 (10 to 18 points)",
+   "everything: decile 5 (18 to 29 points)",
+   "everything: decile 9 (85 to 126 points)",
+   "everything: max",
+   "everything: max, not a young max extension",
+   "everything: negotiated",
+   "everything: the average season",
+   "signings: decile 10 (104 to 684 points)",
+   "signings: decile 2 (-6 to 2 points)",
+   "signings: decile 3 (2 to 8 points)",
+   "signings: decile 4 (8 to 14 points)",
+   "signings: decile 5 (14 to 22 points)",
+   "signings: max",
+   "signings: max, not a young max extension",
+   "signings: negotiated",
+   "extensions: decile 1 (-132 to 15 points)",
+   "extensions: decile 10 (206 to 522 points)",
+   "extensions: decile 4 (49 to 62 points)",
+   "extensions: decile 5 (62 to 82 points)",
+   "extensions: decile 8 (120 to 148 points)",
+   "extensions: decile 9 (149 to 202 points)",
+   "extensions: max",
+   "extensions: max, not a young max extension",
+   "extensions: the average season"
   ],
-  "a_right_model_would_show": {
-   "by_type": {
-    "minimum": {
-     "mean": 8.2,
-     "range_90": [
-      6.8,
-      9.7
-     ],
-     "share_of_seasons": 0.278
+  "known_exception": [],
+  "sets": {
+   "everything": {
+    "average_season": {
+     "seasons": 3287,
+     "mean": -5.2
     },
-    "negotiated": {
-     "mean": -8.3,
-     "range_90": [
-      -10.6,
-      -5.6
-     ],
-     "share_of_seasons": 0.674
-    },
-    "max": {
-     "mean": 46.5,
-     "range_90": [
-      34.4,
-      58.8
-     ],
-     "share_of_seasons": 0.048
-    }
+    "groups": [
+     {
+      "group": "minimum",
+      "seasons": 907,
+      "mean": 10.7,
+      "right_model_90": [
+       9.9,
+       13.5
+      ],
+      "inside": true
+     },
+     {
+      "group": "negotiated",
+      "seasons": 2115,
+      "mean": -7.3,
+      "right_model_90": [
+       -15.0,
+       -8.3
+      ],
+      "inside": false
+     },
+     {
+      "group": "max",
+      "seasons": 265,
+      "mean": -43.3,
+      "right_model_90": [
+       13.2,
+       41.6
+      ],
+      "inside": false
+     },
+     {
+      "group": "max, not a young max extension",
+      "seasons": 140,
+      "mean": -66.4,
+      "right_model_90": [
+       0.7,
+       42.8
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 1 (-132 to -4 points)",
+      "seasons": 329,
+      "mean": -9.4,
+      "right_model_90": [
+       -15.5,
+       -5.3
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 2 (-4 to 4 points)",
+      "seasons": 329,
+      "mean": -3.9,
+      "right_model_90": [
+       -15.4,
+       -5.9
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 3 (4 to 10 points)",
+      "seasons": 329,
+      "mean": -5.6,
+      "right_model_90": [
+       -16.2,
+       -6.4
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 4 (10 to 18 points)",
+      "seasons": 329,
+      "mean": -5.0,
+      "right_model_90": [
+       -15.7,
+       -6.7
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 5 (18 to 29 points)",
+      "seasons": 329,
+      "mean": -4.7,
+      "right_model_90": [
+       -16.1,
+       -5.1
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 6 (29 to 43 points)",
+      "seasons": 329,
+      "mean": -5.6,
+      "right_model_90": [
+       -14.2,
+       -0.3
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 7 (43 to 60 points)",
+      "seasons": 329,
+      "mean": -10.0,
+      "right_model_90": [
+       -12.7,
+       1.6
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 8 (60 to 85 points)",
+      "seasons": 328,
+      "mean": -8.1,
+      "right_model_90": [
+       -11.1,
+       5.6
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 9 (85 to 126 points)",
+      "seasons": 328,
+      "mean": -9.7,
+      "right_model_90": [
+       -8.2,
+       8.1
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 10 (126 to 684 points)",
+      "seasons": 328,
+      "mean": 9.5,
+      "right_model_90": [
+       29.3,
+       44.8
+      ],
+      "inside": false
+     }
+    ]
    },
-   "by_decile": [
-    {
-     "mean": -7.3,
-     "range_90": [
-      -11.8,
-      -2.4
-     ]
+   "signings": {
+    "average_season": {
+     "seasons": 2754,
+     "mean": -3.7
     },
-    {
-     "mean": -6.6,
-     "range_90": [
-      -10.6,
-      -3.1
-     ]
+    "groups": [
+     {
+      "group": "minimum",
+      "seasons": 907,
+      "mean": 10.7,
+      "right_model_90": [
+       9.3,
+       12.8
+      ],
+      "inside": true
+     },
+     {
+      "group": "negotiated",
+      "seasons": 1751,
+      "mean": -9.0,
+      "right_model_90": [
+       -19.2,
+       -12.2
+      ],
+      "inside": false
+     },
+     {
+      "group": "max",
+      "seasons": 96,
+      "mean": -42.1,
+      "right_model_90": [
+       -1.2,
+       46.8
+      ],
+      "inside": false
+     },
+     {
+      "group": "max, not a young max extension",
+      "seasons": 72,
+      "mean": -46.2,
+      "right_model_90": [
+       1.6,
+       62.6
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 1 (-69 to -6 points)",
+      "seasons": 276,
+      "mean": -9.5,
+      "right_model_90": [
+       -17.1,
+       -5.3
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 2 (-6 to 2 points)",
+      "seasons": 276,
+      "mean": -0.8,
+      "right_model_90": [
+       -15.1,
+       -6.5
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 3 (2 to 8 points)",
+      "seasons": 276,
+      "mean": -0.4,
+      "right_model_90": [
+       -15.1,
+       -6.4
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 4 (8 to 14 points)",
+      "seasons": 276,
+      "mean": -5.4,
+      "right_model_90": [
+       -16.1,
+       -5.8
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 5 (14 to 22 points)",
+      "seasons": 275,
+      "mean": -4.0,
+      "right_model_90": [
+       -16.3,
+       -5.9
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 6 (22 to 34 points)",
+      "seasons": 275,
+      "mean": -4.5,
+      "right_model_90": [
+       -15.5,
+       -3.8
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 7 (34 to 49 points)",
+      "seasons": 275,
+      "mean": -2.9,
+      "right_model_90": [
+       -14.9,
+       -1.3
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 8 (49 to 69 points)",
+      "seasons": 275,
+      "mean": -5.3,
+      "right_model_90": [
+       -13.3,
+       2.1
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 9 (69 to 103 points)",
+      "seasons": 275,
+      "mean": -4.0,
+      "right_model_90": [
+       -12.1,
+       5.4
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 10 (104 to 684 points)",
+      "seasons": 275,
+      "mean": 0.3,
+      "right_model_90": [
+       9.2,
+       28.3
+      ],
+      "inside": false
+     }
+    ]
+   },
+   "extensions": {
+    "average_season": {
+     "seasons": 533,
+     "mean": -13.5
     },
-    {
-     "mean": -7.3,
-     "range_90": [
-      -11.0,
-      -3.4
-     ]
-    },
-    {
-     "mean": -8.1,
-     "range_90": [
-      -11.7,
-      -4.4
-     ]
-    },
-    {
-     "mean": -7.1,
-     "range_90": [
-      -11.4,
-      -2.6
-     ]
-    },
-    {
-     "mean": -5.5,
-     "range_90": [
-      -10.4,
-      -0.5
-     ]
-    },
-    {
-     "mean": -4.2,
-     "range_90": [
-      -9.6,
-      1.7
-     ]
-    },
-    {
-     "mean": -2.7,
-     "range_90": [
-      -8.7,
-      3.1
-     ]
-    },
-    {
-     "mean": -0.7,
-     "range_90": [
-      -7.7,
-      6.7
-     ]
-    },
-    {
-     "mean": 38.5,
-     "range_90": [
-      31.8,
-      45.4
-     ]
-    }
-   ]
+    "groups": [
+     {
+      "group": "negotiated",
+      "seasons": 364,
+      "mean": 0.7,
+      "right_model_90": [
+       -3.2,
+       13.7
+      ],
+      "inside": true
+     },
+     {
+      "group": "max",
+      "seasons": 169,
+      "mean": -43.9,
+      "right_model_90": [
+       15.5,
+       46.4
+      ],
+      "inside": false
+     },
+     {
+      "group": "max, not a young max extension",
+      "seasons": 68,
+      "mean": -87.7,
+      "right_model_90": [
+       -19.1,
+       29.4
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 1 (-132 to 15 points)",
+      "seasons": 54,
+      "mean": -45.3,
+      "right_model_90": [
+       -29.7,
+       13.7
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 2 (15 to 35 points)",
+      "seasons": 54,
+      "mean": -11.1,
+      "right_model_90": [
+       -25.9,
+       10.0
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 3 (35 to 49 points)",
+      "seasons": 54,
+      "mean": -15.9,
+      "right_model_90": [
+       -24.1,
+       11.6
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 4 (49 to 62 points)",
+      "seasons": 53,
+      "mean": -35.2,
+      "right_model_90": [
+       -19.0,
+       16.5
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 5 (62 to 82 points)",
+      "seasons": 53,
+      "mean": -35.1,
+      "right_model_90": [
+       -22.3,
+       16.7
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 6 (82 to 98 points)",
+      "seasons": 53,
+      "mean": -11.7,
+      "right_model_90": [
+       -16.5,
+       16.3
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 7 (98 to 120 points)",
+      "seasons": 53,
+      "mean": -4.1,
+      "right_model_90": [
+       -13.9,
+       21.8
+      ],
+      "inside": true
+     },
+     {
+      "group": "decile 8 (120 to 148 points)",
+      "seasons": 53,
+      "mean": -27.6,
+      "right_model_90": [
+       -5.3,
+       27.4
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 9 (149 to 202 points)",
+      "seasons": 53,
+      "mean": -26.3,
+      "right_model_90": [
+       0.7,
+       38.8
+      ],
+      "inside": false
+     },
+     {
+      "group": "decile 10 (206 to 522 points)",
+      "seasons": 53,
+      "mean": 78.1,
+      "right_model_90": [
+       91.9,
+       114.2
+      ],
+      "inside": false
+     }
+    ]
+   }
   }
  }
 }
