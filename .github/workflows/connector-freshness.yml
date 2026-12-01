@@ -48,6 +48,8 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Every tool and table against its source
         id: fresh
+        env:
+          WCE_SITE_PASS: ${{ secrets.WCE_SITE_PASS }}   # past the site's bot challenge (BOT-SHIELD.md)
         run: |
           set +e
           node tools/savant-mcp/freshness.mjs --site https://wcehoops.com --out "$RUNNER_TEMP/fresh.json"

@@ -49,10 +49,21 @@ const addDays = (s, n) => ymd(new Date(Date.parse(`${s}T12:00:00Z`) + n * 864000
 export const lagDays = (ref, got) => (got ? Math.round((Date.parse(ref) - Date.parse(got)) / 86400000) : Infinity)
 
 // ---- reading files: the site (or public/), the release assets (or out/dataroom), the repo ----
+// The live site's bot challenge (Vercel Bot Protection) answers scripts with HTTP 429 outside the
+// firewall's bypass paths. The monitoring jobs carry the site pass, the project's Protection Bypass
+// for Automation key, as the GitHub secret WCE_SITE_PASS; see BOT-SHIELD.md.
+const PASS = process.env.WCE_SITE_PASS || ''
+export function siteError(rel, res, pass = PASS) {
+  const challenged = res.headers && typeof res.headers.get === 'function' && res.headers.get('x-vercel-mitigated')
+  if (!challenged) return `${rel}: HTTP ${res.status}`
+  return `${rel}: HTTP ${res.status}, the site's bot challenge turned the check away (${pass
+    ? 'the site pass was refused: compare the WCE_SITE_PASS secret with Vercel > Settings > Deployment Protection > Protection Bypass for Automation'
+    : 'no site pass: the WCE_SITE_PASS secret is not set, see BOT-SHIELD.md'})`
+}
 async function load(rel) {
   if (SITE) {
-    const res = await fetch(`${SITE}/${rel}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(30000) })
-    if (!res.ok) throw new Error(`${rel}: HTTP ${res.status}`)
+    const res = await fetch(`${SITE}/${rel}`, { headers: { accept: 'application/json', ...(PASS ? { 'x-vercel-protection-bypass': PASS } : {}) }, signal: AbortSignal.timeout(30000) })
+    if (!res.ok) throw new Error(siteError(rel, res))
     return JSON.parse(await res.text())
   }
   const p = path.join(PUBLIC, rel)
@@ -177,11 +188,30 @@ async function main() {
   const parquetTables = async (sport, R, tol) => {
     for (const [key, v] of Object.entries((pq || {}).tables || {}).filter(([k]) => k.startsWith(`${sport}.`))) {
       await check(sport, 'table', `savant_sql ${key} (Parquet)`, R.season, R, tol, async () => {
-        const s = v.seasons[R.season] || v.seasons.all     // coaching_programs is one file of every season
+        const which = v.seasons[R.season] ? R.season : 'all'      // coaching_programs, gm_tenures: one file of every season
+        const s = v.seasons[which]
         if (!s) throw new Error(`no ${R.season} Parquet copy`)
+        const table = key.slice(sport.length + 1)
+        if (((((cat || {}).sports || {})[sport] || {})[table] || {}).source === 'gms') return gmCopy(table, which, s)
         return s.through ? dayOf(s.through) : R.ref      // a table with no dates (units) carries its build's
       })
     }
+  }
+  // GM Savant's tables are dated by front-office events (a trade, a signing, a hire), not by games: a quiet
+  // week of transactions is not a stale table, and gm_tenures' newest date is the last hire. So, like their
+  // JSON (judged by the GM build's games, below), a copy is judged against that JSON: it is the JSON's age
+  // unless its newest event trails the JSON's by more than GM_COPY_DAYS. Some trail is normal: the copies
+  // are written on each Basketball Savant refresh and GM Savant re-marks right after it, so a copy runs one
+  // refresh behind. Nov 25 to Dec 1, 2026 they didn't move at all (the release's 1,000-file limit and the
+  // new gm_decisions columns, #106), 4 days behind in gm_decisions and 171 in gm_tenures by Dec 1.
+  const GM_COPY_DAYS = 3
+  const gmCopy = async (table, which, s) => {
+    const doc = await load(`gms/data/${table}/${which}.json`)
+    const json = newest(doc), copy = s.through ? dayOf(s.through) : null
+    if (json && (!copy || lagDays(json, copy) > GM_COPY_DAYS)) {
+      throw new Error(`the copy trails its JSON: ${s.rows} rows through ${copy || 'no date'}, gms/data/${table}/${which}.json ${(doc.rows || []).length} through ${json} (allowed ${GM_COPY_DAYS} days)`)
+    }
+    const i = await load('gms/index.json'); return dayOf(i.meta.games_through || i.meta.generated)
   }
 
   const nba = await nbaRef()

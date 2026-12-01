@@ -60,11 +60,15 @@ jobs:
       # Both run whatever the heartbeat said, so one alert names every product that is behind.
       - name: College Basketball Savant against ESPN's D1 finals
         if: success() || failure()
+        env:
+          WCE_SITE_PASS: ${{ secrets.WCE_SITE_PASS }}   # past the site's bot challenge (BOT-SHIELD.md)
         run: |
           python3 -c "import datetime as d,sys;t=d.date.today();sys.exit(0 if t.month in (11,12,1,2,3) or (t.month==4 and t.day<=12) else 3)" || { echo "offseason"; exit 0; }
           python3 tools/savant-cbb/freshness.py --site https://wcehoops.com --only cbb --hours 24
       - name: College Basketball Coaching Savant against ESPN's D1 finals
         if: success() || failure()
+        env:
+          WCE_SITE_PASS: ${{ secrets.WCE_SITE_PASS }}   # past the site's bot challenge (BOT-SHIELD.md)
         run: |
           python3 -c "import datetime as d,sys;t=d.date.today();sys.exit(0 if t.month in (11,12,1,2,3) or (t.month==4 and t.day<=12) else 3)" || { echo "offseason"; exit 0; }
           python3 tools/savant-cbb/freshness.py --site https://wcehoops.com --only cbcs --hours 24

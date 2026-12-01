@@ -30,6 +30,7 @@ import json
 import os
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -42,13 +43,28 @@ CBCS_TOLERANCE = 0.001
 
 
 def loader(site, public):
+    # The live site's bot challenge (Vercel Bot Protection) answers scripts with HTTP 429 outside the
+    # firewall's bypass paths; the alarm carries the site pass, the project's Protection Bypass for
+    # Automation key, as the GitHub secret WCE_SITE_PASS. See BOT-SHIELD.md.
+    site_pass = os.environ.get("WCE_SITE_PASS", "")
+
     def load(rel):
         if site:
-            req = urllib.request.Request(f"{site}/{rel}", headers={"Accept": "application/json", "Accept-Encoding": "gzip", "User-Agent": "wce-freshness"})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                raw = r.read()
-                if r.headers.get("Content-Encoding") == "gzip" or raw[:2] == b"\x1f\x8b":
-                    raw = gzip.decompress(raw)
+            headers = {"Accept": "application/json", "Accept-Encoding": "gzip", "User-Agent": "wce-freshness"}
+            if site_pass:
+                headers["x-vercel-protection-bypass"] = site_pass
+            req = urllib.request.Request(f"{site}/{rel}", headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    raw = r.read()
+                    if r.headers.get("Content-Encoding") == "gzip" or raw[:2] == b"\x1f\x8b":
+                        raw = gzip.decompress(raw)
+            except urllib.error.HTTPError as e:
+                if e.headers.get("x-vercel-mitigated"):
+                    why = ("the site pass was refused: compare the WCE_SITE_PASS secret with Vercel > Settings > Deployment Protection > Protection Bypass for Automation"
+                           if site_pass else "no site pass: the WCE_SITE_PASS secret is not set, see BOT-SHIELD.md")
+                    raise SystemExit(f"::error::{rel}: HTTP {e.code}, the site's bot challenge turned the check away ({why})")
+                raise
             return json.loads(raw)
         p = os.path.join(public, rel)
         if os.path.exists(p + ".gz"):
