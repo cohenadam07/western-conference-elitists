@@ -1,6 +1,6 @@
 {
-"fetched": "2026-11-24",
-"released": "2026-11-14",
+"fetched": "2026-12-01",
+"released": "2026-11-21",
 "lists": {
 "HW": {
 "champion": "Ciryl Gane",
@@ -28,12 +28,12 @@
 "interim": null,
 "ranked": [
 "Magomed Ankalaev",
+"Navajo Stirling",
 "Jiří Procházka",
 "Alex Pereira",
 "Khalil Rountree Jr.",
-"Navajo Stirling",
-"Paulo Costa",
 "Dominick Reyes",
+"Paulo Costa",
 "Bogdan Guskov",
 "Azamat Murzakanov",
 "Robert Whittaker",
@@ -58,11 +58,11 @@
 "Anthony Hernandez",
 "Israel Adesanya",
 "Christian Leroy Duncan",
-"Abusupiyan Magomedov",
-"Jared Cannonier",
 "Ikram Aliskerov",
+"Abusupiyan Magomedov",
 "Bo Nickal",
-"Sharabutdin Magomedov"
+"Sharabutdin Magomedov",
+"Jared Cannonier"
 ]
 },
 "WW": {
@@ -79,8 +79,8 @@
 "Leon Edwards",
 "Mike Malott",
 "Kamaru Usman",
-"Yaroslav Amosov",
 "Uroš Medić",
+"Yaroslav Amosov",
 "Joaquin Buckley",
 "Kevin Holland",
 "Daniel Rodriguez"
@@ -111,21 +111,19 @@
 "champion": "Alexander Volkanovski",
 "interim": null,
 "ranked": [
-"Movsar Evloev",
-"Diego Lopes",
 "Lerone Murphy",
-"Aljamain Sterling",
 "Jean Silva",
+"Kevin Vallejos",
+"Aljamain Sterling",
 "Arnold Allen",
 "Yair Rodríguez",
 "Youssef Zalal",
-"Kevin Vallejos",
 "Steve Garcia",
 "Aaron Pico",
 "Patrício Pitbull",
-"Brian Ortega",
+"Pat Sabatini",
 "David Onama",
-"Pat Sabatini"
+"Josh Emmett"
 ]
 },
 "BW": {
@@ -143,8 +141,6 @@
 "Aiemann Zahabi",
 "Raul Rosas Jr.",
 "Marlon Vera",
-"Deiveson Figueiredo",
-"Marcus McGhee",
 "Raoni Barcelos",
 "Bryce Mitchell"
 ]
@@ -153,8 +149,6 @@
 "champion": "Joshua Van",
 "interim": null,
 "ranked": [
-"Alexandre Pantoja",
-"Manel Kape",
 "Brandon Royval",
 "Tatsuro Taira",
 "Kyoji Horiguchi",
@@ -176,8 +170,8 @@
 "Ailín Pérez",
 "Luana Santos",
 "Yana Santos",
-"Raquel Pennington",
 "Beatriz Mesquita",
+"Raquel Pennington",
 "Jacqueline Cavalcanti",
 "Karol Rosa",
 "Michelle Montague",
@@ -214,7 +208,6 @@
 "ranked": [
 "Zhang Weili",
 "Tatiana Suarez",
-"Virna Jandiroba",
 "Denise Gomes",
 "Gillian Robertson",
 "Fatima Kline",
@@ -226,7 +219,8 @@
 "Jéssica Andrade",
 "Amanda Ribas",
 "Piera Rodríguez",
-"Angela Hill"
+"Angela Hill",
+"Mizuki Inoue"
 ]
 },
 "P4P_M": {
@@ -260,15 +254,15 @@
 "Natália Silva",
 "Mackenzie Dern",
 "Alexa Grasso",
+"Amanda Nunes",
 "Manon Fiorot",
 "Tatiana Suarez",
 "Jasmine Jasudavicius",
-"Amanda Nunes",
 "Erin Blanchfield",
 "Julianna Peña",
-"Virna Jandiroba",
 "Rose Namajunas",
-"Denise Gomes"
+"Denise Gomes",
+"Joselyne Edwards"
 ]
 }
 }
