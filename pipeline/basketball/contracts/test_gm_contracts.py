@@ -21,8 +21,8 @@ class Invariants(unittest.TestCase):
     def test_one_contract_per_salary_row(self):
         self.assertEqual(K['twice'], [])
         n = sum(len(c['seasons']) for cs in A.values() for c in cs)
-        dead = sum(len(c.get('cut_dead') or []) for cs in A.values() for c in cs)
-        rows = sum(len(GC._B.cells(b)) for b in A)
+        dead = len(GC._B.cut)
+        rows = sum(len(GC._B.cells(b)) for b in set(GC._B.T.HIST_BY) | set(GC._B.cur))
         self.assertEqual(n + dead, rows)                    # and every salary row is in one, or dead money past the next signing
 
     def test_consecutive(self):

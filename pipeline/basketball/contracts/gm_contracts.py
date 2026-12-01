@@ -90,7 +90,8 @@ class Builder:
     def __init__(self, T):
         self.T = T
         self.days = T.SEASON_DAYS
-        self.dead_unmarked = defaultdict(list)
+        self.dead_unmarked = defaultdict(set)     # pay read as dead money with no mark in the salary files: (season, team, pay, why)
+        self.cut = set()
         self.events = {b: sorted(({**e, 'from': tm(e['from'], e['date']), 'to': tm(e['to'], e['date'])} for e in v), key=lambda e: e['date'])
                        for b, v in T.LEDGER.items()}
         self.cur = defaultdict(list)
@@ -174,8 +175,8 @@ class Builder:
             # (Michael Finley: waived by Dallas in Aug 2005 under the amnesty, paid by it through 2007-08)
             left = max([e['date'] for e in ev if e['kind'] in ('waive', 'release') and e['from'] == c['team'] and e['date'] < self.opener(c['season'])] or ['0'])
             back = max([e['date'] for e in ev if e['to'] == c['team'] and e['date'] <= z] or ['0'])
-            if left > back and c['season'] < self.T.SEASON:
-                self.dead_unmarked[b].append((c['season'], c['team'], c['pay'], left))
+            if (left > back or (c['row'].get('detail') or {}).get('amnesty')) and c['season'] < self.T.SEASON:
+                self.dead_unmarked[b].add((c['season'], c['team'], c['pay'], left))
                 continue
             u.append(c)
         return sorted(u, key=lambda c: (c['season'], c['joined']))
@@ -418,7 +419,7 @@ class Builder:
         money with no waiver on file (an amnesty or a buyout: Josh Childress, PHX, 2012; Drew Gooden, MIL, 2013)."""
         for i, c in enumerate(out):
             for n in out[i + 1:]:
-                if n['team'] == c['seasons'][-1]['team'] and n['start'] > c['seasons'][-1]['season'] or not c['seasons']:
+                if not c['seasons'] or not n['seasons']:
                     continue
                 before = n['date'] and n['date'] < self.opener(n['start']) and n['kind'] in ('signing', 'extension')
                 cut = [x for x in c['seasons'] if x['season'] > n['start'] or (x['season'] == n['start'] and before and x['team'] != n['seasons'][0]['team'])]
@@ -426,7 +427,8 @@ class Builder:
                     c['seasons'] = [x for x in c['seasons'] if x not in cut]
                     c['ended'], c['closed'] = 'signed elsewhere; the rest is dead money', True
                     c['cut_dead'] = [(x['season'], x['team'], x['pay']) for x in cut]
-                    self.dead_unmarked[b] += [(x['season'], x['team'], x['pay'], n['date']) for x in cut]
+                    self.dead_unmarked[b] |= {(x['season'], x['team'], x['pay'], n['date']) for x in cut}
+                    self.cut |= {(b, x['season'], x['team']) for x in cut}
 
     def _second_pass(self, b, out, ext):
         """Where a contract hides the one after it: an extension on record that no step, record or signing placed starts where
