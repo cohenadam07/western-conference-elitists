@@ -55,6 +55,8 @@ jobs:
           sys.exit(1 if bad else 0)
           PY
       - name: Check the connector's GM tools and tables
+        env:
+          WCE_SITE_PASS: ${{ secrets.WCE_SITE_PASS }}   # past the site's bot challenge (BOT-SHIELD.md)
         run: node tools/savant-mcp/freshness.mjs --site https://wcehoops.com --only gm
       - name: Control Room check-in
         if: always()

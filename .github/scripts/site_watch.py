@@ -16,31 +16,45 @@ import urllib.request
 
 SITE = "https://wcehoops.com"
 UA = "WCE-site-watch/1.0 (+https://wcehoops.com)"
+# The site's bot challenge (Vercel Bot Protection) answers scripts with HTTP 429 on the pages; the
+# workflow passes the project's Protection Bypass for Automation key as the GitHub secret
+# WCE_SITE_PASS, sent only to the site. See BOT-SHIELD.md.
+PASS = os.environ.get("WCE_SITE_PASS", "")
+challenged = set()
 
 
 def fetch(url, data=None, headers=None, timeout=20):
-    req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, **(headers or {})})
+    extra = {"x-vercel-protection-bypass": PASS} if PASS and url.startswith(SITE + "/") else {}
+    req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, **extra, **(headers or {})})
     t0 = time.time()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, r.read(400_000), round((time.time() - t0) * 1000)
     except urllib.error.HTTPError as e:
+        if e.headers.get("x-vercel-mitigated"):
+            challenged.add(url)
         return e.code, b"", round((time.time() - t0) * 1000)
     except Exception as e:  # timeout, DNS, TLS
         return None, str(e).encode()[:200], round((time.time() - t0) * 1000)
+
+
+def answered(what, url, code):
+    if url in challenged:
+        return f"{what} answered {code}: the bot challenge turned site watch away ({'site pass refused' if PASS else 'no site pass'})"
+    return f"{what} answered {code}"
 
 
 problems, notes = [], []
 
 code, body, ms = fetch(SITE + "/")
 if code != 200 or b"<html" not in body.lower():
-    problems.append(f"homepage answered {code}")
+    problems.append(answered("homepage", SITE + "/", code))
 else:
     notes.append(f"home {ms}ms")
 
 code, body, ms = fetch(SITE + "/nba-savant")
 if code != 200:
-    problems.append(f"NBA Savant page answered {code}")
+    problems.append(answered("NBA Savant page", SITE + "/nba-savant", code))
 else:
     notes.append(f"savant {ms}ms")
 

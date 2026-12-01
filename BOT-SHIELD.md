@@ -48,6 +48,37 @@ While waiting, pages show their normal "Loading…" state. Nothing in the pages'
 
 The Turnstile widget lives in Cloudflare → Turnstile, hostname `wcehoops.com`, Managed mode.
 
+## The monitoring jobs' site pass
+
+Vercel Bot Protection answers any script with a challenge: HTTP 429 and `x-vercel-mitigated:
+challenge`. A Vercel firewall bypass rule (set on vercel.com, not in this repo) exempts `/api/`,
+`/mcp/`, `/savant-api/`, `/dataroom/` and `/.well-known/`, so the connector, OAuth, the Savant
+API and the Data Room never see it. Everything else does, including the pages and the site files
+the alarms read (`savant-current.json`, `bcs/`, `gms/`, `cbb/`, `cbcs/`). From the evening of
+Nov 23 to Dec 1, 2026, every freshness alarm and every site watch run failed on that 429, which
+hid three GM Savant `savant_sql` copies that had stopped updating (#106).
+
+The way past is the project's **Protection Bypass for Automation** key (Vercel → Settings →
+Deployment Protection, the one noted "WCE monitoring jobs"), sent as the
+`x-vercel-protection-bypass` header. It passes the challenge on every path (tested Dec 1, 2026:
+200 with it, 429 without). It is kept as the GitHub Actions secret **`WCE_SITE_PASS`**:
+
+1. The steps that read the live site get it as `WCE_SITE_PASS: ${{ secrets.WCE_SITE_PASS }}`.
+   GitHub masks it in the logs.
+2. `tools/savant-mcp/freshness.mjs`, `tools/savant-cbb/freshness.py` and
+   `.github/scripts/site_watch.py` send it to the site (only to the site) when it is set.
+3. When a request is still challenged, their error says so: "the site's bot challenge turned the
+   check away", with "no site pass" (the secret isn't set) or "the site pass was refused" (it
+   doesn't match Vercel's key).
+
+Jobs that use it: Basketball Savant freshness, NBA GM Savant freshness, College Basketball Savant
+freshness, Connector freshness, Site watch. The connector exam reads the site's files from the
+repo at the deployed commit instead (connector-coverage.yml), so it doesn't need one.
+
+To replace the key: generate a new one in Deployment Protection, paste it into GitHub → Settings →
+Secrets and variables → Actions → `WCE_SITE_PASS`, then revoke the old one. The same key also
+opens the protected `*.vercel.app` preview deployments, so it belongs only in this repo's secrets.
+
 ## Not covered yet
 
 - The React pages (home, articles, news, `/analytics`, Dynasty and the rest) still load Analytics

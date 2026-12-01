@@ -67,6 +67,8 @@ jobs:
       # said rc=0 on every pass while nba_coaching_data sat at Oct 31; this would have caught it
       # the next morning. Same check locally: npm run check:freshness.
       - name: Check the Data Rooms are as fresh as Basketball Savant
+        env:
+          WCE_SITE_PASS: ${{ secrets.WCE_SITE_PASS }}   # past the site's bot challenge (BOT-SHIELD.md)
         run: |
           rc=0
           python3 - <<'EOF' || rc=$?
