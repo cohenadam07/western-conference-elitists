@@ -2,7 +2,7 @@
  "season": "2026-27",
  "as_of": "2026-11-30",
  "moves_through": "2026-11-27",
- "moves_read": "2026-11-29",
+ "moves_read": "2026-11-30",
  "red_after_days": 3,
  "filled": [
   {
@@ -13,13 +13,6 @@
    "evidence": "10-day contract signed 2026-10-29 (NBA.com and Basketball-Reference): the CBA sets its salary at the minimum, 10 of 174 days, with 4 years of service"
   },
   {
-   "player": "Tony Bradley",
-   "team": "UTA",
-   "how": "cba",
-   "cap_hit": 2449421,
-   "evidence": "Exhibit 10 contract kept past opening night (on the team since 2026-10-17, no waiver or two-way conversion recorded): by the CBA one season at the minimum, with 8 years of service"
-  },
-  {
    "player": "Lawson Lovering",
    "team": "MEM",
    "how": "cba",
@@ -27,7 +20,17 @@
    "evidence": "10-day contract signed 2026-11-27 (NBA.com): the CBA sets its salary at the minimum, 10 of 174 days, with 1 year of service"
   }
  ],
- "carried": [],
+ "carried": [
+  {
+   "player": "Tony Bradley",
+   "team": "UTA",
+   "cap_hit": 2449421,
+   "tag": "rule_supported",
+   "last_seen": "2026-11-30",
+   "source": "2023 CBA",
+   "why": "no source lists him now; no waiver, trade or new signing is on record"
+  }
+ ],
  "left": [],
  "teams": {
   "CHI": [
@@ -68,8 +71,21 @@
     "since": "2026-11-25",
     "days": 5
    }
+  ],
+  "UTA": [
+   {
+    "short": "salary not yet reported",
+    "player": "Cam Thomas",
+    "nba_id": 1630560,
+    "br_id": null,
+    "team": "UTA",
+    "kind": "unlisted",
+    "reason": "a signing no source gives a salary for yet",
+    "since": "2026-11-30",
+    "days": 0
+   }
   ]
  },
  "status": "failure",
- "line": "3 teams incomplete: CHI (Orlando Robinson 1d); OKC (Dalen Terry 22d); ORL (Kevin Porter Jr. 5d) | 3 filled, 0 carried forward"
+ "line": "4 teams incomplete: CHI (Orlando Robinson 1d); OKC (Dalen Terry 22d); ORL (Kevin Porter Jr. 5d); UTA (Cam Thomas 0d) | 2 filled, 1 carried forward"
 }

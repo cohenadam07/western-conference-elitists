@@ -47223,70 +47223,6 @@
    "contract_check": null
   },
   {
-   "player": "Tony Bradley",
-   "nba_id": 1628396,
-   "id_matched_by": "season roster (namematch)",
-   "br_id": "bradlto01",
-   "guaranteed_remaining": null,
-   "how_signed": null,
-   "espn_id": "4065673",
-   "team": "UTA",
-   "type": "minimum",
-   "type_basis": "the signing on record",
-   "date_signed": null,
-   "years": null,
-   "total_value_reported": null,
-   "sign_and_trade": false,
-   "events": [
-    {
-     "kind": "claimed",
-     "date": "2026-10-17",
-     "from_waivers_of": "NYK",
-     "source": "https://www.basketball-reference.com/leagues/NBA_2027_transactions.html"
-    }
-   ],
-   "seasons": [
-    {
-     "season": "2026-27",
-     "team": "UTA",
-     "cap_hit": 2449421,
-     "cash": null,
-     "option": null,
-     "guarantee": null,
-     "dead_money": false,
-     "two_way": false,
-     "verification": "rule_supported",
-     "marker": null,
-     "sources": [
-      {
-       "source": "2023 CBA",
-       "value": 2449421,
-       "url": "https://imgix.cosmicjs.com/25da5eb0-15eb-11ee-b5b3-fbd321202bdf-Final-2023-NBA-Collective-Bargaining-Agreement-6-28-23.pdf"
-      }
-     ],
-     "detail": {
-      "rule_supported": {
-       "evidence": "Exhibit 10 contract kept past opening night (on the team since 2026-10-17, no waiver or two-way conversion recorded): by the CBA one season at the minimum, with 8 years of service",
-       "rules": [
-        "exhibit_10_minimum",
-        "minimum_cap_hit",
-        "minimum_salary"
-       ],
-       "filled": "2026-11-30"
-      }
-     },
-     "as_of": "2026-11-30",
-     "figure_basis": "CBA minimum scale",
-     "tax_figure": 2449421
-    }
-   ],
-   "contract_check": null,
-   "signed_on": {
-    "date": "2026-10-17",
-    "contract": "exhibit-10"
-   }
-  },
-  {
    "player": "Jonas Aidoo",
    "nba_id": 1643265,
    "id_matched_by": "NBA.com player movement (slug)",
@@ -49060,6 +48996,39 @@
    ]
   },
   {
+   "player": "Cam Thomas",
+   "nba_id": 1630560,
+   "id_matched_by": "season roster / NBA.com movement",
+   "br_id": null,
+   "espn_id": "4432174",
+   "team": "UTA",
+   "type": "not stated",
+   "date_signed": null,
+   "years": null,
+   "total_value_reported": null,
+   "sign_and_trade": false,
+   "events": [],
+   "seasons": [
+    {
+     "season": "2026-27",
+     "team": "UTA",
+     "cap_hit": null,
+     "cash": null,
+     "option": null,
+     "guarantee": null,
+     "dead_money": false,
+     "two_way": false,
+     "verification": "not_available",
+     "marker": null,
+     "sources": [],
+     "detail": {
+      "note": "not yet on Basketball-Reference's team page"
+     },
+     "as_of": "2026-11-30"
+    }
+   ]
+  },
+  {
    "player": "Jonathan Isaac",
    "nba_id": 1628371,
    "id_matched_by": "nba_api name (br_crosswalk)",
@@ -49116,6 +49085,75 @@
      }
     }
    ]
+  },
+  {
+   "player": "Tony Bradley",
+   "nba_id": 1628396,
+   "id_matched_by": "season roster (namematch)",
+   "br_id": "bradlto01",
+   "guaranteed_remaining": null,
+   "how_signed": null,
+   "espn_id": "4065673",
+   "team": "UTA",
+   "type": "minimum",
+   "type_basis": "the signing on record",
+   "date_signed": null,
+   "years": null,
+   "total_value_reported": null,
+   "sign_and_trade": false,
+   "events": [
+    {
+     "kind": "claimed",
+     "date": "2026-10-17",
+     "from_waivers_of": "NYK",
+     "source": "https://www.basketball-reference.com/leagues/NBA_2027_transactions.html"
+    }
+   ],
+   "seasons": [
+    {
+     "season": "2026-27",
+     "team": "UTA",
+     "cap_hit": 2449421,
+     "cash": null,
+     "option": null,
+     "guarantee": null,
+     "dead_money": false,
+     "two_way": false,
+     "verification": "rule_supported",
+     "marker": null,
+     "sources": [
+      {
+       "source": "2023 CBA",
+       "value": 2449421,
+       "url": "https://imgix.cosmicjs.com/25da5eb0-15eb-11ee-b5b3-fbd321202bdf-Final-2023-NBA-Collective-Bargaining-Agreement-6-28-23.pdf"
+      }
+     ],
+     "detail": {
+      "rule_supported": {
+       "evidence": "Exhibit 10 contract kept past opening night (on the team since 2026-10-17, no waiver or two-way conversion recorded): by the CBA one season at the minimum, with 8 years of service",
+       "rules": [
+        "exhibit_10_minimum",
+        "minimum_cap_hit",
+        "minimum_salary"
+       ],
+       "filled": "2026-11-30"
+      },
+      "carried_forward": {
+       "last_seen": "2026-11-30",
+       "source": "2023 CBA",
+       "why": "no source lists him now; no waiver, trade or new signing is on record"
+      }
+     },
+     "as_of": "2026-11-30",
+     "figure_basis": "CBA minimum scale",
+     "tax_figure": 2449421
+    }
+   ],
+   "contract_check": null,
+   "signed_on": {
+    "date": "2026-10-17",
+    "contract": "exhibit-10"
+   }
   }
  ],
  "notes_only": [
@@ -49151,6 +49189,20 @@
    "nba_id": 1630165,
    "events": [],
    "url": "https://www.basketball-reference.com/contracts/SAC.html"
+  },
+  {
+   "player": "Tony Bradley",
+   "team": "UTA",
+   "nba_id": 1628396,
+   "events": [
+    {
+     "kind": "claimed",
+     "date": "2026-10-17",
+     "from_waivers_of": "NYK",
+     "source": "https://www.basketball-reference.com/leagues/NBA_2027_transactions.html"
+    }
+   ],
+   "url": "https://www.basketball-reference.com/contracts/UTA.html"
   }
  ],
  "espn_errors": [
@@ -49187,6 +49239,7 @@
   "Orlando Robinson (CHI)",
   "Lawson Lovering (MEM)",
   "Kevin Porter Jr. (ORL)",
-  "Dylan Cardwell (SAC)"
+  "Dylan Cardwell (SAC)",
+  "Cam Thomas (UTA)"
  ]
 }

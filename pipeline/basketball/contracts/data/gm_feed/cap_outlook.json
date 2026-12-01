@@ -2255,12 +2255,25 @@
 "UTA": [
 {
 "season": "2026-27",
+"incomplete": true,
+"missing": [
+{
+"player": "Cam Thomas",
+"short": "salary not yet reported",
+"reason": "a signing no source gives a salary for yet",
+"since": "2026-11-30"
+}
+],
 "committed": 182083691,
 "dead_money": 0,
+"at_least": 182083691,
+"partial": [
+"committed"
+],
 "player_options": 0,
 "team_options": 0,
-"total": 182083691,
-"total_with_options": 182083691,
+"total": null,
+"total_with_options": null,
 "lines": {
 "status": "set",
 "cap": 164961000,
@@ -2268,10 +2281,10 @@
 "first_apron": 209015000,
 "second_apron": 221686000
 },
-"cap_space": 0,
-"over_tax_by": 0,
-"status": "over the cap",
-"status_with_options": "over the cap",
+"cap_space": null,
+"over_tax_by": null,
+"status": "at least over the cap",
+"status_with_options": "at least over the cap",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
 },
 {

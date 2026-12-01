@@ -702,28 +702,37 @@
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
   },
   "UTA": {
-   "complete": true,
-   "team_salary": 182083691,
+   "complete": false,
+   "team_salary": null,
+   "known_salary": 182083691,
    "contracts": 182083691,
    "dead_money": 0,
    "players": 15,
    "unverified": 3,
-   "missing_cap_hit": [],
-   "team_salary_team_level": 182083691,
-   "line": "over the cap",
-   "rules": [
-    "team_salary",
-    "apron_team_salary",
-    "cap_tax_levels"
+   "missing_cap_hit": [
+    "Cam Thomas"
    ],
-   "vs": {
-    "salary_cap": 17122691,
-    "tax_level": -18344309,
-    "first_apron": -26931309,
-    "second_apron": -39602309
-   },
-   "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
-   "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
+   "team_salary_team_level": null,
+   "line": "incomplete",
+   "floor_line": "over the cap",
+   "missing": [
+    {
+     "short": "salary not yet reported",
+     "player": "Cam Thomas",
+     "nba_id": 1630560,
+     "br_id": null,
+     "team": "UTA",
+     "kind": "unlisted",
+     "reason": "a signing no source gives a salary for yet",
+     "since": "2026-11-30",
+     "days": 0
+    }
+   ],
+   "rules": [
+    "team_salary"
+   ],
+   "vs": null,
+   "note": "Incomplete: a listed player has no salary on file, so there is no total and no cap, tax or apron line. known_salary is what is on file: the payroll is at least that, and floor_line is the least it can be."
   },
   "WAS": {
    "complete": true,
