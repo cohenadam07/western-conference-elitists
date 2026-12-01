@@ -7,7 +7,7 @@
 cd "$(dirname "$0")"
 S=out/chain_status.txt
 echo "start $(date -u +%FT%TZ) $(git rev-parse --short HEAD)" > $S; : > out/chain_peaks.txt
-steps=(${FIRST_STEPS:-ledger} credit grade conserve holding draftstyle titles_ref titles titles_dec gm5 gm5_detail repeat6 report6 ${=EXTRA_STEPS})
+steps=(${FIRST_STEPS:-ledger} credit grade ../contracts/gm_contracts ../contracts/gm_feed ../contracts/gm_model conserve holding draftstyle titles_ref titles titles_dec gm5 gm5_detail repeat6 report6 ${=EXTRA_STEPS})
 [ -z "$SKIP_PAGE" ] && steps+=(build_page page/assemble "../../dataroom/catalog nba")
 # ONLY_STEPS="gm5_detail,build_page,../../dataroom/catalog nba": just these, comma-separated, in order (a partial rebuild)
 [ -n "$ONLY_STEPS" ] && steps=(${(s:,:)ONLY_STEPS})

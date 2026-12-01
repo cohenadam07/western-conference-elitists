@@ -235,10 +235,30 @@ def code_hash():
     return h.hexdigest()
 
 
+CT = os.path.join(HERE, '..', 'contracts')
+CONTRACT_STEPS = ('gm_contracts.py', 'gm_feed.py', 'gm_model.py')     # whose seasons are whose, years of control, the cost grades
+
+
 def contract_files():
-    """The Contract tab's files the numbers read (salary_slots.FILES): a refresh of theirs is news here."""
+    """The Contract tab's files the numbers read, and the code that turns them into contracts and grades: a refresh of theirs
+    is news here. (Not what that code writes, signed_contracts, control and contract_grades: this run writes them itself.)"""
+    import glob
     import salary_slots as SAL
-    return [sha(os.path.join(SAL.DATA, f)) for f in SAL.FILES.values()] + [sha(os.path.join(SAL.DATA, '..', 'cba_thresholds.json'))]
+    made = {'gm_feed/control.json.gz', 'gm_feed/contract_grades.json'}
+    data = [f for f in SAL.FILES.values() if f not in made] + ['contracts_current.json', 'cap_projections.json', 'signed_terms.json', 'gm_feed/market_spec.json']
+    return [sha(os.path.join(SAL.DATA, f)) for f in data] + [sha(os.path.join(SAL.DATA, '..', 'cba_thresholds.json'))] + \
+        [sha(f) for f in sorted(glob.glob(os.path.join(CT, 'gm_*.py')) + [os.path.join(CT, 'build_tab.py')])]
+
+
+def contracts(env):
+    """The contracts, years of control and cost grades, on tonight's ledger and values (after grade.py: extensions are its
+    decisions, and the grades read its values). An as-of build (a replay) keeps the files it was given: salaries are today's."""
+    if env.get('GM_ASOF'):
+        print('  contracts: an as-of build reads the contract grades on file', flush=True)
+        return
+    e = {k: v for k, v in env.items() if k not in ('GM_INCREMENTAL',)}
+    for s in CONTRACT_STEPS:
+        run(os.path.join('..', 'contracts', s), e)
 
 
 def fingerprints(date):
@@ -282,6 +302,7 @@ def rebuild(asof, light, full=False, offline=False):
       - the ledger and credit only when a transaction, a hold or a front-office change is new;
       - grades: frozen at-the-time grades are never recomputed, and a how-it-turned-out grade that reads nothing
         live (no asset still held, no season from the current one on) is carried over (grade.py, GM_INCREMENTAL);
+      - the contracts (which seasons are whose), years of control and cost grades, on tonight's ledger and values;
       - the GM numbers and the page from those, writing only the page files whose content changed."""
     env = dict(os.environ, GM_FREEZE='1')
     if asof:
@@ -310,6 +331,7 @@ def rebuild(asof, light, full=False, offline=False):
     for line in out.splitlines():
         if line.startswith('incremental:') or line.startswith('duplicates'):
             print('   ', line)
+    contracts(env)
     run('conserve.py', env)                          # no point credited twice: a failure stops the night
     # holding and draft style feed skills; the title model (odds, projected curves) and each decision's titles, whose
     # conservation check also stops the night

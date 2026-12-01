@@ -97,7 +97,7 @@ def build():
             prev = None
             if pp:
                 z = ([x for x in pp['seasons'] if x['season'] < s0] or pp['seasons'][:1])[-1]
-                prev = z['pay'] / (M.cap(z['season']) or 1e12)
+                prev = z['pay'] / (M.cap_or_projected(z['season'])[0] or 1e12)
             ev = [e for e in B.events.get(b, []) if e['date'] < c['date']]
             signs = [e for e in ev if e['kind'] in ('sign', 're-sign', 'claim')]
             summer = B.effective(c['date'])
@@ -171,9 +171,11 @@ INPUTS = {
     'his own team': lambda c: [float(c['resign'])],
     'signed during the season': lambda c: [float(c['in_season']), float(c['in_season']) * c['p1']],
     'days into the summer': lambda c: [min(c['late'], 1.0), max(c['late'] - 1, 0.0), min(c['late'], 1.0) * c['p1']],
+    'an extension': lambda c: [float(c['kind'] == 'extension'), float(c['kind'] == 'extension') * c['p1']],
     'age past 33 and one-year deals': lambda c: [max(c['age'] - 33, 0) / 4, float(c['length'] == 1), float(c['length'] == 1) * c['p1']],
 }
-SQUARE = 'the squared projection'          # of the season itself
+SQUARE = 'the squared projection'          # of the season itself, as are the two bends
+BENDS = {'a bend at zero': lambda p: max(-p, 0.0), 'a bend at 110 points': lambda p: max(p - 1.1, 0.0)}
 
 
 def design(pairs, inputs, summers):
@@ -183,8 +185,9 @@ def design(pairs, inputs, summers):
     for j, (c, r) in enumerate(pairs):
         a, p = (c['age'] - 27) / 4, r['proj'] / 100
         if id(c) not in cache:
-            cache[id(c)] = [x for n in inputs if n != SQUARE for x in INPUTS[n](c)]
-        base.append([1.0, p, a, a * a, c['length'] / 5, r['k'] / 5] + ([max(p, 0) ** 2] if SQUARE in inputs else []) + cache[id(c)])
+            cache[id(c)] = [x for n in inputs if n in INPUTS for x in INPUTS[n](c)]
+        base.append([1.0, p, a, a * a, c['length'] / 5, r['k'] / 5] + ([max(p, 0) ** 2] if SQUARE in inputs else [])
+                    + [f(p) for n, f in BENDS.items() if n in inputs] + cache[id(c)])
         if c['summer'] in idx:
             E[j, 2 * idx[c['summer']]], E[j, 2 * idx[c['summer']] + 1] = 1.0, p
     return np.array(base, float), E
@@ -472,7 +475,7 @@ def select(cs):
     tried = []
     while True:
         res = []
-        for n in list(INPUTS) + [SQUARE]:
+        for n in list(INPUTS) + [SQUARE] + list(BENDS):
             if n in kept:
                 continue
             e = err(kept + (n,), power, lam)

@@ -346,7 +346,7 @@ class Builder:
                     elif e:
                         why = 'signing'
                     elif hops and (self._ended(b, hops, last, c, pred, rk) or (
-                            max_term(pred) and len(pred['seasons']) >= max_term(pred) and self._summer(hops, s)
+                            max_term(pred) and len(pred['seasons']) == max_term(pred) and self._even(pred['seasons']) and self._summer(hops, s)
                             and not any(x[2] == 'extension on record' and (pred['date'] or '0') < x[0] <= f'{s[:4]}-10-31' for x in ext))):
                         why = 'sign-and-trade'
                     elif self._stepped(b, pred, last, c, rk):
@@ -403,7 +403,7 @@ class Builder:
             date = date or f"{s[:4]}-07-01"
             con = {'br_id': b, 'team': team, 'date': date, 'kind': k, 'start': s, 'seasons': [c], 'trades': [], 'why_new': why, 'end_unknown': None, 'start_unknown': True if why == 'past the maximum term' else None,
                    'ledger_contract': ev.get('contract') if ev and date == ev['date'] else None, 'ledger_kind': ev['kind'] if ev and date == ev['date'] else None,
-                   'rights': ev.get('rights') if ev and date == ev['date'] else None}
+                   'rights': ev.get('rights') if ev and date == ev['date'] else None, 'source': ev.get('source') if ev and date == ev['date'] else None}
             if s in rk and s == min(rk):
                 con['kind'] = 'rookie scale'
             elif not out and ev and ev.get('rights') == 'draft rights':
