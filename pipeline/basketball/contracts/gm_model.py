@@ -2,7 +2,7 @@
 
     python3 gm_model.py           the chosen model (market_spec.json), every contract graded -> data/gm_feed/contract_grades.json,
                                   market_model.json (about a minute; the nightly update runs this)
-    python3 gm_model.py select    choose the model again: inputs, power and ridge by out-of-sample error (about 15 minutes),
+    python3 gm_model.py select [power]  choose the model again (power: only the ridge and the power): inputs, power and ridge by out-of-sample error (about 15 minutes),
                                   and the calibration gate -> data/gm_feed/market_spec.json. By hand, when the rules change.
 
 The contracts are gm_contracts.build's: every free-agent signing, re-signing and extension since 2005-06 with a date and a
@@ -15,7 +15,8 @@ known of him that day. The model predicts pay as a share of the season's cap:
   - extensions are in the fit: they are the market's price too, and most max deals are extensions;
   - pay is fitted on a power of its share of the cap (pay is skewed), chosen by out-of-sample error;
   - each signing summer has its own level and price, shrunk toward the pooled ones (ridge).
-Out of sample, two ways, for every signing summer from 2008-09 (an input is kept only if it lowers the error both ways):
+Out of sample, two ways, for every signing summer from 2008-09 (an input is kept only if it lowers the error both ways; the summers
+before it are graded by the plain line: projected value, age, length):
   forecast    trained on earlier summers only: a summer's own market is unknown;
   grading     trained on earlier summers plus the other contracts of the same summer (five folds): never the contract itself,
               never anything later.
@@ -456,9 +457,9 @@ def evaluate(cs, spec, full=True):
     return res, prices
 
 
-def select(cs):
+def select(cs, kept0=None, old=None):
     """Forward selection: at each step add the input that lowers the grading error most, if it lowers the forecast error too;
-    then the power and the ridge by the grading error, if the forecast error agrees."""
+    then the ridge by the grading error, and the power by error and calibration."""
     train = {}
     for k in (('signing',), ('signing', 'extension')):
         P = [score(cs, oos(cs, lambda: Tobit((), 1.0), pr, train=k), ('signing',))['rmse_share'] for pr in ('grading', 'forecast')]
@@ -473,7 +474,9 @@ def select(cs):
     power = cur[1]
     kept, best = (), err((), power, lam)
     tried = []
-    while True:
+    if kept0 is not None:                        # `gm_model.py select power`: the inputs as chosen, the rest again
+        kept, tried = tuple(kept0), (old or {}).get('tried', [])
+    while kept0 is None:
         res = []
         for n in list(INPUTS) + [SQUARE] + list(BENDS):
             if n in kept:
@@ -488,12 +491,21 @@ def select(cs):
         best, n = min(ok)
         kept += (n,)
         print('kept', n, best, flush=True)
-    pw = {p: err(kept, p, lam) for p in (1.0, 0.85, 0.75, 0.6, 0.5)}
-    power = min(pw, key=lambda p: pw[p][0] + pw[p][1])
-    rd = {l: err(kept, power, l) for l in (10.0, 30.0, 100.0, 300.0)}
+    # the ridge, then the power: among those within 1% of the best error both ways, the one whose worst calibration group
+    # (deal type or projection decile) misses zero by least
+    rd = {l: err(kept, 1.0, l) for l in (10.0, 30.0, 100.0, 300.0)}
     lam = min(rd, key=lambda l: rd[l][0])
-    print('power', pw, '| ridge', rd)
-    return {'inputs': list(kept), 'power': power, 'ridge': lam, 'tried': tried, 'power_oos': {str(k): v for k, v in pw.items()}, 'ridge_oos': {str(k): v for k, v in rd.items()},
+    pw = {p: err(kept, p, lam) for p in (1.0, 0.85, 0.75, 0.6, 0.5)}
+    rows = fit_rows(cs)
+    prices = {s: price_of(rows, s, lam) for s in sorted({c['summer'] for c in cs}) if len([p for p in rows if p[0]['summer'] <= s]) >= 50}
+    near = [p for p in pw if all(pw[p][i] <= 1.01 * min(v[i] for v in pw.values()) for i in (0, 1))]
+    miss = {}
+    for p in near:
+        k = calibration(cs, oos(cs, lambda: Tobit(kept, p, lam), 'grading'), prices)
+        miss[p] = max(abs(v['mean']) for v in list(k['by_type'].values()) + k['by_decile'])
+    power = min(miss, key=miss.get)
+    print('power', pw, '| within 1%', miss, '->', power, '| ridge', rd, '->', lam)
+    return {'inputs': list(kept), 'power': power, 'ridge': lam, 'tried': tried, 'power_oos': {str(k): v for k, v in pw.items()}, 'power_calibration_miss': {str(k): v for k, v in miss.items()}, 'ridge_oos': {str(k): v for k, v in rd.items()},
             'extensions_in_fit_error_on_signings': train}
 
 
@@ -502,14 +514,18 @@ def main():
     print(f'contracts since {FIRST}: {len(cs)} ({sum(c["kind"] == "extension" for c in cs)} extensions), running {sum(c["running"] for c in cs)} | left out {left}'
           f' | fit rows {dict(Counter(r["type"] for _, r in fit_rows(cs)))}', flush=True)
     if 'select' in sys.argv:
-        spec = select(cs)
+        old = json.load(open(SPEC)) if 'power' in sys.argv else None
+        spec = select(cs, old and old['inputs'], old)
         res, _ = evaluate(cs, spec)
         json.dump({'chosen_on': dt.date.today().isoformat(), **spec, **res}, open(SPEC, 'w'), indent=1)
         print(json.dumps({k: res[k] for k in ('out_of_sample', 'calibration', 'calibration_1_1_0', 'simulated_if_right')}, indent=1))
     spec = json.load(open(SPEC))
     res, prices = evaluate(cs, spec, full=False)
     mk = lambda: Tobit(spec['inputs'], spec['power'], spec['ridge'])
-    P = oos(cs, mk, 'grading', first=FIRST, every=True)
+    # the first three summers have too few contracts before them for the kept inputs (Dwyane Wade's 2006 extension read $12M for
+    # a maximum deal): the plain line (projected value, age, length), as 1.1.0 had; they are before the out-of-sample tests
+    P = oos([c for c in cs if c['summer'] < TEST_FROM], lambda: Tobit((), 1.0, spec['ridge']), 'grading', first=FIRST, every=True)
+    P.update(oos(cs, mk, 'grading', every=True))
     G = grades(cs, P, prices, comps_for(cs))
     os.makedirs(OUT, exist_ok=True)
     json.dump({'note': __doc__.split('    python3')[0].strip(), 'spec': {k: spec[k] for k in ('inputs', 'power', 'ridge', 'chosen_on')}, 'as_of': now, 'left_out': left,
