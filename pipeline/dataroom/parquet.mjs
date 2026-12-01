@@ -2,7 +2,7 @@
 // pipeline/dataroom/parquet.mjs — Parquet copies of the Data Room's tables, for the analysis engine
 // (savant_sql / savant_analyze, api/_sql.js; research/analysis/BUILD.md §2).
 //
-//   node pipeline/dataroom/parquet.mjs <sport> <table> [season ...] [--all] [--out out/parquet]
+//   node pipeline/dataroom/parquet.mjs <sport> <table> [season ...] [--all | --widen] [--out out/parquet]
 //
 // The JSON files stay exactly as they are (savant_data reads them); this writes a second copy of
 // each season, one Parquet file per sport, table and season, sorted so the usual filters skip the
@@ -22,6 +22,13 @@
 //   integers -> BIGINT, other numbers -> DOUBLE, true/false -> BOOLEAN, YYYY-MM-DD -> DATE,
 //   arrays and objects -> VARCHAR holding their JSON, anything else (or a mix) -> VARCHAR.
 //
+// --widen: the same, but if a season asked for has a column the schema lacks, or values in a column the schema has
+// only ever seen empty, the whole table is inferred again and every season rewritten (as --all does). New columns can
+// arrive that way on a refresh (GM Savant 1.1.0 added three and filled eight); a value of another type still fails.
+//
+// RELEASES. A season's manifest entry names the GitHub release its file is on when that is not "dataroom" (GitHub
+// holds 1,000 files a release; the first filled up on Nov 30, 2026). A new season goes to PARQUET_RELEASE.
+//
 // Disk and memory: one season at a time, written and checked, then dropped.
 
 import { createHash } from 'node:crypto'
@@ -29,7 +36,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { DuckDBInstance } from '@duckdb/node-api'
-import { SOURCES, sourceFor } from './parquet_sources.mjs'
+import { SOURCES, sourceFor, sourceSha } from './parquet_sources.mjs'
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 const MANIFEST = path.join(ROOT, 'public/dataroom/parquet.json.gz')
@@ -184,7 +191,8 @@ async function main() {
   const argv = process.argv.slice(2)
   const flag = (n) => { const i = argv.indexOf(n); if (i < 0) return null; const v = argv[i + 1]; argv.splice(i, 2); return v }
   const out = path.resolve(ROOT, flag('--out') || 'out/parquet')
-  const all = argv.includes('--all'); if (all) argv.splice(argv.indexOf('--all'), 1)
+  let all = argv.includes('--all'); if (all) argv.splice(argv.indexOf('--all'), 1)
+  const grow = argv.includes('--widen'); if (grow) argv.splice(argv.indexOf('--widen'), 1)
   const verify = argv.includes('--verify'); if (verify) argv.splice(argv.indexOf('--verify'), 1)
   if (verify) return verifyAll(argv, out)
   const [sport, table, ...only] = argv
@@ -192,11 +200,21 @@ async function main() {
   const key = `${sport}.${table}`
   const src = sourceFor(sport, table)
   const manifest = readManifest()
-  const seasons = only.length ? only : await src.seasons()
+  let seasons = only.length ? only : await src.seasons()
   const db = await DuckDBInstance.create(':memory:', { threads: '2', memory_limit: '2GB' })
   const con = await db.connect()
 
   let entry = manifest.tables[key]
+  const prev = entry?.seasons || {}
+  if (grow && entry && !all) {
+    const has = Object.fromEntries(entry.columns)
+    for (const s of seasons) {
+      const t = await src.read(s)
+      const local = inferKinds(t.columns, t.rows)
+      const grown = t.columns.filter((c) => c !== 'season' && (!(c in has) || (!has[c] && local[c])))
+      if (grown.length) { console.log(`${key}: new or newly filled columns ${grown.join(', ')}; every season is written again`); all = true; seasons = [...new Set([...(await src.seasons()), ...seasons])].sort(); break }
+    }
+  }
   if (all || !entry) {
     // Infer the schema over every season the source has, one season in memory at a time.
     const kinds = {}
@@ -240,7 +258,9 @@ async function main() {
       let through = null
       const di = names.indexOf('date')
       if (di >= 0) for (const row of rows) if (row[di] && (!through || row[di] > through)) through = row[di]
-      entry.seasons[s] = { rows: r.rows, bytes: r.bytes, sha256: r.sha256, file_sha256: r.fileSha, through: t.through || through || null, col_bytes: r.colBytes }
+      const release = prev[s] ? prev[s].release : process.env.PARQUET_RELEASE && process.env.PARQUET_RELEASE !== 'dataroom' ? process.env.PARQUET_RELEASE : undefined
+      const src_sha = sourceSha(sport, table, s)
+      entry.seasons[s] = { rows: r.rows, bytes: r.bytes, sha256: r.sha256, file_sha256: r.fileSha, through: t.through || through || null, col_bytes: r.colBytes, ...(src_sha ? { src_sha } : {}), ...(release ? { release } : {}) }
       console.log(`${key} ${s}: ${r.rows} rows, ${(r.bytes / 1e6).toFixed(2)} MB, checksum ok`)
     } catch (e) { console.error(`::warning::${e.message}`); bad++ }
   }
