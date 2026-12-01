@@ -391,7 +391,8 @@ class Builder:
                     x = max(cand, key=lambda z: (z[2] == 'extension on record', z[0]))
                     date, team, k = x[0], x[1], 'extension'
                 elif why == 'sign-and-trade':
-                    date, team, k = hops[-1]['date'], hops[-1]['from'], 'signing'
+                    h = next((h for h in hops if f'{s[:4]}-07-01' <= h['date'] < self.opener(s)), hops[-1])
+                    date, team, k = h['date'], h['from'], 'signing'
             if k is None and not ev:
                 short = [e for e in evs if e['kind'] in ('sign', 're-sign', 'claim') and e['to'] == t and self.effective(e['date']) == s]
                 if short:
