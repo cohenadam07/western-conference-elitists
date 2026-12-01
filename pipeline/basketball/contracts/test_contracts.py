@@ -209,6 +209,43 @@ class Complete(unittest.TestCase):
         rep = K.run([c], [], self.ctx([mv('2026-11-05', 'sign', 'MEM', 'two-way')]))
         self.assertEqual((c['seasons'][0]['two_way'], c['seasons'][0]['cap_hit'], rep['teams']), (True, 0, {}))
 
+    def filled(self, team='UTA', hit=2449421):
+        """A contract the CBA gave the figure of (Bradley: an Exhibit 10 kept past opening night)."""
+        c = self.known(team, hit)
+        c['seasons'][0].update(verification='rule_supported', figure_basis='CBA minimum scale', sources=[{'source': '2023 CBA', 'value': hit, 'url': 'https://x'}],
+                               detail={'rule_supported': {'evidence': 'Exhibit 10 contract kept past opening night'}})
+        return c
+
+    def test_a_figure_the_cba_gave_is_never_carried_once_no_source_lists_him(self):     # Bradley, the night of Nov 30
+        on = [mv('2026-10-17', 'claim', 'UTA')]
+        for moves in (on, []):
+            cs = []
+            rep = K.run(cs, [self.filled()], self.ctx(moves, today='2026-11-30'))
+            e = rep['teams']['UTA'][0]
+            self.assertEqual((cs, rep['carried'], e['kind'], e['short']), ([], [], 'left', 'no longer listed, what he is still owed not yet reported'))
+        # the next day NBA.com has the waiver: the same entry, now saying so, and its days still count
+        rep = K.run([], [], self.ctx(on + [mv('2026-11-30', 'waive', 'UTA')], today='2026-12-01', prev_incomplete=[e]))
+        self.assertEqual([(x['short'], x['days']) for x in rep['teams']['UTA']], [('waived Nov 30, what he is still owed not yet reported', 1)])
+        # the waiver already on record
+        rep = K.run([], [self.filled()], self.ctx(on + [mv('2026-11-30', 'waive', 'UTA')], today='2026-12-01'))
+        self.assertTrue(rep['teams']['UTA'][0]['short'].startswith('waived Nov 30'))
+        # claimed or traded: his contract went with him; listed again: worked out again, as before
+        for k in ('claim', 'trade'):
+            rep = K.run([], [], self.ctx(on + [mv('2026-12-01', k, 'BOS')], today='2026-12-01', prev_incomplete=[dict(e)]))
+            self.assertEqual((rep['teams'], len(rep['left'])), ({}, 1))
+        listed = [self.blank('UTA')]
+        m = [mv('2026-09-30', 'sign', 'NYK', 'exhibit-10')] + on
+        K.run(listed, [self.filled()], self.ctx(m, yos=lambda c: 8))
+        self.assertEqual(listed[0]['seasons'][0]['cap_hit'], 2449421)
+
+    def test_a_ten_day_no_one_lists_is_worked_out_from_its_signing_or_not_at_all(self):
+        p = {**self.filled('MEM', 125581), 'type': '10-day', 'last_day': '2026-12-06'}
+        cs = []
+        rep = K.run(cs, [p], self.ctx([mv('2026-11-27', 'sign', 'MEM', '10-day')], yos=lambda c: 1, today='2026-12-12'))
+        self.assertEqual((cs[0]['seasons'][0]['cap_hit'], cs[0]['ended'], rep['carried'], rep['teams']), (125581, '2026-12-06', [], {}))
+        rep = K.run([], [p], self.ctx(today='2026-12-12'))
+        self.assertEqual(rep['teams']['MEM'][0]['short'], '10-day contract, what it paid not settled yet')
+
     def test_a_dropped_contract_is_carried_forward(self):
         for cs in ([], [self.blank('CHI')]):
             rep = K.run(cs, [self.known('CHI')], self.ctx())
@@ -313,6 +350,70 @@ class Moves(unittest.TestCase):
         self.assertEqual(K.standing(m + [mv('2026-11-23', 'waive', 'CHI')], 'CHI')['status'], 'left')
         self.assertEqual(K.standing([mv('2026-11-23', 'trade', 'BOS')], 'CHI')['status'], 'left')
 
+
+
+import datetime as dt  # noqa: E402
+import json  # noqa: E402
+import plistlib  # noqa: E402
+import schedule as S  # noqa: E402
+
+at = dt.datetime.fromisoformat
+
+
+class Schedule(unittest.TestCase):
+    def test_once_a_night_whatever_wakes_it(self):
+        self.assertEqual(S.decide(at('2026-12-01T22:40:05'), '2026-11-30T22:48:44')[0], S.RUN)
+        for t in ('2026-12-02T00:40', '2026-12-02T09:40', '2026-12-02T18:40', '2026-12-02T22:39'):
+            self.assertEqual(S.decide(at(t), '2026-12-01T22:55:00')[0], S.NOT_DUE, t)
+        last, ran = '2026-12-01T22:55:00', []
+        for k in range(1, 8):                                                       # and it stays at 10:40, never earlier
+            for h in (0, 3, 6, 9, 12, 15, 18, 22):
+                t = dt.datetime(2026, 12, 1 + k, h, 40)
+                if S.decide(t, last)[0] == S.RUN:
+                    ran.append(t.strftime('%H:%M'))
+                    last = (t + dt.timedelta(minutes=15)).isoformat()
+        self.assertEqual(ran, ['22:40'] * 7)
+
+    def test_a_night_slept_through_runs_late_or_waits(self):
+        missed = '2026-12-01T22:55:00'                                              # Dec 2 was missed
+        for t, what in (('2026-12-02T23:30', S.RUN), ('2026-12-03T08:00', S.RUN), ('2026-12-03T10:40', S.RUN),
+                        ('2026-12-03T10:41', S.WAIT), ('2026-12-03T20:00', S.WAIT), ('2026-12-03T22:40', S.RUN)):
+            self.assertEqual(S.decide(at(t), missed)[0], what, t)
+        self.assertEqual(S.decide(at('2026-12-03T22:40'), '2026-12-03T08:20:00')[0], S.RUN)     # a late run never skips the next night
+        self.assertEqual(S.decide(at('2026-12-03T09:40'), '2026-12-03T08:20:00')[0], S.NOT_DUE)
+
+    def test_the_busy_windows_run_every_three_hours_and_end(self):
+        self.assertEqual([len(S.slots(dt.date(2027, 2, d))) for d in (3, 4, 11, 12)], [1, 8, 8, 1])
+        self.assertEqual([len(S.slots(dt.date(2027, *x))) for x in ((6, 29), (6, 30), (7, 10), (7, 11))], [1, 8, 8, 1])
+        self.assertEqual(S.decide(at('2027-02-05T09:40'), '2027-02-05T06:55:00')[0], S.RUN)
+        self.assertEqual(S.decide(at('2027-02-05T11:30'), '2027-02-05T06:55:00')[0], S.WAIT)    # the next is an hour off
+        self.assertTrue(all('22:40' in [x.strftime('%H:%M') for x in S.slots(dt.date(2027, 2, d))] for d in range(1, 15)))
+
+    def test_windows_are_dated_and_sourced_and_the_draft_waits_for_the_league(self):
+        for w in S.CONFIG['windows']:
+            self.assertTrue(w['source'].startswith('https://') and w['note'], w['name'])
+            self.assertEqual(bool(w['start']), bool(w['end']), w['name'])
+            if w['start']:
+                self.assertLessEqual(dt.date.fromisoformat(w['start']), dt.date.fromisoformat(w['end']))
+        d = json.load(open(os.path.join(HERE, 'data', 'calendar_2026_27.json')))['trade_deadline']['date']
+        w = S.CONFIG['windows'][0]
+        self.assertEqual((w['end'], (dt.date.fromisoformat(w['end']) - dt.date.fromisoformat(w['start'])).days), (d, 7))
+        none = {**S.CONFIG, 'windows': [{**x, 'start': None, 'end': None} if x['name'] == 'the draft' else x for x in S.CONFIG['windows']]}
+        self.assertEqual((S.unset(dt.date(2027, 4, 14), none), S.unset(dt.date(2027, 4, 15), none)), ([], ['the draft']))
+
+    def test_every_time_is_clear_of_the_other_mac_jobs(self):
+        m = lambda t: int(t[:2]) * 60 + int(t[3:])
+        for t in S.CONFIG['extra_times'] + [S.CONFIG['nightly']]:
+            for o in S.CONFIG['other_jobs']:
+                for x in o['times']:
+                    before, after = m(t) + S.CONFIG['run_minutes'] <= m(x), m(x) + o['minutes'] <= m(t)
+                    self.assertTrue(before or after, f"{t} against {o['job']} {x}")
+
+    def test_the_plist_wakes_at_the_same_times(self):
+        p = plistlib.load(open(os.path.join(HERE, 'launchd', 'com.wcehoops.contracts-refresh.plist'), 'rb'))
+        got = sorted('%02d:%02d' % (x['Hour'], x['Minute']) for x in p['StartCalendarInterval'])
+        self.assertEqual(got, sorted(S.CONFIG['extra_times'] + [S.CONFIG['nightly']]))
+        self.assertFalse(p['RunAtLoad'])
 
 
 if __name__ == '__main__':

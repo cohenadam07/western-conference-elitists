@@ -13,7 +13,7 @@
 // the key can never be handed a cached answer.
 //
 // WRITE  POST /api/status   Authorization: Bearer <WCE_STATUS_KEY, or a GitHub OIDC token>
-//        { job, state: start|success|warning|failure|cancelled, detail?, run?, source?, t? }
+//        { job, state: start|success|warning|waiting|failure|cancelled, detail?, run?, source?, t? }
 // The GitHub workflows prove themselves with GitHub's own signed token (githubOidcOk below), so
 // no secret lives on GitHub; the Mac and the Control Room use the key.
 // Every job checks in when it starts and when it ends (.github/scripts/control-room.sh, from the
@@ -65,7 +65,7 @@ export const JOBS = [
   {
     id: 'contracts-refresh', name: 'NBA Contract tab refresh', lane: 'mac', product: 'basketball',
     cron: ['40 22 * * *'], tz: 'America/New_York', maxAgeH: 30,
-    cadence: '10:40pm every night on the Mac, or on wake if it was asleep. Reads Basketball-Reference\'s contract pages and ESPN\'s rosters, rebuilds and re-verifies every 2026-27 contract, and pushes the Contract tab\'s files. Last checked: its last success.',
+    cadence: '10:40pm every night on the Mac, and every three hours in trade-deadline week, draft week and free agency\'s opening (pipeline/basketball/contracts/schedule.json). A run the Mac slept through runs on wake if the next is at least 12 hours off, else waits for it. Reads Basketball-Reference\'s contract pages and ESPN\'s rosters, rebuilds and re-verifies every 2026-27 contract, and pushes the Contract tab\'s files. Last checked: its last success.',
   },
   {
     id: 'contracts-complete', name: 'NBA payrolls complete', lane: 'mac', product: 'basketball',
@@ -244,7 +244,9 @@ export const JOBS = [
 const JOB_IDS = new Set(JOBS.map((j) => j.id))
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/
 // warning: it ran, and something it watches needs a look (amber); it never pushes to the phone
-const STATES = new Set(['start', 'success', 'warning', 'failure', 'cancelled'])
+// waiting: it missed its time and chose to wait for the next (the Mac slept). It keeps the light from going late and
+// changes nothing else: the last result, and a red, stand.
+const STATES = new Set(['start', 'success', 'warning', 'waiting', 'failure', 'cancelled'])
 
 /* ------------------------------------------------------------------ *
  * Schedules: when a cron expression fires, in its own time zone
@@ -358,7 +360,7 @@ export async function checkIn(body, now = Date.now(), opts = {}) {
   const job = String(body?.job || '')
   const state = String(body?.state || '')
   if (!ID_RE.test(job)) return { status: 400, json: { error: 'job must be a short lowercase id' } }
-  if (!STATES.has(state)) return { status: 400, json: { error: 'state must be start, success, warning, failure or cancelled' } }
+  if (!STATES.has(state)) return { status: 400, json: { error: 'state must be start, success, warning, waiting, failure or cancelled' } }
   const run = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d+$/.test(body?.run || '') ? body.run : ''
   const detail = clip(body?.detail, 300)
   const source = ['github', 'mac', 'site', 'hand', 'muse'].includes(body?.source) ? body.source : 'github'
@@ -382,6 +384,8 @@ export async function checkIn(body, now = Date.now(), opts = {}) {
     next = { ...prev, lastEnd: t, lastSnap: t, backfilled: false }
     if (prev.state !== 'failure') Object.assign(next, { state, t, source, detail: detail || null, run: null, lastOk: t, streak: 0 })
     cmds.push(['HSET', K_JOBS, job, JSON.stringify(next)])
+  } else if (!backfill && state === 'waiting') {
+    if (prev.state) { next = { ...prev, lastEnd: t }; cmds.push(['HSET', K_JOBS, job, JSON.stringify(next)]) }
   } else if (!backfill) {
     next = { ...prev, state, t, source, detail: detail || null, run: run || null, backfilled: false }
     if (kind === 'post' && state === 'success' && url) next.lastPost = { t, url }
