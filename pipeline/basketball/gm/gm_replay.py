@@ -37,7 +37,7 @@ def sandbox(BOX):
     for f in ('news.json', 'basketball-coaching-savant.html'):
         shutil.copy(os.path.join(REPO, 'public', f), pub)
     os.makedirs(os.path.join(pub, 'gm-photos'))
-    for f in ('pending.json', 'ledger_hold.json', 'fo_pending.json', 'frozen_at_time.json', 'confirmed_through.json', 'update_state.json', 'grade_state.json'):
+    for f in ('pending.json', 'ledger_hold.json', 'fo_pending.json', 'frozen_at_time.json', 'frozen_titles_at_time.json', 'confirmed_through.json', 'update_state.json', 'grade_state.json'):
         p = os.path.join(gm, 'out', f)
         if os.path.exists(p):
             os.remove(p)
@@ -79,6 +79,7 @@ def main(a, b):
         d += dt.timedelta(days=1)
     log.append('')
     log += same_files(gm1, gm)
+    log += frozen_state(gm1, gm)
     log.append('')
     log += compare(a, b, os.path.join(gm1, 'out'), os.path.join(ONE, 'public', 'gms'), gm, 'the one-shot build of the same history as of ' + b)
     log.append('')
@@ -124,6 +125,26 @@ def same_files(gm1, gm):
            f'{len(only_frozen)} differ only in frozen_on (the day each grade was frozen: the day it appeared, against the reference\'s one day); '
            f'{len(real)} differ in anything else']
     out += [f'    differs: {k}' + ('' if k in one and k in box else ' (only in one of them)') for k in real[:20]]
+    return out
+
+
+def frozen_state(gm1, gm):
+    """The frozen at-the-time files (points and titles) are state, not output, so same_files leaves them out: day by day
+    they also keep the grade of a decision a later night withdrew. The ledger infers "left in free agency" when a
+    player's rights seem to end; if the same team then trades those rights, the inference is taken back, the decision is
+    gone, and its stored grade stays behind, read by nothing (Feb 4 to 5, 2026: Latavious Williams, Vanja Marinkovic,
+    Patrick Baldwin Jr.). What must hold: every decision that exists has the same stored grade in both, and anything
+    extra belongs to a decision that does not exist."""
+    ids = {d['decision_id'] for d in json.load(open(os.path.join(gm, 'out', 'gm_decisions.json')))}
+    when = lambda v: {k: x for k, x in v.items() if k not in ('on', 'was_on')} if isinstance(v, dict) else v    # the day it was frozen
+    out = []
+    for f in ('frozen_at_time.json', 'frozen_titles_at_time.json'):
+        one, box = (json.load(open(os.path.join(g, 'out', f))) for g in (gm1, gm))
+        both = [k for k in ids if k in one or k in box]
+        same = sum(1 for k in both if k in one and k in box and when(one[k]) == when(box[k]))
+        left = [k for k in set(one) | set(box) if k not in ids]
+        out.append(f'Frozen state {f}: stored grades of the decisions that exist identical {same} of {len(both)}; '
+                   f'{len(left)} kept for decisions a later night withdrew.')
     return out
 
 
