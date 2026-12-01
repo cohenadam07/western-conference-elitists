@@ -14,76 +14,76 @@
  },
  "as_of": "2026-27",
  "left_out": {
-  "no projection on the signing day (no NBA season yet)": 499,
+  "no projection on the signing day (no NBA season yet)": 509,
   "its end or its start is not on file": 1
  },
- "graded": 2954,
+ "graded": 3031,
  "out_of_sample": {
   "this model | grading": {
-   "rows": 3220,
-   "rmse_share": 0.03902,
-   "mae_share": 0.0259,
-   "median_abs_dollars": 1674675,
-   "bias_share": -0.00367,
+   "rows": 3287,
+   "rmse_share": 0.03861,
+   "mae_share": 0.02551,
+   "median_abs_dollars": 1625259,
+   "bias_share": -0.00378,
    "by_era_rmse": {
-    "2005-11": 0.03298,
-    "2011-17": 0.04124,
-    "2017-23": 0.03905,
-    "2023-27": 0.03816
+    "2005-11": 0.0329,
+    "2011-17": 0.04052,
+    "2017-23": 0.03877,
+    "2023-27": 0.03784
    },
    "signings": {
-    "rows": 2690,
-    "rmse_share": 0.03658,
-    "mae_share": 0.0236,
-    "median_abs_dollars": 1351724,
-    "bias_share": -0.00294
+    "rows": 2754,
+    "rmse_share": 0.03598,
+    "mae_share": 0.02306,
+    "median_abs_dollars": 1285154,
+    "bias_share": -0.00298
    },
    "extensions": {
-    "rows": 530,
-    "rmse_share": 0.0496,
-    "mae_share": 0.03759,
-    "median_abs_dollars": 3907952,
-    "bias_share": -0.00739
+    "rows": 533,
+    "rmse_share": 0.05004,
+    "mae_share": 0.03815,
+    "median_abs_dollars": 4084253,
+    "bias_share": -0.00793
    }
   }
  },
  "prices_2026_27_cap": {
-  "2005-06": 120839,
-  "2006-07": 115534,
-  "2007-08": 111440,
-  "2008-09": 130219,
-  "2009-10": 111335,
-  "2010-11": 86106,
-  "2011-12": 101637,
-  "2012-13": 113068,
-  "2013-14": 144570,
-  "2014-15": 113553,
-  "2015-16": 84531,
-  "2016-17": 106657,
-  "2017-18": 182584,
-  "2018-19": 136395,
-  "2019-20": 184571,
-  "2020-21": 177207,
-  "2021-22": 160624,
-  "2022-23": 153117,
-  "2023-24": 153083,
-  "2024-25": 198165,
-  "2025-26": 145018,
-  "2026-27": 137685
+  "2005-06": 118406,
+  "2006-07": 114449,
+  "2007-08": 110271,
+  "2008-09": 130034,
+  "2009-10": 111204,
+  "2010-11": 86293,
+  "2011-12": 101474,
+  "2012-13": 113027,
+  "2013-14": 142789,
+  "2014-15": 113126,
+  "2015-16": 84909,
+  "2016-17": 107578,
+  "2017-18": 181117,
+  "2018-19": 136388,
+  "2019-20": 185871,
+  "2020-21": 177211,
+  "2021-22": 160097,
+  "2022-23": 153847,
+  "2023-24": 154406,
+  "2024-25": 198828,
+  "2025-26": 143329,
+  "2026-27": 137833
  },
  "calibration": {
   "by_type": {
    "minimum": {
-    "seasons": 860,
-    "mean": 11.7
+    "seasons": 907,
+    "mean": 11.4
    },
    "negotiated": {
-    "seasons": 2095,
+    "seasons": 2115,
     "mean": -5.5
    },
    "max": {
     "seasons": 265,
-    "mean": -17.7
+    "mean": -17.3
    }
   },
   "by_decile": [
@@ -92,85 +92,85 @@
      -131.6,
      -4.5
     ],
-    "seasons": 322,
-    "mean": -7.6
+    "seasons": 329,
+    "mean": -6.9
    },
    {
     "projected": [
-     -4.4,
-     3.8
+     -4.5,
+     3.5
     ],
-    "seasons": 322,
-    "mean": -4.4
+    "seasons": 329,
+    "mean": -4.5
    },
    {
     "projected": [
-     3.8,
-     10.8
+     3.5,
+     10.5
     ],
-    "seasons": 322,
-    "mean": -1.8
+    "seasons": 329,
+    "mean": -2.2
    },
    {
     "projected": [
-     10.8,
-     18.3
+     10.5,
+     17.9
     ],
-    "seasons": 322,
-    "mean": -3.1
+    "seasons": 329,
+    "mean": -2.7
    },
    {
     "projected": [
-     18.3,
-     29.8
+     18.0,
+     29.3
     ],
-    "seasons": 322,
-    "mean": -3.6
+    "seasons": 329,
+    "mean": -3.8
    },
    {
     "projected": [
-     29.9,
-     43.9
+     29.3,
+     43.2
     ],
-    "seasons": 322,
-    "mean": -4.1
-   },
-   {
-    "projected": [
-     43.9,
-     60.8
-    ],
-    "seasons": 322,
-    "mean": -6.7
-   },
-   {
-    "projected": [
-     60.9,
-     85.4
-    ],
-    "seasons": 322,
-    "mean": -4.4
-   },
-   {
-    "projected": [
-     85.6,
-     126.1
-    ],
-    "seasons": 322,
+    "seasons": 329,
     "mean": -3.4
    },
    {
     "projected": [
-     126.5,
+     43.2,
+     60.1
+    ],
+    "seasons": 329,
+    "mean": -6.5
+   },
+   {
+    "projected": [
+     60.1,
+     84.8
+    ],
+    "seasons": 328,
+    "mean": -4.1
+   },
+   {
+    "projected": [
+     84.9,
+     125.7
+    ],
+    "seasons": 328,
+    "mean": -3.5
+   },
+   {
+    "projected": [
+     125.8,
      684.5
     ],
-    "seasons": 322,
-    "mean": 20.2
+    "seasons": 328,
+    "mean": 19.8
    }
   ],
   "all": {
-   "seasons": 3220,
-   "mean": -1.9
+   "seasons": 3287,
+   "mean": -1.8
   },
   "fails": [
    "minimum",
@@ -181,103 +181,103 @@
  "calibration_signings": {
   "by_type": {
    "minimum": {
-    "seasons": 860,
-    "mean": 11.7
+    "seasons": 907,
+    "mean": 11.4
    },
    "negotiated": {
-    "seasons": 1734,
-    "mean": -8.1
+    "seasons": 1751,
+    "mean": -7.9
    },
    "max": {
     "seasons": 96,
-    "mean": -13.7
+    "mean": -14.8
    }
   },
   "by_decile": [
    {
     "projected": [
      -68.7,
-     -6.2
+     -6.3
     ],
-    "seasons": 269,
-    "mean": -6.9
+    "seasons": 276,
+    "mean": -6.4
    },
    {
     "projected": [
-     -6.2,
+     -6.3,
      1.6
     ],
-    "seasons": 269,
-    "mean": -2.5
+    "seasons": 276,
+    "mean": -2.3
    },
    {
     "projected": [
-     1.7,
-     8.2
+     1.6,
+     8.0
     ],
-    "seasons": 269,
-    "mean": 0.4
+    "seasons": 276,
+    "mean": 0.3
    },
    {
     "projected": [
-     8.2,
-     14.2
+     8.0,
+     14.0
     ],
-    "seasons": 269,
-    "mean": -3.2
+    "seasons": 276,
+    "mean": -2.9
    },
    {
     "projected": [
-     14.2,
-     22.9
+     14.1,
+     22.5
     ],
-    "seasons": 269,
-    "mean": -2.5
+    "seasons": 275,
+    "mean": -2.3
    },
    {
     "projected": [
-     23.0,
-     34.1
+     22.5,
+     33.5
     ],
-    "seasons": 269,
-    "mean": -4.7
+    "seasons": 275,
+    "mean": -3.7
    },
    {
     "projected": [
-     34.2,
-     50.2
+     33.6,
+     49.3
     ],
-    "seasons": 269,
-    "mean": -3.1
+    "seasons": 275,
+    "mean": -2.6
    },
    {
     "projected": [
-     50.2,
-     69.4
+     49.3,
+     68.8
     ],
-    "seasons": 269,
-    "mean": -2.8
+    "seasons": 275,
+    "mean": -3.5
    },
    {
     "projected": [
-     69.6,
-     104.1
+     68.8,
+     103.4
     ],
-    "seasons": 269,
-    "mean": -0.8
+    "seasons": 275,
+    "mean": -1.5
    },
    {
     "projected": [
-     104.1,
+     103.7,
      684.5
     ],
-    "seasons": 269,
-    "mean": 6.8
+    "seasons": 275,
+    "mean": 7.0
    }
   ],
   "all": {
-   "seasons": 2690,
-   "mean": -1.9
+   "seasons": 2754,
+   "mean": -1.8
   },
   "fails": [
    "minimum",
@@ -287,12 +287,12 @@
  "calibration_extensions": {
   "by_type": {
    "negotiated": {
-    "seasons": 361,
-    "mean": 6.8
+    "seasons": 364,
+    "mean": 6.1
    },
    "max": {
     "seasons": 169,
-    "mean": -19.9
+    "mean": -18.8
    }
   },
   "by_decile": [
@@ -301,48 +301,48 @@
      -131.6,
      15.2
     ],
-    "seasons": 53,
-    "mean": -31.3
+    "seasons": 54,
+    "mean": -32.8
    },
    {
     "projected": [
      15.3,
-     34.1
+     34.7
     ],
-    "seasons": 53,
-    "mean": -2.7
+    "seasons": 54,
+    "mean": -3.9
    },
    {
     "projected": [
-     34.7,
-     47.7
+     34.9,
+     49.0
     ],
-    "seasons": 53,
-    "mean": -7.8
+    "seasons": 54,
+    "mean": -8.6
    },
    {
     "projected": [
-     49.0,
-     62.1
+     49.1,
+     62.3
     ],
     "seasons": 53,
-    "mean": -24.9
+    "mean": -24.4
    },
    {
     "projected": [
      62.3,
-     81.3
+     81.8
     ],
     "seasons": 53,
-    "mean": -19.3
+    "mean": -21.9
    },
    {
     "projected": [
-     81.8,
+     82.0,
      97.7
     ],
     "seasons": 53,
-    "mean": -3.6
+    "mean": -2.0
    },
    {
     "projected": [
@@ -350,7 +350,7 @@
      119.7
     ],
     "seasons": 53,
-    "mean": 6.9
+    "mean": 5.3
    },
    {
     "projected": [
@@ -358,7 +358,7 @@
      148.2
     ],
     "seasons": 53,
-    "mean": -15.4
+    "mean": -15.8
    },
    {
     "projected": [
@@ -366,7 +366,7 @@
      201.9
     ],
     "seasons": 53,
-    "mean": -13.8
+    "mean": -12.0
    },
    {
     "projected": [
@@ -374,12 +374,12 @@
      522.5
     ],
     "seasons": 53,
-    "mean": 94.6
+    "mean": 99.3
    }
   ],
   "all": {
-   "seasons": 530,
-   "mean": -1.7
+   "seasons": 533,
+   "mean": -1.8
   },
   "fails": [
    "max",
@@ -395,49 +395,49 @@
   {
    "projected": "below 0",
    "type": "minimum",
-   "seasons": 80,
+   "seasons": 88,
    "median_pay": 2019706,
    "model_median": 2905851,
-   "mean_grade": 7.0
+   "mean_grade": 7.3
   },
   {
    "projected": "below 0",
    "type": "negotiated",
    "seasons": 51,
    "median_pay": 13000000,
-   "model_median": 7700719,
-   "mean_grade": -31.8
+   "model_median": 7880818,
+   "mean_grade": -32.2
   },
   {
    "projected": "0 to 35",
    "type": "minimum",
-   "seasons": 189,
+   "seasons": 203,
    "median_pay": 2019706,
-   "model_median": 2463490,
-   "mean_grade": 8.6
+   "model_median": 2528233,
+   "mean_grade": 8.3
   },
   {
    "projected": "0 to 35",
    "type": "negotiated",
-   "seasons": 252,
-   "median_pay": 9276934,
-   "model_median": 8058758,
-   "mean_grade": -8.9
+   "seasons": 257,
+   "median_pay": 9130000,
+   "model_median": 8066518,
+   "mean_grade": -8.8
   },
   {
    "projected": "35 to 70",
    "type": "minimum",
-   "seasons": 24,
+   "seasons": 27,
    "median_pay": 2019706,
-   "model_median": 2822559,
-   "mean_grade": 11.1
+   "model_median": 3196448,
+   "mean_grade": 13.0
   },
   {
    "projected": "35 to 70",
    "type": "negotiated",
-   "seasons": 222,
-   "median_pay": 11394667,
-   "model_median": 15171532,
+   "seasons": 225,
+   "median_pay": 11215260,
+   "model_median": 14890796,
    "mean_grade": 3.8
   },
   {
@@ -445,40 +445,40 @@
    "type": "max",
    "seasons": 21,
    "median_pay": 36016200,
-   "model_median": 26980912,
-   "mean_grade": -90.0
+   "model_median": 26699260,
+   "mean_grade": -92.0
   },
   {
    "projected": "70 to 110",
    "type": "minimum",
    "seasons": 5,
    "median_pay": 2087519,
-   "model_median": 3754451,
-   "mean_grade": 13.3
+   "model_median": 3993262,
+   "mean_grade": 14.2
   },
   {
    "projected": "70 to 110",
    "type": "negotiated",
-   "seasons": 138,
-   "median_pay": 16240260,
-   "model_median": 20346597,
-   "mean_grade": 17.1
+   "seasons": 139,
+   "median_pay": 16071429,
+   "model_median": 20188229,
+   "mean_grade": 16.6
   },
   {
    "projected": "70 to 110",
    "type": "max",
    "seasons": 29,
    "median_pay": 37096620,
-   "model_median": 29794812,
-   "mean_grade": -62.6
+   "model_median": 29629773,
+   "mean_grade": -64.4
   },
   {
    "projected": "110 to 160",
    "type": "negotiated",
    "seasons": 55,
    "median_pay": 18706896,
-   "model_median": 23123630,
-   "mean_grade": 25.4
+   "model_median": 23010895,
+   "mean_grade": 26.0
   },
   {
    "projected": "110 to 160",
@@ -486,23 +486,23 @@
    "seasons": 49,
    "median_pay": 38172414,
    "model_median": 35147000,
-   "mean_grade": -29.6
+   "mean_grade": -30.7
   },
   {
    "projected": "160 and up",
    "type": "negotiated",
    "seasons": 15,
    "median_pay": 33047804,
-   "model_median": 34429976,
-   "mean_grade": 28.2
+   "model_median": 34646888,
+   "mean_grade": 27.2
   },
   {
    "projected": "160 and up",
    "type": "max",
    "seasons": 56,
    "median_pay": 39755155,
-   "model_median": 38025239,
-   "mean_grade": 47.1
+   "model_median": 38661750,
+   "mean_grade": 52.5
   }
  ],
  "gate": {
@@ -515,99 +515,99 @@
   "a_right_model_would_show": {
    "by_type": {
     "minimum": {
-     "mean": 8.5,
+     "mean": 8.2,
      "range_90": [
-      7.1,
-      10.0
+      6.8,
+      9.7
      ],
-     "share_of_seasons": 0.271
+     "share_of_seasons": 0.278
     },
     "negotiated": {
-     "mean": -8.0,
+     "mean": -8.3,
      "range_90": [
-      -10.7,
-      -4.8
+      -10.6,
+      -5.6
      ],
-     "share_of_seasons": 0.68
+     "share_of_seasons": 0.674
     },
     "max": {
-     "mean": 42.1,
+     "mean": 46.5,
      "range_90": [
-      29.3,
-      55.4
+      34.4,
+      58.8
      ],
-     "share_of_seasons": 0.049
+     "share_of_seasons": 0.048
     }
    },
    "by_decile": [
     {
-     "mean": -7.2,
+     "mean": -7.3,
      "range_90": [
-      -11.4,
+      -11.8,
+      -2.4
+     ]
+    },
+    {
+     "mean": -6.6,
+     "range_90": [
+      -10.6,
       -3.1
      ]
     },
     {
-     "mean": -6.9,
+     "mean": -7.3,
      "range_90": [
-      -11.1,
-      -3.6
+      -11.0,
+      -3.4
      ]
     },
     {
-     "mean": -7.4,
+     "mean": -8.1,
      "range_90": [
       -11.7,
-      -3.0
+      -4.4
      ]
     },
     {
-     "mean": -8.3,
+     "mean": -7.1,
      "range_90": [
-      -12.6,
-      -4.1
+      -11.4,
+      -2.6
      ]
     },
     {
-     "mean": -7.6,
+     "mean": -5.5,
      "range_90": [
-      -12.5,
-      -2.8
+      -10.4,
+      -0.5
      ]
     },
     {
-     "mean": -5.3,
+     "mean": -4.2,
      "range_90": [
-      -11.1,
-      0.8
+      -9.6,
+      1.7
      ]
     },
     {
-     "mean": -3.9,
+     "mean": -2.7,
      "range_90": [
-      -10.8,
-      3.0
+      -8.7,
+      3.1
      ]
     },
     {
-     "mean": -2.4,
+     "mean": -0.7,
      "range_90": [
-      -10.5,
-      4.5
+      -7.7,
+      6.7
      ]
     },
     {
-     "mean": 0.0,
+     "mean": 38.5,
      "range_90": [
-      -7.0,
-      7.4
-     ]
-    },
-    {
-     "mean": 38.3,
-     "range_90": [
-      31.2,
-      45.1
+      31.8,
+      45.4
      ]
     }
    ]

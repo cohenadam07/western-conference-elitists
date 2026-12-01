@@ -157,8 +157,12 @@ class Builder:
         out = []
         for r in self.T.HIST_BY.get(b, []):
             d = r.get('detail') or {}
-            if r['cap_hit'] and not d.get('dead_money') and not d.get('two_way'):
-                out.append({'season': r['season'], 'team': r['team'], 'pay': r['cap_hit'], 'row': r})
+            # dead money is not a season, unless he was let go during that very season: the contract ran until then (Russell
+            # Westbrook 2022-23, played for the Lakers, traded to Utah in February and waived there)
+            w = (d.get('dead_money') or {}).get('waived') or ''
+            during = bool(w) and r['season'] < self.T.SEASON and self.opener(r['season']) <= w <= self.end(r['season'])
+            if r['cap_hit'] and (not d.get('dead_money') or during) and not d.get('two_way'):
+                out.append({'season': r['season'], 'team': r['team'], 'pay': r['cap_hit'], 'row': r, 'let_go': w if during else None})
         for c in self.cur.get(b, []):
             for x in c['seasons']:
                 if x['season'] >= self.T.SEASON and x['cap_hit'] and not x['dead_money'] and not x['two_way']:
