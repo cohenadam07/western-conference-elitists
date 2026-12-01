@@ -258,6 +258,10 @@ class ContractGrades(unittest.TestCase):
 
     def test_exact_control_and_cost(self):
         import salary_slots as SAL
+        for br, t, day, n in (('hardeja01', 'HOU', '2020-10-15', 2), ('georgpa01', 'IND', '2017-05-01', 2), ('lillada01', 'POR', '2021-12-03', 4),
+                              ('jonestr01', 'SAS', '2023-12-01', 2), ('jonestr01', 'CHI', '2025-03-01', 1), ('embiijo01', 'PHI', '2017-12-01', 6)):
+            SAL._data()
+            self.assertEqual(SAL._control_on(br, t, day)[0], n, (br, t, day))
         D = {(d['asset'], d['team'], d['agreed']): d for d in load('gm_decisions.json') if d.get('asset')}
         f = lambda br, t, day: SAL.decision(D[(f'player:{br}', t, day)])
         self.assertEqual((f('jonestr01', 'SAS', '2023-07-18')['years_of_control'], f('jonestr01', 'SAS', '2023-07-18')['salary_cost']), (2, 19_000_000))

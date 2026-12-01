@@ -131,6 +131,7 @@ def control(T):
     import gm_contracts as GC
     CON = GC.build(T)
     BLD = GC._B
+    owned = {b: {x['season'] for c in cs for x in c['seasons']} for b, cs in CON.items()}
     days = lambda d: dt.date.fromisoformat(d).toordinal()
 
     def in_force(b, t, s, date):
@@ -140,7 +141,9 @@ def control(T):
         drafted = any(e['kind'] == 'drafted' for e in BLD.events.get(b, []))
         for i, c in enumerate(CON.get(b, [])):
             x = next((x for x in c['seasons'] if x['season'] == s), None)
-            if not x or not (x['team'] == t or BLD.path(b, t, x['team'], date, f'{int(s[:4]) + 1}-06-30')):
+            # (a season can be filed under the team that traded him that season: Baron Davis, 2004-05, filed under New Orleans)
+            if not x or not (x['team'] == t or BLD.path(b, t, x['team'], date, f'{int(s[:4]) + 1}-06-30')
+                             or BLD.path(b, x['team'], t, BLD.opener(s) if s >= '1979-80' else date, date)):
                 continue
             rest = [(y['season'], y['team']) for y in c['seasons'] if y['season'] >= s]
             if c['kind'] not in ('rookie scale', 'draft rights', 'inferred') and not (i == 0 and drafted) and days(c['date']) > days(date) + 10:
@@ -185,7 +188,9 @@ def control(T):
         after = nxt(through) if through else s                       # the season that shows the contract ended
         # unknown only where that season shows him on the team with no salary on file (Adam, Nov 25: the looser rule)
         t1 = seq[left - 1][1] if left else t                         # the team that paid its last season
-        unknown = after <= LAST_DONE and (after, t1) in played.get(b, set()) and (b, after, t1) not in paid
+        # (a contract on file for that season, under the team he ended it with, says this one had ended: Blake Griffin, LAC, whose
+        # 2017-18 is filed under Detroit and is his next contract's)
+        unknown = after <= LAST_DONE and (after, t1) in played.get(b, set()) and (b, after, t1) not in paid and after not in owned.get(b, ())
         traded = None
         if unknown and (b, after) in paid_any:
             # traded during that season: the salary history files a season under the team he ended it with, so his
@@ -245,7 +250,7 @@ def control(T):
             return
         seq = [(x['season'], x['team']) for x in c['seasons']]
         aft, t1 = nxt(seq[-1][0]), seq[-1][1]
-        gap = aft <= LAST_DONE and (aft, t1) in played.get(b, set()) and (b, aft, t1) not in paid
+        gap = aft <= LAST_DONE and (aft, t1) in played.get(b, set()) and (b, aft, t1) not in paid and aft not in owned.get(b, ())
         mx_rules = max_term(s1)[1]
         bad = f'salaries run past the longest contract the CBA allowed from {s1} ({", ".join(RULES[i]["section"] + " " + RULES[i]["cba"] for i in mx_rules)}); ' \
               'the signing between them is not on file' if c['end_unknown'] else f'{aft}: on the team with no salary on file' if gap else None
@@ -259,16 +264,17 @@ def control(T):
         c, _ = in_force(r['br_id'], r['team'], r['season'], r['date'])
         if not c:
             continue
-        spoken.add(id(c))
+        if r['season'] <= c['start']:
+            spoken.add((id(c), r['team']))
         for n_ in ahead(r['br_id'], r['team'], r['date'], c):
-            spoken.add(id(n_))
+            spoken.add((id(n_), r['team']))
             add(r['br_id'], r['team'], r['date'], n_, 'extension already signed')
     for b, cs in CON.items():
         for c in cs:
             if c['kind'] in ('10-day', 'two-way') or not c['date']:
                 continue
             t = c['team'] if c['kind'] == 'extension' else c['seasons'][0]['team']
-            if c['kind'] != 'extension' and id(c) in spoken:
+            if c['kind'] != 'extension' and (id(c), t) in spoken:       # (a later team's row does not speak for the team that signed it)
                 continue
             if c['start'] >= FIRST and c['date'] > first.get((b, t), '9999'):
                 add(b, t, c['date'], c, 'extension (GM Savant record)' if c['kind'] == 'extension' else 'new contract (inferred from the salaries)')

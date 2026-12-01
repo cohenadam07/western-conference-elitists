@@ -92,13 +92,14 @@ def blend(points, titles):
 # which skills repeat, and in how many of the five tests (the notes and explainers say it from this, not typed)
 _TESTS = ('date', 'oddeven', 'stakes', 'stake-weighted', 'spell')
 REPEAT_PASSES = {k.split('|')[0]: sum(1 for t in _TESTS if (v.get(t) or {}).get('lo', -1) > 0) for k, v in REP['results'].items() if k.endswith('|turned_out')}
-REPEATING = sorted(k for k, v in REP['results'].items() if k.endswith('|turned_out') and v.get('verdict', '').startswith('skill'))
+REPEATING = sorted(k for k, v in REP['results'].items() if k.endswith('|turned_out') and v.get('verdict', '').startswith('skill') and not k.startswith('re-signing and extensions|'))
 REPEATING = [k.split('|')[0] for k in REPEATING]
 NUMBER = ('no', 'one', 'two', 'three', 'four', 'five')
 
 
 def _verdicts(grade):
-    return {k.split('|')[0]: v.get('verdict', '') for k, v in REP['results'].items() if k.endswith('|' + grade)}
+    # the value of players kept ('re-signing and extensions') is not a grade since 1.2.0, so it is not named as a skill
+    return {k.split('|')[0]: v.get('verdict', '') for k, v in REP['results'].items() if k.endswith('|' + grade) and not k.startswith('re-signing and extensions|')}
 
 
 def _names(xs):
@@ -120,8 +121,6 @@ def repeat_sentence():
             out += ', which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them'
     if unclear:
         out += '; ' + _names(unclear) + (' passes' if len(unclear) == 1 else ' pass') + ' some tests but not both splits'
-        if 're-signing and extensions' in unclear:
-            out += ', and re-signing likely reflects having stars to re-sign'
     return out
 
 
@@ -215,7 +214,7 @@ NOTES = [
     ('Decision grades', 'Decision grades use Savant player value, which undersells defenders, until RAPM is part of Savant value.'),
     ('Defense before 2007-08', 'Savant value before 2007-08 counts defense only through steals, blocks and rebounds.'),
     ('Expected control', 'What a GM inherited and left counts each later season by the chance the team still controls the player: 1 under contract (through any trade), then the rate at which teams have kept players like him. Both sides of a handover are valued the same day. Contract lengths are the seasons played out, so a later opt-out or waiver shortens them.'),
-    ('Re-signing', 'Re-signings are credited with the value of the player kept, so the number may reflect the stars he had. Against cost (from 2005-06) it does not repeat, so it has no percentile.'),
+    ('Re-signing', 'A signing, re-signing or extension with its contract on file (2005-06 on) is graded by value over what he was paid, over every season of the contract. The value of the players he kept is shown beside it, not as a grade: it may reflect the stars he had. A team\'s own draft pick signing his first contract has no grade of its own: the draft grade counts him.'),
     ('Skills', f"{repeat_sentence()} (repeatability tests on this page), so skills are shown as what happened, without percentiles. Skills overlap, so they don't add up to GM Value Added."),
     ('Early era', 'Before 1985 there were not enough earlier seasons to grade a decision at the time; drafts before 1990 are graded on how they turned out only.'),
     ('Protections', 'Pick protections before 2017 are hand-filled from press coverage for the biggest trades; elsewhere an unknown protection makes the at-the-time grade low confidence.'),
@@ -232,7 +231,7 @@ NOTES = [
 SKILL_LABEL = {'drafting': 'Drafting (against the board, else the slot)', 'second-round finds': 'Second-round finds',
                'deviation success': 'Picks off the board, against the player passed on', 'fit picks': 'Fit picks (inferred from roster needs)',
                'holding': 'Holding young players', 'trades': 'Trades', 'free agency': 'Free agency',
-               'role players': 'Role players', 're-signing and extensions': 'Re-signing and extensions', 'coach hiring': 'Coach hiring and firing',
+               'role players': 'Role players', 're-signing and extensions': 'Value of players kept (not a grade)', 'coach hiring': 'Coach hiring and firing',
                'free agency against cost': 'Free agency against cost', 're-signing against cost': 'Re-signing and extensions against cost'}
 
 
@@ -667,7 +666,7 @@ def verdict(sk):
     v = r.get('verdict', 'not testable')
     if sk == 're-signing and extensions':
         n = sum(1 for t in ('date', 'oddeven', 'stakes', 'stake-weighted', 'spell') if (r.get(t) or {}).get('lo', -1) > 0)
-        return f"repeats in {('no', 'one', 'two', 'three', 'four', 'five')[n]} of five tests, which likely reflects having stars to re-sign: no percentile: " + ("against cost it repeats" if (REP['results'].get('re-signing against cost|turned_out') or {}).get('verdict', '').startswith('skill') else "against cost it does not repeat")
+        return f"value, not a grade: repeats in {('no', 'one', 'two', 'three', 'four', 'five')[n]} of five tests, which likely reflects having stars to re-sign: no percentile: " + ("against cost it repeats" if (REP['results'].get('re-signing against cost|turned_out') or {}).get('verdict', '').startswith('skill') else "against cost it does not repeat")
     return 'describes what happened (does not repeat)' if not v.startswith('skill') else v
 
 

@@ -612,7 +612,7 @@ def skills_table(by_person_dec, rel):
                 row['skills'][f'{sk}|{grade}'] = {'n': n, 'total': round(sum(xs), 1), 'per_decision': round(raw, 1),
                                                   'shrunk': None if shr is None else round(shr, 2), 'low_sample': bool(k and n < k),
                                                   'repeats': bool(R and R['verdict'].startswith('skill')) and sk != 're-signing and extensions',
-                                                  'note': 'may reflect the stars he had to re-sign; a percentile waits until salaries let us test value against cost' if sk == 're-signing and extensions' else None}
+                                                  'note': 'value, not a grade: it may reflect the stars he had to re-sign, and gets no percentile' if sk == 're-signing and extensions' else None}
         out[pid] = row
     # percentiles among people with the skill graded, repeating skills only
     for key in {k for r in out.values() for k in r['skills']}:
