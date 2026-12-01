@@ -1,7 +1,7 @@
 #!/bin/bash
 # refresh.sh — the Contract tab's refresh on the Mac (Module 5): refresh.py, then publish the tab's files and check in
-# with the Control Room (job contracts-refresh). launchd: launchd/com.wcehoops.contracts-refresh.plist (every three
-# hours; refresh.py runs only when due). Publishing pushes the rebuilt files to main only with CT_PUBLISH=1 (the
+# with the Control Room (job contracts-refresh). launchd: launchd/com.wcehoops.contracts-refresh.plist (10:40 PM every
+# night; refresh.py runs only when due). Publishing pushes the rebuilt files to main only with CT_PUBLISH=1 (the
 # launchd job, from its clean checkout of main); by hand it builds and reports without pushing.
 set -uo pipefail
 cd "$(dirname "$0")"

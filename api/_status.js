@@ -64,8 +64,8 @@ export const JOBS = [
   },
   {
     id: 'contracts-refresh', name: 'NBA Contract tab refresh', lane: 'mac', product: 'basketball',
-    cron: ['40 1,4,7,10,13,16,19,22 * * *'], tz: 'America/New_York', maxAgeH: 30,
-    cadence: 'Wakes every three hours on the Mac and runs once a day, or every wake in the draft, free-agency and trade-deadline windows. Reads Basketball-Reference\'s contract pages and ESPN\'s rosters, rebuilds and re-verifies every 2026-27 contract, and pushes the Contract tab\'s files. Last checked: its last success.',
+    cron: ['40 22 * * *'], tz: 'America/New_York', maxAgeH: 30,
+    cadence: '10:40pm every night on the Mac, or on wake if it was asleep. Reads Basketball-Reference\'s contract pages and ESPN\'s rosters, rebuilds and re-verifies every 2026-27 contract, and pushes the Contract tab\'s files. Last checked: its last success.',
   },
   {
     id: 'contracts-complete', name: 'NBA payrolls complete', lane: 'mac', product: 'basketball',

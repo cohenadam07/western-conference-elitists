@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- The Contract tab's refresh (refresh.sh): Basketball-Reference's contract pages and ESPN's rosters, every 2026-27
-     contract rebuilt and verified, the tab's files published to main. It wakes every three hours; refresh.py runs only
-     when due (daily; every wake in the draft, free-agency and trade-deadline windows). Checks in with the Control Room
-     as contracts-refresh.
+     contract rebuilt and verified, the tab's files published to main. Every night at 10:40 PM Eastern (Adam, Nov 30 2026:
+     waking every three hours with a 20-hour rule moved the run about three hours earlier each day, into the other Mac
+     jobs); refresh.py still runs only when due. A Mac asleep at 10:40 runs it on waking; one that is off waits for the
+     next night. Checks in with the Control Room as contracts-refresh.
 
      It runs from .worktrees/contracts-bot, its own clean checkout of main (made on first run, like the news job), and
      does nothing until the Contract tab is on main. Basketball-Reference: 10 s a page; a 403 or 429 writes
      ~/.config/wce/contracts-br-hold and stops it reading BR until that file is deleted. Disk floor 8 GB (it writes a
      few MB); builds keep 15. No secret is in this file: the Control Room key is a file on this Mac, named by path.
 
-     Not installed. To install after the merge:
-       cp pipeline/basketball/contracts/launchd/com.wcehoops.contracts-refresh.plist ~/Library/LaunchAgents/
-       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.wcehoops.contracts-refresh.plist
+     To install or update (after the change is on main): bash pipeline/basketball/contracts/launchd/install.sh
      To remove: launchctl bootout gui/$(id -u)/com.wcehoops.contracts-refresh -->
 <plist version="1.0">
 <dict>
@@ -40,18 +39,10 @@
     <key>CT_BR_HOLD</key><string>/Users/adamcohen/.config/wce/contracts-br-hold</string>
     <key>WCE_CONTROL_ROOM_ENV</key><string>/Users/adamcohen/.config/wce/control-room.env</string>
   </dict>
+  <!-- one fixed time: after GM's pulls (6:10, 16:10) and clear of tracking (4:30, 10:30) and the news (8:00, 14:00, 23:30) -->
   <key>StartCalendarInterval</key>
-  <array>
-    <dict><key>Hour</key><integer>1</integer><key>Minute</key><integer>40</integer></dict>
-    <dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>40</integer></dict>
-    <dict><key>Hour</key><integer>7</integer><key>Minute</key><integer>40</integer></dict>
-    <dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>40</integer></dict>
-    <dict><key>Hour</key><integer>13</integer><key>Minute</key><integer>40</integer></dict>
-    <dict><key>Hour</key><integer>16</integer><key>Minute</key><integer>40</integer></dict>
-    <dict><key>Hour</key><integer>19</integer><key>Minute</key><integer>40</integer></dict>
-    <dict><key>Hour</key><integer>22</integer><key>Minute</key><integer>40</integer></dict>
-  </array>
-  <key>RunAtLoad</key><true/>
+  <dict><key>Hour</key><integer>22</integer><key>Minute</key><integer>40</integer></dict>
+  <key>RunAtLoad</key><false/>
   <key>ProcessType</key><string>Background</string>
   <key>LowPriorityIO</key><true/>
   <key>StandardOutPath</key><string>/Users/adamcohen/Library/Logs/contracts-refresh.log</string>
