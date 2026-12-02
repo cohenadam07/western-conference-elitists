@@ -4,8 +4,8 @@
   "f": null
  },
  "P": {
-  "rule": "prop",
-  "f": 0.6
+  "rule": "shift",
+  "f": null
  },
  "QB": {
   "rule": "prop",

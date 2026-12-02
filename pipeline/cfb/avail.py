@@ -227,8 +227,16 @@ def participation():
             rk, rk_w, hist, played_yet = dict(seed), (1.0 if seed else 0.0), {}, set()
             slot_acc = np.array(sd.get("slots", []), float)
             slot_w = 1.0 if len(slot_acc) else 0.0
+            # The Poisson evidence is capped at the team's EXPECTED volume (its earlier games' mean, else last season's):
+            # with the game's actual volume, absences were easiest to detect in games with many opportunities, which
+            # are not random (a punter's in losses, a backup back's in wins) and the results test showed it as a
+            # constant offset (punters -3 points even where the predicted loss was zero). Dec 2 2026.
+            vols = []
+            nprev = sd.get("nmean")
             for i, g in enumerate(gids):
                 Ngame = float(NG.get(g, 0.0))
+                Nexp_ = float(np.mean(vols)) if vols else (nprev if nprev else Ngame)
+                Nev = min(Ngame, Nexp_)
                 key_ = {p: rk[p] / rk_w for p in rk} if rk_w > 0 else {}
                 order = sorted(key_, key=lambda p: (-key_[p], -(np.median(hist[p]) if hist.get(p) else 0.0), p))
                 order = [p for p in order if key_[p] > 1e-4 or p in seed]
@@ -239,7 +247,7 @@ def participation():
                 for rank, p in enumerate(order):
                     got = gotg.get(p, 0.0)
                     usual = float(np.median(hist[p])) if hist.get(p) else (seed_u.get(p, 0.0) if p not in played_yet else 0.0)
-                    lam = usual * Ngame
+                    lam = usual * Nev
                     if got > 0 or (g, p) in touched:
                         st = "played"
                     elif Ngame > 0 and np.exp(-lam) < POISSON_P0:
@@ -251,6 +259,7 @@ def participation():
                                 p in seed and p not in played_yet, key_[p]))
                 if Ngame <= 0:
                     continue
+                vols.append(Ngame)
                 first_absent = next((k for k, p in enumerate(order) if status[p] == "absent"), len(order))
                 for p in list(rk):
                     rk[p] *= dec_o
@@ -269,7 +278,8 @@ def participation():
                 slot_w = slot_w * dec_s + 1.0
             prev_final[(y, team, grp)] = {"key": {p: rk[p] / rk_w for p in rk} if rk_w > 0 else {},
                                           "usual": {p: float(np.median(h)) for p, h in hist.items() if h},
-                                          "slots": (slot_acc / slot_w).tolist() if slot_w > 0 else []}
+                                          "slots": (slot_acc / slot_w).tolist() if slot_w > 0 else [],
+                                          "nmean": float(np.mean(vols)) if vols else None}
     P = pd.DataFrame(out, columns=["season", "team", "game_id", "group", "pid", "rank", "share", "lam", "got", "N", "status", "seeded",
                                   "order_key"])
     P = P.merge(sched[["game_id", "team", "date"]], on=["game_id", "team"], how="left")
@@ -286,7 +296,10 @@ def participation():
 
 def def_participation(touched):
     """Defenders, 2024 on: starters at each slot by recent appearances (ties: credited events), and the Poisson
-    rule on box-score tackles per game for who was absent."""
+    rule on box-score tackles for who was absent: his tackles per defensive play over the games he played, times
+    the defensive plays of this game capped at the team's expected (its earlier games' mean). Per GAME, a healthy
+    defender facing a short game was called absent, and those short games are the good ones: the results test
+    caught it (edge rushers and interior linemen "out" beat the prediction by ~2 points in every bin). Dec 2 2026."""
     d = defenders("_all")
     sl = slots()
     d = d.merge(sl, on=["season", "pid"], how="left")
@@ -294,8 +307,9 @@ def def_participation(touched):
     d = d[d.slot.notna()]
     d["tk"] = d.b_tkl.fillna(0.0)                  # box-score total tackles
     d["ev"] = d.b_tkl.fillna(0) + d.b_sack.fillna(0) + d.b_pd.fillna(0) + d.b_hur.fillna(0)
-    sched = (pd.read_parquet(WORK / "pg_team_all.parquet", columns=["season", "game_id", "team", "date"])
+    sched = (pd.read_parquet(WORK / "pg_team_all.parquet", columns=["season", "game_id", "team", "date", "dplays"])
              .query(f"season >= {DEF_FROM} and season <= {LAST}").drop_duplicates(["game_id", "team"]))
+    dpl = dict(zip(zip(sched.game_id, sched.team), sched.dplays.astype(float)))
     box = set(d.game_id)
     out = []
     for (y, team), sg in sched.sort_values(["date", "game_id"]).groupby(["season", "team"], sort=False):
@@ -303,17 +317,21 @@ def def_participation(touched):
         slot_of = dict(zip(x.pid, x.slot))
         byg = {g: dict(zip(z.pid, z.tk)) for g, z in x.groupby("game_id")}
         evg = {g: dict(zip(z.pid, z.ev)) for g, z in x.groupby("game_id")}
-        gp, ev, tk, rk = {}, {}, {}, {}
+        gp, ev, tk, rk, dp = {}, {}, {}, {}, {}
+        vols = []
         dec = np.exp(-1.0 / ORDER_TAU["*"])
         for g in sg.game_id:
             if g not in box:
                 continue
+            Dg = dpl.get((g, team), np.nan)
+            Dg = Dg if Dg == Dg else (np.mean(vols) if vols else 65.0)
+            Dev = min(Dg, np.mean(vols)) if vols else Dg
             for s in DEF_GROUPS:
                 # order: recent appearances (Adam: the last one or two games), then credited events
                 listed = [p for p in gp if slot_of.get(p) == s]
                 listed.sort(key=lambda p: (-rk[p], -ev[p], p))
                 for rank, p in enumerate(listed):
-                    lam = tk[p] / gp[p]
+                    lam = tk[p] / dp[p] * Dev if dp.get(p, 0) > 0 else 0.0
                     if p in byg.get(g, {}) or (g, p) in touched:
                         st = "played"
                     elif np.exp(-lam) < POISSON_P0:
@@ -327,7 +345,9 @@ def def_participation(touched):
                 rk[p] = rk.get(p, 0.0) + 1.0
                 gp[p] = gp.get(p, 0) + 1
                 tk[p] = tk.get(p, 0.0) + t
+                dp[p] = dp.get(p, 0.0) + Dg
                 ev[p] = ev.get(p, 0.0) + evg[g][p]
+            vols.append(Dg)
     D = pd.DataFrame(out, columns=["season", "team", "game_id", "group", "pid", "rank", "share", "lam", "got", "N", "status", "seeded"])
     return D.merge(sched[["game_id", "team", "date"]], on=["game_id", "team"], how="left")
 
@@ -480,11 +500,9 @@ def prior_predict(x, model):
     return b0 + sum(X[c].to_numpy() * co.get(c, 0.0) for c in X.columns)
 
 
-def prior():
-    """Fit the prior rate on players who actually stepped in for a missing starter (Adam, Dec 2 2026), only those
-    with less than one settle point of their own sample before the game, and check it season by season on
-    fill-in games it was not fit on, against two plain alternatives: the mean of all fill-ins, and the mean
-    rate of every player in the group (what a backup would be credited with if backups were average)."""
+def fillin_table():
+    """The fill-in player-games the prior is fit on: a starter in the group was absent, this man stepped in, and he
+    had less than one settle point of his own sample before the game. With his profile and team context."""
     P = pd.read_parquet(WORK / "avail_participation.parquet")
     R = pd.read_parquet(SCRATCH / "game_rows.parquet")         # 2009 on: a career's history
     F = fillins(P, R[R.season >= FIRST])
@@ -496,42 +514,72 @@ def prior():
     F["stars"] = F.stars.fillna(0).astype(int)
     F["y"] = F.adj / F.n
     lg = R.groupby("group").apply(lambda d: d.adj.sum() / d.n.sum(), include_groups=False)
+    return F[np.isfinite(F.y)], lg
+
+
+def prior_models(F, lg, exclude=None, alphas=None):
+    """One prior per group, fit on fill-ins outside season `exclude`. alphas: {group: alpha} to skip the search.
+    Returns ({group: {b0, coef, fm}}, report, table rows)."""
+    if exclude is not None:
+        F = F[F.season != exclude]
     res, models, rows = {}, {}, []
     for grp, x in F.groupby("group"):
-        x = x[np.isfinite(x.y)]
-        best = None
-        for alpha in (1.0, 10.0, 100.0, 1000.0):
-            err = []
-            for s in sorted(x.season.unique()):
-                tr, te = x[x.season != s], x[x.season == s]
-                if len(tr) < 30 or len(te) == 0:
+        fm = float(np.average(x.y, weights=x.n))
+        if alphas is not None and alphas.get(grp, {}).get("alpha") is None:
+            alpha, use, e = None, False, None
+        elif alphas is not None:
+            alpha = alphas[grp]["alpha"]
+            use = alphas[grp]["profile_used"]
+            e = None
+        else:
+            best = None
+            for alpha in (1.0, 10.0, 100.0, 1000.0):
+                err = []
+                for s_ in sorted(x.season.unique()):
+                    tr, te = x[x.season != s_], x[x.season == s_]
+                    if len(tr) < 30 or len(te) == 0:
+                        continue
+                    p_ = prior_predict(te, prior_fit(tr, alpha * tr.n.mean()))
+                    err.append((np.sum(te.n * (te.y - p_) ** 2), np.sum(te.n * (te.y - np.average(tr.y, weights=tr.n)) ** 2),
+                                np.sum(te.n * (te.y - lg[grp]) ** 2), te.n.sum()))
+                if not err:          # too few fill-ins to hold a season out (kickers once the evidence is capped)
                     continue
-                p = prior_predict(te, prior_fit(tr, alpha * tr.n.mean()))
-                err.append((np.sum(te.n * (te.y - p) ** 2), np.sum(te.n * (te.y - np.average(tr.y, weights=tr.n)) ** 2),
-                            np.sum(te.n * (te.y - lg[grp]) ** 2), te.n.sum()))
-            e = np.array(err).sum(0)
-            if best is None or e[0] < best[1][0]:
-                best = (alpha, e)
-        alpha, e = best
-        models[grp] = prior_fit(x, alpha * x.n.mean())
-        if e[0] >= e[1]:          # the profile does not beat the plain fill-in mean on held-out seasons: use the mean
-            models[grp] = (float(np.average(x.y, weights=x.n)), {})
-        res[grp] = {"fill_in_games": int(len(x)), "players": int(x.pid.nunique()), "opportunities": float(x.n.sum()),
-                    "alpha": alpha, "heldout_mse_profile": e[0] / e[3], "heldout_mse_fillin_mean": e[1] / e[3],
-                    "heldout_mse_group_mean": e[2] / e[3], "profile_used": bool(e[0] < e[1]), "fillin_mean": float(np.average(x.y, weights=x.n)),
-                    "group_mean_all_players": float(lg[grp])}
-        x = x.assign(pred=prior_predict(x, models[grp]))
-        for (pos, stars), z in x.groupby(["pos", "stars"]):
-            if z.n.sum() >= 20:
-                rows.append(dict(group=grp, pos=pos, stars=stars, players=z.pid.nunique(), games=len(z), opps=z.n.sum(),
-                                 prior=np.average(z.pred, weights=z.n), observed=np.average(z.y, weights=z.n)))
-    (STATE_DIR / "avail_prior.json").write_text(json.dumps({g: {"b0": m[0], "coef": m[1]} for g, m in models.items()}, indent=1))
+                e_ = np.array(err).sum(0)
+                if best is None or e_[0] < best[1][0]:
+                    best = (alpha, e_)
+            if best is None:
+                alpha, e, use = None, None, False
+                res[grp] = {"fill_in_games": int(len(x)), "players": int(x.pid.nunique()), "profile_used": False,
+                            "fillin_mean": fm, "group_mean_all_players": float(lg[grp]), "note": "too few fill-ins to test"}
+            else:
+                alpha, e = best
+                use = bool(e[0] < e[1])     # the profile must beat the plain fill-in mean on held-out seasons
+        b0, co = prior_fit(x, alpha * x.n.mean()) if use else (fm, {})
+        models[grp] = {"b0": b0, "coef": co, "fm": fm}
+        if e is not None:
+            res[grp] = {"fill_in_games": int(len(x)), "players": int(x.pid.nunique()), "opportunities": float(x.n.sum()),
+                        "alpha": alpha, "heldout_mse_profile": e[0] / e[3], "heldout_mse_fillin_mean": e[1] / e[3],
+                        "heldout_mse_group_mean": e[2] / e[3], "profile_used": use, "fillin_mean": fm,
+                        "group_mean_all_players": float(lg[grp])}
+            xp = x.assign(pred=prior_predict(x, (b0, co)))
+            for (pos, stars), z in xp.groupby(["pos", "stars"]):
+                if z.n.sum() >= 20:
+                    rows.append(dict(group=grp, pos=pos, stars=stars, players=z.pid.nunique(), games=len(z), opps=z.n.sum(),
+                                     prior=np.average(z.pred, weights=z.n), observed=np.average(z.y, weights=z.n)))
+    return models, res, rows
+
+
+def prior():
+    """Fit the prior rate on players who actually stepped in for a missing starter (Adam, Dec 2 2026), only those
+    with less than one settle point of their own sample before the game, and check it season by season on
+    fill-in games it was not fit on, against two plain alternatives: the mean of all fill-ins, and the mean
+    rate of every player in the group (what a backup would be credited with if backups were average)."""
+    F, lg = fillin_table()
+    models, res, rows = prior_models(F, lg)
+    (STATE_DIR / "avail_prior.json").write_text(json.dumps(models, indent=1))
     pd.DataFrame(rows).to_csv(OUT / "avail_prior.csv", index=False)
     (OUT / "avail_prior.json").write_text(json.dumps(res, indent=1, default=float))
-    t = pd.DataFrame(res).T
-    print(t[["fill_in_games", "players", "fillin_mean", "group_mean_all_players", "heldout_mse_profile", "heldout_mse_fillin_mean",
-             "heldout_mse_group_mean", "alpha"]].to_string())
-    print(pd.DataFrame(rows).round(4).to_string(index=False))
+    print(pd.DataFrame(res).T[["fill_in_games", "players", "fillin_mean", "group_mean_all_players", "profile_used", "alpha"]].to_string())
 
 
 # Earlier seasons' plays count at DECAY per season back. Measured Dec 2 2026 on 150,000 held-out player-games
@@ -545,6 +593,13 @@ STATE_DIR = REPO / "pipeline" / "cfb" / "state"
 def load_prior(models=None):
     m = models or json.loads((STATE_DIR / "avail_prior.json").read_text())
     return {g: (v["b0"], v["coef"]) for g, v in m.items()}
+
+
+def repl_rates(models=None):
+    """The rate of a man past the last measured player: the group's mean fill-in, measured on players who stepped
+    in for a missing starter (team context is added where it is used, in dg)."""
+    m = models or json.loads((STATE_DIR / "avail_prior.json").read_text())
+    return {g: float(v["fm"]) for g, v in m.items()}
 
 
 def rates_for(P, R, models=None, decay=DECAY_DEFAULT):
@@ -564,13 +619,6 @@ def rates_for(P, R, models=None, decay=DECAY_DEFAULT):
     return x
 
 
-def repl_rates(models=None):
-    """The rate of a man past the last measured player: the group's mean fill-in (the prior's intercept-only
-    form, measured on players who stepped in for a missing starter)."""
-    res = json.loads((OUT / "avail_prior.json").read_text())
-    return {g: float(v["fillin_mean"]) for g, v in res.items()}
-
-
 def expected_n(P):
     """Each team-game-group's expected opportunities before kickoff: the mean of its earlier games this season,
     else last season's mean, else the league's."""
@@ -579,13 +627,16 @@ def expected_n(P):
     t["cum"] = t.groupby(["season", "team", "group"]).N.cumsum() - t.N
     t["k"] = t.groupby(["season", "team", "group"]).cumcount()
     last = t.groupby(["season", "team", "group"]).N.mean().rename("prev").reset_index().assign(season=lambda d: d.season + 1)
+    # the league fallback is LAST season's league mean (this season's would include games after kickoff)
     lg = t.groupby(["season", "group"]).N.mean().rename("lg").reset_index()
+    lg = pd.concat([lg.assign(season=lg.season + 1), lg[lg.season == lg.season.min()]]).drop_duplicates(["season", "group"])
     t = t.merge(last, on=["season", "team", "group"], how="left").merge(lg, on=["season", "group"], how="left")
     t["Nexp"] = np.where(t.k > 0, t.cum / t.k.clip(lower=1), t.prev.fillna(t.lg))
     d = pd.read_parquet(WORK / "pg_team.parquet", columns=["season", "game_id", "team", "date", "dplays"]).sort_values("date")
     d["cum"] = d.groupby(["season", "team"]).dplays.cumsum() - d.dplays
     d["k"] = d.groupby(["season", "team"]).cumcount()
     lgd = d.groupby("season").dplays.mean().rename("lg").reset_index()
+    lgd = pd.concat([lgd.assign(season=lgd.season + 1), lgd[lgd.season == lgd.season.min()]]).drop_duplicates("season")
     d = d.merge(lgd, on="season")
     d["Dexp"] = np.where(d.k > 0, d.cum / d.k.clip(lower=1), d.lg)
     return t[["game_id", "team", "group", "Nexp"]], d[["game_id", "team", "Dexp"]]
@@ -681,7 +732,7 @@ def dg(P=None, R=None, models=None, refill_rule=None, write=True):
     P = pd.read_parquet(WORK / "avail_participation.parquet") if P is None else P
     R = pd.read_parquet(SCRATCH / "game_rows.parquet") if R is None else R
     rr = json.loads((STATE_DIR / "avail_refill.json").read_text()) if refill_rule is None else refill_rule
-    rep = repl_rates()
+    rep = repl_rates(models)
     X = rates_for(P, R, models)
     P = P.merge(X[["game_id", "group", "pid", "rate", "pre_n", "prior", "envc"]], on=["game_id", "group", "pid"], how="left")
     M = load_prior(models)
@@ -737,8 +788,14 @@ def dg(P=None, R=None, models=None, refill_rule=None, write=True):
 
 
 # ---------------------------------------------------------------- step 6: the weights
-WGROUPS = ["QB", "RUSH", "REC", "EDGE", "IDL", "LB", "CB", "S", "K", "P", "RET"]     # OL: see AVAILABILITY.md
-OFF_W, DEF_W, ST_W = ["QB", "RUSH", "REC"], ["EDGE", "IDL", "LB", "CB", "S"], ["K", "P", "RET"]
+# Kickers carry no weight: with the Poisson evidence capped at expected volume (about 1.5 field-goal tries a
+# game) a kicker's absence is almost never detectable from play-by-play (2 fill-in games in 2014-2026), and both
+# fits put the weight at zero while they could see him (market 0.000, data 0.000, Dec 2 2026). OL: AVAILABILITY.md.
+# Punters the same, found by the results test (Dec 2 2026): a punter's absence is only visible in games his team
+# punts, which are its bad games, so teams "without their punter" ran -3 points against prediction in every bin,
+# including the bins where the predicted loss was zero (chi-square p < 0.0001). That is selection, not a value.
+WGROUPS = ["QB", "RUSH", "REC", "EDGE", "IDL", "LB", "CB", "S", "RET"]
+OFF_W, DEF_W, ST_W = ["QB", "RUSH", "REC"], ["EDGE", "IDL", "LB", "CB", "S"], ["RET"]
 FIT_SEASONS = list(range(2014, 2026))
 
 
@@ -779,7 +836,26 @@ def nn_ridge(X, y, prior, lam, lower):
     return lsq_linear(A, b, bounds=(lower, np.full(k, np.inf))).x
 
 
-def weights_fit(T, write=True, seed=20261202):
+DEF_IX = [WGROUPS.index(c) for c in DEF_W]
+
+
+def market_fit(Xm, ym, lower):
+    """The market-implied weights. The five defensive groups share ONE market weight: with two seasons of
+    defensive data (about 150-300 games with an absence per group) the line cannot tell them apart, and fit
+    separately the safeties' came out at 4.7 (90%: 1.6-7.1), five times a safety's credited value, which then
+    failed the results test in its largest bin (Dec 2 2026). Each group's own weight is still fit toward it."""
+    k = Xm.shape[1]
+    keep = [i for i in range(k) if i not in DEF_IX]
+    Xp = np.column_stack([Xm[:, keep], Xm[:, DEF_IX].sum(axis=1)])
+    lw = np.concatenate([lower[keep], [0.0]])
+    wp = nn_ridge(Xp, ym, np.zeros(Xp.shape[1]), 1e-6, lw)
+    w = np.empty(k)
+    w[keep] = wp[:-1]
+    w[DEF_IX] = wp[-1]
+    return w
+
+
+def weights_fit(T, write=True, seed=20261202, boot_n=1000):
     """Market-implied priors (the same regression with the closing line in place of the result), then the real
     weights: ridge toward the market's, every group weight >= 0, the prior's strength from leave-one-season-out
     cross-validation on 2014-2025. 90% intervals from 1,000 bootstrap resamples of games."""
@@ -787,7 +863,7 @@ def weights_fit(T, write=True, seed=20261202):
     lower = np.array([0.0] * len(WGROUPS) + [-np.inf])
     tm = T[T.mkt.notna()]
     Xm, ym = tm[XCOLS].to_numpy(), (tm.mkt - tm.pred).to_numpy()
-    w_mkt = nn_ridge(Xm, ym, np.zeros(len(XCOLS)), 1e-6, lower)
+    w_mkt = market_fit(Xm, ym, lower)
     X, y = T[XCOLS].to_numpy(), (T.margin - T.pred).to_numpy()
     cv = {}
     for lam in (0.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0, 1e4, 1e5):
@@ -805,13 +881,15 @@ def weights_fit(T, write=True, seed=20261202):
     hasm = T.mkt.notna().to_numpy()
     ym_all = (T.mkt - T.pred).to_numpy()
     boot, bootm = [], []
-    for _ in range(1000):
+    for _ in range(boot_n):
         i = rng.integers(0, len(T), len(T))
         im = i[hasm[i]]
-        wm = nn_ridge(X[im], ym_all[im], np.zeros(len(XCOLS)), 1e-6, lower)
+        wm = market_fit(X[im], ym_all[im], lower)
         bootm.append(wm)
         boot.append(nn_ridge(X[i], y[i], wm, lam, lower))
-    boot, bootm = np.array(boot), np.array(bootm)
+    boot, bootm = np.array(boot).reshape(-1, len(XCOLS)), np.array(bootm).reshape(-1, len(XCOLS))
+    if not boot_n:
+        boot = bootm = np.tile(w, (2, 1))
     n_abs = {c: int(((T["x_" + c] != 0)).sum()) for c in WGROUPS}
     res = {"lambda": lam, "cv_mse": cv, "games": int(len(T)), "games_with_line": int(len(tm)),
            "weights": {c: {"w": float(w[i]), "lo90": float(np.quantile(boot[:, i], 0.05)), "hi90": float(np.quantile(boot[:, i], 0.95)),
@@ -819,7 +897,7 @@ def weights_fit(T, write=True, seed=20261202):
                            "market_hi90": float(np.quantile(bootm[:, i], 0.95)), "games_with_absence": n_abs.get(c, int((T.bowl > 0).sum()))}
                        for i, c in enumerate(WGROUPS + ["bowl"])}}
     if write:
-        (STATE_DIR / "avail_weights.json").write_text(json.dumps({c: v["w"] for c, v in res["weights"].items()}, indent=1))
+        # the shipped weights (state/avail_weights.json) are written by fullstrength, after check 4's fallback
         (OUT / "avail_weights.json").write_text(json.dumps(res, indent=1))
     return res
 
@@ -867,19 +945,278 @@ def fullstrength(iters=3):
     G = pd.read_parquet(WORK / "avail_dg.parquet")
     preds = pd.read_parquet(WORK / "rating_preds.parquet")
     hist = []
+    fb = json.loads((OUT / "avail_fallback.json").read_text()) if (OUT / "avail_fallback.json").exists() else []
     for it in range(iters):
         res = weights_fit(game_table(G, preds), write=True)
-        w = {c: v["w"] for c, v in res["weights"].items()}
+        w = {c: (v["market"] if c in fb else v["w"]) for c, v in res["weights"].items()}
+        (STATE_DIR / "avail_weights.json").write_text(json.dumps(w, indent=1))
         hist.append(w)
         print("iteration", it, {k: round(v, 3) for k, v in w.items()}, flush=True)
         preds, _ = rating.run_fs(adjustments(G, w))
     (OUT / "avail_iterations.json").write_text(json.dumps(hist, indent=1))
     res = weights_fit(game_table(G, preds), write=True)
-    print("final", {c: round(v["w"], 3) for c, v in res["weights"].items()})
+    w = {c: (v["market"] if c in fb else v["w"]) for c, v in res["weights"].items()}
+    (STATE_DIR / "avail_weights.json").write_text(json.dumps(w, indent=1))
+    print("final", {c: round(v, 3) for c, v in w.items()}, "| fell back to the market:", fb)
+
+
+# ---------------------------------------------------------------- step 8: held-out evaluation
+def team_terms(G, w):
+    """Per (game_id, team, weight group): the weighted points, capped and raw (raw > 0 is where the cap bound)."""
+    G = G.assign(wg=G.group.map(lambda g: WEIGHT_GROUP.get(g, g)))
+    t = G.groupby(["season", "game_id", "team", "wg"]).agg(dG=("dG", "sum"), dG_raw=("dG_raw", "sum"),
+                                                          n_abs=("n_absent", "sum"), n_st=("n_absent_starters", "sum")).reset_index()
+    t["wt"] = t.wg.map(w).fillna(0.0)
+    return t
+
+
+def holdout():
+    """Leave-one-season-out, 2014-2025, then 2026 to date as the final holdout. For each held-out season: the
+    fill-in prior is refit without it (its alpha is the full-sample choice), that season's ΔG recomputed with it,
+    the weights refit without it, and the full-strength chain rerun with those weights. Predictions for the held-out
+    season use nothing fit on it. Writes WORK/avail_holdout.parquet (one row per held-out game) and
+    WORK/avail_holdout_terms.parquet (team x group terms, for the results test)."""
+    from . import rating
+    F, lg = fillin_table()
+    alphas = json.loads((OUT / "avail_prior.json").read_text())
+    P = pd.read_parquet(WORK / "avail_participation.parquet")
+    R = pd.read_parquet(SCRATCH / "game_rows.parquet")
+    G0 = pd.read_parquet(WORK / "avail_dg.parquet")
+    pfs = pd.read_parquet(WORK / "rating_preds_fs.parquet")
+    p0 = pd.read_parquet(WORK / "rating_preds.parquet")[["game_id", "pred"]].rename(columns={"pred": "pred_today"})
+    Tg = game_table(G0, pfs)
+    games_out, terms_out = [], []
+    for s in FIT_SEASONS + [LAST]:
+        m_s, _, _ = prior_models(F, lg, exclude=s, alphas=alphas)
+        Ps = P[P.season.isin([s - 1, s])]
+        G_s = dg(Ps, R, models=m_s, write=False)
+        G_s = G_s[G_s.season == s]
+        # check 4's fallback, inside every fold: a group that did not earn its place takes the fold's market weight
+        fb = json.loads((OUT / "avail_fallback.json").read_text()) if (OUT / "avail_fallback.json").exists() else []
+        res = weights_fit(Tg[Tg.season != s] if s != LAST else Tg, write=False, boot_n=0)
+        w = {c: (v["market"] if c in fb else v["w"]) for c, v in res["weights"].items()}
+        Gall = pd.concat([G0[G0.season != s], G_s])
+        ps, _ = rating.run_fs(adjustments(Gall, w), write=False)
+        T = game_table(G_s, ps[ps.season == s])
+        T = T[T.season == s].merge(p0, on="game_id", how="left")
+        T["adj"] = T[XCOLS[:-1]].to_numpy() @ np.array([w[c] for c in WGROUPS]) * (1.0 + T.bowl * w["bowl"])
+        T["pred_adj"] = T.pred + T.adj
+        T["w_json"] = json.dumps(w)
+        T["fallback"] = json.dumps(fb)
+        games_out.append(T)
+        terms_out.append(team_terms(G_s, w).assign(bowlw=w["bowl"]))
+        print(s, "games", len(T), "w", {k: round(v, 2) for k, v in w.items()}, flush=True)
+    H = pd.concat(games_out, ignore_index=True)
+    H.to_parquet(WORK / "avail_holdout.parquet", index=False)
+    pd.concat(terms_out, ignore_index=True).to_parquet(WORK / "avail_holdout_terms.parquet", index=False)
+
+
+def _ll(p, y):
+    p = np.clip(p, 1e-6, 1 - 1e-6)
+    return -(y * np.log(p) + (1 - y) * np.log(1 - p))
+
+
+def _paired(a, b, rng, n=2000):
+    """Mean of a - b and its 90% interval, resampling games."""
+    d = np.asarray(a) - np.asarray(b)
+    if len(d) == 0:
+        return (np.nan, np.nan, np.nan)
+    m = np.array([d[rng.integers(0, len(d), len(d))].mean() for _ in range(n)])
+    return (float(d.mean()), float(np.quantile(m, 0.05)), float(np.quantile(m, 0.95)))
+
+
+RESULT_BINS = [-np.inf, -4.0, -2.0, -1.0, -0.25, -1e-9, 1e-9, np.inf]
+
+
+def results_table(Z, xcol, rcol, ycol):
+    """Adam's results test (Dec 2 2026), replacing the 2% cap bar: team-games binned by the raw predicted loss
+    (raw > 0 is where the cap bound, so the prediction there is 0); in each bin the mean predicted loss against
+    the mean actual residual. Passes if the bins jointly agree: chi-square of (actual - predicted) / se over the
+    bins, p > 0.10."""
+    from scipy.stats import chi2
+    Z = Z[Z[rcol] != 0].copy()
+    Z["bin"] = pd.cut(Z[rcol], RESULT_BINS)
+    b = Z.groupby("bin", observed=True).agg(team_games=(ycol, "size"), predicted=(xcol, "mean"), actual=(ycol, "mean"),
+                                           sd=(ycol, "std")).reset_index()
+    b = b[b.team_games >= 10]
+    b["se"] = b.sd / np.sqrt(b.team_games)
+    b["z"] = (b.actual - b.predicted) / b.se
+    stat = float((b.z ** 2).sum())
+    pval = float(chi2.sf(stat, len(b))) if len(b) else np.nan
+    return b.drop(columns="sd"), stat, pval
+
+
+def report():
+    from scipy.stats import norm
+    rng = np.random.default_rng(20261202)
+    H = pd.read_parquet(WORK / "avail_holdout.parquet")
+    H = H[H.pred_today.notna() & H.pred.notna()]      # a game today's file never predicted is compared nowhere
+    TT = pd.read_parquet(WORK / "avail_holdout_terms.parquet")
+    H["y"] = (H.margin > 0).astype(float)
+    for k, c in (("today", "pred_today"), ("fs", "pred"), ("adj", "pred_adj")):
+        H["p_" + k] = norm.cdf(H[c] / H.sigma)
+        H["ll_" + k] = _ll(H["p_" + k], H.y)
+        H["br_" + k] = (H["p_" + k] - H.y) ** 2
+    ab = TT[TT.n_abs > 0]
+    any_abs = set(ab.game_id)
+    qb = set(ab[(ab.wg == "QB") & (ab.n_st > 0)].game_id)
+    multi = set(ab[ab.n_abs >= 2].game_id)
+    subsets = {"all": H.index == H.index, "any absence": H.game_id.isin(any_abs), "QB change": H.game_id.isin(qb),
+               "2+ out in one group": H.game_id.isin(multi), "bowls and playoff": H.bowl > 0,
+               "no absences": ~H.game_id.isin(any_abs)}
+    rows = []
+    for name, m in subsets.items():
+        for part, mm in (("2014-2025 LOSO", m & (H.season < LAST)), ("2026 to date", m & (H.season == LAST))):
+            h = H[mm]
+            if not len(h):
+                continue
+            d_ll = _paired(h.ll_adj, h.ll_today, rng)
+            d_br = _paired(h.br_adj, h.br_today, rng)
+            rows.append(dict(subset=name, holdout=part, games=len(h), ll_today=h.ll_today.mean(), ll_fs=h.ll_fs.mean(),
+                             ll_adj=h.ll_adj.mean(), d_ll=d_ll[0], d_ll_lo=d_ll[1], d_ll_hi=d_ll[2],
+                             br_today=h.br_today.mean(), br_adj=h.br_adj.mean(), d_br=d_br[0], d_br_lo=d_br[1], d_br_hi=d_br[2]))
+    acc = pd.DataFrame(rows)
+    # check 8: the full-strength rating alone (no ΔR) against today's rating
+    fs_rows = []
+    for part, mm in (("2014-2025 LOSO", H.season < LAST), ("2026 to date", H.season == LAST)):
+        h = H[mm]
+        d = _paired(h.ll_fs, h.ll_today, rng)
+        fs_rows.append(dict(holdout=part, games=len(h), ll_today=h.ll_today.mean(), ll_fs=h.ll_fs.mean(), d_ll=d[0], lo=d[1], hi=d[2],
+                            mae_today=(h.margin - h.pred_today).abs().mean(), mae_fs=(h.margin - h.pred).abs().mean()))
+    fsr = pd.DataFrame(fs_rows)
+    # check 3: calibration by decile of the adjusted probability (home side)
+    H["dec"] = pd.qcut(H.p_adj, 10, labels=False)
+    cal = H.groupby("dec").agg(games=("y", "size"), predicted=("p_adj", "mean"), actual=("y", "mean")).reset_index()
+    cal["se"] = np.sqrt(cal.predicted * (1 - cal.predicted) / cal.games)
+    from scipy.stats import chi2 as _c2
+    cal_p = float(_c2.sf(float((((cal.actual - cal.predicted) / cal.se) ** 2).sum()), len(cal)))
+    cal["chi2_p_all_deciles"] = cal_p
+    # check 4: every group earns its place: held-out log-loss with the group's term removed
+    W_ = H.w_json.map(json.loads)
+    mult = 1.0 + H.bowl * W_.map(lambda w: w["bowl"])
+    earn = []
+    for c in WGROUPS:
+        wc = W_.map(lambda w: w[c])
+        h = H[H["x_" + c] != 0]
+        if not len(h):
+            continue
+        without = h.pred_adj - (h["x_" + c] * wc[h.index] * mult[h.index])
+        ll_wo = _ll(norm.cdf(without / h.sigma), h.y)
+        d = _paired(h.ll_adj, ll_wo, rng)
+        earn.append(dict(group=c, games=len(h), d_ll=d[0], lo=d[1], hi=d[2], earns=bool(d[0] <= 0)))
+    earn = pd.DataFrame(earn)
+    # check 5: stacking table, team-games by the most men out in any one group
+    side = []
+    for hs, sgn in (("home", 1), ("away", -1)):
+        z = H[["game_id", hs, "margin", "pred_today", "pred_adj", "sigma", "season"]].rename(columns={hs: "team"})
+        z["margin"], z["pred_today"], z["pred_adj"] = sgn * z.margin, sgn * z.pred_today, sgn * z.pred_adj
+        side.append(z)
+    S = pd.concat(side)
+    mx = TT.groupby(["game_id", "team"]).n_abs.max().rename("most_out").reset_index()
+    S = S.merge(mx, on=["game_id", "team"], how="left").fillna({"most_out": 0})
+    S["k"] = S.most_out.clip(upper=3).astype(int)
+    S["won"] = (S.margin > 0).astype(float)
+    S["p_today"], S["p_adj"] = norm.cdf(S.pred_today / S.sigma), norm.cdf(S.pred_adj / S.sigma)
+    stack = S.groupby("k").agg(team_games=("won", "size"), won=("won", "mean"), p_today=("p_today", "mean"),
+                               p_adj=("p_adj", "mean"), margin=("margin", "mean"), pred_today=("pred_today", "mean"),
+                               pred_adj=("pred_adj", "mean")).reset_index()
+    # check 9 (internal only): the gap to the closing line
+    L = H[H.mkt.notna()]
+    qbm = L.game_id.isin(qb)
+    line = pd.DataFrame([dict(subset=n, games=int(m.sum()), mae_today=float((L.pred_today - L.mkt)[m].abs().mean()),
+                              mae_adj=float((L.pred_adj - L.mkt)[m].abs().mean()),
+                              mse_today=float(((L.pred_today - L.mkt)[m] ** 2).mean()), mse_adj=float(((L.pred_adj - L.mkt)[m] ** 2).mean()))
+                         for n, m in (("all", L.index == L.index), ("QB change", qbm), ("any absence", L.game_id.isin(any_abs)))])
+    line["mse_gap_closed"] = 1 - line.mse_adj / line.mse_today
+    # Adam's results test: per weight group and for the team total, team-games, held out
+    S2 = S.merge(TT.assign(mult=1.0).merge(H[["game_id", "bowl"]], on="game_id").assign(
+        x=lambda d: d.wt * d.dG * (1 + d.bowl * d.bowlw), r=lambda d: d.wt * d.dG_raw * (1 + d.bowl * d.bowlw)),
+        on=["game_id", "team"], how="inner")
+    S2["y"] = S2.margin - S2.pred_adj + S2.x          # what happened, net of everything predicted except this term
+    res_rows, res_bins = [], []
+    for c in WGROUPS:
+        for era, z in (("all", S2[S2.wg == c]), ("starter absent", S2[(S2.wg == c) & (S2.n_st > 0)])):
+            if c not in OFF_W and era != "all":
+                continue
+            b, stat, pv = results_table(z, "x", "r", "y")
+            res_rows.append(dict(group=c, absences=era, team_games=int((z.r != 0).sum()), chi2=stat, bins=len(b), p=pv,
+                                 passes=bool(pv > 0.10) if np.isfinite(pv) else None))
+            res_bins.append(b.assign(group=c, absences=era))
+    tot = S2.groupby(["game_id", "team"]).agg(x=("x", "sum"), r=("r", lambda s: s.clip(upper=0).sum() + 0.0),
+                                              margin=("margin", "first"), pred_adj=("pred_adj", "first")).reset_index()
+    tot["y"] = tot.margin - tot.pred_adj + tot.x
+    b, stat, pv = results_table(tot, "x", "x", "y")
+    res_rows.append(dict(group="TEAM TOTAL", absences="all", team_games=int((tot.x != 0).sum()), chi2=stat, bins=len(b), p=pv, passes=bool(pv > 0.10)))
+    res_bins.append(b.assign(group="TEAM TOTAL", absences="all"))
+    results = pd.DataFrame(res_rows)
+    if len(earn) and H.fallback.iloc[0] == "[]":     # decided once, on the run with every group's own weight
+        (OUT / "avail_fallback.json").write_text(json.dumps(sorted(earn[~earn.earns].group.tolist())))
+    out = {"accuracy": acc, "fullstrength_vs_today": fsr, "calibration": cal, "groups_earn": earn, "stacking": stack, "closing_line": line,
+           "results_test": results, "results_bins": pd.concat(res_bins)}
+    for k, v in out.items():
+        v.to_csv(OUT / f"avail_check_{k}.csv", index=False)
+        print("\n==", k)
+        print(v.round(4).to_string(index=False))
+
+
+def cap_causes():
+    """Why the cap binds (Adam, Dec 2 2026): every team-game where a starter was absent, sorted into one cause by
+    what the record shows, in this order:
+      platoon      the next man's recent share of the group was at least half the starter's: two men shared it
+      season over  the starter never played for the team again that season (season-ending injury, left the team)
+      job lost     he played again but never got back to half his usual share (benched, demoted)
+      short        he came back to at least half his usual share (an injury or suspension of a few games)
+    The cause uses games after this one, so it describes, it never feeds a prediction."""
+    P = pd.read_parquet(WORK / "avail_participation.parquet")
+    G = pd.read_parquet(WORK / "avail_dg.parquet")
+    G = G[G.n_absent_starters > 0].copy()
+    P = P.sort_values(["season", "team", "group", "date"])
+    P["frac"] = np.where(P.N > 0, P.got / P.N, np.nan)
+    later = {}
+    for (y, team, grp, pid), x in P[P.status == "played"].groupby(["season", "team", "group", "pid"]):
+        later[(y, team, grp, pid)] = (x.date.to_numpy(), x.frac.to_numpy())
+    key = P.set_index(["game_id", "team", "group", "pid"])
+    rows = []
+    for r in G.itertuples(index=False):
+        ab = [int(p) for p in r.absent.split()] if r.absent else []
+        try:
+            g = key.loc[(r.game_id, r.team, r.group)].sort_values("rank")
+        except KeyError:
+            continue
+        st = [p for p in g.index[:STARTERS[r.group]] if p in ab]
+        if not st:
+            continue
+        p = st[0]
+        me = g.loc[p]
+        nxt = g[(~g.index.isin(ab)) & (g["rank"] > me["rank"])]
+        usual = me.lam / me.N if me.N > 0 else np.nan
+        if r.group not in DEF_GROUPS and len(nxt) and nxt.order_key.iloc[0] >= 0.5 * me.order_key:
+            cause = "platoon"
+        else:
+            d, f = later.get((r.season, r.team, r.group, p), (np.array([]), np.array([])))
+            fut = f[d > me.date] if len(d) else f
+            if not len(fut):
+                cause = "season over"
+            elif r.group in DEF_GROUPS or not np.isfinite(usual) or usual <= 0:
+                cause = "short"
+            elif np.nanmax(fut) >= 0.5 * usual:
+                cause = "short"
+            else:
+                cause = "job lost"
+        rows.append((r.season, r.game_id, r.team, r.group, cause, r.dG_raw > 0, bool(me.seeded)))
+    C = pd.DataFrame(rows, columns=["season", "game_id", "team", "group", "cause", "binds", "first_game_from_last_season"])
+    t = C.groupby(["group", "cause"]).agg(team_games=("binds", "size"), binds=("binds", "mean")).reset_index()
+    tot = C.groupby("cause").agg(team_games=("binds", "size"), binds=("binds", "mean")).reset_index().assign(group="ALL")
+    t = pd.concat([t, tot])
+    t.to_csv(OUT / "avail_cap_causes.csv", index=False)
+    print(t.pivot(index="group", columns="cause", values="binds").round(3).to_string())
+    print(t.pivot(index="group", columns="cause", values="team_games").fillna(0).astype(int).to_string())
+    print("seeded from last season:", C.groupby("first_game_from_last_season").binds.agg(["size", "mean"]).round(3).to_dict())
 
 
 def main(argv):
-    {"participation": participation, "prior": prior, "refill": refill, "dg": dg, "fit": fit, "fullstrength": fullstrength}[argv[0]]()
+    {"participation": participation, "prior": prior, "refill": refill, "dg": dg, "fit": fit, "fullstrength": fullstrength,
+     "holdout": holdout, "report": report, "causes": cap_causes}[argv[0]]()
 
 
 if __name__ == "__main__":

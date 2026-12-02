@@ -1,0 +1,10 @@
+{
+ "_comment": "CFB 1.4.0 availability sources. The SEC switch stays false: secsports.com's robots rules block our crawlers, and Adam's rule (Dec 2 2026) is never to fetch it in any form unless the SEC grants permission.",
+ "sec_reports_enabled": false,
+ "big_ten_reports_enabled": true,
+ "big_12_reports_enabled": true,
+ "acc_reports_enabled": true,
+ "cfp_reports_enabled": false,
+ "visit_window_utc": ["01:00", "06:45"],
+ "crawl_delay_s": {"default": 5, "cfp": 30}
+}

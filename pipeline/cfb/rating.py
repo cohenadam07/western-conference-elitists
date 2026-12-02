@@ -308,7 +308,7 @@ def run():
     fig.savefig(CHARTS / "rating_backtest.png", dpi=110)
 
 
-def run_fs(adj):
+def run_fs(adj, write=True):
     """CFB 1.4.0: the full-strength rating. The same chain, with every team-game's efficiency corrected for the
     absences that actually happened on both sides (avail.adjustments: `a_pts` per-play side in points, `a_st`
     special teams). Writes the *_fs files beside the originals, which stay as they are (check 8 compares them)."""
@@ -318,6 +318,8 @@ def run_fs(adj):
     pf = OUT / "rating_params.json"
     P = {k: v for k, v in json.loads(pf.read_text()).items() if k != "kappa"} if pf.exists() else DEFAULT
     STATE.clear()
+    if not write:
+        return chain(t, g, pre, kappa, P, keep_weekly=False), None
     p, weekly, pm = chain(t, g, pre, kappa, P, keep_weekly=True)
     p.to_parquet(WORK / "rating_preds_fs.parquet", index=False)
     weekly.to_parquet(WORK / "ratings_weekly_fs.parquet", index=False)
