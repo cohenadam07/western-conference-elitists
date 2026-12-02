@@ -559,7 +559,8 @@ function GameCard({ g, armFilter, stakes }) {
       </section>
     )
   }
-  const bets = g.bets.filter((b) => (armFilter === 'all' ? isBase(b.arm) : armFilter === 'exp' ? !isBase(b.arm) : b.arm === armFilter))
+  const nv = (b) => b.arm.startsWith('nv:')
+  const bets = g.bets.filter((b) => (armFilter === 'all' ? isBase(b.arm) : armFilter === 'exp' ? !isBase(b.arm) && !nv(b) : armFilter === 'novig' ? nv(b) && isBase(b.arm.slice(3)) : b.arm === armFilter))
   const errors = Object.entries(g.arms || {}).filter(([, a]) => a?.error)
   const stOf = (b) => stakes?.[`${g.key}|${b.arm}|${b.ticker}`]
   const summary = armSummary(bets, g.status === 'settled', stOf)
@@ -660,6 +661,50 @@ function CloseCheck({ rows }) {
         </table>
       </div>
       <p className="el-muted el-small">Gap is the YES price at tip minus how often YES hit. Near zero everywhere means Kalshi's closing price is fair however it got there, and CLV can be trusted.{read ? ` ${read}` : ''}</p>
+    </section>
+  )
+}
+
+// The same bets on Novig (paper): pregame player props there carry no fee. Each arm's Novig twins
+// against the same markets on Kalshi after its fee, so the venues compare on identical bets.
+function Novig({ nv, pf }) {
+  if (!nv || nv.error) return nv?.error ? <p className="el-warn">Novig couldn't load: {nv.error}</p> : null
+  const label = (a) => ARM_SHORT[a] || EXP_TAG[a] || a.toUpperCase()
+  return (
+    <section className="el-panel">
+      <header className="el-panel-head">
+        <h3>Same bets on Novig</h3>
+        <span className="el-muted el-small">{nv.games ? `${nv.games} games since ${runDay(nv.since)} · ${nv.twins.toLocaleString('en-US')} bets` : 'Starts with the next game decided'}</span>
+      </header>
+      <p className="el-small el-muted">
+        When a game is decided on Kalshi, the site reads Novig's book for each market an arm bet on. The bet gets a Novig twin at Novig's price for the same side, kept only if the arm's own number
+        still clears the 3¢ edge there and the book is within 10¢. Pregame player props on Novig carry no fee for either side. Both are scored against Kalshi's mid at tip, on the same markets.
+      </p>
+      {nv.arms?.length ? (
+        <div className="el-scroll">
+          <table className="el-table">
+            <thead><tr><th className="el-left">Arm</th><th>Bets</th><th>Novig CLV (no fee)</th><th>Kalshi CLV after fee, same markets</th><th>Novig cheaper</th><th>Saved a bet</th><th>Novig ROI</th><th>Real rules, $3,000</th></tr></thead>
+            <tbody>
+              {nv.arms.map((a) => {
+                const real = pf?.shadow?.[3000]?.arms?.[`nv:${a.arm}`]
+                return (
+                  <tr key={a.arm}>
+                    <td className="el-left">{isBase(a.arm) ? <i className={`el-sw el-${a.arm}`} /> : <span className="el-tag">{EXP_TAG[a.arm] || a.arm.toUpperCase()}</span>}{label(a.arm)}</td>
+                    <td>{(a.novig.clvNetBets ?? 0).toLocaleString('en-US')}</td>
+                    <td><b>{cents(a.novig.clvNetMean)}</b> <span className="el-muted">({tStat(a.novig.clvNetT)})</span></td>
+                    <td>{cents(a.kalshi.clvNetMean)} <span className="el-muted">({tStat(a.kalshi.clvNetT)})</span></td>
+                    <td>{pct(a.cheaperShare)}</td>
+                    <td>{cents(a.avgSaving)}</td>
+                    <td>{a.novig.roi == null ? '—' : pct(a.novig.roi, 1)}</td>
+                    <td>{real ? usd(real.equity) : '—'}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : <p className="el-muted el-small">No settled Novig bets yet. The first twins come with the next game decided and settle the morning after.</p>}
+      <p className="el-muted el-small">Paper only. Whether Novig is open in New York isn't confirmed. A player who sits can settle at a "fair market value" price on Novig, which the lab treats as a void, as on Kalshi.</p>
     </section>
   )
 }
@@ -879,6 +924,7 @@ export default function EdgeLab() {
 
             <Weekly weekly={data.weekly} />
             <CloseCheck rows={data.closeCheck} />
+            <Novig nv={data.novig} pf={pf} />
 
             {(data.archive || []).map((r) => <ArchivedRun key={r.id} r={r} />)}
 
@@ -893,7 +939,7 @@ export default function EdgeLab() {
             <div className="el-filter">
               <span className="el-muted">Show bets from</span>
               <div className="el-seg">
-                {['all', ...ARMS, 'exp'].map((a) => <button key={a} className={armFilter === a ? 'on' : ''} onClick={() => setArmFilter(a)}>{a === 'all' ? 'All three' : a === 'exp' ? 'Experiments' : ARM_SHORT[a]}</button>)}
+                {['all', ...ARMS, 'exp', 'novig'].map((a) => <button key={a} className={armFilter === a ? 'on' : ''} onClick={() => setArmFilter(a)}>{a === 'all' ? 'All three' : a === 'exp' ? 'Experiments' : a === 'novig' ? 'On Novig' : ARM_SHORT[a]}</button>)}
               </div>
             </div>
 
