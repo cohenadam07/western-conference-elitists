@@ -1,0 +1,30 @@
+{
+ "K": {
+  "rule": "shift",
+  "f": null
+ },
+ "P": {
+  "rule": "prop",
+  "f": 0.6
+ },
+ "QB": {
+  "rule": "prop",
+  "f": 0.6
+ },
+ "QRUSH": {
+  "rule": "shift",
+  "f": null
+ },
+ "REC": {
+  "rule": "shift",
+  "f": null
+ },
+ "RET": {
+  "rule": "shift",
+  "f": null
+ },
+ "RUSH": {
+  "rule": "shift",
+  "f": null
+ }
+}

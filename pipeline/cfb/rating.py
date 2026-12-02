@@ -107,6 +107,8 @@ def fit(tr, teams, po, pdv, pst, cur_fw, P, kappa):
     rec = np.exp(-(cur_fw - tr.fw.to_numpy()) / P["tau"])
     w = tr.plays.to_numpy(dtype=float) * rec
     y = P["alpha"] * tr.epa_pp.to_numpy() + (1 - P["alpha"]) * kappa * tr.sr.to_numpy()
+    if "adj_pp" in tr:                  # 1.4.0 full strength: what this game's absences took off, added back (avail.py)
+        y = y + tr.adj_pp.to_numpy()
     y = y - np.average(y, weights=w)
     n = len(tr)
     X = np.zeros((n, 2 * T + 1))
@@ -126,6 +128,8 @@ def fit(tr, teams, po, pdv, pst, cur_fw, P, kappa):
     Xs[np.arange(n), ii] = 1
     Xs[np.arange(n), jj] -= 1
     ys = np.clip(tr.st_epa.to_numpy(dtype=float), -12, 12) - (pst[ii] - pst[jj])
+    if "adj_st" in tr:
+        ys = ys + tr.adj_st.to_numpy()
     As = Xs * np.sqrt(rec)[:, None]
     bs = np.linalg.solve(As.T @ As + np.eye(T) * P["k_st"] * 2, As.T @ (ys * np.sqrt(rec)))
     st = pst + bs
@@ -141,6 +145,8 @@ def season_ratings(t, g, y, teams, po, pdv, pst, beta, hfa, sigma, P, kappa, kee
     preds, weekly = [], []
     teams = np.asarray(teams)
     S = t[(t.season == y) & t.team.isin(teams) & t.opp.isin(teams)]
+    if "a_pts" in S:                     # absence adjustments in points -> this season's per-play and per-game units
+        S = S.assign(adj_pp=S.a_pts / (PLAYS * beta), adj_st=S.a_st / beta)
     G = g[(g.season == y) & g.home.isin(teams) & g.away.isin(teams)]
     ix = {x: i for i, x in enumerate(teams)}
     for fw in sorted(G.fw.unique()):
@@ -300,6 +306,23 @@ def run():
     ax.legend()
     fig.tight_layout()
     fig.savefig(CHARTS / "rating_backtest.png", dpi=110)
+
+
+def run_fs(adj):
+    """CFB 1.4.0: the full-strength rating. The same chain, with every team-game's efficiency corrected for the
+    absences that actually happened on both sides (avail.adjustments: `a_pts` per-play side in points, `a_st`
+    special teams). Writes the *_fs files beside the originals, which stay as they are (check 8 compares them)."""
+    t, g, pre, kappa = inputs()
+    t = t.merge(adj, on=["game_id", "team"], how="left")
+    t[["a_pts", "a_st"]] = t[["a_pts", "a_st"]].fillna(0.0)
+    pf = OUT / "rating_params.json"
+    P = {k: v for k, v in json.loads(pf.read_text()).items() if k != "kappa"} if pf.exists() else DEFAULT
+    STATE.clear()
+    p, weekly, pm = chain(t, g, pre, kappa, P, keep_weekly=True)
+    p.to_parquet(WORK / "rating_preds_fs.parquet", index=False)
+    weekly.to_parquet(WORK / "ratings_weekly_fs.parquet", index=False)
+    (WORK / "rating_state_fs.json").write_text(json.dumps(STATE))
+    return p, weekly
 
 
 EARLY = (2009, 2012)
