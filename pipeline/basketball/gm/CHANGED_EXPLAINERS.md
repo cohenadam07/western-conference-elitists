@@ -1,6 +1,6 @@
 # GM Savant 1.2.0: the explainers changed this round
 
-As the page will show them (the version, the change log and the release itself wait for Adam). New entries are marked (new); where a sentence replaced another, the old one is under "Was".
+As the page will show them (the version, the change log and the release itself wait for Adam). New entries are marked (new). Round 2 (Dec 1, evening) changed the two against-cost entries again; their round-1 text is under "Round 1" and the live text under "Was".
 
 ## Left behind
 
@@ -72,7 +72,9 @@ As the page will show them (the version, the change log and the release itself w
 
 **What it is.** How much more his signings were worth than what they were paid, in Savant points.
 
-**How it's calculated.** A market model, fitted on every signing and extension since 2005-06, says what a player like him was paid that summer: his projected value, age and contract length, what he was paid before, his years of service, how late in the summer he signed, and whether he had been waived or bought out. A maximum salary only says the market would have paid at least that, and a minimum that it would have paid at most that. At signing: the pay the model predicts (no less than his minimum) minus his actual pay, turned into points at that summer's price, over every season of the contract, played or not, through any trade. As it turned out: what he produced in seasons played, what he has produced so far plus the rest projected in the season in progress, and today's projection after it. A contract ends at his next signing with any team, a declined option, or a waiver.
+**How it's calculated.** A market model, fitted on every signing and extension since 2005-06, says what a player like him was paid that summer: his projected value, age and contract length and what else was known that day (the inputs kept are the ones that predicted pay better out of sample); what he was paid before is left out on purpose, so a market grade never depends on his last contract. A maximum salary only says the market would have paid at least that, and a minimum that it would have paid at most that. At signing: the pay the model predicts (no less than his minimum) minus his actual pay, turned into points at that summer's price, over every season of the contract, played or not, through any trade. As it turned out: what he produced in seasons played, what he has produced so far plus the rest projected in the season in progress, and today's projection after it. A contract ends at his next signing with any team or a declined option. A waived contract is graded at the time as signed; as it turned out, the seasons after the waiver produce nothing and cost what the team still owed.
+
+> Round 1: A market model, fitted on every signing and extension since 2005-06, says what a player like him was paid that summer: his projected value, age and contract length, what he was paid before, his years of service, how late in the summer he signed, and whether he had been waived or bought out. A maximum salary only says the market would have paid at least that, and a minimum that it would have paid at most that. At signing: the pay the model predicts (no less than his minimum) minus his actual pay, turned into points at that summer's price, over every season of the contract, played or not, through any trade. As it turned out: what he produced in seasons played, what he has produced so far plus the rest projected in the season in progress, and today's projection after it. A contract ends at his next signing with any team, a declined option, or a waiver.
 
 > Was: A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, position and contract length were paid that summer. At signing: the pay the model predicts minus his actual pay, turned into points at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.
 
@@ -80,7 +82,9 @@ As the page will show them (the version, the change log and the release itself w
 
 > Was: Verified salaries from the Contract tab; GM Savant's projection on the day he signed; Savant value.
 
-**Limits.** From 2005-06: earlier signings are judged without salaries. A contract still running is marked in progress, and its grade moves until it ends. A season cut off by a waiver is left out, and what the team still owed him with it. Which deals come out as minimums or maximums is partly chance, so the lowest-paid deals grade a little above zero on average and the highest-paid a little below.
+**Limits.** From 2005-06: earlier signings are judged without salaries, and are not ranked beside these. A contract still running is marked in progress, and its grade moves until it ends. A young player's max deal signed on or right after his rookie deal reads low (marked): the projection underrates young stars until the models are revisited. Which deals come out as minimums or maximums is partly chance; the model is checked each night against what an exactly right model would show.
+
+> Round 1: From 2005-06: earlier signings are judged without salaries. A contract still running is marked in progress, and its grade moves until it ends. A season cut off by a waiver is left out, and what the team still owed him with it. Which deals come out as minimums or maximums is partly chance, so the lowest-paid deals grade a little above zero on average and the highest-paid a little below.
 
 > Was: From 2005-06: earlier signings are judged without salaries. Seasons through 2025-26 only, so a deal still running is graded on the part already played. Max deals grade below zero on average because max-deal players are paid more than their projections predict, not because the projections sell stars short: checked against what the top 10% went on to produce, the projections run slightly high, and for max-deal players they land on target. It does not repeat from one half of a GM's deals to the other, so it has no percentile.
 
@@ -94,7 +98,9 @@ As the page will show them (the version, the change log and the release itself w
 
 **The data.** As Free agency against cost; extensions from GM Savant's record.
 
-**Limits.** From 2005-06. A contract still running is marked in progress. Extensions before 2020 are mostly not on file.
+**Limits.** From 2005-06. A contract still running is marked in progress. A young player's max or near-max extension on his rookie deal reads low, and is marked: the projection underrates young stars. Extensions before 2020 are mostly not on file.
+
+> Round 1: From 2005-06. A contract still running is marked in progress. Extensions before 2020 are mostly not on file.
 
 > Was: From 2005-06, and through 2025-26. Most max deals are re-signings or extensions, and max deals grade below zero on average (see Free agency against cost). Some extensions are not on file (LeBron James, 2021). It does not repeat from one half of a GM's deals to the other, so it has no percentile.
 
@@ -116,3 +122,4 @@ As the page will show them (the version, the change log and the release itself w
 - Connector, nba_gm_decisions: type "signed draft pick"; each decision says what it is graded on (graded_on), whether its contract is in progress and its last season, its value over ten seasons, and 1.1.0's cost grades beside the new ones.
 - Data Room, nba.gm_decisions: at_time and turned_out follow the headline; new columns contract_last_season, in_progress, cost_grade_1_1_0, cost_grade_turned_out_1_1_0, salary_cost_1_1_0, market_would_pay_1_1_0, value_10y_at_time, value_10y_turned_out, type_1_1_0; grade_basis also names the basis of a signing, re-signing or extension; blended_* is null for a grade against pay; salary_cost, years_of_control and market_would_pay cover the whole contract.
 - Contract tab, a player's earlier contracts: each now lists the seasons that are its own (Tre Jones's 2023 Spurs deal: two seasons, $19,000,000), and an extension that has not started is listed.
+- Round 2: a gold ring and "reads low" beside a young player's max-extension grade (tap for why); "not ranked" beside a signing judged without salaries; Data Room columns `grade_runs_low` and `owed_after_waiver`; `salary_cost` is now pay while he played plus dead money owed; the connector's `nba_gm_decisions` lists graded decisions first and says `ranked` and `grade_runs_low` for each; `nba.gm_seasons` sums leave out signings judged without salaries from 2005-06.

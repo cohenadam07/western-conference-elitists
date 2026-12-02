@@ -1,3 +1,254 @@
+# Round 2 (Dec 1, 2026, evening): Adam's five answers
+
+**In short:** all five are in. The new gate fails much harder than the old one did. Taking out pre-signing pay costs about a fifth of the accuracy, and it pushes veteran max deals far down. Nothing is merged.
+
+## 1. What he was paid before is out
+
+It is out in every form, including two interaction terms that carried it: waived × pay before, and first contract × pay before. Each input kept in round 1 was retested without it, and all four still win in both protocols: waived or bought out since, days into the summer, years of service, a bend at a projection of zero. The power stays 0.85; the ridge, chosen by error, moves to 100.
+
+| Protocol | 1.1.0 method | Round 1 (with pre-signing pay) | **Round 2** |
+|---|---|---|---|
+| grading | 5.34% | 3.86% | **4.70%** |
+| forecast | 5.61% | 4.32% | **5.01%** |
+
+By era, grading: 2005-11 3.55%, 2011-17 4.72%, 2017-23 4.79%, 2023-27 4.92%; median miss 1.82 million dollars a season (round 1 1.63).
+A forward search from scratch, also without pre-signing pay, did slightly better on error (4.62%). It kept "an extension" and "his own team", which split the two kinds apart: signings averaged −7.9 a season and extensions +18.6. Your rule (keep only the inputs that still win) gives the set above.
+
+**Side test, not adopted:** All-NBA and MVP honours from the three seasons before the signing are known on the day. They lower the error to 4.37% and lift max deals from −43 to −26 a season. The awards file is only on the Mac (`~/Basketball-Savant/out/awards.json`), so the cloud run couldn't use it as things stand. Your call.
+
+### The eleven contracts (market would pay | at the time | turned out; † in progress, ◦ marked "reads low")
+
+| Contract | Seasons, pay | 1.1.0: market, at the time, turned out | Round 1 | **Round 2** |
+|---|---|---|---|---|
+| Jalen Brunson NYK 2022 | 2022–25, $79.0M | $41.8M | −473 | −128 | $33.8M | −366 | −21 | $44.2M | −301 | +45 |
+| Tre Jones SAS 2023 | 2023–25, $19.0M | $43.1M | +205 | +299 | $11.2M | −60 | −31 | $14.8M | −34 | −5 |
+| LeBron James PHI 2026 | 2026–28, $7.9M | — | — | — | $63.1M | +388 | +423 † | $21.5M | +97 | +132 † |
+| Khris Middleton DAL 2026 | 2026–29, $17.6M | — | — | — | $59.5M | +284 | +280 † | $39.0M | +146 | +142 † |
+| Mohamed Diawara NYK 2026 | 2026–30, $10.0M | — | — | — | $47.3M | +244 | +247 † | $37.3M | +178 | +180 † |
+| Tre Jones CHI 2025 | 2025–28, $24.0M | $14.3M | +75 | +155 | $47.1M | +161 | +352 † | $48.7M | +178 | +370 † |
+| Julian Champagnie SAS 2023 | 2023–26, $9.0M | $30.1M | +270 | +532 | $12.9M | +28 | +290 | $24.4M | +119 | +381 |
+| Julian Champagnie SAS 2026 | 2026–29, $45.0M | — | — | — | $43.7M | −8 | +22 † | $70.1M | +173 | +204 † |
+| Jakob Poeltl SAS 2020 | 2020–23, $26.2M | $39.4M | +197 | +344 | $47.9M | +176 | +323 | $51.6M | +230 | +377 |
+| Jakob Poeltl TOR 2023 | 2023–27, $78.0M | $72.7M | +182 | +137 | $91.1M | +93 | +33 † | $107.9M | +227 | +167 † |
+| Jakob Poeltl TOR 2025 ext. | 2027–30, $84.1M | — | — | — | $54.3M | −183 | −239 † | $60.2M | −152 | −207 † |
+Brunson 2022 moves from −366 to −299, and as it turned out from −21 to +47. Tre Jones 2023 moves from −60 to −33. LeBron, Middleton and Diawara 2026 fall from $63M, $60M and $47M markets to $22M, $39M and $37M. Champagnie's 2026 extension reads +174 (its market is $70M for three seasons at his projection).
+
+## 2. Young players' max extensions are marked, not hidden
+
+The mark is `young_max_extension` on the contract. A max or near-max deal (at least 90% of his maximum) counts as young if it was signed on a rookie deal or within a season of it, as an extension or in restricted free agency. 55 contracts qualify, 21 still running. Where it shows:
+
+- **Page:** a gold ring and "reads low" in muted type beside the grade. Tapping it explains why.
+- **Connector:** `grade_runs_low`.
+- **Data Room:** a `grade_runs_low` column.
+- **Explainers:** a line in both against-cost entries.
+
+**But it is not where the problem is now.** Without pre-signing pay, young max extensions average −18 a season, while other max deals average **−77**. Veteran stars' projections fall with age, and the market pays them anyway. Examples:
+
+| Contract | Market would pay | Paid |
+|---|---|---|
+| Stephen Curry 2026 extension | $20.9M | $115.9M |
+| Kevin Durant 2021 extension | $81M | $198M |
+| LeBron James 2020 extension | $42M | $86M |
+| Anthony Davis 2023 extension | $73M | $175M |
+
+So the young-player exception does not cover the max-deal miss.
+
+## 3. The new gate, in the code: it fails
+
+`gm_model.gate()` runs every night. A failure goes into the cloud run's Control Room detail, turns the light red (exit 2, the same path as a transaction unconfirmed for 48 hours) and shows in the Mac refresh's status line. **As built, merging this would turn the GM Savant light red every night until the gate passes.**
+
+Result: **25 of 41 groups outside the right model's 90% range, across the three sets,** plus the average season for everything and for extensions. The average season is −5.3 overall (just outside ±5), −3.7 for signings and −13.5 for extensions. The max groups do not qualify for the young-extension exception, because max deals miss even without the young players.
+
+
+**Everything** (3,287 seasons; average −5.3, outside ±5): 5 of 14 groups inside
+
+| Group | Seasons | Average grade | A right model, 90% range | |
+|---|---|---|---|---|
+| minimum | 907 | +10.7 | +10.0 to +13.5 | inside |
+| negotiated | 2115 | −7.3 | −15.1 to −8.3 | **outside** |
+| max | 265 | −43.3 | +13.2 to +43.3 | **outside** |
+| max, not a young max extension | 140 | −66.4 | +0.7 to +42.7 | **outside** |
+| decile 1 (−132 to −4 points) | 329 | −9.4 | −15.6 to −5.3 | inside |
+| decile 2 (−4 to 4 points) | 329 | −4.0 | −15.4 to −5.9 | **outside** |
+| decile 3 (4 to 10 points) | 329 | −5.6 | −16.2 to −6.3 | **outside** |
+| decile 4 (10 to 18 points) | 329 | −4.9 | −15.7 to −6.7 | **outside** |
+| decile 5 (18 to 29 points) | 329 | −4.6 | −16.1 to −5.1 | **outside** |
+| decile 6 (29 to 43 points) | 329 | −6.0 | −14.3 to −0.4 | inside |
+| decile 7 (43 to 60 points) | 329 | −10.2 | −12.7 to +1.6 | inside |
+| decile 8 (60 to 85 points) | 328 | −8.0 | −11.1 to +5.6 | inside |
+| decile 9 (85 to 126 points) | 328 | −9.6 | −8.2 to +8.2 | **outside** |
+| decile 10 (126 to 684 points) | 328 | +9.6 | +29.4 to +44.9 | **outside** |
+
+**Signings** (2,754 seasons; average −3.7, inside ±5): 6 of 14 groups inside
+
+| Group | Seasons | Average grade | A right model, 90% range | |
+|---|---|---|---|---|
+| minimum | 907 | +10.7 | +9.3 to +12.7 | inside |
+| negotiated | 1751 | −9.0 | −19.2 to −12.2 | **outside** |
+| max | 96 | −42.1 | −1.9 to +46.9 | **outside** |
+| max, not a young max extension | 72 | −46.2 | +1.0 to +62.7 | **outside** |
+| decile 1 (−69 to −6 points) | 276 | −9.5 | −17.1 to −5.3 | inside |
+| decile 2 (−6 to 2 points) | 276 | −0.8 | −15.1 to −6.5 | **outside** |
+| decile 3 (2 to 8 points) | 276 | −0.5 | −15.1 to −6.4 | **outside** |
+| decile 4 (8 to 14 points) | 276 | −5.3 | −16.2 to −5.8 | **outside** |
+| decile 5 (14 to 22 points) | 275 | −3.9 | −16.3 to −5.9 | **outside** |
+| decile 6 (22 to 34 points) | 275 | −4.4 | −15.5 to −3.8 | inside |
+| decile 7 (34 to 49 points) | 275 | −3.4 | −14.9 to −1.3 | inside |
+| decile 8 (49 to 69 points) | 275 | −5.5 | −13.3 to +2.1 | inside |
+| decile 9 (69 to 103 points) | 275 | −3.9 | −12.1 to +5.4 | inside |
+| decile 10 (104 to 684 points) | 275 | +0.3 | +9.3 to +28.3 | **outside** |
+
+**Extensions** (533 seasons; average −13.4, outside ±5): 5 of 13 groups inside
+
+| Group | Seasons | Average grade | A right model, 90% range | |
+|---|---|---|---|---|
+| negotiated | 364 | +0.8 | −3.2 to +13.7 | inside |
+| max | 169 | −43.9 | +15.7 to +46.5 | **outside** |
+| max, not a young max extension | 68 | −87.8 | −19.0 to +29.6 | **outside** |
+| decile 1 (−132 to 15 points) | 54 | −45.3 | −29.8 to +13.7 | **outside** |
+| decile 2 (15 to 35 points) | 54 | −11.0 | −26.0 to +10.0 | inside |
+| decile 3 (35 to 49 points) | 54 | −15.8 | −24.2 to +11.7 | inside |
+| decile 4 (49 to 62 points) | 53 | −35.1 | −19.0 to +16.6 | **outside** |
+| decile 5 (62 to 82 points) | 53 | −34.9 | −22.3 to +16.8 | **outside** |
+| decile 6 (82 to 98 points) | 53 | −11.5 | −16.4 to +16.4 | inside |
+| decile 7 (98 to 120 points) | 53 | −3.9 | −13.9 to +21.9 | inside |
+| decile 8 (120 to 148 points) | 53 | −27.5 | −5.3 to +27.5 | **outside** |
+| decile 9 (149 to 202 points) | 53 | −26.2 | +0.8 to +39.0 | **outside** |
+| decile 10 (206 to 522 points) | 53 | +78.2 | +92.0 to +114.4 | **outside** |
+Why it fails, beyond the max deals:
+
+- **The ranges are narrow.** The simulation varies only the draws, so a model that is right in shape but slightly off in slope falls outside. Projected 0 to 30 points: the model grades −4 to −6 a season where a right model would grade −6 to −16. At the top: +9.6 where it would grade +29 to +45. The line is too flat, which is the usual sign of a noisy input (the projection).
+- **The gate is strict.** Round 1's numbers, with pre-signing pay in, would also fail it: negotiated deals (−5.5 against −10.6 to −5.6) and projection deciles 2 to 5 sat outside, though by less. Something better for stars is needed either way: honours (above), or the projection revisit for veterans as well as young players.
+
+## 4. Waivers
+
+- **At the time:** the contract as signed. The seasons after a waiver are rebuilt from the signed length, else from the dead money. A stretch's 2n+1 equal payments are read as n seasons, never past the CBA's longest term. Their pay continues the last raise.
+- **As it turned out:** those seasons produce nothing and cost what the team still owed. `salary_cost` is now what it cost: pay while he played plus the dead money (new `owed_after_waiver`). 93 graded contracts were followed by $885 million of dead money.
+- **Control years** still end at the waiver.
+
+| Contract | Seasons | At the time | Turned out | Cost |
+|---|---|---|---|---|
+| Luol Deng LAL 2016 | 2016–20, the last two after the waiver | −72 | −166 | $64.5M |
+| Joakim Noah NYK 2016 | the same shape | −304 | −356 | $72.6M |
+| Bradley Beal WAS 2022 | 2022–27, two after the waiver | −824 | −680 | $237.1M |
+
+## 5. Not ranked: "judged without salaries"
+
+These decisions are listed last and labelled "not ranked":
+
+- the page's decision marks and the scouting report's best and costliest moves;
+- the season totals in `nba.gm_seasons` (from 2005-06);
+- the connector's "biggest first" (after the graded ones, labelled, with `ranked: false`);
+- the decision log (a "not ranked" label);
+- the lists in this report.
+
+The against-cost skills never included them.
+
+## Contracts still running, round 2: the best and worst 10
+
+
+**At the time**
+
+| | Best | Grade | Worst | Grade |
+|---|---|---|---|---|
+| 1 | Zion Williamson NOP 2022 ext., $197.2M v $210.1M | +745 ◦ | Jaylen Brown BOS 2023 ext., $285.4M v $160.2M | −854 |
+| 2 | Nikola Jokić DEN 2022 ext., $276.1M v $256.4M | +596 | Trae Young WAS 2026, $212.8M v $101.4M | −739 |
+| 3 | Christian Braun DEN 2025 ext., $125.0M v $217.6M | +587 | Anthony Davis LAL 2023 ext., $175.4M v $73.3M | −696 |
+| 4 | Dyson Daniels ATL 2025 ext., $100.0M v $182.8M | +582 | Stephen Curry GSW 2026 ext., $115.9M v $20.9M | −631 |
+| 5 | Tari Eason HOU 2026, $81.5M v $160.2M | +506 | Devin Booker PHX 2022 ext., $220.4M v $136.0M | −601 |
+| 6 | Ausar Thompson DET 2026 ext., $155.0M v $232.4M | +469 | Bam Adebayo MIA 2024 ext., $161.4M v $51.2M | −598 |
+| 7 | Jarred Vanderbilt LAL 2023 ext., $48.0M v $110.6M | +446 | Donovan Mitchell CLE 2026 ext., $272.9M v $176.5M | −593 |
+| 8 | Brandin Podziemski GSW 2026 ext., $110.0M v $182.8M | +438 | De'Aaron Fox SAS 2025 ext., $223.1M v $134.5M | −576 |
+| 9 | Victor Wembanyama SAS 2026 ext., $252.3M v $262.9M | +421 ◦ | Devin Booker PHX 2025 ext., $133.3M v $42.1M | −560 |
+| 10 | Payton Pritchard BOS 2023 ext., $30.0M v $82.3M | +370 | Cade Cunningham DET 2024 ext., $269.1M v $167.2M | −553 ◦ |
+
+**As it turned out so far**
+
+| | Best | Grade | Worst | Grade |
+|---|---|---|---|---|
+| 1 | Shai Gilgeous-Alexander OKC 2021 ext., $179.3M v $158.4M | +1862 ◦ | Jaylen Brown BOS 2023 ext., $285.4M v $160.2M | −955 |
+| 2 | Nikola Jokić DEN 2022 ext., $276.1M v $256.4M | +1792 | Jaren Jackson Jr. MEM 2025 ext., $240.0M v $165.3M | −873 |
+| 3 | Deni Avdija WAS 2023 ext., $55.0M v $93.4M | +780 | Anthony Davis LAL 2023 ext., $175.4M v $73.3M | −713 |
+| 4 | Payton Pritchard BOS 2023 ext., $30.0M v $82.3M | +769 | Zach LaVine CHI 2022, $218.2M v $163.7M | −702 |
+| 5 | RJ Barrett NYK 2022 ext., $107.0M v $110.9M | +701 | Jayson Tatum BOS 2024 ext., $313.9M v $272.9M | −699 |
+| 6 | Cam Spencer MEM 2025, $10.4M v $25.7M | +652 | Trae Young WAS 2026, $212.8M v $101.4M | −688 |
+| 7 | Donte DiVincenzo NYK 2023, $46.9M v $91.5M | +556 | Stephen Curry GSW 2026 ext., $115.9M v $20.9M | −631 |
+| 8 | Jalen Johnson ATL 2024 ext., $150.0M v $182.9M | +522 | De'Aaron Fox SAS 2025 ext., $223.1M v $134.5M | −601 |
+| 9 | Tari Eason HOU 2026, $81.5M v $160.2M | +517 | Donovan Mitchell CLE 2026 ext., $272.9M v $176.5M | −593 |
+| 10 | Nickeil Alexander-Walker MIN 2025, $60.6M v $77.4M | +492 | Devin Booker PHX 2025 ext., $133.3M v $42.1M | −587 |
+## Brian Wright's re-signing list, round 2
+
+The before column is 1.1.0. Graded deals come first; "judged without salaries" are listed after them, unranked; signed draft picks last.
+
+| Date | Decision | Before: type, at the time, turned out | After: type | At the time | Turned out | Pay v market |
+|---|---|---|---|---|---|---|
+| 2020-12-21 | Extended Derrick White | extension, +497, +135 | extension | +216 | +537 | $70.5M v $96.8M |
+| 2019-10-21 | Re-signed Dejounte Murray | re-signing, +571, +606 | re-signing | +280 | +428 | $64.5M v $98.3M |
+| 2026-07-10 | Extended Victor Wembanyama | extension, +2218, +649 | extension | +421 ◦ | +421 † | $252.3M v $262.9M |
+| 2023-07-06 | Re-signed Julian Champagnie | re-signing, +206, +849 | re-signing | +119 | +381 | $9.0M v $24.4M |
+| 2020-11-24 | Re-signed Jakob Poeltl | re-signing, +395, +671 | re-signing | +230 | +377 | $26.2M v $51.6M |
+| 2026-06-29 | Extended Julian Champagnie | extension, +605, +816 | extension | +173 | +204 † | $45.0M v $70.1M |
+| 2023-10-03 | Extended Devin Vassell | extension, +297, +312 | extension | +104 | +100 † | $135.0M v $152.2M |
+| 2022-07-18 | Extended Keldon Johnson | extension, +317, +140 | extension | +157 | +77 † | $74.0M v $95.4M |
+| 2024-07-22 | Re-signed Sandro Mamukelashvili | re-signing, +46, +406 | re-signing | +0 | +45 | $2.1M v $2.2M |
+| 2021-09-07 | Re-signed Keita Bates-Diop | re-signing, +21, +56 | re-signing | +1 | +31 | $3.6M v $3.7M |
+| 2026-07-13 | Re-signed Jordan McLaughlin | re-signing, +10, +16 | re-signing | +6 | +12 † | $2.4M v $3.3M |
+| 2022-11-29 | Re-signed Alize Johnson | re-signing, +13, +0 | re-signing | +12 | +10 | $0.2M v $1.5M |
+| 2023-07-27 | Re-signed Sandro Mamukelashvili | re-signing, +84, +404 | re-signing | +0 | +10 | $2.0M v $2.0M |
+| 2025-09-15 | Re-signed Bismack Biyombo | re-signing, −25, −30 | re-signing | +10 | +8 | $2.3M v $3.6M |
+| 2020-11-23 | Re-signed Drew Eubanks | re-signing, +59, −51 | re-signing | −0 | +2 | $3.4M v $3.3M |
+| 2025-07-12 | Re-signed Jordan McLaughlin | re-signing, +30, +23 | re-signing | +4 | −1 | $2.3M v $2.9M |
+| 2023-07-18 | Re-signed Tre Jones | re-signing, +536, +724 | re-signing | −34 | −5 | $19.0M v $14.8M |
+| 2024-07-17 | Re-signed Charles Bassey | re-signing, +67, +31 | re-signing | +0 | −6 | $2.1M v $2.2M |
+| 2026-02-27 | Re-signed Mason Plumlee | re-signing, +16, −6 | re-signing | +2 | −7 | $0.7M v $0.9M |
+| 2025-03-03 | Re-signed Bismack Biyombo | re-signing, −22, −47 | re-signing | +0 | −15 | $0.8M v $0.8M |
+| 2026-07-08 | Re-signed Harrison Barnes | re-signing, +63, +59 | re-signing | −13 | −17 † | $8.0M v $6.2M |
+| 2023-02-10 | Re-signed Gorgui Dieng | re-signing, +21, +5 | re-signing | −16 | −20 | $2.7M v $0.9M |
+| 2021-08-11 | Re-signed DeMar DeRozan | re-signing, +256, +480 | re-signing | −226 | −34 | $81.9M v $56.3M |
+| 2023-10-22 | Extended Zach Collins | extension, +125, −22 | extension | −140 | −151 | $34.8M v $16.6M |
+| 2025-08-04 | Extended De'Aaron Fox | extension, +535, +492 | extension | −576 | −601 † | $223.1M v $134.5M |
+| 2023-07-26 | Re-signed Dominick Barlow | re-signing, +173, +298 | re-signing (not ranked: judged without salaries) | +173 | +298 | — |
+| 2025-08-06 | Re-signed Harrison Ingram | re-signing, +67, +49 | re-signing (not ranked: judged without salaries) | +67 | +49 | — |
+| 2026-07-22 | Re-signed David Jones | re-signing, +45, +45 | re-signing (not ranked: judged without salaries) | +45 | +45 | — |
+| 2020-11-27 | Signed draft pick Devin Vassell | re-signing, +331, +330 | signed draft pick | — | — | — |
+| 2020-11-27 | Signed draft pick Tre Jones | re-signing, +80, +80 | signed draft pick | — | — | — |
+| 2021-08-11 | Signed draft pick Joshua Primo | re-signing, +305, +306 | signed draft pick | — | — | — |
+| 2021-09-07 | Signed draft pick Joe Wieskamp | re-signing, +81, +81 | signed draft pick | — | — | — |
+| 2022-07-05 | Signed draft pick Blake Wesley | re-signing, +168, +168 | signed draft pick | — | — | — |
+| 2022-07-08 | Signed draft pick Jeremy Sochan | re-signing, +347, +347 | signed draft pick | — | — | — |
+| 2022-07-08 | Signed draft pick Malaki Branham | re-signing, +207, +207 | signed draft pick | — | — | — |
+| 2023-07-01 | Signed draft pick Victor Wembanyama | re-signing, +698, +698 | signed draft pick | — | — | — |
+| 2023-07-27 | Signed draft pick Sidy Cissoko | re-signing, +75, +75 | signed draft pick | — | — | — |
+| 2024-07-02 | Signed draft pick Stephon Castle | re-signing, +458, +458 | signed draft pick | — | — | — |
+| 2024-07-29 | Signed draft pick Harrison Ingram | re-signing, +59, +59 | signed draft pick | — | — | — |
+| 2025-07-03 | Signed draft pick Dylan Harper | re-signing, +556, +556 | signed draft pick | — | — | — |
+| 2025-07-03 | Signed draft pick Carter Bryant | re-signing, +251, +251 | signed draft pick | — | — | — |
+| 2026-07-03 | Signed draft pick Jayden Quaintance | re-signing, +193, +193 | signed draft pick | — | — | — |
+| 2026-07-03 | Signed draft pick Tarris Reed Jr. | re-signing, +153, +153 | signed draft pick | — | — | — |
+| 2026-07-03 | Signed draft pick Ja'Kobi Gillespie | re-signing, +82, +82 | signed draft pick | — | — | — |
+| 2026-07-03 | Signed draft pick Maliq Brown | re-signing, +76, +75 | signed draft pick | — | — | — |
+## Still looks wrong
+
+- **Veteran max deals** read far too low (Curry 2026 extension −631, Durant 2021 −911, LeBron 2020 −384, Anthony Davis 2023 −696, De'Aaron Fox 2025 −576). This is the biggest problem, and the gate's max-deal miss.
+- **Jaylen Brown BOS 2023** (−854) is now the worst running contract by a distance; his market reads $160M against $285M.
+- **Contracts reading as huge bargains:**
+  - Christian Braun, Dyson Daniels, Tari Eason, Ausar Thompson: a high projection and no star-level pay before.
+  - Champagnie 2026 (+174): plausible but generous.
+- **Brunson 2022** still reads as an overpay at signing (−299). Better than round 1, still harsh, though not wrong at what was projected then.
+
+## GM Value Added and the checks, round 2
+
+- **GM Value Added:** unchanged from round 1. The same seven spells move more than 5 places; cost grades never enter it.
+- **Repeatability:** no skill gets a percentile.
+- **Tests:**
+  - `test_gm_contracts` 12 of 12. New `test_gm_model`, 4 of 4: no pre-signing pay in any input, waived contracts as signed then owed, the young-max mark, the gate recorded.
+  - `test_gm.py` 18 of 20; the old-format replay report still fails.
+  - GM page, Data Room, coverage and connector-snapshot checks pass. The same unrelated failures remain: UFC cards and the Parquet manifest.
+- **Not run this round:** the cloud dry run and the title model; neither's inputs changed.
+- The connector listing grows by the `ranked` and `grade_runs_low` fields, which are outputs, not descriptions; `public-main.json` still matches.
+
+---
+
 # NBA GM Savant 1.2.0: contract grades, the report (Module 5)
 
 Dec 1, 2026. Branch `gm-contract-grades`, not merged. Built on main at #105/#106/#107 and the cloud state of Dec 1, 16:34Z.

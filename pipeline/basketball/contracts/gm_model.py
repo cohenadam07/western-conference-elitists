@@ -141,6 +141,15 @@ def build():
                     a_ = [x[1] for x in dm['by_season']]
                     m_ = len(a_)
                     n_after = (m_ - 1) // 2 if m_ >= 3 and m_ % 2 and max(a_) - min(a_) <= 0.01 * max(a_) else m_
+            # never past the longest contract the CBA allowed for it (gm_contracts.max_term: Luol Deng's four equal payments are a
+            # two-season remainder stretched, not four seasons)
+            mt = GC.max_term({'start': s0, 'kind': 'signing' if c['kind'] == 'signing' else 'extension', 'ledger_kind': c['ledger_kind']})
+            if mt:
+                n_after = max(0, min(n_after, mt - len(rows)))
+            if dm and not c.get('signed_years'):
+                a_ = [x[1] for x in dm['by_season']]
+                if len(a_) >= 3 and max(a_) - min(a_) <= 0.01 * max(a_) and len(rows) + len(a_) > (mt or 99):
+                    n_after = max(0, min(n_after, (len(a_) - 1) // 2 or 1, (mt or 99) - len(rows)))
             lr = rows[-1]
             g_ = max(-0.08, min(0.08, rows[-1]['pay'] / rows[-2]['pay'] - 1)) if len(rows) >= 2 and rows[-2]['frac'] == 1 else 0.0
             for j in range(1, n_after + 1):

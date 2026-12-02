@@ -20,7 +20,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **The data.** Every ranked spell in NBA GM Savant; the pool is named on the bar.
 
-**Limits.** A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding and re-signing against cost pass some tests but not both splits (see How it works).
+**Limits.** A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; free agency against cost and holding pass some tests but not both splits (see How it works).
 
 ## Per season
 
@@ -350,7 +350,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **The data.** Every graded decision, each against the league average for that kind of decision that season (a draft pick against picks in the same range, since bad teams keep picking high). Holding counts each young player kept once, not each window he was kept through.
 
-**Limits.** No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding and re-signing against cost pass some tests but not both splits, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect.
+**Limits.** No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; free agency against cost and holding pass some tests but not both splits, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect.
 
 ## The executive tree
 
@@ -556,11 +556,11 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How much more his signings were worth than what they were paid, in Savant points.
 
-**How it's calculated.** A market model, fitted on every signing and extension since 2005-06, says what a player like him was paid that summer: his projected value, age and contract length, what he was paid before, his years of service, how late in the summer he signed, and whether he had been waived or bought out. A maximum salary only says the market would have paid at least that, and a minimum that it would have paid at most that. At signing: the pay the model predicts (no less than his minimum) minus his actual pay, turned into points at that summer's price, over every season of the contract, played or not, through any trade. As it turned out: what he produced in seasons played, what he has produced so far plus the rest projected in the season in progress, and today's projection after it. A contract ends at his next signing with any team, a declined option, or a waiver.
+**How it's calculated.** A market model, fitted on every signing and extension since 2005-06, says what a player like him was paid that summer: his projected value, age and contract length and what else was known that day (the inputs kept are the ones that predicted pay better out of sample); what he was paid before is left out on purpose, so a market grade never depends on his last contract. A maximum salary only says the market would have paid at least that, and a minimum that it would have paid at most that. At signing: the pay the model predicts (no less than his minimum) minus his actual pay, turned into points at that summer's price, over every season of the contract, played or not, through any trade. As it turned out: what he produced in seasons played, what he has produced so far plus the rest projected in the season in progress, and today's projection after it. A contract ends at his next signing with any team or a declined option. A waived contract is graded at the time as signed; as it turned out, the seasons after the waiver produce nothing and cost what the team still owed.
 
 **The data.** Verified salaries from the Contract tab; GM Savant's projection on the day he signed; Savant value. For seasons whose cap is not set, the Contract tab's projection.
 
-**Limits.** From 2005-06: earlier signings are judged without salaries. A contract still running is marked in progress, and its grade moves until it ends. A season cut off by a waiver is left out, and what the team still owed him with it. Which deals come out as minimums or maximums is partly chance, so the lowest-paid deals grade a little above zero on average and the highest-paid a little below.
+**Limits.** From 2005-06: earlier signings are judged without salaries, and are not ranked beside these. A contract still running is marked in progress, and its grade moves until it ends. A young player's max deal signed on or right after his rookie deal reads low (marked): the projection underrates young stars until the models are revisited. Which deals come out as minimums or maximums is partly chance; the model is checked each night against what an exactly right model would show.
 
 ## Re-signing and extensions against cost
 
@@ -570,7 +570,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **The data.** As Free agency against cost; extensions from GM Savant's record.
 
-**Limits.** From 2005-06. A contract still running is marked in progress. Extensions before 2020 are mostly not on file.
+**Limits.** From 2005-06. A contract still running is marked in progress. A young player's max or near-max extension on his rookie deal reads low, and is marked: the projection underrates young stars. Extensions before 2020 are mostly not on file.
 
 ## Cap management
 
