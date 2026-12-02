@@ -21,7 +21,7 @@ const JOB = '/api/analytics/snapshot'
 // run before it (Oct 21 to Nov 10) is kept whole in its own section further down.
 const ARMS = ['model', 'claude_opus_wce', 'claude_opus_box']
 const SONNET_ARMS = ['model', 'claude_wce', 'claude_box']
-const ARM_SHORT = { model: 'WCE model', claude_wce: 'Sonnet + WCE', claude_box: 'Sonnet, box only', claude_rc: 'Claude + report card', claude_opus_wce: 'Opus + WCE', claude_opus_box: 'Opus, box only' }
+const ARM_SHORT = { model: 'WCE model', model2: 'Model v2 (calibrated)', claude_wce: 'Sonnet + WCE', claude_box: 'Sonnet, box only', claude_rc: 'Claude + report card', claude_opus_wce: 'Opus + WCE', claude_opus_box: 'Opus, box only' }
 // An arm drawn with a colour swatch (the headline three, and the Sonnet pair on older games).
 const HEAD_ANY = [...ARMS, ...SONNET_ARMS.filter((a) => !ARMS.includes(a))]
 const isBase = (arm) => HEAD_ANY.includes(arm)
@@ -338,9 +338,9 @@ function Portfolios({ pf, error, now }) {
 /* ---------------------------------------------------------------- experiments */
 
 const SOURCE_WORD = { model: 'WCE model', claude_wce: 'Claude + WCE', claude_box: 'Claude box-only', claude_rc: 'Claude + report card', claude_avg: 'both Claudes averaged',
-  claude_opus_wce: 'Opus + WCE', claude_opus_box: 'Opus box-only', opus_avg: 'both Opus arms averaged' }
-const CLAUDE_EXP = { claude_rc: 'A new forecaster: Claude + WCE, shown its own track record before each game.', claude_opus_wce: 'A fresh run of Claude + WCE on Claude Opus: the same prompt, scored only from its first game.', claude_opus_box: 'A fresh run of Claude box-only on Claude Opus: the same prompt, scored only from its first game.' }
-const EXP_TAG = { claude_rc: 'C1', claude_opus_wce: 'O1', claude_opus_box: 'O2' }
+  claude_opus_wce: 'Opus + WCE', claude_opus_box: 'Opus box-only', opus_avg: 'both Opus arms averaged', model2: 'WCE model, calibrated' }
+const CLAUDE_EXP = { model2: 'A free forecaster: the WCE model through a calibration map fitted each night on its own last 28 days of settled forecasts (it ran 3 to 4 points low).', claude_rc: 'A new forecaster: Claude + WCE, shown its own track record before each game.', claude_opus_wce: 'A fresh run of Claude + WCE on Claude Opus: the same prompt, scored only from its first game.', claude_opus_box: 'A fresh run of Claude box-only on Claude Opus: the same prompt, scored only from its first game.' }
+const EXP_TAG = { model2: 'M2', claude_rc: 'C1', claude_opus_wce: 'O1', claude_opus_box: 'O2' }
 const STANDING = { collecting: 'collecting', graduated: 'graduated', 'no edge yet': 'no edge yet', retired: 'retired', 'not started': 'starts with the next slate' }
 
 function ruleText(a) {
@@ -595,6 +595,75 @@ function GameCard({ g, armFilter, stakes }) {
   )
 }
 
+// Each headline arm week by week: is anything getting better as the season fills in?
+function Weekly({ weekly }) {
+  if (!weekly?.length) return null
+  const wk = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' })
+  return (
+    <section className="el-panel">
+      <header className="el-panel-head"><h3>Week by week</h3><span className="el-muted el-small">CLV after fee (t) · knows more than market (t)</span></header>
+      <div className="el-scroll">
+        <table className="el-table el-weekly">
+          <thead><tr><th className="el-left">Week of</th>{ARMS.map((a) => <th key={a} className={`el-th-${a}`}><i className={`el-sw el-${a}`} />{ARM_SHORT[a]}</th>)}</tr></thead>
+          <tbody>
+            {weekly.map((w) => (
+              <tr key={w.week}>
+                <td className="el-left">{wk(w.week)}</td>
+                {ARMS.map((a) => {
+                  const x = w.arms[a]
+                  if (!x?.clvNetBets) return <td key={a} className="el-muted">—</td>
+                  return (
+                    <td key={a} title={`${x.clvNetBets} bets · before fee ${cents(x.clvMean)} · ROI ${x.roi == null ? '—' : pct(x.roi, 1)}`}>
+                      <b className={x.clvNetMean > 0 ? 'el-pos' : ''}>{cents(x.clvNetMean)}</b> <span className="el-muted">({tStat(x.clvNetT)})</span>
+                      <span className="el-wk-info">{x.info ? `${Math.round(x.info.weight * 100)}% (${tStat(x.info.t)})` : '—'}</span>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="el-muted el-small">A week is a few hundred bets per arm, so a single week's t is rough; look for a trend over several. The model already blends this season's games into its projections every day.</p>
+    </section>
+  )
+}
+
+// CLV assumes Kalshi's price at tip is fair. This checks it where it matters: markets whose price
+// moved before tip. A clearly negative gap after a fall means the price fell too far, and CLV
+// then flatters NO bets and undersells YES bets.
+function CloseCheck({ rows }) {
+  if (!rows?.some((r) => r.n)) return null
+  const fell = rows.find((r) => r.bucket === 'fell 2c+')
+  const read = !fell?.n || fell.t == null ? null
+    : fell.t <= -2 ? 'After a fall, YES hits more often than the closing price says: the drift overshoots, so CLV is too kind to NO bets.'
+      : fell.t >= 2 ? 'After a fall, YES hits less often than the closing price says: the fall didn\'t go far enough.'
+        : 'After a fall, the closing price still matches how often YES hits: no sign the drift overshoots, so CLV is a fair verdict.'
+  return (
+    <section className="el-panel">
+      <header className="el-panel-head"><h3>Is the closing price fair?</h3><span className="el-muted el-small">Every market with a bet, once per game</span></header>
+      <div className="el-scroll">
+        <table className="el-table">
+          <thead><tr><th className="el-left">YES price from decision to tip</th><th>Markets</th><th>Avg move</th><th>YES at tip</th><th>YES hit</th><th>Gap (t)</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.bucket}>
+                <td className="el-left">{r.bucket}</td>
+                <td>{r.n.toLocaleString('en-US')}</td>
+                <td>{r.n ? cents(r.drift) : '—'}</td>
+                <td>{r.n ? pct(r.close, 1) : '—'}</td>
+                <td>{r.n ? pct(r.hit, 1) : '—'}</td>
+                <td>{r.n ? <><b>{cents(r.gap)}</b> <span className="el-muted">({tStat(r.t)})</span></> : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="el-muted el-small">Gap is the YES price at tip minus how often YES hit. Near zero everywhere means Kalshi's closing price is fair however it got there, and CLV can be trusted.{read ? ` ${read}` : ''}</p>
+    </section>
+  )
+}
+
 // An earlier headline run, closed and kept whole: its scoreboard as it stood when it ended.
 function ArchivedRun({ r }) {
   const [open, setOpen] = useState(false)
@@ -808,6 +877,9 @@ export default function EdgeLab() {
               <div className="el-legend">{ARMS.map((a) => <span key={a}><i className={`el-sw el-${a}`} />{ARM_SHORT[a]}</span>)}{metric === 'clv' && <span className="el-muted">Solid: after Kalshi's fee · faint dashed: before it</span>}</div>
             </section>
 
+            <Weekly weekly={data.weekly} />
+            <CloseCheck rows={data.closeCheck} />
+
             {(data.archive || []).map((r) => <ArchivedRun key={r.id} r={r} />)}
 
             <section className="el-panel el-row">
@@ -976,6 +1048,9 @@ tr.el-void td { color: var(--muted); }
 .el-pf-switches { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .el-tick-real { line-height: 1.35; margin-top: 3px; }
 .el-line.el-faint { stroke-width: 1.4; stroke-dasharray: 4 3; opacity: .45; }
+.el-wk-info { display: block; font-size: 11px; color: var(--muted); }
+.el-weekly td { vertical-align: top; }
+.el-pos { color: var(--win); }
 .el-was { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
 .el-chart-empty { padding: 30px 0; text-align: center; }
 .el-end { stroke: var(--surface); stroke-width: 1.5; }

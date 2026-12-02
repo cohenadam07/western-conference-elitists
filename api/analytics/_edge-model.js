@@ -32,9 +32,12 @@ export const ARMS = CURRENT_RUN.arms
 // The Opus pair (Nov 2026) is a fresh run of the two original Claude arms on Claude Opus: the
 // same prompts, scored only from the day they start and never pooled with the Sonnet history.
 export const CLAUDE_FORECASTERS = ['claude_wce', 'claude_box', 'claude_rc', 'claude_opus_wce', 'claude_opus_box']
-export const FORECASTERS = ['model', ...CLAUDE_FORECASTERS]
+// model2 (Dec 2026): the WCE model run through a calibration map fitted on its own settled
+// forecasts (see fitCalibration). Free, like the model; it never sees a price either.
+export const FORECASTERS = ['model', 'model2', ...CLAUDE_FORECASTERS]
 export const ARM_LABEL = {
   model: 'WCE model (no Claude)',
+  model2: 'WCE model, calibrated',
   claude_wce: 'Claude + WCE analytics',
   claude_box: 'Claude, box scores only',
   claude_rc: 'Claude + WCE + its own report card',
@@ -53,6 +56,13 @@ export function liveClaudeArms(env = {}) {
 }
 // The experiments that are forecasters rather than rules, with the day each started.
 export const FORECASTER_EXPERIMENTS = {
+  model2: {
+    name: 'WCE model v2: calibrated (no Claude)',
+    hypothesis: 'Over 30,000 scored forecasts the WCE model\'s probabilities run 3 to 4 points low (its 35% calls hit 39%, its 45% calls hit 49%) while Kalshi\'s are fair. A mean that runs low makes it see NO value almost everywhere. Mapping its probabilities through a calibration fitted only on games settled before each night (the last 28 days) should keep its real disagreements and drop the bias. Its control is the WCE model on the same games.',
+    success: 'CLV after fee t past the bar over 300+ bets; secondary, a better Brier score and a higher "knows more than market" weight than the WCE model on the same games.',
+    control: 'model',
+    free: true,
+  },
   claude_rc: {
     name: 'Claude + WCE + report card',
     hypothesis: 'Claude + WCE, shown its own track record (calibration, its lean against the market, its record by stat) before each game, corrects its own mistakes and forecasts better than Claude + WCE without it. Its control is Claude + WCE on the same games.',
@@ -81,9 +91,11 @@ export const STATS = ['pts', 'reb', 'ast', 'fg3m', 'pra']
 // a 100-contract order pays to within a hundredth of a cent.
 export const FEE_RATE = 0.07
 export const takerFee = (p) => FEE_RATE * p * (1 - p)
-// Kalshi charges resting (maker) orders a quarter of the taker rate on the series that carry a
-// maker fee. Paper resting orders pay it everywhere, which errs against them.
-export const MAKER_FEE_RATE = 0.0175
+// Kalshi charges resting (maker) orders 0.0175 x P x (1 - P) only on series listed with a maker
+// multiplier; the default multiplier is 0 (fee schedule effective July 7, 2026), and the NBA
+// player prop series aren't listed. Paper resting orders paid the 0.0175 rate until Dec 2, 2026;
+// they now pay nothing, which is what Kalshi charges on these series.
+export const MAKER_FEE_RATE = 0
 export const makerFee = (p) => MAKER_FEE_RATE * p * (1 - p)
 
 /* ------------------------------------------------------------------ *
@@ -319,8 +331,9 @@ export function makerFill(bet, candles, tipMs) {
 export function settleMaker(bet, value, close) {
   const mk = bet.maker
   if (!mk?.filled) return null
-  // cost comes out negative: a resting order is paid half the spread instead of paying it
-  return settleBet({ ...bet, price: mk.price, fee: mk.fee }, value, close)
+  // cost comes out negative: a resting order is paid half the spread instead of paying it. The
+  // fee is worked out from today's MAKER_FEE_RATE, not the one stored with the fill.
+  return settleBet({ ...bet, price: mk.price, fee: makerFee(mk.price) }, value, close)
 }
 
 export const emptyMakerAgg = () => ({ orders: 0, touched: 0, bets: emptyBetAgg() })
@@ -731,6 +744,76 @@ function realBet(r, target, marks, c) {
 }
 
 /* ------------------------------------------------------------------ *
+ * Calibration (model2)
+ * ------------------------------------------------------------------ *
+ * A two-parameter map in log-odds, logit(q) = a + b * logit(p), fitted by weighted least squares
+ * on a forecaster's calibration bins ([n, sum of p, sum of results] for ten bands of p) from
+ * games settled before the night in question. Each bin's weight is n * y * (1 - y), the inverse of
+ * its empirical logit's variance. The map is monotone (b > 0 is required), so a player's ladder
+ * stays coherent. Null until CALIB_MIN_FORECASTS are scored. */
+
+export const CALIB_MIN_FORECASTS = 3000
+export const CALIB_DAYS = 28
+const logit = (x) => Math.log(x / (1 - x))
+const sigmoid = (z) => 1 / (1 + Math.exp(-z))
+export function fitCalibration(bins) {
+  let n = 0, sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0
+  for (const [k, sp, sy0] of bins || []) {
+    if (!(k >= 30)) continue
+    n += k
+    const p = Math.min(0.99, Math.max(0.01, sp / k)), y = Math.min(0.99, Math.max(0.01, sy0 / k))
+    const w = k * y * (1 - y), x = logit(p), z = logit(y)
+    sw += w; sx += w * x; sy += w * z; sxx += w * x * x; sxy += w * x * z
+  }
+  if (n < CALIB_MIN_FORECASTS || !(sw > 0)) return null
+  const den = sw * sxx - sx * sx
+  if (!(den > 0)) return null
+  const b = (sw * sxy - sx * sy) / den
+  const a = (sy - b * sx) / sw
+  if (!(b > 0.2 && b < 5) || !Number.isFinite(a)) return null
+  return { a, b, n }
+}
+export function applyCalibration(p, cal) {
+  if (p == null || !cal) return null
+  const x = logit(Math.min(0.995, Math.max(0.005, p)))
+  return Math.min(0.995, Math.max(0.005, sigmoid(cal.a + cal.b * x)))
+}
+
+/* ------------------------------------------------------------------ *
+ * Is the closing price fair after the market moves?
+ * ------------------------------------------------------------------ *
+ * CLV assumes Kalshi's mid at tip is a fair price. If a pre-tip drift overshoots, it isn't, and
+ * CLV misjudges the bets that rode the drift. For every market with a bet (once per market per
+ * game), this sorts the drift from the decision to tip (YES mid at tip minus YES mid at the
+ * decision) into three groups and compares the closing mid with how often YES hit. */
+export const DRIFT_BUCKETS = ['fell 2c+', 'within 2c', 'rose 2c+']
+export const driftBucket = (d) => (d <= -0.02 + 1e-9 ? 'fell 2c+' : d >= 0.02 - 1e-9 ? 'rose 2c+' : 'within 2c')
+export const emptyCloseAgg = () => Object.fromEntries(DRIFT_BUCKETS.map((k) => [k, { n: 0, close: 0, y: 0, e: 0, ee: 0, drift: 0 }]))
+export function addCloseCheck(agg, openMid, closeMid, y) {
+  if (openMid == null || closeMid == null || (y !== 0 && y !== 1)) return agg
+  const b = agg[driftBucket(closeMid - openMid)]
+  const e = closeMid - y
+  b.n += 1; b.close += closeMid; b.y += y; b.e += e; b.ee += e * e; b.drift += closeMid - openMid
+  return agg
+}
+export function mergeCloseAgg(into, a) {
+  if (!a) return into
+  for (const k of DRIFT_BUCKETS) for (const f of Object.keys(into[k])) into[k][f] += a[k]?.[f] || 0
+  return into
+}
+// Per group: markets, average drift, average closing YES mid, YES hit rate, and the gap (close
+// minus hit rate) with its t. A clearly negative gap where the price fell means it fell too far.
+export function describeCloseAgg(a) {
+  return DRIFT_BUCKETS.map((k) => {
+    const b = a[k]
+    if (!b.n) return { bucket: k, n: 0 }
+    const m = b.e / b.n
+    const se = b.n > 1 ? Math.sqrt(Math.max(0, (b.ee - b.n * m * m) / (b.n - 1)) / b.n) : null
+    return { bucket: k, n: b.n, drift: b.drift / b.n, close: b.close / b.n, hit: b.y / b.n, gap: m, se, t: se ? m / se : null }
+  })
+}
+
+/* ------------------------------------------------------------------ *
  * Experiments: rule arms and the bar they have to clear
  * ------------------------------------------------------------------ */
 
@@ -747,7 +830,7 @@ function realBet(r, target, marks, c) {
 //   minLead, maxLead     minutes before tip the game was decided (default any)
 //   'opus_avg' is the two Opus arms averaged, as 'claude_avg' is for the two Sonnet arms.
 // One bet per player per game, the market and side with the largest edge, as for every arm.
-export const RULE_SOURCES = ['model', 'claude_wce', 'claude_box', 'claude_rc', 'claude_avg', 'claude_opus_wce', 'claude_opus_box', 'opus_avg']
+export const RULE_SOURCES = ['model', 'model2', 'claude_wce', 'claude_box', 'claude_rc', 'claude_avg', 'claude_opus_wce', 'claude_opus_box', 'opus_avg']
 export const BLEND_MIN_FORECASTS = 1000
 
 export function validateRule(r) {

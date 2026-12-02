@@ -22,6 +22,7 @@ Then read claude/edge-lab.md and claude/edge-lab-research.md (it may not exist y
 - base: the three original arms over the whole test: CLV after fee (clvNetMean) and its t (clvNetT), the fee paid per bet (feePaid), CLV before fee (clvMean) and its t, market move and its t, spread paid, record, ROI, Brier vs market, "info" (how much of the arm's disagreement with Kalshi a blend should keep, with its t); headToHead is the same on games all three priced. Each arm's "maker" is the resting-order test: the same bets resting at the bid until tip (orders, fills, fillRate, CLV on fills with its t, perOrderClv with its t); null until fills are known.
 - experiments: each experiment's rule, reason, standing (on CLV after fee) and standingBeforeFee, and record since it started; armsTried and bar (the CLV-after-fee t needed over minBets bets to graduate); market (Kalshi's own lean: how far the YES price sat above how often YES hit).
 - breakdown: the last four weeks of bets by arm, side, stat, price and how early decided.
+- base.weekly: each base arm week by week (CLV after fee with t, information weight with t). base.closeCheck: whether Kalshi's price at tip is fair after the price moved before tip (gap = YES mid at tip minus YES hit rate, by drift group). Mention either only when it changes the read.
 - runs: the lab's recent job log, including any failures.
 
 4. Write the email. Plain text with short section headings, at most about 800 words:

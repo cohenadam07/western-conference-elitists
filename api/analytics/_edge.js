@@ -476,6 +476,10 @@ async function finalizeGame(packet, answers, quotes) {
   const probs = Object.fromEntries(M.FORECASTERS.map((a) => [a, new Map()]))
   for (const m of live) if (packet.model[m.ticker] != null) probs.model.set(m.ticker, packet.model[m.ticker])
   const arms = { model: { fc: probs.model.size } }
+  // model2: the same numbers through the calibration fitted on the model's recent settled games.
+  const cal = await modelCalibration(packet.game.date).catch(() => null)
+  if (cal) for (const [t, p] of probs.model) probs.model2.set(t, M.applyCalibration(p, cal))
+  arms.model2 = cal ? { fc: probs.model2.size, cal: { a: Math.round(cal.a * 1e4) / 1e4, b: Math.round(cal.b * 1e4) / 1e4, n: cal.n } } : { fc: 0 }
   const notes = {}
   // The Claude arms this game was prepared for (older packets have two, newer ones three).
   const expected = packetArms(packet).length ? packetArms(packet) : M.BASE_ARMS.filter((a) => a !== 'model')
@@ -535,6 +539,17 @@ async function finalizeGame(packet, answers, quotes) {
     ['DEL', KEY.pending(g.key)],
   ])
   return { record, bets: bets.length }
+}
+
+// The model's calibration map for a night, from its forecasts on games settled in the
+// CALIB_DAYS before it (never the night itself). Null until enough are scored.
+async function modelCalibration(date) {
+  const from = new Date(Date.parse(`${date}T12:00:00Z`) - M.CALIB_DAYS * 86400e3).toISOString().slice(0, 10)
+  const games = Object.values(toHash(await redis(['HGETALL', KEY.games]))).map((v) => parseJSONSafe(v, null))
+    .filter((g) => g?.status === 'settled' && g.date < date && g.date >= from)
+  const fc = M.emptyFcAgg()
+  for (const g of games) M.mergeFcAgg(fc, g.agg?.model?.fc)
+  return M.fitCalibration(fc.bins)
 }
 
 // API mode: both Claude arms asked here, then decided at the quotes just read.
@@ -924,6 +939,7 @@ async function settleOne(rec, now, deadline) {
 function aggregate(fc, bb) {
   const agg = Object.fromEntries(M.FORECASTERS.map((a) => [a, { bets: M.emptyBetAgg(), fc: M.emptyFcAgg(), fcStat: {} }]))
   addBetAggs(agg, bb)
+  agg._close = closeAggOf(bb)
   const armCol = Object.fromEntries(M.FORECASTERS.map((a) => [a, (fc.cols || []).indexOf(a)]))
   const market = M.emptyMktAgg()
   for (const r of fc.rows || []) {
@@ -972,8 +988,23 @@ function addBetAggs(agg, bb) {
 // such game's bet and resting-order aggregates are recomputed once from its stored bets, kept in
 // their own hash, and laid over the stored aggregates on every read (in memory only). Games
 // settled after the change carry the fields themselves and need nothing.
-const NET_V = 1
-const needsNet = (g) => g.status === 'settled' && g.agg && Object.entries(g.agg).some(([k, a]) => k !== '_market' && a?.bets && (a.bets.n || 0) > 0 && a.bets.netN === undefined)
+// The close check for one game: every market with a bet, once, its YES mid when the game was
+// decided and at tip, and how it settled (see addCloseCheck).
+function closeAggOf(bb) {
+  const agg = M.emptyCloseAgg(), seen = new Set()
+  for (const b of bb.bets || []) {
+    const r = b.result
+    if (seen.has(b.ticker) || !r || (r.value !== 0 && r.value !== 1) || r.closeMid == null) continue
+    if (!(b.bid > 0 && b.ask < 1 && b.ask >= b.bid)) continue
+    seen.add(b.ticker)
+    M.addCloseCheck(agg, (b.bid + b.ask) / 2, r.closeMid, r.value)
+  }
+  return agg
+}
+
+// v2 (Dec 2, 2026): also the close check, and resting-order P&L at Kalshi's maker fee of 0.
+const NET_V = 2
+const needsNet = (g) => g.status === 'settled' && g.agg && (!g.agg._close || Object.entries(g.agg).some(([k, a]) => !k.startsWith('_') && a?.bets && (a.bets.n || 0) > 0 && a.bets.netN === undefined))
 async function overlayNet(games, { budgetMs = 9000 } = {}) {
   const need = games.filter(needsNet)
   if (!need.length) return { pending: 0 }
@@ -981,8 +1012,9 @@ async function overlayNet(games, { budgetMs = 9000 } = {}) {
   const h = toHash(await redis(['HGETALL', KEY.net]).catch(() => null))
   // Only the after-fee sums are kept (the rest of each aggregate is already stored on the game).
   const NET_KEYS = ['netN', 'netSum', 'netSq', 'netBeat', 'feeSum']
-  const slim = (b) => Object.fromEntries(NET_KEYS.map((k) => [k, Math.round((b?.[k] || 0) * 1e10) / 1e10]))
+  const slim = (b, extra = []) => Object.fromEntries([...NET_KEYS, ...extra].map((k) => [k, Math.round((b?.[k] || 0) * 1e10) / 1e10]))
   const apply = (g, entry) => {
+    if (entry.c) g.agg._close = entry.c
     for (const [arm, a] of Object.entries(entry.arms || {})) {
       const cur = g.agg[arm]
       if (!cur?.bets) continue
@@ -1006,8 +1038,8 @@ async function overlayNet(games, { budgetMs = 9000 } = {}) {
       const bb = parseJSONSafe(blobs[j]?.result, null)
       if (!bb) return
       const full = addBetAggs({}, bb)
-      const arms = Object.fromEntries(Object.entries(full).map(([arm, a]) => [arm, { b: slim(a.bets), ...(a.maker ? { m: slim(a.maker.bets) } : {}) }]))
-      const entry = { v: NET_V, arms }
+      const arms = Object.fromEntries(Object.entries(full).map(([arm, a]) => [arm, { b: slim(a.bets), ...(a.maker ? { m: slim(a.maker.bets, ['pnl']) } : {}) }]))
+      const entry = { v: NET_V, arms, c: closeAggOf(bb) }
       apply(g, entry)
       writes.push(['HSET', KEY.net, g.key, JSON.stringify(entry)])
       left -= 1
@@ -1311,8 +1343,8 @@ async function readExperiments(games) {
       M.mergeFcAgg(ctl, g.agg?.[ctlArm]?.fc); M.mergeBetAgg(ctlBets, g.agg?.[ctlArm]?.bets)
     }
     const d = M.describeBets(bets)
-    const { control: _c, ...shown } = meta
-    list.push({ id, kind: 'forecaster', ...shown, status: claudeArms().includes(id) ? 'live' : 'off', createdAt: started, ...d, ...M.describeForecasts(fc),
+    const { control: _c, free: _f, ...shown } = meta
+    list.push({ id, kind: 'forecaster', ...shown, status: meta.free || claudeArms().includes(id) ? 'live' : 'off', createdAt: started, ...d, ...M.describeForecasts(fc),
       maker: makerOf(id), control: { arm: ctlArm, ...M.describeBets(ctlBets), ...M.describeForecasts(ctl) },
       standing: started ? M.armStanding(d, bar) : 'not started', standingBeforeFee: started ? M.armStandingGross(d, bar) : 'not started' })
   }
@@ -1439,7 +1471,9 @@ export async function runReview({ nights = 0 } = {}) {
     ok: true, job: 'edge-review', asOf: new Date().toISOString(),
     ...extra,
     // The headline run's three arms (the Opus run from Nov 12, 2026), and earlier runs whole.
-    base: { run: edge.run, arms: edge.arms, headToHead: edge.armsCommon, status: edge.status, daily: edge.daily, archive: edge.archive },
+    base: { run: edge.run, arms: edge.arms, headToHead: edge.armsCommon, status: edge.status, daily: edge.daily, archive: edge.archive,
+      // Each arm week by week, and whether Kalshi's closing price stays fair after a pre-tip move.
+      weekly: edge.weekly, closeCheck: edge.closeCheck },
     experiments: exp,
     breakdownSince: since, breakdown,
     rules: {
@@ -1513,7 +1547,7 @@ export async function readEdge({ from = null, recentDays = 10 } = {}) {
     const ds = games.filter((g) => g.status === 'settled' && M.inRun(r, g.date) && r.arms.some((a) => a !== 'model' && (g.arms?.[a]?.fc || 0) > 0)).map((g) => g.date).sort()
     return { id: r.id, label: r.label, model: r.model, from: ds[0] || r.from, to: ds.at(-1) || r.to, armIds: r.arms, arms: sc.arms, armsCommon: sc.armsCommon, commonGames: sc.commonGames, settledGames: sc.settledGames }
   })
-  const { arms, armsCommon, daily, commonGames } = head
+  const { arms, armsCommon, daily, commonGames, weekly, closeCheck } = head
 
   // The last few nights in full: bets, results, Claude's notes.
   const dates = recentDays > 0 ? [...new Set(games.map((g) => g.date))].sort().slice(-recentDays) : []
@@ -1542,6 +1576,8 @@ export async function readEdge({ from = null, recentDays = 10 } = {}) {
     arms,
     armsCommon,
     daily,
+    weekly,
+    closeCheck,
     archive,
     recent,
     runs,
@@ -1572,6 +1608,21 @@ function scoreArms(games, armIds, keep) {
     }
   }
   const describe = (t) => armIds.map((a) => ({ arm: a, label: M.ARM_LABEL[a], ...M.describeBets(t[a].bets), ...M.describeForecasts(t[a].fc), maker: M.summarizeMaker(t[a].maker) }))
+  // Week by week (Monday to Sunday, by game date): is any arm getting better as the season fills in?
+  const byWeek = new Map()
+  const closeAll = M.emptyCloseAgg()
+  for (const g of games) {
+    if (g.status !== 'settled' || !keep(g)) continue
+    M.mergeCloseAgg(closeAll, g.agg?._close)
+    const d = new Date(`${g.date}T12:00:00Z`), wk = new Date(d - ((d.getUTCDay() + 6) % 7) * 86400e3).toISOString().slice(0, 10)
+    if (!byWeek.has(wk)) byWeek.set(wk, Object.fromEntries(armIds.map((x) => [x, { bets: M.emptyBetAgg(), fc: M.emptyFcAgg() }])))
+    const w = byWeek.get(wk)
+    for (const a of armIds) { M.mergeBetAgg(w[a].bets, g.agg?.[a]?.bets); M.mergeFcAgg(w[a].fc, g.agg?.[a]?.fc) }
+  }
+  const weekly = [...byWeek.keys()].sort().map((week) => ({ week, arms: Object.fromEntries(armIds.map((a) => {
+    const d = M.describeBets(byWeek.get(week)[a].bets), f = M.describeForecasts(byWeek.get(week)[a].fc)
+    return [a, { bets: d.bets, clvNetBets: d.clvNetBets, clvNetMean: d.clvNetMean, clvNetT: d.clvNetT, clvMean: d.clvMean, roi: d.roi, info: f.info ? { weight: f.info.weight, t: f.info.t } : null, skill: f.skill }]
+  })) }))
   const run = Object.fromEntries(armIds.map((a) => [a, { pnl: 0, clv: 0, net: 0, n: 0 }]))
   const daily = [...byDate.keys()].sort().map((date) => {
     const row = { date }
@@ -1582,5 +1633,5 @@ function scoreArms(games, armIds, keep) {
     }
     return row
   })
-  return { arms: describe(totals), armsCommon: describe(common), daily, commonGames, settledGames }
+  return { arms: describe(totals), armsCommon: describe(common), daily, commonGames, settledGames, weekly, closeCheck: M.describeCloseAgg(closeAll) }
 }
