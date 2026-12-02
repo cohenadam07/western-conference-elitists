@@ -56,7 +56,7 @@ def game_clean(gt):
         return False
     five_ok = all(v >= GAME_FIVE for v in (gt.get("five") or {}).values())
     mins_ok = gt.get("minutes_players", 0) and gt["minutes_within"] / gt["minutes_players"] >= GAME_MINUTES
-    return bool(gt.get("seeds_ok") and five_ok and mins_ok)
+    return bool(gt.get("seeds_ok") and five_ok and mins_ok and not gt.get("box_minutes_defect"))
 
 
 def run(league, lbl, save=True):
@@ -83,9 +83,9 @@ def run(league, lbl, save=True):
             r = R.rebuild_game(g)
         else:
             r = R.box_only(g)
-            r["gate"]["team_minutes_ok"] = all(
-                abs(sum(p["min"] for p in g["players"] if p["team"] == t) - (200.0 + 25.0 * max(0, _ot(g)))) <= 1.0
-                for t in (g["home"], g["away"]))
+            tmin = {t: sum(p["min"] for p in g["players"] if p["team"] == t) for t in (g["home"], g["away"])}
+            r["gate"]["team_minutes_ok"] = all(abs(m - (200.0 + 25.0 * max(0, _ot(g)))) <= 1.0 for m in tmin.values())
+            r["gate"]["box_minutes_defect"] = R.box_minutes_defect(tmin)
         gt = r["gate"]
         gt["clean"] = game_clean(gt)
         gt["date"] = g["date"]
@@ -124,11 +124,16 @@ def _ot_from_box(g):
 def season_gates(gates, want_pbp):
     n = len(gates)
     s = {"tier": "full" if want_pbp else "box"}
-    tm = sum(1 for g in gates if g.get("team_minutes_ok"))
-    s["team_minutes"] = {"ok": tm, "of": n, "share": round(tm / n, 4) if n else None}
+    # the team-minutes gate measures the rebuild's periods against the box, so it is taken over games
+    # whose own box adds up; the ones that don't are the source's defects, listed and kept out of court data
+    defects = [g["gid"] for g in gates if g.get("box_minutes_defect")]
+    tg_ = [g for g in gates if not g.get("box_minutes_defect")]
+    tm = sum(1 for g in tg_ if g.get("team_minutes_ok"))
+    s["team_minutes"] = {"ok": tm, "of": len(tg_), "share": round(tm / len(tg_), 4) if tg_ else None,
+                         "box_defects": defects}
     if not want_pbp:
         s["pass_court"] = False
-        s["pass_box"] = n > 0 and tm / n >= GATES["team_minutes"]
+        s["pass_box"] = bool(tg_) and tm / len(tg_) >= GATES["team_minutes"]
         return s
     pg = [g for g in gates if g.get("has_pbp")]
     s["pbp_games"] = {"have": len(pg), "of": n, "share": round(len(pg) / n, 4) if n else None}

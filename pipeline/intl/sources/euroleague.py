@@ -112,6 +112,9 @@ def pid(raw):
 
 KIND = {
     "2FGM": ("fg2", True), "2FGA": ("fg2", False), "3FGM": ("fg3", True), "3FGA": ("fg3", False),
+    # 2010-11 to 2016-17 log a blocked attempt as its own type (2FGAB/3FGAB, between the FV and the AG);
+    # left unmapped they cost 1,300 FGA a EuroLeague season and failed the box gate (77.9% in 2016-17)
+    "2FGAB": ("fg2", False), "3FGAB": ("fg3", False),
     "DUNK": ("fg2", True), "LAYUPMD": ("fg2", True), "LAYUPATT": ("fg2", False),
     "FTM": ("ft", True), "FTA": ("ft", False),
     "O": ("oreb", None), "D": ("dreb", None), "AS": ("ast", None), "TO": ("tov", None),
@@ -126,6 +129,7 @@ KIND = {
     "TOUT": ("timeout", None), "TOUT_TV": ("tv_timeout", None),
     "BP": ("period_start", None), "EP": ("period_end", None), "EG": ("game_end", None),
     "JB": ("jump", None), "CCH": ("challenge", None),
+    "TPOFF": ("jump", None),   # tip-off, one per team at the opening Begin Period, 2017-18 to 2021-22
 }
 QUARTERS = ("FirstQuarter", "SecondQuarter", "ThirdQuarter", "ForthQuarter", "ExtraTime")
 
@@ -152,6 +156,19 @@ def _flag(v):
     if v is None or v == "":
         return None
     return str(v).strip() == "1"
+
+
+def _box_ot(players, teams):
+    """Overtimes by the box: team minutes are 200 + 25 per overtime. Each team gives an answer; the one
+    nearer a whole number of overtimes wins, so one team's minutes glitch (173.3 or 224.7) can't decide."""
+    best = None
+    for t in teams:
+        m = sum(p["min"] for p in players if p["team"] == t)
+        k = max(0, round((m - 200.0) / 25.0))
+        r = abs(m - 200.0 - 25.0 * k)
+        if best is None or r < best[1]:
+            best = (k, r)
+    return best[0] if best else 0
 
 
 def normalize(comp, code, gc, game_row, league, season_label):
@@ -203,19 +220,32 @@ def normalize(comp, code, gc, game_row, league, season_label):
     if p:
         codeA = (p.get("CodeTeamA") or "").strip()
         a_is_home = codeA == home or codeA != away
-        ot_bp = 0
+        ot_bp = ot_ep = 0
         between = False
+        has_bp = True
+        box_ot = _box_ot(players, (home, away))
         for qi, q in enumerate(QUARTERS):
             evs = p.get(q) or []
             if q == "ExtraTime":     # overtimes share one list; each Begin Period opens the next
                 evs = sorted(evs, key=lambda e: int(e.get("NUMBEROFPLAY") or 0))
+                has_bp = any((e.get("PLAYTYPE") or "").strip() == "BP" for e in evs)
+                if evs and box_ot == 0:
+                    # the box says no overtime: a stray fourth-quarter event filed late (a 0:00 miss,
+                    # an End Period, a sub; 2017-18 to 2025-26). Seen as one false overtime before.
+                    q = "ForthQuarter"
+                    qi = 3
             for e in evs:
                 pt = (e.get("PLAYTYPE") or "").strip()
                 kind, made = KIND.get(pt, ("other", None))
                 if kind == "other":
                     unknown[pt] = unknown.get(pt, 0) + 1
                 minute = int(e.get("MINUTE") or 0)
-                if q == "ExtraTime":
+                if q == "ExtraTime" and not has_bp:
+                    # feeds before 2016-17 log no Begin Period: each End Period closes one overtime
+                    period = 5 + min(ot_ep, max(0, box_ot - 1))
+                    if pt == "EP":
+                        ot_ep += 1
+                elif q == "ExtraTime":
                     if pt == "BP":
                         ot_bp += 1
                         between = False

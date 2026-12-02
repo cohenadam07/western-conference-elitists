@@ -146,7 +146,8 @@ def pct(values, v, lower=False):
 
 def families(gates, fit):
     full = gates.get("tier") == "full"
-    return {"box": bool(gates.get("pass_box", True)) or not full,
+    # spec: "a season that fails keeps its box stats" -- the box family is the official box, always kept
+    return {"box": True,
             "pbp": full and bool(gates.get("pass_box")),
             "court": full and bool(gates.get("pass_court")),
             "shots": full and bool(gates.get("pass_shotfile")) and bool(fit and fit.get("pass"))}

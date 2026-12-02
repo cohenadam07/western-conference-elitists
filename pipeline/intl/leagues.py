@@ -72,7 +72,8 @@ LEAGUES = {
         "adapter": "euroleague", "source_name": "EuroLeague's public data engine", "pir_label": "EuroLeague's PIR", "codes": ["J"],
         "model_family": "nextgen", "rapm_lam": 250.0, "competition": "J",
         "seasons": {"first": 2002, "last": 2026},
-        "box_from": 2002, "pbp_from": 2002, "shots_from": 2002,  # tried everywhere; the gate decides
+        # play-by-play and shots begin 2007-08: the 58 games of 2002-03 to 2006-07 have none (measured Dec 2)
+        "box_from": 2002, "pbp_from": 2007, "shots_from": 2007,
         "phases": {},
         "pools": ["position", "raw", "all"], "default_pool": "position",
         "age_band": [15, 18.99], "publish": True, "minors": True,

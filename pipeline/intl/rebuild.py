@@ -174,6 +174,15 @@ def box_from_pbp(plays):
     return c
 
 
+def box_minutes_defect(tmin):
+    """True when the official box itself can't be right: no whole number of overtimes puts both teams'
+    minutes within 1 of 200 + 25 per OT (seen: 205 and 205, 200 and 185). That is the source's defect,
+    not the rebuild's, so season.py leaves such a game out of the team-minutes gate, reports it, and
+    keeps it out of on/off, lineups and RAPM."""
+    v = list(tmin.values())
+    return not any(all(abs(m - 200.0 - 25.0 * k) <= 1.0 for m in v) for k in range(0, 6))
+
+
 def rebuild_game(g, zone_fn=None):
     """zone_fn(x, y, three, season) -> (zone, metres) once coordinates are fitted (zones.py)."""
     teams = [g["home"], g["away"]]
@@ -190,6 +199,7 @@ def rebuild_game(g, zone_fn=None):
     want = 200.0 + 25.0 * ot
     gate["team_minutes_ok"] = all(abs(tmin[t] - want) <= 1.0 for t in teams)
     gate["team_minutes"] = {t: round(tmin[t], 2) for t in teams}
+    gate["box_minutes_defect"] = box_minutes_defect(tmin)
 
     if not plays:
         gate.update({"has_pbp": False})
