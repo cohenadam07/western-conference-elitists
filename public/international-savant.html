@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="canonical" href="https://wcehoops.com/international-savant">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter+Tight:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter+Tight:ital,wght@0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
 <style>
 /* International Savant (Adam's Dec 2, 2026 override of the house style for this product only): the
    reference's dark ground and light ink, Inter Tight 800 as the display face. Same token names as
@@ -54,20 +54,22 @@ a:hover{text-decoration:none}
 .rule-b{border-bottom:1px solid var(--border)}
 .rule-t{border-top:1px solid var(--border)}
 
-/* top bar: wordmark, a short divider, plain labels, search */
-.tb{position:sticky;top:var(--wce-nav-h,0px);z-index:30;background:var(--ground);border-bottom:1px solid var(--border)}
-.tb .wrap{display:flex;align-items:center;gap:20px;height:64px}
-.wm{display:flex;align-items:baseline;gap:10px;color:var(--text);white-space:nowrap;min-height:44px;align-items:center}
-.wm b{font-family:var(--brand);font-weight:800;font-size:22px;letter-spacing:-.03em;line-height:1}
-.wm span{font-size:14px;font-weight:500;color:var(--muted)}
-.tb .div{width:1px;height:22px;background:var(--border);flex:none}
-.tnav{display:flex;gap:4px;min-width:0}
-.tnav a{display:flex;align-items:center;min-height:44px;padding:0 10px;color:var(--muted);font-size:14px;font-weight:500;border-bottom:2px solid transparent}
-.tnav a:hover{color:var(--text)}
-.tnav a[aria-current="page"]{color:var(--text);border-bottom-color:var(--cmp)}
-.sbtn{margin-left:auto;display:grid;place-items:center;width:44px;height:44px;background:none;border:1px solid transparent;cursor:pointer;color:var(--text)}
+/* top bar, as the reference: the italic WCE wordmark, a short divider, large plain labels in white,
+   search at the right, and a hairline inset to the page margins (not edge to edge) */
+.tb{position:sticky;top:var(--wce-nav-h,0px);z-index:30;background:var(--ground)}
+.tb .wrap{position:relative;display:flex;align-items:center;gap:28px;height:84px}
+.tb .wrap::after{content:"";position:absolute;left:32px;right:32px;bottom:0;height:1px;background:var(--border)}
+.wm{display:flex;align-items:center;gap:10px;color:var(--text);white-space:nowrap;min-height:44px}
+.wm b{font-family:var(--brand);font-weight:800;font-style:italic;font-size:34px;letter-spacing:-.045em;line-height:1}
+.wm span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tb .div{width:1px;height:34px;background:var(--control);flex:none}
+.tnav{display:flex;gap:18px;min-width:0}
+.tnav a{display:flex;align-items:center;min-height:44px;padding:0 4px;color:var(--text);font-family:var(--brand);font-size:20px;font-weight:600;letter-spacing:-.01em;border-bottom:2px solid transparent}
+.tnav a:hover{border-bottom-color:var(--control)}
+.tnav a[aria-current="page"]{border-bottom-color:var(--primary)}
+.sbtn{margin-left:auto;display:grid;place-items:center;width:48px;height:48px;background:none;border:1px solid transparent;cursor:pointer;color:var(--text)}
 .sbtn:hover{border-color:var(--border)}
-.sbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+.sbtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7}
 .spanel{border-top:1px solid var(--border);background:var(--surface)}
 .spanel[hidden]{display:none}
 .spanel .wrap{padding-top:14px;padding-bottom:16px}
@@ -85,55 +87,62 @@ a:hover{text-decoration:none}
 .sres small{margin-left:auto;font-family:var(--fig);font-size:12px;color:var(--muted);white-space:nowrap}
 .sres .none{padding:12px;color:var(--muted)}
 
-/* hero */
-.hero{position:relative}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,31vw,470px);gap:32px;align-items:center;padding-top:56px;padding-bottom:56px}
-.hero h1{font-family:var(--brand);font-weight:800;font-size:clamp(54px,8.4vw,132px);line-height:.92;letter-spacing:-.03em;margin:0;color:var(--text)}
+/* hero, as the reference: the headline alone with the cream button, vertically centred; the ball is
+   enormous, bleeds off the top and right, and the hairline above the league row cuts it */
+.hero{position:relative;overflow:hidden}
+.hero .wrap{position:relative;display:flex;align-items:center;min-height:clamp(540px,49vw,760px);padding-top:40px;padding-bottom:48px}
+.hero .copy{position:relative;z-index:2;max-width:min(760px,56%)}
+.hero h1{font-family:var(--brand);font-weight:800;font-size:clamp(56px,7.6vw,120px);line-height:.94;letter-spacing:-.035em;margin:0;color:var(--text);text-shadow:0 2px 24px rgba(7,15,23,.55)}
 .hero h1 span{display:block}
-.hero .lede{max-width:600px;margin:32px 0 0;font-size:18px;line-height:1.5;color:var(--text)}
-.hero .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;font-size:15px;font-weight:600;border:1px solid var(--primary);background:var(--primary);color:var(--on-primary);border-radius:0;cursor:pointer}
+.hero .acts{display:flex;flex-wrap:wrap;align-items:center;gap:22px;margin-top:clamp(36px,4.4vw,60px)}
+.btn{display:inline-flex;align-items:center;gap:14px;min-height:48px;padding:0 22px;font-size:15px;font-weight:600;border:1px solid var(--primary);background:var(--primary);color:var(--on-primary);border-radius:0;cursor:pointer}
 .btn:hover{background:var(--text)}
+.btn.big{min-height:70px;padding:0 32px;font-family:var(--brand);font-size:clamp(19px,1.9vw,27px);font-weight:700;letter-spacing:-.01em}
+.btn.big span{font-size:1.15em;line-height:1}
 .btn.q{background:none;color:var(--text);border-color:var(--control)}
 .btn.q:hover{border-color:var(--text)}
+.btn.link{background:none;border:0;padding:0 4px;color:var(--text);font-family:var(--brand);font-size:clamp(17px,1.5vw,21px);font-weight:600;text-decoration:underline;text-decoration-color:var(--control);text-underline-offset:6px}
+.btn.link:hover{background:none;text-decoration-color:var(--text)}
 .hero .stamp{margin-top:22px;font-family:var(--fig);font-size:12px;color:var(--muted)}
-.ball{width:100%;aspect-ratio:1;display:block}
+.ball{position:absolute;z-index:1;width:clamp(560px,64vw,1040px);aspect-ratio:1;right:-13vw;top:-17%;display:block;pointer-events:none}
 .ball svg{width:100%;height:100%;display:block;overflow:visible}
-@media (prefers-reduced-motion:no-preference){.ball svg{animation:drift 48s ease-in-out infinite alternate;transform-origin:50% 50%}}
-@keyframes drift{from{transform:rotate(-7deg) translateY(-4px)}to{transform:rotate(7deg) translateY(6px)}}
+@media (prefers-reduced-motion:no-preference){.ball svg{animation:drift 60s ease-in-out infinite alternate;transform-origin:50% 50%}}
+@keyframes drift{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateY(8px)}}
 
-/* league picker row: hairline above, vertical hairlines between items */
-.picker{border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
-.picker .wrap{display:flex;padding:0}
-.lg{position:relative;flex:1 1 0;min-width:0;border-left:1px solid var(--border)}
-.lg:first-child{border-left:0}
-.lg .lgb{display:flex;align-items:center;gap:14px;width:100%;min-height:92px;padding:16px 24px;background:none;border:0;color:var(--text);text-align:left;cursor:pointer}
+/* league picker row, as the reference's bottom row: a hairline above (inset to the margins), vertical
+   hairlines between items, a flag-sized mark, the name in the display face, a chevron at the right */
+.picker .wrap{display:flex;padding:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.lg{position:relative;flex:1 1 0;min-width:0}
+.lg+.lg::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:1px;background:var(--control)}
+.lg .lgb{display:flex;align-items:center;gap:18px;width:100%;min-height:104px;padding:18px 28px;background:none;border:0;color:var(--text);text-align:left;cursor:pointer}
 .lg .lgb:hover{background:var(--surface)}
 .lg .lgb[aria-expanded="true"]{background:var(--surface)}
-.lg .nm{display:block;font-family:var(--brand);font-weight:800;font-size:22px;letter-spacing:-.02em;line-height:1.05}
-.lg .sub{display:block;margin-top:5px;font-size:12px;color:var(--muted);font-family:var(--fig)}
-.lg .chev{margin-left:auto;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;flex:none;transition:transform .2s}
+.lg .nm{display:block;font-family:var(--brand);font-weight:700;font-size:clamp(21px,1.9vw,28px);letter-spacing:-.02em;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg .sub{display:block;margin-top:6px;font-size:12px;color:var(--muted);font-family:var(--fig);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg .lgb>span:not(.code){min-width:0}
+.lg .chev{margin-left:auto;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;flex:none;transition:transform .2s}
 .lg .lgb[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .lg.soon .lgb{cursor:default;color:var(--muted)}
 .lg.soon .lgb:hover{background:none}
 .lg.soon .nm{color:var(--muted)}
-.code{display:inline-grid;place-items:center;min-width:40px;height:40px;padding:0 6px;border:1px solid var(--control);font-family:var(--fig);font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--text);flex:none}
-.flags{display:flex;gap:3px;margin-top:7px}
-.flags img{width:20px;height:15px;display:block;object-fit:cover}
+.code{display:inline-grid;place-items:center;width:66px;height:44px;border:1px solid var(--control);font-family:var(--fig);font-size:15px;font-weight:600;letter-spacing:.06em;color:var(--text);flex:none;background:var(--surface)}
+.flags{display:flex;gap:4px;margin-top:8px}
+.flags img{width:22px;height:15px;display:block;object-fit:cover}
 .seasons{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--surface);border:1px solid var(--border);border-top:0;padding:8px;display:grid;gap:2px}
 .seasons[hidden]{display:none}
 .seasons a{display:flex;justify-content:space-between;gap:12px;min-height:44px;align-items:center;padding:0 12px;color:var(--text);font-family:var(--fig);font-size:13px}
 .seasons a:hover{background:var(--active)}
 .seasons a small{color:var(--muted)}
 
-/* browse by country: flag chips */
-.ctry .wrap{padding-top:28px;padding-bottom:8px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--border);color:var(--text);font-size:14px;background:none;cursor:pointer}
-.chip:hover{border-color:var(--control);background:var(--surface)}
-.chip img{width:20px;height:15px;display:block;object-fit:cover;flex:none}
-.chip small{font-family:var(--fig);font-size:12px;color:var(--muted)}
-.chip[aria-pressed="true"]{border-color:var(--text)}
+/* browse by country: the reference's France / Brazil / Japan / Canada row put to work, a grid of the
+   same cells (big flag, the name in the display face, the count) with hairlines between them */
+.ctry .wrap{padding-top:36px;padding-bottom:8px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));border-top:1px solid var(--border)}
+.chip{display:flex;align-items:center;gap:14px;min-height:68px;padding:10px 18px;border:0;border-bottom:1px solid var(--border);border-right:1px solid var(--border);color:var(--text);font-family:var(--brand);font-size:19px;font-weight:600;letter-spacing:-.01em;background:none;cursor:pointer;text-align:left}
+.chip:hover{background:var(--surface)}
+.chip img{width:40px;height:27px;display:block;object-fit:cover;flex:none}
+.chip small{margin-left:auto;font-family:var(--fig);font-size:12px;font-weight:400;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--active)}
 
 /* section titles: the gold underline rule */
 .sh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 18px}
@@ -149,21 +158,25 @@ a:hover{text-decoration:none}
 
 @media (max-width:840px){
   .wrap{padding:0 16px}
-  .tb .wrap{flex-wrap:wrap;height:auto;gap:0 12px;padding-top:6px}
-  .wm span{display:none}
+  .tb .wrap{flex-wrap:wrap;height:auto;gap:0 14px;padding-top:6px}
+  .tb .wrap::after{left:16px;right:16px}
+  .wm b{font-size:28px}
   .tb .div{display:none}
-  .tnav{order:3;flex-basis:100%;overflow-x:auto;margin:0 -16px;padding:0 6px;scrollbar-width:none}
+  .tnav{order:3;flex-basis:100%;overflow-x:auto;margin:0 -16px;padding:0 10px;gap:6px;scrollbar-width:none}
   .tnav::-webkit-scrollbar{display:none}
-  .tnav a{flex:none}
-  .hero .wrap{grid-template-columns:1fr;padding-top:36px;padding-bottom:36px;gap:24px}
-  .hero .lede{margin-top:24px;font-size:16px}
-  .ball{max-width:280px;justify-self:end;margin-top:-8px}
+  .tnav a{flex:none;font-size:17px}
+  .hero .wrap{min-height:0;padding-top:44px;padding-bottom:300px;align-items:flex-start}
+  .hero .copy{max-width:100%}
+  .ball{width:min(132vw,560px);right:-34vw;top:auto;bottom:-46vw}
+  .btn.big{min-height:60px;padding:0 24px}
   .picker .wrap{overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin}
-  .lg{flex:0 0 auto;width:min(78vw,300px);scroll-snap-align:start}
-  .lg .lgb{min-height:84px;padding:14px 16px}
+  .lg{flex:0 0 auto;width:min(80vw,300px);scroll-snap-align:start}
+  .lg .lgb{min-height:88px;padding:14px 16px;gap:14px}
+  .code{width:56px;height:38px}
   .seasons{position:static;border:0;border-top:1px solid var(--border)}
-  .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin:0 -16px;padding-left:16px;padding-right:16px}
-  .chip{flex:none}
+  .chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chip{min-height:60px;padding:8px 12px;gap:10px;font-size:16px}
+  .chip img{width:32px;height:22px}
 }
 
 /* ---------- International Savant: views, cards, bars, tables, court ---------- */
@@ -584,31 +597,53 @@ function pcChip(p,lower){if(!ok(p))return '';return '<span class="pc" style="bac
 /* ---------- the ball: an original SVG basketball, each panel clipped to a flag ----------
    Eight panels between the classic seams (two side arcs, the cross), each filled with the flag of
    one of the nationalities with the most players in the seasons on file (index.json countries).
-   Seams are stitched in cream (dashed); a feTurbulence filter gives a faint pebbled texture. */
+   As Adam's reference (Dec 2): the flags read as draped cloth (feTurbulence displacement and lighting, a
+   fine weave on top, sphere shading), and the seams are thick cream bands with a stitched line. */
 function ballSVG(isos){
-  var R=96,E=140,a=+(R*Math.SQRT1_2).toFixed(1),cx=-17.3,hx=+((a+(-cx))/2).toFixed(2),hy=+(a/2).toFixed(2),mx=+(0.5*a+0.5*(-cx)).toFixed(2);
-  // one quadrant's two panels (outer: beyond the side arc; inner: between the arc and the cross)
-  function q(sx,sy){
-    var P=function(x,y){return (sx*x).toFixed(1)+' '+(sy*y).toFixed(1);};
-    return [
-      'M'+P(E,E)+' L'+P(a,a)+' Q'+P(hx,hy)+' '+P(mx,0)+' L'+P(E,0)+' Z',
-      'M'+P(0,E)+' L'+P(E,E)+' L'+P(a,a)+' Q'+P(hx,hy)+' '+P(mx,0)+' L0 0 Z'
-    ];
-  }
-  var panels=[].concat(q(-1,-1),q(-1,1),q(1,-1),q(1,1));
-  // the bounding box of each panel inside the ball, for the flag image
-  var boxes=[[-R,-R,R-mx,R],[-a,-R,a,R],[-R,0,R-mx,R],[-a,0,a,R],[mx,-R,R-mx,R],[0,-R,a,R],[mx,0,R-mx,R],[0,0,a,R]];
-  var defs='<clipPath id="bb"><circle r="'+R+'"/></clipPath>'+panels.map(function(d,i){return '<clipPath id="bp'+i+'"><path d="'+d+'"/></clipPath>';}).join('')+
-    '<filter id="btx" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.4 1.05"/></filter>'+
-    '<radialGradient id="bsh" cx="36%" cy="30%" r="78%"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>';
+  // Four seams, all curved, the way a tilted ball shows them: the two crossing great circles bow (kv, kh)
+  // and the two side seams are deep arcs (cx). Each of the eight panels is the overlap of three sides
+  // (of the vertical seam, of the horizontal seam, of its side arc), built as nested clips.
+  var R=96,E=140,a=+(R*0.70).toFixed(1),cx=-30,kv=-15,kh=20;
+  var half={
+    L:'M'+(-E)+' '+(-E)+' L0 '+(-E)+' L0 '+(-R)+' Q'+kv+' 0 0 '+R+' L0 '+E+' L'+(-E)+' '+E+' Z',
+    R:'M'+E+' '+(-E)+' L0 '+(-E)+' L0 '+(-R)+' Q'+kv+' 0 0 '+R+' L0 '+E+' L'+E+' '+E+' Z',
+    T:'M'+(-E)+' '+(-E)+' L'+E+' '+(-E)+' L'+E+' 0 L'+R+' 0 Q0 '+kh+' '+(-R)+' 0 L'+(-E)+' 0 Z',
+    B:'M'+(-E)+' '+E+' L'+E+' '+E+' L'+E+' 0 L'+R+' 0 Q0 '+kh+' '+(-R)+' 0 L'+(-E)+' 0 Z',
+    // beyond the left arc (outer) and inside it, and the mirror on the right
+    LO:'M'+(-a)+' '+(-E)+' L'+(-a)+' '+(-a)+' Q'+cx+' 0 '+(-a)+' '+a+' L'+(-a)+' '+E+' L'+(-E)+' '+E+' L'+(-E)+' '+(-E)+' Z',
+    LI:'M'+(-a)+' '+(-E)+' L'+(-a)+' '+(-a)+' Q'+cx+' 0 '+(-a)+' '+a+' L'+(-a)+' '+E+' L'+E+' '+E+' L'+E+' '+(-E)+' Z',
+    RO:'M'+a+' '+(-E)+' L'+a+' '+(-a)+' Q'+(-cx)+' 0 '+a+' '+a+' L'+a+' '+E+' L'+E+' '+E+' L'+E+' '+(-E)+' Z',
+    RI:'M'+a+' '+(-E)+' L'+a+' '+(-a)+' Q'+(-cx)+' 0 '+a+' '+a+' L'+a+' '+E+' L'+(-E)+' '+E+' L'+(-E)+' '+(-E)+' Z'
+  };
+  var panels=[['L','T','LO'],['L','T','LI'],['L','B','LO'],['L','B','LI'],['R','T','RO'],['R','T','RI'],['R','B','RO'],['R','B','RI']];
+  var boxes=panels.map(function(p){return [p[0]==='L'?-R:0,p[1]==='T'?-R:0,R,R];});
+  var defs='<clipPath id="bb"><circle r="'+R+'"/></clipPath>'+Object.keys(half).map(function(k){return '<clipPath id="bh'+k+'"><path d="'+half[k]+'"/></clipPath>';}).join('')+
+    // cloth: low-frequency noise displaces the flags into folds and lights them (the reference's draped fabric)
+    '<filter id="bcl" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">'+
+      '<feTurbulence type="fractalNoise" baseFrequency=".021 .034" numOctaves="2" seed="11" result="w"/>'+
+      '<feDisplacementMap in="SourceGraphic" in2="w" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>'+
+      '<feDiffuseLighting in="w" surfaceScale="5" diffuseConstant="1.08" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="48"/></feDiffuseLighting>'+
+      '<feComposite in="d" in2="l" operator="arithmetic" k1="1.18" k2="0" k3="0" k4="-.02" result="lit"/>'+
+      '<feComposite in="lit" in2="d" operator="in"/></filter>'+
+    // weave: a fine fractal noise, the knit of the fabric
+    '<filter id="btx" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="2.1 1.3" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.1"/></filter>'+
+    '<filter id="bsd" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.1"/></filter>'+
+    '<radialGradient id="bsh" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset=".82" stop-color="#000" stop-opacity=".34"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></radialGradient>';
   var imgs=panels.map(function(d,i){var b=boxes[i],iso=isos[i%Math.max(1,isos.length)];
-    return '<g clip-path="url(#bp'+i+')"><rect x="'+b[0]+'" y="'+b[1]+'" width="'+b[2]+'" height="'+b[3]+'" fill="#26333F"/>'+(iso?'<image href="'+BASE+'flags/'+esc(iso)+'.svg" x="'+b[0]+'" y="'+b[1]+'" width="'+b[2]+'" height="'+b[3]+'" preserveAspectRatio="none"/>':'')+'</g>';}).join('');
-  var seams='M0 '+(-R)+' L0 '+R+' M'+(-R)+' 0 L'+R+' 0 M'+(-a)+' '+(-a)+' Q'+cx+' 0 '+(-a)+' '+a+' M'+a+' '+(-a)+' Q'+(-cx)+' 0 '+a+' '+a;
+    // the flag runs past its panel so the folds never pull a gap open at a seam
+    var p=panels[i];
+    return '<g clip-path="url(#bh'+p[0]+')"><g clip-path="url(#bh'+p[1]+')"><g clip-path="url(#bh'+p[2]+')"><rect x="'+(b[0]-8)+'" y="'+(b[1]-8)+'" width="'+(b[2]+16)+'" height="'+(b[3]+16)+'" fill="#26333F"/>'+(iso?'<image href="'+BASE+'flags/'+esc(iso)+'.svg" x="'+(b[0]-8)+'" y="'+(b[1]-8)+'" width="'+(b[2]+16)+'" height="'+(b[3]+16)+'" preserveAspectRatio="xMidYMid slice"/>':'')+'</g></g></g>';}).join('');
+  var seams='M0 '+(-R)+' Q'+kv+' 0 0 '+R+' M'+(-R)+' 0 Q0 '+kh+' '+R+' 0 M'+(-a)+' '+(-a)+' Q'+cx+' 0 '+(-a)+' '+a+' M'+a+' '+(-a)+' Q'+(-cx)+' 0 '+a+' '+a;
+  // seams: a soft shadow, a cream band, a lighter top edge and a stitched line down the middle
   return '<svg viewBox="-104 -104 208 208" aria-hidden="true" focusable="false"><defs>'+defs+'</defs>'+
-    '<g clip-path="url(#bb)">'+imgs+'<rect x="-100" y="-100" width="200" height="200" fill="#070F17" opacity=".1"/><rect x="-100" y="-100" width="200" height="200" filter="url(#btx)" opacity=".22"/><circle r="'+R+'" fill="url(#bsh)"/></g>'+
-    '<path d="'+seams+'" fill="none" stroke="#070F17" stroke-width="4.2" stroke-linecap="round"/>'+
-    '<path d="'+seams+'" fill="none" stroke="#F4EEE2" stroke-width="1.3" stroke-dasharray="3.2 2.6" stroke-linecap="round"/>'+
-    '<circle r="'+R+'" fill="none" stroke="#070F17" stroke-width="3"/><circle r="'+(R-0.2)+'" fill="none" stroke="#F4EEE2" stroke-opacity=".55" stroke-width=".8"/></svg>';
+    '<g transform="rotate(-24)"><g clip-path="url(#bb)"><circle r="'+R+'" fill="#1A2530"/><g filter="url(#bcl)">'+imgs+'</g>'+
+    '<rect x="-100" y="-100" width="200" height="200" filter="url(#btx)" opacity=".26"/><circle r="'+R+'" fill="url(#bsh)"/>'+
+    '<path d="'+seams+'" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="5" stroke-linecap="round" filter="url(#bsd)" transform="translate(.6 .9)"/>'+
+    '<path d="'+seams+'" fill="none" stroke="#E9DFCB" stroke-width="2.9" stroke-linecap="round"/>'+
+    '<path d="'+seams+'" fill="none" stroke="#FFF9EE" stroke-opacity=".55" stroke-width=".7" stroke-linecap="round" transform="translate(-.45 -.45)"/>'+
+    '<path d="'+seams+'" fill="none" stroke="#8F846F" stroke-width=".42" stroke-dasharray="1.05 .8" stroke-linecap="round"/>'+
+    '</g></g><circle r="'+R+'" fill="url(#bsh)" opacity=".55"/>'+
+    '<circle r="'+(R+.4)+'" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="1.6"/></svg>';
 }
 
 function countryGroups(){
@@ -626,21 +661,20 @@ function vFront(){
   var nameList=names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]:names[0]||'';
   var cg=countryGroups();
   var isos=cg.filter(function(c){return c.iso;}).slice(0,8).map(function(c){return c.iso;});
-  var h='<section class="hero"><div class="wrap"><div><h1><span>International</span><span>Savant</span></h1>'+
-    '<p class="lede">'+esc(nameList)+' players and teams on NBA Savant\'s percentile bars: per 75 possessions, against their own position, adjusted for the schedule they played.</p>'+
-    '<div class="acts"><a class="btn" href="'+esc(href({view:'players'}))+'">Explore players <span aria-hidden="true">↗</span></a><a class="btn q" href="'+esc(href({view:'teams'}))+'">Teams <span aria-hidden="true">↗</span></a></div>'+
-    '<p class="stamp">Version '+esc(IDX.version)+' · games through '+esc(dshort(IDX.through))+'</p></div>'+
+  var h='<section class="hero"><div class="wrap"><div class="copy"><h1><span>International</span><span>Basketball</span></h1>'+
+    '<div class="acts"><a class="btn big" href="'+esc(href({view:'players'}))+'">Explore players <span aria-hidden="true">↗</span></a><a class="btn link" href="'+esc(href({view:'teams'}))+'">Teams <span aria-hidden="true">↗</span></a></div>'+
+    '<p class="stamp">International Savant '+esc(IDX.version)+' · '+esc(nameList)+' · games through '+esc(dshort(IDX.through))+'</p></div>'+
     '<div class="ball" role="img" aria-label="'+esc('A basketball whose panels are the flags of '+isos.map(function(i){return cname(i);}).join(', '))+'">'+ballSVG(isos)+'</div></div></section>';
   // the league picker: every league in index.json, then the one that is not a league
   h+='<nav class="picker" aria-label="Leagues"><div class="wrap">'+leagues.map(function(l){
     var ss=seasonsOf(l.key),flags=(l.top_nat||[]).slice(0,3).map(function(x){return flag(x[1]);}).join('');
     var latest=ss.length?seasonInfo(l.key,ss[0]):null;
-    var sub=latest?ss[0]+' · '+latest.games+' games · from '+(ss[ss.length-1]):'No season on file yet';
+    var sub=!latest?'No season on file yet':ss.length>1?ss[ss.length-1]+' to '+ss[0]:ss[0]+' · '+latest.games+' games';
     var inner='<span class="code" aria-hidden="true">'+esc(l.short)+'</span><span><span class="nm">'+esc(l.name)+'</span><span class="sub">'+esc(sub)+'</span>'+(flags?'<span class="flags" aria-hidden="true">'+flags+'</span>':'')+'</span>';
     if(!ss.length)return '<div class="lg soon"><div class="lgb">'+inner+'</div></div>';
     return '<div class="lg"><button type="button" class="lgb" aria-expanded="false" aria-controls="ss-'+esc(l.key)+'">'+inner+'<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg><span class="vh">: seasons</span></button>'+
       '<div class="seasons" id="ss-'+esc(l.key)+'" hidden>'+ss.map(function(s){var si=seasonInfo(l.key,s);return '<a href="'+esc(href({view:'players',league:l.key,season:s,p:null,team:null,country:null}))+'">'+esc(s)+'<small>'+esc(si.games+' games · through '+dmon(si.through))+'</small></a>';}).join('')+'</div></div>';
-  }).join('')+'<div class="lg soon"><div class="lgb" aria-disabled="true"><span class="code" aria-hidden="true">+</span><span><span class="nm">More leagues coming</span><span class="sub">Each one is a registry entry</span></span></div></div></div></nav>';
+  }).join('')+'<div class="lg soon"><div class="lgb" aria-disabled="true"><span class="code" aria-hidden="true">+</span><span><span class="nm">More leagues</span><span class="sub">Coming soon</span></span></div></div></div></nav>';
   // browse by country
   var top=cg.slice(0,14),rest=cg.slice(14);
   h+='<section class="ctry"><div class="wrap">'+sh('Browse by country','Players per nationality, every league on file')+'<div class="chips" id="chips">'+top.map(function(c){return countryChip(c);}).join('')+

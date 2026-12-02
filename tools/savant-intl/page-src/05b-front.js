@@ -2,31 +2,53 @@
 /* ---------- the ball: an original SVG basketball, each panel clipped to a flag ----------
    Eight panels between the classic seams (two side arcs, the cross), each filled with the flag of
    one of the nationalities with the most players in the seasons on file (index.json countries).
-   Seams are stitched in cream (dashed); a feTurbulence filter gives a faint pebbled texture. */
+   As Adam's reference (Dec 2): the flags read as draped cloth (feTurbulence displacement and lighting, a
+   fine weave on top, sphere shading), and the seams are thick cream bands with a stitched line. */
 function ballSVG(isos){
-  var R=96,E=140,a=+(R*Math.SQRT1_2).toFixed(1),cx=-17.3,hx=+((a+(-cx))/2).toFixed(2),hy=+(a/2).toFixed(2),mx=+(0.5*a+0.5*(-cx)).toFixed(2);
-  // one quadrant's two panels (outer: beyond the side arc; inner: between the arc and the cross)
-  function q(sx,sy){
-    var P=function(x,y){return (sx*x).toFixed(1)+' '+(sy*y).toFixed(1);};
-    return [
-      'M'+P(E,E)+' L'+P(a,a)+' Q'+P(hx,hy)+' '+P(mx,0)+' L'+P(E,0)+' Z',
-      'M'+P(0,E)+' L'+P(E,E)+' L'+P(a,a)+' Q'+P(hx,hy)+' '+P(mx,0)+' L0 0 Z'
-    ];
-  }
-  var panels=[].concat(q(-1,-1),q(-1,1),q(1,-1),q(1,1));
-  // the bounding box of each panel inside the ball, for the flag image
-  var boxes=[[-R,-R,R-mx,R],[-a,-R,a,R],[-R,0,R-mx,R],[-a,0,a,R],[mx,-R,R-mx,R],[0,-R,a,R],[mx,0,R-mx,R],[0,0,a,R]];
-  var defs='<clipPath id="bb"><circle r="'+R+'"/></clipPath>'+panels.map(function(d,i){return '<clipPath id="bp'+i+'"><path d="'+d+'"/></clipPath>';}).join('')+
-    '<filter id="btx" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.4 1.05"/></filter>'+
-    '<radialGradient id="bsh" cx="36%" cy="30%" r="78%"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>';
+  // Four seams, all curved, the way a tilted ball shows them: the two crossing great circles bow (kv, kh)
+  // and the two side seams are deep arcs (cx). Each of the eight panels is the overlap of three sides
+  // (of the vertical seam, of the horizontal seam, of its side arc), built as nested clips.
+  var R=96,E=140,a=+(R*0.70).toFixed(1),cx=-30,kv=-15,kh=20;
+  var half={
+    L:'M'+(-E)+' '+(-E)+' L0 '+(-E)+' L0 '+(-R)+' Q'+kv+' 0 0 '+R+' L0 '+E+' L'+(-E)+' '+E+' Z',
+    R:'M'+E+' '+(-E)+' L0 '+(-E)+' L0 '+(-R)+' Q'+kv+' 0 0 '+R+' L0 '+E+' L'+E+' '+E+' Z',
+    T:'M'+(-E)+' '+(-E)+' L'+E+' '+(-E)+' L'+E+' 0 L'+R+' 0 Q0 '+kh+' '+(-R)+' 0 L'+(-E)+' 0 Z',
+    B:'M'+(-E)+' '+E+' L'+E+' '+E+' L'+E+' 0 L'+R+' 0 Q0 '+kh+' '+(-R)+' 0 L'+(-E)+' 0 Z',
+    // beyond the left arc (outer) and inside it, and the mirror on the right
+    LO:'M'+(-a)+' '+(-E)+' L'+(-a)+' '+(-a)+' Q'+cx+' 0 '+(-a)+' '+a+' L'+(-a)+' '+E+' L'+(-E)+' '+E+' L'+(-E)+' '+(-E)+' Z',
+    LI:'M'+(-a)+' '+(-E)+' L'+(-a)+' '+(-a)+' Q'+cx+' 0 '+(-a)+' '+a+' L'+(-a)+' '+E+' L'+E+' '+E+' L'+E+' '+(-E)+' Z',
+    RO:'M'+a+' '+(-E)+' L'+a+' '+(-a)+' Q'+(-cx)+' 0 '+a+' '+a+' L'+a+' '+E+' L'+E+' '+E+' L'+E+' '+(-E)+' Z',
+    RI:'M'+a+' '+(-E)+' L'+a+' '+(-a)+' Q'+(-cx)+' 0 '+a+' '+a+' L'+a+' '+E+' L'+(-E)+' '+E+' L'+(-E)+' '+(-E)+' Z'
+  };
+  var panels=[['L','T','LO'],['L','T','LI'],['L','B','LO'],['L','B','LI'],['R','T','RO'],['R','T','RI'],['R','B','RO'],['R','B','RI']];
+  var boxes=panels.map(function(p){return [p[0]==='L'?-R:0,p[1]==='T'?-R:0,R,R];});
+  var defs='<clipPath id="bb"><circle r="'+R+'"/></clipPath>'+Object.keys(half).map(function(k){return '<clipPath id="bh'+k+'"><path d="'+half[k]+'"/></clipPath>';}).join('')+
+    // cloth: low-frequency noise displaces the flags into folds and lights them (the reference's draped fabric)
+    '<filter id="bcl" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">'+
+      '<feTurbulence type="fractalNoise" baseFrequency=".021 .034" numOctaves="2" seed="11" result="w"/>'+
+      '<feDisplacementMap in="SourceGraphic" in2="w" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>'+
+      '<feDiffuseLighting in="w" surfaceScale="5" diffuseConstant="1.08" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="48"/></feDiffuseLighting>'+
+      '<feComposite in="d" in2="l" operator="arithmetic" k1="1.18" k2="0" k3="0" k4="-.02" result="lit"/>'+
+      '<feComposite in="lit" in2="d" operator="in"/></filter>'+
+    // weave: a fine fractal noise, the knit of the fabric
+    '<filter id="btx" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="2.1 1.3" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.1"/></filter>'+
+    '<filter id="bsd" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.1"/></filter>'+
+    '<radialGradient id="bsh" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset=".82" stop-color="#000" stop-opacity=".34"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></radialGradient>';
   var imgs=panels.map(function(d,i){var b=boxes[i],iso=isos[i%Math.max(1,isos.length)];
-    return '<g clip-path="url(#bp'+i+')"><rect x="'+b[0]+'" y="'+b[1]+'" width="'+b[2]+'" height="'+b[3]+'" fill="#26333F"/>'+(iso?'<image href="'+BASE+'flags/'+esc(iso)+'.svg" x="'+b[0]+'" y="'+b[1]+'" width="'+b[2]+'" height="'+b[3]+'" preserveAspectRatio="none"/>':'')+'</g>';}).join('');
-  var seams='M0 '+(-R)+' L0 '+R+' M'+(-R)+' 0 L'+R+' 0 M'+(-a)+' '+(-a)+' Q'+cx+' 0 '+(-a)+' '+a+' M'+a+' '+(-a)+' Q'+(-cx)+' 0 '+a+' '+a;
+    // the flag runs past its panel so the folds never pull a gap open at a seam
+    var p=panels[i];
+    return '<g clip-path="url(#bh'+p[0]+')"><g clip-path="url(#bh'+p[1]+')"><g clip-path="url(#bh'+p[2]+')"><rect x="'+(b[0]-8)+'" y="'+(b[1]-8)+'" width="'+(b[2]+16)+'" height="'+(b[3]+16)+'" fill="#26333F"/>'+(iso?'<image href="'+BASE+'flags/'+esc(iso)+'.svg" x="'+(b[0]-8)+'" y="'+(b[1]-8)+'" width="'+(b[2]+16)+'" height="'+(b[3]+16)+'" preserveAspectRatio="xMidYMid slice"/>':'')+'</g></g></g>';}).join('');
+  var seams='M0 '+(-R)+' Q'+kv+' 0 0 '+R+' M'+(-R)+' 0 Q0 '+kh+' '+R+' 0 M'+(-a)+' '+(-a)+' Q'+cx+' 0 '+(-a)+' '+a+' M'+a+' '+(-a)+' Q'+(-cx)+' 0 '+a+' '+a;
+  // seams: a soft shadow, a cream band, a lighter top edge and a stitched line down the middle
   return '<svg viewBox="-104 -104 208 208" aria-hidden="true" focusable="false"><defs>'+defs+'</defs>'+
-    '<g clip-path="url(#bb)">'+imgs+'<rect x="-100" y="-100" width="200" height="200" fill="#070F17" opacity=".1"/><rect x="-100" y="-100" width="200" height="200" filter="url(#btx)" opacity=".22"/><circle r="'+R+'" fill="url(#bsh)"/></g>'+
-    '<path d="'+seams+'" fill="none" stroke="#070F17" stroke-width="4.2" stroke-linecap="round"/>'+
-    '<path d="'+seams+'" fill="none" stroke="#F4EEE2" stroke-width="1.3" stroke-dasharray="3.2 2.6" stroke-linecap="round"/>'+
-    '<circle r="'+R+'" fill="none" stroke="#070F17" stroke-width="3"/><circle r="'+(R-0.2)+'" fill="none" stroke="#F4EEE2" stroke-opacity=".55" stroke-width=".8"/></svg>';
+    '<g transform="rotate(-24)"><g clip-path="url(#bb)"><circle r="'+R+'" fill="#1A2530"/><g filter="url(#bcl)">'+imgs+'</g>'+
+    '<rect x="-100" y="-100" width="200" height="200" filter="url(#btx)" opacity=".26"/><circle r="'+R+'" fill="url(#bsh)"/>'+
+    '<path d="'+seams+'" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="5" stroke-linecap="round" filter="url(#bsd)" transform="translate(.6 .9)"/>'+
+    '<path d="'+seams+'" fill="none" stroke="#E9DFCB" stroke-width="2.9" stroke-linecap="round"/>'+
+    '<path d="'+seams+'" fill="none" stroke="#FFF9EE" stroke-opacity=".55" stroke-width=".7" stroke-linecap="round" transform="translate(-.45 -.45)"/>'+
+    '<path d="'+seams+'" fill="none" stroke="#8F846F" stroke-width=".42" stroke-dasharray="1.05 .8" stroke-linecap="round"/>'+
+    '</g></g><circle r="'+R+'" fill="url(#bsh)" opacity=".55"/>'+
+    '<circle r="'+(R+.4)+'" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="1.6"/></svg>';
 }
 
 function countryGroups(){
@@ -44,21 +66,20 @@ function vFront(){
   var nameList=names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]:names[0]||'';
   var cg=countryGroups();
   var isos=cg.filter(function(c){return c.iso;}).slice(0,8).map(function(c){return c.iso;});
-  var h='<section class="hero"><div class="wrap"><div><h1><span>International</span><span>Savant</span></h1>'+
-    '<p class="lede">'+esc(nameList)+' players and teams on NBA Savant\'s percentile bars: per 75 possessions, against their own position, adjusted for the schedule they played.</p>'+
-    '<div class="acts"><a class="btn" href="'+esc(href({view:'players'}))+'">Explore players <span aria-hidden="true">↗</span></a><a class="btn q" href="'+esc(href({view:'teams'}))+'">Teams <span aria-hidden="true">↗</span></a></div>'+
-    '<p class="stamp">Version '+esc(IDX.version)+' · games through '+esc(dshort(IDX.through))+'</p></div>'+
+  var h='<section class="hero"><div class="wrap"><div class="copy"><h1><span>International</span><span>Basketball</span></h1>'+
+    '<div class="acts"><a class="btn big" href="'+esc(href({view:'players'}))+'">Explore players <span aria-hidden="true">↗</span></a><a class="btn link" href="'+esc(href({view:'teams'}))+'">Teams <span aria-hidden="true">↗</span></a></div>'+
+    '<p class="stamp">International Savant '+esc(IDX.version)+' · '+esc(nameList)+' · games through '+esc(dshort(IDX.through))+'</p></div>'+
     '<div class="ball" role="img" aria-label="'+esc('A basketball whose panels are the flags of '+isos.map(function(i){return cname(i);}).join(', '))+'">'+ballSVG(isos)+'</div></div></section>';
   // the league picker: every league in index.json, then the one that is not a league
   h+='<nav class="picker" aria-label="Leagues"><div class="wrap">'+leagues.map(function(l){
     var ss=seasonsOf(l.key),flags=(l.top_nat||[]).slice(0,3).map(function(x){return flag(x[1]);}).join('');
     var latest=ss.length?seasonInfo(l.key,ss[0]):null;
-    var sub=latest?ss[0]+' · '+latest.games+' games · from '+(ss[ss.length-1]):'No season on file yet';
+    var sub=!latest?'No season on file yet':ss.length>1?ss[ss.length-1]+' to '+ss[0]:ss[0]+' · '+latest.games+' games';
     var inner='<span class="code" aria-hidden="true">'+esc(l.short)+'</span><span><span class="nm">'+esc(l.name)+'</span><span class="sub">'+esc(sub)+'</span>'+(flags?'<span class="flags" aria-hidden="true">'+flags+'</span>':'')+'</span>';
     if(!ss.length)return '<div class="lg soon"><div class="lgb">'+inner+'</div></div>';
     return '<div class="lg"><button type="button" class="lgb" aria-expanded="false" aria-controls="ss-'+esc(l.key)+'">'+inner+'<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg><span class="vh">: seasons</span></button>'+
       '<div class="seasons" id="ss-'+esc(l.key)+'" hidden>'+ss.map(function(s){var si=seasonInfo(l.key,s);return '<a href="'+esc(href({view:'players',league:l.key,season:s,p:null,team:null,country:null}))+'">'+esc(s)+'<small>'+esc(si.games+' games · through '+dmon(si.through))+'</small></a>';}).join('')+'</div></div>';
-  }).join('')+'<div class="lg soon"><div class="lgb" aria-disabled="true"><span class="code" aria-hidden="true">+</span><span><span class="nm">More leagues coming</span><span class="sub">Each one is a registry entry</span></span></div></div></div></nav>';
+  }).join('')+'<div class="lg soon"><div class="lgb" aria-disabled="true"><span class="code" aria-hidden="true">+</span><span><span class="nm">More leagues</span><span class="sub">Coming soon</span></span></div></div></div></nav>';
   // browse by country
   var top=cg.slice(0,14),rest=cg.slice(14);
   h+='<section class="ctry"><div class="wrap">'+sh('Browse by country','Players per nationality, every league on file')+'<div class="chips" id="chips">'+top.map(function(c){return countryChip(c);}).join('')+
