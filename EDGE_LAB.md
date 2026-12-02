@@ -163,7 +163,7 @@ The three arms above stay the head-to-head scoreboard. Everything tried since is
   `archive`. The bar still counts the three original arms once.
 - **Resting orders (the maker test, Nov 2026).** Every bet has a paper twin: the same side of
   the same market resting at that side's bid (YES at the YES bid, NO at 1 − YES ask) from the
-  moment of the bet until tip, paying Kalshi's maker fee (0.0175 × P × (1 − P), charged on
+  moment of the bet until tip, paying Kalshi's maker fee (0 on the NBA prop series since Dec 2026; 0.0175 × P × (1 − P) before, charged on
   every series here, which errs against it). It fills only when a trade printed past its
   price between the bet and tip (so the whole queue at that price was taken); a trade exactly at
   its price is a "touch", counted separately. Fills come from the same one-minute candles the
@@ -179,6 +179,23 @@ The three arms above stay the head-to-head scoreboard. Everything tried since is
   tried, 2.54 with 9, 2.81 with 20. Each new arm raises it for all of them, so "we found an
   edge" can't just mean "we tried enough times". A graduated arm still has to hold its edge on
   its next fresh bets before anything goes near real money.
+- **Model v2, calibrated (M2, Dec 2026).** A free forecaster: the WCE model's probability mapped
+  through logit(q) = a + b·logit(p), fitted by weighted least squares on the model's calibration
+  bins from games settled in the 28 days before each night (never the night itself; none until
+  3,000 forecasts). Over its first 30,000 scored forecasts the model ran 3 to 4 points low while
+  Kalshi was fair, so it saw NO value almost everywhere. Its control is the model on the same
+  games. Rule arms can use it as a source (`model2`).
+- **Week by week** on the page (and `base.weekly` in the review): each headline arm's CLV after
+  fee and information weight per Monday-to-Sunday week, to see whether anything improves as the
+  season fills in.
+- **Is the closing price fair?** (`base.closeCheck`): every market with a bet, once per game,
+  sorted by how far the YES mid moved from the decision to tip (fell 2¢+, within 2¢, rose 2¢+),
+  with the closing mid against how often YES hit. CLV is only a fair verdict if the gap is near
+  zero in every group; a clearly negative gap after a fall would mean the pre-tip drift
+  overshoots and CLV flatters NO bets.
+- **Resting orders pay no fee (Dec 2026).** Kalshi's maker multiplier defaults to 0 and the NBA
+  prop series aren't listed with one, so the paper resting orders now pay nothing (they paid
+  0.0175·P·(1−P) before). History is rescored on read.
 - **Kalshi's own lean** is shown beside them: how far the YES price sat above how often YES
   hit, over every scored market. It tests the retail-overs idea without any forecaster.
 - **The researcher.** A second scheduled task ("Edge Lab: weekly researcher", Mondays) reads

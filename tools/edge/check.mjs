@@ -534,10 +534,12 @@ test('CLV after the fee: the verdict the bar uses', () => {
   // A NO bet at 55c (YES bid 45c) with the YES mid closing at 40c: NO worth 60c, CLV +5c, fee 1.7325c.
   const no = M.settleBet({ side: 'no', price: 0.55, fee: M.takerFee(0.55) }, 0, { bid: 0.39, ask: 0.41 })
   close(no.clv, 0.05); close(no.clvNet, 0.05 - M.takerFee(0.55))
-  // A resting twin pays the maker fee (a quarter of the taker's): bid 44c, close 47c.
+  // A resting twin pays the maker fee: bid 44c, close 47c.
   const bet = { side: 'yes', price: 0.45, fee: M.takerFee(0.45), bid: 0.44, ask: 0.45, maker: { filled: true, price: 0.44, fee: M.makerFee(0.44) } }
   const mk = M.settleMaker(bet, 1, { bid: 0.46, ask: 0.48 })
-  close(mk.clv, 0.03); close(mk.fee, 0.0175 * 0.44 * 0.56); close(mk.clvNet, 0.03 - 0.0175 * 0.44 * 0.56)
+  // Kalshi charges no maker fee on the NBA prop series (default multiplier 0).
+  assert.equal(M.MAKER_FEE_RATE, 0)
+  close(mk.clv, 0.03); close(mk.fee, M.makerFee(0.44)); close(mk.clvNet, 0.03 - M.makerFee(0.44))
   // No close, no CLV either way.
   assert.equal(M.settleBet({ side: 'yes', price: 0.45, fee: M.takerFee(0.45) }, 0, null).clvNet, null)
   // Aggregates: before fee - fee paid = after fee, on the same bets; voids stay out.
@@ -605,4 +607,32 @@ test('real rules: whole contracts, the fee rounded up per order, the book\'s dep
   // The paper portfolio is untouched by the new ledger fields.
   const paper = M.buildPortfolios([g1], null, M.PORTFOLIO, ['model'])
   assert.ok(paper.stakes['G1|model|A'].stake > 0 && paper.arms.model.placed === undefined)
+})
+
+test('model2: a calibration map fitted on settled bins, monotone, null when thin', () => {
+  // Bins from a forecaster that runs 4 points low everywhere: the map should lift the middle.
+  const bins = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.94].map((p) => [3000, p * 3000, Math.min(0.99, p + 0.04) * 3000])
+  const cal = M.fitCalibration(bins)
+  assert.ok(cal && cal.a > 0 && cal.b > 0.8 && cal.b < 1.2)
+  assert.ok(Math.abs(M.applyCalibration(0.45, cal) - 0.49) < 0.025) // a two-parameter map, so near, not exact
+  let prev = 0
+  for (let p = 0.01; p < 1; p += 0.01) { const q = M.applyCalibration(p, cal); assert.ok(q >= prev); prev = q }
+  // Too few forecasts, or a map that would flip the order: no calibration.
+  assert.equal(M.fitCalibration(bins.map(([n, sp, sy]) => [n / 100, sp / 100, sy / 100])), null)
+  assert.equal(M.applyCalibration(0.4, null), null)
+  assert.ok(M.FORECASTERS.includes('model2') && M.RULE_SOURCES.includes('model2') && M.FORECASTER_EXPERIMENTS.model2.control === 'model')
+})
+
+test('close check: the closing mid against how often YES hit, by pre-tip drift', () => {
+  const a = M.emptyCloseAgg()
+  M.addCloseCheck(a, 0.50, 0.45, 1) // fell 5c, hit
+  M.addCloseCheck(a, 0.50, 0.47, 0) // fell 3c, missed
+  M.addCloseCheck(a, 0.40, 0.41, 0) // within 2c
+  M.addCloseCheck(a, 0.30, 0.33, 1) // rose 3c
+  M.addCloseCheck(a, 0.30, 0.31, 2) // not a 0/1 result: ignored
+  const d = M.describeCloseAgg(a)
+  assert.deepEqual(d.map((x) => [x.bucket, x.n]), [['fell 2c+', 2], ['within 2c', 1], ['rose 2c+', 1]])
+  close(d[0].close, 0.46); close(d[0].hit, 0.5); close(d[0].gap, -0.04); close(d[0].drift, -0.04)
+  assert.equal(M.driftBucket(-0.02), 'fell 2c+'); assert.equal(M.driftBucket(0.019), 'within 2c')
+  const m = M.mergeCloseAgg(M.emptyCloseAgg(), a); assert.equal(m['fell 2c+'].n, 2)
 })
