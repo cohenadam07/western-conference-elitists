@@ -1,12 +1,12 @@
 {
- "last_ok": "2026-12-01T11:11:50+00:00",
- "asof": "2026-12-01",
+ "last_ok": "2026-12-02T07:04:43+00:00",
+ "asof": "2026-12-02",
  "through": "2026-11-27",
  "decisions": 32494,
  "sources": [
   "site.api.espn.com 200"
  ],
- "games_through": "2026-11-30",
+ "games_through": "2026-12-01",
  "held": 2,
  "unconfirmed_over_48h": [],
  "front_office_pending": [],
