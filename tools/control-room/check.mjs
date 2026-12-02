@@ -328,3 +328,21 @@ test('the amber light is drawn: a color, a label, a place on the map and in the 
   assert.ok(D.MAP_JOB_IDS.includes('contracts-complete') && D.TIMELINE_ORDER.includes('contracts-complete'))
   assert.equal(D.summary({ now: 0, jobs: [{ status: 'warn' }, { status: 'ok' }], events: [], upcoming: [], deploys: {}, counts: {} }).worst, 'warn')
 })
+
+test('a run that waits for its next time keeps the light from going late and changes nothing else', async () => {
+  const H = 3600e3, t0 = Date.now()
+  const at = (state, t, detail) => S.checkIn({ job: 'contracts-refresh', state, detail, source: 'mac' }, t)
+  const view = async (t) => (await S.readJobs(t)).jobs.find((j) => j.id === 'contracts-refresh')
+  await at('waiting', t0 - 50 * H, 'missed a run')                                       // nothing on record yet: nothing to keep
+  assert.equal((await view(t0)).status, 'waiting')
+  await at('success', t0 - 40 * H, 'ran clean')
+  assert.equal((await view(t0)).status, 'late', 'forty hours without a word')
+  await at('waiting', t0 - 2 * H, 'missed Dec 2 22:40; waiting for Dec 3 22:40')
+  const v = await view(t0)
+  assert.deepEqual([v.status, v.last.state, v.last.t, v.lastOk], ['ok', 'success', t0 - 40 * H, t0 - 40 * H])
+  assert.equal((await view(t0 + 29 * H)).status, 'late', 'and it goes late again if the run never comes')
+  await at('failure', t0 - H, 'it broke')
+  const n = pushes.length
+  await at('waiting', t0, 'waiting')
+  assert.deepEqual([(await view(t0)).status, pushes.length], ['failed', n], 'a red stands, and waiting pushes nothing')
+})

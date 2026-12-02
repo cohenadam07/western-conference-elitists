@@ -231,6 +231,12 @@ TOT, LEAGUE, N_LEAGUE, AT_POS = ranks()
 
 
 # ------------------------------------------------------------------ sections
+def carried_note(s):
+    """A figure carried forward says so first, whatever else is known about it."""
+    cf = s['detail'].get('carried_forward')
+    return cf and f"carried forward: last listed by {cf['source']} on {cf['last_seen']}; {cf['why']}"
+
+
 def year_rows(c):
     out = []
     ext_start = (c.get('contract_check') or {}).get('starts')
@@ -268,10 +274,8 @@ def year_rows(c):
                     'option': kind, 'option_deadline': dl, 'guarantee': s.get('guarantee'),
                     'dead_money': s['dead_money'], 'two_way': s['two_way'], 'tag': s['verification'], 'marker': s.get('marker'),
                     'figure_basis': s.get('figure_basis'), 'sources': s['sources'], 'checked': s.get('as_of') or AS_OF,
-                    'note': (s['detail'].get('rule_supported') or {}).get('evidence') or (s['detail'].get('hand_checked') or {}).get('fact')
-                    or (s['detail']['note'] if s['detail'].get('espn_dead_money') else None)
-                    or (f"carried forward: last listed by {s['detail']['carried_forward']['source']} on {s['detail']['carried_forward']['last_seen']}; {s['detail']['carried_forward']['why']}"
-                        if s['detail'].get('carried_forward') else None),
+                    'note': carried_note(s) or (s['detail'].get('rule_supported') or {}).get('evidence') or (s['detail'].get('hand_checked') or {}).get('fact')
+                    or (s['detail']['note'] if s['detail'].get('espn_dead_money') else None),
                     **({'last_seen': s['detail']['carried_forward']['last_seen']} if s['detail'].get('carried_forward') else {})})
     return out
 

@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- The Contract tab's refresh (refresh.sh): Basketball-Reference's contract pages and ESPN's rosters, every 2026-27
-     contract rebuilt and verified, the tab's files published to main. Every night at 10:40 PM Eastern (Adam, Nov 30 2026:
-     waking every three hours with a 20-hour rule moved the run about three hours earlier each day, into the other Mac
-     jobs); refresh.py still runs only when due. A Mac asleep at 10:40 runs it on waking; one that is off waits for the
-     next night. Checks in with the Control Room as contracts-refresh.
+     contract rebuilt and verified, the tab's files published to main. Every night at 10:40 PM Eastern, and every three
+     hours in the dated busy windows (schedule.json). A run the Mac slept through runs on waking if the next is at least
+     12 hours off, else waits for it; a Mac that was off catches up at the next of these times. Checks in with the Control Room as contracts-refresh.
 
      It runs from .worktrees/contracts-bot, its own clean checkout of main (made on first run, like the news job), and
      does nothing until the Contract tab is on main. Basketball-Reference: 10 s a page; a 403 or 429 writes
@@ -39,9 +38,19 @@
     <key>CT_BR_HOLD</key><string>/Users/adamcohen/.config/wce/contracts-br-hold</string>
     <key>WCE_CONTROL_ROOM_ENV</key><string>/Users/adamcohen/.config/wce/control-room.env</string>
   </dict>
-  <!-- one fixed time: after GM's pulls (6:10, 16:10) and clear of tracking (4:30, 10:30) and the news (8:00, 14:00, 23:30) -->
+  <!-- schedule.json's times, the same ones: 22:40 runs every night; the others run only in its dated busy windows, and
+       otherwise find nothing due (or a missed night to run late) -->
   <key>StartCalendarInterval</key>
-  <dict><key>Hour</key><integer>22</integer><key>Minute</key><integer>40</integer></dict>
+  <array>
+    <dict><key>Hour</key><integer>0</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>6</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>12</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>15</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>22</integer><key>Minute</key><integer>40</integer></dict>
+  </array>
   <key>RunAtLoad</key><false/>
   <key>ProcessType</key><string>Background</string>
   <key>LowPriorityIO</key><true/>
