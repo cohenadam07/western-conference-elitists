@@ -90,6 +90,7 @@ def refresh(site):
     t0 = time.time()
     cur = current()
     pairs = sorted({(lg, lbl) for lg, lbl, _, _ in cur})
+    failed = set()
     for lg, lbl, comp, code in cur:
         el.games(comp, code, refresh=True)
         el.people(comp, code, refresh=True)
@@ -98,7 +99,13 @@ def refresh(site):
                 # the last three days' games are fetched again: the league corrects box scores
                 start = g.get("utcDate") or ""
                 recent = start[:10] >= (dt.date.today() - dt.timedelta(days=3)).isoformat()
-                el.pull_game(comp, code, g["gameCode"], L.year_of(lbl) >= L.LEAGUES[lg]["pbp_from"], refresh=recent)
+                try:
+                    el.pull_game(comp, code, g["gameCode"], L.year_of(lbl) >= L.LEAGUES[lg]["pbp_from"], refresh=recent)
+                except RuntimeError as e:
+                    failed.add(f"{code}_{g['gameCode']}")
+                    # one game the API won't answer in JSON stays pending (nothing is cached, so `pending`
+                    # and the freshness job still see it); the rest of the night publishes
+                    print(f"::warning::{code} game {g['gameCode']}: {str(e)[:160]}")
     gates = {}
     for lg, lbl in pairs:
         gates[f"{lg}/{lbl}"] = SZ.run(lg, lbl)
@@ -118,7 +125,7 @@ def refresh(site):
     run(*args)
     done, _ = finals()
     idx = json.load(__import__("gzip").open(os.path.join(site, "public", "intl", "index.json.gz")))
-    b = {"last_ok": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "games": sorted(done),
+    b = {"last_ok": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "games": sorted(g for g in done if g not in failed),   # a pending game is tried again next run
          "through": idx.get("through"), "seasons": {k: {x: v.get(x) for x in ("games", "pass_box", "pass_court", "pass_shotfile")}
                                                     for k, v in gates.items()},
          "requests": net.stats(), "minutes": round((time.time() - t0) / 60, 1)}

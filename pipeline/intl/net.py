@@ -120,10 +120,12 @@ def cached(path, url, refresh=False):
         with gzip.open(full, "rt", encoding="utf-8") as f:
             return json.load(f)
     body = fetch(url)
-    for _ in range(3):   # v2 now and then answers XML despite Accept: application/json; ask again
+    # v2 now and then answers XML despite Accept: application/json (EuroLeague 2026-27 games 82 and 99 on
+    # the Mac, 103 on a GitHub runner, each JSON again minutes later): ask again, patiently
+    for wait in (5, 15, 30, 60, 90):
         if not body or body.lstrip()[:1] != b"<":
             break
-        time.sleep(3)
+        time.sleep(wait)
         body = fetch(url)
     data = None
     if body and body.strip():
