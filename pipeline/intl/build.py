@@ -224,7 +224,18 @@ def stat_values(sf):
     for s in C.STATS:
         rv = raw[s.key] if s.key in raw else pd.Series(dtype=float)
         av = sf["adj"].get(s.key)
-        out[s.key] = (rv, av if av is not None else rv)
+        if av is not None and len(rv):
+            # no raw value (a man with no possessions) means no adjusted one: the schedule fit would
+            # otherwise hand him its intercept (0.2227 points a possession for three 0-minute men in 2026-27)
+            av = av.where(rv.reindex(av.index).notna())
+        av = av if av is not None else rv
+        if len(rv) and s.unit != "per":
+            # the same rule as the published row: a rate over no sample is no value, so it is in no pool
+            # (Next Gen 2008-09: eleven qualified men with minutes and no possessions were ranked, then nulled)
+            n = sample_of(sf, s).reindex(rv.index)
+            rv = rv.where(~(n <= 0))
+            av = av.where(~(n.reindex(av.index) <= 0))
+        out[s.key] = (rv, av)
     return out
 
 
@@ -483,7 +494,10 @@ def teams_file(league, lbl, out):
     if tm.empty:
         return 0
     g = tm.groupby("team").sum(numeric_only=True)
+    have = {p["team"] for p in out["players"]}
     for team in g.index:
+        if team not in have:
+            continue        # no player on the box all season (Next Gen 2004-05 JPU: two empty boxes)
         x = g.loc[team]
         efg = (x.fgm + 0.5 * x.fg3m) / max(1, x.fga)
         tovp = (x.tov + x.team_tov) / max(1, x.fga + C.FT_FACTOR * x.fta + x.tov + x.team_tov)

@@ -566,11 +566,16 @@ async function lineups({ team, league, season, size, with: withNames, without })
 async function game({ game_id, league, season }) {   // league and season narrow the search when given
   const idx = await index()
   const ls = league ? [await pickLeague(league)] : idx.leagues
-  const m = String(game_id).match(/(\d{4})_/)
-  const hint = m ? `${m[1]}-${String(+m[1] + 1).slice(-2)}` : null
+  // the id carries its year: E2026_82 (season 2026-27), or a Next Gen tournament's two digits, JTR26_1,
+  // which can be either half of a season (an autumn tournament or a winter one)
+  const id = String(game_id)
+  const m4 = id.match(/^[A-Z]+(\d{4})_/), m2 = id.match(/(\d{2})_\d+$/)
+  const lab = (y) => `${y}-${String(y + 1).slice(-2)}`
+  const y = m4 ? +m4[1] : m2 ? 2000 + +m2[1] : null      // Next Gen's J2008 is the 2007-08 final, so both
+  const hints = y ? [lab(y), lab(y - 1)] : []
   const tries = []
   for (const L of ls) for (const s of seasonsOf(L)) if (!season || s.season === season) tries.push({ L, s })
-  tries.sort((a, b) => (b.s.season === hint) - (a.s.season === hint))
+  tries.sort((a, b) => hints.includes(b.s.season) - hints.includes(a.s.season))
   let hit = null
   for (const { L, s } of tries.slice(0, 12)) {
     const g = await gamesDoc(L.key, s.season).catch(() => null)

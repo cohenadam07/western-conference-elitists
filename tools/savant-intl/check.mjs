@@ -206,6 +206,7 @@ test('the files\' percentiles follow the contract\'s function (within the 4-deci
   }
   const nb = bad.filter((x) => x.includes('no bucket')).length
   console.log(`      ${n} file percentiles recomputed: ${exact} exact, ${n - exact - (bad.length - nb)} one point off (4-decimal rounding), ${bad.length - nb} off by more; ${nb} no-bucket players without the all-positions pool`)
+  const tally = {}; for (const b of bad) { const w = b.split(" "); const key = `${w[0]} ${w[1]} ${w[3]} ${w[4].replace(":", "")}`; tally[key] = (tally[key] || 0) + 1 }; console.log("      off by more, by season and stat:", JSON.stringify(tally))
   assert.equal(bad.length, 0, `${bad.length} file percentiles break the contract, e.g.:\n${bad.slice(0, 12).join('\n')}\n(pipeline/intl/build.py: the position pools rank r1(value, 6) against unrounded values, so a player can sit below himself; a player with no bucket gets pc.pos for one stat only)`)
 })
 
