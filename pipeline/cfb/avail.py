@@ -185,6 +185,9 @@ def participation():
     tg = fa.groupby(["season", "game_id", "team", "date", "group"]).agg(N=("n", "sum"), NN=("named", "sum")).reset_index()
     sched = (pd.read_parquet(WORK / "pg_team_all.parquet", columns=["season", "game_id", "team", "date"])
              .query(f"season >= {FIRST} and season <= {LAST}").drop_duplicates(["game_id", "team"]))
+    U = upcoming()
+    sched = pd.concat([sched, U], ignore_index=True)
+    UP = set(zip(U.game_id, U.team))
     # Players only: a negative id is the play-by-play's stand-in for an unidentified man (Dec 2: pid -103071 and
     # friends carried -0.9 EPA a dropback and made ±30-point group swings). Their plays stay in the team's totals.
     fa = fa[fa.pid > 0]
@@ -236,7 +239,7 @@ def participation():
             for i, g in enumerate(gids):
                 Ngame = float(NG.get(g, 0.0))
                 Nexp_ = float(np.mean(vols)) if vols else (nprev if nprev else Ngame)
-                Nev = min(Ngame, Nexp_)
+                Nev = Nexp_ if (g, team) in UP else min(Ngame, Nexp_)
                 key_ = {p: rk[p] / rk_w for p in rk} if rk_w > 0 else {}
                 order = sorted(key_, key=lambda p: (-key_[p], -(np.median(hist[p]) if hist.get(p) else 0.0), p))
                 order = [p for p in order if key_[p] > 1e-4 or p in seed]
@@ -248,7 +251,9 @@ def participation():
                     got = gotg.get(p, 0.0)
                     usual = float(np.median(hist[p])) if hist.get(p) else (seed_u.get(p, 0.0) if p not in played_yet else 0.0)
                     lam = usual * Nev
-                    if got > 0 or (g, p) in touched:
+                    if (g, team) in UP:
+                        st = "upcoming"
+                    elif got > 0 or (g, p) in touched:
                         st = "played"
                     elif Ngame > 0 and np.exp(-lam) < POISSON_P0:
                         st = "absent"
@@ -283,7 +288,7 @@ def participation():
     P = pd.DataFrame(out, columns=["season", "team", "game_id", "group", "pid", "rank", "share", "lam", "got", "N", "status", "seeded",
                                   "order_key"])
     P = P.merge(sched[["game_id", "team", "date"]], on=["game_id", "team"], how="left")
-    D = def_participation(touched)
+    D = def_participation(touched, U)
     P = pd.concat([P, D], ignore_index=True)
     P.to_parquet(WORK / "avail_participation.parquet", index=False)
     cls = P.groupby(["group", "status"]).size().unstack(fill_value=0)
@@ -294,7 +299,18 @@ def participation():
     return P
 
 
-def def_participation(touched):
+def upcoming():
+    """Each team's next game not yet played (this season): the live rows. They carry the depth order, shares,
+    usual shares and expected volume as of today, with status "upcoming", and are never judged."""
+    g = pd.read_parquet(WORK / "games.parquet", columns=["game_id", "season", "date", "home", "away", "final"])
+    now = pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=12)
+    g = g[(g.season == LAST) & ~g.final.astype(bool) & (g.date >= now)]     # stale unplayed rows are not "next"
+    x = pd.concat([g.rename(columns={"home": "team"})[["season", "game_id", "team", "date"]],
+                   g.rename(columns={"away": "team"})[["season", "game_id", "team", "date"]]])
+    return x.sort_values(["date", "game_id"]).drop_duplicates("team").reset_index(drop=True)
+
+
+def def_participation(touched, U=None):
     """Defenders, 2024 on: starters at each slot by recent appearances (ties: credited events), and the Poisson
     rule on box-score tackles for who was absent: his tackles per defensive play over the games he played, times
     the defensive plays of this game capped at the team's expected (its earlier games' mean). Per GAME, a healthy
@@ -309,6 +325,9 @@ def def_participation(touched):
     d["ev"] = d.b_tkl.fillna(0) + d.b_sack.fillna(0) + d.b_pd.fillna(0) + d.b_hur.fillna(0)
     sched = (pd.read_parquet(WORK / "pg_team_all.parquet", columns=["season", "game_id", "team", "date", "dplays"])
              .query(f"season >= {DEF_FROM} and season <= {LAST}").drop_duplicates(["game_id", "team"]))
+    U = upcoming() if U is None else U
+    UP = set(zip(U.game_id, U.team))
+    sched = pd.concat([sched, U.assign(dplays=np.nan)], ignore_index=True)
     dpl = dict(zip(zip(sched.game_id, sched.team), sched.dplays.astype(float)))
     box = set(d.game_id)
     out = []
@@ -321,7 +340,7 @@ def def_participation(touched):
         vols = []
         dec = np.exp(-1.0 / ORDER_TAU["*"])
         for g in sg.game_id:
-            if g not in box:
+            if g not in box and (g, team) not in UP:
                 continue
             Dg = dpl.get((g, team), np.nan)
             Dg = Dg if Dg == Dg else (np.mean(vols) if vols else 65.0)
@@ -332,7 +351,9 @@ def def_participation(touched):
                 listed.sort(key=lambda p: (-rk[p], -ev[p], p))
                 for rank, p in enumerate(listed):
                     lam = tk[p] / dp[p] * Dev if dp.get(p, 0) > 0 else 0.0
-                    if p in byg.get(g, {}) or (g, p) in touched:
+                    if (g, team) in UP:
+                        st = "upcoming"
+                    elif p in byg.get(g, {}) or (g, p) in touched:
                         st = "played"
                     elif np.exp(-lam) < POISSON_P0:
                         st = "absent"
@@ -626,14 +647,18 @@ def expected_n(P):
         ["season", "team", "game_id", "group", "date", "N"]].sort_values("date")
     t["cum"] = t.groupby(["season", "team", "group"]).N.cumsum() - t.N
     t["k"] = t.groupby(["season", "team", "group"]).cumcount()
-    last = t.groupby(["season", "team", "group"]).N.mean().rename("prev").reset_index().assign(season=lambda d: d.season + 1)
+    real = t.N > 0
+    last = t[real].groupby(["season", "team", "group"]).N.mean().rename("prev").reset_index().assign(season=lambda d: d.season + 1)
     # the league fallback is LAST season's league mean (this season's would include games after kickoff)
-    lg = t.groupby(["season", "group"]).N.mean().rename("lg").reset_index()
+    lg = t[real].groupby(["season", "group"]).N.mean().rename("lg").reset_index()
     lg = pd.concat([lg.assign(season=lg.season + 1), lg[lg.season == lg.season.min()]]).drop_duplicates(["season", "group"])
     t = t.merge(last, on=["season", "team", "group"], how="left").merge(lg, on=["season", "group"], how="left")
     t["Nexp"] = np.where(t.k > 0, t.cum / t.k.clip(lower=1), t.prev.fillna(t.lg))
-    d = pd.read_parquet(WORK / "pg_team.parquet", columns=["season", "game_id", "team", "date", "dplays"]).sort_values("date")
-    d["cum"] = d.groupby(["season", "team"]).dplays.cumsum() - d.dplays
+    d = pd.read_parquet(WORK / "pg_team.parquet", columns=["season", "game_id", "team", "date", "dplays"])
+    U = upcoming()
+    d = pd.concat([d, U[~U.game_id.isin(d.game_id)].assign(dplays=np.nan)], ignore_index=True).sort_values("date")
+    d["_dp"] = d.dplays.fillna(0.0)          # an upcoming game adds nothing to the running total
+    d["cum"] = d.groupby(["season", "team"])._dp.cumsum() - d._dp
     d["k"] = d.groupby(["season", "team"]).cumcount()
     lgd = d.groupby("season").dplays.mean().rename("lg").reset_index()
     lgd = pd.concat([lgd.assign(season=lgd.season + 1), lgd[lgd.season == lgd.season.min()]]).drop_duplicates("season")
@@ -723,6 +748,34 @@ def refill():
     return best
 
 
+def group_dg(x, ab, grp, rr, rep, M):
+    """One team-game-group's raw ΔG (points; positive where the cap will bind) for the absent mask `ab` over the
+    group's listed men `x` (sorted by rank, with rate, share, Nexp/Dexp and envc). Shared by the historical walk
+    (dg) and the live scenario draws (scenario_dr), so both price a lineup the same way."""
+    # replacement level in this team's context: the fill-in mean plus the prior's team-context term
+    rep_g = rep[grp] + M[grp][1].get("envc", 0.0) * float(np.nan_to_num(x.envc.iloc[0]))
+    r = x.rate.to_numpy()
+    names = x.pid.to_numpy()
+    if grp in DEF_GROUPS:
+        S = DEF_STARTERS[grp]
+        D = float(x.Dexp.iloc[0])
+        st_ab = [i for i in range(min(S, len(x))) if ab[i]]
+        bench = [i for i in range(S, len(x)) if not ab[i]]
+        d_raw = 0.0
+        for j, i in enumerate(st_ab):
+            rb = r[bench[j]] if j < len(bench) else rep_g
+            d_raw += (rb - r[i]) * D
+        return d_raw, len(st_ab), names[st_ab].tolist()
+    rule = rr[grp]
+    s = x.share.to_numpy()
+    N = float(x.Nexp.iloc[0])
+    new, rest = refill_shares(s, ab, rule["rule"], rule["f"] if rule["f"] is not None else 0.5)
+    s0 = s / s.sum() if s.sum() > 1 else s
+    rest0 = max(0.0, 1.0 - s0.sum())
+    d_raw = N * (np.sum((new - s0) * r) + (rest - rest0) * rep_g)
+    return d_raw, int(ab[:STARTERS[grp]].sum()), names[ab].tolist()
+
+
 def dg(P=None, R=None, models=None, refill_rule=None, write=True):
     """Each team-game's change in every group's value from its absences, in points per game (ΔG <= 0).
     Offence and specialists: shares refill by the chosen rule; value = expected opportunities x sum(share x rate)
@@ -744,31 +797,7 @@ def dg(P=None, R=None, models=None, refill_rule=None, write=True):
     for (gid, team, grp), x in H.groupby(["game_id", "team", "group"], sort=False):
         x = x.sort_values("rank")
         ab = (x.status == "absent").to_numpy()
-        # replacement level in this team's context: the fill-in mean plus the prior's team-context term
-        rep_g = rep[grp] + M[grp][1].get("envc", 0.0) * float(np.nan_to_num(x.envc.iloc[0]))
-        r = x.rate.to_numpy()
-        names = x.pid.to_numpy()
-        if grp in DEF_GROUPS:
-            S = DEF_STARTERS[grp]
-            D = float(x.Dexp.iloc[0])
-            st_ab = [i for i in range(min(S, len(x))) if ab[i]]
-            bench = [i for i in range(S, len(x)) if not ab[i]]
-            d_raw = 0.0
-            for j, i in enumerate(st_ab):
-                rb = r[bench[j]] if j < len(bench) else rep_g
-                d_raw += (rb - r[i]) * D
-            n_ab_st = len(st_ab)
-            out_ab = names[st_ab].tolist()
-        else:
-            rule = rr[grp]
-            s = x.share.to_numpy()
-            N = float(x.Nexp.iloc[0])
-            new, rest = refill_shares(s, ab, rule["rule"], rule["f"] if rule["f"] is not None else 0.5)
-            s0 = s / s.sum() if s.sum() > 1 else s
-            rest0 = max(0.0, 1.0 - s0.sum())
-            d_raw = N * (np.sum((new - s0) * r) + (rest - rest0) * rep_g)
-            n_ab_st = int(ab[:STARTERS[grp]].sum())
-            out_ab = names[ab].tolist()
+        d_raw, n_ab_st, out_ab = group_dg(x, ab, grp, rr, rep, M)
         out.append((int(x.season.iloc[0]), gid, team, grp, min(0.0, d_raw), d_raw, int(ab.sum()), n_ab_st,
                     " ".join(str(int(p)) for p in out_ab)))
     G = pd.DataFrame(out, columns=["season", "game_id", "team", "group", "dG", "dG_raw", "n_absent", "n_absent_starters", "absent"])
@@ -1214,9 +1243,67 @@ def cap_causes():
     print("seeded from last season:", C.groupby("first_game_from_last_season").binds.agg(["size", "mean"]).round(3).to_dict())
 
 
+def rows():
+    """The per-player game rows every rate is built from (2009 on), kept in the scratch folder."""
+    R = game_rows()
+    R.to_parquet(SCRATCH / "game_rows.parquet", index=False)
+    print("game rows:", len(R), "| seasons", int(R.season.min()), "-", int(R.season.max()))
+
+
+# ---------------------------------------------------------------- step 9: live, before kickoff
+N_SCEN = 2000                     # scenario draws per team-game (the brief's minimum)
+
+
+def live_frame(P=None, R=None):
+    """The upcoming rows with everything group_dg needs: rate, share, Nexp/Dexp, envc."""
+    P = pd.read_parquet(WORK / "avail_participation.parquet") if P is None else P
+    R = pd.read_parquet(SCRATCH / "game_rows.parquet") if R is None else R
+    U = P[P.status == "upcoming"].copy()
+    X = rates_for(U, R)
+    U = U.merge(X[["game_id", "group", "pid", "rate", "pre_n", "prior", "envc"]], on=["game_id", "group", "pid"], how="left")
+    ne, de = expected_n(P)
+    return U.merge(ne, on=["game_id", "team", "group"], how="left").merge(de, on=["game_id", "team"], how="left")
+
+
+def scenario_dr(U, probs, w=None, n=N_SCEN, seed=20261202, bowl=False):
+    """One team-game's ΔR (points) over n scenario draws. `U`: that team-game's upcoming rows (live_frame).
+    `probs`: {pid: P(out)}. Each man is drawn once per scenario and the draw applies to every group he is listed in
+    (a quarterback out is out of the QB-run chain too). Returns (draws, solo) where solo[pid] is the ΔR with only him
+    out: how much each one moves it."""
+    w = w or json.loads((STATE_DIR / "avail_weights.json").read_text())
+    rr = json.loads((STATE_DIR / "avail_refill.json").read_text())
+    rep, M = repl_rates(), load_prior()
+    mult = 1.0 + (w.get("bowl", 0.0) if bowl else 0.0)
+    pids = [p for p, q in probs.items() if q > 0 and p in set(U.pid)]
+    rng = np.random.default_rng(seed)
+    D = rng.random((n, len(pids))) < np.array([probs[p] for p in pids])[None, :] if pids else np.zeros((n, 0), bool)
+    groups = {g: x.sort_values("rank") for g, x in U.groupby("group")}
+    cache = {}
+
+    def price(outset):
+        if outset in cache:
+            return cache[outset]
+        tot = 0.0
+        for g, x in groups.items():
+            wg = w.get(WEIGHT_GROUP.get(g, g), 0.0)
+            if not wg:
+                continue
+            ab = x.pid.isin(outset).to_numpy()
+            if not ab.any():
+                continue
+            raw, _, _ = group_dg(x, ab, g, rr, rep, M)
+            tot += wg * min(0.0, raw)
+        cache[outset] = mult * tot
+        return cache[outset]
+
+    draws = np.array([price(frozenset(np.array(pids)[row].tolist())) for row in D]) if pids else np.zeros(n)
+    solo = {p: price(frozenset([p])) for p in pids}
+    return draws, solo
+
+
 def main(argv):
     {"participation": participation, "prior": prior, "refill": refill, "dg": dg, "fit": fit, "fullstrength": fullstrength,
-     "holdout": holdout, "report": report, "causes": cap_causes}[argv[0]]()
+     "holdout": holdout, "report": report, "causes": cap_causes, "rows": rows}[argv[0]]()
 
 
 if __name__ == "__main__":
