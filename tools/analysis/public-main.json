@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "the Contract tab in the NBA player tools and Data Room (connector 3.10.0), on top of one id per player (Nov 26), as main will list it once merged",
+ "commit": "GM Savant contract grades (nba_gm_decisions gains the type 'signed draft pick'), as main will list it once merged",
  "public": {
   "tools": 85,
-  "tools_sha256": "5ef4a78bf2bc67ae47da868abe9c40e04820f149ffe129fad9c5ab2e5d8f35a8",
+  "tools_sha256": "f7ee67cf8c7f7a7876bc4ed2340199eff01501c3afb30500ba86df2d96087d6d",
   "instructions_sha256": "6854db2c6a86375d764521f8e32b0e7cbc0c994f2c6e58e85e6d98356283f20f",
-  "upfront": 81513
+  "upfront": 81533
  },
  "key": {
   "tools": 86,
-  "tools_sha256": "0998f13d0521db7fb0da95d90757ea854a40d108ffcc664b367f8779f42c8a9e",
+  "tools_sha256": "bc07be185c4944e872e914d42fab98a29a1d2a8ea9b7a214351ca51bbcfcc1c9",
   "instructions_sha256": "668eb20a7a9ab74a23f05f730cc507f1e338944c732c0248f7150a45dd2ae3fa",
-  "upfront": 85499
+  "upfront": 85519
  },
  "unknown": {
   "tools": 85,
-  "tools_sha256": "5ef4a78bf2bc67ae47da868abe9c40e04820f149ffe129fad9c5ab2e5d8f35a8",
+  "tools_sha256": "f7ee67cf8c7f7a7876bc4ed2340199eff01501c3afb30500ba86df2d96087d6d",
   "instructions_sha256": "ce37d235c50d5df07f5e245ce74e1fbafff861928eac661e5755624424ebf021",
-  "upfront": 81513
+  "upfront": 81533
  },
  "unchecked": {
   "tools": 85,
-  "tools_sha256": "5ef4a78bf2bc67ae47da868abe9c40e04820f149ffe129fad9c5ab2e5d8f35a8",
+  "tools_sha256": "f7ee67cf8c7f7a7876bc4ed2340199eff01501c3afb30500ba86df2d96087d6d",
   "instructions_sha256": "3e02329920fe113205c611d17357cb25672ac33b2a807a7cdac09c285e9c52c0",
-  "upfront": 81513
+  "upfront": 81533
  }
 }

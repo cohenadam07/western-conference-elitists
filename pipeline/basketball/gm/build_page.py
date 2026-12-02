@@ -81,18 +81,25 @@ for _d in D:
     _d.update(TITLES.get(_d.get('decision_id'), {}))
 
 
+def blended(d, h, which):
+    """A decision's blended grade: its points plus its titles. None for one graded against what it cost: its titles are the
+    value's, which the cost is not taken off."""
+    return None if h['basis'] == 'value over what he was paid' else blend(d[which], d.get('titles_' + which))
+
+
 def blend(points, titles):
     return None if points is None or titles is None else round(points + LAM * titles, 1)
 # which skills repeat, and in how many of the five tests (the notes and explainers say it from this, not typed)
 _TESTS = ('date', 'oddeven', 'stakes', 'stake-weighted', 'spell')
 REPEAT_PASSES = {k.split('|')[0]: sum(1 for t in _TESTS if (v.get(t) or {}).get('lo', -1) > 0) for k, v in REP['results'].items() if k.endswith('|turned_out')}
-REPEATING = sorted(k for k, v in REP['results'].items() if k.endswith('|turned_out') and v.get('verdict', '').startswith('skill'))
+REPEATING = sorted(k for k, v in REP['results'].items() if k.endswith('|turned_out') and v.get('verdict', '').startswith('skill') and not k.startswith('re-signing and extensions|'))
 REPEATING = [k.split('|')[0] for k in REPEATING]
 NUMBER = ('no', 'one', 'two', 'three', 'four', 'five')
 
 
 def _verdicts(grade):
-    return {k.split('|')[0]: v.get('verdict', '') for k, v in REP['results'].items() if k.endswith('|' + grade)}
+    # the value of players kept ('re-signing and extensions') is not a grade since 1.2.0, so it is not named as a skill
+    return {k.split('|')[0]: v.get('verdict', '') for k, v in REP['results'].items() if k.endswith('|' + grade) and not k.startswith('re-signing and extensions|')}
 
 
 def _names(xs):
@@ -114,8 +121,6 @@ def repeat_sentence():
             out += ', which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them'
     if unclear:
         out += '; ' + _names(unclear) + (' passes' if len(unclear) == 1 else ' pass') + ' some tests but not both splits'
-        if 're-signing and extensions' in unclear:
-            out += ', and re-signing likely reflects having stars to re-sign'
     return out
 
 
@@ -209,7 +214,7 @@ NOTES = [
     ('Decision grades', 'Decision grades use Savant player value, which undersells defenders, until RAPM is part of Savant value.'),
     ('Defense before 2007-08', 'Savant value before 2007-08 counts defense only through steals, blocks and rebounds.'),
     ('Expected control', 'What a GM inherited and left counts each later season by the chance the team still controls the player: 1 under contract (through any trade), then the rate at which teams have kept players like him. Both sides of a handover are valued the same day. Contract lengths are the seasons played out, so a later opt-out or waiver shortens them.'),
-    ('Re-signing', 'Re-signings are credited with the value of the player kept, so the number may reflect the stars he had. Against cost (from 2005-06) it does not repeat, so it has no percentile.'),
+    ('Re-signing', 'A signing, re-signing or extension with its contract on file (2005-06 on) is graded by value over what he was paid, over every season of the contract. The value of the players he kept is shown beside it, not as a grade: it may reflect the stars he had. A team\'s own draft pick signing his first contract has no grade of its own: the draft grade counts him.'),
     ('Skills', f"{repeat_sentence()} (repeatability tests on this page), so skills are shown as what happened, without percentiles. Skills overlap, so they don't add up to GM Value Added."),
     ('Early era', 'Before 1985 there were not enough earlier seasons to grade a decision at the time; drafts before 1990 are graded on how they turned out only.'),
     ('Protections', 'Pick protections before 2017 are hand-filled from press coverage for the biggest trades; elsewhere an unknown protection makes the at-the-time grade low confidence.'),
@@ -226,7 +231,7 @@ NOTES = [
 SKILL_LABEL = {'drafting': 'Drafting (against the board, else the slot)', 'second-round finds': 'Second-round finds',
                'deviation success': 'Picks off the board, against the player passed on', 'fit picks': 'Fit picks (inferred from roster needs)',
                'holding': 'Holding young players', 'trades': 'Trades', 'free agency': 'Free agency',
-               'role players': 'Role players', 're-signing and extensions': 'Re-signing and extensions', 'coach hiring': 'Coach hiring and firing',
+               'role players': 'Role players', 're-signing and extensions': 'Value of players kept (not a grade)', 'coach hiring': 'Coach hiring and firing',
                'free agency against cost': 'Free agency against cost', 're-signing against cost': 'Re-signing and extensions against cost'}
 
 
@@ -281,7 +286,7 @@ def decision_label(d):
     if d.get('text'):
         return d['text']
     verb = {'signing': 'Signed', 're-signing': 'Re-signed', 'extension': 'Extended', 'left in free agency': 'Left in free agency:', 'waiver': 'Waived', 'release': 'Released',
-            'waiver claim': 'Claimed'}.get(d['type'], d['type'])
+            'waiver claim': 'Claimed', 'signed draft pick': 'Signed draft pick'}.get(d['type'], d['type'])
     return f"{verb} {d.get('player') or d.get('asset')}"
 
 
@@ -529,8 +534,8 @@ def main():
             card['big_moves'] = [{'id': did(d), 'date': d['agreed'], 'label': decision_label(d), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'weight': w,
                                   'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'), 'blended': blend(d['turned_out'], d.get('titles_turned_out')),
                                   'tree': move_tree(d)} for d, w in big]
-            card['marks'] = [{'date': d['agreed'], 'label': decision_label(d)[:90], 'turned_out': round((d['turned_out'] or 0) * w, 1)} for d, w in
-                             sorted(decs, key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:10]]
+            card['marks'] = [{'date': d['agreed'], 'label': decision_label(d)[:90], 'turned_out': round((SAL.headline(d)['turned_out'] or 0) * w, 1)} for d, w in
+                             sorted((x for x in decs if SAL.headline(x[0])['ranked']), key=lambda x: -abs((SAL.headline(x[0])['turned_out'] or 0) * x[1]))[:10]]
             if r['active']:
                 share, n = built_share(r)
                 card['roster_built'] = share
@@ -540,14 +545,17 @@ def main():
             card.update(SAL.spell(r, {y: sh for y, sh, _ in ss}, ss, decs))      # payroll, tax, dead money, value per dollar, cap management, cap outlook: null until 1.1.0
             card['report'] = scouting(name, r, card, det, decs)
             cards.append(card)
+        HL = {did(d): SAL.headline(d) for d, _ in dec_by[pid]}
         log = [{'id': did(d), 'date': d['agreed'], 'official': d['date'], 'type': d['type'], 'team': d['team'], 'team_name': team_name(d['team'], d['agreed']), 'label': decision_label(d), 'weight': w,
-                'source_text': d.get('text'), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'at_time_note': d.get('at_time_note'), 'low_confidence': d['low_confidence'],
+                'source_text': d.get('text'), 'at_time': HL[did(d)]['at_time'], 'turned_out': HL[did(d)]['turned_out'], 'at_time_note': d.get('at_time_note'),
+                'low_confidence': d['low_confidence'] + ([SAL.JUDGED_WITHOUT] if HL[did(d)]['basis'] == SAL.JUDGED_WITHOUT else []),
+                'basis': HL[did(d)]['basis'], 'cost_note': HL[did(d)]['cost_note'], 'ranked': HL[did(d)]['ranked'], 'runs_low': HL[did(d)]['runs_low'] or None, 'value_at_time': HL[did(d)]['value_at_time'], 'value_turned_out': HL[did(d)]['value_turned_out'], 'was': d.get('was'),
                 'models': d.get('models'), 'frozen_on': d.get('frozen_on'), 'grade_version': GR.VERSION, 'player_id': d.get('player_id') or pid_num(d.get('asset') or ''),
                 'coach_id': d.get('coach_id'), 'in': [asset_ref(a) for a in d.get('in', [])], 'out': [asset_ref(a) for a in d.get('out', [])],
                 'grade_label': d.get('grade_label'), 'best_available': d.get('best_available'), 'best_available_rank': d.get('best_available_rank'),
                 'consensus_rank': d.get('consensus_rank'), 'easy_pick': d.get('easy_pick'),
                 'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'),
-                'blended_at_time': blend(d['at_time'], d.get('titles_at_time')), 'blended_turned_out': blend(d['turned_out'], d.get('titles_turned_out')), **SAL.decision(d)}
+                'blended_at_time': blended(d, HL[did(d)], 'at_time'), 'blended_turned_out': blended(d, HL[did(d)], 'turned_out'), **SAL.decision(d)}
                for d, w in sorted(dec_by[pid], key=lambda x: x[0]['agreed'])]
         coach = next((t.get('coach_id') for t in TEN if t['person_id'] == pid and t.get('coach_id')), None)
         g = {'id': pid, 'name': name, 'coach_id': coach, 'spells': cards, 'decisions': log,
@@ -658,7 +666,7 @@ def verdict(sk):
     v = r.get('verdict', 'not testable')
     if sk == 're-signing and extensions':
         n = sum(1 for t in ('date', 'oddeven', 'stakes', 'stake-weighted', 'spell') if (r.get(t) or {}).get('lo', -1) > 0)
-        return f"repeats in {('no', 'one', 'two', 'three', 'four', 'five')[n]} of five tests, which likely reflects having stars to re-sign: no percentile: " + ("against cost it repeats" if (REP['results'].get('re-signing against cost|turned_out') or {}).get('verdict', '').startswith('skill') else "against cost it does not repeat")
+        return f"value, not a grade: repeats in {('no', 'one', 'two', 'three', 'four', 'five')[n]} of five tests, which likely reflects having stars to re-sign: no percentile: " + ("against cost it repeats" if (REP['results'].get('re-signing against cost|turned_out') or {}).get('verdict', '').startswith('skill') else "against cost it does not repeat")
     return 'describes what happened (does not repeat)' if not v.startswith('skill') else v
 
 
@@ -737,7 +745,9 @@ def scouting(name, r, card, det, decs):
         lot = det['luck']['lottery']
         if abs(lot) >= 100:
             s.append(f"The lottery {'helped' if lot > 0 else 'cost'} him {abs(lot):,.0f} points against his odds.")
-    moves = [x for x in decs if x[0]['type'] in ('trade', 'sign-and-trade', 'draft', 'signing')]   # re-signings wait for salaries
+    # (a signing judged without salaries is not ranked beside the ones graded against pay)
+    moves = [(dict(x[0], turned_out=h['turned_out']), x[1]) for x in decs if x[0]['type'] in ('trade', 'sign-and-trade', 'draft', 'signing')
+             for h in [SAL.headline(x[0])] if h['ranked']]
     best = max(moves, key=lambda x: (x[0]['turned_out'] or 0) * x[1], default=None)
     worst = min(moves, key=lambda x: (x[0]['turned_out'] or 0) * x[1], default=None)
     if best and (best[0]['turned_out'] or 0) > 300:
@@ -777,33 +787,43 @@ DICT = {
         'tx': ('id', 'the transaction', ''), 'source': ('text', 'source link or "inferred"', 'Basketball-Reference, ESPN, NBA.com, press')}),
     'gm_decisions': ('one decision by one team, with both grades', {
         'decision_id': ('id', 'the decision', ''), 'agreed': ('date', 'agreement date (the at-the-time grade uses data before it)', ''), 'official': ('date', 'official date', ''),
-        'type': ('text', 'trade, draft, signing, re-signing, extension, left in free agency (his rights ended and he signed elsewhere: whether the team made an offer is not known), waiver, release, waiver claim, sign-and-trade, coach hire, coach firing', ''),
+        'type': ('text', 'trade, draft, signing, re-signing, extension, signed draft pick (a team\'s own draft pick, or draft rights it traded for, on his first contract: no grade of its own), left in free agency (his rights ended and he signed elsewhere: whether the team made an offer is not known), waiver, release, waiver claim, sign-and-trade, coach hire, coach firing', ''),
         'team': ('code', 'the deciding team', ''), 'credited': ('text', 'person:weight, " | " between', 'credit table'),
-        'at_time': ('points', 'value of the decision with only what was known that day (ten seasons, 5%)', 'point-in-time model, version in models'),
-        'turned_out': ('points', 'what it produced and is projected to produce, following traded assets', 'Savant value, era footing'),
+        'at_time': ('points', 'the grade with only what was known that day: the value of the decision (ten seasons, 5%); for a signing, re-signing or extension with its contract on file (2005-06 on), value over what he was paid (cost_grade; see grade_basis)', 'point-in-time model, version in models'),
+        'turned_out': ('points', 'the grade on what it produced and is projected to produce, following traded assets; for a signing, re-signing or extension with its contract on file, cost_grade_turned_out', 'Savant value, era footing'),
         'at_time_note': ('text', 'why there is no at-the-time grade, when there is none', ''), 'low_confidence': ('text', 'reasons, " | " between', ''),
         'models': ('text', 'model versions behind the at-the-time grade', ''), 'grade_version': ('text', 'grading code version', ''), 'label': ('text', 'what happened', ''),
-        'grade_basis': ('text', 'drafts: consensus (graded against the best available on the consensus board) or slot (no consensus board exists for that draft)', 'boards.py: archived big boards'),
+        'grade_basis': ('text', 'drafts: consensus (graded against the best available on the consensus board) or slot (no consensus board exists for that draft); signings, re-signings and extensions: value over what he was paid, or judged without salaries (before 2005-06, or no contract on file)', 'boards.py: archived big boards'),
         'consensus_rank': ('int', 'drafts: the chosen player\'s consensus rank among that draft\'s players', 'boards.py'),
         'best_available': ('text', 'drafts: the highest consensus-ranked player still available at the pick', 'boards.py'),
         'best_available_rank': ('int', 'drafts: his consensus rank', 'boards.py'),
         'titles_at_time': ('titles', 'expected titles at the time: the at-the-time points by season x the projected title curve\'s slope that day', 'titles.py, titles_dec.py'),
         'titles_turned_out': ('titles', 'expected titles as it turned out: the points by season x the team-season\'s secant slope (played seasons), today\'s projection after', 'titles.py, titles_dec.py'),
-        'blended_at_time': ('points', 'at_time + lambda x titles_at_time (lambda in the dictionary notes)', ''),
+        'blended_at_time': ('points', 'at_time + lambda x titles_at_time (lambda in the dictionary notes); null for a grade against what he was paid (the titles are the value\'s)', ''),
         'blended_turned_out': ('points', 'turned_out + lambda x titles_turned_out', ''),
-        'salary_cost': ('dollars', 'salary the decision committed over the whole contract, through any later trade (signings and re-signings from 2005-06; trades: what came in); null where it is not on file or before 2005-06', 'the Contract tab'),
+        'salary_cost': ('dollars', 'salary over the whole contract, seasons not played yet and options included, through any later trade; it ends at the player\'s next signing, a declined option or a waiver (signings, re-signings and extensions from 2005-06; trades: what came in); null where it is not on file or before 2005-06', 'the Contract tab'),
         'cap_hit': ('dollars', 'first-season cap hit of what came in, less what went out; null before 2005-06', 'the Contract tab'),
-        'value_per_dollar': ('points per $1M', 'turned_out per million dollars of salary_cost; null without a salary_cost', 'the Contract tab'),
+        'value_per_dollar': ('points per $1M', 'signings, re-signings and extensions: the value over the contract\'s seasons (produced, then projected) per million dollars of salary_cost; trades: turned_out per million; null without a salary_cost', 'the Contract tab'),
         'dead_money': ('dollars', 'waivers and releases: what they left on the cap; null before 2005-06', 'the Contract tab'),
         'years_of_control': ('seasons', 'seasons left under contract on the day, through any later trade (null where the contract is not on file)', 'the Contract tab'),
-        'cost_grade': ('points', 'signings, re-signings and extensions from 2005-06: the points the market would have had to be paid for (the market model, from what was projected on the day) less those his pay bought, over the contract\'s seasons through 2025-26; null where the market model has no grade', 'gm_model.py'),
-        'cost_grade_turned_out': ('points', 'the same, with what he went on to produce over the contract in place of the projection; for a contract still running, the seasons played so far', 'gm_model.py'),
-        'market_would_pay': ('dollars', 'what the model says the market would have paid for the contract, held between his minimum and maximum salary; null without a cost_grade', 'gm_model.py')}),
+        'cost_grade': ('points', 'signings, re-signings and extensions from 2005-06: (what the market would have paid, from what was projected on the day, less his pay) at that summer\'s price of a point, over every season of the contract, played or not; null where the market model has no grade', 'gm_model.py'),
+        'cost_grade_turned_out': ('points', 'the same, with what he produced in seasons played, what he has produced so far plus the rest projected in the season in progress, and today\'s projection after it; see in_progress', 'gm_model.py'),
+        'market_would_pay': ('dollars', 'what the model says the market would have paid for the contract, held between his minimum and maximum salary, over every season of it; null without a cost_grade', 'gm_model.py'),
+        'contract_last_season': ('season', 'the contract\'s last season (options included); null without a cost_grade', 'gm_contracts.py'),
+        'in_progress': ('bool', 'true while the contract has a season in progress or still to come, so the turned-out grade still moves', 'gm_model.py'),
+        'cost_grade_1_1_0': ('points', 'the cost_grade NBA GM Savant 1.1.0 showed, kept beside the new one for this release', 'gm_model.py 1.1.0'),
+        'cost_grade_turned_out_1_1_0': ('points', 'the same, cost_grade_turned_out', 'gm_model.py 1.1.0'),
+        'salary_cost_1_1_0': ('dollars', 'the same, salary_cost', 'gm_model.py 1.1.0'), 'market_would_pay_1_1_0': ('dollars', 'the same, market_would_pay', 'gm_model.py 1.1.0'),
+        'grade_runs_low': ('bool', 'true for a young player\'s max or near-max deal signed on his rookie deal or right after it: the projection underrates young stars, so the grade against pay reads low until the models revisit; the grade is kept', 'gm_model.py'),
+        'owed_after_waiver': ('dollars', 'waived: what the team still owed after the waiver (dead money); the turned-out grade counts it as cost with no value, and salary_cost includes it', 'the Contract tab'),
+        'value_10y_at_time': ('points', 'signings, re-signings and extensions: the player\'s projected value with the team over ten seasons (5%), whatever the contract\'s length or pay: value, not a grade', 'point-in-time model'),
+        'value_10y_turned_out': ('points', 'the same, as it turned out (until 1.2.0 this was the turned_out grade)', 'Savant value, era footing'),
+        'type_1_1_0': ('text', 'the type 1.1.0 showed, where it changed (a drafted player\'s first contract was a signing or re-signing)', '')}),
     'gm_seasons': ('one person at one team in one season', {
         'person_id': ('id', 'the person', ''), 'person': ('text', 'name', ''), 'team': ('code', 'team', ''), 'share': ('share', 'his credit weight over the season\'s games', ''),
         'produced_margin': ('points', 'margin with 30% of opponents\' shooting luck taken out x value per margin point x share', 'Basketball-Reference opponent totals'),
         'produced_player_value': ('points', 'team Savant value above the league average x share', ''), 'decisions': ('int', 'decisions credited to him', ''),
-        'turned_out': ('points', 'his decisions\' how-it-turned-out grades x his weight', ''), 'at_time': ('points', 'the same, at the time', ''),
+        'turned_out': ('points', 'his decisions\' how-it-turned-out grades x his weight (from 2005-06, a signing, re-signing or extension judged without salaries is not added beside the ones graded against pay)', ''), 'at_time': ('points', 'the same, at the time', ''),
         'title_chance': ('share', 'the team\'s chance of the title that season (played seasons; the season in progress on today\'s projection)', 'titles.py: the season simulated'),
         'title_chance_average_team': ('share', 'the same team replayed at league-average strength', 'titles.py'),
         'titles_above_average': ('titles', '(title_chance - 1/teams) x share', ''), 'expected_titles': ('titles', 'title_chance x share (played seasons)', ''),
@@ -857,11 +877,13 @@ def dataroom(dec_by):
     by = collections.defaultdict(list)
     for d in D:
         cr = ' | '.join(f"{p['person']}:{p['weight']}" for p in d['credit']['people'])
-        by[season_label(GR.season_of(d['agreed']))].append([did(d), d['agreed'], d['date'], d['type'], d['team'], cr, d['at_time'], d['turned_out'], d.get('at_time_note'),
-                                                            ' | '.join(d['low_confidence']), ' | '.join(d.get('models') or []), GR.VERSION, decision_label(d),
-                                                            d.get('grade_basis'), d.get('consensus_rank'), d.get('best_available'), d.get('best_available_rank'),
-                                                            d.get('titles_at_time'), d.get('titles_turned_out'), blend(d['at_time'], d.get('titles_at_time')),
-                                                            blend(d['turned_out'], d.get('titles_turned_out'))] + [SAL.decision(d)[k] for k in SAL.DECISION_FIELDS])
+        h = SAL.headline(d)
+        by[season_label(GR.season_of(d['agreed']))].append([did(d), d['agreed'], d['date'], d['type'], d['team'], cr, h['at_time'], h['turned_out'], d.get('at_time_note'),
+                                                            ' | '.join(d['low_confidence'] + ([SAL.JUDGED_WITHOUT] if h['basis'] == SAL.JUDGED_WITHOUT else [])), ' | '.join(d.get('models') or []), GR.VERSION, decision_label(d),
+                                                            h['basis'] if d['type'] in SAL.COSTED else d.get('grade_basis'), d.get('consensus_rank'), d.get('best_available'), d.get('best_available_rank'),
+                                                            d.get('titles_at_time'), d.get('titles_turned_out'), blended(d, h, 'at_time'),
+                                                            blended(d, h, 'turned_out')] + [SAL.decision(d)[k] for k in SAL.DECISION_FIELDS]
+                                                           + [h['value_at_time'], h['value_turned_out'], (d.get('was') or {}).get('type')])
     for s, rows in by.items():
         # agreed, then the decision's own id: moves agreed the same day used to keep whatever order grading produced,
         # which varied run to run, so a refresh with nothing new rewrote every season file (Nov 25, 2026)
@@ -883,9 +905,10 @@ def dataroom(dec_by):
                 continue
             k = (r['team'], y)
             ds = [(d, w) for d, w in dec_by[r['person_id']] if d['team'] == r['team'] and GR.season_of(d['agreed']) == y]
+            hs = [(h, w) for d, w in ds for h in [SAL.headline(d)] if h['ranked']]     # (not a signing judged without salaries beside graded ones)
             by[season_label(y)].append([r['person_id'], r['person'], r['team'], round(share, 3), round(gm5.ADJ.get(k, 0) * gm5.ADJ_TO_VALUE * share, 1),
                                         round((gm5.TEAMVAL.get(k, 0) - gm5.LEAGUE_AVG.get(y, 0)) * share, 1), len(ds),
-                                        round(sum((d['turned_out'] or 0) * w for d, w in ds), 1), round(sum((d['at_time'] or 0) * w for d, w in ds if d['at_time'] is not None), 1)]
+                                        round(sum((h['turned_out'] or 0) * w for h, w in hs), 1), round(sum((h['at_time'] or 0) * w for h, w in hs if h['at_time'] is not None), 1)]
                                        + season_titles(r['team'], y, share) + [SAL.season(r['team'], y)[k] for k in SAL.SEASON_FIELDS])
     for s, rows in by.items():
         table_file('gm_seasons', s, c, rows)

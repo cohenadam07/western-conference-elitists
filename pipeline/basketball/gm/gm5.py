@@ -510,7 +510,9 @@ def main():
                      'produced_above_average': round(prod_above, 1),
                      'produced_from_margin_raw': round(produced_margin(team, segs, adjusted=False), 1), 'early_era': e0 or e1 or start < '1985-07-01',
                      'n_decisions': len(decs), 'shared': any(s[3] in ('co-leads',) for s in segs),
-                     'luck_gap': round(sum((d['turned_out'] - d['at_time']) * wt for d, wt in decs if d.get('turned_out') is not None and d.get('at_time') is not None), 1),
+                     # the gap between the two grades a decision is shown by (a signing with its contract on file: against cost, 1.2.0)
+                     'luck_gap': round(sum((h['turned_out'] - h['at_time']) * wt for h, wt in ((SAL.headline(d), wt) for d, wt in decs)
+                                           if h['turned_out'] is not None and h['at_time'] is not None), 1),
                      **tt})
     lam = blend(rows)
     json.dump(rows, open(os.path.join(OUT, 'gm_spells.json'), 'w'), indent=0)
@@ -610,7 +612,7 @@ def skills_table(by_person_dec, rel):
                 row['skills'][f'{sk}|{grade}'] = {'n': n, 'total': round(sum(xs), 1), 'per_decision': round(raw, 1),
                                                   'shrunk': None if shr is None else round(shr, 2), 'low_sample': bool(k and n < k),
                                                   'repeats': bool(R and R['verdict'].startswith('skill')) and sk != 're-signing and extensions',
-                                                  'note': 'may reflect the stars he had to re-sign; a percentile waits until salaries let us test value against cost' if sk == 're-signing and extensions' else None}
+                                                  'note': 'value, not a grade: it may reflect the stars he had to re-sign, and gets no percentile' if sk == 're-signing and extensions' else None}
         out[pid] = row
     # percentiles among people with the skill graded, repeating skills only
     for key in {k for r in out.values() for k in r['skills']}:

@@ -15,7 +15,8 @@ Due: 20 hours since the last run (launchd starts it at 10:40 PM every night); ev
   4. verification for the contracts it touches: module4.py's rule checks (maximum, raises, rookie scale) and the
      2026-27 team reconciliation, compared with the last run's, so a new finding on a changed contract is named;
   5. build_tab.py: the tab's files, the Leaderboard Builder's and the Data Room's.
-  6. gm_feed.py: GM Savant's feed (years of control, cap outlook), from the GM ledger in this checkout (../gm/out).
+  6. gm_contracts.py, gm_feed.py, gm_model.py: GM Savant's feed (whose seasons are whose, years of control, cap outlook, the
+     cost grades), from the GM ledger gm_path.py finds. GM Savant's own nightly run makes them again on its newest ledger.
 Writes out/refresh_last.json and a line in ~/Basketball-Savant/contracts_work/status.txt; refresh.sh publishes and
 checks in with the Control Room (job contracts-refresh).
 """
@@ -130,7 +131,7 @@ def main():
         shutil.copy(os.path.join(OUT, 'module4.json'), prev_m)
     report = {'started_at': now.isoformat(timespec='seconds'), 'why': why}
     for step in (['fetch_current.py', 'refresh'], ['build_contracts.py'], ['complete.py'], ['module4.py'], ['build_tab.py'],
-                 ['gm_feed.py']):              # GM Savant's feed: years of control and the cap outlook
+                 ['gm_contracts.py'], ['gm_feed.py'], ['gm_model.py']):   # GM Savant's feed: the contracts, years of control, the cap outlook, the cost grades
         rc, log = run(step)
         if rc != 0:
             report.update(failed=' '.join(step), rc=rc, log=log, success_at=last.get('success_at'))
@@ -157,6 +158,10 @@ def main():
             f" | {report['auto_switched']} auto-switched, {report['held']} held, {len(report['espn_dead_money'])} ESPN-only figures left out as dead money | {len(new_f)} new rule-check findings"
             f"{' (' + str(len(new_touched)) + ' on changed contracts)' if new_touched else ''}")
     line += ' | ' + inc['line']
+    mm = os.path.join(HERE, 'data', 'gm_feed', 'market_model.json')
+    g = (json.load(open(mm)).get('gate') or {}) if os.path.exists(mm) else {}
+    if g and not g.get('passed'):
+        line += ' | contract grades outside the calibration gate: ' + '; '.join(g.get('fails') or [])
     open(STATUS, 'a').write(line + '\n')
     print(line)
     return 0

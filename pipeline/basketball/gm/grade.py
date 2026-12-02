@@ -878,7 +878,7 @@ def trades():
             if any(a.startswith('swap:') and 'low confidence' in str(A.get(a, {}).get('basis')) for a in ins + [a for a, _ in outs]):
                 lc.append('a swap whose outcome is computed, not stated')
             if snt:
-                lc.append('pending the Contract tab: a sign-and-trade (ESPN), so the player was a free agent the team could not simply keep')
+                lc.append('a sign-and-trade (ESPN), so the player was a free agent the team could not simply keep')
             out.append({'type': 'sign-and-trade' if snt else 'trade', 'team': team, 'date': t['date'], 'agreed': agreed, 'tx': tx, 'in': ins, 'out': [a for a, _ in outs],
                         'at_time': None if at is None else round(at, 1), 'turned_out': round(to, 1),
                         'at_time_note': 'not enough earlier data: the snapshot used a model that saw later seasons' if early else None,
@@ -981,6 +981,11 @@ def roster_moves():
                 team, sign = e['from'], -1
             else:
                 continue
+            # a team's own draft pick (or draft rights it traded for) signing his first contract is not a re-signing: his draft
+            # grade, or the trade that brought the rights, already counts all of him (Adam, Dec 1 2026). The ledger's "draft
+            # rights" note is not the test: it outlives the first contract (Tre Jones's July 2023 deal carries it)
+            first_deal = k in ('sign', 're-sign') and any(x['kind'] == 'drafted' for _, _, x in ev[:pos]) \
+                and not any(x['kind'] in ('sign', 're-sign', 'claim') for _, _, x in ev[:pos])
             # who held him just before this move (his first recorded move out of a team: that team, from before 1979-80)
             before = ev[pos - 1][2]['to'] if pos else (e['from'] if e['from'] not in NON_TEAM else None)
             if team in NON_TEAM:
@@ -988,7 +993,8 @@ def roster_moves():
             y0 = season_of(d)
             typ = {'sign': 'signing', 'claim': 'waiver claim', 're-sign': 're-signing', 'waive': 'waiver', 'release': 'release', 'lapsed (inferred)': 'left in free agency'}[k]
             sid = stable_id({'type': typ, 'team': team, 'agreed': d, 'asset': aid})
-            at, early, model = at_time_of(sid, lambda: pv_total(aid, d, y0))
+            drafted_deal = bool(first_deal and before == team)            # (the id stays the one its old label gave it)
+            at, early, model = (None, False, None) if drafted_deal else at_time_of(sid, lambda: pv_total(aid, d, y0))
             additive, retained = True, None
             if sign > 0 and before == team:
                 # he was already this team's (its draft rights, a player it re-signs, a sign-and-trade's other half):
@@ -1010,17 +1016,19 @@ def roster_moves():
             to = retained if retained is not None else horizon(st, y0)
             lc = low_conf(e.get('tx'), [aid], d)
             if k == 'lapsed (inferred)':
-                lc.append('the departure is inferred (no transaction; the Contract tab will date it)')
-                lc.append('pending the Contract tab: whether the team could have kept him (a free agent may simply leave)')
-            if k == 're-sign':
-                lc.append('pending the Contract tab: value retained, not value over what he was paid')
-            if sign > 0 and before == team and k != 're-sign':
+                lc.append('the departure is inferred (no transaction)')
+                lc.append('whether the team could have kept him is not known (a free agent may simply leave)')
+            if sign > 0 and before == team and k != 're-sign' and not drafted_deal:
                 lc.append('already his team\'s: credited to the move that brought him (his draft, or the trade)')
             out.append({'type': typ, 'contract': e.get('contract'), 'rights': e.get('rights'), 'team': team, 'date': d, 'agreed': d, 'asset': aid, 'player': A.get(aid, {}).get('name'),
                         'additive': additive,
                         'at_time': None if early or at is None else round(sign * at, 1), 'turned_out': round(to, 1),
                         'at_time_note': 'not enough earlier data: the snapshot used a model that saw later seasons' if early else None,
                         'models': [model] if model else [], 'low_confidence': lc, 'credit': credit(team, d), 'source': e.get('source')})
+            if drafted_deal:
+                out[-1].update(type='signed draft pick', id_type=typ, additive=False, at_time=None, turned_out=None,
+                               at_time_note='his draft grade (or the trade for his draft rights) already counts him: no separate grade',
+                               was={'type': typ, 'turned_out': round(to, 1)})
     # re-signings and extensions: no asset moves, so they come from the transaction text
     from ledger import paragraphs, parse
     for p in paragraphs():
@@ -1042,7 +1050,7 @@ def roster_moves():
         out.append({'type': typ, 'team': r['to'], 'date': r['date'], 'agreed': r['date'], 'asset': aid, 'additive': False,
                     'player': r['players'][0]['name'], 'at_time': None if early or at is None else round(at, 1), 'turned_out': round(to, 1),
                     'at_time_note': 'not enough earlier data' if early else None, 'models': [model] if model else [],
-                    'low_confidence': ['pending the Contract tab: value retained, not value over what he was paid'],
+                    'low_confidence': [],
                     'credit': credit(r['to'], r['date']), 'source': r['source']})
     return out
 
@@ -1180,7 +1188,7 @@ REGRADED = []          # (decision id, stored grade, new grade, batch) re-graded
 
 def stable_id(d):
     """A decision's id from what it is, not from row numbers in a source: type, team, agreement date, what moved."""
-    typ = {'left in free agency': 'let walk'}.get(d['type'], d['type'])     # renamed Nov 2026: the id keeps the old name
+    typ = d.get('id_type') or {'left in free agency': 'let walk'}.get(d['type'], d['type'])     # renamed Nov 2026 and Dec 2026 (signed draft picks): the id keeps the old name
     key = '|'.join([typ, d['team'] or '', d['agreed'], ','.join(sorted(d.get('in') or [])), ','.join(sorted(d.get('out') or [])),
                     str(d.get('asset') or ''), str(d.get('coach_id') or ''), str(d.get('slot') or '')])
     import hashlib
@@ -1200,6 +1208,10 @@ def freeze(D):
     drift = 0
     for d in D:
         f = F.get(d['decision_id'])
+        if d['type'] == 'signed draft pick':             # no grade of its own since 1.2.0; the stored one is kept beside it
+            if f:
+                d['was']['at_time'] = f['at_time']
+            continue
         b = regrade_due(d['decision_id']) if f else None
         if b:
             # re-graded once (at_time_regrade.json): the same point-in-time models on corrected inputs; a grade that changes
