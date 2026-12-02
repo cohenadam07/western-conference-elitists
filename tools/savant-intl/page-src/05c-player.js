@@ -124,7 +124,8 @@ function zonePool(d,mem){var z={};zoneKeys(d).forEach(function(k){var i=d.stats.
 
 /* ---------- rolling chart ---------- */
 function rollSVG(logs,C,per,title,W){
-  W=Math.max(300,Math.round(W||720));var H=W<560?200:240,L=44,R=12,T=14,B=28,win=5;
+  // R leaves a right margin for the season average's label, so it sits beside its line, not on it
+  W=Math.max(300,Math.round(W||720));var H=W<560?200:240,L=44,R=W<560?58:72,T=14,B=28,win=5;
   var rate=function(a){var pts=0,ps=0,mn=0;a.forEach(function(g){pts+=g[C.pts];ps+=g[C.poss];mn+=g[C.min];});return per==='40'?(mn?pts/mn*40:null):(ps?pts/ps*(+per):null);};
   var pts=logs.map(function(g,i){return rate(logs.slice(Math.max(0,i-win+1),i+1));});
   var avg=rate(logs),mx=Math.max.apply(null,pts.concat([avg]).filter(ok))*1.12||10;
@@ -132,7 +133,7 @@ function rollSVG(logs,C,per,title,W){
   var X=function(i){return L+(logs.length<2?0:(W-L-R)*i/(logs.length-1));},Y=function(v){return T+(H-T-B)*(1-v/top);};
   var h='<svg class="roll" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(title)+'">';
   for(var v=0;v<=top;v+=step)h+='<line class="ax" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-8)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';
-  if(ok(avg))h+='<line class="av" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(avg)+'" y2="'+Y(avg)+'"/><text x="'+(W-R)+'" y="'+(Y(avg)-6)+'" text-anchor="end">season '+avg.toFixed(1)+'</text>';
+  if(ok(avg))h+='<line class="av" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(avg)+'" y2="'+Y(avg)+'"/><text class="avl" x="'+(W-R+6)+'" y="'+(Y(avg)-3)+'">season</text><text class="avl" x="'+(W-R+6)+'" y="'+(Y(avg)+11)+'">'+avg.toFixed(1)+'</text>';
   h+='<path class="ln" d="'+pts.map(function(v,i){return (i?'L':'M')+X(i).toFixed(1)+' '+Y(ok(v)?v:0).toFixed(1);}).join(' ')+'"/>';
   pts.forEach(function(v,i){if(ok(v))h+='<circle class="pt" cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3"><title>'+esc(logs[i][C.date]+' vs '+logs[i][C.opp]+': '+v.toFixed(1))+'</title></circle>';});
   [0,Math.floor((logs.length-1)/2),logs.length-1].filter(function(x,i,a){return a.indexOf(x)===i;}).forEach(function(i){h+='<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="'+(i===0?'start':i===logs.length-1?'end':'middle')+'">'+esc(dmon(logs[i][C.date]))+'</text>';});

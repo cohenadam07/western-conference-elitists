@@ -522,9 +522,10 @@ def games_file(league, lbl):
     for gid, m in sorted(meta.items(), key=lambda kv: (kv[1].get("date") or "", kv[0])):
         t = m["teams"]
         rows.append([gid, m.get("date"), (m.get("meta") or {}).get("phase"), m["home"], m["away"],
-                     t[m["home"]]["score"], t[m["away"]]["score"], int(bool((m.get("meta") or {}).get("neutral")))])
+                     t[m["home"]]["score"], t[m["away"]]["score"], int(bool((m.get("meta") or {}).get("neutral"))),
+                     (m.get("meta") or {}).get("round")])
     return write(f"{league}/{lbl}/games", {"league": league, "season": lbl,
-                                          "cols": ["gid", "date", "phase", "home", "away", "hs", "as", "neutral"], "games": rows}), rows
+                                          "cols": ["gid", "date", "phase", "home", "away", "hs", "as", "neutral", "round"], "games": rows}), rows
 
 
 def season_pub(league, lbl, out):
@@ -608,8 +609,10 @@ def read_pub(rel):
 
 
 def front_file(pubs):
-    """This week's leaders (the latest 7 days with games in each league's latest season, from the
-    published game logs) and the top five teams by adjusted net rating."""
+    """The latest round's leaders (per game, from the published game logs) and the top five teams by
+    adjusted net rating, per league. The latest round is every game sharing the round number of the
+    league's newest game, in that game's competition (a Next Gen tournament is its own competition);
+    its first and last dates go with it, so a league between rounds still says when it last played."""
     front = {"leagues": {}}
     for l in L.published():
         lg = l["key"]
@@ -618,28 +621,33 @@ def front_file(pubs):
             continue
         cur = seasons[-1]
         teams = read_pub(f"{lg}/{cur}/teams") or {"teams": []}
-        rows = []
-        for t in teams["teams"]:
-            tf = read_pub(f"{lg}/{cur}/team/{t['team']}") or {}
-            for pid, games in (tf.get("logs") or {}).items():
-                for g in games:
-                    rows.append((pid, g[1], g[4] or 0, g[5], g[6], g[7], g[20] or 0))
-        lead, week = {}, None
-        if rows:
-            last = max(r[1] for r in rows if r[1])
-            start = (dt.date.fromisoformat(last) - dt.timedelta(days=6)).isoformat()
-            week = [start, last]
+        gf = read_pub(f"{lg}/{cur}/games") or {"cols": [], "games": []}
+        gi = {k: i for i, k in enumerate(gf["cols"])}
+        games = [g for g in gf["games"] if g[gi["date"]]]
+        lead, rnd = {}, None
+        if games:
+            last = max(games, key=lambda g: (g[gi["date"]], g[gi["gid"]]))
+            comp = last[gi["gid"]].rsplit("_", 1)[0]
+            rno = last[gi["round"]] if "round" in gi else None
+            ids = {g[gi["gid"]] for g in games if g[gi["gid"]].rsplit("_", 1)[0] == comp
+                   and (rno is None or g[gi["round"]] == rno)}
+            dates = sorted(g[gi["date"]] for g in games if g[gi["gid"]] in ids)
+            rnd = {"round": rno, "first": dates[0], "last": dates[-1], "games": len(ids)}
             agg = defaultdict(lambda: [0, 0.0, 0, 0, 0, 0])
-            for pid, d, mn, pts, reb, ast, pir in rows:
-                if d and d >= start:
-                    a = agg[pid]
-                    a[0] += 1; a[1] += mn; a[2] += pts; a[3] += reb; a[4] += ast; a[5] += pir
+            for t in teams["teams"]:
+                tf = read_pub(f"{lg}/{cur}/team/{t['team']}") or {}
+                for pid, rows in (tf.get("logs") or {}).items():
+                    for g in rows:
+                        if g[0] in ids:
+                            a = agg[pid]
+                            a[0] += 1; a[1] += g[4] or 0; a[2] += g[5]; a[3] += g[6]; a[4] += g[7]; a[5] += g[20] or 0
             ok = {pid: a for pid, a in agg.items() if a[1] >= 15 * a[0]}
             for j, k in ((2, "pts"), (3, "reb"), (4, "ast"), (5, "pir")):
                 top = sorted(ok.items(), key=lambda kv: (-kv[1][j] / kv[1][0], kv[0]))[:5]
                 lead[k] = [[pid, r1(a[j] / a[0], 1), a[0]] for pid, a in top]
         top = [[t["team"], t["net"], t["w"], t["l"]] for t in teams["teams"][:5]]
-        front["leagues"][lg] = {"season": cur, "week": week, "leaders": lead, "top_teams": top}
+        front["leagues"][lg] = {"season": cur, "round": rnd, "week": [rnd["first"], rnd["last"]] if rnd else None,
+                                "leaders": lead, "top_teams": top}
     write("front", front)
 
 

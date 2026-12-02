@@ -661,9 +661,9 @@ function vFront(){
   var nameList=names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]:names[0]||'';
   var cg=countryGroups();
   var isos=cg.filter(function(c){return c.iso;}).slice(0,8).map(function(c){return c.iso;});
-  var h='<section class="hero"><div class="wrap"><div class="copy"><h1><span>International</span><span>Basketball</span></h1>'+
+  var h='<section class="hero"><div class="wrap"><div class="copy"><h1><span>International</span><span>Savant</span></h1>'+
     '<div class="acts"><a class="btn big" href="'+esc(href({view:'players'}))+'">Explore players <span aria-hidden="true">↗</span></a><a class="btn link" href="'+esc(href({view:'teams'}))+'">Teams <span aria-hidden="true">↗</span></a></div>'+
-    '<p class="stamp">International Savant '+esc(IDX.version)+' · '+esc(nameList)+' · games through '+esc(dshort(IDX.through))+'</p></div>'+
+    '<p class="stamp">Version '+esc(IDX.version)+' · '+esc(nameList)+' · games through '+esc(dshort(IDX.through))+'</p></div>'+
     '<div class="ball" role="img" aria-label="'+esc('A basketball whose panels are the flags of '+isos.map(function(i){return cname(i);}).join(', '))+'">'+ballSVG(isos)+'</div></div></section>';
   // the league picker: every league in index.json, then the one that is not a league
   h+='<nav class="picker" aria-label="Leagues"><div class="wrap">'+leagues.map(function(l){
@@ -689,7 +689,7 @@ function vFront(){
     if(!open){b.setAttribute('aria-expanded','true');var ss=document.getElementById(b.getAttribute('aria-controls'));ss.hidden=false;var f=ss.querySelector('a');if(f)f.focus();}
   });});
   var allc=$('#allc');if(allc)allc.addEventListener('click',function(){allc.insertAdjacentHTML('beforebegin',rest.map(function(c){return countryChip(c);}).join(''));allc.remove();});
-  // this week's leaders and the top teams, per league with a front.json block
+  // the latest round's leaders and the top teams, per league with a front.json block
   return load('front').then(function(fr){
     var ks=leagues.filter(function(l){return fr.leagues&&fr.leagues[l.key];});
     return Promise.all(ks.map(function(l){return teamsMap(l.key,fr.leagues[l.key].season);})).then(function(tms){
@@ -701,10 +701,11 @@ function vFront(){
             return '<li><span class="rk">'+(j+1)+'</span><a href="'+esc(href({p:r[0],league:l.key,season:f.season,view:null,team:null,country:null}))+'"><span>'+esc(pp.name)+'</span></a><b>'+fx(r[1],1)+'</b><small>'+r[2]+' g</small></li>';}).join('')+'</ol></div>';}).join('');
         var teams='<div><h3>Top teams, adjusted net per 100</h3><ol>'+(f.top_teams||[]).map(function(t,j){
           return '<li><span class="rk">'+(j+1)+'</span><a href="'+esc(href({team:t[0],league:l.key,season:f.season,view:null,p:null,country:null}))+'"><span>'+esc(teamName(tm,t[0],true))+'</span></a><b>'+sgn(t[1],1)+'</b><small>'+t[2]+'–'+t[3]+'</small></li>';}).join('')+'</ol></div>';
-        return '<section class="sec">'+sh(l.name+' this week',f.season+' · games '+dmon(f.week[0])+' to '+dmon(f.week[1]))+'<div class="wk">'+lists+teams+'</div></section>';
+        var r=f.round||{},span=f.week?(f.week[0]===f.week[1]?dmon(f.week[0]):dmon(f.week[0])+' to '+dmon(f.week[1])):'';
+        return '<section class="sec">'+sh(l.name+': latest round',f.season+(r.round!=null?' · round '+r.round:'')+(span?' · '+span:''))+'<div class="wk">'+lists+teams+'</div></section>';
       }).join('');
     });
-  }).catch(function(e){console.error(e);$('#weeks').innerHTML='<section class="sec">'+errBlock('This week\'s leaders could not load.')+'</section>';});
+  }).catch(function(e){console.error(e);$('#weeks').innerHTML='<section class="sec">'+errBlock('The latest round\'s leaders could not load.')+'</section>';});
 }
 
 /* ---------- percentiles: stored where the file has them, computed here (pctile) where it does not ---------- */
@@ -832,7 +833,8 @@ function zonePool(d,mem){var z={};zoneKeys(d).forEach(function(k){var i=d.stats.
 
 /* ---------- rolling chart ---------- */
 function rollSVG(logs,C,per,title,W){
-  W=Math.max(300,Math.round(W||720));var H=W<560?200:240,L=44,R=12,T=14,B=28,win=5;
+  // R leaves a right margin for the season average's label, so it sits beside its line, not on it
+  W=Math.max(300,Math.round(W||720));var H=W<560?200:240,L=44,R=W<560?58:72,T=14,B=28,win=5;
   var rate=function(a){var pts=0,ps=0,mn=0;a.forEach(function(g){pts+=g[C.pts];ps+=g[C.poss];mn+=g[C.min];});return per==='40'?(mn?pts/mn*40:null):(ps?pts/ps*(+per):null);};
   var pts=logs.map(function(g,i){return rate(logs.slice(Math.max(0,i-win+1),i+1));});
   var avg=rate(logs),mx=Math.max.apply(null,pts.concat([avg]).filter(ok))*1.12||10;
@@ -840,7 +842,7 @@ function rollSVG(logs,C,per,title,W){
   var X=function(i){return L+(logs.length<2?0:(W-L-R)*i/(logs.length-1));},Y=function(v){return T+(H-T-B)*(1-v/top);};
   var h='<svg class="roll" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(title)+'">';
   for(var v=0;v<=top;v+=step)h+='<line class="ax" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-8)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';
-  if(ok(avg))h+='<line class="av" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(avg)+'" y2="'+Y(avg)+'"/><text x="'+(W-R)+'" y="'+(Y(avg)-6)+'" text-anchor="end">season '+avg.toFixed(1)+'</text>';
+  if(ok(avg))h+='<line class="av" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(avg)+'" y2="'+Y(avg)+'"/><text class="avl" x="'+(W-R+6)+'" y="'+(Y(avg)-3)+'">season</text><text class="avl" x="'+(W-R+6)+'" y="'+(Y(avg)+11)+'">'+avg.toFixed(1)+'</text>';
   h+='<path class="ln" d="'+pts.map(function(v,i){return (i?'L':'M')+X(i).toFixed(1)+' '+Y(ok(v)?v:0).toFixed(1);}).join(' ')+'"/>';
   pts.forEach(function(v,i){if(ok(v))h+='<circle class="pt" cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3"><title>'+esc(logs[i][C.date]+' vs '+logs[i][C.opp]+': '+v.toFixed(1))+'</title></circle>';});
   [0,Math.floor((logs.length-1)/2),logs.length-1].filter(function(x,i,a){return a.indexOf(x)===i;}).forEach(function(i){h+='<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="'+(i===0?'start':i===logs.length-1?'end':'middle')+'">'+esc(dmon(logs[i][C.date]))+'</text>';});

@@ -66,9 +66,9 @@ function vFront(){
   var nameList=names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]:names[0]||'';
   var cg=countryGroups();
   var isos=cg.filter(function(c){return c.iso;}).slice(0,8).map(function(c){return c.iso;});
-  var h='<section class="hero"><div class="wrap"><div class="copy"><h1><span>International</span><span>Basketball</span></h1>'+
+  var h='<section class="hero"><div class="wrap"><div class="copy"><h1><span>International</span><span>Savant</span></h1>'+
     '<div class="acts"><a class="btn big" href="'+esc(href({view:'players'}))+'">Explore players <span aria-hidden="true">↗</span></a><a class="btn link" href="'+esc(href({view:'teams'}))+'">Teams <span aria-hidden="true">↗</span></a></div>'+
-    '<p class="stamp">International Savant '+esc(IDX.version)+' · '+esc(nameList)+' · games through '+esc(dshort(IDX.through))+'</p></div>'+
+    '<p class="stamp">Version '+esc(IDX.version)+' · '+esc(nameList)+' · games through '+esc(dshort(IDX.through))+'</p></div>'+
     '<div class="ball" role="img" aria-label="'+esc('A basketball whose panels are the flags of '+isos.map(function(i){return cname(i);}).join(', '))+'">'+ballSVG(isos)+'</div></div></section>';
   // the league picker: every league in index.json, then the one that is not a league
   h+='<nav class="picker" aria-label="Leagues"><div class="wrap">'+leagues.map(function(l){
@@ -94,7 +94,7 @@ function vFront(){
     if(!open){b.setAttribute('aria-expanded','true');var ss=document.getElementById(b.getAttribute('aria-controls'));ss.hidden=false;var f=ss.querySelector('a');if(f)f.focus();}
   });});
   var allc=$('#allc');if(allc)allc.addEventListener('click',function(){allc.insertAdjacentHTML('beforebegin',rest.map(function(c){return countryChip(c);}).join(''));allc.remove();});
-  // this week's leaders and the top teams, per league with a front.json block
+  // the latest round's leaders and the top teams, per league with a front.json block
   return load('front').then(function(fr){
     var ks=leagues.filter(function(l){return fr.leagues&&fr.leagues[l.key];});
     return Promise.all(ks.map(function(l){return teamsMap(l.key,fr.leagues[l.key].season);})).then(function(tms){
@@ -106,8 +106,9 @@ function vFront(){
             return '<li><span class="rk">'+(j+1)+'</span><a href="'+esc(href({p:r[0],league:l.key,season:f.season,view:null,team:null,country:null}))+'"><span>'+esc(pp.name)+'</span></a><b>'+fx(r[1],1)+'</b><small>'+r[2]+' g</small></li>';}).join('')+'</ol></div>';}).join('');
         var teams='<div><h3>Top teams, adjusted net per 100</h3><ol>'+(f.top_teams||[]).map(function(t,j){
           return '<li><span class="rk">'+(j+1)+'</span><a href="'+esc(href({team:t[0],league:l.key,season:f.season,view:null,p:null,country:null}))+'"><span>'+esc(teamName(tm,t[0],true))+'</span></a><b>'+sgn(t[1],1)+'</b><small>'+t[2]+'–'+t[3]+'</small></li>';}).join('')+'</ol></div>';
-        return '<section class="sec">'+sh(l.name+' this week',f.season+' · games '+dmon(f.week[0])+' to '+dmon(f.week[1]))+'<div class="wk">'+lists+teams+'</div></section>';
+        var r=f.round||{},span=f.week?(f.week[0]===f.week[1]?dmon(f.week[0]):dmon(f.week[0])+' to '+dmon(f.week[1])):'';
+        return '<section class="sec">'+sh(l.name+': latest round',f.season+(r.round!=null?' · round '+r.round:'')+(span?' · '+span:''))+'<div class="wk">'+lists+teams+'</div></section>';
       }).join('');
     });
-  }).catch(function(e){console.error(e);$('#weeks').innerHTML='<section class="sec">'+errBlock('This week\'s leaders could not load.')+'</section>';});
+  }).catch(function(e){console.error(e);$('#weeks').innerHTML='<section class="sec">'+errBlock('The latest round\'s leaders could not load.')+'</section>';});
 }
