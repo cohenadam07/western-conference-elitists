@@ -58,12 +58,15 @@ const ago = (iso) => {
 
 const tStat = (t) => (t == null || !Number.isFinite(t) ? '—' : `${t < 0 ? '−' : ''}${Math.abs(t).toFixed(1)}`)
 
+// Read on CLV after Kalshi's fee: an edge smaller than the fee isn't one you could keep.
 function verdict(a) {
+  const n = a.clvNetBets ?? 0
   if (!a.clvBets) return 'No settled bets yet.'
-  if (a.clvBets < FIRST_READ) return `Too early to say: ${a.clvBets} of the ~${FIRST_READ} bets a first read needs.`
-  if (a.clvT >= 2) return 'Beating the closing price by more than noise would explain.'
-  if (a.clvT <= -2) return 'Losing to the closing price by more than noise would explain.'
-  return 'No clear edge over the closing price yet.'
+  if (!n) return 'After-fee numbers are still being worked out.'
+  if (n < FIRST_READ) return `Too early to say: ${n} of the ~${FIRST_READ} bets a first read needs.`
+  if (a.clvNetT >= 2) return 'Beating the closing price after the fee, by more than noise would explain.'
+  if (a.clvNetT <= -2) return 'Losing to the closing price after the fee, by more than noise would explain.'
+  return 'No clear edge over the closing price after the fee yet.'
 }
 
 function useElementWidth() {
@@ -87,8 +90,9 @@ function RunningChart({ daily, metric }) {
   const pad = { top: 12, right: 12, bottom: 26, left: 46 }
   const w = Math.max(width - pad.left - pad.right, 10)
   const h = height - pad.top - pad.bottom
-  const val = (row, a) => (metric === 'clv' ? row[a].cumClv : row[a].cumPnl)
-  const vals = daily.flatMap((r) => ARMS.map((a) => val(r, a)))
+  const val = (row, a) => (metric === 'clv' ? row[a].cumClvNet ?? row[a].cumClv : row[a].cumPnl)
+  const gross = (row, a) => row[a].cumClv
+  const vals = daily.flatMap((r) => ARMS.map((a) => val(r, a)).concat(metric === 'clv' ? ARMS.map((a) => gross(r, a)) : []))
   const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals)
   const span = hi - lo || 1
   const x = (i) => (daily.length === 1 ? w / 2 : (i / (daily.length - 1)) * w)
@@ -97,7 +101,7 @@ function RunningChart({ daily, metric }) {
   const fmt = (v) => (metric === 'clv' ? `${(v * 100).toFixed(0)}¢` : `${v.toFixed(1)}u`)
   return (
     <div className="el-chart" ref={ref}>
-      <svg width={width} height={height} role="img" aria-label={metric === 'clv' ? 'Running closing line value by arm' : 'Running profit and loss by arm'}>
+      <svg width={width} height={height} role="img" aria-label={metric === 'clv' ? 'Running closing line value after the fee by arm, with before the fee as a faint line' : 'Running profit and loss by arm'}>
         <g transform={`translate(${pad.left},${pad.top})`}>
           {ticks.map((t, i) => (
             <g key={i}>
@@ -106,6 +110,9 @@ function RunningChart({ daily, metric }) {
             </g>
           ))}
           <line className="el-zero" x1={0} x2={w} y1={y(0)} y2={y(0)} />
+          {metric === 'clv' && ARMS.map((a) => (
+            <path key={`g${a}`} className={`el-line el-faint el-${a}`} d={daily.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(gross(r, a)).toFixed(1)}`).join(' ')} />
+          ))}
           {ARMS.map((a) => (
             <path key={a} className={`el-line el-${a}`} d={daily.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(val(r, a)).toFixed(1)}`).join(' ')} />
           ))}
@@ -146,12 +153,22 @@ function Calibration({ arms }) {
 
 // The night's line (every point the page or a cron recorded) or the whole history (one point
 // per settled night). Points share their x across the three arms, so one scrub reads all three.
-function portfolioSeries(pf, view) {
+// In the real-rules modes there is no minute-by-minute night line (it is recorded for the paper
+// portfolio only), so a night is two points: when the bets went in, and now (or settled).
+function portfolioSeries(pf, view, mode = 'paper') {
   if (!pf) return []
   const now = Date.parse(pf.at)
-  const eq = Object.fromEntries(ARMS.map((a) => [a, pf.arms[a].equity]))
+  const src = mode === 'paper' ? pf : { ...pf, ...pf.shadow?.[mode], ticks: [] }
+  if (!src.arms || ARMS.some((a) => !src.arms[a])) return []
+  const eq = Object.fromEntries(ARMS.map((a) => [a, src.arms[a].equity]))
   if (view === 'night') {
     if (!pf.night) return []
+    if (mode !== 'paper') {
+      const pts = []
+      if (src.nightOpen) pts.push({ x: Date.parse(pf.nightStart || pf.at) - 1, e: src.nightOpen, label: 'Bets placed' })
+      pts.push({ x: pf.live ? now : Math.max(pf.nightEnd ? Date.parse(pf.nightEnd) : now, ...pts.map((p) => p.x + 1)), e: eq, label: pf.live ? 'Now' : 'Settled' })
+      return pts
+    }
     const pts = []
     if (pf.nightOpen) pts.push({ x: Date.parse(pf.nightStart || pf.ticks[0]?.t || pf.at), e: pf.nightOpen, label: 'Bets placed' })
     for (const t of pf.ticks) pts.push({ x: Date.parse(t.t), e: t.e })
@@ -159,13 +176,15 @@ function portfolioSeries(pf, view) {
     else pts.push({ x: Math.max(pf.nightEnd ? Date.parse(pf.nightEnd) : now, ...pts.map((p) => p.x + 1)), e: eq, label: 'Settled' })
     return pts.filter((p, i, arr) => i === 0 || p.x > arr[i - 1].x)
   }
-  const start = Object.fromEntries(ARMS.map((a) => [a, pf.config.start]))
+  const start = Object.fromEntries(ARMS.map((a) => [a, src.config.start]))
   const pts = [{ x: 0, e: start, label: 'Start' }]
-  pf.closes.forEach((c, i) => pts.push({ x: i + 1, e: Object.fromEntries(ARMS.map((a) => [a, c[a]])), label: shortDate(c.date) }))
+  src.closes.forEach((c, i) => pts.push({ x: i + 1, e: Object.fromEntries(ARMS.map((a) => [a, c[a]])), label: shortDate(c.date) }))
   const last = pts[pts.length - 1].e
   if (ARMS.some((a) => Math.abs(last[a] - eq[a]) >= 0.005)) pts.push({ x: pts.length, e: eq, label: pf.live ? 'Now' : 'Latest' })
   return pts
 }
+
+const PF_MODES = [['paper', 'Paper'], ['100', 'Real rules, $100'], ['3000', 'Real rules, $3,000']]
 
 // On a night the lines show each arm's change since its bets went in, so all three start
 // level; over all history they show dollars from the common start.
@@ -235,9 +254,12 @@ function PortfolioChart({ pts, view, rel, base, live, scrub, setScrub }) {
 
 function Portfolios({ pf, error, now }) {
   const [view, setView] = useState('night')
+  const [mode, setMode] = useState(() => { try { return localStorage.getItem('wce-edge-pf-mode') || 'paper' } catch { return 'paper' } })
   const [scrub, setScrub] = useState(null)
-  const pts = useMemo(() => portfolioSeries(pf, view), [pf, view])
-  useEffect(() => setScrub(null), [view])
+  const realMode = mode !== 'paper' && pf?.shadow?.[mode] ? mode : 'paper'
+  const pts = useMemo(() => portfolioSeries(pf, view, realMode), [pf, view, realMode])
+  useEffect(() => setScrub(null), [view, realMode])
+  const pick = (m) => { setMode(m); try { localStorage.setItem('wce-edge-pf-mode', m) } catch { /* ignore */ } }
   if (!pf) {
     return (
       <section className="el-panel el-pf">
@@ -246,10 +268,13 @@ function Portfolios({ pf, error, now }) {
       </section>
     )
   }
-  const cfg = pf.config
-  const base = view === 'night' && pf.nightOpen ? pf.nightOpen : Object.fromEntries(ARMS.map((a) => [a, cfg.start]))
+  const src = realMode === 'paper' ? pf : pf.shadow[realMode]
+  const cfg = src.config
+  const nightOpen = realMode === 'paper' ? pf.nightOpen : src.nightOpen
+  const base = view === 'night' && nightOpen ? nightOpen : Object.fromEntries(ARMS.map((a) => [a, cfg.start]))
   const shown = scrub != null && pts[scrub] ? pts[scrub] : null
-  const value = (a) => (shown ? shown.e[a] : pf.arms[a].equity)
+  const value = (a) => (shown ? shown.e[a] : src.arms[a].equity)
+  const noDepth = realMode === 'paper' ? 0 : ARMS.reduce((t, a) => t + (src.arms[a].noDepth || 0), 0)
   const ago = secsAgo(pf.marksAt, now)
   const anyBets = ARMS.some((a) => pf.arms[a].open + pf.arms[a].settled > 0)
   return (
@@ -261,21 +286,29 @@ function Portfolios({ pf, error, now }) {
             ? <span className="el-live"><i />Live{ago ? ` · prices ${ago}` : ''}</span>
             : <span className="el-muted el-small">{pf.night ? `No open bets · last slate ${shortDate(pf.night)}` : 'No bets yet'}</span>}
         </div>
-        <div className="el-seg">
-          <button className={view === 'night' ? 'on' : ''} onClick={() => setView('night')}>{pf.live ? 'Tonight' : 'Last slate'}</button>
-          <button className={view === 'all' ? 'on' : ''} onClick={() => setView('all')}>All</button>
+        <div className="el-pf-switches">
+          {pf.shadow && (
+            <div className="el-seg" role="group" aria-label="Paper or real-money rules">
+              {PF_MODES.map(([m, label]) => <button key={m} className={realMode === m ? 'on' : ''} onClick={() => pick(m)}>{label}</button>)}
+            </div>
+          )}
+          <div className="el-seg">
+            <button className={view === 'night' ? 'on' : ''} onClick={() => setView('night')}>{pf.live ? 'Tonight' : 'Last slate'}</button>
+            <button className={view === 'all' ? 'on' : ''} onClick={() => setView('all')}>All</button>
+          </div>
         </div>
       </header>
       <div className="el-tickers">
         {ARMS.map((a) => {
           const v = value(a), d = v - base[a]
-          const arm = pf.arms[a]
+          const arm = src.arms[a]
           return (
             <div key={a} className={`el-tick el-tick-${a}`}>
               <span className="el-tick-name"><i className={`el-sw el-${a}`} />{TICK_NAME[a]}</span>
               <b className="el-tick-val">{usd(v)}</b>
               <span className={`el-tick-chg ${d > 0.004 ? 'up' : d < -0.004 ? 'down' : ''}`}>{usdSigned(d)} ({pctSigned(d / base[a])})</span>
               <span className="el-tick-sub">{arm.open ? `${arm.open} open, ${usd(arm.openStake)} in play` : `${arm.settled} settled bets`}</span>
+              {realMode !== 'paper' && <span className="el-tick-sub el-tick-real">{realLine(arm)}</span>}
             </div>
           )
         })}
@@ -283,11 +316,20 @@ function Portfolios({ pf, error, now }) {
       <p className="el-pf-when el-muted">{shown ? (view === 'night' ? (shown.label && shown.label !== 'Now' ? shown.label : clock(shown.x)) : shown.label) : view === 'night' ? (pf.live ? 'Change since tonight\'s bets were placed' : 'Change over the last slate') : `Change since the ${usd0(cfg.start)} start`}</p>
       {anyBets ? <PortfolioChart pts={pts} view={view} rel={view === 'night' ? base : null} base={view === 'night' ? 0 : cfg.start} live={pf.live && view === 'night'} scrub={scrub} setScrub={setScrub} /> : <p className="el-muted el-small">The portfolios start moving with the first bets.</p>}
       {pf.marksError && <p className="el-warn">Kalshi didn't answer just now ({pf.marksError}); open bets are held at the last prices it gave.</p>}
+      {realMode !== 'paper' ? (
+        <p className="el-muted el-small el-pf-note">
+          The same bets, sized the same way, in a real {usd0(cfg.start)} account: whole contracts only (a bet worth less than one contract isn't placed), Kalshi's fee rounded up to the cent on each order,
+          and no more contracts than were on offer at the price when the bet was made. A void (the player never played) gets the contracts' cost back and keeps the fee.
+          {noDepth > 0 && ` ${noDepth.toLocaleString('en-US')} of these bets were made before the book's depth was recorded, so they had no depth check.`}
+          {view === 'night' && ' The night shows where it started and where it is now; the minute-by-minute line is recorded for the paper portfolio only.'}
+        </p>
+      ) : (
       <p className="el-muted el-small el-pf-note">
         Each arm started with {usd0(cfg.start)}. Bets are sized by edge: {cfg.kellyFraction === 0.25 ? 'quarter' : `${cfg.kellyFraction}×`} Kelly from the bankroll going into the night,
         at most {pct(cfg.maxBet, 1)} on one bet, {pct(cfg.maxGame, 0)} on one game and {pct(cfg.maxNight ?? 1, 0)} on one night (a big slate gives each game less; a game's bets shrink together past its share). Open bets are valued at Kalshi's mid right now;
-        the night locks in when it settles.
+        the night locks in when it settles. Every stake pays Kalshi's fee; the paper portfolio buys fractions of a contract and leaves out the fee's rounding (switch to real rules above for both).
       </p>
+      )}
     </section>
   )
 }
@@ -313,7 +355,7 @@ function ruleText(a) {
   return bits.join(' · ')
 }
 
-function ExperimentRow({ a, equity }) {
+function ExperimentRow({ a, equity, real }) {
   const [open, setOpen] = useState(false)
   const started = a.createdAt ? new Date(a.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }) : '—'
   return (
@@ -322,16 +364,20 @@ function ExperimentRow({ a, equity }) {
         <td className="el-left"><b>{EXP_TAG[a.id] || a.id.toUpperCase()}</b> {a.name}<span className="el-muted el-small"> · {started}</span></td>
         <td>{a.clvBets ?? 0}</td>
         <td>{cents(a.moveMean)} <span className="el-muted">({tStat(a.moveT)})</span></td>
-        <td><b>{cents(a.clvMean)}</b> <span className="el-muted">({tStat(a.clvT)})</span></td>
+        <td title={`Before the fee: ${cents(a.clvMean)} (t ${tStat(a.clvT)}); fee paid ${cents(a.feePaid, false)} a bet`}><b>{cents(a.clvNetMean)}</b> <span className="el-muted">({tStat(a.clvNetT)})</span></td>
         <td>{a.roi == null ? '—' : pct(a.roi, 1)}</td>
         <td>{equity != null ? usd(equity) : '—'}</td>
-        <td><span className={`el-pill el-st-${(a.standing || '').replace(/ /g, '-')}`}>{STANDING[a.standing] || a.standing}</span></td>
+        <td title={real ? `${real.placed} bets placed, ${real.tooSmall} too small, ${real.depthCut} cut by book depth; fees ${usd(real.fees)} (${pct(real.feeShare, 1)} of money bet)` : undefined}>{real ? usd(real.equity) : '—'}</td>
+        <td><span className={`el-pill el-st-${(a.standing || '').replace(/ /g, '-')}`} title={a.standingBeforeFee && a.standingBeforeFee !== a.standing ? `Before the fee: ${STANDING[a.standingBeforeFee] || a.standingBeforeFee}` : undefined}>{STANDING[a.standing] || a.standing}</span>
+          {a.standingBeforeFee && a.standingBeforeFee !== a.standing && <span className="el-was">was {STANDING[a.standingBeforeFee] || a.standingBeforeFee} before fee</span>}</td>
       </tr>
       {open && (
-        <tr className="el-exp-more"><td colSpan={7} className="el-left"><div className="el-exp-text">
+        <tr className="el-exp-more"><td colSpan={8} className="el-left"><div className="el-exp-text">
           <p><b>Rule:</b> {ruleText(a)}</p>
           <p><b>Why:</b> {a.hypothesis}</p>
           <p><b>Success:</b> {a.success}</p>
+          <p><b>CLV:</b> {cents(a.clvMean)} before the fee (t {tStat(a.clvT)}) − {cents(a.feePaid, false)} fee = {cents(a.clvNetMean)} after it (t {tStat(a.clvNetT)}), over {(a.clvNetBets ?? 0).toLocaleString('en-US')} bets.</p>
+          {real && <p><b>Real rules, $3,000:</b> {usd(real.equity)} · {realLine(real)}</p>}
           {a.maker?.orders > 0 && <p><b>As resting orders:</b> {makerText(a.maker)}</p>}
           {a.control && a.forecasts > 0 && <p><b>Against its control ({SOURCE_WORD[a.control.arm] || a.control.arm}, same games):</b> Brier vs market {skillPct(a.skill)} vs {skillPct(a.control.skill)}; knows more than market {infoText(a.info)} vs {infoText(a.control.info)}.</p>}
           {a.status === 'retired' && <p><b>Retired {a.retiredAt ? new Date(a.retiredAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}:</b> {a.reason}</p>}
@@ -342,6 +388,13 @@ function ExperimentRow({ a, equity }) {
   )
 }
 
+// The quiet line under a real-rules portfolio: what happened to its bets on the way in.
+const realLine = (r) => [
+  `${r.placed.toLocaleString('en-US')} bets placed`,
+  r.tooSmall ? `${r.tooSmall.toLocaleString('en-US')} too small to place` : null,
+  r.depthCut ? `${r.depthCut.toLocaleString('en-US')} cut by book depth` : null,
+  `fees ${usd(r.fees)} (${pct(r.feeShare, 1)} of money bet)`,
+].filter(Boolean).join(' · ')
 const skillPct = (x) => (x == null ? '—' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x * 100).toFixed(1)}%`)
 const infoText = (i) => (i ? `${Math.round(i.weight * 100)}% (t ${tStat(i.t)})` : '—')
 const makerText = (m) => `${m.fills.toLocaleString('en-US')} of ${m.orders.toLocaleString('en-US')} filled (${pct(m.fillRate)}); CLV on fills ${cents(m.clvMean)} (t ${tStat(m.clvT)}); per order placed ${cents(m.perOrderClv)} (t ${tStat(m.perOrderT)}); ROI on fills ${m.roi == null ? '—' : pct(m.roi, 1)}.`
@@ -356,7 +409,7 @@ function Experiments({ exp, pf }) {
     <section className="el-panel el-exp">
       <header className="el-panel-head">
         <h3>Experiments</h3>
-        <span className="el-muted el-small">{exp.armsTried} arms tried · to graduate: CLV t ≥ {exp.bar.toFixed(2)} over {exp.minBets}+ bets</span>
+        <span className="el-muted el-small">{exp.armsTried} arms tried · to graduate: CLV after fee t ≥ {exp.bar.toFixed(2)} over {exp.minBets}+ bets</span>
       </header>
       <p className="el-small el-muted">
         Each experiment is scored only on games after it started, with its own $1,000 portfolio. The bar rises with every arm tried, so a lucky arm can't graduate
@@ -371,8 +424,8 @@ function Experiments({ exp, pf }) {
       )}
       <div className="el-scroll">
         <table className="el-table el-exp-table">
-          <thead><tr><th className="el-left">Arm</th><th>Bets</th><th>Mkt move (t)</th><th>CLV (t)</th><th>ROI</th><th>Portfolio</th><th>Standing</th></tr></thead>
-          <tbody>{live.map((a) => <ExperimentRow key={a.id} a={a} equity={pf?.arms?.[a.id]?.equity} />)}</tbody>
+          <thead><tr><th className="el-left">Arm</th><th>Bets</th><th>Mkt move (t)</th><th title="Closing mid minus price paid minus Kalshi's fee. Hover a value for before the fee.">CLV after fee (t)</th><th>ROI</th><th>Portfolio</th><th title="The same bets in a real $3,000 account: whole contracts, the fee rounded up per order, no more than the book offered.">Real rules, $3,000</th><th>Standing</th></tr></thead>
+          <tbody>{live.map((a) => <ExperimentRow key={a.id} a={a} equity={pf?.arms?.[a.id]?.equity} real={pf?.shadow?.[3000]?.arms?.[a.id]} />)}</tbody>
         </table>
       </div>
       <p className="el-muted el-small">Tap an arm for its rule, its reason and what would count as success.</p>
@@ -380,7 +433,7 @@ function Experiments({ exp, pf }) {
         <>
           <button className="el-link" onClick={() => setGraveyard((v) => !v)}>{graveyard ? 'Hide' : 'Show'} retired arms ({retired.length})</button>
           {graveyard && (
-            <div className="el-scroll"><table className="el-table el-exp-table"><tbody>{retired.map((a) => <ExperimentRow key={a.id} a={a} equity={pf?.arms?.[a.id]?.equity} />)}</tbody></table></div>
+            <div className="el-scroll"><table className="el-table el-exp-table"><tbody>{retired.map((a) => <ExperimentRow key={a.id} a={a} equity={pf?.arms?.[a.id]?.equity} real={pf?.shadow?.[3000]?.arms?.[a.id]} />)}</tbody></table></div>
           )}
         </>
       )}
@@ -393,16 +446,18 @@ function Experiments({ exp, pf }) {
 // The three arms side by side: easier to compare than three cards, and it fits a phone.
 function Scoreboard({ arms, scope, setScope, commonGames, settledGames }) {
   const rows = [
-    ['Avg CLV', (a) => <b className="el-big">{cents(a.clvMean)}</b>, 'Closing mid at tip-off minus the price paid, per bet. It is the market move below minus the spread paid.'],
-    ['Std. error', (a) => (a.clvSe != null ? `±${cents(a.clvSe, false)}` : '—'), 'How far the average could be off by chance alone.'],
-    ['t', (a) => tStat(a.clvT), 'The average divided by its standard error. Beyond ±2 is more than noise.'],
+    ['CLV after fee', (a) => <b className="el-big">{cents(a.clvNetMean)}</b>, 'Closing mid at tip-off minus the price paid minus Kalshi\'s fee, per bet: what each bet was worth at the close after paying to make it. The verdict and the graduation bar go by this.'],
+    ['Std. error', (a) => (a.clvNetSe != null ? `±${cents(a.clvNetSe, false)}` : '—'), 'How far the after-fee average could be off by chance alone.'],
+    ['t', (a) => tStat(a.clvNetT), 'The after-fee average divided by its standard error. Beyond ±2 is more than noise.'],
+    ['Fee paid', (a) => (a.feePaid == null ? '—' : cents(-a.feePaid)), 'Kalshi\'s taker fee per contract, 0.07 × P × (1 − P), averaged over the same bets. CLV before fee − fee paid = CLV after fee.'],
+    ['CLV before fee', (a) => (a.clvMean == null ? '—' : <>{cents(a.clvMean)} <span className="el-muted">(t {tStat(a.clvT)})</span></>), 'Closing mid minus the price paid, before the fee: the market move below minus the spread paid. How the lab read CLV until Dec 2026.'],
     ['Market move', (a) => <b>{cents(a.moveMean)}</b>, 'How far Kalshi\'s mid moved toward the bet between the moment it was made and tip-off. The part of CLV that is about the forecast, with the spread taken out.'],
     ['Move t', (a) => tStat(a.moveT), 'The market move divided by its standard error. Beyond +2 means the market keeps moving the arm\'s way: an edge.'],
     ['Spread paid', (a) => (a.spreadPaid == null ? '—' : cents(-a.spreadPaid)), 'Half the bid-ask spread: what buying at the ask costs against the mid. A taker always pays it; CLV = market move − spread paid.'],
     ['Resting: filled', (a) => (a.maker ? `${pct(a.maker.fillRate)} of ${a.maker.orders.toLocaleString('en-US')}` : '—'), 'The same bets as resting orders at the bid instead, from the moment each bet was made until tip (paper). Filled only if a trade printed past the order\'s price, so the whole queue at that price had been taken.'],
     ['Resting: CLV on fills', (a) => (a.maker?.clvMean == null ? '—' : <>{cents(a.maker.clvMean)} <span className="el-muted">({tStat(a.maker.clvT)})</span></>), 'CLV of the resting orders that filled. No spread is paid, but an order mostly fills when the price moves against it.'],
     ['Resting: per order', (a) => (a.maker?.perOrderClv == null ? '—' : <>{cents(a.maker.perOrderClv)} <span className="el-muted">({tStat(a.maker.perOrderT)})</span></>), 'CLV per order placed, counting unfilled orders as zero: what the resting strategy earns per try. Compare it with Avg CLV above.'],
-    ['Beat the close', (a) => pct(a.beatRate)],
+    ['Beat the close', (a) => (a.beatNetRate == null ? pct(a.beatRate) : <>{pct(a.beatNetRate)} <span className="el-muted">({pct(a.beatRate)} before fee)</span></>), 'Share of bets worth more at the close than they cost, after the fee (and before it).'],
     ['Bets', (a) => `${a.bets}${a.voids ? ` (${a.voids} void)` : ''}`],
     ['With a close', (a) => a.clvBets, 'Bets with a two-sided quote at tip-off, the ones CLV is measured on.'],
     ['Record', (a) => `${a.wins}–${a.losses}`],
@@ -413,7 +468,7 @@ function Scoreboard({ arms, scope, setScope, commonGames, settledGames }) {
     ['Brier vs market', (a) => (a.skill == null ? '—' : Math.abs(a.skill) < 0.0005 ? '0.0%' : `${a.skill > 0 ? '+' : '−'}${Math.abs(a.skill * 100).toFixed(1)}%`), 'Positive means its probabilities scored better than Kalshi\'s mid on every quoted market it priced.'],
     ['Forecasts scored', (a) => a.forecasts.toLocaleString('en-US')],
   ]
-  const most = Math.max(0, ...arms.map((a) => a.clvBets || 0))
+  const most = Math.max(0, ...arms.map((a) => a.clvNetBets || a.clvBets || 0))
   return (
     <section className="el-panel el-board">
       <div className="el-board-head">
@@ -718,6 +773,7 @@ export default function EdgeLab() {
           <p className="el-warn">The scheduled task hasn't sent an answer yet. Games it doesn't answer before tip are decided with the WCE model alone and left out of the head-to-head table.</p>
         )}
         {s?.lastError && <p className="el-warn">Last run said: {s.lastError}</p>}
+        {s?.netPending > 0 && <p className="el-muted el-small">After-fee CLV is still being worked out for {s.netPending} older games; refresh in a moment and the numbers fill in.</p>}
 
         {data && (
           <>
@@ -742,14 +798,14 @@ export default function EdgeLab() {
 
             <section className="el-panel">
               <header className="el-panel-head">
-                <h3>{metric === 'clv' ? 'Running closing line value' : 'Running profit and loss'}</h3>
+                <h3>{metric === 'clv' ? 'Running closing line value, after fee' : 'Running profit and loss'}</h3>
                 <div className="el-seg">
                   <button className={metric === 'clv' ? 'on' : ''} onClick={() => setMetric('clv')}>CLV</button>
                   <button className={metric === 'pnl' ? 'on' : ''} onClick={() => setMetric('pnl')}>P&amp;L</button>
                 </div>
               </header>
               {data.daily.length ? <RunningChart daily={data.daily} metric={metric} /> : <p className="el-muted">Fills in after the first night settles.</p>}
-              <div className="el-legend">{ARMS.map((a) => <span key={a}><i className={`el-sw el-${a}`} />{ARM_SHORT[a]}</span>)}</div>
+              <div className="el-legend">{ARMS.map((a) => <span key={a}><i className={`el-sw el-${a}`} />{ARM_SHORT[a]}</span>)}{metric === 'clv' && <span className="el-muted">Solid: after Kalshi's fee · faint dashed: before it</span>}</div>
             </section>
 
             {(data.archive || []).map((r) => <ArchivedRun key={r.id} r={r} />)}
@@ -799,7 +855,7 @@ export default function EdgeLab() {
 
             <p className="el-foot">
               Three arms price the same markets without seeing a price: the WCE projection alone, Claude Opus with WCE's analytics, and Claude Opus with box scores only (Claude Sonnet until Nov 10).
-              Each takes at most one bet per player per game, at the ask, when its edge clears the threshold after Kalshi's fee. CLV is the closing mid at tip-off minus the price paid.
+              Each takes at most one bet per player per game, at the ask, when its edge clears the threshold after Kalshi's fee. CLV is the closing mid at tip-off minus the price paid; the verdict and the graduation bar use it after Kalshi's fee.
               The portfolios size the same bets by edge in dollars; the table counts every bet as one unit. Paper only: nothing here places an order.
             </p>
           </>
@@ -917,6 +973,10 @@ tr.el-void td { color: var(--muted); }
 .el-tick-sub { font-size: 11px; color: var(--muted); }
 .el-pf-when { font-size: 12px; margin: 2px 0 0; min-height: 18px; }
 .el-pf-note { margin-top: 8px; }
+.el-pf-switches { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.el-tick-real { line-height: 1.35; margin-top: 3px; }
+.el-line.el-faint { stroke-width: 1.4; stroke-dasharray: 4 3; opacity: .45; }
+.el-was { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
 .el-chart-empty { padding: 30px 0; text-align: center; }
 .el-end { stroke: var(--surface); stroke-width: 1.5; }
 .el-end.el-model, .el-pulse.el-model { fill: var(--a-model); } .el-end.el-claude_wce, .el-end.el-claude_opus_wce, .el-pulse.el-claude_wce, .el-pulse.el-claude_opus_wce { fill: var(--a-claude_wce); } .el-end.el-claude_box, .el-end.el-claude_opus_box, .el-pulse.el-claude_box, .el-pulse.el-claude_opus_box { fill: var(--a-claude_box); }

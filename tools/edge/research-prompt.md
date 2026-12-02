@@ -18,10 +18,11 @@ If it fails, run it once more; if it fails again, end with "Edge researcher bloc
 Then read claude/edge-lab.md and claude/edge-lab-research.md (it may not exist yet) in the claude.ai Project "Western Conference Elitists + Basketball Savant" with the Projects tool.
 
 2. Study review.json with Python (read it from the file; don't paste it whole into your reasoning). What it holds:
-- base: the three original arms (WCE model, Claude + WCE, Claude box-only): bets, CLV and its t, market move and its t, spread paid, record, ROI, Brier vs market, "info" (how much of each arm's disagreement with Kalshi a blend should keep, with its t), calibration; headToHead is the same on games all three priced.
-- experiments: every experiment with its rule, hypothesis, success test, start date and standing; armsTried and bar (the CLV t an arm needs over minBets bets to graduate; it rises with every arm tried); market (Kalshi's own lean: how far the YES price sat above how often YES hit, with its t).
+- base: the headline run's three arms: bets, CLV after Kalshi's fee (clvNetMean) and its t (clvNetT, the verdict), the fee paid per bet, CLV before the fee and its t, market move and its t, spread paid, record, ROI, Brier vs market, "info" (how much of each arm's disagreement with Kalshi a blend should keep, with its t), calibration; headToHead is the same on games all three priced.
+- experiments: every experiment with its rule, hypothesis, success test, start date and standing (judged on CLV after fee; standingBeforeFee is the old reading); armsTried and bar (the CLV-after-fee t an arm needs over minBets bets to graduate; it rises with every arm tried); market (Kalshi's own lean: how far the YES price sat above how often YES hit, with its t).
 - breakdown: the last four weeks of bets by arm, then by side, stat, price band and how early the game was decided.
 - rules: the fields a rule arm can use and the site's limits.
+- portfolios (when present) and their shadow: the same bets under a real account's rules at $100 and $3,000. Report each base arm's and the best rule arm's real-rules value, fees as a share of money bet, and bets too small or cut by depth. Judge every arm after the fee.
 
 Look for patterns that have a plausible reason behind them: where would Kalshi's prop prices be wrong, and why? Small samples lie: under about 100 bets a pattern is a lead, not a finding. Every arm you add raises the bar for every arm, so prefer one idea that tests something new over two that test the same thing. Adding nothing is a fine week.
 

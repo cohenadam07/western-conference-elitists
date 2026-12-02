@@ -253,6 +253,10 @@ export function settledValue(m) {
 //   move     the mid at the close minus the mid when the bet was made, for the side taken:
 //            how far the market moved toward the bet. clv = move - cost, so move is the part
 //            of CLV that says something about the forecast
+//   fee      Kalshi's fee per contract at the price paid (taker, or maker for a resting twin)
+//   clvNet   clv minus the fee: what the bet was worth at the close after paying Kalshi. This
+//            is the verdict (the graduation bar uses its t); clv stays for the breakdown
+//            clv = move - cost, and clvNet = move - cost - fee
 export function settleBet(bet, value, close) {
   if (value == null) return null
   const contracts = 1 / (bet.price + bet.fee)
@@ -269,7 +273,9 @@ export function settleBet(bet, value, close) {
     clv = sideFair(closeMid) - bet.price
     if (openMid != null) move = sideFair(closeMid) - sideFair(openMid)
   }
-  return { outcome, pnl, value, closeMid, close: close || null, clv, move, cost }
+  const fee = Number.isFinite(bet.fee) ? bet.fee : 0
+  const clvNet = clv == null ? null : clv - fee
+  return { outcome, pnl, value, closeMid, close: close || null, clv, move, cost, fee, clvNet }
 }
 
 /* ------------------------------------------------------------------ *
@@ -341,15 +347,18 @@ export function describeMaker(orders, touched, a) {
     perOrderT = varr > 0 ? m / Math.sqrt(varr / orders) : null
   }
   return { orders, fills, fillRate: orders ? fills / orders : null, touchRate: orders ? touched / orders : null,
-    clvMean: d.clvMean, clvT: d.clvT, moveMean: d.moveMean, moveT: d.moveT, wins: d.wins, losses: d.losses, pnl: d.pnl, roi: d.roi, perOrderClv, perOrderT }
+    clvMean: d.clvMean, clvT: d.clvT, clvNetMean: d.clvNetMean, clvNetT: d.clvNetT, feePaid: d.feePaid,
+    moveMean: d.moveMean, moveT: d.moveT, wins: d.wins, losses: d.losses, pnl: d.pnl, roi: d.roi, perOrderClv, perOrderT }
 }
 
 /* ------------------------------------------------------------------ *
  * Aggregates (summed per game at settlement, then across games by the page)
  * ------------------------------------------------------------------ */
 
+// net*: CLV after the fee (netN counts the bets that carry it, so aggregates stored before it
+// existed add nothing rather than zeros); feeSum: the fee those bets paid, per contract.
 export const emptyBetAgg = () => ({ n: 0, w: 0, l: 0, v: 0, staked: 0, pnl: 0, clvN: 0, clvSum: 0, clvSq: 0, beat: 0,
-  mvN: 0, mvSum: 0, mvSq: 0, mvUp: 0, costSum: 0 })
+  mvN: 0, mvSum: 0, mvSq: 0, mvUp: 0, costSum: 0, netN: 0, netSum: 0, netSq: 0, netBeat: 0, feeSum: 0 })
 // Bumped whenever a settled game's aggregates gain a field; older games are recomputed from
 // their stored bets and forecasts the next time the page reads them.
 export const AGG_VERSION = 4
@@ -401,6 +410,13 @@ export function addBet(agg, settled) {
     agg.clvSum += settled.clv
     agg.clvSq += settled.clv * settled.clv
     if (settled.clv > 0) agg.beat += 1
+    if (settled.clvNet != null) {
+      agg.netN += 1
+      agg.netSum += settled.clvNet
+      agg.netSq += settled.clvNet * settled.clvNet
+      agg.feeSum += settled.fee || 0
+      if (settled.clvNet > 0) agg.netBeat += 1
+    }
   }
   if (settled.move != null && settled.cost != null && settled.outcome !== 'void') {
     agg.mvN += 1
@@ -473,6 +489,14 @@ export function describeBets(a) {
     clvSe = Math.sqrt(varr / a.clvN)
     clvT = clvSe > 0 ? clvMean / clvSe : null
   }
+  const netN = a.netN || 0
+  const clvNetMean = netN ? a.netSum / netN : null
+  let clvNetSe = null, clvNetT = null
+  if (netN > 1) {
+    const varr = Math.max(0, (a.netSq - netN * clvNetMean * clvNetMean) / (netN - 1))
+    clvNetSe = Math.sqrt(varr / netN)
+    clvNetT = clvNetSe > 0 ? clvNetMean / clvNetSe : null
+  }
   let moveMean = null, moveSe = null, moveT = null
   if (a.mvN) moveMean = a.mvSum / a.mvN
   if (a.mvN > 1) {
@@ -486,6 +510,9 @@ export function describeBets(a) {
     hitRate: decided ? a.w / decided : null,
     staked: a.staked, pnl: a.pnl, roi: a.staked ? a.pnl / a.staked : null,
     clvBets: a.clvN, clvMean, clvSe, clvT, beatRate: a.clvN ? a.beat / a.clvN : null,
+    // After Kalshi's fee: the verdict. clvMean - feePaid = clvNetMean on the same bets.
+    clvNetBets: netN, clvNetMean, clvNetSe, clvNetT, beatNetRate: netN ? a.netBeat / netN : null,
+    feePaid: netN ? a.feeSum / netN : null, clvGrossOnNet: netN ? clvNetMean + a.feeSum / netN : null,
   }
 }
 
@@ -526,6 +553,40 @@ export const PORTFOLIO = {
   //                 most maxNight / games on the slate (so 11 games get 2.27% each, 4 get 5%)
 }
 
+// The real-money shadows: the same bets, sized the same way from their own bankroll, under a
+// real account's rules. Whole contracts only; Kalshi's fee rounded up to the cent on each order;
+// no more contracts than were on offer at the price when the bet was made. Same Kelly fraction
+// and caps as PORTFOLIO, so the only differences from the paper line are the real-world ones.
+export const SHADOW = { ...PORTFOLIO, real: true, starts: [100, 3000] }
+
+// Kalshi's taker fee on one order of C contracts at price p: 0.07 x C x p x (1 - p), rounded up
+// to the next cent. Worked in whole cents so 45c is exactly 45, not 0.45000000000000001.
+export function orderFee(C, p, rate = FEE_RATE) {
+  if (!(C > 0)) return 0
+  const pc = Math.round(p * 100)
+  const centsRaw = rate * C * pc * (100 - pc) / 100
+  return Math.ceil(centsRaw - 1e-9) / 100
+}
+
+// The most whole contracts at price p whose cost plus the order's fee fits in `target` dollars.
+export function contractsFor(target, p) {
+  if (!(target > 0) || !(p > 0 && p < 1)) return 0
+  let C = Math.floor((target + 1e-9) / p)
+  while (C > 0 && C * p + orderFee(C, p) > target + 1e-9) C -= 1
+  return C
+}
+
+// A ledger row's price from its cost, for rows written before the price was stored. The paper
+// cost is p + 0.07 p (1 - p) (fee unrounded), which rises with p, so the root is unique; prices
+// are whole cents.
+export function priceFromCost(cost) {
+  if (!(cost > 0 && cost < 1.1)) return null
+  const a = FEE_RATE, b = -(1 + FEE_RATE)
+  const disc = b * b - 4 * a * cost
+  if (disc < 0) return null
+  return Math.round(((-b - Math.sqrt(disc)) / (2 * a)) * 100) / 100
+}
+
 // Full Kelly for a binary contract bought at `cost` (price plus fee, per $1 of payout) by
 // someone whose edge is `edge` (win probability minus cost): the share of bankroll to stake.
 export function kellyShare(edge, cost) {
@@ -546,12 +607,16 @@ export function markValue(m) {
 
 const cents2 = (x) => Math.round(x * 100) / 100
 
-// The ledger row for one bet: [arm, ticker, side, edge, cost, u] where u is the bet's P&L per
-// unit staked once settled, 'v' for a void, null while open.
+// The ledger row for one bet: [arm, ticker, side, edge, cost, u, price, depth] where u is the
+// bet's P&L per unit staked once settled, 'v' for a void, null while open; price is what one
+// contract cost before the fee, and depth how many contracts were on offer at that price when
+// the bet was made (null for bets made before it was recorded). Rows written before Dec 2026
+// stop at u: their price comes back from the cost (priceFromCost), their depth is unknown.
 export function ledgerRow(b) {
   const r = b.result
   const u = !r ? null : r.outcome === 'void' ? 'v' : Math.round(r.pnl * 1e6) / 1e6
-  return [b.arm, b.ticker, b.side, Math.round(b.edge * 1e5) / 1e5, Math.round((b.price + b.fee) * 1e5) / 1e5, u]
+  return [b.arm, b.ticker, b.side, Math.round(b.edge * 1e5) / 1e5, Math.round((b.price + b.fee) * 1e5) / 1e5, u,
+    Math.round(b.price * 100) / 100, Number.isFinite(b.depth) ? b.depth : null]
 }
 
 // Replays every bet in order and returns where each arm stands.
@@ -563,7 +628,7 @@ export function buildPortfolios(games, marks = null, cfg = PORTFOLIO, armIds = B
   const ARMS = armIds // the base three unless experiments are asked for too; each starts at cfg.start
   const realized = Object.fromEntries(ARMS.map((a) => [a, cfg.start]))
   const unreal = Object.fromEntries(ARMS.map((a) => [a, 0]))
-  const counts = Object.fromEntries(ARMS.map((a) => [a, { open: 0, openStake: 0, settled: 0, staked: 0 }]))
+  const counts = Object.fromEntries(ARMS.map((a) => [a, cfg.real ? emptyRealCounts() : { open: 0, openStake: 0, settled: 0, staked: 0 }]))
   const stakes = {}
   const opens = {}
   const closes = []
@@ -594,6 +659,12 @@ export function buildPortfolios(games, marks = null, cfg = PORTFOLIO, armIds = B
           const [, ticker, side, , cost, u] = r
           const stake = cents2(Math.min(raw[i] * scale, cfg.maxBet * B))
           const id = `${g.key}|${arm}|${ticker}`
+          if (cfg.real) {
+            const res = realBet(r, stake, marks, counts[arm])
+            if (!res) return
+            if (res.open) { allSettled = false; unreal[arm] += res.pnl } else dayPnl[arm] += res.pnl
+            return
+          }
           if (u === null || u === undefined) {
             allSettled = false
             const yes = marks?.get(ticker)
@@ -624,8 +695,39 @@ export function buildPortfolios(games, marks = null, cfg = PORTFOLIO, armIds = B
     ...counts[a],
     openStake: cents2(counts[a].openStake),
     staked: cents2(counts[a].staked),
+    ...(cfg.real ? { fees: cents2(counts[a].fees), spent: cents2(counts[a].spent), feeShare: counts[a].spent > 0 ? counts[a].fees / counts[a].spent : null } : {}),
   }]))
   return { config: cfg, arms, closes, opens, stakes }
+}
+
+const emptyRealCounts = () => ({ open: 0, openStake: 0, settled: 0, staked: 0, placed: 0, tooSmall: 0, depthCut: 0, contractsCut: 0, noDepth: 0, contracts: 0, fees: 0, spent: 0 })
+
+// One bet under real rules, from its ledger row and its paper-sized dollar target. Returns
+// { open, pnl } or null when the bet could not be placed (too small for one contract, or no
+// contracts on offer). Settlement: a win pays $1 a contract, a loss nothing. A void (Kalshi paid
+// a fair price because the player never played) is taken as the contracts' cost coming back
+// with the fee kept, the cautious reading; the ledger doesn't carry the fair price itself.
+function realBet(r, target, marks, c) {
+  const [, ticker, side, , cost, u, priceIn, depth] = r
+  const price = Number.isFinite(priceIn) ? priceIn : priceFromCost(cost)
+  if (!(price > 0 && price < 1)) return null
+  let C = contractsFor(target, price)
+  if (depth == null) c.noDepth += 1
+  else if (C > Math.floor(depth)) { c.depthCut += 1; c.contractsCut += C - Math.floor(depth); C = Math.floor(depth) }
+  if (C <= 0) { c.tooSmall += 1; return null }
+  const fee = orderFee(C, price)
+  const paid = C * price + fee
+  c.placed += 1; c.contracts += C; c.fees += fee; c.spent += paid
+  if (u === null || u === undefined) {
+    const yes = marks?.get(ticker)
+    const mark = yes == null ? null : side === 'yes' ? yes : 1 - yes
+    c.open += 1; c.openStake += paid
+    return { open: true, pnl: mark == null ? 0 : C * mark - paid }
+  }
+  c.settled += 1
+  if (u === 'v') return { open: false, pnl: -fee }
+  c.staked += paid
+  return { open: false, pnl: u > 0 ? C - paid : -paid }
 }
 
 /* ------------------------------------------------------------------ *
@@ -736,8 +838,16 @@ export function graduationBar(armsTried) {
   return normalQuantile(1 - 0.05 / k)
 }
 
-// Where an arm stands, from its bet summary (describeBets) and the bar.
+// Where an arm stands, from its bet summary (describeBets) and the bar. The bar is on CLV after
+// Kalshi's fee (Dec 2026): before it, an arm could "graduate" on an edge smaller than the fee.
 export function armStanding(d, bar, retired = false) {
+  if (retired) return 'retired'
+  if ((d.clvNetBets || 0) < GRADUATE_MIN_BETS) return 'collecting'
+  if (d.clvNetT != null && d.clvNetT >= bar) return 'graduated'
+  return 'no edge yet'
+}
+// The same test on CLV before the fee, the way standings were read before Dec 2026.
+export function armStandingGross(d, bar, retired = false) {
   if (retired) return 'retired'
   if ((d.clvBets || 0) < GRADUATE_MIN_BETS) return 'collecting'
   if (d.clvT != null && d.clvT >= bar) return 'graduated'

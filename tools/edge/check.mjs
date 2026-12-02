@@ -292,7 +292,8 @@ test('portfolios: marks and ledger rows', () => {
   close(M.markValue({ bid: 0.4, ask: 0.5 }), 0.45)
   close(M.markValue({ bid: 0, ask: 1, last: 0.3 }), 0.3)
   assert.equal(M.markValue({ bid: 0, ask: 1 }), null)
-  assert.deepEqual(M.ledgerRow({ arm: 'model', ticker: 'X', side: 'no', edge: 0.051234, price: 0.4, fee: 0.0168 }), ['model', 'X', 'no', 0.05123, 0.4168, null])
+  assert.deepEqual(M.ledgerRow({ arm: 'model', ticker: 'X', side: 'no', edge: 0.051234, price: 0.4, fee: 0.0168 }), ['model', 'X', 'no', 0.05123, 0.4168, null, 0.4, null])
+  assert.deepEqual(M.ledgerRow({ arm: 'model', ticker: 'X', side: 'no', edge: 0.05, price: 0.4, fee: 0.0168, depth: 250 }).slice(6), [0.4, 250])
   assert.equal(M.ledgerRow({ arm: 'model', ticker: 'X', side: 'no', edge: 0.05, price: 0.4, fee: 0.0168, result: { outcome: 'void', pnl: 0 } })[5], 'v')
   close(M.ledgerRow({ arm: 'model', ticker: 'X', side: 'no', edge: 0.05, price: 0.4, fee: 0.0168, result: { outcome: 'loss', pnl: -1 } })[5], -1)
 })
@@ -374,10 +375,12 @@ test('experiments: the bar rises with every arm tried', () => {
   close(M.graduationBar(9), 2.539, 2e-3)
   close(M.graduationBar(20), 2.807, 2e-3)
   assert.ok(M.graduationBar(50) > M.graduationBar(20))
-  assert.equal(M.armStanding({ clvBets: 120, clvT: 4 }, 2.5), 'collecting')
-  assert.equal(M.armStanding({ clvBets: 320, clvT: 2.6 }, 2.5), 'graduated')
-  assert.equal(M.armStanding({ clvBets: 320, clvT: 2.4 }, 2.5), 'no edge yet')
-  assert.equal(M.armStanding({ clvBets: 999, clvT: 9 }, 2.5, true), 'retired')
+  // The standing reads CLV after the fee (clvNet*).
+  assert.equal(M.armStanding({ clvNetBets: 120, clvNetT: 4 }, 2.5), 'collecting')
+  assert.equal(M.armStanding({ clvNetBets: 320, clvNetT: 2.6 }, 2.5), 'graduated')
+  assert.equal(M.armStanding({ clvNetBets: 320, clvNetT: 2.4 }, 2.5), 'no edge yet')
+  assert.equal(M.armStanding({ clvNetBets: 999, clvNetT: 9 }, 2.5, true), 'retired')
+  assert.equal(M.armStandingGross({ clvBets: 320, clvT: 2.6 }, 2.5), 'graduated')
 })
 
 test('experiments: rule arms are checked before they are added', () => {
@@ -522,4 +525,84 @@ test('rule arms: lead-time limits', () => {
   assert.equal(M.pickRuleBets({ ...base, minLead: 120 }, [m], probs, null, M.BET_RULES, 60).length, 0)
   assert.equal(M.pickRuleBets({ ...base, maxLead: 90 }, [m], probs, null, M.BET_RULES, 60).length, 1)
   assert.equal(M.pickRuleBets({ ...base, minLead: 120 }, [m], probs, null, M.BET_RULES, null).length, 0)
+})
+
+test('CLV after the fee: the verdict the bar uses', () => {
+  // One YES bet at 45c with the close at 47c: CLV +2c, fee 0.07 x .45 x .55 = 1.7325c, after the fee +0.2675c.
+  const yes = M.settleBet({ side: 'yes', price: 0.45, fee: M.takerFee(0.45), bid: 0.44, ask: 0.45 }, 1, { bid: 0.46, ask: 0.48 })
+  close(yes.clv, 0.02); close(yes.fee, 0.017325); close(yes.clvNet, 0.02 - 0.017325)
+  // A NO bet at 55c (YES bid 45c) with the YES mid closing at 40c: NO worth 60c, CLV +5c, fee 1.7325c.
+  const no = M.settleBet({ side: 'no', price: 0.55, fee: M.takerFee(0.55) }, 0, { bid: 0.39, ask: 0.41 })
+  close(no.clv, 0.05); close(no.clvNet, 0.05 - M.takerFee(0.55))
+  // A resting twin pays the maker fee (a quarter of the taker's): bid 44c, close 47c.
+  const bet = { side: 'yes', price: 0.45, fee: M.takerFee(0.45), bid: 0.44, ask: 0.45, maker: { filled: true, price: 0.44, fee: M.makerFee(0.44) } }
+  const mk = M.settleMaker(bet, 1, { bid: 0.46, ask: 0.48 })
+  close(mk.clv, 0.03); close(mk.fee, 0.0175 * 0.44 * 0.56); close(mk.clvNet, 0.03 - 0.0175 * 0.44 * 0.56)
+  // No close, no CLV either way.
+  assert.equal(M.settleBet({ side: 'yes', price: 0.45, fee: M.takerFee(0.45) }, 0, null).clvNet, null)
+  // Aggregates: before fee - fee paid = after fee, on the same bets; voids stay out.
+  const a = M.emptyBetAgg()
+  for (const x of [yes, no, M.settleBet({ side: 'yes', price: 0.45, fee: M.takerFee(0.45) }, 0.3, { bid: 0.4, ask: 0.5 })]) M.addBet(a, x)
+  const d = M.describeBets(a)
+  assert.equal(d.clvNetBets, 2)
+  close(d.clvMean - d.feePaid, d.clvNetMean)
+  close(d.clvNetMean, ((0.02 - 0.017325) + (0.05 - M.takerFee(0.55))) / 2)
+  // Aggregates stored before the field existed merge in as nothing, not zeros.
+  const old = { n: 5, w: 3, l: 2, v: 0, staked: 5, pnl: 1, clvN: 5, clvSum: 0.1, clvSq: 0.01, beat: 3, mvN: 0, mvSum: 0, mvSq: 0, mvUp: 0, costSum: 0 }
+  const m = M.mergeBetAgg(M.emptyBetAgg(), old)
+  assert.equal(M.describeBets(m).clvNetBets, 0); assert.equal(M.describeBets(m).clvNetMean, null)
+  // The standing goes by the after-fee t; the before-fee reading is kept for comparison.
+  const big = { clvBets: 400, clvT: 6, clvNetBets: 400, clvNetT: -3 }
+  assert.equal(M.armStanding(big, 2.73), 'no edge yet')
+  assert.equal(M.armStandingGross(big, 2.73), 'graduated')
+  assert.equal(M.armStanding({ ...big, clvNetT: 3 }, 2.73), 'graduated')
+  assert.equal(M.armStanding({ ...big, clvNetBets: 120 }, 2.73), 'collecting')
+})
+
+test('real rules: whole contracts, the fee rounded up per order, the book\'s depth', () => {
+  assert.equal(M.orderFee(1, 0.45), 0.02) // 1.7325c rounds up to 2c
+  assert.equal(M.orderFee(100, 0.50), 1.75)
+  assert.equal(M.orderFee(0, 0.50), 0)
+  assert.equal(M.contractsFor(0.31, 0.45), 0) // one contract costs 45c + 2c
+  assert.equal(M.contractsFor(0.47, 0.45), 1)
+  // $13.95 at 45c: 30 contracts cost $13.50 + fee ceil(51.98c) = 52c -> $14.02 > $13.95, so 29.
+  assert.equal(M.contractsFor(13.95, 0.45), 29)
+  assert.equal(M.contractsFor(14.02, 0.45), 30)
+  // Prices come back from the paper cost for ledger rows that never stored one.
+  for (const p of [0.05, 0.27, 0.45, 0.5, 0.73, 0.95]) assert.equal(M.priceFromCost(Math.round((p + M.takerFee(p)) * 1e5) / 1e5), p)
+
+  const cfg = { ...M.SHADOW, start: 3000 }
+  // Night 1 at $3,000: edge 0.04 at 45c wants quarter Kelly 0.25 x 0.04 / (1 - cost) -> capped at
+  // 1.5% = $45. At 45c that's 96 contracts ($43.20 + fee ceil(166.3c) = $1.67 -> $44.87; 97 would be $45.34).
+  const cost = Math.round((0.45 + M.takerFee(0.45)) * 1e5) / 1e5
+  const g1 = { key: 'G1', date: '2026-12-01', tip: '2026-12-02T00:00:00Z', bets: [
+    ['model', 'A', 'yes', 0.04, cost, 1 / cost - 1, 0.45, null], // a win, no depth recorded
+    ['model', 'B', 'no', 0.04, cost, -1, 0.45, 12], // a loss, only 12 on offer
+    ['model', 'C', 'no', 0.04, cost, 'v'], // an old row (no price, no depth), void
+  ] }
+  const pf = M.buildPortfolios([g1], null, cfg, ['model'])
+  const a = pf.arms.model
+  const C = M.contractsFor(45, 0.45)
+  assert.equal(C, 96)
+  assert.deepEqual([a.placed, a.tooSmall, a.depthCut, a.noDepth], [3, 0, 1, 2])
+  assert.equal(a.contractsCut, C - 12)
+  const feeA = M.orderFee(C, 0.45), feeB = M.orderFee(12, 0.45), feeC = M.orderFee(C, 0.45)
+  const pnl = (C - (C * 0.45 + feeA)) - (12 * 0.45 + feeB) - feeC
+  close(a.realized, Math.round((3000 + pnl) * 100) / 100, 0.011)
+  close(a.fees, Math.round((feeA + feeB + feeC) * 100) / 100, 0.011)
+  // At $100 the same 1.5% is $1.50: three contracts at 45c ($1.35 + 5c fee).
+  const small = M.buildPortfolios([g1], null, { ...M.SHADOW, start: 100 }, ['model'])
+  assert.equal(small.arms.model.contracts, 3 + 3 + 3)
+  // A target under one contract places nothing.
+  const tiny = { key: 'G2', date: '2026-12-02', tip: '2026-12-03T00:00:00Z', bets: [['model', 'D', 'yes', 0.005, cost, -1, 0.45, null]] }
+  const t = M.buildPortfolios([tiny], null, { ...M.SHADOW, start: 100 }, ['model'])
+  assert.equal(t.arms.model.tooSmall, 1); assert.equal(t.arms.model.equity, 100)
+  // A 30-contract target with 12 on offer buys 12.
+  const depth = { key: 'G3', date: '2026-12-03', tip: '2026-12-04T00:00:00Z', bets: [['model', 'E', 'yes', 0.04, cost, null, 0.45, 12]] }
+  const d = M.buildPortfolios([depth], new Map([['E', 0.5]]), { ...M.SHADOW, start: 3000 }, ['model'])
+  assert.equal(d.arms.model.contracts, 12)
+  close(d.arms.model.unrealized, Math.round((12 * 0.5 - (12 * 0.45 + M.orderFee(12, 0.45))) * 100) / 100, 0.011)
+  // The paper portfolio is untouched by the new ledger fields.
+  const paper = M.buildPortfolios([g1], null, M.PORTFOLIO, ['model'])
+  assert.ok(paper.stakes['G1|model|A'].stake > 0 && paper.arms.model.placed === undefined)
 })
