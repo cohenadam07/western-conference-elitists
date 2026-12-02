@@ -248,6 +248,9 @@ export function settledValue(m) {
 //            court) is a void: it says nothing about the forecast, so it stays out of P&L.
 //   pnl      in units
 //   clv      closing fair probability for the side taken, minus the price paid (pre-fee)
+//   clvNet   clv minus the fee per contract at the price paid (Kalshi's taker fee, or the maker
+//            fee for a resting twin): what beating the close is worth once Kalshi is paid. The
+//            verdict and the graduation bar go by this one
 //   cost     the price paid minus the mid when the bet was made: half the spread, what a
 //            taker pays to cross it
 //   move     the mid at the close minus the mid when the bet was made, for the side taken:
@@ -260,16 +263,17 @@ export function settleBet(bet, value, close) {
   const decided = value === 0 || value === 1
   const outcome = !decided ? 'void' : payout === 1 ? 'win' : 'loss'
   const pnl = outcome === 'void' ? 0 : contracts * payout - 1
-  let clv = null, closeMid = null, move = null, cost = null
+  let clv = null, clvNet = null, closeMid = null, move = null, cost = null
   const sideFair = (m) => (bet.side === 'yes' ? m : 1 - m)
   const openMid = bet.bid > 0 && bet.ask < 1 && bet.ask >= bet.bid ? (bet.bid + bet.ask) / 2 : null
   if (openMid != null) cost = bet.price - sideFair(openMid)
   if (close && close.bid > 0 && close.ask < 1 && close.ask >= close.bid) {
     closeMid = (close.bid + close.ask) / 2
     clv = sideFair(closeMid) - bet.price
+    clvNet = clv - (Number.isFinite(bet.fee) ? bet.fee : takerFee(bet.price))
     if (openMid != null) move = sideFair(closeMid) - sideFair(openMid)
   }
-  return { outcome, pnl, value, closeMid, close: close || null, clv, move, cost }
+  return { outcome, pnl, value, closeMid, close: close || null, clv, clvNet, move, cost }
 }
 
 /* ------------------------------------------------------------------ *
@@ -329,30 +333,37 @@ export const summarizeMaker = (m) => (m.orders ? describeMaker(m.orders, m.touch
 
 // The resting-order summary for an arm: how many orders, how many filled, and the filled
 // orders' record. perOrderClv counts an unfilled order as zero, which is what the strategy
-// earns per order it places; its t is from the filled orders' spread over all orders.
+// earns per order it places; its t is from the filled orders' spread over all orders. The Net
+// fields are the same after the maker fee.
+function perOrder(orders, n, sum, sq) {
+  if (!(orders > 1) || !n) return [null, null]
+  const m = sum / orders
+  const varr = Math.max(0, (sq - orders * m * m) / (orders - 1))
+  return [m, varr > 0 ? m / Math.sqrt(varr / orders) : null]
+}
 export function describeMaker(orders, touched, a) {
   const d = describeBets(a)
   const fills = a.n
-  let perOrderClv = null, perOrderT = null
-  if (orders > 1 && a.clvN) {
-    const m = a.clvSum / orders
-    const varr = Math.max(0, (a.clvSq - orders * m * m) / (orders - 1))
-    perOrderClv = m
-    perOrderT = varr > 0 ? m / Math.sqrt(varr / orders) : null
-  }
+  const [perOrderClv, perOrderT] = perOrder(orders, a.clvN, a.clvSum, a.clvSq)
+  const [perOrderClvNet, perOrderNetT] = perOrder(orders, a.netN, a.netSum, a.netSq)
   return { orders, fills, fillRate: orders ? fills / orders : null, touchRate: orders ? touched / orders : null,
-    clvMean: d.clvMean, clvT: d.clvT, moveMean: d.moveMean, moveT: d.moveT, wins: d.wins, losses: d.losses, pnl: d.pnl, roi: d.roi, perOrderClv, perOrderT }
+    clvMean: d.clvMean, clvT: d.clvT, clvNetMean: d.clvNetMean, clvNetT: d.clvNetT, feePaid: d.feePaid,
+    moveMean: d.moveMean, moveT: d.moveT, wins: d.wins, losses: d.losses, pnl: d.pnl, roi: d.roi, perOrderClv, perOrderT, perOrderClvNet, perOrderNetT }
 }
 
 /* ------------------------------------------------------------------ *
  * Aggregates (summed per game at settlement, then across games by the page)
  * ------------------------------------------------------------------ */
 
+// net*: CLV after the fee (netN bets, their sum and sum of squares, how many beat the close
+// after it) and feeSum, the fee those same bets paid per contract. netN equals clvN once every
+// game has been recounted under AGG_VERSION 5; until then it covers the games that have.
 export const emptyBetAgg = () => ({ n: 0, w: 0, l: 0, v: 0, staked: 0, pnl: 0, clvN: 0, clvSum: 0, clvSq: 0, beat: 0,
+  netN: 0, netSum: 0, netSq: 0, netBeat: 0, feeSum: 0,
   mvN: 0, mvSum: 0, mvSq: 0, mvUp: 0, costSum: 0 })
 // Bumped whenever a settled game's aggregates gain a field; older games are recomputed from
-// their stored bets and forecasts the next time the page reads them.
-export const AGG_VERSION = 4
+// their stored bets and forecasts the next time the page reads them. 5: CLV after the fee.
+export const AGG_VERSION = 5
 export const BINS = 10
 // dd, dr, rr: sums for one regression, of the result's surprise against the market
 // (r = y - market) on the arm's disagreement with the market (d = p - market). Its slope is
@@ -401,6 +412,13 @@ export function addBet(agg, settled) {
     agg.clvSum += settled.clv
     agg.clvSq += settled.clv * settled.clv
     if (settled.clv > 0) agg.beat += 1
+    if (settled.clvNet != null) {
+      agg.netN += 1
+      agg.netSum += settled.clvNet
+      agg.netSq += settled.clvNet * settled.clvNet
+      agg.feeSum += settled.clv - settled.clvNet
+      if (settled.clvNet > 0) agg.netBeat += 1
+    }
   }
   if (settled.move != null && settled.cost != null && settled.outcome !== 'void') {
     agg.mvN += 1
@@ -463,16 +481,23 @@ export function infoOverMarket(a) {
   return { weight: w, se, t: se > 0 ? w / se : null, blendSkill: a.rr > 0 ? 1 - rss / a.rr : null, n: a.n }
 }
 
-// What the page prints for one arm.
+// Mean, standard error and t from a count, a sum and a sum of squares.
+function meanSeT(n, sum, sq) {
+  if (!n) return [null, null, null]
+  const mean = sum / n
+  if (n < 2) return [mean, null, null]
+  const se = Math.sqrt(Math.max(0, (sq - n * mean * mean) / (n - 1)) / n)
+  return [mean, se, se > 0 ? mean / se : null]
+}
+
+// What the page prints for one arm. clvNet* is CLV after Kalshi's fee (the verdict); clv* is
+// before it; feePaid is the average fee per contract on the same bets, so
+// clvMean - feePaid = clvNetMean.
 export function describeBets(a) {
   const decided = a.w + a.l
-  const clvMean = a.clvN ? a.clvSum / a.clvN : null
-  let clvSe = null, clvT = null
-  if (a.clvN > 1) {
-    const varr = Math.max(0, (a.clvSq - a.clvN * clvMean * clvMean) / (a.clvN - 1))
-    clvSe = Math.sqrt(varr / a.clvN)
-    clvT = clvSe > 0 ? clvMean / clvSe : null
-  }
+  const [clvMean, clvSe, clvT] = meanSeT(a.clvN, a.clvSum, a.clvSq)
+  const netN = a.netN || 0
+  const [clvNetMean, clvNetSe, clvNetT] = meanSeT(netN, a.netSum || 0, a.netSq || 0)
   let moveMean = null, moveSe = null, moveT = null
   if (a.mvN) moveMean = a.mvSum / a.mvN
   if (a.mvN > 1) {
@@ -486,6 +511,7 @@ export function describeBets(a) {
     hitRate: decided ? a.w / decided : null,
     staked: a.staked, pnl: a.pnl, roi: a.staked ? a.pnl / a.staked : null,
     clvBets: a.clvN, clvMean, clvSe, clvT, beatRate: a.clvN ? a.beat / a.clvN : null,
+    clvNetBets: netN, clvNetMean, clvNetSe, clvNetT, beatNetRate: netN ? a.netBeat / netN : null, feePaid: netN ? a.feeSum / netN : null,
   }
 }
 
@@ -727,22 +753,26 @@ export function blendWeight(fcAgg) {
   return Math.min(1, Math.max(0, info.weight))
 }
 
-// The bar an arm has to clear to graduate: CLV t past the one-sided 5% point, split across
-// every arm ever tried (a Bonferroni correction). Trying more arms raises it, which is what
-// keeps "we found an edge" from meaning "we tried enough times".
+// The bar an arm has to clear to graduate: the t of its CLV after Kalshi's fee past the
+// one-sided 5% point, split across every arm ever tried (a Bonferroni correction). Trying more
+// arms raises it, which is what keeps "we found an edge" from meaning "we tried enough times".
+// (Until Dec 2026 it went by CLV before the fee, which every arm pays.)
 export const GRADUATE_MIN_BETS = 300
 export function graduationBar(armsTried) {
   const k = Math.max(1, armsTried)
   return normalQuantile(1 - 0.05 / k)
 }
 
-// Where an arm stands, from its bet summary (describeBets) and the bar.
+// Where an arm stands, from its bet summary (describeBets) and the bar: on CLV after the fee.
 export function armStanding(d, bar, retired = false) {
   if (retired) return 'retired'
-  if ((d.clvBets || 0) < GRADUATE_MIN_BETS) return 'collecting'
-  if (d.clvT != null && d.clvT >= bar) return 'graduated'
+  if ((d.clvNetBets || 0) < GRADUATE_MIN_BETS) return 'collecting'
+  if (d.clvNetT != null && d.clvNetT >= bar) return 'graduated'
   return 'no edge yet'
 }
+// The same call on CLV before the fee, the rule until Dec 2026. Kept for the review so a change
+// of standing can be traced to the fee.
+export const armStandingBeforeFee = (d, bar, retired = false) => armStanding({ clvNetBets: d.clvBets, clvNetT: d.clvT }, bar, retired)
 
 // Inverse of the standard normal CDF (Acklam's approximation, ~1e-9 relative error).
 export function normalQuantile(p) {
