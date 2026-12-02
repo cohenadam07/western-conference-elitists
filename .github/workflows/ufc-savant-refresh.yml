@@ -41,6 +41,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r pipeline/ufc/requirements.txt
+      - name: Test the scraper (offline)
+        run: python3 pipeline/ufc/test_scrape.py
       - name: Scrape ufcstats
         run: |
           cd pipeline/ufc
@@ -50,6 +52,26 @@ jobs:
           python3 scrape.py $ARGS
           python3 headshots.py
           python3 rankings.py
+      # scrape.py never lets an empty or short read replace the upcoming cards: it keeps the last
+      # good list and marks it stale (pipeline/ufc/scrape.py judge_upcoming). This light says so;
+      # the refresh itself stays green, as the Data Room's does.
+      - name: Control Room check-in (upcoming cards)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
+        run: |
+          read -r state detail < <(python3 - <<'PY'
+          import json
+          d = json.load(open('pipeline/ufc/raw/upcoming.json'))
+          n = len(d.get('cards', []))
+          if d.get('stale'):
+              print('failure', f"Kept the last good list ({n} cards, confirmed {(d.get('confirmed') or 'never')[:10]}), marked stale: {d.get('reason')}")
+          else:
+              print('success', f"{n} upcoming cards read, next: {d['cards'][0]['name'] if n else 'none'}")
+          PY
+          )
+          bash .github/scripts/control-room.sh ufc-upcoming "$state" "$detail"
       - name: Build
         run: cd pipeline/ufc && python3 build.py
       # The connector's Data Room: fights and rounds, every year, from the fights file just built

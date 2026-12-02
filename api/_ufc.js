@@ -975,15 +975,17 @@ export async function upcomingCards() {
   }))
 
   const built = day(file.generated)
+  const stale = !!file.stale
   const notes = [
+    ...(stale ? [`ufcstats.com could not be read on ${day(file.checked)}, so this is the last list it gave, confirmed on ${built}; cards already fought are left out. A card added since then is missing, and the list is stale until the next good read.`] : []),
     `These are the cards ufcstats.com listed as upcoming when the data was built on ${built}. A card dated before today has already happened, and a card can change after that date.`,
     'A fighter with no UFC fights in the data has no UFC Savant page yet and is listed by name only.',
     'The UFC Savant home screen shows the first of these cards as "Next card".',
   ]
-  const structured = { count: cards.length, cards, notes, url: meta.page, data_built: built, source: SOURCE }
+  const structured = { count: cards.length, cards, notes, url: meta.page, data_built: built, stale, source: SOURCE }
 
-  if (!cards.length) return { structured, text: `UFC Savant lists no upcoming cards as of ${built}.\n\nPage: ${meta.page}\nSource: ${SOURCE}.` }
-  const L = [`${cards.length} upcoming UFC card${cards.length === 1 ? '' : 's'} listed as of ${built}:`]
+  if (!cards.length) return { structured, text: `UFC Savant lists no upcoming cards as of ${built}.${stale ? `\n\n${notes[0]}` : ''}\n\nPage: ${meta.page}\nSource: ${SOURCE}.` }
+  const L = [`${cards.length} upcoming UFC card${cards.length === 1 ? '' : 's'} listed as of ${built}${stale ? ' (stale: the last good list)' : ''}:`]
   for (const c of cards) {
     L.push('', `${c.event}, ${c.date || 'date not listed'}${c.location ? `, ${c.location}` : ''} (${c.bouts.length} bout${c.bouts.length === 1 ? '' : 's'})`)
     for (const b of c.bouts) {
@@ -1296,6 +1298,7 @@ export const tools = [
         notes: z.array(z.string()),
         url: z.string().describe('The UFC Savant page.'),
         data_built: z.string().describe('The date the list was scraped.'),
+        stale: z.boolean().describe('True when the last read of ufcstats.com failed or came back short, and this is the last good list (confirmed on data_built).'),
         source: z.string(),
       },
       annotations: { title: 'Get upcoming UFC cards', ...READ_ONLY },

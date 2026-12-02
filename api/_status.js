@@ -211,6 +211,10 @@ export const JOBS = [
     cadence: 'After every UFC Savant refresh. Red the first time a Data Room table or its Parquet copy fails to upload (the refresh itself stays green), with the reason.',
   },
   {
+    id: 'ufc-upcoming', name: 'UFC upcoming cards', lane: 'github', product: 'ufc', workflow: 'ufc-savant-refresh.yml', maxAgeH: 132, tz: 'UTC', cron: [],
+    cadence: 'After every UFC Savant refresh. Red when ufcstats.com\'s upcoming cards came back empty or short and the last good list was kept, marked stale (the refresh itself stays green), with the reason.',
+  },
+  {
     id: 'connector-coverage', name: 'Connector coverage test', lane: 'github', product: 'connector',
     workflow: 'connector-coverage.yml', maxAgeH: 180, tz: 'UTC', cron: ['23 12 * * 0'],
     cadence: 'Sunday morning. Checks the AI connector covers every feature of the site.',

@@ -570,6 +570,9 @@ def main():
                                   f=[dict(id=x['id'], name=x['name'], known=x['id'] in out_f) for x in b['f']]))
             cards.append(dict(id=c['id'], name=c['name'], date=c.get('date'), location=c.get('location'), bouts=bouts))
         up = dict(generated=raw_up.get('generated'), cards=cards)
+        # scrape.py kept the last good list after a read it did not trust: say so, and since when
+        if raw_up.get('stale'):
+            up.update(stale=True, confirmed=raw_up.get('confirmed'), checked=raw_up.get('checked'))
 
     cfg = dict(metrics=METRICS, panels=PANELS, groupLabel=GROUP_LABEL, headline=HEADLINE,
                weakDims=WEAK_DIMS, qualify={k: list(v) for k, v in QUALIFY.items()},

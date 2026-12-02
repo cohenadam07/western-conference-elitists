@@ -604,7 +604,12 @@ export function buildUfcApi({ data, html }) {
   return {
     meta,
     fighters: { schema: SCHEMA, generated: data.generated || null, count: index.length, fighters: index },
-    upcoming: { schema: SCHEMA, generated: (data.upcoming && data.upcoming.generated) || data.generated || null, cards },
+    upcoming: {
+      schema: SCHEMA, generated: (data.upcoming && data.upcoming.generated) || data.generated || null, cards,
+      // The scraper kept its last good list (pipeline/ufc/scrape.py judge_upcoming): when that list
+      // was last confirmed is `generated`; `checked` is the read it refused.
+      ...(data.upcoming && data.upcoming.stale ? { stale: true, checked: data.upcoming.checked || null } : {}),
+    },
     shards,
   }
 }
