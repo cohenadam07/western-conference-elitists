@@ -31,7 +31,7 @@ import numpy as np
 from pathlib import Path
 import pandas as pd
 from scipy.stats import norm
-from .paths import WORK, REPO
+from .paths import WORK, REPO, RAW
 from . import config as C
 from . import numbers as N
 from . import playoff as PO
@@ -52,7 +52,7 @@ LOGCOLS = {
 }
 PCOLS = ["id", "name", "team", "slot", "cls", "jersey", "gp", "qual", "ht", "wt", "fr", "inferred", "head", "pos"]
 TCOLS = ["id", "school", "abbr", "conf", "w", "l", "cw", "cl", "rating", "off", "def", "st", "resume", "resume_rank", "sos", "talent",
-         "talent_rank", "ret_off", "ret_def", "coach", "games", "rating_rank"]
+         "talent_rank", "ret_off", "ret_def", "coach", "games", "rating_rank", "week_dr", "week_gid"]
 # team stat -> (numerator, denominator, side); side "d" reads the opponent's row
 TEAM_FORM = {
     "off_epa": ("epa", "epa_n", "o"), "def_epa": ("epa", "epa_n", "d"), "off_sr": ("succ", "plays", "o"), "def_sr": ("succ", "plays", "d"),
@@ -159,17 +159,87 @@ class Ctx:
         self.final = (not self.cur) or bool(len(g) and g.final.all())
         self.meta = state["team_meta"]
         self.heads = heads()
+        # 1.4.0: who was out (finished games) or may be (the next game), and what it is worth (avail.site_table)
+        # the season being played comes from the refresh's own table (avail_seed.current), past seasons from history
+        af = WORK / ("avail_site_cur.parquet" if y == C.CURRENT else "avail_site.parquet")
+        a = pd.read_parquet(af) if af.exists() and y >= 2014 else None
+        a = a[a.season == y] if a is not None else None
+        self.av = {} if a is None else {(int(r.game_id), int(r.team)): r for r in a.itertuples()}
+        self.pname = {}
+        if self.av:
+            for f, col in ((RAW / "espn_cfb_player_box" / f"player_box_{y}.parquet", "athlete_name"),
+                           (RAW / "espn_cfb_rosters" / f"cfb_rosters_{y}.parquet", "athlete_display_name")):
+                if f.exists():
+                    r_ = pd.read_parquet(f, columns=["athlete_id", col])
+                    for i, n_ in zip(pd.to_numeric(r_.athlete_id, errors="coerce"), r_[col]):
+                        if i == i and n_:
+                            self.pname[int(i)] = str(n_)
 
     def wp_home(self, r):
-        """Pregame chance the home team wins, from our ratings before the game (as of today for one not played)."""
+        """1.4.0: pregame chance the home team wins with this game's absences: full strength plus each side's ΔR
+        (who actually missed a finished game; for the next game, the average over the scenario draws)."""
+        base = self._margin_fs(r)
+        if base is None:
+            return None
+        h, a_ = self.av.get((int(r.game_id), int(r.home))), self.av.get((int(r.game_id), int(r.away)))
+        if (h is not None and h.kind == "live") or (a_ is not None and a_.kind == "live"):
+            dh = np.asarray(h.draws if h is not None and h.draws is not None else [0.0])
+            da = np.asarray(a_.draws if a_ is not None and a_.draws is not None else [0.0])
+            n = max(len(dh), len(da))
+            dh, da = np.resize(dh, n), np.resize(da, n)
+            return float(np.mean(norm.cdf((base + dh - da) / self.sigma)))
+        dh = h.dR if h is not None else 0.0
+        da = a_.dR if a_ is not None else 0.0
+        return float(norm.cdf((base + dh - da) / self.sigma))
+
+    def _margin_fs(self, r):
+        """The predicted home margin at full strength (before 1.4.0 this was the only margin)."""
         R, site = self.rt.rating, 0 if r.neutral_site else 1
         if r.game_id in self.preds.index:
-            return float(norm.cdf(self.preds.pred[r.game_id] / self.sigma))
+            return float(self.preds.pred[r.game_id])
         rh = R.get(r.home, FCS_RATING) if r.home_fbs else FCS_RATING
         ra = R.get(r.away, FCS_RATING) if r.away_fbs else FCS_RATING
         if pd.isna(rh) or pd.isna(ra):
             return None
-        return float(norm.cdf((rh - ra + self.hfa * site) / self.sigma))
+        return float(rh - ra + self.hfa * site)
+
+    def wp_home_fs(self, r):
+        m = self._margin_fs(r)
+        return None if m is None else float(norm.cdf(m / self.sigma))
+
+    def week_dr(self, t):
+        """1.4.0: [this week's ΔR (points, the average over the scenario draws), its game] for a team's next game, or
+        [None, None] (a finished season, a team with no game left). 'This week' = full strength + week_dr."""
+        for (g, tt), a in self.av.items():
+            if tt == int(t) and a.kind == "live":
+                return [rnd(a.dR, 2) + 0.0, int(g)]
+        return [None, None]
+
+    def avail_cell(self, gid, t):
+        """For the pages: [kind, ΔR, detail] or None (no listed absences). Names ride along (the season's players
+        file holds only men with a stat line): past detail [group, points, [ids], [names]]; live [id, chance,
+        points, source, name]."""
+        a = self.av.get((int(gid), int(t)))
+        if a is None:
+            return None
+        det = json.loads(a.detail)
+        if not det:
+            return None
+        nm = lambda i: self.pname.get(int(i), "unnamed player")
+        if a.kind == "past":
+            det = [d + [[nm(i) for i in d[2]]] for d in det]
+        else:
+            det = [d + [nm(d[0])] for d in det]
+        return [a.kind, rnd(a.dR, 2), det]
+
+
+# 1.4.0: how the pages read an "out" cell
+AVAIL_DOC = {"cell": ["kind", "points", "detail"],
+             "past": "kind 'past': who missed this finished game. detail = [[group, points, [player ids], [names]], ...]; points are what the "
+                     "absences in that group cost this team, in points of margin (0 or less)",
+             "live": "kind 'live': the next game. detail = [[player id, chance he is out, points if he alone is out, source, name], ...]; "
+                     "points is the average over 2,000 scenario draws",
+             "wp": "wp is with this game's absences; wp_fs is at full strength (everyone available)"}
 
 
 # ---------------------------------------------------------------- s/<season>.json
@@ -298,7 +368,8 @@ def teams_doc(X, res):
         rows.append([t, f.school, f.abbreviation, f.conference, r["w"], r["l"], r["cw"], r["cl"], rnd(w.rating.get(t), 2), rnd(w.off.get(t), 2),
                      rnd(w["def"].get(t), 2), rnd(w.st.get(t), 2), rnd(rs.resume.get(t), 5), None if t not in rs.index else int(rs["rank"][t]),
                      rnd(rs.sos.get(t), 4), None if not tl else rnd(tl[0], 2), None if not tl else tl[1], None if not rt_ else rnd(rt_[0], 3),
-                     None if not rt_ else rnd(rt_[1], 3), co.get(str(t)), int(games.get(t, 0) or 0), None if t not in X.rank.index else int(X.rank[t])])
+                     None if not rt_ else rnd(rt_[1], 3), co.get(str(t)), int(games.get(t, 0) or 0), None if t not in X.rank.index else int(X.rank[t])]
+                    + X.week_dr(t))
     doc = {"season": X.y, "through": X.through, "final": X.final, "week": X.week, "cols": TCOLS, "teams": rows, "values": {}}
     scale = {k: N.UNIT_SCALE.get(u, 1.0) for k, _, _, _, u, _, _ in C.TEAM_STATS}
     dps = {k: N.UNIT_DP.get(u, 4) for k, _, _, _, u, _, _ in C.TEAM_STATS}
@@ -344,18 +415,20 @@ def team_docs(X, alls):
         for r in gg.itertuples():
             home = r.home == t
             opp = int(r.away if home else r.home)
-            wp = X.wp_home(r)
+            wp, wpf = X.wp_home(r), X.wp_home_fs(r)
             wp = None if wp is None else (wp if home else 1 - wp)
+            wpf = None if wpf is None else (wpf if home else 1 - wpf)
             if opp < 0:
                 # ESPN's placeholder for an opponent not yet known (a title game's "TBD"): no team, so no
                 # chance; read as non-FBS it was rated as an FCS side and shown as a >99% win
-                wp = None
+                wp = wpf = None
             pf, pa = (r.home_pts, r.away_pts) if home else (r.away_pts, r.home_pts)
             gi[r.game_id] = len(sched)
             sched.append([int(r.game_id), str(r.date.tz_convert("America/New_York").date()), int(r.week), int(r.season_type), opp,
                           0 if r.neutral_site else (1 if home else -1), int(bool(r.conference_game)), int(bool(r.final)),
                           rnd(pf, 0) if r.final else None, rnd(pa, 0) if r.final else None, rnd(wp, 3),
-                          None if opp not in X.rank.index else int(X.rank[opp]), None if opp in X.fbs.index else names.get(opp)])
+                          None if opp not in X.rank.index else int(X.rank[opp]), None if opp in X.fbs.index else names.get(opp),
+                          rnd(wpf, 3), X.avail_cell(r.game_id, t), X.avail_cell(r.game_id, opp) if opp >= 0 else None])
         ros = ppl[ppl.team == t].drop_duplicates("pid")
         roster = []
         for r in ros.sort_values(["name", "pid"]).itertuples():
@@ -399,7 +472,9 @@ def team_docs(X, alls):
         f = X.fbs.loc[t]
         doc = {"season": X.y, "team": t, "name": f.school, "abbr": f.abbreviation, "conf": f.conference, "through": X.through,
                "coach": X.extra.get("coaches", {}).get(str(X.y), {}).get(str(t)),
-               "sched_cols": ["gid", "date", "week", "stype", "opp", "site", "conf", "final", "pf", "pa", "wp", "opp_rank", "opp_name"],
+               "sched_cols": ["gid", "date", "week", "stype", "opp", "site", "conf", "final", "pf", "pa", "wp", "opp_rank", "opp_name",
+                              "wp_fs", "out", "opp_out"],
+               "out_doc": AVAIL_DOC,
                "sched": sched,
                "roster_cols": ["id", "name", "pos", "slot", "jersey", "cls", "ht", "wt", "head", "city", "state", "usage", "value"],
                "roster": roster, "logcols": LOGCOLS, "logs": logs, "decisions": decisions,
@@ -467,7 +542,13 @@ def playoff_doc(X):
         r, B = S.resume()
         lead = S.leaders()
         fld = S.field(r, lead)
-        odds, tb = S.simulate()
+        dr = None
+        if (WORK / "avail_participation_cur.parquet").exists():     # 1.4.0: each remaining game's absences, drawn
+            from . import avail_live as AL
+            from . import avail as A
+            A.TAG = "_cur"                                         # the refresh's tables (avail_seed.TAG)
+            dr = AL.sim_draws(S)
+        odds, tb = S.simulate(dr=dr)
         teams = S.teams
         t_id = lambda i: int(teams[i])
         base.update(bubble=rnd(B, 2), sims=PO.N_SIMS, standing=None if X.final else f"if the season ended today (through week {X.week})",
@@ -510,10 +591,12 @@ def games_doc(X):
                 names[str(int(t))] = nm
         rows.append([int(r.game_id), str(r.date.tz_convert("America/New_York").date()), int(r.week), int(r.season_type), int(r.home), int(r.away),
                      rnd(r.home_pts, 0) if r.final else None, rnd(r.away_pts, 0) if r.final else None, int(bool(r.neutral_site)),
-                     int(bool(r.conference_game)), int(bool(r.final)), rnd(X.wp_home(r), 3)] + line(r.game_id, r.home) + line(r.game_id, r.away))
+                     int(bool(r.conference_game)), int(bool(r.final)), rnd(X.wp_home(r), 3)] + line(r.game_id, r.home) + line(r.game_id, r.away)
+                    + [rnd(X.wp_home_fs(r), 3), X.avail_cell(r.game_id, r.home), X.avail_cell(r.game_id, r.away)])
     return {"season": X.y, "through": X.through,
             "cols": ["gid", "date", "week", "stype", "home", "away", "hp", "ap", "neutral", "conf", "final", "wp_home", "h_plays", "h_epa", "h_sr",
-                     "h_expl", "h_to", "h_yards", "a_plays", "a_epa", "a_sr", "a_expl", "a_to", "a_yards"],
+                     "h_expl", "h_to", "h_yards", "a_plays", "a_epa", "a_sr", "a_expl", "a_to", "a_yards", "wp_home_fs", "h_out", "a_out"],
+            "out_doc": AVAIL_DOC,
             "rows": rows, "names": names, "notes": ["Team lines are FBS-vs-FBS games with play-by-play; garbage time is included in a game's own line."]}
 
 

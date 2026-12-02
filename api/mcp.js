@@ -58,7 +58,7 @@
 //   api/_cfb.js          CFB Savant  cfb_search_players, cfb_get_player_profile, cfb_player_career,
 //                                                 cfb_player_splits, cfb_leaderboard, cfb_team_profile,
 //                                                 cfb_team_rankings, cfb_game, cfb_all_savant_team,
-//                                                 cfb_nfl_comps, cfb_playoff_field
+//                                                 cfb_nfl_comps, cfb_playoff_field, cfb_availability (1.4.0)
 //   api/_dataroom.js     The Data Room, every sport  savant_dictionary, savant_data (Nov 2026: replaced
 //                                                 nba_coaching_data, cbb_data, cbb_coaching_data and
 //                                                 their three dictionaries)

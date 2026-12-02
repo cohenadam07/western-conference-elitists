@@ -19,6 +19,7 @@ import pandas as pd
 from scipy.stats import beta as Beta
 from .paths import RAW, WORK, OUT
 from .charting import Roster, _last
+from . import avail
 
 NOTE_SEASONS = [2025, 2026]
 RE_INJ_NAME = re.compile(r"#(\d{1,2})\s+([A-Za-z][A-Za-z.'\- ]*?)\s+injured on the play", re.I)
@@ -34,12 +35,12 @@ def _interval(k, n, a=0.5, b=0.5):
 def notes_table():
     """One row per injury note: season, game, team, pid, group, whether he was named again in that game, and his
     status in the team's next game."""
-    P = pd.read_parquet(WORK / "avail_participation.parquet", columns=["season", "team", "game_id", "group", "pid", "status", "date"])
+    P = pd.read_parquet(avail.wpath("avail_participation"), columns=["season", "team", "game_id", "group", "pid", "status", "date"])
     sched = (pd.read_parquet(WORK / "pg_team_all.parquet", columns=["season", "game_id", "team", "date"])
              .drop_duplicates(["game_id", "team"]).sort_values(["date", "game_id"]))
     sched["next_gid"] = sched.groupby(["season", "team"]).game_id.shift(-1)
     rows, unresolved = [], 0
-    for y in NOTE_SEASONS:
+    for y in (NOTE_SEASONS if avail.SEED is None else [avail.LAST]):
         p = pd.read_parquet(WORK / f"plays_{y}.parquet", columns=["game_id", "play_id", "off", "deff"])
         x = pd.read_parquet(WORK / f"xtra_{y}.parquet", columns=["play_id", "text"])
         d = p.merge(x, on="play_id", how="left").dropna(subset=["off", "deff"])
@@ -92,7 +93,9 @@ def notes_table():
 
 def notes():
     N = notes_table()
-    N.to_parquet(WORK / "avail_injury_notes.parquet", index=False)
+    N.to_parquet(avail.wpath("avail_injury_notes"), index=False)
+    if avail.SEED is not None:          # a refresh needs the notes, not a refit of their rates (avail_injury_notes.csv)
+        return
     M = N[N.status.isin(["absent", "played"])].copy()
     M["missed"] = (M.status == "absent").astype(int)
     M["wg"] = M.group.map(lambda g: {"QRUSH": "QB"}.get(g, g))
@@ -120,7 +123,7 @@ def carry_table():
     """Every time a listed man was absent and his team played again: did he miss that next game too? With how many
     games in a row he had missed (1, 2, 3, 4+). Only games whose outcome we can see (absent or played).
     QB runs (QRUSH) repeat the QB rows and are left out."""
-    P = pd.read_parquet(WORK / "avail_participation.parquet", columns=["season", "team", "game_id", "group", "pid", "rank", "status", "date"])
+    P = pd.read_parquet(avail.wpath("avail_participation"), columns=["season", "team", "game_id", "group", "pid", "rank", "status", "date"])
     P = P[P.group != "QRUSH"].sort_values(["season", "team", "group", "pid", "date"])
     sched = (pd.read_parquet(WORK / "pg_team_all.parquet", columns=["season", "game_id", "team", "date"])
              .drop_duplicates(["game_id", "team"]).sort_values(["date", "game_id"]))
@@ -161,7 +164,7 @@ def _nm(s):
 def portal_table():
     """Bowl and playoff games 2021-2025: every listed man whose name is in the CFBD transfer portal (the next
     season's file, cached; no new calls) with an entry date before the game, and whether he played it."""
-    P = pd.read_parquet(WORK / "avail_participation.parquet", columns=["season", "team", "game_id", "group", "pid", "rank", "status", "date"])
+    P = pd.read_parquet(avail.wpath("avail_participation"), columns=["season", "team", "game_id", "group", "pid", "rank", "status", "date"])
     g = pd.read_parquet(WORK / "games.parquet", columns=["game_id", "season", "season_type", "date", "home", "away", "home_team", "away_team"])
     bowls = g[(g.season_type == 3) & g.season.between(2021, 2025)]
     names = {}
@@ -290,8 +293,251 @@ def sec_reports():
     raise RuntimeError("SEC reports were switched on, but there is no permission on record: set it back to false")
 
 
+def _rates(path, key_cols):
+    T = pd.read_csv(OUT / path)
+    return {tuple(str(r[c]) for c in key_cols): float(r["rate"]) for _, r in T.iterrows()}
+
+
+def live_probs(P=None):
+    """Every man listed for his team's next game, with the chance he is out and where it came from:
+      carry-over   he missed the team's last game (k in a row): the fitted rate for his side and k (avail_carry.csv)
+      injury note  noted injured in the last game and not named again in it: the fitted rate (avail_injury_notes.csv)
+      report       (tonight's parsers) a conference report's designation, calibrated; a newer report overrides both
+      manual       a row of availability_overrides.csv, its URL as the source
+    The largest applies when several do (the signals are not independent: a man noted injured who then misses is
+    the carry-over case next week)."""
+    P = pd.read_parquet(avail.wpath("avail_participation")) if P is None else P
+    U = P[P.status == "upcoming"]
+    hist = P[(P.status != "upcoming") & (P.season == U.season.max())].sort_values("date")
+    carry = _rates("avail_carry.csv", ["side", "games_missed"])
+    notes_ = _rates("avail_injury_notes.csv", ["cell", "returned"])
+    N = pd.read_parquet(avail.wpath("avail_injury_notes")) if (avail.wpath("avail_injury_notes")).exists() else None
+    rows = []
+    for (gid, team), u in U.groupby(["game_id", "team"]):
+        h = hist[hist.team == team]
+        if not len(h):
+            continue
+        games = list(dict.fromkeys(h.sort_values("date").game_id))
+        last = games[-1]
+        for pid, x in u.groupby("pid"):
+            best = (0.0, None)
+            for grp in x.group:
+                side = SIDE_OF.get(grp)
+                if side is None:
+                    continue
+                me = h[(h.pid == pid) & (h.group == grp)].set_index("game_id").status
+                k = 0
+                for g in reversed(games):
+                    if me.get(g) == "absent":
+                        k += 1
+                    else:
+                        break
+                if k:
+                    r = carry.get((side, "4+" if k >= 4 else str(k)), 0.0)
+                    if r > best[0]:
+                        best = (r, f"missed the last {k} game{'s' if k > 1 else ''}")
+            if N is not None:
+                n = N[(N.game_id == last) & (N.pid == pid)]
+                if len(n) and not bool(n.returned.iloc[0]):
+                    grp = x.group.iloc[0]
+                    side = {"QB": "offense", "special": "special"}.get(SIDE_OF.get(grp), SIDE_OF.get(grp)) or "offense"
+                    r = notes_.get((side, "False"), notes_.get(("False", "all"), 0.0))
+                    if r > best[0]:
+                        best = (r, "injured in the last game, did not return")
+            if best[0] > 0:
+                rows.append((gid, team, pid, " ".join(sorted(set(x.group))), best[0], best[1]))
+    L = pd.DataFrame(rows, columns=["game_id", "team", "pid", "groups", "p_out", "source"])
+    L = _portal_live(U, L)
+    return _manual_live(U, L)
+
+
+def _groups_of(U):
+    return U.groupby(["game_id", "team", "pid"]).group.apply(lambda g: " ".join(sorted(set(g)))).to_dict()
+
+
+def _portal_live(U, L):
+    """Bowls and playoff games: a man on the team's list who has entered the transfer portal misses the game at the
+    fitted rate for a man who entered before his bowl (avail_portal.csv: starters 79%, others 75%). Reads the next
+    season's CFBD portal file when the Mac has written it (raw/cfbd/player_portal__year-<season+1>.json); without it
+    the rule is idle, and says so."""
+    g = pd.read_parquet(WORK / "games.parquet", columns=["game_id", "season", "season_type", "home", "away", "home_team", "away_team"])
+    B = g[g.game_id.isin(U.game_id) & (g.season_type == 3)]
+    if not len(B):
+        return L
+    y = int(B.season.iloc[0])
+    f = RAW / "cfbd" / f"player_portal__year-{y + 1}.json"
+    if not f.exists():
+        print(f"portal rule idle: no {f.name} (the Mac writes it; the cloud has none)")
+        return L
+    rates = {(r.entered_portal_before_bowl, r.listed_starter): float(r.rate) for r in pd.read_csv(OUT / "avail_portal.csv").itertuples()}
+    ro = pd.read_parquet(RAW / "espn_cfb_rosters" / f"cfb_rosters_{y}.parquet", columns=["team_id", "athlete_id", "athlete_display_name"])
+    idx = {}
+    for t, a, n in zip(ro.team_id, ro.athlete_id, ro.athlete_display_name):
+        try:
+            idx.setdefault((int(t), _nm(n)), []).append(int(a))
+        except (TypeError, ValueError):
+            pass
+    tname = dict(zip(g.home, g.home_team)) | dict(zip(g.away, g.away_team))
+    teams = set(B.home) | set(B.away)
+    gid_of = {t: gid for gid, h, a in zip(B.game_id, B.home, B.away) for t in (h, a)}
+    grp = _groups_of(U)
+    rank = U.groupby(["game_id", "team", "pid"]).apply(
+        lambda x: bool((x["rank"] <= x.group.map(lambda g_: {"QB": 1, "RUSH": 1, "QRUSH": 1, "REC": 3, "K": 1, "P": 1, "RET": 2}.get(g_, 2))).any()),
+        include_groups=False).to_dict()
+    add = []
+    for e in json.loads(f.read_text()):
+        org = e.get("origin") or ""
+        cand = [t for t in teams if str(tname.get(t, "")).startswith(org + " ")]
+        if len(cand) > 1:
+            cand = [t for t in cand if not str(tname[t])[len(org) + 1:].startswith("(")]
+        if len(cand) != 1:
+            continue
+        t = cand[0]
+        ids = idx.get((t, _nm(f"{e['firstName']} {e['lastName']}")), [])
+        key = (gid_of[t], t, ids[0]) if len(ids) == 1 else None
+        if key is None or key not in grp:
+            continue
+        add.append((*key, grp[key], rates[(True, rank.get(key, False))], "entered the transfer portal"))
+    if not add:
+        return L
+    A = pd.DataFrame(add, columns=L.columns)
+    return pd.concat([L, A]).sort_values("p_out", ascending=False).drop_duplicates(["game_id", "team", "pid"])
+
+
+def _manual_live(U, L):
+    """availability_overrides.csv: a fact a person copied from an official source (its URL on the row). It replaces
+    every estimate for that man and game: out is 1, available is 0 (he is back), and a designation (doubtful,
+    questionable, probable, game time decision) takes the calibrated report rate once check 7 has run."""
+    try:
+        M = manual_overrides()
+    except FileNotFoundError:
+        return L
+    if not len(M):
+        return L
+    y = int(U.season.max())
+    M = M[M.season.astype(int) == y]
+    des = {}
+    if (OUT / "avail_designations.csv").exists():
+        des = {r.status: float(r.rate) for r in pd.read_csv(OUT / "avail_designations.csv").itertuples()}
+    grp = _groups_of(U)
+    nxt = U.sort_values("date").drop_duplicates("team").set_index("team")
+    ro = pd.read_parquet(RAW / "espn_cfb_rosters" / f"cfb_rosters_{y}.parquet", columns=["team_id", "athlete_id", "athlete_display_name"])
+    L = L.copy()
+    for r in M.itertuples():
+        t = int(r.team)
+        if t not in nxt.index:
+            continue
+        gid = int(nxt.loc[t, "game_id"])
+        if r.game_date and str(pd.Timestamp(nxt.loc[t, "date"]).date()) != r.game_date:
+            continue                                   # written for another game
+        if r.pid:
+            pid = int(r.pid)
+        else:
+            ids = [int(a) for tt, a, n in zip(ro.team_id, ro.athlete_id, ro.athlete_display_name) if str(tt) == str(t) and _nm(n) == _nm(r.player)]
+            if len(ids) != 1:
+                raise ValueError(f"availability_overrides.csv: {r.player} ({t}) matches {len(ids)} men; give the pid")
+            pid = ids[0]
+        if (gid, t, pid) not in grp:
+            continue                                   # not on the list for that game (no measured role: nothing to price)
+        if r.status == "out":
+            p_ = 1.0
+        elif r.status == "available":
+            p_ = 0.0
+        elif r.status in des:
+            p_ = des[r.status]
+        else:
+            print(f"manual {r.status} for {r.player or pid}: no calibrated rate yet (check 7), left as estimated")
+            continue
+        L = L[~((L.game_id == gid) & (L.team == t) & (L.pid == pid))]
+        if p_ > 0:
+            L = pd.concat([L, pd.DataFrame([(gid, t, pid, grp[(gid, t, pid)], p_, f"manual: {r.source_label or r.source_url}")], columns=L.columns)])
+    return L.reset_index(drop=True)
+
+
+def sim_draws(S, L=None, F=None):
+    """The simulator's ΔR draws for every game a team has left (playoff.Live S): the next game from today's
+    probabilities; each later game with the chances carried forward on the fitted carry-over rates (a man out k in a
+    row stays out with the rate for k+1), so season-ending absences persist and short ones fade."""
+    from . import avail
+    L = live_probs() if L is None else L
+    F = avail.live_frame() if F is None else F
+    carry = _rates("avail_carry.csv", ["side", "games_missed"])
+    left = pd.concat([S.left[["game_id", "home", "date", "season_type"]].rename(columns={"home": "team"}),
+                      S.left[["game_id", "away", "date", "season_type"]].rename(columns={"away": "team"})])
+    for c, gid in S.known_gid.items():
+        r = S.title_rows[S.title_rows.game_id == gid].iloc[0]
+        left = pd.concat([left, pd.DataFrame({"game_id": [gid, gid], "team": [r.home, r.away], "date": [r.date, r.date],
+                                              "season_type": [r.season_type] * 2})])
+    left = left.drop_duplicates(["game_id", "team"]).sort_values("date")
+    out = {}
+    for team, x in left.groupby("team"):
+        u = F[F.team == team]
+        if not len(u):
+            continue
+        u = u[u.game_id == u.game_id.iloc[0]]
+        pr = L[(L.team == team)]
+        probs = dict(zip(pr.pid, pr.p_out))
+        runs = {p: int(m.group(1)) if (m := re.search(r"last (\d+) game", str(src))) else 0 for p, src in zip(pr.pid, pr.source)}
+        side = {p: ("QB" if "QB" in g.split() else SIDE_OF.get(g.split()[0])) for p, g in zip(pr.pid, pr.groups)}
+        for k, (gid, st) in enumerate(zip(x.game_id, x.season_type)):
+            if k:
+                probs = {p: q * carry.get((side[p] or "offense", "4+" if runs[p] + k >= 4 else str(runs[p] + k)), 0.0)
+                         for p, q in probs.items()}
+            draws, _ = avail.scenario_dr(u, probs, bowl=st == 3, seed=[int(team), k, 20261202]) if probs else (np.zeros(1), {})
+            out[(gid, int(team))] = draws
+    return out
+
+
+def dry_run(game_ids=None):
+    """Check 10: for the next games (or the ones named), who is listed, ΔR per team and both win chances."""
+    from scipy.stats import norm
+    from . import avail
+    L = live_probs()
+    F = avail.live_frame()
+    g = pd.read_parquet(WORK / "games.parquet")
+    up = F[["game_id", "team"]].drop_duplicates()
+    if game_ids:
+        up = up[up.game_id.isin(game_ids)]
+    wk = pd.read_parquet(WORK / "ratings_weekly_fs.parquet")
+    wk = wk[wk.season == avail.LAST]
+    fin = wk[wk.fw == wk.fw.max()].set_index("team")
+    names = {}
+    ro = pd.read_parquet(RAW / "espn_cfb_rosters" / f"cfb_rosters_{avail.LAST}.parquet", columns=["athlete_id", "athlete_display_name"])
+    for a, n_ in zip(ro.athlete_id, ro.athlete_display_name):
+        try:
+            names[int(a)] = n_
+        except (TypeError, ValueError):
+            pass
+    out, lines = [], []
+    for gid, x in up.groupby("game_id"):
+        r = g[g.game_id == gid].iloc[0]
+        res = {}
+        for team in (r.home, r.away):
+            u = F[(F.game_id == gid) & (F.team == team)]
+            pr = L[(L.game_id == gid) & (L.team == team)]
+            draws, solo = avail.scenario_dr(u, dict(zip(pr.pid, pr.p_out)), bowl=r.season_type == 3) if len(u) else (np.zeros(avail.N_SCEN), {})
+            res[team] = (draws, solo, pr)
+        site = 0 if r.neutral_site else 1
+        Rh, Ra = fin.rating.get(r.home, np.nan), fin.rating.get(r.away, np.nan)
+        hfa, sig = float(fin.hfa.iloc[0]), float(fin.sigma.iloc[0])
+        base = Rh - Ra + hfa * site
+        dh, da = res[r.home][0], res[r.away][0]
+        p_fs = norm.cdf(base / sig)
+        p_adj = float(np.mean(norm.cdf((base + dh - da) / sig)))
+        lines.append(f"{r.away_team} at {r.home_team} ({str(r.date)[:10]}): full strength {p_fs:.3f} home, with absences {p_adj:.3f}"
+                     f" | ΔR home {dh.mean():+.2f}, away {da.mean():+.2f}")
+        for team, tn in ((r.home, r.home_team), (r.away, r.away_team)):
+            _, solo, pr = res[team]
+            for q in pr.sort_values("p_out", ascending=False).itertuples():
+                lines.append(f"    {tn}: {names.get(int(q.pid), q.pid)} [{q.groups}] P(out) {q.p_out:.2f} ({q.source}); if out {solo.get(q.pid, 0.0):+.2f}")
+        out.append(dict(game_id=gid, home=r.home_team, away=r.away_team, p_home_fs=p_fs, p_home_adj=p_adj,
+                        dR_home=float(dh.mean()), dR_away=float(da.mean())))
+    print("\n".join(lines))
+    return pd.DataFrame(out)
+
+
 def main(argv):
-    {"notes": notes, "carry": carry, "portal": portal}[argv[0]]()
+    {"notes": notes, "carry": carry, "portal": portal, "dry": lambda: dry_run()}[argv[0]]()
 
 
 if __name__ == "__main__":

@@ -84,11 +84,15 @@ def season_inputs(y):
     return t, g
 
 
-def current(st):
+def current(st, adj=None):
     """The season being played, from the frozen prior in pipeline/cfb/state (state.py): (predictions, weekly ratings).
-    Equal to chain()'s rows for that season to the last bit; `python -m pipeline.cfb.refresh check` proves it."""
+    Equal to chain()'s rows for that season to the last bit; `python -m pipeline.cfb.refresh check` proves it.
+    1.4.0: with `adj` (avail.adjustments) and st = state["rating_fs"], the full-strength rating, as run_fs walks it."""
     y = st["season"]
     t, g = season_inputs(y)
+    if adj is not None:
+        t = t.merge(adj, on=["game_id", "team"], how="left")
+        t[["a_pts", "a_st"]] = t[["a_pts", "a_st"]].fillna(0.0)
     pr, wk, _ = season_ratings(t, g, y, st["teams"], np.array(st["po"]), np.array(st["pdv"]), np.array(st["pst"]), st["beta"],
                                st["hfa"], st["sigma"], st["params"], st["kappa"])
     preds = pd.concat(pr, ignore_index=True) if pr else pd.DataFrame()
@@ -352,11 +356,16 @@ def early():
 
 
 def weekly_for(y):
-    """The weekly ratings file that holds season y."""
+    """The weekly ratings file that holds season y. From 1.4.0 the site's rating is the full-strength one wherever it
+    exists (2014 on, avail.py); 2009-2012 have no player availability and keep the rating as it was."""
+    if y >= 2014 and (WORK / "ratings_weekly_fs.parquet").exists():
+        return WORK / "ratings_weekly_fs.parquet"
     return WORK / ("ratings_weekly_early.parquet" if y < 2014 else "ratings_weekly.parquet")
 
 
 def preds_for(y):
+    if y >= 2014 and (WORK / "rating_preds_fs.parquet").exists():
+        return WORK / "rating_preds_fs.parquet"
     return WORK / ("rating_preds_early.parquet" if y < 2014 else "rating_preds.parquet")
 
 
