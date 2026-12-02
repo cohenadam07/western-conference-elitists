@@ -607,9 +607,14 @@ def build(league, lbl, check=True, log=print):
     co = coefs()
     pub = "joint" if JOINT.get(league) else "separate"
     modes = {"joint": True, "separate": False} if league in JOINT else {"separate": False}
-    fits = {name: fit_pool(league, lbl, j, co) for name, j in modes.items()}
-    fit, n, pool = fits[pub]
-    alt = next((k for k in fits if k != pub), None)
+    if have_court(league, lbl):
+        fits = {name: fit_pool(league, lbl, j, co) for name, j in modes.items()}
+        fit, n, pool = fits[pub]
+        alt = next((k for k in fits if k != pub), None)
+    else:
+        # a season that fails the court gate drops RAPM (spec step 4); a joint fit would still hand its
+        # men numbers from the seasons around it, so it gets none and keeps box impact alone
+        fits, fit, n, pool, alt = {}, None, None, [], None
     _, _, (bo, bd, f) = prior_for(league, lbl, co)
     ol = onoff_luck(league, lbl)
     O, D = fit.arrays() if fit is not None else (None, None)

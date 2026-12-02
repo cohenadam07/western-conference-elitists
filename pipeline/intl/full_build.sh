@@ -26,5 +26,6 @@ for lg in $(python3 -c "import sys;sys.path.insert(0,'.');from intl import leagu
 done
 python3 intl/rapm.py check
 python3 intl/build.py
+mkdir -p ~/Basketball-Savant/out/intl/seam
 python3 intl/sources/fibalivestats.py > ~/Basketball-Savant/out/intl/seam/report.json
 echo "== $(date) done"

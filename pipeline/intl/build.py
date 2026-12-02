@@ -465,6 +465,11 @@ def team_files(league, lbl, out, people):
     return sizes
 
 
+def _int(v):
+    """int, or None for a missing count (a box-only team the ratings could not fit gives NaN)."""
+    return None if v is None or v != v else int(v)
+
+
 def teams_file(league, lbl, out):
     sf = out["sf"]
     rt = sf["ratings"]
@@ -502,8 +507,8 @@ def teams_file(league, lbl, out):
                     zs[z] += 1
                     n += 1
             diet = {z: r1(100 * zs[z] / n) for z in Z.ZONES} if n else {}
-        rows.append({"team": team, **names.get(team, {}), "gp": int(r.gp) if r is not None else None,
-                     "w": int(r.w) if r is not None else None, "l": int(r.l) if r is not None else None,
+        rows.append({"team": team, **names.get(team, {}), "gp": _int(r.gp) if r is not None else None,
+                     "w": _int(r.w) if r is not None else None, "l": _int(r.l) if r is not None else None,
                      "adjo": r1(r.adjo) if r is not None else None, "adjd": r1(r.adjd) if r is not None else None,
                      "net": r1(r.net) if r is not None else None, "ortg": r1(r.ortg) if r is not None else None,
                      "drtg": r1(r.drtg) if r is not None else None, "tempo": r1(r.tempo) if r is not None else None,
