@@ -629,6 +629,33 @@ test('the caveats a fan needs are in the answer', async () => {
   }
 })
 
+// pipeline/ufc/scrape.py keeps the last good list when a read comes back empty or short (Dec 1 2026
+// overwrote three cards with none) and marks it stale; the connector must say so, and when.
+test('a list kept after a refused read is marked stale, with the date it was last confirmed', async () => {
+  assert.equal(files.upcoming.stale, undefined, 'a good list carries no stale mark')
+  const real = files.upcoming
+  try {
+    clearCache()
+    const kept = buildUfcApi({ data: { ...data, upcoming: { ...data.upcoming, stale: true, checked: '2026-12-02T13:00Z' } }, html }).upcoming
+    assert.equal(kept.stale, true)
+    assert.equal(kept.checked, '2026-12-02T13:00Z')
+    assert.equal(kept.generated, data.upcoming.generated, 'generated stays the date the list was last confirmed')
+    files.upcoming = JSON.parse(JSON.stringify(kept))
+    const { structured: s, text } = await call('ufc_get_upcoming_cards', {})
+    const confirmed = data.upcoming.generated.slice(0, 10)
+    assert.equal(s.stale, true)
+    assert.equal(s.data_built, confirmed)
+    assert.equal(s.count, data.upcoming.cards.length, 'the kept cards are still listed')
+    assert.equal(s.notes[0], `ufcstats.com could not be read on 2026-12-02, so this is the last list it gave, confirmed on ${confirmed}; cards already fought are left out. A card added since then is missing, and the list is stale until the next good read.`)
+    assert.ok(text.includes(s.notes[0]))
+    if (s.count) assert.ok(text.includes(`listed as of ${confirmed} (stale: the last good list):`))
+  } finally {
+    files.upcoming = real
+    clearCache()
+  }
+  assert.equal((await call('ufc_get_upcoming_cards', {})).structured.stale, false)
+})
+
 test('the upcoming cards are the ones in the data, and the first is the page\'s "Next card"', async () => {
   const { structured: s, text } = await call('ufc_get_upcoming_cards', {})
   const cards = data.upcoming.cards
