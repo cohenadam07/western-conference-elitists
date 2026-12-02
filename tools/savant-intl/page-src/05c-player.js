@@ -28,11 +28,17 @@ function poolLabel(d,p,m,sn){
   return lb;
 }
 function colAllNull(d,i,m){d._nn=d._nn||{};var k=i+(m.gt?'g':m.adj?'a':'r');if(d._nn[k]==null)d._nn[k]=!d.players.some(function(x){return ok(valOf(x,i,m));});return d._nn[k];}
+/* why a family is off in a season it would normally cover: the season's own drop (it failed a gate), as the
+   connector reads it. Null for a season before the family starts, which says "not tracked before". */
+function dropWhy(d,fam){
+  var t=(d.drops||[]).filter(function(x){return (fam==='pbp'&&/play-by-play stats/i.test(x))||(fam==='court'&&/lineup|on\/off|RAPM/i.test(x))||(fam==='shots'&&/shot/i.test(x));})[0];
+  return t?t.slice(t.indexOf(': ')+2):null;
+}
 function rowOf(d,p,i,m,l,sn){
   var k=d.stats[i],s=BYK[k];if(!s)return null;
   var r={i:i,s:s,ctx:s.kind==='context',n:p.n[i]};
-  if(d.tracked&&d.tracked[k]===false)return Object.assign(r,{state:'nt',since:familyStart(l,s.family)});
-  if(m.gt&&!(d.families&&d.families.pbp))return Object.assign(r,{state:'nt',since:l.pbp_from});
+  if(d.tracked&&d.tracked[k]===false)return Object.assign(r,{state:'nt',since:familyStart(l,s.family),why:dropWhy(d,s.family)});
+  if(m.gt&&!(d.families&&d.families.pbp))return Object.assign(r,{state:'nt',since:l.pbp_from,why:dropWhy(d,'pbp')});
   var v=valOf(p,i,m);r.v=v;
   if(!ok(v))return Object.assign(r,{state:colAllNull(d,i,m)?'later':(r.n?'low':'none')});
   var pc=pctFor(d,p,i,m);
@@ -71,8 +77,8 @@ function prow(r,d,p,l,m,sn){
   var btn='<button type="button" aria-expanded="false" aria-controls="'+xid+'" data-ex>'+esc(label)+'</button>';
   var sub='',barH,val='—';
   var c={per:m.per,poss:p.poss,min:p.min};
-  if(r.state==='nt'){sub='Not tracked before '+r.since;barH='<span class="bar none">not tracked</span>';}
-  else if(r.state==='later'){sub='';barH='<span class="bar none">not published for '+esc(sn)+' yet</span>';}
+  if(r.state==='nt'){sub=r.why?'Dropped for '+esc(sn)+' (failed a data check)':'Not tracked before '+r.since;barH='<span class="bar none">not tracked</span>';}
+  else if(r.state==='later'){sub='';barH='<span class="bar none">not published for '+esc(sn)+'</span>';}
   else if(r.state==='none'){barH='<span class="bar none">no attempts</span>';}
   else if(r.state==='low'){barH='<span class="bar none">low sample</span>';}
   else{
@@ -192,6 +198,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
     ctlWrap('Values',seg('adj',[['1','Adjusted'],['0','Raw']],m.adj?'1':'0','Adjusted or raw',function(){return m.pool==='raw'||m.gt;}))+
     ctlWrap('Garbage time',seg('gt',[['0','Out'],['1','In']],m.gt?'1':'0','Garbage time',function(v){return v==='1'&&!(d.families&&d.families.pbp);}))+'</div>';
   h+='<p class="poolline">Percentiles <b>'+esc(poolLabel(d,p,m,sn))+'</b>. They compare per-possession rates; the unit changes the numbers shown, not the order.'+(m.gt?' With garbage time in, every percentile is computed on this page from the same pool\'s garbage-time-in values.':'')+'</p>';
+  (d.drops||[]).filter(function(x){return !/box scores only/i.test(x);}).forEach(function(x){h+='<p class="poolline">'+esc(sn)+': '+esc(x)+'.</p>';});
   // percentile groups
   var rows=d.stats.map(function(k,i){return rowOf(d,p,i,m,l,sn);}).filter(Boolean);
   var groups=REG.groups.map(function(g){

@@ -229,10 +229,13 @@ export function statRow(ctx, st) {
   const notTracked = (since) => ({ ...base, tracked: false, value: null, shown: null, percentile: null, note: `not tracked in ${doc.season}${since}` })
   if (i < 0 || !doc.tracked[st.key]) {
     const from = fam === 'box' ? L.box_from : L.pbp_from
-    const why = (doc.drops || []).find((d) => (fam === 'court' && /lineup|on\/off|RAPM/i.test(d)) || (fam === 'shots' && /shot/i.test(d)) || /box scores only/i.test(d))
+    const why = (doc.drops || []).find((d) => (fam === 'pbp' && /play-by-play stats/i.test(d)) || (fam === 'court' && /lineup|on\/off|RAPM/i.test(d)) || (fam === 'shots' && /shot/i.test(d)) || /box scores only/i.test(d))
     return notTracked(why ? ` (${why})` : from ? ` (${fam === 'box' ? 'box scores' : 'play-by-play'} from ${from})` : '')
   }
-  if (m.gt && !(doc.families || {}).pbp) return notTracked(` with garbage time (it needs play-by-play, from ${L.pbp_from})`)
+  if (m.gt && !(doc.families || {}).pbp) {
+    const why = (doc.drops || []).find((d) => /play-by-play stats/i.test(d))
+    return notTracked(` with garbage time (it needs play-by-play${why ? `; ${why}` : `, from ${L.pbp_from}`})`)
+  }
   const v = valueOf(P, i, mode)
   const n = num(P.n[i])
   const kSettle = doc.settle ? (doc.settle[st.settle] ?? doc.settle[st.key] ?? null) : null

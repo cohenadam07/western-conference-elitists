@@ -569,8 +569,13 @@ def drops_of(sf):
     if g.get("tier") == "box":
         d.append("box scores only: play-by-play starts in a later season")
     else:
-        if not fam["court"]:
-            d.append("lineups, on/off and RAPM dropped: the season failed the lineup gate")
+        pc = lambda k: f"{100 * ((g.get(k) or {}).get('share') or 0):.1f}%"
+        if not fam["pbp"]:
+            d.append(f"play-by-play stats, on/off, lineups and RAPM dropped: the season's play-by-play matched the "
+                     f"official box on {pc('box')} of player-games (the gate is 99%)")
+        elif not fam["court"]:
+            d.append(f"lineups, on/off and RAPM dropped: five on the floor in {pc('five')} of team-games and stint "
+                     f"minutes within a minute of the box on {pc('minutes')} of player-games (the gates are 95%)")
         if not fam["shots"]:
             d.append("shot maps dropped: the season's coordinates failed the zone fit")
     return d
