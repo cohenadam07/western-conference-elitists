@@ -374,10 +374,66 @@ test('experiments: the bar rises with every arm tried', () => {
   close(M.graduationBar(9), 2.539, 2e-3)
   close(M.graduationBar(20), 2.807, 2e-3)
   assert.ok(M.graduationBar(50) > M.graduationBar(20))
-  assert.equal(M.armStanding({ clvBets: 120, clvT: 4 }, 2.5), 'collecting')
-  assert.equal(M.armStanding({ clvBets: 320, clvT: 2.6 }, 2.5), 'graduated')
-  assert.equal(M.armStanding({ clvBets: 320, clvT: 2.4 }, 2.5), 'no edge yet')
-  assert.equal(M.armStanding({ clvBets: 999, clvT: 9 }, 2.5, true), 'retired')
+  // The bar goes by CLV after the fee.
+  assert.equal(M.armStanding({ clvNetBets: 120, clvNetT: 4 }, 2.5), 'collecting')
+  assert.equal(M.armStanding({ clvNetBets: 320, clvNetT: 2.6 }, 2.5), 'graduated')
+  assert.equal(M.armStanding({ clvNetBets: 320, clvNetT: 2.4 }, 2.5), 'no edge yet')
+  assert.equal(M.armStanding({ clvNetBets: 999, clvNetT: 9 }, 2.5, true), 'retired')
+  // An arm past the bar before the fee but not after it no longer graduates.
+  const d = { clvBets: 400, clvT: 3.1, clvNetBets: 400, clvNetT: 0.4 }
+  assert.equal(M.armStandingBeforeFee(d, 2.5), 'graduated')
+  assert.equal(M.armStanding(d, 2.5), 'no edge yet')
+})
+
+test('CLV after the fee: before fee minus the fee per contract at the price paid', () => {
+  // YES at 45c, the close 46/48 (mid 47): CLV +2c, fee 0.07 x 0.45 x 0.55 = 1.73c, after fee +0.27c.
+  const yes = { side: 'yes', price: 0.45, fee: M.takerFee(0.45), bid: 0.44, ask: 0.45 }
+  close(yes.fee, 0.017325)
+  const y = M.settleBet(yes, 1, { bid: 0.46, ask: 0.48 })
+  close(y.clv, 0.02); close(y.clvNet, 0.02 - 0.017325); close(y.clvNet, 0.002675)
+  assert.equal(Math.round(y.clvNet * 10000) / 100, 0.27)
+  // NO at 60c (YES bid 40c); the close 35/37 puts NO's fair at 64c: CLV +4c, fee 1.68c, +2.32c after.
+  const no = { side: 'no', price: 0.60, fee: M.takerFee(0.60), bid: 0.40, ask: 0.42 }
+  const n = M.settleBet(no, 0, { bid: 0.35, ask: 0.37 })
+  close(n.clv, 0.04); close(no.fee, 0.0168); close(n.clvNet, 0.04 - 0.0168)
+  // A bet that beats the close by less than the fee loses to it after the fee.
+  const thin = M.settleBet({ side: 'yes', price: 0.50, fee: M.takerFee(0.50) }, 0, { bid: 0.50, ask: 0.52 })
+  close(thin.clv, 0.01); close(thin.clvNet, 0.01 - 0.0175); assert.ok(thin.clvNet < 0)
+  // No close: neither is known. A void stays out of both.
+  assert.equal(M.settleBet(yes, 0, null).clvNet, null)
+  const v = M.settleBet(yes, 0.5, { bid: 0.46, ask: 0.48 })
+  // The aggregate: mean, SE, t and the beat rate after the fee, and the fee paid on the same bets.
+  const a = M.emptyBetAgg(); [y, n, thin, v].forEach((s) => M.addBet(a, s))
+  const d = M.describeBets(a)
+  assert.equal(d.clvNetBets, 3); assert.equal(d.clvBets, 3)
+  const nets = [y.clvNet, n.clvNet, thin.clvNet], m = nets.reduce((t, x) => t + x, 0) / 3
+  close(d.clvNetMean, m)
+  close(d.feePaid, (M.takerFee(0.45) + M.takerFee(0.60) + M.takerFee(0.50)) / 3)
+  close(d.clvMean - d.feePaid, d.clvNetMean, 1e-12)
+  const se = Math.sqrt(nets.reduce((t, x) => t + (x - m) ** 2, 0) / 2 / 3)
+  close(d.clvNetSe, se, 1e-12); close(d.clvNetT, m / se, 1e-9)
+  close(d.beatNetRate, 2 / 3); close(d.beatRate, 1)
+  // Games settled before the field existed merge in with no net sums: the after-fee count says so.
+  const old = { ...M.emptyBetAgg(), clvN: 2, clvSum: 0.05, clvSq: 0.002 }
+  for (const k of ['netN', 'netSum', 'netSq', 'netBeat', 'feeSum']) delete old[k]
+  const merged = M.mergeBetAgg(M.mergeBetAgg(M.emptyBetAgg(), a), old)
+  const dm = M.describeBets(merged)
+  assert.equal(dm.clvBets, 5); assert.equal(dm.clvNetBets, 3); close(dm.clvNetMean, m)
+})
+
+test('CLV after the fee on a resting order pays the maker fee, not the taker fee', () => {
+  // A NO resting at 62c that fills; the close 29/31 puts NO's fair at 70c: CLV +8c,
+  // maker fee 0.0175 x 0.62 x 0.38 = 0.41c, after fee +7.59c.
+  const bet = { side: 'no', price: 0.64, fee: M.takerFee(0.64), bid: 0.36, ask: 0.38, maker: { price: 0.62, fee: M.makerFee(0.62), filled: true } }
+  const s = M.settleMaker(bet, 0, { bid: 0.29, ask: 0.31 })
+  close(s.clv, 0.08); close(s.clvNet, 0.08 - 0.0175 * 0.62 * 0.38); close(s.clvNet, 0.075877)
+  // The taker twin of the same bet pays the taker fee on its own price.
+  const t = M.settleBet(bet, 0, { bid: 0.29, ask: 0.31 })
+  close(t.clv, 0.06); close(t.clvNet, 0.06 - M.takerFee(0.64))
+  // Per order placed after the fee: unfilled orders count as zero.
+  const a = M.emptyBetAgg(); M.addBet(a, s)
+  const d = M.describeMaker(4, 1, a)
+  close(d.clvNetMean, s.clvNet); close(d.perOrderClvNet, s.clvNet / 4); close(d.feePaid, M.makerFee(0.62))
 })
 
 test('experiments: rule arms are checked before they are added', () => {

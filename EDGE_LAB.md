@@ -38,17 +38,31 @@ than 10¢ or priced outside 5–95¢ are never bet. Every bet risks one unit, fe
 
 **Scoring.**
 
-- **CLV (the verdict).** The Kalshi mid at tip-off minus the price paid. Beating the closing price
-  consistently is the standard proof of an edge, and it says something within a few hundred bets.
-  The page shows the average, its standard error and t; |t| above 2 is more than noise. Bets are
-  paid at the ask and measured against the mid, so each one starts half a spread behind: a
-  positive average has had to overcome that.
+- **CLV after the fee (the verdict).** The Kalshi mid at tip-off minus the price paid, minus
+  Kalshi's fee on that contract (0.07 × P × (1 − P) at the price paid, unrounded; the maker fee
+  for a resting twin). Beating the closing price consistently is the standard proof of an edge,
+  and it says something within a few hundred bets, but the fee is about 1.5 to 1.7¢ a contract
+  at these prices, as big as most arms' CLV, so an edge has to beat the close by more than the
+  fee to be worth collecting. The page's scoreboard leads with the after-fee average, its
+  standard error and t (|t| above 2 is more than noise), then **Fee paid** (the average fee per
+  bet on the same bets) and **CLV before fee** with its t, so CLV before fee − fee paid = CLV
+  after fee. Bets are paid at the ask and measured against the mid, so each one also starts half
+  a spread behind. The verdict under the table, the experiments' CLV column, the running chart
+  (before-fee totals as fainter lines) and the graduation bar all go by CLV after the fee;
+  "Beat the close" is the share of bets with CLV after the fee above zero. P&L, ROI and the
+  portfolios already paid the fee (a unit stake is price plus fee), so nothing there changed.
+  The after-fee fields (`clvNet` per bet, `netN`/`netSum`/`netSq`/`netBeat`/`feeSum` in the
+  aggregates, `clvNetMean`/`clvNetSe`/`clvNetT`/`beatNetRate`/`feePaid` in `describeBets`) came
+  in Dec 2026 with `AGG_VERSION` 5: older games are recounted from their stored bets a batch at a
+  time on page reads and for up to a minute on each `job=edge-review`, and the page says so while
+  the after-fee count trails the before-fee one. Until then the verdict and the bar went by CLV
+  before the fee.
 - **Market move and spread paid.** CLV splits into two parts: the **spread paid** (the ask
   minus the mid when the bet was made, which every taker pays) and the **market move** (the
   mid at tip-off minus the mid when the bet was made, for the side taken). CLV = market move −
   spread paid. The market move is the part that is about the forecast: a positive move with t
-  past 2 means the market keeps coming to the arm. Whether that beats the spread is what decides
-  if the edge pays as a taker.
+  past 2 means the market keeps coming to the arm. Whether that beats the spread and the fee is
+  what decides if the edge pays as a taker.
 - **Knows more than market (the information test).** Over every scored forecast, the result's
   surprise against Kalshi's mid (result − mid) is fitted on the arm's disagreement with it
   (arm − mid), with no intercept. The slope is the share of the arm's disagreement a blend of
@@ -142,16 +156,18 @@ The three arms above stay the head-to-head scoreboard. Everything tried since is
   its price is a "touch", counted separately. Fills come from the same one-minute candles the
   closing quote does, so settling costs no extra Kalshi calls; games settled before the test are
   backfilled by quiet picks runs and the settle job with their spare time. Every arm shows its
-  fill rate, CLV on fills, and CLV per order placed (unfilled orders count as zero). The NO
+  fill rate, CLV on fills, and CLV per order placed (unfilled orders count as zero), each after the maker fee. The NO
   drift beats the spread by only a hair as a taker; this asks whether it survives adverse
   selection as a maker. It is paper only, as is everything here.
 - **Lead time.** Rule arms can set `minLead` / `maxLead`: minutes before tip the game was
   decided. The drift has lived 2 h+ before tip since the first week.
-- **The bar.** An arm graduates when its CLV t clears the one-sided 5% point divided across
+- **The bar.** An arm graduates when the t of its CLV after the fee clears the one-sided 5% point divided across
   every arm ever tried (Bonferroni), over at least 300 bets with a close: 2.13 with 3 arms
   tried, 2.54 with 9, 2.81 with 20. Each new arm raises it for all of them, so "we found an
   edge" can't just mean "we tried enough times". A graduated arm still has to hold its edge on
-  its next fresh bets before anything goes near real money.
+  its next fresh bets before anything goes near real money. (Until Dec 2026 the bar went by CLV
+  before the fee; the review's `standingBeforeFee` shows what each arm's standing would be on
+  that rule, and the page's standing badge says so on hover when the two differ.)
 - **Kalshi's own lean** is shown beside them: how far the YES price sat above how often YES
   hit, over every scored market. It tests the retail-overs idea without any forecaster.
 - **The researcher.** A second scheduled task ("Edge Lab: weekly researcher", Mondays) reads
@@ -300,7 +316,8 @@ Game keys are Kalshi's: two-digit year, month, day, away, home.
 ## Checks
 
 `npm run check:edge` covers the arithmetic offline: the negative binomial, the fee, the bet rule,
-settlement and CLV (and its split into market move and spread paid), the scoring, the
+settlement and CLV (its split into market move and spread paid, and CLV after the taker and
+maker fees), the scoring, the
 information test, the portfolio sizing, caps and marks, the Kalshi parsing, the player join, Claude's answer parsing and
 coherence, the scheduled task's texts and token, and that the box-score prompt never carries a
 WCE number.

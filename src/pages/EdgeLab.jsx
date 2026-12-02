@@ -58,13 +58,17 @@ const ago = (iso) => {
 
 const tStat = (t) => (t == null || !Number.isFinite(t) ? '—' : `${t < 0 ? '−' : ''}${Math.abs(t).toFixed(1)}`)
 
+// Goes by CLV after Kalshi's fee: beating the close only pays if it beats it by more than the fee.
 function verdict(a) {
+  const n = a.clvNetBets ?? 0
   if (!a.clvBets) return 'No settled bets yet.'
-  if (a.clvBets < FIRST_READ) return `Too early to say: ${a.clvBets} of the ~${FIRST_READ} bets a first read needs.`
-  if (a.clvT >= 2) return 'Beating the closing price by more than noise would explain.'
-  if (a.clvT <= -2) return 'Losing to the closing price by more than noise would explain.'
-  return 'No clear edge over the closing price yet.'
+  if (n < FIRST_READ) return `Too early to say: ${n} of the ~${FIRST_READ} bets a first read needs.`
+  if (a.clvNetT >= 2) return 'Beating the closing price, after the fee, by more than noise would explain.'
+  if (a.clvNetT <= -2) return 'Losing to the closing price, after the fee, by more than noise would explain.'
+  return 'No clear edge over the closing price after the fee yet.'
 }
+// A bet's CLV after the fee. Bets settled before the field existed carry only clv; the fee is on the bet.
+const betClvNet = (b) => (b.result?.clvNet != null ? b.result.clvNet : b.result?.clv != null && b.fee != null ? b.result.clv - b.fee : null)
 
 function useElementWidth() {
   const ref = useRef(null)
@@ -81,14 +85,17 @@ function useElementWidth() {
 
 /* ---------------------------------------------------------------- charts */
 
+// CLV: each arm's running total after the fee, with the total before it as a lighter line in
+// the same colour (the gap between them is the fee).
 function RunningChart({ daily, metric }) {
   const [ref, width] = useElementWidth()
   const height = 220
   const pad = { top: 12, right: 12, bottom: 26, left: 46 }
   const w = Math.max(width - pad.left - pad.right, 10)
   const h = height - pad.top - pad.bottom
-  const val = (row, a) => (metric === 'clv' ? row[a].cumClv : row[a].cumPnl)
-  const vals = daily.flatMap((r) => ARMS.map((a) => val(r, a)))
+  const val = (row, a) => (metric === 'clv' ? row[a].cumClvNet ?? row[a].cumClv : row[a].cumPnl)
+  const pre = (row, a) => row[a].cumClv
+  const vals = daily.flatMap((r) => ARMS.flatMap((a) => (metric === 'clv' ? [val(r, a), pre(r, a)] : [val(r, a)])))
   const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals)
   const span = hi - lo || 1
   const x = (i) => (daily.length === 1 ? w / 2 : (i / (daily.length - 1)) * w)
@@ -97,7 +104,7 @@ function RunningChart({ daily, metric }) {
   const fmt = (v) => (metric === 'clv' ? `${(v * 100).toFixed(0)}¢` : `${v.toFixed(1)}u`)
   return (
     <div className="el-chart" ref={ref}>
-      <svg width={width} height={height} role="img" aria-label={metric === 'clv' ? 'Running closing line value by arm' : 'Running profit and loss by arm'}>
+      <svg width={width} height={height} role="img" aria-label={metric === 'clv' ? 'Running closing line value by arm, after and before the fee' : 'Running profit and loss by arm'}>
         <g transform={`translate(${pad.left},${pad.top})`}>
           {ticks.map((t, i) => (
             <g key={i}>
@@ -106,6 +113,9 @@ function RunningChart({ daily, metric }) {
             </g>
           ))}
           <line className="el-zero" x1={0} x2={w} y1={y(0)} y2={y(0)} />
+          {metric === 'clv' && ARMS.map((a) => (
+            <path key={`pre${a}`} className={`el-line el-pre el-${a}`} d={daily.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(pre(r, a)).toFixed(1)}`).join(' ')} />
+          ))}
           {ARMS.map((a) => (
             <path key={a} className={`el-line el-${a}`} d={daily.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(val(r, a)).toFixed(1)}`).join(' ')} />
           ))}
@@ -322,10 +332,10 @@ function ExperimentRow({ a, equity }) {
         <td className="el-left"><b>{EXP_TAG[a.id] || a.id.toUpperCase()}</b> {a.name}<span className="el-muted el-small"> · {started}</span></td>
         <td>{a.clvBets ?? 0}</td>
         <td>{cents(a.moveMean)} <span className="el-muted">({tStat(a.moveT)})</span></td>
-        <td><b>{cents(a.clvMean)}</b> <span className="el-muted">({tStat(a.clvT)})</span></td>
+        <td title={`Before the fee: ${cents(a.clvMean)} (t ${tStat(a.clvT)}); fee paid ${cents(a.feePaid == null ? null : -a.feePaid)} a bet`}><b>{cents(a.clvNetMean)}</b> <span className="el-muted">({tStat(a.clvNetT)})</span></td>
         <td>{a.roi == null ? '—' : pct(a.roi, 1)}</td>
         <td>{equity != null ? usd(equity) : '—'}</td>
-        <td><span className={`el-pill el-st-${(a.standing || '').replace(/ /g, '-')}`}>{STANDING[a.standing] || a.standing}</span></td>
+        <td><span className={`el-pill el-st-${(a.standing || '').replace(/ /g, '-')}`} title={a.standingBeforeFee && a.standingBeforeFee !== a.standing ? `Before the fee: ${STANDING[a.standingBeforeFee] || a.standingBeforeFee}` : undefined}>{STANDING[a.standing] || a.standing}</span></td>
       </tr>
       {open && (
         <tr className="el-exp-more"><td colSpan={7} className="el-left"><div className="el-exp-text">
@@ -344,7 +354,7 @@ function ExperimentRow({ a, equity }) {
 
 const skillPct = (x) => (x == null ? '—' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x * 100).toFixed(1)}%`)
 const infoText = (i) => (i ? `${Math.round(i.weight * 100)}% (t ${tStat(i.t)})` : '—')
-const makerText = (m) => `${m.fills.toLocaleString('en-US')} of ${m.orders.toLocaleString('en-US')} filled (${pct(m.fillRate)}); CLV on fills ${cents(m.clvMean)} (t ${tStat(m.clvT)}); per order placed ${cents(m.perOrderClv)} (t ${tStat(m.perOrderT)}); ROI on fills ${m.roi == null ? '—' : pct(m.roi, 1)}.`
+const makerText = (m) => `${m.fills.toLocaleString('en-US')} of ${m.orders.toLocaleString('en-US')} filled (${pct(m.fillRate)}); after the maker fee, CLV on fills ${cents(m.clvNetMean)} (t ${tStat(m.clvNetT)}) and per order placed ${cents(m.perOrderClvNet)} (t ${tStat(m.perOrderNetT)}); ROI on fills ${m.roi == null ? '—' : pct(m.roi, 1)}.`
 
 function Experiments({ exp, pf }) {
   const [graveyard, setGraveyard] = useState(false)
@@ -356,7 +366,7 @@ function Experiments({ exp, pf }) {
     <section className="el-panel el-exp">
       <header className="el-panel-head">
         <h3>Experiments</h3>
-        <span className="el-muted el-small">{exp.armsTried} arms tried · to graduate: CLV t ≥ {exp.bar.toFixed(2)} over {exp.minBets}+ bets</span>
+        <span className="el-muted el-small">{exp.armsTried} arms tried · to graduate: CLV after fee t ≥ {exp.bar.toFixed(2)} over {exp.minBets}+ bets</span>
       </header>
       <p className="el-small el-muted">
         Each experiment is scored only on games after it started, with its own $1,000 portfolio. The bar rises with every arm tried, so a lucky arm can't graduate
@@ -371,7 +381,7 @@ function Experiments({ exp, pf }) {
       )}
       <div className="el-scroll">
         <table className="el-table el-exp-table">
-          <thead><tr><th className="el-left">Arm</th><th>Bets</th><th>Mkt move (t)</th><th>CLV (t)</th><th>ROI</th><th>Portfolio</th><th>Standing</th></tr></thead>
+          <thead><tr><th className="el-left">Arm</th><th>Bets</th><th>Mkt move (t)</th><th title="CLV after Kalshi's fee; hover a number for it before the fee">CLV after fee (t)</th><th>ROI</th><th>Portfolio</th><th>Standing</th></tr></thead>
           <tbody>{live.map((a) => <ExperimentRow key={a.id} a={a} equity={pf?.arms?.[a.id]?.equity} />)}</tbody>
         </table>
       </div>
@@ -393,16 +403,18 @@ function Experiments({ exp, pf }) {
 // The three arms side by side: easier to compare than three cards, and it fits a phone.
 function Scoreboard({ arms, scope, setScope, commonGames, settledGames }) {
   const rows = [
-    ['Avg CLV', (a) => <b className="el-big">{cents(a.clvMean)}</b>, 'Closing mid at tip-off minus the price paid, per bet. It is the market move below minus the spread paid.'],
-    ['Std. error', (a) => (a.clvSe != null ? `±${cents(a.clvSe, false)}` : '—'), 'How far the average could be off by chance alone.'],
-    ['t', (a) => tStat(a.clvT), 'The average divided by its standard error. Beyond ±2 is more than noise.'],
+    ['CLV after fee', (a) => <b className="el-big">{cents(a.clvNetMean)}</b>, 'Closing mid at tip-off minus the price paid, minus Kalshi\'s fee on the contract, per bet. CLV before fee − fee paid. The verdict and the graduation bar go by this.'],
+    ['Std. error', (a) => (a.clvNetSe != null ? `±${cents(a.clvNetSe, false)}` : '—'), 'How far the average could be off by chance alone.'],
+    ['t', (a) => tStat(a.clvNetT), 'The average divided by its standard error. Beyond ±2 is more than noise.'],
+    ['Fee paid', (a) => (a.feePaid == null ? '—' : cents(-a.feePaid)), 'Kalshi\'s taker fee per contract, 0.07 × P × (1 − P) at the price paid, averaged over the same bets. P&L and ROI already pay it.'],
+    ['CLV before fee', (a) => (a.clvMean == null ? '—' : <>{cents(a.clvMean)} <span className="el-muted">({tStat(a.clvT)})</span></>), 'Closing mid at tip-off minus the price paid, with its t. It is the market move below minus the spread paid.'],
     ['Market move', (a) => <b>{cents(a.moveMean)}</b>, 'How far Kalshi\'s mid moved toward the bet between the moment it was made and tip-off. The part of CLV that is about the forecast, with the spread taken out.'],
     ['Move t', (a) => tStat(a.moveT), 'The market move divided by its standard error. Beyond +2 means the market keeps moving the arm\'s way: an edge.'],
     ['Spread paid', (a) => (a.spreadPaid == null ? '—' : cents(-a.spreadPaid)), 'Half the bid-ask spread: what buying at the ask costs against the mid. A taker always pays it; CLV = market move − spread paid.'],
     ['Resting: filled', (a) => (a.maker ? `${pct(a.maker.fillRate)} of ${a.maker.orders.toLocaleString('en-US')}` : '—'), 'The same bets as resting orders at the bid instead, from the moment each bet was made until tip (paper). Filled only if a trade printed past the order\'s price, so the whole queue at that price had been taken.'],
-    ['Resting: CLV on fills', (a) => (a.maker?.clvMean == null ? '—' : <>{cents(a.maker.clvMean)} <span className="el-muted">({tStat(a.maker.clvT)})</span></>), 'CLV of the resting orders that filled. No spread is paid, but an order mostly fills when the price moves against it.'],
-    ['Resting: per order', (a) => (a.maker?.perOrderClv == null ? '—' : <>{cents(a.maker.perOrderClv)} <span className="el-muted">({tStat(a.maker.perOrderT)})</span></>), 'CLV per order placed, counting unfilled orders as zero: what the resting strategy earns per try. Compare it with Avg CLV above.'],
-    ['Beat the close', (a) => pct(a.beatRate)],
+    ['Resting: CLV on fills', (a) => (a.maker?.clvNetMean == null ? '—' : <>{cents(a.maker.clvNetMean)} <span className="el-muted">({tStat(a.maker.clvNetT)})</span></>), 'CLV after the maker fee (0.0175 × P × (1 − P)) of the resting orders that filled. No spread is paid, but an order mostly fills when the price moves against it.'],
+    ['Resting: per order', (a) => (a.maker?.perOrderClvNet == null ? '—' : <>{cents(a.maker.perOrderClvNet)} <span className="el-muted">({tStat(a.maker.perOrderNetT)})</span></>), 'CLV after the maker fee per order placed, counting unfilled orders as zero: what the resting strategy earns per try. Compare it with CLV after fee above.'],
+    ['Beat the close', (a) => pct(a.beatNetRate), 'Share of bets whose CLV after the fee was positive.'],
     ['Bets', (a) => `${a.bets}${a.voids ? ` (${a.voids} void)` : ''}`],
     ['With a close', (a) => a.clvBets, 'Bets with a two-sided quote at tip-off, the ones CLV is measured on.'],
     ['Record', (a) => `${a.wins}–${a.losses}`],
@@ -413,7 +425,10 @@ function Scoreboard({ arms, scope, setScope, commonGames, settledGames }) {
     ['Brier vs market', (a) => (a.skill == null ? '—' : Math.abs(a.skill) < 0.0005 ? '0.0%' : `${a.skill > 0 ? '+' : '−'}${Math.abs(a.skill * 100).toFixed(1)}%`), 'Positive means its probabilities scored better than Kalshi\'s mid on every quoted market it priced.'],
     ['Forecasts scored', (a) => a.forecasts.toLocaleString('en-US')],
   ]
-  const most = Math.max(0, ...arms.map((a) => a.clvBets || 0))
+  const most = Math.max(0, ...arms.map((a) => a.clvNetBets || 0))
+  // Games settled before the after-fee field are recounted a batch at a time on reads; until
+  // then the after-fee rows cover fewer bets than the before-fee one.
+  const recount = arms.some((a) => (a.clvNetBets ?? 0) < (a.clvBets ?? 0))
   return (
     <section className="el-panel el-board">
       <div className="el-board-head">
@@ -435,7 +450,8 @@ function Scoreboard({ arms, scope, setScope, commonGames, settledGames }) {
           </tbody>
         </table>
       </div>
-      <p className="el-verdict">{arms.map((a) => (most >= FIRST_READ ? `${ARM_SHORT[a.arm]}: ${verdict(a)}` : null)).filter(Boolean).join(' ') || verdict({ clvBets: most })}</p>
+      <p className="el-verdict">{arms.map((a) => (most >= FIRST_READ ? `${ARM_SHORT[a.arm]}: ${verdict(a)}` : null)).filter(Boolean).join(' ') || verdict({ clvBets: Math.max(0, ...arms.map((a) => a.clvBets || 0)), clvNetBets: most })}</p>
+      {recount && <p className="el-muted el-small el-recount">Older games are still being recounted after the fee; the after-fee rows cover {arms.map((a) => `${(a.clvNetBets ?? 0).toLocaleString('en-US')} of ${(a.clvBets ?? 0).toLocaleString('en-US')}`).join(', ')} bets so far.</p>}
     </section>
   )
 }
@@ -453,7 +469,7 @@ function BetRow({ b, st }) {
       <td>{cents(b.edge)}</td>
       <td>{st ? usd(st.stake) : '—'}</td>
       <td>{live ? (st.mark != null ? price(st.mark) : '—') : r?.closeMid != null ? price(b.side === 'yes' ? r.closeMid : 1 - r.closeMid) : '—'}</td>
-      <td>{r ? cents(r.clv) : '—'}</td>
+      <td title={r?.clv != null ? `Before the fee: ${cents(r.clv)}` : undefined}>{r ? cents(betClvNet(b)) : '—'}</td>
       <td>{r ? (r.actual != null ? `${r.actual} · ` : '') + outcome : 'open'}</td>
       <td className={live ? `el-livepnl ${st.pnl > 0 ? 'up' : st.pnl < 0 ? 'down' : ''}` : ''}>{st ? usdSigned(st.pnl) : r ? units(r.pnl) : '—'}</td>
     </tr>
@@ -476,7 +492,7 @@ function armSummary(bets, settled, stOf) {
     const done = bs.filter((b) => b.result && b.result.outcome !== 'void')
     const w = done.filter((b) => b.result.outcome === 'win').length
     const pnl = done.reduce((t, b) => t + b.result.pnl, 0)
-    const clvs = done.map((b) => b.result.clv).filter((c) => c != null)
+    const clvs = done.map(betClvNet).filter((c) => c != null)
     out.push([arm, `${w}–${done.length - w}, ${dollars != null ? usdSigned(dollars) : units(pnl)}, CLV ${clvs.length ? cents(clvs.reduce((t, c) => t + c, 0) / clvs.length) : '—'}`])
   }
   return out
@@ -528,7 +544,7 @@ function GameCard({ g, armFilter, stakes }) {
       {open && (
         <div className="el-scroll">
           <table className="el-table">
-            <thead><tr><th className="el-left">Player</th><th>Bet</th><th>Paid</th><th>Thought</th><th>Edge</th><th>Stake</th><th>{g.status === 'settled' ? 'Close' : 'Now'}</th><th>CLV</th><th>Result</th><th>P&amp;L</th></tr></thead>
+            <thead><tr><th className="el-left">Player</th><th>Bet</th><th>Paid</th><th>Thought</th><th>Edge</th><th>Stake</th><th>{g.status === 'settled' ? 'Close' : 'Now'}</th><th title="After Kalshi's fee">CLV</th><th>Result</th><th>P&amp;L</th></tr></thead>
             <tbody>{bets.map((b) => <BetRow key={`${b.arm}${b.ticker}`} b={b} st={stOf(b)} />)}</tbody>
           </table>
         </div>
@@ -742,14 +758,14 @@ export default function EdgeLab() {
 
             <section className="el-panel">
               <header className="el-panel-head">
-                <h3>{metric === 'clv' ? 'Running closing line value' : 'Running profit and loss'}</h3>
+                <h3>{metric === 'clv' ? 'Running closing line value after fee' : 'Running profit and loss'}</h3>
                 <div className="el-seg">
                   <button className={metric === 'clv' ? 'on' : ''} onClick={() => setMetric('clv')}>CLV</button>
                   <button className={metric === 'pnl' ? 'on' : ''} onClick={() => setMetric('pnl')}>P&amp;L</button>
                 </div>
               </header>
               {data.daily.length ? <RunningChart daily={data.daily} metric={metric} /> : <p className="el-muted">Fills in after the first night settles.</p>}
-              <div className="el-legend">{ARMS.map((a) => <span key={a}><i className={`el-sw el-${a}`} />{ARM_SHORT[a]}</span>)}</div>
+              <div className="el-legend">{ARMS.map((a) => <span key={a}><i className={`el-sw el-${a}`} />{ARM_SHORT[a]}</span>)}{metric === 'clv' && <span className="el-muted">After the fee; the faint lines are before it.</span>}</div>
             </section>
 
             {(data.archive || []).map((r) => <ArchivedRun key={r.id} r={r} />)}
@@ -799,7 +815,7 @@ export default function EdgeLab() {
 
             <p className="el-foot">
               Three arms price the same markets without seeing a price: the WCE projection alone, Claude Opus with WCE's analytics, and Claude Opus with box scores only (Claude Sonnet until Nov 10).
-              Each takes at most one bet per player per game, at the ask, when its edge clears the threshold after Kalshi's fee. CLV is the closing mid at tip-off minus the price paid.
+              Each takes at most one bet per player per game, at the ask, when its edge clears the threshold after Kalshi's fee. CLV is the closing mid at tip-off minus the price paid, and minus Kalshi's fee wherever it says after fee (everywhere a verdict is drawn).
               The portfolios size the same bets by edge in dollars; the table counts every bet as one unit. Paper only: nothing here places an order.
             </p>
           </>
@@ -852,6 +868,7 @@ const CSS = `
 .el-score td.el-left { white-space: normal; }
 .el-big { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
 .el-verdict { margin: 10px 2px 0; font-size: 13px; color: var(--ink-2); }
+.el-recount { margin: 6px 2px 0; }
 .el-sum { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .el-sum span { display: inline-flex; align-items: center; }
 .el-toggles { display: flex; gap: 16px; }
@@ -868,6 +885,7 @@ const CSS = `
 .el-grid { stroke: var(--grid); } .el-zero { stroke: var(--muted); stroke-dasharray: 3 3; }
 .el-axis { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .el-line { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.el-line.el-pre { stroke-width: 1.4; opacity: .35; }
 .el-line.el-model { stroke: var(--a-model); } .el-line.el-claude_wce, .el-line.el-claude_opus_wce { stroke: var(--a-claude_wce); } .el-line.el-claude_box, .el-line.el-claude_opus_box { stroke: var(--a-claude_box); }
 .el-calbox { fill: none; stroke: var(--grid); } .el-diag { stroke: var(--muted); stroke-dasharray: 3 3; }
 .el-dot { fill-opacity: .8; stroke: var(--surface); stroke-width: 1; }

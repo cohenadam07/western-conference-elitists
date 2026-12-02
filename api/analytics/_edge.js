@@ -7,8 +7,9 @@
 //     claude_wce  Claude given WCE's analytics
 //     claude_box  Claude given box scores only
 //   Each arm takes at most one paper bet per player per game, when its edge over the ask
-//   clears 3 points after Kalshi's fee. The verdict is closing line value: did the price move
-//   toward us by tip-off? Hit rate and P&L ride along but need far more bets to mean anything.
+//   clears 3 points after Kalshi's fee. The verdict is closing line value after that fee: did
+//   the price move toward us by tip-off by more than Kalshi took? Hit rate and P&L ride along
+//   but need far more bets to mean anything.
 //   Every forecast (bet or not) is also scored against the market's own mid, so calibration
 //   and Brier skill show up long before the bets can say anything.
 //
@@ -1237,14 +1238,16 @@ async function readExperiments(games) {
     const d = M.describeBets(bets)
     const { control: _c, ...shown } = meta
     list.push({ id, kind: 'forecaster', ...shown, status: claudeArms().includes(id) ? 'live' : 'off', createdAt: started, ...d, ...M.describeForecasts(fc),
-      maker: makerOf(id), control: { arm: ctlArm, ...M.describeBets(ctlBets), ...M.describeForecasts(ctl) }, standing: started ? M.armStanding(d, bar) : 'not started' })
+      maker: makerOf(id), control: { arm: ctlArm, ...M.describeBets(ctlBets), ...M.describeForecasts(ctl) }, standing: started ? M.armStanding(d, bar) : 'not started',
+      standingBeforeFee: started ? M.armStandingBeforeFee(d, bar) : 'not started' })
   }
   for (const r of reg) {
     const bets = M.emptyBetAgg()
     for (const g of settled) M.mergeBetAgg(bets, g.agg?.[r.id]?.bets)
     const d = M.describeBets(bets)
     const lastWeight = games.filter((g) => g.arms?.[r.id]?.weight != null).sort((a, b) => Date.parse(b.tip) - Date.parse(a.tip))[0]?.arms?.[r.id]?.weight ?? null
-    list.push({ ...r, kind: 'rule', ...d, weight: lastWeight, maker: makerOf(r.id), standing: M.armStanding(d, bar, r.status === 'retired') })
+    list.push({ ...r, kind: 'rule', ...d, weight: lastWeight, maker: makerOf(r.id), standing: M.armStanding(d, bar, r.status === 'retired'),
+      standingBeforeFee: M.armStandingBeforeFee(d, bar, r.status === 'retired') })
   }
   return { armsTried, bar, minBets: M.GRADUATE_MIN_BETS, market: M.describeMarket(market), list }
 }
@@ -1269,7 +1272,7 @@ async function readNights(games, nights, stakes) {
     games: night.map((g, i) => ({ g, bb: parseJSONSafe(blobs[i]?.result, { bets: [], notes: {} }) })).filter(({ g }) => g.date === date).map(({ g, bb }) => {
       const byArm = {}
       for (const b of bb.bets || []) {
-        const a = (byArm[b.arm] = byArm[b.arm] || { bets: 0, wins: 0, losses: 0, voids: 0, units: 0, dollars: 0, staked: 0, clv: [], move: [] })
+        const a = (byArm[b.arm] = byArm[b.arm] || { bets: 0, wins: 0, losses: 0, voids: 0, units: 0, dollars: 0, staked: 0, clv: [], clvNet: [], move: [] })
         const st = stakes[`${g.key}|${b.arm}|${b.ticker}`]
         a.bets += 1
         if (st) { a.dollars += st.pnl; a.staked += st.stake }
@@ -1278,15 +1281,16 @@ async function readNights(games, nights, stakes) {
         if (r.outcome === 'win') a.wins += 1; else if (r.outcome === 'loss') a.losses += 1; else a.voids += 1
         if (r.outcome !== 'void') a.units += r.pnl || 0
         if (r.clv != null) a.clv.push(r.clv)
+        if (clvNetOf(b) != null) a.clvNet.push(clvNetOf(b))
         if (r.move != null) a.move.push(r.move)
       }
       const mean = (xs) => (xs.length ? xs.reduce((t, x) => t + x, 0) / xs.length : null)
       const arms = Object.fromEntries(Object.entries(byArm).map(([k, a]) => [k, { bets: a.bets, wins: a.wins, losses: a.losses, voids: a.voids, units: r2(a.units),
-        dollars: r2(a.dollars), staked: r2(a.staked), avgClv: mean(a.clv), avgMove: mean(a.move) }]))
+        dollars: r2(a.dollars), staked: r2(a.staked), avgClvNet: mean(a.clvNet), avgClv: mean(a.clv), avgMove: mean(a.move) }]))
       const line = (b) => {
         const st = stakes[`${g.key}|${b.arm}|${b.ticker}`]
         return { player: b.player, bet: `${b.side === 'no' ? 'NO ' : ''}${b.stat} ${b.k}+`, price: b.price, thought: b.side === 'yes' ? b.p : 1 - b.p,
-          actual: b.result?.actual ?? null, outcome: b.result?.outcome || 'open', dollars: st ? r2(st.pnl) : null, clv: b.result?.clv ?? null }
+          actual: b.result?.actual ?? null, outcome: b.result?.outcome || 'open', dollars: st ? r2(st.pnl) : null, clvNet: clvNetOf(b), clv: b.result?.clv ?? null }
       }
       const extremes = {}
       for (const arm of [...new Set([...M.BASE_ARMS, ...M.ARMS])]) {
@@ -1304,10 +1308,22 @@ async function readNights(games, nights, stakes) {
   }))
 }
 
+// A settled bet's CLV after the fee. Bets settled before the field existed carry only clv, so
+// it is worked out from the fee stored on the bet.
+const clvNetOf = (b) => {
+  const r = b.result
+  if (r?.clvNet != null) return r.clvNet
+  return r?.clv != null && Number.isFinite(b.fee) ? r.clv - b.fee : null
+}
+
 export async function runReview({ nights = 0 } = {}) {
   const games = Object.values(toHash(await redis(['HGETALL', KEY.games]))).map((v) => parseJSONSafe(v, null))
     .filter((g) => g && g.tip && g.status !== 'preparing')
-  await refreshAggregates(games).catch(() => 0)
+  // The review is read by the researcher and the morning email, which judge arms on fields a
+  // new AGG_VERSION adds: recount as many stale games as a minute allows, not just one batch.
+  for (const until = Date.now() + 60e3; Date.now() < until;) {
+    if (!((await refreshAggregates(games).catch(() => 0)) > 0)) break
+  }
   const edge = await readEdge({ recentDays: 0 })
   const exp = await readExperiments(games)
 
@@ -1323,8 +1339,11 @@ export async function runReview({ nights = 0 } = {}) {
   recent.forEach((g, i) => {
     const bb = parseJSONSafe(blobs[i]?.result, { bets: [] })
     for (const b of bb.bets || []) {
-      const s = b.result
-      if (!s || s.outcome == null || s.value == null) continue
+      const r = b.result
+      if (!r || r.outcome == null || r.value == null) continue
+      // Re-run on the value and close it was settled on, so every bet carries clvNet.
+      const s = M.settleBet(b, r.value, r.close)
+      if (!s) continue
       const band = b.price < 0.3 ? 'under 30c' : b.price < 0.5 ? '30-50c' : b.price < 0.7 ? '50-70c' : '70c+'
       const lead = g.leadMin == null ? 'unknown' : g.leadMin < 45 ? 'under 45 min' : g.leadMin < 120 ? '45-120 min' : '2 h+'
       add(b.arm, 'side', b.side, s); add(b.arm, 'stat', b.stat, s); add(b.arm, 'price', band, s); add(b.arm, 'lead', lead, s)
@@ -1479,13 +1498,13 @@ function scoreArms(games, armIds, keep) {
     }
   }
   const describe = (t) => armIds.map((a) => ({ arm: a, label: M.ARM_LABEL[a], ...M.describeBets(t[a].bets), ...M.describeForecasts(t[a].fc), maker: M.summarizeMaker(t[a].maker) }))
-  const run = Object.fromEntries(armIds.map((a) => [a, { pnl: 0, clv: 0, n: 0 }]))
+  const run = Object.fromEntries(armIds.map((a) => [a, { pnl: 0, clv: 0, net: 0, n: 0 }]))
   const daily = [...byDate.keys()].sort().map((date) => {
     const row = { date }
     for (const a of armIds) {
       const d = byDate.get(date)[a]
-      run[a].pnl += d.pnl; run[a].clv += d.clvSum; run[a].n += d.n
-      row[a] = { bets: d.n, pnl: d.pnl, cumPnl: run[a].pnl, cumClv: run[a].clv, cumBets: run[a].n }
+      run[a].pnl += d.pnl; run[a].clv += d.clvSum; run[a].net += d.netSum || 0; run[a].n += d.n
+      row[a] = { bets: d.n, pnl: d.pnl, cumPnl: run[a].pnl, cumClvNet: run[a].net, cumClv: run[a].clv, cumBets: run[a].n }
     }
     return row
   })
