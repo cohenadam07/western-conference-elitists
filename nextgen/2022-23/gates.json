@@ -1,0 +1,59 @@
+{
+ "tier": "full",
+ "team_minutes": {
+  "ok": 77,
+  "of": 77,
+  "share": 1.0,
+  "box_defects": []
+ },
+ "pbp_games": {
+  "have": 77,
+  "of": 77,
+  "share": 1.0
+ },
+ "box": {
+  "match": 1681,
+  "of": 1681,
+  "share": 1.0,
+  "diffs_by_stat": {}
+ },
+ "five": {
+  "ok": 154,
+  "of": 154,
+  "share": 1.0
+ },
+ "minutes": {
+  "within": 1681,
+  "of": 1681,
+  "share": 1.0
+ },
+ "shotfile": {
+  "ok": 77,
+  "of": 77,
+  "share": 1.0
+ },
+ "poss_ratio": {
+  "median": 1.0005,
+  "within_2pct_season": true,
+  "season": 0.9994
+ },
+ "assist_link": {
+  "linked": 2357,
+  "of": 2363,
+  "share": 0.9975
+ },
+ "clean_games": {
+  "clean": 77,
+  "of": 77
+ },
+ "pass_box": true,
+ "pass_court": true,
+ "pass_shotfile": true,
+ "league": "nextgen",
+ "season": "2022-23",
+ "games": 77,
+ "missing_box": [],
+ "unknown_kinds": {},
+ "id_remaps": {},
+ "built": "2026-12-02 14:21"
+}

@@ -1,0 +1,64 @@
+{
+ "tier": "full",
+ "team_minutes": {
+  "ok": 195,
+  "of": 195,
+  "share": 1.0,
+  "box_defects": []
+ },
+ "pbp_games": {
+  "have": 195,
+  "of": 195,
+  "share": 1.0
+ },
+ "box": {
+  "match": 3943,
+  "of": 3948,
+  "share": 0.9987,
+  "diffs_by_stat": {
+   "ast": 2,
+   "tov": 4,
+   "stl": 1,
+   "dreb": 2
+  }
+ },
+ "five": {
+  "ok": 390,
+  "of": 390,
+  "share": 1.0
+ },
+ "minutes": {
+  "within": 3932,
+  "of": 3948,
+  "share": 0.9959
+ },
+ "shotfile": {
+  "ok": 195,
+  "of": 195,
+  "share": 1.0
+ },
+ "poss_ratio": {
+  "median": 0.9989,
+  "within_2pct_season": true,
+  "season": 0.9976
+ },
+ "assist_link": {
+  "linked": 6878,
+  "of": 6920,
+  "share": 0.9939
+ },
+ "clean_games": {
+  "clean": 193,
+  "of": 195
+ },
+ "pass_box": true,
+ "pass_court": true,
+ "pass_shotfile": true,
+ "league": "eurocup",
+ "season": "2022-23",
+ "games": 195,
+ "missing_box": [],
+ "unknown_kinds": {},
+ "id_remaps": {},
+ "built": "2026-12-02 14:20"
+}

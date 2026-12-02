@@ -1,0 +1,136 @@
+{
+ "ran": true,
+ "pairs": 1635,
+ "by_pair": {
+  "eurocup->eurocup": 563,
+  "eurocup->euroleague": 769,
+  "euroleague->eurocup": 727,
+  "euroleague->euroleague": 652
+ },
+ "stats": {
+  "ast": {
+   "raw": 0.0181,
+   "mult": 0.018,
+   "reg": 0.0176,
+   "best": "reg",
+   "n": 3732
+  },
+  "ast_pct": {
+   "raw": 5.7325,
+   "mult": 5.7136,
+   "reg": 5.592,
+   "best": "reg",
+   "n": 3732
+  },
+  "blk_pct": {
+   "raw": 1.0157,
+   "mult": 1.0046,
+   "reg": 0.9773,
+   "best": "reg",
+   "n": 3732
+  },
+  "drb_pct": {
+   "raw": 3.9478,
+   "mult": 3.9505,
+   "reg": 3.8433,
+   "best": "reg",
+   "n": 3732
+  },
+  "efg": {
+   "raw": 8.6897,
+   "mult": 8.7075,
+   "reg": 8.4378,
+   "best": "reg",
+   "n": 3732
+  },
+  "fd": {
+   "raw": 0.0199,
+   "mult": 0.0199,
+   "reg": 0.0195,
+   "best": "reg",
+   "n": 3732
+  },
+  "fg2": {
+   "raw": 10.1916,
+   "mult": 10.1755,
+   "reg": 9.7202,
+   "best": "reg",
+   "n": 3732
+  },
+  "fg3": {
+   "raw": 14.2836,
+   "mult": 14.3596,
+   "reg": 12.7334,
+   "best": "reg",
+   "n": 3227
+  },
+  "ftr": {
+   "raw": 14.601,
+   "mult": 14.4996,
+   "reg": 14.116,
+   "best": "reg",
+   "n": 3732
+  },
+  "orb_pct": {
+   "raw": 2.4039,
+   "mult": 2.3896,
+   "reg": 2.328,
+   "best": "reg",
+   "n": 3732
+  },
+  "pf": {
+   "raw": 0.017,
+   "mult": 0.017,
+   "reg": 0.0166,
+   "best": "reg",
+   "n": 3732
+  },
+  "pts": {
+   "raw": 0.0571,
+   "mult": 0.0571,
+   "reg": 0.0558,
+   "best": "reg",
+   "n": 3732
+  },
+  "reb": {
+   "raw": 0.0215,
+   "mult": 0.0215,
+   "reg": 0.0211,
+   "best": "reg",
+   "n": 3732
+  },
+  "stl_pct": {
+   "raw": 0.914,
+   "mult": 0.9082,
+   "reg": 0.8882,
+   "best": "reg",
+   "n": 3732
+  },
+  "tov_pct": {
+   "raw": 4.7635,
+   "mult": 4.7373,
+   "reg": 4.625,
+   "best": "reg",
+   "n": 3732
+  },
+  "ts": {
+   "raw": 8.1332,
+   "mult": 8.1464,
+   "reg": 7.9117,
+   "best": "reg",
+   "n": 3732
+  }
+ },
+ "wins": {
+  "raw": 0,
+  "mult": 0,
+  "reg": 16
+ },
+ "mean_rmse_vs_raw": {
+  "raw": 1.0,
+  "mult": 0.9977,
+  "reg": 0.9666
+ },
+ "winner": "reg",
+ "beats_raw": true
+}

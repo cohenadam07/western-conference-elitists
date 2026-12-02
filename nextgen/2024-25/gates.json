@@ -1,0 +1,59 @@
+{
+ "tier": "full",
+ "team_minutes": {
+  "ok": 77,
+  "of": 77,
+  "share": 1.0,
+  "box_defects": []
+ },
+ "pbp_games": {
+  "have": 77,
+  "of": 77,
+  "share": 1.0
+ },
+ "box": {
+  "match": 1691,
+  "of": 1691,
+  "share": 1.0,
+  "diffs_by_stat": {}
+ },
+ "five": {
+  "ok": 151,
+  "of": 154,
+  "share": 0.9805
+ },
+ "minutes": {
+  "within": 1688,
+  "of": 1691,
+  "share": 0.9982
+ },
+ "shotfile": {
+  "ok": 77,
+  "of": 77,
+  "share": 1.0
+ },
+ "poss_ratio": {
+  "median": 1.0018,
+  "within_2pct_season": true,
+  "season": 1.0
+ },
+ "assist_link": {
+  "linked": 2587,
+  "of": 2594,
+  "share": 0.9973
+ },
+ "clean_games": {
+  "clean": 74,
+  "of": 77
+ },
+ "pass_box": true,
+ "pass_court": true,
+ "pass_shotfile": true,
+ "league": "nextgen",
+ "season": "2024-25",
+ "games": 77,
+ "missing_box": [],
+ "unknown_kinds": {},
+ "id_remaps": {},
+ "built": "2026-12-02 14:21"
+}

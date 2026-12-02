@@ -1,0 +1,274 @@
+{
+ "box_mean": 2.522013748016187,
+ "box_sd": 0.6054967349360407,
+ "ht_mean": 198.25717131474104,
+ "ht_sd": 8.6375627294333,
+ "trb_center": 15.144283275760248,
+ "col": "est",
+ "cut_guard_wing": -0.2803308994217724,
+ "cut_wing_big": 0.7141602772950901,
+ "qual_poss": 300,
+ "shares_target": {
+  "Wing": 0.3480083857442348,
+  "Guard": 0.40041928721174,
+  "Big": 0.25157232704402516
+ },
+ "shares": {
+  "Guard": 0.4005,
+  "Wing": 0.3478,
+  "Big": 0.2517
+ },
+ "agree": 0.9491,
+ "agree_raw": 0.9491,
+ "agree_team_normalized": 0.947,
+ "chosen": "est",
+ "listed_vs_bucket": {
+  "Center": {
+   "Big": 0.944,
+   "Guard": 0.0,
+   "Wing": 0.056
+  },
+  "Forward": {
+   "Big": 0.25,
+   "Guard": 0.027,
+   "Wing": 0.723
+  },
+  "Guard": {
+   "Big": 0.001,
+   "Guard": 0.931,
+   "Wing": 0.068
+  },
+  "none": {
+   "Big": 0.164,
+   "Guard": 0.339,
+   "Wing": 0.497
+  }
+ },
+ "borderline": [
+  [
+   "SKARA, DAVID",
+   "LJU",
+   201.0,
+   "Center",
+   "Wing",
+   0.008,
+   "Wing/Big"
+  ],
+  [
+   "KROFLIC, URBAN",
+   "LJU",
+   198.0,
+   "Guard",
+   "Guard",
+   0.013,
+   "Guard/Wing"
+  ],
+  [
+   "BROWN III, JOHN",
+   "MRO",
+   203.0,
+   "Center",
+   "Wing",
+   0.026,
+   "Wing/Big"
+  ],
+  [
+   "CAVANAUGH, TYLER",
+   "BAH",
+   206.0,
+   "Forward",
+   "Big",
+   0.029,
+   "Wing/Big"
+  ],
+  [
+   "WILLIAMS, DEANE",
+   "LLI",
+   203.0,
+   "Forward",
+   "Wing",
+   0.034,
+   "Wing/Big"
+  ],
+  [
+   "ROMANCENKO, DOVYDAS",
+   "SIA",
+   206.0,
+   "Forward",
+   "Big",
+   0.042,
+   "Wing/Big"
+  ],
+  [
+   "TRAORE, ARMEL",
+   "ULM",
+   203.0,
+   "Forward",
+   "Big",
+   0.057,
+   "Wing/Big"
+  ],
+  [
+   "WILTJER, KYLE",
+   "VNC",
+   208.0,
+   "Forward",
+   "Big",
+   0.057,
+   "Wing/Big"
+  ],
+  [
+   "DUFEAL, LUCAS",
+   "LEM",
+   204.0,
+   "Forward",
+   "Wing",
+   0.066,
+   "Wing/Big"
+  ],
+  [
+   "GHOLSTON, DEANDRE",
+   "BOS",
+   196.0,
+   "Guard",
+   "Guard",
+   0.066,
+   "Guard/Wing"
+  ],
+  [
+   "BAYEHE, JORDAN",
+   "TRN",
+   204.0,
+   "Center",
+   "Big",
+   0.069,
+   "Wing/Big"
+  ],
+  [
+   "DOUMBOUYA, SEKOU",
+   "BGS",
+   205.0,
+   "Center",
+   "Big",
+   0.075,
+   "Wing/Big"
+  ],
+  [
+   "WAHL, TYLER",
+   "RIG",
+   206.0,
+   "Forward",
+   "Wing",
+   0.08,
+   "Wing/Big"
+  ],
+  [
+   "PAPE, TILL",
+   "FRA",
+   206.0,
+   "Forward",
+   "Big",
+   0.119,
+   "Wing/Big"
+  ],
+  [
+   "SMITH, JUSTIN",
+   "BUD",
+   201.0,
+   "Center",
+   "Big",
+   0.126,
+   "Wing/Big"
+  ],
+  [
+   "DRELL, HENRI",
+   "KLA",
+   205.0,
+   "Forward",
+   "Wing",
+   0.127,
+   "Wing/Big"
+  ],
+  [
+   "ABROMAITIS, TIM",
+   "TNF",
+   203.0,
+   "Center",
+   "Big",
+   0.139,
+   "Wing/Big"
+  ],
+  [
+   "ROBINSON, DEVIN",
+   "WRO",
+   203.0,
+   "Forward",
+   "Wing",
+   0.147,
+   "Wing/Big"
+  ],
+  [
+   "NIANG, CHEICKH",
+   "TRN",
+   195.0,
+   "Guard",
+   "Guard",
+   0.148,
+   "Guard/Wing"
+  ],
+  [
+   "LIDDELL, E.J",
+   "ARI",
+   200.0,
+   "Forward",
+   "Wing",
+   0.158,
+   "Wing/Big"
+  ],
+  [
+   "TYSON, HUNTER",
+   "MRO",
+   203.0,
+   "Forward",
+   "Wing",
+   0.166,
+   "Wing/Big"
+  ],
+  [
+   "TUBUTIS, EINARAS",
+   "KLA",
+   204.0,
+   "Forward",
+   "Big",
+   0.167,
+   "Wing/Big"
+  ],
+  [
+   "HURT, MATTHEW",
+   "LJU",
+   204.0,
+   "Forward",
+   "Wing",
+   0.172,
+   "Wing/Big"
+  ],
+  [
+   "SIMS, JAYLEN",
+   "ULM",
+   194.0,
+   "Guard",
+   "Guard",
+   0.18,
+   "Guard/Wing"
+  ],
+  [
+   "TAROLIS, DONATAS",
+   "KLA",
+   202.0,
+   "Forward",
+   "Wing",
+   0.18,
+   "Wing/Big"
+  ]
+ ]
+}

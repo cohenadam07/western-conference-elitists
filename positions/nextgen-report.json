@@ -1,0 +1,274 @@
+{
+ "box_mean": 2.5492738941312956,
+ "box_sd": 0.6258983416818693,
+ "ht_mean": 197.10221695718397,
+ "ht_sd": 8.373033787908042,
+ "trb_center": 13.462793946537715,
+ "col": "est",
+ "cut_guard_wing": -0.2131670971181005,
+ "cut_wing_big": 0.6275888784888571,
+ "qual_poss": 60,
+ "shares_target": {
+  "Wing": 0.3480083857442348,
+  "Guard": 0.40041928721174,
+  "Big": 0.25157232704402516
+ },
+ "shares": {
+  "Guard": 0.4004,
+  "Wing": 0.348,
+  "Big": 0.2516
+ },
+ "agree": 0.894,
+ "agree_raw": 0.894,
+ "agree_team_normalized": 0.8918,
+ "chosen": "est",
+ "listed_vs_bucket": {
+  "Center": {
+   "Big": 0.915,
+   "Guard": 0.002,
+   "Wing": 0.082
+  },
+  "Forward": {
+   "Big": 0.27,
+   "Guard": 0.099,
+   "Wing": 0.631
+  },
+  "Guard": {
+   "Big": 0.005,
+   "Guard": 0.879,
+   "Wing": 0.116
+  },
+  "none": {
+   "Big": 0.161,
+   "Guard": 0.297,
+   "Wing": 0.542
+  }
+ },
+ "borderline": [
+  [
+   "PALAVRA, VITO",
+   "JSP",
+   202.0,
+   "Forward",
+   "Big",
+   0.002,
+   "Wing/Big"
+  ],
+  [
+   "KUNERT, GABRIEL",
+   "JVIE",
+   196.0,
+   "Guard",
+   "Wing",
+   0.003,
+   "Guard/Wing"
+  ],
+  [
+   "VON SALDERN, MAXIMILIAN",
+   "ULI",
+   204.0,
+   "Forward",
+   "Big",
+   0.004,
+   "Wing/Big"
+  ],
+  [
+   "BAYRAKTAR, OMER",
+   "JTF",
+   193.0,
+   "Forward",
+   "Wing",
+   0.008,
+   "Guard/Wing"
+  ],
+  [
+   "VERA, LUIS",
+   "JBS",
+   198.0,
+   "Guard",
+   "Guard",
+   0.008,
+   "Guard/Wing"
+  ],
+  [
+   "MAHALBASIC, ELMAN",
+   "JBO",
+   196.0,
+   "Forward",
+   "Guard",
+   0.009,
+   "Guard/Wing"
+  ],
+  [
+   "NASTIC, DUSAN",
+   "JZE",
+   203.0,
+   "Forward",
+   "Big",
+   0.011,
+   "Wing/Big"
+  ],
+  [
+   "ALONSO, MARCOS",
+   "JPL",
+   203.0,
+   "Forward",
+   "Wing",
+   0.014,
+   "Wing/Big"
+  ],
+  [
+   "WIERSMA, BRICE",
+   "JRJ",
+   203.0,
+   "Forward",
+   "Big",
+   0.017,
+   "Wing/Big"
+  ],
+  [
+   "EKLOU, NOAH",
+   "JVTH",
+   202.0,
+   "Forward",
+   "Wing",
+   0.023,
+   "Wing/Big"
+  ],
+  [
+   "OZEL, GOKHAN",
+   "JTF",
+   194.0,
+   "Forward",
+   "Guard",
+   0.026,
+   "Guard/Wing"
+  ],
+  [
+   "BIRISIC, LAZAR",
+   "JADW",
+   202.0,
+   "Forward",
+   "Big",
+   0.03,
+   "Wing/Big"
+  ],
+  [
+   "DA SILVA, BOB",
+   "JRJ",
+   202.0,
+   "Forward",
+   "Big",
+   0.034,
+   "Wing/Big"
+  ],
+  [
+   "FERNANDES, RUAN MARKWARDT",
+   "JADW",
+   208.0,
+   "Guard",
+   "Big",
+   0.039,
+   "Wing/Big"
+  ],
+  [
+   "GOK, OMER",
+   "JTF",
+   202.0,
+   "Forward",
+   "Big",
+   0.04,
+   "Wing/Big"
+  ],
+  [
+   "SEZGIN, AYTUG",
+   "JTF",
+   201.0,
+   "Center",
+   "Wing",
+   0.042,
+   "Wing/Big"
+  ],
+  [
+   "VELIULIS, PAULIUS",
+   "JNK",
+   202.0,
+   "Forward",
+   "Big",
+   0.046,
+   "Wing/Big"
+  ],
+  [
+   "RADOVANOVIC, STEFAN",
+   "JADW",
+   205.0,
+   "Forward",
+   "Big",
+   0.047,
+   "Wing/Big"
+  ],
+  [
+   "JURKOVIC, KRESIMIR",
+   "JKV",
+   201.0,
+   "Center",
+   "Wing",
+   0.057,
+   "Wing/Big"
+  ],
+  [
+   "TINDANO, RAPHAEL",
+   "JCT",
+   204.0,
+   "Forward",
+   "Big",
+   0.068,
+   "Wing/Big"
+  ],
+  [
+   "KASONGO, TOM",
+   "JCT",
+   203.0,
+   "Forward",
+   "Wing",
+   0.071,
+   "Wing/Big"
+  ],
+  [
+   "STRAHIJA, FRAN",
+   "JKV",
+   203.0,
+   "Forward",
+   "Big",
+   0.078,
+   "Wing/Big"
+  ],
+  [
+   "PETRAITIS, SIGITAS",
+   "JNK",
+   203.0,
+   "Forward",
+   "Big",
+   0.081,
+   "Wing/Big"
+  ],
+  [
+   "SEZER, DORUK",
+   "JTF",
+   196.0,
+   "Guard",
+   "Guard",
+   0.089,
+   "Guard/Wing"
+  ],
+  [
+   "PRASOVIC, DZAN",
+   "JKV",
+   204.0,
+   "Forward",
+   "Big",
+   0.089,
+   "Wing/Big"
+  ]
+ ]
+}

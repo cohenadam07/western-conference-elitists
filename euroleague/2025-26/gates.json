@@ -1,0 +1,61 @@
+{
+ "tier": "full",
+ "team_minutes": {
+  "ok": 402,
+  "of": 402,
+  "share": 1.0,
+  "box_defects": []
+ },
+ "pbp_games": {
+  "have": 402,
+  "of": 402,
+  "share": 1.0
+ },
+ "box": {
+  "match": 8742,
+  "of": 8743,
+  "share": 0.9999,
+  "diffs_by_stat": {
+   "fga": 1
+  }
+ },
+ "five": {
+  "ok": 803,
+  "of": 804,
+  "share": 0.9988
+ },
+ "minutes": {
+  "within": 8725,
+  "of": 8743,
+  "share": 0.9979
+ },
+ "shotfile": {
+  "ok": 402,
+  "of": 402,
+  "share": 1.0
+ },
+ "poss_ratio": {
+  "median": 0.9965,
+  "within_2pct_season": true,
+  "season": 0.9964
+ },
+ "assist_link": {
+  "linked": 15097,
+  "of": 15150,
+  "share": 0.9965
+ },
+ "clean_games": {
+  "clean": 399,
+  "of": 402
+ },
+ "pass_box": true,
+ "pass_court": true,
+ "pass_shotfile": true,
+ "league": "euroleague",
+ "season": "2025-26",
+ "games": 402,
+ "missing_box": [],
+ "unknown_kinds": {},
+ "id_remaps": {},
+ "built": "2026-12-02 14:17"
+}

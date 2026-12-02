@@ -1,0 +1,171 @@
+{
+ "_three_prior": [
+  0.2540512928412116,
+  0.10963628272927768,
+  0.05632020906323686
+ ],
+ "_three_prior_n": 2633,
+ "_window": 10,
+ "_seasons": [
+  "2000-01",
+  "2001-02",
+  "2002-03",
+  "2003-04",
+  "2004-05",
+  "2005-06",
+  "2006-07",
+  "2007-08",
+  "2008-09",
+  "2009-10",
+  "2010-11",
+  "2011-12",
+  "2012-13",
+  "2013-14",
+  "2014-15",
+  "2015-16",
+  "2016-17",
+  "2017-18",
+  "2018-19",
+  "2019-20",
+  "2020-21",
+  "2021-22",
+  "2022-23",
+  "2023-24",
+  "2024-25",
+  "2025-26",
+  "2026-27"
+ ],
+ "ts": {
+  "k": 501.2,
+  "pairs": 2938,
+  "rmse_raw": 10.581,
+  "rmse_prior": 7.055,
+  "unit": "shooting chances"
+ },
+ "efg": {
+  "k": 251.2,
+  "pairs": 2957,
+  "rmse_raw": 11.292,
+  "rmse_prior": 7.466,
+  "unit": "FGA"
+ },
+ "fg2": {
+  "k": 125.9,
+  "pairs": 2975,
+  "rmse_raw": 13.026,
+  "rmse_prior": 8.921,
+  "unit": "2PA"
+ },
+ "fg3": {
+  "k": 316.2,
+  "pairs": 2539,
+  "rmse_raw": 17.114,
+  "rmse_prior": 10.834,
+  "unit": "3PA"
+ },
+ "ft": {
+  "k": 33.5,
+  "pairs": 2873,
+  "rmse_raw": 17.381,
+  "rmse_prior": 11.454,
+  "unit": "FTA"
+ },
+ "tpar": {
+  "k": 7.5,
+  "pairs": 2957,
+  "rmse_raw": 8.676,
+  "rmse_prior": 8.139,
+  "unit": "FGA"
+ },
+ "ftr": {
+  "k": 59.6,
+  "pairs": 2957,
+  "rmse_raw": 17.14,
+  "rmse_prior": 12.758,
+  "unit": "FGA"
+ },
+ "usg": {
+  "k": 118.9,
+  "pairs": 2958,
+  "rmse_raw": 2.897,
+  "rmse_prior": 2.625,
+  "unit": "possessions"
+ },
+ "ast_pct": {
+  "k": 42.2,
+  "pairs": 3002,
+  "rmse_raw": 4.853,
+  "rmse_prior": 4.329,
+  "unit": "team makes"
+ },
+ "tov_pct": {
+  "k": 89.1,
+  "pairs": 2962,
+  "rmse_raw": 5.694,
+  "rmse_prior": 4.428,
+  "unit": "plays used"
+ },
+ "orb_pct": {
+  "k": 158.5,
+  "pairs": 2906,
+  "rmse_raw": 2.756,
+  "rmse_prior": 2.214,
+  "unit": "chances"
+ },
+ "drb_pct": {
+  "k": 188.4,
+  "pairs": 2977,
+  "rmse_raw": 4.217,
+  "rmse_prior": 3.307,
+  "unit": "chances"
+ },
+ "stl_pct": {
+  "k": 668.3,
+  "pairs": 2964,
+  "rmse_raw": 0.954,
+  "rmse_prior": 0.739,
+  "unit": "possessions"
+ },
+ "blk_pct": {
+  "k": 118.9,
+  "pairs": 2979,
+  "rmse_raw": 1.217,
+  "rmse_prior": 1.023,
+  "unit": "opp. 2PA"
+ },
+ "pts": {
+  "k": 188.4,
+  "pairs": 2958,
+  "rmse_raw": 0.049,
+  "rmse_prior": 0.042,
+  "unit": "possessions"
+ },
+ "ast": {
+  "k": 141.3,
+  "pairs": 2958,
+  "rmse_raw": 0.016,
+  "rmse_prior": 0.014,
+  "unit": "possessions"
+ },
+ "reb": {
+  "k": 335.0,
+  "pairs": 2958,
+  "rmse_raw": 0.022,
+  "rmse_prior": 0.018,
+  "unit": "possessions"
+ },
+ "pf": {
+  "k": 188.4,
+  "pairs": 2964,
+  "rmse_raw": 0.016,
+  "rmse_prior": 0.014,
+  "unit": "possessions"
+ },
+ "fd": {
+  "k": 167.9,
+  "pairs": 2958,
+  "rmse_raw": 0.017,
+  "rmse_prior": 0.015,
+  "unit": "possessions"
+ }
+}

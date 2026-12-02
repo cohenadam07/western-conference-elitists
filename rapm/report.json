@@ -1,0 +1,1103 @@
+{
+ "built": "2026-12-02 14:45",
+ "box": {
+  "n": 2139,
+  "floor": 300,
+  "off": {
+   "c": -2.749775482189071,
+   "pts": 0.4578347843384223,
+   "ast": 0.410707226904086,
+   "tov": -0.7881625038180166,
+   "orb": 0.3080701194361525,
+   "fg3a": 0.15427564990772924,
+   "fta": -0.2139664475055279,
+   "fga": -0.4066480704810188,
+   "fd": 0.09199834564276901
+  },
+  "off_r2": 0.438,
+  "def": {
+   "c": -2.9705459100104235,
+   "dreb": 0.13968866056805668,
+   "stl": 0.9926904784073542,
+   "blk": 0.2514480870043828,
+   "pf": 0.12200771100955027
+  },
+  "def_r2": 0.164,
+  "seasons": [
+   "euroleague/2011-12",
+   "euroleague/2012-13",
+   "euroleague/2013-14",
+   "euroleague/2014-15",
+   "euroleague/2016-17",
+   "euroleague/2017-18",
+   "euroleague/2018-19",
+   "euroleague/2019-20",
+   "euroleague/2020-21",
+   "euroleague/2021-22",
+   "euroleague/2022-23",
+   "euroleague/2023-24",
+   "euroleague/2024-25",
+   "euroleague/2025-26",
+   "euroleague/2026-27",
+   "eurocup/2015-16",
+   "eurocup/2016-17",
+   "eurocup/2017-18",
+   "eurocup/2018-19",
+   "eurocup/2019-20",
+   "eurocup/2020-21",
+   "eurocup/2021-22",
+   "eurocup/2022-23",
+   "eurocup/2023-24",
+   "eurocup/2024-25",
+   "eurocup/2025-26",
+   "eurocup/2026-27"
+  ],
+  "lam": 1500.0,
+  "rows": 349156,
+  "built": "2026-12-02 14:31"
+ },
+ "runs": [
+  {
+   "league": "euroleague",
+   "season": "2026-27",
+   "joint": true,
+   "source": "walk",
+   "pool": [
+    "euroleague/2026-27",
+    "euroleague/2025-26",
+    "euroleague/2024-25",
+    "euroleague/2023-24",
+    "euroleague/2022-23",
+    "eurocup/2026-27",
+    "eurocup/2025-26",
+    "eurocup/2024-25",
+    "eurocup/2023-24",
+    "eurocup/2022-23"
+   ],
+   "held_out_games": 139,
+   "held_out_poss": 19903,
+   "scores": {
+    "rapm_prior_2500": [
+     78.508,
+     119.865
+    ],
+    "rapm_prior_4000": [
+     78.497,
+     119.872
+    ],
+    "rapm_prior_1500": [
+     78.534,
+     119.878
+    ],
+    "rapm_flat_2500": [
+     78.516,
+     119.889
+    ],
+    "rapm_prior_6000": [
+     78.497,
+     119.89
+    ],
+    "rapm_flat_1500": [
+     78.536,
+     119.891
+    ],
+    "rapm_prior_1000": [
+     78.569,
+     119.908
+    ],
+    "rapm_flat_4000": [
+     78.513,
+     119.91
+    ],
+    "rapm_flat_1000": [
+     78.567,
+     119.916
+    ],
+    "rapm_flat_6000": [
+     78.519,
+     119.941
+    ],
+    "rapm_prior_500": [
+     78.659,
+     120.007
+    ],
+    "rapm_flat_500": [
+     78.655,
+     120.01
+    ],
+    "onoff_500_0.5": [
+     78.584,
+     120.028
+    ],
+    "box_impact": [
+     78.553,
+     120.062
+    ],
+    "rapm_prior_250": [
+     78.79,
+     120.168
+    ],
+    "rapm_flat_250": [
+     78.786,
+     120.174
+    ],
+    "constant": [
+     78.65,
+     120.282
+    ]
+   },
+   "raw_onoff_best": "onoff_500_0.5",
+   "best_prior": "rapm_prior_2500",
+   "vs": {
+    "box_impact": {
+     "mse_gap": 47.1,
+     "se": 18.7
+    },
+    "onoff_500_0.5": {
+     "mse_gap": 39.0,
+     "se": 18.7
+    },
+    "constant": {
+     "mse_gap": 100.0,
+     "se": 34.2
+    },
+    "rapm_flat_1500": {
+     "mse_gap": 6.3,
+     "se": 9.3
+    }
+   }
+  },
+  {
+   "league": "euroleague",
+   "season": "2026-27",
+   "joint": false,
+   "source": "walk",
+   "pool": [
+    "euroleague/2026-27",
+    "euroleague/2025-26",
+    "euroleague/2024-25",
+    "euroleague/2023-24",
+    "euroleague/2022-23"
+   ],
+   "held_out_games": 139,
+   "held_out_poss": 19903,
+   "scores": {
+    "rapm_prior_2500": [
+     78.478,
+     119.809
+    ],
+    "rapm_prior_1500": [
+     78.502,
+     119.817
+    ],
+    "rapm_prior_4000": [
+     78.47,
+     119.824
+    ],
+    "rapm_flat_1500": [
+     78.524,
+     119.839
+    ],
+    "rapm_flat_2500": [
+     78.508,
+     119.847
+    ],
+    "rapm_prior_1000": [
+     78.535,
+     119.848
+    ],
+    "rapm_prior_6000": [
+     78.471,
+     119.848
+    ],
+    "rapm_flat_1000": [
+     78.553,
+     119.86
+    ],
+    "rapm_flat_4000": [
+     78.509,
+     119.88
+    ],
+    "rapm_flat_6000": [
+     78.518,
+     119.921
+    ],
+    "rapm_prior_500": [
+     78.628,
+     119.961
+    ],
+    "rapm_flat_500": [
+     78.642,
+     119.966
+    ],
+    "onoff_1000_0.5": [
+     78.556,
+     119.968
+    ],
+    "box_impact": [
+     78.532,
+     120.053
+    ],
+    "rapm_prior_250": [
+     78.774,
+     120.171
+    ],
+    "rapm_flat_250": [
+     78.787,
+     120.175
+    ],
+    "constant": [
+     78.65,
+     120.282
+    ]
+   },
+   "raw_onoff_best": "onoff_1000_0.5",
+   "best_prior": "rapm_prior_2500",
+   "vs": {
+    "box_impact": {
+     "mse_gap": 58.5,
+     "se": 18.1
+    },
+    "onoff_1000_0.5": {
+     "mse_gap": 38.0,
+     "se": 17.5
+    },
+    "constant": {
+     "mse_gap": 113.4,
+     "se": 35.9
+    },
+    "rapm_flat_1500": {
+     "mse_gap": 7.0,
+     "se": 11.1
+    }
+   }
+  },
+  {
+   "league": "euroleague",
+   "season": "2026-27",
+   "joint": true,
+   "source": "stints",
+   "pool": [
+    "euroleague/2026-27",
+    "euroleague/2025-26",
+    "euroleague/2024-25",
+    "euroleague/2023-24",
+    "euroleague/2022-23",
+    "eurocup/2026-27",
+    "eurocup/2025-26",
+    "eurocup/2024-25",
+    "eurocup/2023-24",
+    "eurocup/2022-23"
+   ],
+   "held_out_games": 139,
+   "held_out_poss": 19903,
+   "scores": {
+    "rapm_prior_1500": [
+     78.533,
+     119.879
+    ],
+    "rapm_flat_1500": [
+     78.536,
+     119.894
+    ],
+    "onoff_500_0.5": [
+     78.588,
+     120.033
+    ],
+    "box_impact": [
+     78.553,
+     120.062
+    ],
+    "constant": [
+     78.65,
+     120.284
+    ]
+   },
+   "raw_onoff_best": "onoff_500_0.5",
+   "best_prior": "rapm_prior_1500",
+   "vs": {
+    "box_impact": {
+     "mse_gap": 43.8,
+     "se": 22.8
+    },
+    "onoff_500_0.5": {
+     "mse_gap": 36.9,
+     "se": 19.7
+    },
+    "constant": {
+     "mse_gap": 97.3,
+     "se": 37.1
+    },
+    "rapm_flat_1500": {
+     "mse_gap": 3.6,
+     "se": 8.7
+    }
+   }
+  },
+  {
+   "league": "eurocup",
+   "season": "2026-27",
+   "joint": true,
+   "source": "walk",
+   "pool": [
+    "euroleague/2026-27",
+    "euroleague/2025-26",
+    "euroleague/2024-25",
+    "euroleague/2023-24",
+    "euroleague/2022-23",
+    "eurocup/2026-27",
+    "eurocup/2025-26",
+    "eurocup/2024-25",
+    "eurocup/2023-24",
+    "eurocup/2022-23"
+   ],
+   "held_out_games": 121,
+   "held_out_poss": 17225,
+   "scores": {
+    "rapm_flat_1000": [
+     78.551,
+     121.287
+    ],
+    "rapm_flat_1500": [
+     78.543,
+     121.296
+    ],
+    "rapm_prior_2500": [
+     78.577,
+     121.31
+    ],
+    "rapm_prior_1500": [
+     78.593,
+     121.312
+    ],
+    "rapm_prior_4000": [
+     78.575,
+     121.324
+    ],
+    "rapm_prior_1000": [
+     78.621,
+     121.334
+    ],
+    "rapm_flat_2500": [
+     78.553,
+     121.337
+    ],
+    "rapm_prior_6000": [
+     78.578,
+     121.342
+    ],
+    "rapm_flat_500": [
+     78.616,
+     121.346
+    ],
+    "rapm_flat_4000": [
+     78.575,
+     121.39
+    ],
+    "rapm_prior_500": [
+     78.711,
+     121.437
+    ],
+    "rapm_flat_6000": [
+     78.598,
+     121.438
+    ],
+    "box_impact": [
+     78.621,
+     121.514
+    ],
+    "rapm_flat_250": [
+     78.774,
+     121.546
+    ],
+    "onoff_1000_0.2": [
+     78.685,
+     121.638
+    ],
+    "constant": [
+     78.705,
+     121.654
+    ],
+    "rapm_prior_250": [
+     78.881,
+     121.662
+    ]
+   },
+   "raw_onoff_best": "onoff_1000_0.2",
+   "best_prior": "rapm_prior_2500",
+   "vs": {
+    "box_impact": {
+     "mse_gap": 49.5,
+     "se": 16.6
+    },
+    "onoff_1000_0.2": {
+     "mse_gap": 79.7,
+     "se": 37.9
+    },
+    "constant": {
+     "mse_gap": 83.7,
+     "se": 43.2
+    },
+    "rapm_flat_1500": {
+     "mse_gap": -3.2,
+     "se": 25.0
+    }
+   }
+  },
+  {
+   "league": "eurocup",
+   "season": "2026-27",
+   "joint": false,
+   "source": "walk",
+   "pool": [
+    "eurocup/2026-27",
+    "eurocup/2025-26",
+    "eurocup/2024-25",
+    "eurocup/2023-24",
+    "eurocup/2022-23"
+   ],
+   "held_out_games": 121,
+   "held_out_poss": 17225,
+   "scores": {
+    "rapm_flat_1000": [
+     78.556,
+     121.285
+    ],
+    "rapm_flat_1500": [
+     78.543,
+     121.287
+    ],
+    "rapm_prior_1500": [
+     78.576,
+     121.313
+    ],
+    "rapm_prior_2500": [
+     78.56,
+     121.315
+    ],
+    "rapm_flat_2500": [
+     78.551,
+     121.322
+    ],
+    "rapm_prior_4000": [
+     78.559,
+     121.333
+    ],
+    "rapm_prior_1000": [
+     78.606,
+     121.336
+    ],
+    "rapm_prior_6000": [
+     78.563,
+     121.357
+    ],
+    "rapm_flat_500": [
+     78.637,
+     121.368
+    ],
+    "rapm_flat_4000": [
+     78.572,
+     121.371
+    ],
+    "rapm_flat_6000": [
+     78.594,
+     121.417
+    ],
+    "rapm_prior_500": [
+     78.711,
+     121.452
+    ],
+    "box_impact": [
+     78.607,
+     121.514
+    ],
+    "rapm_flat_250": [
+     78.836,
+     121.625
+    ],
+    "constant": [
+     78.705,
+     121.654
+    ],
+    "onoff_1000_0.2": [
+     78.685,
+     121.655
+    ],
+    "rapm_prior_250": [
+     78.923,
+     121.728
+    ]
+   },
+   "raw_onoff_best": "onoff_1000_0.2",
+   "best_prior": "rapm_prior_1500",
+   "vs": {
+    "box_impact": {
+     "mse_gap": 48.7,
+     "se": 23.5
+    },
+    "onoff_1000_0.2": {
+     "mse_gap": 83.0,
+     "se": 36.0
+    },
+    "constant": {
+     "mse_gap": 82.8,
+     "se": 41.1
+    },
+    "rapm_flat_1500": {
+     "mse_gap": -6.3,
+     "se": 19.0
+    }
+   }
+  },
+  {
+   "league": "eurocup",
+   "season": "2026-27",
+   "joint": true,
+   "source": "stints",
+   "pool": [
+    "euroleague/2026-27",
+    "euroleague/2025-26",
+    "euroleague/2024-25",
+    "euroleague/2023-24",
+    "euroleague/2022-23",
+    "eurocup/2026-27",
+    "eurocup/2025-26",
+    "eurocup/2024-25",
+    "eurocup/2023-24",
+    "eurocup/2022-23"
+   ],
+   "held_out_games": 121,
+   "held_out_poss": 17225,
+   "scores": {
+    "rapm_flat_1500": [
+     78.541,
+     121.302
+    ],
+    "rapm_prior_1500": [
+     78.587,
+     121.312
+    ],
+    "box_impact": [
+     78.618,
+     121.514
+    ],
+    "onoff_1000_0.2": [
+     78.682,
+     121.634
+    ],
+    "constant": [
+     78.705,
+     121.655
+    ]
+   },
+   "raw_onoff_best": "onoff_1000_0.2",
+   "best_prior": "rapm_prior_1500",
+   "vs": {
+    "box_impact": {
+     "mse_gap": 49.1,
+     "se": 22.3
+    },
+    "onoff_1000_0.2": {
+     "mse_gap": 78.3,
+     "se": 41.3
+    },
+    "constant": {
+     "mse_gap": 83.3,
+     "se": 46.7
+    },
+    "rapm_flat_1500": {
+     "mse_gap": -2.5,
+     "se": 25.7
+    }
+   }
+  },
+  {
+   "league": "nextgen",
+   "season": "2026-27",
+   "joint": false,
+   "source": "walk",
+   "pool": [
+    "nextgen/2026-27",
+    "nextgen/2025-26",
+    "nextgen/2024-25",
+    "nextgen/2023-24",
+    "nextgen/2022-23"
+   ],
+   "held_out_games": 32,
+   "held_out_poss": 4579,
+   "scores": {
+    "rapm_prior_250": [
+     74.284,
+     110.197
+    ],
+    "rapm_prior_500": [
+     74.278,
+     110.448
+    ],
+    "rapm_flat_250": [
+     74.362,
+     110.519
+    ],
+    "rapm_prior_1000": [
+     74.398,
+     110.823
+    ],
+    "rapm_flat_500": [
+     74.453,
+     110.937
+    ],
+    "rapm_prior_1500": [
+     74.48,
+     111.033
+    ],
+    "rapm_prior_2500": [
+     74.572,
+     111.253
+    ],
+    "rapm_prior_4000": [
+     74.637,
+     111.404
+    ],
+    "rapm_flat_1000": [
+     74.677,
+     111.492
+    ],
+    "rapm_prior_6000": [
+     74.679,
+     111.499
+    ],
+    "box_impact": [
+     74.775,
+     111.731
+    ],
+    "rapm_flat_1500": [
+     74.816,
+     111.799
+    ],
+    "rapm_flat_2500": [
+     74.968,
+     112.123
+    ],
+    "rapm_flat_4000": [
+     75.077,
+     112.347
+    ],
+    "rapm_flat_6000": [
+     75.148,
+     112.489
+    ],
+    "constant": [
+     75.317,
+     112.815
+    ],
+    "onoff_1000_0.1": [
+     75.343,
+     112.915
+    ]
+   },
+   "raw_onoff_best": "onoff_1000_0.1",
+   "best_prior": "rapm_prior_250",
+   "vs": {
+    "box_impact": {
+     "mse_gap": 340.4,
+     "se": 162.6
+    },
+    "onoff_1000_0.1": {
+     "mse_gap": 606.5,
+     "se": 230.2
+    },
+    "constant": {
+     "mse_gap": 583.8,
+     "se": 229.0
+    },
+    "rapm_flat_1500": {
+     "mse_gap": 355.7,
+     "se": 148.6
+    }
+   }
+  }
+ ],
+ "split_half": {
+  "euroleague/2026-27": [
+   {
+    "from": 0,
+    "to": 250,
+    "men": 90,
+    "r_half": 0.892,
+    "rel": 0.943
+   },
+   {
+    "from": 250,
+    "to": 500,
+    "men": 131,
+    "r_half": 0.865,
+    "rel": 0.928
+   },
+   {
+    "from": 500,
+    "to": 750,
+    "men": 64,
+    "r_half": 0.862,
+    "rel": 0.926
+   },
+   {
+    "from": 750,
+    "to": 1000,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   },
+   {
+    "from": 1000,
+    "to": 1500,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   },
+   {
+    "from": 1500,
+    "to": 2500,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   },
+   {
+    "from": 2500,
+    "to": null,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   }
+  ],
+  "eurocup/2026-27": [
+   {
+    "from": 0,
+    "to": 250,
+    "men": 214,
+    "r_half": 0.584,
+    "rel": 0.738
+   },
+   {
+    "from": 250,
+    "to": 500,
+    "men": 163,
+    "r_half": 0.725,
+    "rel": 0.841
+   },
+   {
+    "from": 500,
+    "to": 750,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   },
+   {
+    "from": 750,
+    "to": 1000,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   },
+   {
+    "from": 1000,
+    "to": 1500,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   },
+   {
+    "from": 1500,
+    "to": 2500,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   },
+   {
+    "from": 2500,
+    "to": null,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   }
+  ],
+  "nextgen/2026-27": [
+   {
+    "from": 0,
+    "to": 250,
+    "men": 161,
+    "r_half": 0.403,
+    "rel": 0.574
+   },
+   {
+    "from": 250,
+    "to": 500,
+    "men": 6,
+    "r_half": null,
+    "rel": null
+   },
+   {
+    "from": 500,
+    "to": 750,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   },
+   {
+    "from": 750,
+    "to": 1000,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   },
+   {
+    "from": 1000,
+    "to": 1500,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   },
+   {
+    "from": 1500,
+    "to": 2500,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   },
+   {
+    "from": 2500,
+    "to": null,
+    "men": 0,
+    "r_half": null,
+    "rel": null
+   }
+  ]
+ },
+ "stability": {
+  "euroleague": [
+   {
+    "from": "2011-12",
+    "to": "2012-13",
+    "men": 116,
+    "rapm_r": 0.748,
+    "bi_r": 0.395
+   },
+   {
+    "from": "2012-13",
+    "to": "2013-14",
+    "men": 138,
+    "rapm_r": 0.817,
+    "bi_r": 0.377
+   },
+   {
+    "from": "2013-14",
+    "to": "2014-15",
+    "men": 132,
+    "rapm_r": 0.849,
+    "bi_r": 0.24
+   },
+   {
+    "from": "2016-17",
+    "to": "2017-18",
+    "men": 114,
+    "rapm_r": 0.776,
+    "bi_r": 0.345
+   },
+   {
+    "from": "2017-18",
+    "to": "2018-19",
+    "men": 125,
+    "rapm_r": 0.778,
+    "bi_r": 0.511
+   },
+   {
+    "from": "2018-19",
+    "to": "2019-20",
+    "men": 127,
+    "rapm_r": 0.813,
+    "bi_r": 0.443
+   },
+   {
+    "from": "2019-20",
+    "to": "2020-21",
+    "men": 189,
+    "rapm_r": 0.848,
+    "bi_r": 0.318
+   },
+   {
+    "from": "2020-21",
+    "to": "2021-22",
+    "men": 171,
+    "rapm_r": 0.872,
+    "bi_r": 0.385
+   },
+   {
+    "from": "2021-22",
+    "to": "2022-23",
+    "men": 164,
+    "rapm_r": 0.814,
+    "bi_r": 0.386
+   },
+   {
+    "from": "2022-23",
+    "to": "2023-24",
+    "men": 188,
+    "rapm_r": 0.868,
+    "bi_r": 0.442
+   },
+   {
+    "from": "2023-24",
+    "to": "2024-25",
+    "men": 181,
+    "rapm_r": 0.866,
+    "bi_r": 0.028
+   },
+   {
+    "from": "2024-25",
+    "to": "2025-26",
+    "men": 188,
+    "rapm_r": 0.798,
+    "bi_r": 0.13
+   },
+   {
+    "from": "2025-26",
+    "to": "2026-27",
+    "men": 205,
+    "rapm_r": 0.854,
+    "bi_r": 0.229
+   }
+  ],
+  "eurocup": [
+   {
+    "from": "2015-16",
+    "to": "2016-17",
+    "men": 101,
+    "rapm_r": 0.786,
+    "bi_r": 0.241
+   },
+   {
+    "from": "2016-17",
+    "to": "2017-18",
+    "men": 79,
+    "rapm_r": 0.816,
+    "bi_r": 0.352
+   },
+   {
+    "from": "2017-18",
+    "to": "2018-19",
+    "men": 94,
+    "rapm_r": 0.805,
+    "bi_r": 0.364
+   },
+   {
+    "from": "2018-19",
+    "to": "2019-20",
+    "men": 83,
+    "rapm_r": 0.801,
+    "bi_r": 0.092
+   },
+   {
+    "from": "2019-20",
+    "to": "2020-21",
+    "men": 102,
+    "rapm_r": 0.746,
+    "bi_r": 0.302
+   },
+   {
+    "from": "2020-21",
+    "to": "2021-22",
+    "men": 97,
+    "rapm_r": 0.854,
+    "bi_r": 0.306
+   },
+   {
+    "from": "2021-22",
+    "to": "2022-23",
+    "men": 83,
+    "rapm_r": 0.85,
+    "bi_r": 0.564
+   },
+   {
+    "from": "2022-23",
+    "to": "2023-24",
+    "men": 93,
+    "rapm_r": 0.776,
+    "bi_r": 0.279
+   },
+   {
+    "from": "2023-24",
+    "to": "2024-25",
+    "men": 85,
+    "rapm_r": 0.73,
+    "bi_r": 0.278
+   },
+   {
+    "from": "2024-25",
+    "to": "2025-26",
+    "men": 70,
+    "rapm_r": 0.774,
+    "bi_r": 0.437
+   },
+   {
+    "from": "2025-26",
+    "to": "2026-27",
+    "men": 88,
+    "rapm_r": 0.851,
+    "bi_r": 0.373
+   }
+  ],
+  "nextgen": [
+   {
+    "from": "2016-17",
+    "to": "2017-18",
+    "men": 10,
+    "rapm_r": null
+   },
+   {
+    "from": "2019-20",
+    "to": "2020-21",
+    "men": 1,
+    "rapm_r": null
+   },
+   {
+    "from": "2020-21",
+    "to": "2021-22",
+    "men": 24,
+    "rapm_r": 0.843,
+    "bi_r": 0.501
+   },
+   {
+    "from": "2021-22",
+    "to": "2022-23",
+    "men": 21,
+    "rapm_r": 0.394,
+    "bi_r": -0.017
+   },
+   {
+    "from": "2022-23",
+    "to": "2023-24",
+    "men": 20,
+    "rapm_r": 0.874,
+    "bi_r": 0.744
+   },
+   {
+    "from": "2023-24",
+    "to": "2024-25",
+    "men": 20,
+    "rapm_r": 0.874,
+    "bi_r": -0.051
+   },
+   {
+    "from": "2024-25",
+    "to": "2025-26",
+    "men": 9,
+    "rapm_r": null
+   },
+   {
+    "from": "2025-26",
+    "to": "2026-27",
+    "men": 0,
+    "rapm_r": null
+   }
+  ]
+ }
+}

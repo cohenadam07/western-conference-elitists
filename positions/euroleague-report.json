@@ -1,0 +1,274 @@
+{
+ "box_mean": 3.0239848286790503,
+ "box_sd": 0.6044030819041963,
+ "ht_mean": 199.66362451108213,
+ "ht_sd": 8.634990443557138,
+ "trb_center": 14.82007623432256,
+ "col": "est_tn",
+ "cut_guard_wing": -0.31482505296211694,
+ "cut_wing_big": 0.786706527542405,
+ "qual_poss": 300,
+ "shares_target": {
+  "Wing": 0.3480083857442348,
+  "Guard": 0.40041928721174,
+  "Big": 0.25157232704402516
+ },
+ "shares": {
+  "Guard": 0.4005,
+  "Wing": 0.3478,
+  "Big": 0.2517
+ },
+ "agree": 0.9447,
+ "agree_raw": 0.9428,
+ "agree_team_normalized": 0.9447,
+ "chosen": "est_tn",
+ "listed_vs_bucket": {
+  "Center": {
+   "Big": 0.919,
+   "Guard": 0.0,
+   "Wing": 0.081
+  },
+  "Forward": {
+   "Big": 0.182,
+   "Guard": 0.028,
+   "Wing": 0.79
+  },
+  "Guard": {
+   "Big": 0.0,
+   "Guard": 0.932,
+   "Wing": 0.068
+  },
+  "none": {
+   "Big": 0.125,
+   "Guard": 0.312,
+   "Wing": 0.562
+  }
+ },
+ "borderline": [
+  [
+   "RHODEN, JARED",
+   "PRS",
+   198.0,
+   "Guard",
+   "Guard",
+   0.0,
+   "Guard/Wing"
+  ],
+  [
+   "BROWN, STERLING",
+   "ZAL",
+   198.0,
+   "Guard",
+   "Wing",
+   0.004,
+   "Guard/Wing"
+  ],
+  [
+   "THOMPSON, ETHAN",
+   "PAR",
+   193.0,
+   "Forward",
+   "Guard",
+   0.004,
+   "Guard/Wing"
+  ],
+  [
+   "MIROTIC, NIKOLA",
+   "PAM",
+   208.0,
+   "Forward",
+   "Big",
+   0.005,
+   "Wing/Big"
+  ],
+  [
+   "CORBALAN, GONZALO",
+   "PAM",
+   193.0,
+   "Forward",
+   "Guard",
+   0.005,
+   "Guard/Wing"
+  ],
+  [
+   "FOURNIER, EVAN",
+   "OLY",
+   200.0,
+   "Forward",
+   "Wing",
+   0.01,
+   "Guard/Wing"
+  ],
+  [
+   "MOORE, WENDELL",
+   "VIR",
+   196.0,
+   "Guard",
+   "Wing",
+   0.015,
+   "Guard/Wing"
+  ],
+  [
+   "VEZENKOV, SASHA",
+   "OLY",
+   206.0,
+   "Forward",
+   "Wing",
+   0.016,
+   "Wing/Big"
+  ],
+  [
+   "RIVERO, JASIEL",
+   "PAM",
+   206.0,
+   "Forward",
+   "Wing",
+   0.016,
+   "Wing/Big"
+  ],
+  [
+   "BOLMARO, LEANDRO",
+   "MIL",
+   200.0,
+   "Guard",
+   "Guard",
+   0.02,
+   "Guard/Wing"
+  ],
+  [
+   "DOKOSSI, ALLAN",
+   "PRS",
+   203.0,
+   "Center",
+   "Big",
+   0.03,
+   "Wing/Big"
+  ],
+  [
+   "MINAYA, JUSTIN",
+   "BAR",
+   196.0,
+   "Guard",
+   "Wing",
+   0.032,
+   "Guard/Wing"
+  ],
+  [
+   "DA SILVA, OSCAR",
+   "MUN",
+   205.0,
+   "Forward",
+   "Wing",
+   0.032,
+   "Wing/Big"
+  ],
+  [
+   "THIEMANN, JOHANNES",
+   "MUN",
+   205.0,
+   "Center",
+   "Wing",
+   0.033,
+   "Wing/Big"
+  ],
+  [
+   "ODIASE, TAI",
+   "HTA",
+   206.0,
+   "Center",
+   "Big",
+   0.037,
+   "Wing/Big"
+  ],
+  [
+   "TUBELIS, AZUOLAS",
+   "ZAL",
+   208.0,
+   "Forward",
+   "Big",
+   0.042,
+   "Wing/Big"
+  ],
+  [
+   "SARIC, DARIO",
+   "IST",
+   207.0,
+   "Forward",
+   "Big",
+   0.042,
+   "Wing/Big"
+  ],
+  [
+   "OSMANI, ERCAN",
+   "IST",
+   210.0,
+   "Forward",
+   "Big",
+   0.052,
+   "Wing/Big"
+  ],
+  [
+   "PETERS, ALEC",
+   "MIL",
+   206.0,
+   "Forward",
+   "Wing",
+   0.065,
+   "Wing/Big"
+  ],
+  [
+   "SATORANSKY, TOMAS",
+   "HTA",
+   201.0,
+   "Guard",
+   "Guard",
+   0.066,
+   "Guard/Wing"
+  ],
+  [
+   "TANASKOVIC, NIKOLA",
+   "PAR",
+   205.0,
+   "Center",
+   "Big",
+   0.069,
+   "Wing/Big"
+  ],
+  [
+   "MORGAN, CONOR",
+   "BES",
+   208.0,
+   "Center",
+   "Big",
+   0.078,
+   "Wing/Big"
+  ],
+  [
+   "SORKIN, ROMAN",
+   "TEL",
+   208.0,
+   "Forward",
+   "Wing",
+   0.087,
+   "Wing/Big"
+  ],
+  [
+   "MATHEWS, GARRISON",
+   "MIL",
+   196.0,
+   "Guard",
+   "Guard",
+   0.092,
+   "Guard/Wing"
+  ],
+  [
+   "KRAMER, DAVID",
+   "RED",
+   198.0,
+   "Guard",
+   "Wing",
+   0.101,
+   "Guard/Wing"
+  ]
+ ]
+}
