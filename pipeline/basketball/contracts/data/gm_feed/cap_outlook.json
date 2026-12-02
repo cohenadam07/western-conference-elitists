@@ -1,5 +1,5 @@
 {
-"as_of": "2026-11-30",
+"as_of": "2026-12-02",
 "teams": {
 "ATL": [
 {
@@ -1689,25 +1689,12 @@
 "ORL": [
 {
 "season": "2026-27",
-"incomplete": true,
-"missing": [
-{
-"player": "Kevin Porter Jr.",
-"short": "new deal, salary not yet reported",
-"reason": "signed for the rest of the season on 2026-11-25; no source gives its salary, and a rest-of-season deal need not be the minimum",
-"since": "2026-11-25"
-}
-],
-"committed": 210125070,
+"committed": 212556839,
 "dead_money": 8000000,
-"at_least": 218125070,
-"partial": [
-"committed"
-],
 "player_options": 0,
 "team_options": 0,
-"total": null,
-"total_with_options": null,
+"total": 220556839,
+"total_with_options": 220556839,
 "lines": {
 "status": "set",
 "cap": 164961000,
@@ -1715,10 +1702,10 @@
 "first_apron": 209015000,
 "second_apron": 221686000
 },
-"cap_space": null,
-"over_tax_by": null,
-"status": "at least over the first apron",
-"status_with_options": "at least over the first apron",
+"cap_space": 0,
+"over_tax_by": 20128839,
+"status": "over the first apron",
+"status_with_options": "over the first apron",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
 },
 {
@@ -1726,9 +1713,9 @@
 "committed": 192930667,
 "dead_money": 0,
 "player_options": 0,
-"team_options": 0,
+"team_options": 3450720,
 "total": 192930667,
-"total_with_options": 192930667,
+"total_with_options": 196381387,
 "lines": {
 "status": "projected",
 "cap": 176000000,
@@ -2259,16 +2246,23 @@
 "missing": [
 {
 "player": "Cam Thomas",
-"short": "salary not yet reported",
-"reason": "a signing no source gives a salary for yet",
+"short": "new deal, salary not yet reported",
+"reason": "signed for the rest of the season on 2026-11-30; no source gives its salary, and a rest-of-season deal need not be the minimum",
 "since": "2026-11-30"
+},
+{
+"player": "Tony Bradley",
+"short": "waived Nov 30, what he is still owed not yet reported",
+"reason": "waived 2026-11-30, and no source says what UTA still owes him (we had counted $2,449,421)",
+"since": "2026-12-02"
 }
 ],
-"committed": 182083691,
+"committed": 179634270,
 "dead_money": 0,
-"at_least": 182083691,
+"at_least": 179634270,
 "partial": [
-"committed"
+"committed",
+"dead_money"
 ],
 "player_options": 0,
 "team_options": 0,
