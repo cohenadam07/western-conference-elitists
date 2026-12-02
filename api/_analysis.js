@@ -107,7 +107,7 @@ export const tools = [
       annotations: { title: 'Read-only SQL over every WCE Data Room table', ...READ_ONLY },
     },
     run: async (args) => {
-      if (args.dictionary && args.dictionary.sport != null && !['nba', 'nfl', 'cfb', 'cbb', 'ufc'].includes(args.dictionary.sport)) throw new SavantError('dictionary.sport is one of nba, nfl, cfb, cbb, ufc.')
+      if (args.dictionary && args.dictionary.sport != null && !['nba', 'nfl', 'cfb', 'cbb', 'ufc', 'intl'].includes(args.dictionary.sport)) throw new SavantError('dictionary.sport is one of nba, nfl, cfb, cbb, ufc, intl.')
       if (args.dictionary) {
         // The analysis-only tables (nba.player_seasons) are not in the Data Room catalog: their columns come from the manifest.
         const { manifest } = await lazySql()
@@ -118,6 +118,11 @@ export const tools = [
           // a column the source defines (nba.player_seasons' matchup columns) carries its definition, unit, source, first season and caveat
           const cols = t.columns.map(([c, k]) => ({ column: c, type: k === 'JSON' || !k ? 'VARCHAR' : k, ...((t.dictionary || {})[c] || {}) }))
           return { structured: { sport: args.dictionary.sport, table: args.dictionary.table, row: t.row, note: t.note, columns: cols, seasons: Object.keys(t.seasons).sort(), analysis_only: true }, text: `${key} (savant_sql only): one row per ${t.row}. ${t.note}\nColumns: ${cols.map((c) => `${c.column} (${c.type.toLowerCase()})`).join(', ')}, plus season.\nSeasons ${Object.keys(t.seasons).sort()[0]} to ${Object.keys(t.seasons).sort().slice(-1)[0]}${(await lazyRoom()).missingSeasons(Object.keys(t.seasons).sort())}.` }
+        }
+        // A sport with only analysis-only tables (intl, International Savant) is not in the Data Room catalog: list its tables here.
+        if (args.dictionary.sport != null && !(await lazyRoom()).SPORTS.includes(args.dictionary.sport)) {
+          const own = Object.entries(m.tables).filter(([k, v]) => v.analysis_only && k.startsWith(`${args.dictionary.sport}.`))
+          return { structured: { sport: args.dictionary.sport, tables: own.map(([k, v]) => ({ table: k.slice(k.indexOf('.') + 1), row: v.row, seasons: Object.keys(v.seasons).sort() })), analysis_only: true }, text: `${args.dictionary.table ? `No table ${key}. ` : ''}${args.dictionary.sport} tables (savant_sql only): ${own.map(([k, v]) => `${k} (one row per ${v.row})`).join('; ')}. dictionary: {sport, table} gives a table's columns.` }
         }
         const r = await (await lazyRoom()).savantDictionary(args.dictionary)
         if (!args.dictionary.table) {

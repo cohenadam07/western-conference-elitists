@@ -1,0 +1,166 @@
+"""settle.py — how much sample each stat needs before it means something, per competition. §7D.
+
+CBB's method (pipeline/college/settle.py, itself NBA Savant's settle_points.py with the split moved
+inside the season): for each player-season, his last WINDOW games are the small sample and the games
+before them a separate, larger record of the same man in the same year. The estimate of where he'll
+settle is
+
+    settle = (n x + k prior) / (n + k)
+
+and k is the value that lands the small-sample estimate closest to the larger record, out of sample,
+pooled over the competition's play-by-play seasons. The prior is the qualified mean at his position
+that season. 3P% gets a better prior: a regression on FT% and three-point attempt rate.
+
+Next Gen: tournaments are 4-6 games, so the split is the last 2 games against the rest of the
+tournament year. Where a competition has fewer than 200 usable pairs for a stat, it borrows the
+pooled EuroLeague + EuroCup k and says so (`borrowed`). Its tiny samples will hatch a lot: correct.
+
+Output OUT/settle/<league>.json: {key: {k, pairs, rmse_raw, rmse_prior, unit, borrowed}, "_three_prior": [...]}.
+"""
+import json
+import math
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from intl import aggregate as A  # noqa: E402
+from intl import leagues as L  # noqa: E402
+from intl import positions as P  # noqa: E402
+from intl import season as SZ  # noqa: E402
+
+OUT = os.path.join(SZ.OUT, "settle")
+MIN_FIRST = 0.5
+QUAL = 300.0
+K_GRID = sorted({round(10 ** (i / 40), 1) for i in range(0, 161)})
+STATS = {
+    "ts": ("pts", "tsa", 100, "shooting chances"), "efg": ("efgm", "fga", 100, "FGA"), "fg2": ("fgm2", "fga2", 100, "2PA"),
+    "fg3": ("fg3m", "fg3a", 100, "3PA"), "ft": ("ftm", "fta", 100, "FTA"), "tpar": ("fg3a", "fga", 100, "FGA"),
+    "ftr": ("fta", "fga", 100, "FGA"), "usg": ("u", "Tu", 100, "possessions"), "ast_pct": ("ast", "astd", 100, "team makes"),
+    "tov_pct": ("tov", "u", 100, "plays used"), "orb_pct": ("oreb", "orbd", 100, "chances"), "drb_pct": ("dreb", "drbd", 100, "chances"),
+    "stl_pct": ("stl", "dposs", 100, "possessions"), "blk_pct": ("blk", "blkd", 100, "opp. 2PA"),
+    "pts": ("pts", "poss", 1, "possessions"), "ast": ("ast", "poss", 1, "possessions"), "reb": ("reb", "poss", 1, "possessions"),
+    "pf": ("pf", "dposs", 1, "possessions"), "fd": ("fd", "poss", 1, "possessions"),
+}
+
+
+def window(league):
+    return 2 if L.LEAGUES[league].get("minors") else 10
+
+
+def rows(league, lbl):
+    df = A.frame(league, lbl)
+    if df is None or df.empty:
+        return None
+    df = df.sort_values(["eid", "date", "gid"]).reset_index(drop=True)
+    c = A.counts(df)
+    c["e"] = df.eid.values
+    c["rank"] = df.groupby("eid").cumcount(ascending=False).values
+    w = window(league)
+    last = c[c["rank"] < w].groupby("e").sum(numeric_only=True)
+    first = c[c["rank"] >= w].groupby("e").sum(numeric_only=True)
+    pos = {e: v[1] for e, v in P.load(league, lbl).items()}
+    return last, first, pos
+
+
+def rmse(est, y):
+    return math.sqrt(float(np.mean((est - y) ** 2)))
+
+
+def best_k(nw, vw, vf, prior):
+    best = None
+    for k in K_GRID:
+        e = rmse((nw * vw + k * prior) / (nw + k), vf)
+        if best is None or e < best[1]:
+            best = (k, e)
+    return best
+
+
+def fit_three_prior(tables):
+    X, y, w = [], [], []
+    for t, r in tables:
+        q = (t.fg3a >= 40) & (t.fta >= 15)
+        X += list(zip(r.ft[q] / 100, r.tpar[q] / 100))
+        y += list(r.fg3[q] / 100)
+        w += list(t.fg3a[q])
+    if len(X) < 30:
+        return [0.0, 0.45, 0.05], len(X)
+    X, y, w = np.array(X), np.array(y), np.array(w, float)
+    B = np.c_[np.ones(len(X)), X]
+    W = np.sqrt(w)[:, None]
+    b = np.linalg.lstsq(B * W, y * W[:, 0], rcond=None)[0]
+    return [float(v) for v in b], len(X)
+
+
+def fit(league, seasons, log=print):
+    cache = {s: rows(league, s) for s in seasons}
+    cache = {s: v for s, v in cache.items() if v is not None}
+    tables = [A.player_table(league, s) for s in cache]
+    three, n3 = fit_three_prior([t for t in tables if t is not None])
+    out = {"_three_prior": three, "_three_prior_n": n3, "_window": window(league), "_seasons": list(cache)}
+    for key, (n, d, scale, unit) in STATS.items():
+        nw, vw, vf, pri = [], [], [], []
+        for s, (last, first, pos) in cache.items():
+            ids = last.index.intersection(first.index)
+            Lw, F = last.reindex(ids), first.reindex(ids)
+            ok = (Lw[d] > 0) & (F[d] >= MIN_FIRST * (Lw[d] + F[d])) & ((Lw.poss + F.poss) >= (QUAL if window(league) > 2 else 60))
+            Lw, F = Lw[ok], F[ok]
+            if Lw.empty:
+                continue
+            v1, v2 = Lw[n] / Lw[d], F[n] / F[d]
+            ps = pd.Series([pos.get(e, "Wing") for e in Lw.index], index=Lw.index)
+            whole = (Lw[n] + F[n]) / (Lw[d] + F[d])
+            if key == "fg3":
+                ft = ((Lw.ftm + F.ftm) / (Lw.fta + F.fta).replace(0, np.nan)).fillna(0.72)
+                tp = ((Lw.fg3a + F.fg3a) / (Lw.fga + F.fga).replace(0, np.nan)).fillna(0.35)
+                prior = three[0] + three[1] * ft + three[2] * tp
+            else:
+                prior = ps.map(whole.groupby(ps).mean())
+            nw += list(Lw[d]); vw += list(v1); vf += list(v2); pri += list(prior)
+        nw, vw, vf, pri = map(lambda a: np.array(a, float), (nw, vw, vf, pri))
+        if len(nw) < 200:
+            out[key] = {"k": None, "pairs": int(len(nw)), "unit": unit}
+            continue
+        k, e = best_k(nw, vw, vf, pri)
+        raw = rmse(vw, vf)
+        out[key] = {"k": k, "pairs": int(len(nw)), "rmse_raw": round(raw * scale, 3), "rmse_prior": round(e * scale, 3), "unit": unit}
+        log(f"{league:10} {key:8} pairs {len(nw):6} k {k:8.1f} {unit:16} rmse {raw * scale:7.3f} -> {e * scale:7.3f}")
+    return out
+
+
+def build(log=print):
+    os.makedirs(OUT, exist_ok=True)
+    res = {}
+    for l in L.published():
+        seasons = [s for s in L.season_labels(l["key"]) if A.load(l["key"], s, "rows")]
+        res[l["key"]] = fit(l["key"], seasons, log)
+    # a competition short of pairs borrows the pooled professional k
+    pro = [res[k] for k in L.pro_leagues() if k in res]
+    for lg, out in res.items():
+        for key in STATS:
+            if (out.get(key) or {}).get("k") is None:
+                ks = [p[key]["k"] for p in pro if (p.get(key) or {}).get("k")]
+                if ks:
+                    out[key] = dict(out.get(key) or {}, k=float(np.median(ks)), borrowed="pooled " + " + ".join(L.LEAGUES[k]["name"] for k in L.pro_leagues()))
+        with open(os.path.join(OUT, f"{lg}.json"), "w") as f:
+            json.dump(out, f, indent=1)
+    return res
+
+
+def load(league):
+    p = os.path.join(OUT, f"{league}.json")
+    return json.load(open(p)) if os.path.exists(p) else {}
+
+
+def likely(x, n, k, prior):
+    """Where a stat is likely to settle: (n x + k prior) / (n + k)."""
+    if x is None or k is None or n is None or prior is None or (isinstance(x, float) and math.isnan(x)):
+        return None
+    return (n * x + k * prior) / (n + k)
+
+
+if __name__ == "__main__":
+    build()

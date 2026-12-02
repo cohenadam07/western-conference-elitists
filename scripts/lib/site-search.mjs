@@ -30,6 +30,7 @@ export const KINDS = {
   nba: 'NBA Savant', nfl: 'NFL Savant', ufc: 'UFC Savant', cbb: 'CBB Savant', cfb: 'CFB Savant',
   nbac: 'NBA Coaching', nflc: 'NFL Coaching', cbbc: 'CBB Coaching',
   nbat: 'NBA team', nflt: 'NFL team', cbbt: 'CBB team', cfbt: 'CFB team',
+  intl: 'International Savant',
 }
 
 // how many seasons of college players the ribbon knows (the ribbon's hint says the same number)
@@ -76,6 +77,16 @@ export function cbb(d) {
     ...d.teams.map((t) => [t[1], 'cbbt', join(t[2], t[4]), `/cbb-savant#team-${e(t[0])}`, 9999]),
     ...d.players.map((p) => [p[1], 'cbb', join(p[4], team.get(String(p[2])), p[3]), `/cbb-savant#player-${e(p[0])}/${p[3]}`, yr(p[3])]),
   ]
+}
+// International Savant's people file: [id, name, iso, league, season, team, minor, pos, leagues].
+// Under-18s (Next Gen) are left out of every search index, the site's own included (spec ground rule 7);
+// their numbers are on the page, reached through it.
+export function intl(d) {
+  const c = Object.fromEntries(d.cols.map((k, i) => [k, i]))
+  return d.people
+    .filter((p) => !p[c.minor])
+    .map((p) => [p[c.name], 'intl', join(p[c.pos], p[c.team], p[c.season]),
+      `/international-savant?league=${e(p[c.league])}&season=${e(p[c.season])}&p=${e(p[c.id])}`, yr(p[c.season])])
 }
 // CFB Savant keeps its names in two places: search.json has everyone through last season, and
 // this season's file (s/<season>) has everyone playing now. The page reads both, so this does
@@ -143,6 +154,7 @@ export function buildSearch({ publicDir, dist, warn = console.warn }) {
   const college = [
     ...recent(take('CBB players and teams', () => pub('cbb/search.json.gz'), cbb)),
     ...recent(take('CFB players and teams', () => pub('cfb/search.json.gz'), (d) => cfb(d, cfbCurrent, cfbCurrent && pub(`cfb/s/${cfbCurrent}.json.gz`)))),
+    ...recent(take('International players', () => pub('intl/people.json.gz'), intl)),
   ]
   return { core, college }
 }

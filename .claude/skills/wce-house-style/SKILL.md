@@ -12,6 +12,12 @@ This file is the brief. When Taste Skill, Impeccable or any other guidance disag
 - Use Taste Skill's app-screen rules for craft: layout, hierarchy, density, empty and error states, focus states, motion restraint, plain copy.
 - Use Impeccable as the last check before shipping, not as a source of style.
 
+**Override, International Savant only (Adam, Dec 2 2026).** `/international-savant` runs on a dark
+ground (about `#070F17`, light ink about `#F5F3EE`) with Inter Tight 800 as its display face in
+place of Newsreader. Everything else here still applies to it: IBM Plex Sans and Plex Mono, the gold
+underline rule, the data rules, pools, hatching, version, credit line and connector link. Its tokens
+live in `tools/themes/intl/tokens.css`. No other product takes this override.
+
 ## Tokens
 These are the values on the live pages; read `:root` in `public/basketball-coaching-savant.html` for the current exact set.
 

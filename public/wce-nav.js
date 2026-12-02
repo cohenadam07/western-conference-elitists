@@ -46,6 +46,7 @@
           { label: 'NBA GM Savant', href: '/nba-gm-savant' },
           { label: 'CBB Savant', href: '/cbb-savant' },
           { label: 'CBB Coaching Savant', href: '/cbb-coaching-savant' },
+          { label: 'International Savant', href: '/international-savant' },
         ],
       },
       {
@@ -108,6 +109,7 @@
     '/coaching-savant': '/nfl-coaching-savant',
     '/basketball-coaching-savant': '/nba-coaching-savant',
     '/college-basketball-savant': '/cbb-savant',
+    '/intl-savant': '/international-savant',
     '/college-basketball-coaching-savant': '/cbb-coaching-savant',
     '/college-football-savant': '/cfb-savant',
     '/draft-savant': '/nba-draft-savant',

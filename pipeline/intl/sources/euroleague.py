@@ -1,0 +1,275 @@
+"""euroleague.py — the EuroLeague data engine adapter (EuroLeague, EuroCup, Next Gen, SuperCup).
+
+Two hosts, no key, API only (never euroleaguebasketball.net pages, which sit behind a bot check):
+  api-live.euroleague.net  v2: competitions, seasons, games, per-game box ("stats"), people
+                           v3: season stat tables (age, imageUrl)
+  live.euroleague.net/api  PlayByPlay (IN/OUT, AS, ST, BLK, fouls, timeouts) and Points (shot x/y,
+                           zone, fast break, second chance, points off turnovers), from 2007-08
+
+Fields confirmed on real responses Dec 2 2026 (pipeline/intl/README.md lists them):
+  * PBP PLAYER_ID is "P" + the v2 person code, space-padded ("P014102   " <-> "014102").
+    Early codes are letters ("PCBX" <-> "CBX").
+  * v2 stats carry timePlayed in SECONDS, startFive, plusMinus, and per-team "team" rebounds.
+  * E2005/E2006 PlayByPlay answer 200 with an empty body (cached as null).
+
+Raw files: INTL_RAW/<comp>/<season code>/{games,people,trad}.json.gz and g/<gamecode>.<kind>.json.gz.
+This module only fetches and files; normalize() turns one game's files into the normalized game.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
+from intl import net as http  # noqa: E402
+
+V2 = "https://api-live.euroleague.net/v2"
+V3 = "https://api-live.euroleague.net/v3"
+LIVE = "https://live.euroleague.net/api"
+
+
+# ---------- discovery ----------
+
+def seasons(comp, refresh=True):
+    """[{code, name, alias, year, startDate}] for a competition, newest first."""
+    d = http.cached(f"{comp}/seasons.json.gz", f"{V2}/competitions/{comp}/seasons", refresh=refresh)
+    return (d or {}).get("data") or []
+
+
+def season_codes(comp, year, refresh=False):
+    """Source season codes making up WCE season `year` (E/U/SC: one; J: every tournament)."""
+    out = [s["code"] for s in seasons(comp, refresh=refresh) if s.get("year") == year]
+    return sorted(out)
+
+
+def games(comp, code, refresh=False):
+    d = http.cached(f"{comp}/{code}/games.json.gz", f"{V2}/competitions/{comp}/seasons/{code}/games",
+                    refresh=refresh)
+    return (d or {}).get("data") or []
+
+
+def people(comp, code, refresh=False):
+    d = http.cached(f"{comp}/{code}/people.json.gz",
+                    f"{V2}/competitions/{comp}/seasons/{code}/people?personType=J", refresh=refresh)
+    return (d or {}).get("data") or []
+
+
+def trad(comp, code, refresh=False):
+    d = http.cached(f"{comp}/{code}/trad.json.gz",
+                    f"{V3}/competitions/{comp}/statistics/players/traditional?SeasonMode=Single&SeasonCode={code}",
+                    refresh=refresh)
+    return (d or {}).get("players") or []
+
+
+# ---------- per game ----------
+
+def game_path(comp, code, gc, kind):
+    return f"{comp}/{code}/g/{gc}.{kind}.json.gz"
+
+
+def box(comp, code, gc, refresh=False):
+    return http.cached(game_path(comp, code, gc, "stats"),
+                       f"{V2}/competitions/{comp}/seasons/{code}/games/{gc}/stats", refresh=refresh)
+
+
+def pbp(comp, code, gc, refresh=False):
+    return http.cached(game_path(comp, code, gc, "pbp"),
+                       f"{LIVE}/PlayByPlay?gamecode={gc}&seasoncode={code}", refresh=refresh)
+
+
+def points(comp, code, gc, refresh=False):
+    return http.cached(game_path(comp, code, gc, "pts"),
+                       f"{LIVE}/Points?gamecode={gc}&seasoncode={code}", refresh=refresh)
+
+
+def pull_game(comp, code, gc, want_pbp, refresh=False):
+    """Fetch what is missing for one game. Returns the kinds fetched."""
+    got = []
+    for kind, fn, want in (("stats", box, True), ("pbp", pbp, want_pbp), ("pts", points, want_pbp)):
+        if not want:
+            continue
+        if refresh or not http.have(game_path(comp, code, gc, kind)):
+            fn(comp, code, gc, refresh=refresh)
+            got.append(kind)
+    return got
+
+
+def pid(raw):
+    """PBP/Points player id -> v2 person code ('P014102   ' -> '014102')."""
+    if not raw:
+        return None
+    s = str(raw).strip()
+    if not s:
+        return None
+    return s[1:] if s.startswith("P") else s
+
+
+# ---------- normalize: one game's raw files -> the normalized game ----------
+#
+# The normalized game keeps CBB's top-level shape (gid, date, season, home, away, teams, meta,
+# players, plays, source) so the two products read alike. Plays carry a typed `kind` from one small
+# vocabulary (normalize.KINDS) instead of ESPN's type ids: every adapter maps its feed onto it, and
+# rebuild.py reads only `kind`.
+
+KIND = {
+    "2FGM": ("fg2", True), "2FGA": ("fg2", False), "3FGM": ("fg3", True), "3FGA": ("fg3", False),
+    "DUNK": ("fg2", True), "LAYUPMD": ("fg2", True), "LAYUPATT": ("fg2", False),
+    "FTM": ("ft", True), "FTA": ("ft", False),
+    "O": ("oreb", None), "D": ("dreb", None), "AS": ("ast", None), "TO": ("tov", None),
+    "ST": ("stl", None), "FV": ("blk", None), "AG": ("blkd", None),
+    "CM": ("foul", None), "CMU": ("foul", None), "CMT": ("foul", None), "CMD": ("foul", None),
+    "CMTI": ("foul", None), "OF": ("foul", None), "C": ("foul_t", None), "B": ("foul_t", None),
+    # every player technical and unsportsmanlike variant counts as a personal foul on the official
+    # box (measured on 2026-27: each one accounts for exactly one box foul); bench/coach ones (B, C) don't
+    "CMT1": ("foul", None), "CMT2": ("foul", None), "CMU_FL": ("foul", None), "CMU_DI": ("foul", None),
+    "RV": ("fdrawn", None),
+    "IN": ("in", None), "OUT": ("out", None),
+    "TOUT": ("timeout", None), "TOUT_TV": ("tv_timeout", None),
+    "BP": ("period_start", None), "EP": ("period_end", None), "EG": ("game_end", None),
+    "JB": ("jump", None), "CCH": ("challenge", None),
+}
+QUARTERS = ("FirstQuarter", "SecondQuarter", "ThirdQuarter", "ForthQuarter", "ExtraTime")
+
+
+def _clock(s):
+    s = (s or "").strip()
+    if ":" not in s:
+        return None
+    m, sec = s.split(":")[:2]
+    try:
+        return int(m) * 60 + float(sec)
+    except ValueError:
+        return None
+
+
+def _f(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _flag(v):
+    if v is None or v == "":
+        return None
+    return str(v).strip() == "1"
+
+
+def normalize(comp, code, gc, game_row, league, season_label):
+    """The normalized game, or None when the box is missing. `game_row` is the games-list row."""
+    b = http.read(game_path(comp, code, gc, "stats"))          # never fetches: pull.py does that
+    if not b or not (b.get("local") or {}).get("players"):
+        return None
+    p = http.read(game_path(comp, code, gc, "pbp"))
+    s = http.read(game_path(comp, code, gc, "pts"))
+    loc, road = game_row["local"], game_row["road"]
+    home, away = loc["club"]["code"], road["club"]["code"]
+    teams = {}
+    for side, t in (("home", loc), ("away", road)):
+        c = t["club"]
+        teams[c["code"]] = {"id": c["code"], "abbr": c.get("tvCode") or c["code"], "name": c.get("name"),
+                            "short": c.get("abbreviatedName") or c.get("editorialName") or c.get("name"),
+                            "side": side, "score": int(_f(t.get("score")))}
+    players = []
+    team_reb = {}
+    for side, tc in (("local", home), ("road", away)):
+        blk = b.get(side) or {}
+        tr = blk.get("team") or {}
+        team_reb[tc] = {"oreb": _f(tr.get("offensiveRebounds")), "dreb": _f(tr.get("defensiveRebounds")),
+                        "tov": _f(tr.get("turnovers"))}
+        for row in blk.get("players") or []:
+            per = (row.get("player") or {}).get("person") or {}
+            st = row.get("stats") or {}
+            secs = _f(st.get("timePlayed"))
+            players.append({
+                "eid": str(per.get("code")).strip(), "name": per.get("name"), "team": tc,
+                "starter": bool(st.get("startFive")), "dnp": secs <= 0,
+                "jersey": (row.get("player") or {}).get("dorsal") or st.get("dorsal"),
+                "min": secs / 60.0, "pts": _f(st.get("points")),
+                "fgm": _f(st.get("fieldGoalsMade2")) + _f(st.get("fieldGoalsMade3")),
+                "fga": _f(st.get("fieldGoalsAttempted2")) + _f(st.get("fieldGoalsAttempted3")),
+                "fg3m": _f(st.get("fieldGoalsMade3")), "fg3a": _f(st.get("fieldGoalsAttempted3")),
+                "ftm": _f(st.get("freeThrowsMade")), "fta": _f(st.get("freeThrowsAttempted")),
+                "oreb": _f(st.get("offensiveRebounds")), "dreb": _f(st.get("defensiveRebounds")),
+                "reb": _f(st.get("totalRebounds")), "ast": _f(st.get("assistances")),
+                "tov": _f(st.get("turnovers")), "stl": _f(st.get("steals")),
+                "blk": _f(st.get("blocksFavour")), "blka": _f(st.get("blocksAgainst")),
+                "pf": _f(st.get("foulsCommited")), "fd": _f(st.get("foulsReceived")),
+                "pm": _f(st.get("plusMinus")), "pir": _f(st.get("valuation"))})
+    shots = {}
+    for r in (s or {}).get("Rows") or []:
+        shots[int(r.get("NUM_ANOT") or -1)] = r
+    plays = []
+    unknown = {}
+    if p:
+        codeA = (p.get("CodeTeamA") or "").strip()
+        a_is_home = codeA == home or codeA != away
+        ot_bp = 0
+        between = False
+        for qi, q in enumerate(QUARTERS):
+            evs = p.get(q) or []
+            if q == "ExtraTime":     # overtimes share one list; each Begin Period opens the next
+                evs = sorted(evs, key=lambda e: int(e.get("NUMBEROFPLAY") or 0))
+            for e in evs:
+                pt = (e.get("PLAYTYPE") or "").strip()
+                kind, made = KIND.get(pt, ("other", None))
+                if kind == "other":
+                    unknown[pt] = unknown.get(pt, 0) + 1
+                minute = int(e.get("MINUTE") or 0)
+                if q == "ExtraTime":
+                    if pt == "BP":
+                        ot_bp += 1
+                        between = False
+                    period = 4 + max(1, ot_bp) + (1 if between and pt in ("IN", "OUT", "TOUT", "TOUT_TV") else 0)
+                    if pt == "EP":
+                        between = True   # anything before the next Begin Period opens the next overtime
+                else:
+                    period = qi + 1
+                n = int(e.get("NUMBEROFPLAY") or 0)
+                sh = shots.get(n)
+                tm = (e.get("CODETEAM") or "").strip() or None
+                plays.append({
+                    "i": len(plays), "n": n, "period": period, "clock": _clock(e.get("MARKERTIME")),
+                    "minute": minute, "team": tm, "eid": pid(e.get("PLAYER_ID")), "kind": kind, "made": made,
+                    "raw": pt, "text": e.get("PLAYINFO") or "",
+                    "score_home": e.get("POINTS_A") if a_is_home else e.get("POINTS_B"),
+                    "score_away": e.get("POINTS_B") if a_is_home else e.get("POINTS_A"),
+                    "x": _f(sh.get("COORD_X")) if sh else None, "y": _f(sh.get("COORD_Y")) if sh else None,
+                    "zone": (sh.get("ZONE") or "").strip() or None if sh else None,
+                    "fb": _flag(sh.get("FASTBREAK")) if sh else None,
+                    "sc": _flag(sh.get("SECOND_CHANCE")) if sh else None,
+                    "pot": _flag(sh.get("POINTS_OFF_TURNOVER")) if sh else None,
+                    "in_shotfile": sh is not None})
+    # The engine sometimes keeps two person codes for one man: the box under one, the play-by-play
+    # under the other (EuroCup 2026-27 game 79: Gary Browne, box 009911, play-by-play 015182). A
+    # play-by-play id missing from the box is mapped to the box row with the same team, jersey and
+    # name, only when exactly one row matches; every remap is recorded.
+    box_ids = {pl["eid"] for pl in players}
+    by_key = {}
+    for pl in players:
+        by_key.setdefault((pl["team"], str(pl["jersey"] or "").strip(), (pl["name"] or "").strip().upper()), []).append(pl["eid"])
+    pbp_name = {}
+    if p:
+        for q in QUARTERS:
+            for e in p.get(q) or []:
+                i = pid(e.get("PLAYER_ID"))
+                if i and i not in box_ids:
+                    pbp_name[i] = ((e.get("CODETEAM") or "").strip(), str(e.get("DORSAL") or "").strip(), (e.get("PLAYER") or "").strip().upper())
+    remap = {}
+    for i, key in pbp_name.items():
+        hit = by_key.get(key) or []
+        if len(hit) == 1:
+            remap[i] = hit[0]
+    if remap:
+        for pl in plays:
+            if pl["eid"] in remap:
+                pl["eid"] = remap[pl["eid"]]
+    ph = game_row.get("phaseType") or {}
+    return {"gid": f"{code}_{gc}", "id_remaps": remap, "league": league, "season": season_label, "source_season": code,
+            "comp": comp, "gamecode": gc, "date": (game_row.get("utcDate") or game_row.get("date") or "")[:10],
+            "home": home, "away": away, "teams": teams,
+            "meta": {"neutral": bool(game_row.get("isNeutralVenue")), "phase": ph.get("code"),
+                     "phase_name": ph.get("name"), "round": game_row.get("round"),
+                     "group": ((game_row.get("group") or {}).get("rawName") or "").strip(),
+                     "venue": (game_row.get("venue") or {}).get("code"), "attendance": game_row.get("audience")},
+            "team_box": team_reb, "players": players, "plays": plays,
+            "shot_rows": len(shots), "unknown_kinds": unknown, "source": "euroleague"}

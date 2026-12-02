@@ -82,6 +82,16 @@
       "permanent": true
     },
     {
+      "source": "/intl-savant",
+      "destination": "/international-savant",
+      "permanent": true
+    },
+    {
+      "source": "/international-savant.html",
+      "destination": "/international-savant",
+      "permanent": true
+    },
+    {
       "source": "/college-football-savant.html",
       "destination": "/cfb-savant",
       "permanent": true
@@ -299,6 +309,10 @@
       "destination": "/cbb/:f.gz"
     },
     {
+      "source": "/intl/:f(.*\\.json)",
+      "destination": "/intl/:f.gz"
+    },
+    {
       "source": "/cfb/:f(.*\\.json)",
       "destination": "/cfb/:f.gz"
     },
@@ -353,6 +367,10 @@
     {
       "source": "/cbb-savant",
       "destination": "/college-basketball-savant.html"
+    },
+    {
+      "source": "/international-savant",
+      "destination": "/international-savant.html"
     },
     {
       "source": "/cfb-savant",
@@ -480,6 +498,19 @@
       ]
     },
     {
+      "source": "/intl/:f(.*\\.json)",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        }
+      ]
+    },
+    {
       "source": "/cfb/:f(.*\\.json)",
       "headers": [
         {
@@ -494,6 +525,19 @@
     },
     {
       "source": "/cbb/:f(.*\\.json\\.gz)",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/intl/:f(.*\\.json\\.gz)",
       "headers": [
         {
           "key": "Content-Encoding",

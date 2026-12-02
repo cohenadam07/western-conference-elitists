@@ -1,0 +1,122 @@
+/* intl: the frame for International Savant, read after tokens.css and shared/base.css. The reference's
+   look: full-bleed dark ground, white hairlines at ~16% under the top bar and above the league row,
+   vertical hairlines between picker items, a huge Inter Tight headline, a cream square button. */
+html{background:var(--ground)}
+body{margin:0;-webkit-font-smoothing:antialiased;min-width:320px}
+::selection{background:var(--primary);color:var(--on-primary)}
+a:hover{text-decoration:none}
+.wrap{max-width:1376px;margin:0 auto;padding:0 32px}
+.rule-b{border-bottom:1px solid var(--border)}
+.rule-t{border-top:1px solid var(--border)}
+
+/* top bar: wordmark, a short divider, plain labels, search */
+.tb{position:sticky;top:var(--wce-nav-h,0px);z-index:30;background:var(--ground);border-bottom:1px solid var(--border)}
+.tb .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.wm{display:flex;align-items:baseline;gap:10px;color:var(--text);white-space:nowrap;min-height:44px;align-items:center}
+.wm b{font-family:var(--brand);font-weight:800;font-size:22px;letter-spacing:-.03em;line-height:1}
+.wm span{font-size:14px;font-weight:500;color:var(--muted)}
+.tb .div{width:1px;height:22px;background:var(--border);flex:none}
+.tnav{display:flex;gap:4px;min-width:0}
+.tnav a{display:flex;align-items:center;min-height:44px;padding:0 10px;color:var(--muted);font-size:14px;font-weight:500;border-bottom:2px solid transparent}
+.tnav a:hover{color:var(--text)}
+.tnav a[aria-current="page"]{color:var(--text);border-bottom-color:var(--cmp)}
+.sbtn{margin-left:auto;display:grid;place-items:center;width:44px;height:44px;background:none;border:1px solid transparent;cursor:pointer;color:var(--text)}
+.sbtn:hover{border-color:var(--border)}
+.sbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+.spanel{border-top:1px solid var(--border);background:var(--surface)}
+.spanel[hidden]{display:none}
+.spanel .wrap{padding-top:14px;padding-bottom:16px}
+
+/* search box (top bar panel and front page) */
+.sbox{position:relative;max-width:640px}
+.sbox input{width:100%;height:48px;padding:0 14px 0 42px;background:var(--ground);border:1px solid var(--control);color:var(--text);font-size:16px;border-radius:0}
+.sbox input::placeholder{color:var(--faint)}
+.sbox input:focus{outline:2px solid var(--sel);outline-offset:1px}
+.sbox>svg{position:absolute;left:14px;top:15px;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.6;pointer-events:none}
+.sres{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--border);background:var(--surface);max-height:360px;overflow:auto}
+.sres[hidden]{display:none}
+.sres a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;color:var(--text)}
+.sres a:hover,.sres a.on{background:var(--active)}
+.sres small{margin-left:auto;font-family:var(--fig);font-size:12px;color:var(--muted);white-space:nowrap}
+.sres .none{padding:12px;color:var(--muted)}
+
+/* hero */
+.hero{position:relative}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,31vw,470px);gap:32px;align-items:center;padding-top:56px;padding-bottom:56px}
+.hero h1{font-family:var(--brand);font-weight:800;font-size:clamp(54px,8.4vw,132px);line-height:.92;letter-spacing:-.03em;margin:0;color:var(--text)}
+.hero h1 span{display:block}
+.hero .lede{max-width:600px;margin:32px 0 0;font-size:18px;line-height:1.5;color:var(--text)}
+.hero .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;font-size:15px;font-weight:600;border:1px solid var(--primary);background:var(--primary);color:var(--on-primary);border-radius:0;cursor:pointer}
+.btn:hover{background:var(--text)}
+.btn.q{background:none;color:var(--text);border-color:var(--control)}
+.btn.q:hover{border-color:var(--text)}
+.hero .stamp{margin-top:22px;font-family:var(--fig);font-size:12px;color:var(--muted)}
+.ball{width:100%;aspect-ratio:1;display:block}
+.ball svg{width:100%;height:100%;display:block;overflow:visible}
+@media (prefers-reduced-motion:no-preference){.ball svg{animation:drift 48s ease-in-out infinite alternate;transform-origin:50% 50%}}
+@keyframes drift{from{transform:rotate(-7deg) translateY(-4px)}to{transform:rotate(7deg) translateY(6px)}}
+
+/* league picker row: hairline above, vertical hairlines between items */
+.picker{border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.picker .wrap{display:flex;padding:0}
+.lg{position:relative;flex:1 1 0;min-width:0;border-left:1px solid var(--border)}
+.lg:first-child{border-left:0}
+.lg .lgb{display:flex;align-items:center;gap:14px;width:100%;min-height:92px;padding:16px 24px;background:none;border:0;color:var(--text);text-align:left;cursor:pointer}
+.lg .lgb:hover{background:var(--surface)}
+.lg .lgb[aria-expanded="true"]{background:var(--surface)}
+.lg .nm{display:block;font-family:var(--brand);font-weight:800;font-size:22px;letter-spacing:-.02em;line-height:1.05}
+.lg .sub{display:block;margin-top:5px;font-size:12px;color:var(--muted);font-family:var(--fig)}
+.lg .chev{margin-left:auto;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;flex:none;transition:transform .2s}
+.lg .lgb[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.lg.soon .lgb{cursor:default;color:var(--muted)}
+.lg.soon .lgb:hover{background:none}
+.lg.soon .nm{color:var(--muted)}
+.code{display:inline-grid;place-items:center;min-width:40px;height:40px;padding:0 6px;border:1px solid var(--control);font-family:var(--fig);font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--text);flex:none}
+.flags{display:flex;gap:3px;margin-top:7px}
+.flags img{width:20px;height:15px;display:block;object-fit:cover}
+.seasons{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--surface);border:1px solid var(--border);border-top:0;padding:8px;display:grid;gap:2px}
+.seasons[hidden]{display:none}
+.seasons a{display:flex;justify-content:space-between;gap:12px;min-height:44px;align-items:center;padding:0 12px;color:var(--text);font-family:var(--fig);font-size:13px}
+.seasons a:hover{background:var(--active)}
+.seasons a small{color:var(--muted)}
+
+/* browse by country: flag chips */
+.ctry .wrap{padding-top:28px;padding-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--border);color:var(--text);font-size:14px;background:none;cursor:pointer}
+.chip:hover{border-color:var(--control);background:var(--surface)}
+.chip img{width:20px;height:15px;display:block;object-fit:cover;flex:none}
+.chip small{font-family:var(--fig);font-size:12px;color:var(--muted)}
+.chip[aria-pressed="true"]{border-color:var(--text)}
+
+/* section titles: the gold underline rule */
+.sh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 18px}
+.sh h2{font-family:var(--brand);font-weight:800;font-size:28px;letter-spacing:-.02em;line-height:1.05;margin:0;padding-bottom:8px;position:relative}
+.sh h2::after{content:"";position:absolute;left:0;bottom:0;width:44px;height:3px;background:var(--cmp)}
+.sh .meta{font-family:var(--fig);font-size:12px;color:var(--muted);padding-bottom:8px}
+
+/* foot */
+.foot{border-top:1px solid var(--border);margin-top:72px}
+.foot .wrap{padding-top:28px;padding-bottom:48px;display:grid;gap:8px;color:var(--muted);font-size:13px;line-height:1.6}
+.foot a{color:var(--text);text-decoration:underline;text-decoration-color:var(--control);text-underline-offset:3px}
+.foot .big{font-family:var(--brand);font-weight:800;font-size:clamp(32px,5vw,56px);letter-spacing:-.03em;line-height:1;color:var(--text);margin-bottom:12px}
+
+@media (max-width:840px){
+  .wrap{padding:0 16px}
+  .tb .wrap{flex-wrap:wrap;height:auto;gap:0 12px;padding-top:6px}
+  .wm span{display:none}
+  .tb .div{display:none}
+  .tnav{order:3;flex-basis:100%;overflow-x:auto;margin:0 -16px;padding:0 6px;scrollbar-width:none}
+  .tnav::-webkit-scrollbar{display:none}
+  .tnav a{flex:none}
+  .hero .wrap{grid-template-columns:1fr;padding-top:36px;padding-bottom:36px;gap:24px}
+  .hero .lede{margin-top:24px;font-size:16px}
+  .ball{max-width:280px;justify-self:end;margin-top:-8px}
+  .picker .wrap{overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin}
+  .lg{flex:0 0 auto;width:min(78vw,300px);scroll-snap-align:start}
+  .lg .lgb{min-height:84px;padding:14px 16px}
+  .seasons{position:static;border:0;border-top:1px solid var(--border)}
+  .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin:0 -16px;padding-left:16px;padding-right:16px}
+  .chip{flex:none}
+}

@@ -213,3 +213,38 @@ games with stints), none failed.
 drawn and blocked attempts in the season in progress; a possession-level NBA table; playoffs in `nba.player_games`
 and `nba.shots`; the stint gaps above; ids beside the names in `cbb.possessions` and `cbb.units`; a college shots
 table; the college rebound split.
+
+## International Savant in savant_sql (Dec 2, 2026)
+
+Six **analysis-only** tables, schema `intl` (`pipeline/dataroom/intl_tables.mjs`), read from the page's own files under
+`public/intl/` (the contract is `pipeline/intl/README.md`). Like `cbb.player_stats` they are in the Parquet manifest, not
+the catalog, so `savant_data`, `savant_dictionary` and the public address are unchanged. In SQL: `intl.games`,
+`intl.player_games`, `intl.player_seasons`, `intl.player_stats`, `intl.units`, `intl.movers`; `dictionary: {sport: 'intl'}`
+lists them and `{sport: 'intl', table}` gives every column (what, unit, source, first season, caveat).
+
+| table | one row per | first build (2026-27, EuroLeague + EuroCup so far) |
+|---|---|---|
+| `intl.games` | game | 268 rows, 7 KB |
+| `intl.player_games` | player-game box line (min, box, possessions on, plus-minus, PIR) | 5,881 rows, 87 KB |
+| `intl.player_seasons` | player-league-season: bio (age, never a birthdate), volume, qualified, his position pool, NBA / CBB / Draft Savant ids | 748 rows, 29 KB |
+| `intl.player_stats` | player-league-season-stat: raw, adjusted, with garbage time, sample, settle point, four percentiles with the pool named | 28,727 rows, 343 KB |
+| `intl.units` | listed lineup (2 to 5 men), team-season | 6,231 rows, 196 KB |
+| `intl.movers` | player-side-season (EuroLeague, EuroCup, Next Gen, NBA, D1), one file `all` | 2,060 rows, 128 KB |
+
+- **One file a season, every league in it**, sorted by `league` first: filter `league` as well as `season`. Club codes repeat
+  across leagues, so joins go on league, season and the id. Leagues and seasons come only from `public/intl/index.json.gz`.
+- **Stated types** (`types` on each table, honoured by `parquet.mjs`): possessions are whole in a play-by-play season and
+  fractional where they are estimated from the box, and settle points arrive with a later build; inferring from the first
+  season would have fixed a type the next one could not fit.
+- **Filling in.** `bash pipeline/dataroom/parquet_publish.sh intl` builds every season the index lists that the manifest
+  lacks (about 27 seasons x 5 tables + movers, inside the backfill cap) and the season in progress; `intl.units` gains a
+  season once that season's team files carry lineups. Nothing runs it yet: the International Savant refresh should, after
+  `build.py`.
+- **Checks**: `tools/dataroom/analysis_tables.mjs` (in `check:dataroom`): every column defined; no birthdate, image or event
+  column; team points from the box lines equal the final score (536 of 536 team-games); games played equal the log rows;
+  every stat cell equals the players file's; units' ids in the players file's form (a fixture with the lineup build's bare
+  codes); movers row for row; a Parquet round trip with the stated types. `freshness.mjs` judges the copies against the
+  build's own newest game (3 days, September to May).
+- **Found by the units check**: EuroCup 2026-27 BOS has a man (`el015182`) in 17 listed units with no box line and no
+  people entry. Named in the check, left for the International Savant build.
+- **Not for betting**: every table's note says so (Sportradar holds EuroLeague betting-data rights through 2031).

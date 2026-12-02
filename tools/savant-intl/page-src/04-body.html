@@ -1,0 +1,38 @@
+</style>
+<script src="/wce-nav.js" defer></script>
+</head>
+<body>
+<wce-nav style="display:block;min-height:60px"></wce-nav>
+<header class="tb">
+  <div class="wrap">
+    <a class="wm" href="?" data-go="front" aria-label="International Savant, overview"><b>WCE</b><span>International Savant</span></a>
+    <span class="div" aria-hidden="true"></span>
+    <nav class="tnav" aria-label="Sections">
+      <a href="?" data-go="front">Overview</a>
+      <a href="?view=players" data-go="players">Players</a>
+      <a href="?view=teams" data-go="teams">Teams</a>
+      <a href="?view=leaders" data-go="leaders">Leaders</a>
+    </nav>
+    <button type="button" class="sbtn" id="sbtn" aria-expanded="false" aria-controls="spanel"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg><span class="vh">Search players</span></button>
+  </div>
+  <div class="spanel" id="spanel" hidden>
+    <div class="wrap">
+      <div class="sbox" role="search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>
+        <label class="vh" for="tq">Search players</label>
+        <input id="tq" type="search" placeholder="Search players" autocomplete="off" aria-controls="tres">
+        <ul class="sres" id="tres" hidden></ul>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="view" id="view" aria-live="polite"><div class="wrap"><p class="empty">Loading…</p></div></main>
+<footer class="foot">
+  <div class="wrap">
+    <p class="big" aria-hidden="true">International Savant</p>
+    <span id="ver">International Savant</span>
+    <span id="credit">Data: EuroLeague's public data engine; derived by WCE. Raw play-by-play and shot rows are never published, only WCE's rates, percentiles, ratings and zones. Model outputs are the model's view, not a verdict.</span>
+    <span><a href="/#ai">Ask it in Claude with the WCE connector</a> · <a href="/">Western Conference Elitists</a></span>
+  </div>
+</footer>
+<script>

@@ -16,6 +16,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { MORE, savantApiDir } from './analysis_tables.mjs'
+import { INTL } from './intl_tables.mjs'
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 const PUB = path.join(ROOT, 'public')
@@ -112,6 +113,8 @@ export const EXTRA = {
 }
 
 Object.assign(EXTRA, MORE(start))
+// International Savant (pipeline/dataroom/intl_tables.mjs): six intl.* tables from public/intl/, every league in one file a season.
+Object.assign(EXTRA, INTL())
 
 export const SOURCES = { ...Object.fromEntries(Object.entries(catalog().sports).flatMap(([s, tt]) => Object.keys(tt).map((t) => [`${s}.${t}`, true]))), ...Object.fromEntries(Object.keys(EXTRA).map((k) => [k, true])) }
 

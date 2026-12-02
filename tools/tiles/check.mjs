@@ -21,7 +21,7 @@ const json = (rel) => {
 }
 const warnings = []
 const tiles = gather(ROOT, (m) => warnings.push(m))
-const KEYS = ['nba', 'nfl', 'ufc', 'cbb', 'cfb', 'nbac', 'cbbc', 'nflc', 'gm', 'draft', 'news']
+const KEYS = ['nba', 'nfl', 'ufc', 'cbb', 'cfb', 'nbac', 'cbbc', 'nflc', 'gm', 'draft', 'news', 'intl']
 
 test('every tile that should have a fact has one, read without a warning', () => {
   assert.deepEqual(warnings, [])
@@ -93,7 +93,18 @@ test('the homepage draws a fact on each of those tiles, sorted under six headers
   for (const k of [...KEYS, 'analysis']) assert.equal(jsx.split(`<Live k="${k}" />`).length - 1, 1, `the ${k} tile should draw its fact once`)
   const heads = [...jsx.matchAll(/<h2 className="gh g-[a-z]+"><span>([^<]+)<\/span>/g)].map((m) => m[1])
   assert.deepEqual(heads, ['NBA', 'NFL', 'College', 'UFC', 'Games', 'Read'])
-  assert.equal(jsx.split('<a className="card ').length - 1, 17, 'a tile went missing') // 17 with NBA GM Savant (Nov 25, 2026)
+  assert.equal(jsx.split('<a className="card ').length - 1, 18, 'a tile went missing') // 18 with International Savant (Dec 2, 2026)
+})
+
+test('International Savant: the first registry league\'s top teams, as its front file and team table state them', () => {
+  const idx = json('intl/index.json.gz')
+  const lg = idx.leagues[0]
+  const f = json('intl/front.json.gz').leagues[lg.key]
+  assert.equal(tiles.intl.season, f.season)
+  assert.equal(tiles.intl.season, lg.seasons[0].season, 'the tile is not on the league\'s latest season')
+  assert.deepEqual(tiles.intl.rows.map((r) => r.value), f.top_teams.slice(0, 4).map((t) => t[1]))
+  const t = json(`intl/${lg.key}/${f.season}/teams.json.gz`).teams
+  assert.deepEqual(tiles.intl.rows.map((r) => r.value), t.slice(0, 4).map((x) => x.net), 'the order is the team table\'s')
 })
 
 test('every fact with a season is about the season being played', () => {

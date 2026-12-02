@@ -59,6 +59,10 @@
 //                                                 cfb_player_splits, cfb_leaderboard, cfb_team_profile,
 //                                                 cfb_team_rankings, cfb_game, cfb_all_savant_team,
 //                                                 cfb_nfl_comps, cfb_playoff_field
+//   api/_intl.js         International Savant  intl_leagues, intl_search_players, intl_get_player_profile,
+//                                                 intl_player_career, intl_player_splits, intl_leaderboard,
+//                                                 intl_team_profile, intl_team_rankings, intl_lineups, intl_game,
+//                                                 intl_country (every league from /intl/index.json; none named in code)
 //   api/_dataroom.js     The Data Room, every sport  savant_dictionary, savant_data (Nov 2026: replaced
 //                                                 nba_coaching_data, cbb_data, cbb_coaching_data and
 //                                                 their three dictionaries)
@@ -136,6 +140,7 @@ import { tools as cbb } from './_cbb.js'
 import { tools as cbcoaching } from './_cbcoaching.js'
 import { tools as gm } from './_gm.js'
 import { tools as cfb } from './_cfb.js'
+import { tools as intl } from './_intl.js'
 import { tools as dataroom } from './_dataroom.js'
 import { tools as fantasy } from './_fantasy.js'
 import { tools as football } from './_football.js'
@@ -147,7 +152,7 @@ import { tools as pro } from './_query.js'
 import { tools as analysis, ANALYSIS_TOOLS, REPLACED } from './_analysis.js'
 import { nbaOnly, teamNote, notFoundNote } from './_ambiguous.js'
 
-const SECTIONS = [basketball, basketballLists, fantasy, bcoaching, gm, football, footballLists, footballGames, coaching, ufc, draft, cbb, cbcoaching, cfb, dataroom, site]
+const SECTIONS = [basketball, basketballLists, fantasy, bcoaching, gm, football, footballLists, footballGames, coaching, ufc, draft, cbb, cbcoaching, cfb, intl, dataroom, site]
 const PRO_SECTIONS = [pro]
 export const PRO_TOOLS = PRO_SECTIONS.flat().map((t) => t.name)
 export { ANALYSIS_TOOLS }
@@ -195,7 +200,7 @@ function keyIn(req) {
   }
 }
 
-const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.10.0' }
+const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.11.0' }
 
 // Claude's client keeps only the first 4,096 characters of a server's instructions (Nov 25 2026: the text
 // was cut at "...listed as not tracked rat", character 4,096). So the rules a model must follow come first,
@@ -206,7 +211,7 @@ const INSTRUCTIONS = [
   'Rules. Some names belong to both an NBA team and a D1 college team: Oklahoma (the Thunder or the Sooners), Memphis, Utah, Houston, Indiana, Miami, Charlotte, Denver, Portland, Washington, Minnesota, Milwaukee and others; when the league is not clear from the person or the conversation, ask them which team they mean before answering; do not assume.',
   'Every percentile belongs to a pool, and each result names it: a percentile is only meaningful with its pool.',
   'Low sample means below the stat\'s stabilization threshold. A stat a season did not track is listed as not tracked, never as zero. Results give the date of their data and link the matching wcehoops.com page. Name searches ignore accents and punctuation and tolerate small typos.',
-  'Tools by prefix. nba_: NBA Savant, players 1979-80 on as percentiles vs the league and vs their position; leaderboards, All-Savant Team, careers, splits, the 30-team table; nba_team_profile and nba_lineups rate teams and lineups; nba_fantasy_, nba_injury_report and nba_schedule are its fantasy side (projections, points and 9-cat rankings, trades, streamers, Sleeper Lock-In).',
+  'Tools by prefix. nba_: NBA Savant, players 1979-80 on as percentiles vs the league and vs their position; leaderboards, All-Savant Team, careers, splits, the 30-team table; nba_team_profile and nba_lineups rate teams and lineups; nba_fantasy_, nba_injury_report and nba_schedule are its fantasy side.',
   'NBA Coaching Savant (the nba_ coach and coaching tools): every head coach since 1946-47; Rotation Map, lineups from their parts, timeouts, challenges, wins vs talent and the market, coaching tree.',
   'NBA GM Savant (the nba_ gm tools): every front-office head since 1979-80; GM Value Added, decisions graded then and in hindsight, asset trees.',
   'nba_draft_: NBA Draft Savant, college and pre-draft data on prospects, not NBA stats.',
@@ -214,6 +219,7 @@ const INSTRUCTIONS = [
   'cbb_: CBB Savant and CBB Coaching Savant: men\'s D1 since 2013-14, opponent-adjusted percentiles vs D1 at the same position, per 70 possessions; RAPM, shot zones, lineups, WCE team ratings; play context and shot charts from 2025-26, rotation maps from 2023-24; schedules live from ESPN.',
   'cfb_: CFB Savant: FBS players and teams 2009 on (not 2013), FBS-vs-FBS games only, opponent-adjusted percentiles vs FBS at the same position within one season, Savant value, All-Savant teams and Savant Heisman, WCE\'s own 12-team playoff field by résumé, odds in a live season. Defense before 2024 depends on each school\'s stat crew.',
   'ufc_: UFC Savant: fighters ranked inside their division (or every division of their sex), active and all-time; leaderboard and head-to-head.',
+  'intl_: International Savant: EuroLeague (2000-01 on), EuroCup (2002-03 on), Next Gen U18; percentiles within one competition, season and position, schedule-adjusted; per 75; under-18s: age, no image.',
   'wce_: the site: news, articles, draft Big Board, the crowd-priced Dynasty board (nba_fantasy_league values a Sleeper, ESPN or Fantrax league on it), most-searched players, what is new.',
   'savant_dictionary and savant_data: the WCE Data Room, the rows behind every Savant, with column definitions and data dates, for your own splits.',
 ].join(' ')
@@ -226,7 +232,7 @@ const ABOUT_KEY = {
   unknown: 'The key in this connection\'s address is not one wcehoops.com knows, so it is being served like the public address. If the person asks, a working key is emailed free from https://wcehoops.com/#ai.',
   unchecked: '',
 }
-const ABOUT_ANALYSIS = 'It also opens WCE Pro analysis: savant_sql (read-only SQL over every Data Room table and season) and savant_analyze (compare, regress, stability, trend, distribution, with intervals and a verdict), for whole-league, multi-season or interval questions. Here savant_sql replaces savant_data and savant_dictionary: where a tool says savant_dictionary, call savant_sql with dictionary: {sport, table}, and read a table\'s columns that way before writing SQL.'
+const ABOUT_ANALYSIS = 'It also opens WCE Pro analysis: savant_sql (read-only SQL over every Data Room table and season) and savant_analyze (studies), for whole-league, multi-season or interval questions. Here savant_sql replaces savant_data and savant_dictionary: where a tool says savant_dictionary, call savant_sql with dictionary: {sport, table}, and read a table\'s columns that way before writing SQL.'
 export const instructionsFor = (state, { analysis: withAnalysis = false } = {}) => [INSTRUCTIONS, ABOUT_KEY[state] || '', withAnalysis ? ABOUT_ANALYSIS : ''].filter(Boolean).join(' ')
 
 // Run a tool and turn what it returns, or throws, into an MCP result. A SavantError carries
