@@ -165,5 +165,23 @@
   "rmse_raw": 0.037,
   "rmse_prior": 0.027,
   "unit": "possessions"
+ },
+ "onoff": {
+  "k": 7079.5,
+  "pairs": 1597,
+  "rmse_raw": 44.997,
+  "rmse_prior": 29.031,
+  "unit": "on-court possessions",
+  "seasons": 10,
+  "split_corr": 0.04
+ },
+ "onoff_luck": {
+  "k": 1678.8,
+  "pairs": 1599,
+  "rmse_raw": 37.609,
+  "rmse_prior": 25.157,
+  "unit": "on-court possessions",
+  "seasons": 10,
+  "split_corr": 0.071
  }
 }
