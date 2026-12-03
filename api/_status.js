@@ -93,6 +93,11 @@ export const JOBS = [
     cadence: '4:12am on the Mac. Dec 1 to the title game: one CFBD call for the transfer portal, pushed as ids and dates to the cfb-portal branch for the bowl rule. Idle otherwise.',
   },
   {
+    id: 'cfb-reports', name: 'CFB availability reports', lane: 'mac', product: 'football',
+    cron: ['40 23 * * *'], tz: 'America/New_York', maxAgeH: 30,
+    cadence: '11:40pm on the Mac, in season: the Big 12 and ACC availability reports, after a robots-and-terms guard. Red means the source switched itself off or the format changed.',
+  },
+  {
     id: 'basketball-savant', name: 'NBA Savant refresh', lane: 'github', product: 'basketball',
     workflow: 'basketball-savant-cloud.yml', maxAgeH: 30, tz: 'UTC',
     cron: ['17 16 * * *', '41 22 * * *', '41 1 * * *', '11 3 * * *', '41 9 * * *', '13 15 * * *'],

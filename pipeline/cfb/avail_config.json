@@ -5,6 +5,8 @@
  "big_12_reports_enabled": true,
  "acc_reports_enabled": true,
  "cfp_reports_enabled": false,
+ "vendor_hosts": ["app.hdintelligence.com"],
+ "_vendor_comment": "Adam, Dec 3 2026: the Big 12 and ACC report and archive pages embed app.hdintelligence.com, whose data comes from its own API; fetching it (JSON, and its script once to find the address) is allowed under the same window and crawl delay, every response archived. Add its API host here only if it differs.",
  "visit_window_utc": ["01:00", "06:45"],
  "crawl_delay_s": {"default": 5, "cfp": 30}
 }

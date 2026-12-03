@@ -1,6 +1,7 @@
 """Step 11. The site files under public/cfb/, split by season and team and loaded on demand.
 
-    python -m pipeline.cfb.site history         # 2014-2025 and the static files (the Mac; needs history)
+    python -m pipeline.cfb.build history        # every past season and the static files (the Mac; needs history).
+                                                # Not `site history`: site.py's own entry knows only season and sizes
     python -m pipeline.cfb.site season 2026     # one season's files (what a refresh writes)
     python -m pipeline.cfb.site sizes           # file counts and sizes
 

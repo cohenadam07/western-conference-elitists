@@ -2,8 +2,10 @@
 
 Built Dec 2, 2026 on branch `cfb-1.2-availability` from `research/cfb/BUILD-1.2-AVAILABILITY.md` (the brief's
 "1.2.0", renumbered 1.4.0 by Adam). The whole account, every check and number, is `research/cfb/AVAILABILITY.md`;
-this section is the map. Draft PR #115. Adam approved the connector changes (Dec 2); it merges only after the
-reports-era results test and the title-game dry run pass.
+this section is the map. Draft PR #115. Adam approved the connector changes (Dec 2) and the report vendor under six
+conditions (Dec 3); it merges only after the reports-era results test, the designation calibration and the
+title-game dry run pass. On Dec 3 the calibration and the dry run passed and **the reports-era results test failed**,
+before and after the depth fix it forced (AVAILABILITY.md, "The availability reports, and the depth fix").
 
 ## What shipped
 
@@ -15,7 +17,11 @@ reports-era results test and the title-game dry run pass.
 - **Pregame win chances with absences**, both numbers on every schedule row, and the playoff simulator drawing who
   plays in each remaining game. The résumé's method is unchanged; its inputs use full strength.
 - **Live signals** (`pipeline/cfb/avail_live.py`): carry-over, in-game injury notes, the bowl transfer-portal rule,
-  conference reports (Big Ten, Big 12, ACC; never the SEC) and a manual file with a source URL on every row.
+  the Big 12's and ACC's availability reports (`avail_reports.py`; the Big Ten's were not found; never the SEC) and
+  a manual file with a source URL on every row. A report status is priced at the rate men with it actually missed,
+  net of the listed-available rate.
+- **Known injuries keep their place** (Adam, Dec 3): a man known hurt before kickoff (a pregame report, an earlier
+  game's injury note, the manual file) is priced at his depth position in the last game he played.
 - **Page and connector.** The team page's Availability panel; `cfb_availability`, and the absences in `cfb_game`,
   `cfb_team_profile`, `cfb_team_rankings` and `cfb_playoff_field`.
 
@@ -30,6 +36,13 @@ reports-era results test and the title-game dry run pass.
   for the CFP), HTML only, never `/documents/`, never secsports.com. Every page fetched is kept, never overwritten,
   in `raw/avail_reports/<host>/` and packed into the month's archive tar (Adam, Dec 2: so the offensive line,
   kickers and punters can be fit once enough reports exist).
+- **The report vendor** (app.hdintelligence.com, behind both conferences' report pages): public POSTs, no key. Adam's
+  six conditions are in `avail_reports.py`'s header and AVAILABILITY.md. The archive (2025-26) was pulled once, Dec
+  3; after that, only `get-publish-public` per conference per night, after `guard`. The guard's baseline is
+  `$CFB_HOME/avail_reports_guard.json`; `$CFB_HOME/avail_reports_off.json` present = the source is off until a person
+  deletes it. The nightly job is `pipeline/cfb/avail_reports.sh` (launchd `com.wcehoops.cfb-reports`, 11:40pm ET;
+  Control Room `cfb-reports`), installed like the portal plist after merge. **Not settled:** how reports reach the
+  cloud (the repo is public; Adam decides). Until then a cloud refresh can't see them.
 - **The bowl portal list** (`pipeline/cfb/portal_daily.sh`, launchd `com.wcehoops.cfb-portal`, 4:12am ET): one CFBD
   call a day from Dec 1 to the title game, in the CFBD ledger under its own cap. CFBD's rows stay on the Mac; only
   ESPN id, team and date entered go to the data branch `cfb-portal`, which the cloud refresh fetches.
@@ -45,6 +58,13 @@ reports-era results test and the title-game dry run pass.
   before kickoff. The leak test (`avail.leak_test`, 14 slates) found six leaks that way; all fixed.
 - `pregame` must sort by (date, game_id) with a stable sort, or two rows at one kickoff sum in frame order.
 - `mac_archive.sh` keeps its own 8 GB free-disk floor; it skipped Dec 2 at 3 GB free.
+- The leak test's file reader skips the model's own `avail_*` tables (they are rebuilt), but `avail_reports.parquet`
+  is an input and must be filtered at kickoff like any other; ids (`pid`) must not be scrambled.
+- Game-day reports post about two hours before kickoff, mostly outside the robots window: live runs on the last
+  midweek report.
+- The report table's `week` is the game's ET date; the vendor's archive reaches the current week, so live rows win
+  where both hold a team's game (`all_rows`).
+- zsh does not word-split `$VAR` in a `for` loop: chain scripts run under bash.
 
 # College Football Savant 1.1.0: the stat expansion
 

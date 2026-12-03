@@ -254,6 +254,89 @@ def defenders(suffix="_all"):
 
 
 # ---------------------------------------------------------------- step 2: participation
+REPORT_OUT_MIDWEEK = ("Out", "Doubtful")      # the latest midweek report
+REPORT_OUT_GAMEDAY = ("Out",)                  # the game-day report, about two hours before kickoff
+
+
+def known_injured(sched, touched, sources=False):
+    """Absences known to be injuries BEFORE kickoff (Adam, Dec 3 2026), as (game_id, team, pid), from three sources:
+      - an availability report for that game (Big 12, ACC; 2025 on) listing him out or doubtful on the latest
+        midweek report, or out on the game-day report. Every report in the archive is a pregame report.
+      - an injury note in an EARLIER game of the team's season, after which he was not named again in that game:
+        every later game of that season up to and including the next one he plays in (2025 on: ESPN's play text has
+        no notes before)
+      - the manual file (pipeline/cfb/manual/availability_overrides.csv), status out or doubtful
+    A known-injured man is priced at the depth position he held in the last game he played, not where the recency
+    order has slid him while he sat (151 of 234 reported-out former starters had slid to backup; the reports-era
+    results test priced reported absences at a quarter of what they cost). Everyone else keeps the recency order."""
+    from . import avail_live
+    inj = set()
+    f = WORK / "avail_reports.parquet"
+    if f.exists():
+        R = pd.read_parquet(f, columns=["game_id", "team", "pid", "midweek", "gameday"])
+        R = R[R.pid.notna() & R.game_id.notna() & (R.midweek.isin(REPORT_OUT_MIDWEEK) | R.gameday.isin(REPORT_OUT_GAMEDAY))]
+        inj |= set(zip(R.game_id.astype(int), R.team.astype(int), R.pid.astype(int)))
+    else:
+        print("known injuries: no availability-report table (avail_reports.parquet): report-listed absences stay on the recency order")
+    n_rep = len(inj)
+    src = {"reports": set(inj), "notes": set(), "manual": set()}
+    seasons = sorted({int(y) for y in sched.season.unique()} & set(range(2025, LAST + 1)))
+    N = avail_live.notes_raw(seasons, quiet=True) if seasons else pd.DataFrame(columns=["game_id", "team", "pid", "returned"])
+    N = N[N.returned == False]                                    # noqa: E712  (None: unresolved, already dropped)
+    order = {}
+    for (y, t), sg in sched.sort_values(["date", "game_id"]).groupby(["season", "team"], sort=False):
+        order[t, y] = list(sg.game_id)
+    gseason = dict(zip(sched.game_id, sched.season))
+    n_note = 0
+    for r in N.itertuples():
+        gl = order.get((int(r.team), gseason.get(r.game_id)), [])
+        if r.game_id not in gl:
+            continue
+        for g in gl[gl.index(r.game_id) + 1:]:
+            inj.add((int(g), int(r.team), int(r.pid)))
+            src["notes"].add((int(g), int(r.team), int(r.pid)))
+            n_note += 1
+            if (g, int(r.pid)) in touched:
+                break
+    M = avail_live.manual_overrides()
+    M = M[M.status.isin(["out", "doubtful"]) & (M.pid.str.strip() != "")]     # a row naming no pid is priced live only
+    n_man = 0
+    if len(M):
+        sd = sched.assign(day=[str(pd.Timestamp(d).date()) for d in sched.date])      # as avail_live._manual_live reads it
+        gid = dict(zip(zip(sd.team.astype(int), sd.day), sd.game_id))
+        for r in M.itertuples():
+            g = gid.get((int(r.team), r.game_date))
+            if g is not None:
+                inj.add((int(g), int(r.team), int(r.pid)))
+                src["manual"].add((int(g), int(r.team), int(r.pid)))
+                n_man += 1
+    print(f"known injuries before kickoff: {len(inj)} man-games (reports {n_rep}, injury-note chains {n_note}, manual {n_man})")
+    return src if sources else inj
+
+
+def known_injured_sources():
+    """known_injured's three sets apart, over the full build's schedule (for the tests in avail_reports.fix_tests)."""
+    fall = frames("_all")
+    touched = set(zip(fall.game_id, fall.pid))
+    dfa = pd.read_parquet(WORK / "pg_dfn_all.parquet", columns=["game_id", "pid"])
+    touched |= set(zip(dfa.game_id, dfa.pid))
+    sched = (pd.read_parquet(WORK / "pg_team_all.parquet", columns=["season", "game_id", "team", "date"])
+             .query(f"season >= {FIRST} and season <= {LAST}").drop_duplicates(["game_id", "team"]))
+    sched = pd.concat([sched, upcoming()], ignore_index=True)
+    return known_injured(sched, touched, sources=True)
+
+
+def _restore_role(order, inj_here, last_rank):
+    """Put each known-injured man back at the depth position he held in the last game he played (best first)."""
+    movers = sorted((last_rank[p], p) for p in order if p in inj_here and p in last_rank)
+    if not movers:
+        return order
+    rest = [p for p in order if p not in {p for _, p in movers}]
+    for r, p in movers:
+        rest.insert(min(r - 1, len(rest)), p)
+    return rest
+
+
 def participation(write=True):
     """Who played, who was absent, who is unknown, for every listed player in every FBS team-game 2014-2026.
 
@@ -281,6 +364,7 @@ def participation(write=True):
     U = upcoming()
     sched = pd.concat([sched, U], ignore_index=True)
     UP = set(zip(U.game_id, U.team))
+    INJ = known_injured(sched, touched)
     # Players only: a negative id is the play-by-play's stand-in for an unidentified man (Dec 2: pid -103071 and
     # friends carried -0.9 EPA a dropback and made ±30-point group swings). Their plays stay in the team's totals.
     fa = fa[fa.pid > 0]
@@ -329,13 +413,16 @@ def participation(write=True):
             # constant offset (punters -3 points even where the predicted loss was zero). Dec 2 2026.
             vols = []
             nprev = sd.get("nmean")
+            last_rank = {}            # his depth position (1 = first) in the last game he played, this season
             for i, g in enumerate(gids):
                 Ngame = float(NG.get(g, 0.0))
                 Nexp_ = float(np.mean(vols)) if vols else (nprev if nprev else Ngame)
                 Nev = Nexp_ if (g, team) in UP else min(Ngame, Nexp_)
                 key_ = {p: rk[p] / rk_w for p in rk} if rk_w > 0 else {}
                 order = sorted(key_, key=lambda p: (-key_[p], -(np.median(hist[p]) if hist.get(p) else 0.0), p))
-                order = [p for p in order if key_[p] > 1e-4 or p in seed]
+                inj_here = {p for p in key_ if (g, team, p) in INJ}
+                order = [p for p in order if key_[p] > 1e-4 or p in seed or (p in inj_here and p in last_rank)]
+                order = _restore_role(order, inj_here, last_rank)
                 S = slot_acc / slot_w if slot_w > 0 else np.zeros(0)
                 S = np.concatenate([S, np.zeros(max(0, len(order) - len(S)))])
                 gotg = byg.get(g, {})
@@ -353,6 +440,8 @@ def participation(write=True):
                     else:
                         st = "unknown"
                     status[p] = st
+                    if st == "played":
+                        last_rank[p] = rank + 1
                     out.append((y, team, g, grp, p, rank + 1, float(S[rank]), lam, got, Ngame, st,
                                 p in seed and p not in played_yet, key_[p]))
                 if Ngame <= 0:
@@ -381,7 +470,7 @@ def participation(write=True):
     P = pd.DataFrame(out, columns=["season", "team", "game_id", "group", "pid", "rank", "share", "lam", "got", "N", "status", "seeded",
                                   "order_key"])
     P = P.merge(sched[["game_id", "team", "date"]], on=["game_id", "team"], how="left")
-    D = def_participation(touched, U)
+    D = def_participation(touched, U, INJ)
     P = pd.concat([P, D], ignore_index=True)
     global PREV_FINAL
     PREV_FINAL = prev_final
@@ -406,7 +495,7 @@ def upcoming():
     return x.sort_values(["date", "game_id"]).drop_duplicates("team").reset_index(drop=True)
 
 
-def def_participation(touched, U=None):
+def def_participation(touched, U=None, INJ=frozenset()):
     """Defenders, 2024 on: starters at each slot by recent appearances (ties: credited events), and the Poisson
     rule on box-score tackles for who was absent: his tackles per defensive play over the games he played, times
     the defensive plays of this game capped at the team's expected (its earlier games' mean). Per GAME, a healthy
@@ -433,6 +522,7 @@ def def_participation(touched, U=None):
         byg = {g: dict(zip(z.pid, z.tk)) for g, z in x.groupby("game_id")}
         evg = {g: dict(zip(z.pid, z.ev)) for g, z in x.groupby("game_id")}
         gp, ev, tk, rk, dp = {}, {}, {}, {}, {}
+        last_rank = {}                # (slot, pid) -> his place in the slot's order in the last game he played
         vols = []
         dec = np.exp(-1.0 / ORDER_TAU["*"])
         for g in sg.game_id:
@@ -445,6 +535,8 @@ def def_participation(touched, U=None):
                 # order: recent appearances (Adam: the last one or two games), then credited events
                 listed = [p for p in gp if slot_of.get(p) == s]
                 listed.sort(key=lambda p: (-rk[p], -ev[p], p))
+                lr = {p: last_rank[s, p] for p in listed if (s, p) in last_rank}
+                listed = _restore_role(listed, {p for p in listed if (g, team, p) in INJ}, lr)
                 for rank, p in enumerate(listed):
                     lam = tk[p] / dp[p] * Dev if dp.get(p, 0) > 0 else 0.0
                     if (g, team) in UP:
@@ -455,6 +547,8 @@ def def_participation(touched, U=None):
                         st = "absent"
                     else:
                         st = "unknown"
+                    if st == "played":
+                        last_rank[s, p] = rank + 1
                     out.append((y, team, g, s, p, rank + 1, gp[p], lam, byg.get(g, {}).get(p, 0.0), np.nan, st, False))
             for p in rk:
                 rk[p] *= dec
@@ -1241,6 +1335,116 @@ def results_table(Z, xcol, rcol, ycol):
     return b.drop(columns="sd"), stat, pval
 
 
+def results_frame(H, TT, S):
+    """The results test's rows: one per team-game and weight group, x the priced term (capped), r the raw one, y
+    what happened net of everything predicted except this term. S is the team-side frame report() builds."""
+    S2 = S.merge(TT.assign(mult=1.0).merge(H[["game_id", "bowl"]], on="game_id").assign(
+        x=lambda d: d.wt * d.dG * (1 + d.bowl * d.bowlw), r=lambda d: d.wt * d.dG_raw * (1 + d.bowl * d.bowlw)),
+        on=["game_id", "team"], how="inner")
+    S2["y"] = S2.margin - S2.pred_adj + S2.x          # what happened, net of everything predicted except this term
+    return S2
+
+
+def team_sides(H, TT):
+    """report()'s team-side frame: each game twice, from each team's side."""
+    from scipy.stats import norm
+    side = []
+    for hs, sgn in (("home", 1), ("away", -1)):
+        z = H[["game_id", hs, "margin", "pred_today", "pred_adj", "sigma", "season"]].rename(columns={hs: "team"})
+        z["margin"], z["pred_today"], z["pred_adj"] = sgn * z.margin, sgn * z.pred_today, sgn * z.pred_adj
+        side.append(z)
+    return pd.concat(side)
+
+
+POOLED_BINS = [-np.inf, -1.0, -0.25, -1e-9, 1e-9, np.inf]   # the pooled variant: every predicted loss past a point in one bin
+
+
+def results_on(Z, label):
+    """Adam's results test on a chosen set of team-game-groups Z (rows of results_frame), three ways, at the team
+    total: the standard bins (RESULT_BINS, cells under 10 team-games dropped), the pooled bins (POOLED_BINS: the
+    big predicted losses, too few for a bin each, in one) and the slope of what happened on what was priced
+    (1 = priced right; ordinary least squares, 90% interval). Plus the held-out log-loss of those team-games' games."""
+    global RESULT_BINS
+    from scipy.stats import norm
+    tot = Z.groupby(["game_id", "team"]).agg(x=("x", "sum"), margin=("margin", "first"), pred_adj=("pred_adj", "first"),
+                                              sigma=("sigma", "first")).reset_index()
+    tot["y"] = tot.margin - tot.pred_adj + tot.x
+    b1, s1, p1 = results_table(tot, "x", "x", "y")
+    keep = RESULT_BINS
+    RESULT_BINS = POOLED_BINS
+    try:
+        b2, s2, p2 = results_table(tot, "x", "x", "y")
+    finally:
+        RESULT_BINS = keep
+    t = tot[tot.x != 0]
+    X = np.column_stack([np.ones(len(t)), t.x])
+    beta = np.linalg.lstsq(X, t.y.to_numpy(), rcond=None)[0]
+    e = t.y.to_numpy() - X @ beta
+    se = float(np.sqrt((e @ e / max(len(t) - 2, 1)) * np.linalg.inv(X.T @ X)[1, 1])) if len(t) > 2 else np.nan
+    ll = float(np.mean(_ll(norm.cdf(tot.pred_adj / tot.sigma), (tot.margin > 0).astype(float))))
+    return dict(test=label, team_games=int(len(t)), p_standard=p1, bins_standard=len(b1), p_pooled=p2, bins_pooled=len(b2),
+                slope=float(beta[1]), slope_lo90=float(beta[1] - 1.645 * se), slope_hi90=float(beta[1] + 1.645 * se),
+                logloss=ll), pd.concat([b1.assign(test=label, bins="standard"), b2.assign(test=label, bins="pooled")])
+
+
+def _frame():
+    H = pd.read_parquet(WORK / "avail_holdout.parquet")
+    H = H[H.pred_today.notna() & H.pred.notna()]
+    TT = pd.read_parquet(WORK / "avail_holdout_terms.parquet")
+    S = team_sides(H, TT)
+    return H, TT, results_frame(H, TT, S)
+
+
+def _hit(D, listed):
+    D = D.copy()
+    D["wg"] = D.group.map(lambda g: WEIGHT_GROUP.get(g, g))
+    return {(int(r.game_id), int(r.team), r.wg) for r in D.itertuples()
+            if any((int(r.game_id), int(r.team), int(p)) in listed for p in str(r.absent).split())}
+
+
+def results_injury_hindsight():
+    """Adam's diagnostic (Dec 3 2026), 2014-2024, today's model, a check only: starter absences where the man came
+    back later that season to at least half his usual share (an injury in hindsight; the label never feeds the
+    model). Does the model underprice them the way it underprices reported absences? Offense only (defenders start
+    in 2024; 2024 included)."""
+    listed = hindsight_injuries()
+    D = pd.read_parquet(WORK / "avail_dg.parquet")
+    D = D[D.season.between(2014, 2024) & (D.n_absent > 0)]
+    hit = _hit(D, listed)
+    H, TT, S2 = _frame()
+    Z = S2[[k in hit for k in zip(S2.game_id.astype(int), S2.team.astype(int), S2.wg)]]
+    r, b = results_on(Z, "2014-2024: starters out who came back (injury in hindsight)")
+    print(f"absences: {len(listed)}, team-game-groups: {len(hit)}")
+    return r, b
+
+
+def hindsight_injuries():
+    """2014-2024, offense: (game_id, team, pid) of a starter (when he last played) absent, who played again later
+    that season with at least half his usual share (median of his last four games before). For a check only."""
+    P = pd.read_parquet(wpath("avail_participation"), columns=["season", "game_id", "team", "group", "pid", "rank", "status", "date", "got", "N"])
+    P = P[P.season.between(2014, 2024) & P.group.isin(OFF_GROUPS)].sort_values(["date", "game_id"])
+    listed = set()
+    for (y, t, g, p), x in P.groupby(["season", "team", "group", "pid"], sort=False):
+        st, sh = x.status.to_numpy(), (x.got / x.N.where(x.N > 0)).to_numpy()
+        rk = x["rank"].to_numpy()
+        gid = x.game_id.to_numpy()
+        played = [i for i in range(len(x)) if st[i] == "played" and sh[i] == sh[i]]
+        for i in range(len(x)):
+            if st[i] != "absent":
+                continue
+            before = [j for j in played if j < i]
+            after = [j for j in played if j > i]
+            if not before or not after:
+                continue
+            j0 = before[-1]
+            if rk[j0] > STARTERS.get(g, 2):           # a starter when he last played
+                continue
+            usual = float(np.median([sh[j] for j in before[-4:]]))
+            if usual > 0 and sh[after[0]] >= 0.5 * usual:
+                listed.add((int(gid[i]), int(t), int(p)))
+    return listed
+
+
 def report():
     from scipy.stats import norm
     rng = np.random.default_rng(20261202)
@@ -1324,10 +1528,7 @@ def report():
                          for n, m in (("all", L.index == L.index), ("QB change", qbm), ("any absence", L.game_id.isin(any_abs)))])
     line["mse_gap_closed"] = 1 - line.mse_adj / line.mse_today
     # Adam's results test: per weight group and for the team total, team-games, held out
-    S2 = S.merge(TT.assign(mult=1.0).merge(H[["game_id", "bowl"]], on="game_id").assign(
-        x=lambda d: d.wt * d.dG * (1 + d.bowl * d.bowlw), r=lambda d: d.wt * d.dG_raw * (1 + d.bowl * d.bowlw)),
-        on=["game_id", "team"], how="inner")
-    S2["y"] = S2.margin - S2.pred_adj + S2.x          # what happened, net of everything predicted except this term
+    S2 = results_frame(H, TT, S)
     res_rows, res_bins = [], []
     for c in WGROUPS:
         for era, z in (("all", S2[S2.wg == c]), ("starter absent", S2[(S2.wg == c) & (S2.n_st > 0)])):
@@ -1514,7 +1715,8 @@ def site_table(seasons=None, L=None, F=None):
 
 def leak_test(n_slates=10, per=5, seed=20261202):
     """Check 1 (BUILD 6.1), black box. Pick kickoff slates (one timestamp, several FBS games: ten at random from the
-    2015-2025 regular seasons, plus the first two of 2014 and of 2024); for each, re-read EVERY input file with all rows dated at or after that kickoff deleted, except the
+    2015-2025 regular seasons, the first two of 2014 and of 2024, and two 2025 slates whose availability reports
+    listed men out, where the known-injury rule moves men back to their old place); for each, re-read EVERY input file with all rows dated at or after that kickoff deleted, except the
     slate's own games, whose numbers are scrambled (each float column x U(0.5, 1.5)). Rebuild participation and
     the player-game rows from that, and require every pregame input of the slate's games to be unchanged: each
     man's depth-order key and rank, his rate (numerator, opportunities, team context, prior, rate), the group's
@@ -1559,16 +1761,32 @@ def leak_test(n_slates=10, per=5, seed=20261202):
         # and the first two full slates of each group's first season, where there is no earlier season to lean on
         # (2014: everything, QB runs as their own chain; 2024: the defenders). Added Dec 2 2026 after 2024 failed.
         pick += list(np.flatnonzero(ys == 2014)[:2]) + list(np.flatnonzero(ys == 2024)[:2])
+        # and two slates where a known injury moves a man back to his old place (Adam, Dec 3 2026: known before
+        # kickoff, from a pregame report or an earlier game's injury note): two 2025 slates with Big 12 or ACC
+        # games whose reports listed men out, those games first among the five
+        rep = real_read(WORK / "avail_reports.parquet", columns=["game_id", "pid", "midweek", "gameday"])
+        rep = rep[rep.pid.notna() & (rep.midweek.isin(REPORT_OUT_MIDWEEK) | rep.gameday.isin(REPORT_OUT_GAMEDAY))]
+        rg = set(rep.game_id.astype(int))
+        cand = [j for j in np.flatnonzero(ys == 2025) if sum(x in rg for x in slates.iloc[j]) >= 2]
+        inj_pick = [cand[len(cand) // 3], cand[2 * len(cand) // 3]] if len(cand) >= 2 else []
+        pick = [j for j in pick if j not in inj_pick] + inj_pick
         rows_, bad = [], []
         for j in pick:
-            T, gids = slates.index[j], list(rng.choice(slates.iloc[j], size=per, replace=False))
+            if j in inj_pick:
+                first = [x for x in slates.iloc[j] if x in rg][:per]
+                more = [x for x in slates.iloc[j] if x not in first]
+                gids = first + list(rng.choice(more, size=max(0, per - len(first)), replace=False)) if more else first
+                T = slates.index[j]
+            else:
+                T, gids = slates.index[j], list(rng.choice(slates.iloc[j], size=per, replace=False))
             T = _pd.Timestamp(T)
             T = T.tz_localize("UTC") if T.tzinfo is None else T
 
             def rp(path, *a, **k):
                 df = real_read(path, *a, **k)
                 name = _P(str(path)).name
-                if name.startswith("avail_") or "game_id" not in df.columns and "date" not in df.columns:
+                # the model's own tables are rebuilt, not read; the availability reports are an input (Dec 3 2026)
+                if (name.startswith("avail_") and name != "avail_reports.parquet") or "game_id" not in df.columns and "date" not in df.columns:
                     return df
                 if "game_id" in df.columns:          # one clock for every file: the game's own kickoff
                     d = df.game_id.map(gdate)
@@ -1581,7 +1799,7 @@ def leak_test(n_slates=10, per=5, seed=20261202):
                 if "game_id" in df.columns:
                     m = df.game_id.isin(gids).to_numpy()
                     for c in df.columns:
-                        if df[c].dtype.kind == "f" and c not in ("season",):
+                        if df[c].dtype.kind == "f" and c not in ("season", "pid"):
                             v = df[c].to_numpy().copy()
                             v[m] = v[m] * rng.uniform(0.5, 1.5, m.sum())
                             df[c] = v

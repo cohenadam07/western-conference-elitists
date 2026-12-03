@@ -5,7 +5,8 @@ The code is `pipeline/cfb/avail.py` (history, values, weights, checks), `avail_l
 kickoff), `avail_seed.py` (the refresh without history), and the wiring in `rating.py`, `playoff.py` and `site.py`.
 Every table below is a file in `research/cfb/out/` named `avail_*`.
 
-Data through November 28, 2026 (week 13). Held-out means leave-one-season-out for 2014-2025 (each season predicted
+Data through November 28, 2026 (week 13). Every number below is from the refit of December 3, 2026, with the
+injury-known depth rule (see "The availability reports, and the depth fix they forced"). Held-out means leave-one-season-out for 2014-2025 (each season predicted
 by a model fit without it), then 2026 to date as a final holdout fit on 2014-2025 only.
 
 Words used throughout:
@@ -23,7 +24,9 @@ Words used throughout:
 Each player is worth what he adds over the man who replaces him. For every FBS team-game since 2014 we know who
 played and, by a Poisson test on his usual share, who was absent. The depth order is the coach's latest: each
 man's share of the group in the last games, a game k ago weighing exp(−k/1) at quarterback and exp(−k/2) elsewhere,
-so a starter who lost his job stops being the starter within a game or two. A missing man's opportunities go to the
+so a starter who lost his job stops being the starter within a game or two; but a man known to be hurt before
+kickoff (a pregame availability report, an injury note in an earlier game, the manual file) keeps the place he held
+the last time he played. A missing man's opportunities go to the
 men below him by the refill rule each group's data chose. A player with little sample is pulled toward a prior rate
 fit only on players who stepped in for a missing starter (by position, class, recruiting stars and the team's own
 rate in the group). The weights turning ΔG into points were fit on 2014-2025 results by ridge regression toward what
@@ -33,23 +36,23 @@ the closing betting line priced, the prior's strength set by leave-one-season-ou
 
 | group | w | 90% interval | market-implied prior | games with an absence | a single starter out, typical cost |
 |---|---:|---|---:|---:|---|
-| QB | 0.677 | 0.432–0.944 | 0.419 | 2,648 | −0.84 points on average; −2.5 in the worst tenth |
-| Running game (backs and QB runs) | 0.937 | 0.569–1.302 | 0.876 | 3,608 | −0.29; −0.9 in the worst tenth |
-| Receivers (WR, TE, RB targets) | 0.480 | 0.147–0.818 | 0.488 | 3,629 | −0.26; −0.6 in the worst tenth |
-| Edge rushers | 0.672 | 0.090–1.247 | 0.678 | 133 | −0.27 |
-| Interior line | 0.678 (market) | 0.093–1.263 | 0.678 | 103 | −0.17 |
-| Linebackers | 0.733 | 0.145–1.336 | 0.678 | 300 | −0.22 |
-| Corners | 0.684 | 0.101–1.277 | 0.678 | 199 | −0.06 |
-| Safeties | 0.678 (market) | 0.093–1.263 | 0.678 | 171 | −0.08 |
-| Returners | 1.709 (market) | 0.130–3.454 | 1.709 | 386 | −0.22 |
-| Bowl and playoff games (extra, multiplies every group) | 0.934 | 0.619–1.239 | 0.659 | 480 | — |
+| QB | 0.709 | 0.465–0.960 | 0.413 | 2,655 | −0.91 points on average; −2.7 in the worst tenth |
+| Running game (backs and QB runs) | 0.918 | 0.547–1.289 | 0.871 | 3,560 | −0.30; −0.9 in the worst tenth |
+| Receivers (WR, TE, RB targets) | 0.476 | 0.145–0.815 | 0.491 | 3,634 | −0.26; −0.6 in the worst tenth |
+| Edge rushers | 0.683 | 0.129–1.218 | 0.709 | 137 | −0.26 |
+| Interior line | 0.700 (market) | 0.148–1.230 | 0.709 | 103 | −0.16 |
+| Linebackers | 0.763 | 0.214–1.297 | 0.709 | 317 | −0.24 |
+| Corners | 0.708 | 0.160–1.237 | 0.709 | 200 | −0.08 |
+| Safeties | 0.700 (market) | 0.143–1.230 | 0.709 | 187 | −0.08 |
+| Returners | 1.703 (market) | 0.197–3.479 | 1.699 | 385 | −0.22 |
+| Bowl and playoff games (extra, multiplies every group) | 0.940 | 0.627–1.235 | 0.663 | 480 | — |
 
 In plain words:
-1. **Quarterback.** Losing a starting quarterback for his backup costs about 0.8 points on average, but the average
+1. **Quarterback.** Losing a starting quarterback for his backup costs about 0.9 points on average, but the average
    hides two kinds of game: half the time the backup's rate is as good as the starter's (a job lost, a platoon, a
    capable second-stringer) and it costs nothing; when the drop is real it costs 2 to 4 points, and the worst
-   tenth 2.5 or more. The results moved this weight above what the market priced (0.68 against 0.42).
-2. **Running game.** Each point of expected rushing value lost costs about 0.94 points of margin, close to the market.
+   tenth 2.7 or more. The results moved this weight above what the market priced (0.71 against 0.41).
+2. **Running game.** Each point of expected rushing value lost costs about 0.92 points of margin, close to the market.
 3. **Receivers.** About half a point per point of value: a receiver's expected points are partly his quarterback's.
 4. **Defense.** Fit on 2024-2025 only (BUILD 1e: the seasons stat crews log tackles fully). The five groups share
    one market prior (one number fit on all defensive absences; per group, the market data was too thin and a
@@ -59,15 +62,23 @@ In plain words:
    few kicks for the Poisson test (two fill-in games in twelve seasons), and a punter "absent" in history was
    mostly a punter in a game his team didn't need to punt in, which the results test showed as a constant −3 points
    in every bin. They are listed on the page when out and marked "not counted".
-7. **The offensive line is not counted.** College play-by-play never names linemen, and the availability-report
-   era is too short to fit w_OL; flagged in the review list.
+7. **The offensive line is not counted.** College play-by-play never names linemen, so only the availability
+   reports can say when one is out, and they reach back two seasons in two conferences (Big 12 and ACC, 2025-26;
+   the Big Ten's reports were not found). Linemen are the most-listed position on them (791 man-games listed out,
+   68% of team-games have at least one), but in those 573 team-games the margin against the model does not move
+   with the number of linemen out (+0.36 points per lineman out, ± 0.51): there is nothing to fit a weight to yet,
+   with or without a prior. Every report page pulled is archived from now on, so the line, kickers and punters can
+   be fit when more seasons exist.
 
 ## The checks
 
-All on held-out games. All pass.
+All on held-out games. All pass except two, both after the December 3 depth fix, reported and not adjusted (Adam's
+rule: rerun once, report what fails): the reports-era results test, and the running game's all-absences results
+test (p = 0.055). Both are below.
 
-1. **No leakage: passes, after fixing six leaks it found.** The test is black-box: for 70 games (ten kickoff
-   slates of 5 drawn from 2015-2025, seeded, plus the first two full slates of 2014 and of 2024), every input file is re-read with every row dated at or after kickoff deleted and the
+1. **No leakage: passes, after fixing six leaks it found.** The test is black-box: for 80 games (ten kickoff
+   slates of 5 drawn from 2015-2025, seeded, the first two full slates of 2014 and of 2024, and since Dec 3 two 2025
+   slates whose availability reports listed men out), every input file is re-read with every row dated at or after kickoff deleted and the
    game's own numbers scrambled (×0.5 to ×1.5); participation and the player rows are rebuilt from that, and every
    pregame input of those games (each man's depth-order key and rank, numerator, opportunities, team context, prior,
    rate, the group's expected volume, the defence's expected plays) must be unchanged to 1e-9. The first run failed;
@@ -79,54 +90,73 @@ All on held-out games. All pass.
    2014 measured every defence against its own whole season's league level (and 2014's openers took that
    season's mean volume). A group's first season now uses the league's games before kickoff; where nothing came
    before (14 team-game-groups on 2014's opening kickoffs), there is no adjustment. Everything below was refit
-   after the fixes. `avail_check_leakage.csv`.
+   after the fixes. On Dec 3 the report table joined the inputs (filtered at kickoff, its ids never scrambled) and
+   all 16 slates pass; one of the two new slates holds 35 rows the known-injury rule moved.
+   `avail_check_leakage.csv`.
 2. **Held-out accuracy** (`avail_check_accuracy.csv`, log-loss change with a 90% bootstrap interval):
 
    | games | 2014-2025 | 2026 to date |
    |---|---|---|
-   | all | −0.0011 (−0.0018 to −0.0003), 9,085 games | −0.0014 (−0.0034 to +0.0006), 764 |
-   | with any absence | −0.0012 (−0.0020 to −0.0004) | −0.0014 (−0.0036 to +0.0007) |
-   | a quarterback change | −0.0050 (−0.0089 to −0.0008), 1,456 | −0.0074 (−0.0185 to +0.0037), 124 |
-   | 2+ out in one group | −0.0014 (−0.0029 to 0.0000) | −0.0023 (−0.0062 to +0.0013) |
-   | bowls and playoff games | −0.0151 (−0.0248 to −0.0050), 480 | (none yet) |
-   | no absences | +0.0003 (−0.0001 to +0.0007), 790: no worse beyond noise | −0.0017, 37 |
+   | all | −0.0011 (−0.0019 to −0.0004), 9,085 games | −0.0022 (−0.0044 to 0.0000), 764 |
+   | with any absence | −0.0012 (−0.0020 to −0.0004) | −0.0022 (−0.0047 to 0.0000) |
+   | a quarterback change | −0.0051 (−0.0093 to −0.0009), 1,467 | −0.0097 (−0.0206 to +0.0007), 139 |
+   | 2+ out in one group | −0.0015 (−0.0030 to 0.0000) | −0.0032 (−0.0074 to +0.0008) |
+   | bowls and playoff games | −0.0151 (−0.0253 to −0.0037), 480 | (none yet) |
+   | no absences | +0.0003 (−0.0001 to +0.0008), 790: no worse beyond noise | −0.0020, 37 |
 
    The gains are largest where they should be: bowls (opt-outs) and quarterback changes. Brier score moves the same way.
 3. **Calibration by decile** (`avail_check_calibration.csv`): predicted and actual win rates agree in every decile
-   (largest gap: 55.2% predicted vs 57.7% won in the fifth); χ² across deciles p = 0.84.
+   (largest gap: 62.1% predicted vs 64.3% won in the sixth); χ² across deciles p = 0.88.
 4. **Every group earns its place** (`avail_check_groups_earn.csv`). Adding each group's adjustment alone, held out:
-   QB −0.0017, running game −0.0006, receivers −0.0007, edge −0.0005, linebackers −0.0015, corners −0.0005 improve.
-   **Interior line (+0.0017) and safeties (+0.0002) made it worse and fall back to the market weight**, as the
+   QB −0.0021, running game −0.0007, receivers −0.0007, edge −0.0007, linebackers −0.0016, corners −0.0007 improve.
+   **Interior line (+0.0014) and safeties (+0.0001) made it worse and fall back to the market weight**, as the
    brief says, not to zero. Returners also fell back on the first pass. The decision is made once, on the first
    complete pass, and frozen (`avail_fallback.json`) so the fit cannot be iterated until it looks good; after the
    leakage fixes the rerun puts returners at −0.0003 (−0.0022 to +0.0018), inside noise either way, and the frozen
-   decision stands. The fallback weight (1.709) is 3% from the fitted one (1.764).
+   decision stands. The fallback weight (1.703) is 3% from the fitted one (1.754).
 5. **The stacking table** (`avail_check_stacking.csv`; k = the most men out in any one group, team-games):
 
    | k | team-games | won | today's model | adjusted | actual margin | predicted, today | predicted, adjusted |
    |---|---:|---:|---:|---:|---:|---:|---:|
    | 0 | 4,656 | 54.4% | 53.7% | 53.9% | +2.5 | +2.2 | +2.3 |
-   | 1 | 10,047 | 50.2% | 50.6% | 50.6% | −0.1 | +0.3 | +0.3 |
-   | 2 | 4,039 | 46.2% | 45.8% | 45.6% | −2.1 | −2.4 | −2.5 |
-   | 3+ | 956 | 42.6% | 43.9% | 43.4% | −2.3 | −3.3 | −3.5 |
+   | 1 | 10,053 | 50.2% | 50.5% | 50.6% | −0.1 | +0.3 | +0.3 |
+   | 2 | 4,043 | 46.2% | 45.8% | 45.6% | −2.1 | −2.4 | −2.5 |
+   | 3+ | 946 | 42.5% | 43.9% | 43.5% | −2.2 | −3.2 | −3.5 |
 
-   Losing several men at once does hit: teams with three or more out in one group win 42.6% and lose by 2.3 points
+   Losing several men at once does hit: teams with three or more out in one group win 42.5% and lose by 2.2 points
    more than teams with none out lose by. The adjusted model moves k = 0 and k = 3+ the right way; at 3+ both
    models already expected a bigger margin loss than happened (the 3+ games are mostly receivers, the group
    with the smallest weight).
 6. **The refill rule** (`avail_refill.json`): for each group, two rules for where a missing man's opportunities go,
    scored against where they actually went (absolute share error, starter-absent games). "Shift" (everyone below
    moves up one slot) wins for the running game, QB runs, receivers, returners and punters; at quarterback a
-   proportional split with 60% to the next man wins (0.258 vs 0.267 for shift).
-7. **Designation probabilities: not yet run.** Needs the conference reports, fetched tonight in Adam's window
-   (below). Until they are in, the live chances come from the signals in step 3 of the brief that are measured:
-   carry-over, in-game injury notes and the bowl portal rule.
+   proportional split with 60% to the next man wins (0.263 vs 0.273 for shift).
+7. **Designation probabilities: pass** (`avail_designations.csv`, `avail_check_designations.csv`). How often a man
+   listed with each status actually missed the game, Big 12 and ACC, 2025-26 (the man's latest midweek status, and
+   the game-day report's), against the participation table:
+
+   | stage | status | men | missed | 90% interval |
+   |---|---|---:|---:|---|
+   | midweek | out | 544 | 98.0% | 96.8–98.8% |
+   | midweek | doubtful | 58 | 98.3% | 93.5–99.7% |
+   | midweek | questionable | 286 | 46.5% | 41.7–51.4% |
+   | midweek | probable | 425 | 10.4% | 8.1–13.0% |
+   | midweek | available | 328 | 6.1% | 4.2–8.6% |
+   | game day | out | 650 | 98.2% | 97.1–98.9% |
+   | game day | game time decision | 219 | 41.1% | 35.7–46.6% |
+   | game day | available | 771 | 7.5% | 6.1–9.2% |
+
+   Held out: rates fit on 2025 predict 2026 (χ² 8.16 over 8 cells, p = 0.42), and fit on 2026 predict 2025
+   (χ² 10.19, p = 0.25). Listed men matched to ESPN ids: 99.6% (ACC 2025 99.0%, ACC 2026 99.9%, Big 12 2025 99.7%,
+   Big 12 2026 100%; the brief's bar is 98% per conference). "Available" prices as zero live: the 6-8% who missed
+   are mostly backups who did not get in, which the model prices for no one, and every other status is priced net
+   of that rate.
 8. **The full-strength rating predicts as well as today's** (`avail_check_fullstrength_vs_today.csv`): +0.0001
-   log-loss (−0.0001 to +0.0003) on 2014-2025 and +0.0002 (−0.0003 to +0.0008) on 2026. A tie, not a gain: on its
+   log-loss (0.0000 to +0.0003) on 2014-2025 and +0.0006 (−0.0001 to +0.0013) on 2026. A tie, not a gain: on its
    own (with no absences added back for the game being predicted) it is neither better nor worse. Its value is that
    it is the right base for adding a game's absences, which check 2 measures. Flagged in the review list.
 9. **Against the closing line, internal only** (`avail_check_closing_line.csv`): the adjustment closes 0.9% of our
-   squared gap to the line overall, 1.0% in games with any absence, and 4.1% in quarterback-change games. Never on
+   squared gap to the line overall, 1.1% in games with any absence, and 3.8% in quarterback-change games. Never on
    the page or through the connector.
 10. **Live dry run**: see "This week", below.
 
@@ -135,41 +165,45 @@ All on held-out games. All pass.
 ΔG is capped at zero: an absence never makes a team better. The brief asked that the cap bind in under 2% of
 team-games. It binds far more often, and Adam's ruling replaced that bar with **the results test**: held out,
 team-games grouped by predicted loss (ΔR bins), predicted loss against the actual margin against today's model,
-and it must pass. It passes for every group and for the team total (`avail_check_results_test.csv`):
+and it must pass. After the December 3 refit it passes for every group but one, and for the team total
+(`avail_check_results_test.csv`; before the fix in brackets):
 
 | group | team-games | χ² p (all absences) | χ² p (starter absent) |
 |---|---:|---:|---:|
-| QB | 6,474 | 0.38 | 0.74 |
-| Running game | 8,893 | 0.15 | 0.54 |
-| Receivers | 5,529 | 0.61 | 0.90 |
-| Edge | 216 | 0.64 | |
-| Interior line | 181 | 0.63 | |
-| Linebackers | 602 | 0.78 | |
-| Corners | 420 | 0.91 | |
-| Safeties | 408 | 0.38 | |
-| Returners | 779 | 0.22 | |
-| Team total | 10,049 | 0.31 | |
+| QB | 6,462 | 0.60 (0.38) | 0.65 (0.74) |
+| Running game | 8,897 | **0.055, fails** (0.15) | 0.69 (0.54) |
+| Receivers | 5,538 | 0.67 (0.61) | 0.84 (0.90) |
+| Edge | 227 | 0.52 (0.64) | |
+| Interior line | 187 | 0.53 (0.63) | |
+| Linebackers | 646 | 0.82 (0.78) | |
+| Corners | 438 | 0.64 (0.91) | |
+| Safeties | 466 | 0.40 (0.38) | |
+| Returners | 779 | 0.23 (0.22) | |
+| Team total | 10,050 | 0.35 (0.31) | |
+
+The running game fails in one bin, and not one the fix aimed at: the 4,654 team-games where the cap bound (the man
+in his place rated at least as good) beat today's model by +0.62 points (± 0.23, z = 2.75); before the fix the same
+bin was +0.39 (± 0.23). Its starter-absent test passes (0.69).
 
 The test is the evidence that capped cases really lose nothing (`avail_check_results_bins.csv`). At quarterback,
-starter absent: in the 703 team-games where the cap bound (the man in his place rated at least as good), the actual
-margin against today's model was −0.18 ± 0.58 points, no measurable loss; in the 66 where the predicted loss was over
-4 points, −6.1 predicted and −6.7 actual (± 2.2).
+starter absent: in the 705 team-games where the cap bound (the man in his place rated at least as good), the actual
+margin against today's model was +0.27 ± 0.58 points, no measurable loss; in the 79 where the predicted loss was over
+4 points, −6.1 predicted and −7.3 actual (± 1.9).
 
-**The reports-era results test** (Adam's second addition: absences of players listed out on an availability
-report) needs the archived reports; it runs tonight with the report pulls and must pass before the review.
-
-**How often the cap binds, and why** (`avail_cap_causes.csv`; team-games where a starter was absent, 8,782):
+**How often the cap binds, and why** (`avail_cap_causes.csv`; team-games where a starter was absent, 9,057; before
+the December 3 fix, 8,782 at 31.7%):
 
 | cause | team-games | binds |
 |---|---:|---:|
-| job lost (benching or demotion: he played again but never got back to half his usual share) | 409 | 52% |
-| platoon (the next man's recent share was at least half the starter's: two men shared it) | 3,554 | 28% |
-| injury, season over (never played for the team again that season) | 1,848 | 32% |
-| injury or suspension, short (came back to at least half his usual share) | 2,973 | 33% |
-| **all starter absences** | 8,782 | **31.7%** |
+| job lost (benching or demotion: he played again but never got back to half his usual share) | 409 | 51% |
+| platoon (the next man's recent share was at least half the starter's: two men shared it) | 3,697 | 28% |
+| injury, season over (never played for the team again that season) | 1,963 | 33% |
+| injury or suspension, short (came back to at least half his usual share) | 2,988 | 33% |
+| **all starter absences** | 9,057 | **32.1%** |
 
-By position (starter absences): QB 42%, QB runs 42%, running backs 42%, returners 46%, punters 37%, corners 34%,
-safeties 34%, linebackers 27%, interior line 20%, edge 18%, receivers 13%.
+Where only backups were absent it binds in 37.6% (37.2% before). By position (starter absences): QB 42%, QB runs
+45%, running backs 42%, returners 46%, punters 37%, corners 37%, safeties 33%, linebackers 27%, interior line 21%,
+edge 19%, receivers 13%.
 
 Why it is high: the cap binds when the man who takes the snaps has a pregame rate at least as good as the man who
 is out. That is common, and usually right. A starter who lost his job lost it to someone the coach judged better
@@ -183,19 +217,111 @@ season-long recency-weighted share (a game k ago at exp(−k/4)). Now it is exp(
 elsewhere, games missed counting as zero, and shares belong to depth slots so a demoted starter holds a backup's
 slot. Binding where a starter was absent fell from **40.0% to 31.7%**; at quarterback from **47.8% to 42.1%**.
 
+## The availability reports, and the depth fix they forced (Dec 3 2026)
+
+**The source.** The Big 12's and ACC's football availability pages embed a report vendor's app
+(app.hdintelligence.com), which fills the page from public, unauthenticated requests: no login, no key, no token,
+credentials off. Adam approved reading it under six conditions, all in `pipeline/cfb/avail_reports.py` and
+`avail_live.polite_get`: a user agent naming WCE with a contact address, never a browser's; only the requests the
+page itself makes (`get-publish-public` for the current report, one per conference per run); the 01:00-06:45 UTC
+window and 5 seconds between requests; the archive (2025-26, 7,041 rows) pulled once, four requests, and read from
+our own copy after; every run first checks the vendor's and both conferences' robots.txt, the terms link in each
+report page's footer and the words of those terms against a recorded baseline (`avail_reports guard`), and a change,
+a 403 or 429, or anyone asking us to stop switches the source off until a person turns it back on
+(`$CFB_HOME/avail_reports_off.json`); a change in the data's shape raises `FormatChanged` and the model falls back
+to its other signals. The page shows a listed man's status and a source label ("questionable: Big 12 availability
+report"), never the report. Every response is archived gzipped under `raw/avail_reports/`.
+
+The Big Ten's reports were not found on bigten.org and stay out (Adam: only if they come from the same vendor under
+the same conditions). The College Football Playoff's robots.txt allows every reader (crawl delay 30 s, no visit
+window); it publishes no availability reports, so the switch stays off.
+
+**The reports-era results test failed, and why.** Adam's second results test, held out, on the team-game-groups of
+Big 12 and ACC games where an absent man had been listed out or doubtful (the latest midweek report) or out (game
+day). The standard bins passed (p = 0.12) only because the large predicted losses fell into bins of fewer than 10
+team-games; pooled, it failed (p = 0.083), and the slope of what happened on what was priced was 4.3 (90%: 1.6 to
+7.1; 1 is priced right). The cause: the recency depth order demotes an injured starter while he sits, exactly as it
+demotes a man who lost his job. Of 234 reported-out men who were starters the last time they played, 151 were being
+priced as backups.
+
+**The fix** (Adam's ruling, history and live alike): a man known to be hurt **before kickoff** keeps the depth
+position he held in the last game he played. Known before kickoff means one of: a pregame availability report for
+that game (out or doubtful midweek, out on game day); an injury note in an earlier game of the team's season after
+which he was not named again in that game, for every later game up to and including the next one he plays; or the
+manual file. Everyone else keeps the recency order, so job losses and platoons are untouched. ESPN's play text has
+injury notes from 2025 only (2014-2024: one, in 2023), so the fix changes 2025-2026 and nothing earlier: 6,658 of
+817,118 player-game rows moved, and 515 absences moved back up the order. Sixty statuses changed with them (a man's
+usual share counts only games where no one above him was out, and "above" now follows the restored order). The
+leakage test gained two 2025 slates whose reports listed men out, and reads the report table as an input, filtered
+at kickoff like every other.
+
+**Rerun once, as Adam set it; nothing adjusted after.** The three tests, before and after (`avail_check_fix.csv`;
+slope 1 = priced right; log-loss of those team-games' games, held out):
+
+| test | version | team-games | standard p | pooled p | slope (90%) | log-loss |
+|---|---|---:|---:|---:|---|---:|
+| 1. reports era: Big 12 and ACC, listed out or doubtful, 2025-26 | before | 223 | 0.12 | 0.083 | 4.33 (1.59 to 7.06) | 0.6037 |
+| | after | 274 | **0.008** | **0.002** | **3.70 (1.99 to 5.40)** | 0.5914 |
+| 2. confirmation: injury-note absences, games with no Big 12 or ACC team, 2025-26 | before | 64 | 0.62 | 0.68 | −0.94 (−7.08 to 5.21) | 0.5696 |
+| | after | 90 | 0.69 | 0.53 | 0.31 (−2.48 to 3.10) | 0.5466 |
+| 3. diagnostic, 2014-24: starters out who came back to half their share (hindsight; never fed to the model) | before | 1,673 | 0.092 | **0.027** | 1.29 (0.55 to 2.04) | 0.5249 |
+| | after | 1,663 | 0.071 | **0.026** | 1.23 (0.53 to 1.93) | 0.5249 |
+
+Paired, after minus before on the same team-games: test 1, log-loss −0.0067 (−0.0103 to −0.0035), slope closer to 1
+by 0.38 (−1.86 to +4.23); test 2, log-loss +0.0014 (−0.0045 to +0.0072), slope closer to 1 by −1.00 (−4.13 to
++4.04).
+
+Verdicts, by the rules written before the numbers were seen:
+1. **Reports era: fails.** Both binned tests fail and the slope's interval excludes 1. The fix priced more of these
+   absences (223 team-games to 274) and the predictions on those games improved (log-loss −0.0067, its interval
+   below zero), but reported absences still cost several times what is priced: where the model predicted 1 to 4
+   points lost, the teams lost 11 to 12 more than today's model expected (± 3.3 to 3.9).
+2. **Confirmation: inconclusive.** 91 team-games; the slope's change straddles zero by four points either way.
+   Log-loss is not worse beyond noise.
+3. **The diagnostic confirms the direction in seasons that played no part in finding it.** Starters who sat and
+   came back cost about twice what was priced where the predicted loss was over a point (−2.2 predicted, −4.2
+   actual ± 1.0, pooled p = 0.027). The fix does not touch these seasons (no notes, no reports), so its numbers
+   barely move.
+
+So the depth order was a real defect and fixing it helped, but it is not the whole of what the reports know. What
+the rest is, nothing here has tested. The merge gate Adam set (this test passing) is not met.
+
+**What the refit moved** (each group's weight, and how often the cap binds):
+
+| group | weight before | weight after |
+|---|---:|---:|
+| QB | 0.677 | 0.709 |
+| Running game | 0.937 | 0.918 |
+| Receivers | 0.480 | 0.476 |
+| Edge | 0.672 | 0.683 |
+| Interior line (market) | 0.678 | 0.700 |
+| Linebackers | 0.733 | 0.763 |
+| Corners | 0.684 | 0.708 |
+| Safeties (market) | 0.678 | 0.700 |
+| Returners (market) | 1.709 | 1.703 |
+| Bowl and playoff extra | 0.934 | 0.940 |
+
+The cap binds in 32.1% of starter absences (9,057 team-games) against 31.7% (8,782) before, and 37.6% of
+backup-only absences against 37.2%; over every team-game with an absence, 36.0% against 35.6%.
+
 ## Who is out before kickoff (live)
 
 In order of trust; the largest applies when several do:
 
-1. **Conference availability reports**: tonight (Adam's rules: Big Ten, Big 12 and ACC only, 01:00-06:45 UTC,
-   5-second crawl delay, HTML only, never `/documents/`; the SEC never, its parser built behind a switch that is
-   off and is never run). Results go here once fetched and parsed.
-2. **ESPN's college injury feed**: to be retested after Wednesday night's report release (Georgia, team 61).
+1. **Conference availability reports** (Big 12 and ACC, above): a listed man's latest status replaces every
+   estimate below, at the rate men with that status and stage actually missed (check 7), net of the "available"
+   rate; "available" is zero. A
+   man listed out or doubtful also keeps his old place in the depth order. The SEC never: its parser stays behind a
+   switch that is off and is never run.
+2. **ESPN's college injury feed: not a source.** Retested Dec 3 2026 02:02 UTC, after Wednesday night's reports: the
+   league feed holds three entries, the newest from November 2022, and Georgia's team feed (team 61) is empty.
 3. **Carry-over** (`avail_carry.csv`): a man who missed the team's last k games, with no newer report, misses the
-   next with probability: quarterback 65% (k = 1), 77% (2), 81% (3), 89% (4+); other offense 53%, 69%, 79%, 91%;
-   defense 36%, 55%, 63%, 80%; specialists 68%, 82%, 88%, 93%. Fit on 2014-2025.
+   next with probability: quarterback 65% (k = 1), 77% (2), 81% (3), 89% (4+); other offense 53%, 69%, 79%, 92%;
+   defense 35%, 58%, 69%, 83%; specialists 68%, 82%, 88%, 94%. Fit on 2014-2025. (Refit Dec 3; the table committed
+   before it predated earlier participation changes: fit on the participation just before the depth fix, it gives
+   the same cases within two.)
 4. **In-game injury notes** (every conference, Adam's substitute for the SEC; `avail_injury_notes.csv`): a man the
-   play-by-play notes as injured who was not named again in that game missed the next game 22.0% of the time
+   play-by-play notes as injured who was not named again in that game missed the next game 21.9% of the time
    (offense 31%, defense 20%); one who returned, 4.6%. 97% of notes resolve to a rostered player.
 5. **Bowls: the transfer portal** (`avail_portal.csv`, 2021-2025 bowls): a man who entered the portal before his
    team's bowl missed it 79% of the time (starters) and 75% (others); one who entered after, 17-19%. 87% of portal
@@ -265,7 +391,31 @@ Points are ΔR summed over FBS games (own: what the team's absences cost it; opp
 
 ## This week
 
-(The live dry run on the conference title games, check 10: filled in once tonight's reports are in.)
+Check 10, the live dry run (`avail_check_dry_run.csv`), Dec 3 2026 ~02:10 UTC: every coming game, from the
+Initial reports (Big 12 published Dec 1, ACC Dec 2), carry-over, injury notes and the manual file (empty). Win
+chance for the home team at full strength and with this game's absences; ΔR is each side's expected adjustment.
+
+| game | full strength | with absences | ΔR home | ΔR away | what moves it |
+|---|---:|---:|---:|---:|---|
+| Wake Forest at Miami (ACC) | 51.1% | 52.1% | −0.02 | −0.44 | Wake: RB Ty Clark III out (report), and QB Gio Lopez probable (4.6% out, −4.1 if he is) |
+| Texas Tech at Utah (Big 12) | 65.3% | 65.4% | 0.00 | −0.06 | Texas Tech: three questionable at 43%, WR Jalen Jones out; Utah's listed men cost nothing |
+| Indiana at UCLA (Big Ten) | 34.5% | 34.0% | −0.24 | −0.03 | UCLA: LB Jalen Woods missed two (58%) |
+| Texas at Georgia (SEC) | 73.7% | 73.8% | 0.00 | −0.03 | carry-over only |
+| North Texas at UTSA (American) | 55.7% | 58.6% | −0.40 | −1.59 | North Texas QB Tayven Jackson missed two (77%, −2.1 if out) |
+| San Diego State at Boise State (Mountain West) | 82.0% | 82.3% | −0.01 | −0.21 | |
+| Jacksonville State at Liberty (C-USA) | 86.8% | 86.6% | −0.21 | 0.00 | |
+| Toledo at Buffalo (MAC) | 29.5% | 29.2% | −0.14 | 0.00 | |
+| Louisiana Tech at Georgia Southern (Sun Belt) | 51.5% | 51.5% | 0.00 | 0.00 | nobody listed out |
+| North Dakota State at New Mexico | 79.7% | 80.1% | 0.00 | −0.23 | |
+| Navy at Army (Dec 12) | 44.1% | 44.1% | 0.00 | 0.00 | nobody listed out |
+
+The Big 12 and ACC rows are the reports at work: 169 listed men on those four teams' depth lists, 19 priced out. A
+reported man the model cannot see a role for (a lineman, a man with no recent snaps) is listed and costs nothing.
+The Mac's nightly job (`pipeline/cfb/avail_reports.sh`, launchd `com.wcehoops.cfb-reports`, 11:40pm ET = 04:40 UTC;
+built, installed after merge) reads each midweek update the night it is posted, guard first. Game-day reports go up
+about two hours before kickoff, which is outside the 01:00-06:45 UTC window for every game but the latest night
+kickoffs, so live the model mostly runs on the last midweek report (Update 2, Friday night). History has the
+game-day reports from the archive.
 
 ## Judgment calls
 
@@ -285,4 +435,10 @@ Points are ΔR summed over FBS games (own: what the team's absences cost it; opp
 12. League constants come from earlier seasons only (check 1); with no 2013, 2014 takes 2012's where 2012 measured
     the same thing, and a group's first season (2014 for volumes, QB runs and defences faced; 2024 for defenders)
     takes the league's games before kickoff.
-13. The offensive line term is left out (no linemen in play-by-play; the report era is too short to fit it).
+13. The offensive line term is left out (no linemen in play-by-play; in the two report seasons, linemen out do not
+    move the margin: nothing to fit).
+14. A man known to be hurt before kickoff keeps his last-played depth position (Adam, Dec 3 2026); rerun once and
+    reported, not tuned.
+15. Report statuses are priced net of the "available" rate, p = (rate − base) / (1 − base): available is zero
+    (listed-available men were classed absent 6-8% of the time, which the model prices for no one), probable 4.6%,
+    questionable 43%, out 97.8%.

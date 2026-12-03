@@ -32,15 +32,12 @@ def _interval(k, n, a=0.5, b=0.5):
     return (float(Beta.ppf(0.05, k + a, n - k + b)), float(Beta.ppf(0.95, k + a, n - k + b)))
 
 
-def notes_table():
-    """One row per injury note: season, game, team, pid, group, whether he was named again in that game, and his
-    status in the team's next game."""
-    P = pd.read_parquet(avail.wpath("avail_participation"), columns=["season", "team", "game_id", "group", "pid", "status", "date"])
-    sched = (pd.read_parquet(WORK / "pg_team_all.parquet", columns=["season", "game_id", "team", "date"])
-             .drop_duplicates(["game_id", "team"]).sort_values(["date", "game_id"]))
-    sched["next_gid"] = sched.groupby(["season", "team"]).game_id.shift(-1)
+def notes_raw(seasons=None, quiet=False):
+    """The injury notes themselves, read from the play-by-play text alone (no participation table, so the walk in
+    avail.participation can use them): season, game, team, pid, jersey, name, whether he was named again in that
+    game. ESPN's play text carries them from 2025 (2014-2024: one, in 2023)."""
     rows, unresolved = [], 0
-    for y in (NOTE_SEASONS if avail.SEED is None else [avail.LAST]):
+    for y in (seasons if seasons is not None else (NOTE_SEASONS if avail.SEED is None else [avail.LAST])):
         p = pd.read_parquet(WORK / f"plays_{y}.parquet", columns=["game_id", "play_id", "off", "deff"])
         x = pd.read_parquet(WORK / f"xtra_{y}.parquet", columns=["play_id", "text"])
         d = p.merge(x, on="play_id", how="left").dropna(subset=["off", "deff"])
@@ -70,7 +67,7 @@ def notes_table():
                     cands = {t: v[1] for t, v in found.items() if v[0] == top}
                     if len(cands) != 1:
                         unresolved += 1
-                        if unresolved <= 12:
+                        if unresolved <= 12 and not quiet:
                             print("  unresolved:", y, gid, f"#{j} {name}", "matches on", len(cands), "teams")
                         rows.append((y, gid, None, None, j, name, None))
                         continue
@@ -81,9 +78,21 @@ def notes_table():
                     back = bool(re.search(re.escape(tag) + r"(?!\s+injured)", later))
                     rows.append((y, gid, team, pid, j, name, back))
     N = pd.DataFrame(rows, columns=["season", "game_id", "team", "pid", "jersey", "name", "returned"])
-    print("injury notes:", len(N), "| resolved to one man:", int(N.pid.notna().sum()), f"({N.pid.notna().mean():.1%})")
+    if not quiet:
+        print("injury notes:", len(N), "| resolved to one man:", int(N.pid.notna().sum()), f"({N.pid.notna().mean():.1%})")
     N = N.dropna(subset=["pid"]).astype({"team": "int64", "pid": "int64"})
-    N = N.drop_duplicates(["game_id", "pid"])      # a man noted twice in one game counts once (returned if either says so)
+    N = N.drop_duplicates(["game_id", "pid"])      # a man noted twice in one game counts once (the first note's word)
+    return N.reset_index(drop=True)
+
+
+def notes_table():
+    """One row per injury note: season, game, team, pid, group, whether he was named again in that game, and his
+    status in the team's next game."""
+    P = pd.read_parquet(avail.wpath("avail_participation"), columns=["season", "team", "game_id", "group", "pid", "status", "date"])
+    sched = (pd.read_parquet(WORK / "pg_team_all.parquet", columns=["season", "game_id", "team", "date"])
+             .drop_duplicates(["game_id", "team"]).sort_values(["date", "game_id"]))
+    sched["next_gid"] = sched.groupby(["season", "team"]).game_id.shift(-1)
+    N = notes_raw()
     N = N.merge(sched[["game_id", "team", "next_gid"]], on=["game_id", "team"], how="left")
     st = P.rename(columns={"game_id": "next_gid"})[["next_gid", "team", "pid", "group", "status"]]
     st = st.sort_values("status").drop_duplicates(["next_gid", "team", "pid"])   # absent < played < unknown
@@ -244,14 +253,18 @@ def manual_overrides():
 
 
 _LAST_HIT = {}
+# Adam, Dec 3 2026: identify honestly, naming WCE with a contact address; never a browser's user agent.
+UA = "WCE-availability-reader/1.0 (+https://wcehoops.com; bot@wcehoops.com)"
 
 
-def polite_get(url, kind="default", robots=False):
+def polite_get(url, kind="default", robots=False, vendor=False, post=None):
     """The only way this module fetches a conference or CFP page (Adam's rules, Dec 2 2026):
       - never secsports.com, in any form
       - only inside the robots Visit-time window, read as UTC (01:00-06:45)
       - the robots crawl delay between hits to one host (5 s; 30 s for the CFP)
       - HTML pages only, never anything under /documents/
+      - vendor=True: the conferences' report vendor (avail_config.json vendor_hosts; Adam, Dec 3 2026: the Big 12 and
+        ACC reports load from app.hdintelligence.com's API), JSON or its script, under the same window and delay
     Returns the page text, or raises."""
     import time
     import datetime as dt
@@ -265,6 +278,8 @@ def polite_get(url, kind="default", robots=False):
         raise PermissionError("secsports.com is never fetched")
     if robots and u.path != "/robots.txt":
         raise PermissionError("robots=True is for /robots.txt only")
+    if vendor and host not in cfg.get("vendor_hosts", []):
+        raise PermissionError(f"{host} is not a report vendor Adam approved")
     if "/documents/" in u.path.lower() or u.path.lower().endswith((".pdf", ".doc", ".docx", ".xls", ".xlsx")):
         raise PermissionError(f"not an HTML page: {url}")
     lo, hi = cfg["visit_window_utc"]
@@ -275,14 +290,22 @@ def polite_get(url, kind="default", robots=False):
     wait = _LAST_HIT.get(host, 0) + delay - time.time()
     if wait > 0:
         time.sleep(wait)
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; availability-report-reader/1.0)"})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    if post is not None and not vendor:
+        raise PermissionError("POST is only for the approved report vendor's public endpoints")
+    if post is not None and not u.path.endswith("-public") and u.path != "/api/public-load":
+        raise PermissionError(f"only the vendor's public endpoints: {u.path}")
+    data = None if post is None else json.dumps(post).encode()
+    req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, **({"Content-Type": "application/json", "Accept": "application/json"} if data else {})})
+    from .cfbd import _CTX                       # certifi on the Mac (python.org builds ship no CA bundle)
+    _LAST_HIT[host] = time.time()                # a hit counts from when it is sent, success or not
+    with urllib.request.urlopen(req, timeout=30, context=_CTX) as r:
         _LAST_HIT[host] = time.time()
         ctype = r.headers.get("Content-Type", "")
-        if "html" not in ctype.lower() and not (robots and "text/plain" in ctype.lower()):
+        ok_vendor = vendor and any(k in ctype.lower() for k in ("json", "javascript"))
+        if "html" not in ctype.lower() and not (robots and "text/plain" in ctype.lower()) and not ok_vendor:
             raise PermissionError(f"not HTML ({ctype}): {url}")
         body = r.read()
-    _archive_page(url, body)
+    _archive_page(url + ("" if post is None else "?" + urllib.parse.urlencode(post)), body)
     return body.decode("utf-8", "replace")
 
 
@@ -291,7 +314,8 @@ REPORTS_RAW = RAW / "avail_reports"
 
 def _archive_page(url, body):
     """Every report page pulled is kept, as fetched, never overwritten (Adam, Dec 2 2026: so the offensive line,
-    kickers and punters can be fit once enough reports exist). raw/avail_reports/<host>/<UTC time>__<path>.html.gz,
+    kickers and punters can be fit once enough reports exist). raw/avail_reports/<host>/<UTC time>__<path>.html.gz
+    (a vendor's JSON is kept under the same name pattern; the POST body is folded into the name),
     packed into the month's archive tar on the Mac like the ESPN responses (archive.py)."""
     import gzip
     import datetime as dt
@@ -324,7 +348,8 @@ def live_probs(P=None):
     """Every man listed for his team's next game, with the chance he is out and where it came from:
       carry-over   he missed the team's last game (k in a row): the fitted rate for his side and k (avail_carry.csv)
       injury note  noted injured in the last game and not named again in it: the fitted rate (avail_injury_notes.csv)
-      report       (tonight's parsers) a conference report's designation, calibrated; a newer report overrides both
+      report       the Big 12's or ACC's availability report for that game (avail_reports.py): the latest stage's
+                   status at its calibrated rate (avail_designations.csv, check 7); it replaces both estimates above
       manual       a row of availability_overrides.csv, its URL as the source
     The largest applies when several do (the signals are not independent: a man noted injured who then misses is
     the carry-over case next week)."""
@@ -369,8 +394,59 @@ def live_probs(P=None):
             if best[0] > 0:
                 rows.append((gid, team, pid, " ".join(sorted(set(x.group))), best[0], best[1]))
     L = pd.DataFrame(rows, columns=["game_id", "team", "pid", "groups", "p_out", "source"])
+    L = _report_live(U, L)
     L = _portal_live(U, L)
     return _manual_live(U, L)
+
+
+def _report_live(U, L):
+    """The conference availability reports for the coming games (Adam, Dec 3 2026): a listed man's latest status (the
+    game-day report if out, else the latest midweek) replaces the other estimates, at the rate men with that
+    status and stage actually missed, 2025-2026 (avail_designations.csv), net of the same stage's "available" rate:
+    p = (rate - base) / (1 - base). Men listed available were classed absent 6-8% of the time (backups who did not
+    get in, the Poisson test's false alarms), which the model prices for no one, so "available" is 0 and every
+    other status counts only what it adds over a healthy listed man (probable 10.4% -> 4.6%; out 98.0% -> 97.8%). Shown on the page as the status and a source label, never the report.
+    No report table, or a stage the calibration lacks: the other signals stand, and this says so."""
+    f = WORK / "avail_reports.parquet"
+    dfile = OUT / "avail_designations.csv"
+    if not f.exists() or not dfile.exists():
+        print("reports: no report table or no calibration: the other signals stand")
+        return L
+    R = pd.read_parquet(f)
+    R = R[R.pid.notna() & R.game_id.isin(set(U.game_id))]
+    if not len(R):
+        return L
+    raw = {(r.stage, r.status): float(r.rate) for r in pd.read_csv(dfile).itertuples()}
+    des = {}
+    for (stg, st_), v in raw.items():
+        base = raw.get((stg, "available"), 0.0)
+        des[(stg, st_)] = max(0.0, (v - base) / (1.0 - base))
+    grp = _groups_of(U)
+    L = L.copy()
+    n, add = 0, []
+    for r in R.itertuples():
+        key = (int(r.game_id), int(r.team), int(r.pid))
+        if key not in grp:
+            continue                                   # not on the depth list for that game: nothing to price
+        stage, st = ("gameday", r.gameday) if isinstance(r.gameday, str) and r.gameday else ("midweek", r.midweek)
+        if not isinstance(st, str) or not st:
+            continue
+        st = st.lower()
+        if st == "available":
+            p_ = 0.0
+        elif (stage, st) in des:
+            p_ = des[(stage, st)]
+        else:
+            print(f"reports: {st} ({stage}) has no calibrated rate: left to the other signals for pid {key[2]}")
+            continue
+        L = L[~((L.game_id == key[0]) & (L.team == key[1]) & (L.pid == key[2]))]
+        n += 1
+        if p_ > 0:
+            add.append((*key, grp[key], p_, f"{st}: {r.source}"))
+    print(f"reports: {n} listed men on the coming games' lists, {len(add)} priced out at a calibrated rate")
+    if add:
+        L = pd.concat([L, pd.DataFrame(add, columns=L.columns)], ignore_index=True)
+    return L.reset_index(drop=True)
 
 
 def _groups_of(U):
@@ -412,6 +488,7 @@ def _portal_live(U, L):
         if key not in grp or pd.Timestamp(entered).date() >= pd.Timestamp(gm[(t, gid)]).tz_convert("America/New_York").date():
             continue
         add.append((*key, grp[key], rates[(True, rank.get(key, False))], f"entered the transfer portal ({pd.Timestamp(entered):%b %-d})"))
+    print(f"portal rule: {len(add)} m{'a' if len(add) == 1 else 'e'}n on a bowl or playoff list priced (entered before the game)")
     if not add:
         return L
     A = pd.DataFrame(add, columns=L.columns)
@@ -431,8 +508,10 @@ def _manual_live(U, L):
     y = int(U.season.max())
     M = M[M.season.astype(int) == y]
     des = {}
-    if (OUT / "avail_designations.csv").exists():
-        des = {r.status: float(r.rate) for r in pd.read_csv(OUT / "avail_designations.csv").itertuples()}
+    if (OUT / "avail_designations.csv").exists():      # a person copies the latest midweek designation; game time decision is game-day
+        D = pd.read_csv(OUT / "avail_designations.csv")
+        des = {r.status: float(r.rate) for r in D[D.stage == "midweek"].itertuples()}
+        des |= {r.status: float(r.rate) for r in D[(D.stage == "gameday") & ~D.status.isin(list(des))].itertuples()}
     grp = _groups_of(U)
     nxt = U.sort_values("date").drop_duplicates("team").set_index("team")
     ro = pd.read_parquet(RAW / "espn_cfb_rosters" / f"cfb_rosters_{y}.parquet", columns=["team_id", "athlete_id", "athlete_display_name"])
