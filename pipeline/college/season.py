@@ -24,8 +24,9 @@ and kept for the rest. Box lines always count.
               with the player rows. Fails -> out of on/off, lineups and RAPM; a game that fails only the
               credit check is listed in gates.json (onoff_audit), never kept quietly. audit_onoff.py
               re-checks the written tables before a publish. The Rotation Map uses each side that passes
-              (side-stints.json.gz), and a side whose substitution log leaves men off the box is first
-              repaired against the box minutes (rebuild.py _repair; games.pkl lineup_repaired).
+              (side-stints.json.gz) in a game that passes the credit check (an audit-demoted game stays out,
+              Dec 3 2026), and a side whose substitution log leaves men off the box is first repaired where
+              the play-by-play allows it (rebuild.py _repair; games.pkl lineup_repaired).
 
 The .pkl files are this pipeline's own intermediate tables, written and read on this machine or
 in the same cloud run. Nothing downloaded is ever unpickled.
@@ -71,7 +72,8 @@ def side_flags(gate, pbp_ok):
     team's Rotation Map needs (a side whose own log is clean is not dropped for the other side's).
     A side passes when the game passes the old gate (legacy_ok); or with 90%+ of plays with five on
     the floor, 90%+ of plays needing no judgment, and at most 2 men more than a minute off the box; or,
-    repaired against the box minutes (rebuild.py _repair), with at most REPAIR_MAX_OFF men still off."""
+    repaired (rebuild.py _repair, within what ESPN's substitution log allows), with at most REPAIR_MAX_OFF men
+    still off."""
     out = {}
     legacy = legacy_ok(gate, pbp_ok)
     for t, sd in (gate.get("sides") or {}).items():
@@ -142,7 +144,7 @@ def _one(a):
                 audit_ok=None if gate.get("audit") is None else bool(gate["audit"]["ok"]), audit_dev=(gate.get("audit") or {}).get("dev"),
                 audit_why=(gate.get("audit") or {}).get("why"), audit_only=bool(lineup_ok_before_audit(gate, pbp_ok) and not lineup_ok) if r["team"] else False,
                 ft_open=gate.get("ft_open", 0), ft_nofoul=gate.get("ft_nofoul", 0))
-    game["lineup_repaired"] = sum(1 for sd in (gate.get("sides") or {}).values() if sd.get("repaired"))   # sides repaired against the box
+    game["lineup_repaired"] = sum(1 for sd in (gate.get("sides") or {}).values() if sd.get("repaired"))   # sides the repair corrected
     names = {p["eid"]: p["name"] for p in g["players"]}
     pos = {p["eid"]: p["pos"] for p in g["players"]}
     tinfo = {k: {x: v.get(x) for x in ("abbr", "name", "loc", "color", "alt", "conf")} for k, v in g["teams"].items()}
@@ -172,7 +174,11 @@ def _one(a):
         tg.append(d)
     shots = [dict(s, gid=g["gid"]) for s in r["shots"]]
     plog = [[g["gid"], int(lineup_ok)] + row for row in r.get("poss", [])] if pbp_ok else []
-    ok_sides = sorted(t for t, (ok, _) in sides.items() if ok)
+    # The Rotation Map takes each side that passes, from a game that passes the credit check: a game the audit
+    # demotes (rebuild.conservation) stays out of the maps as it stays out of on/off (Dec 3 2026; until then a
+    # demoted game's sides went back into the maps)
+    credit_ok = bool((gate.get("audit") or {}).get("ok"))
+    ok_sides = sorted(t for t, (ok, _) in sides.items() if ok) if credit_ok else []
     side_st = [g["gid"], home, away, r["stints"], ok_sides] if ok_sides else None
     return game, pg, tg, shots, [g["gid"], home, away, r["stints"]] if lineup_ok else None, names, pos, tinfo, plog, side_st
 

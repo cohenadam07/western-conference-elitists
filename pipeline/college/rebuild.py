@@ -282,24 +282,118 @@ def _sub_blocks(pp, team_of, team):
     return place
 
 
+FOUL, TECH, TOV = "519", "521", "598"
+TIMEOUTS, CHALLENGES = {"580", "579", "578"}, {"215", "216"}
+# Plays that only happen with the ball dead, so a substitution can sit right before them: a substitution row,
+# a free throw, a dead-ball rebound (between free throws), a timeout, a challenge, a technical, a jump ball.
+_DEAD_AT = {SUB, FT, DEADREB, TECH, JUMP} | TIMEOUTS | CHALLENGES
+# Plays after which the ball is dead: a foul, a technical, a dead-ball rebound, a timeout, a challenge, a
+# substitution row, a jump ball, the end of a period. A turnover is dead only without a steal (a travel, a
+# ball out of bounds); a free throw only when made or followed by another; a made basket only in the last
+# minute of the second half or an overtime, when the clock stops on it.
+_DEAD_AFTER = {FOUL, TECH, DEADREB, SUB, JUMP} | TIMEOUTS | CHALLENGES | END_IDS
+
+
+def _dead_ball(pp, k):
+    """Can a substitution take effect at play k (between pp[k-1] and pp[k]) of a period? Only at a period's
+    edges or with the ball dead (above). Never between a shot and its rebound, a steal and the turnover it
+    caused, or a made basket and the inbound with the clock running."""
+    n = len(pp)
+    if k <= 0 or k >= n:
+        return True
+    a, b = pp[k - 1], pp[k]
+    if b["tid"] in _DEAD_AT or a["tid"] in _DEAD_AFTER:
+        return True
+    if a["tid"] == FT:
+        return bool(a["scoring"]) or (b["tid"] == FT and b["clock"] == a["clock"])
+    if a["tid"] == TOV:
+        near = pp[max(0, k - 3):min(n, k + 2)]
+        return not any(q["tid"] == STEAL and q["clock"] == a["clock"] for q in near)
+    if a["scoring"] and a["period"] >= 2 and a["clock"] <= 60.0:
+        return True
+    return False
+
+
+def _log_states(evs, men, n, carry):
+    """ESPN's substitution log, man by man and play by play: {eid: [state]} with "in", "out", or None where
+    the log contradicts itself (two "in" rows with no "out" between them, or a period that opens against the
+    state the last one ended in). Only a man's own substitution rows count, at the play each takes effect
+    (_sub_blocks); his plays do not. `carry` is each man's state at the end of the previous period (before
+    the first: the box's starters in, everyone else out). -> (states, carry for the next period)."""
+    states, nxt = {}, {}
+    for a in sorted(men):
+        subs = sorted(((k, kind) for k, kind in evs.get(a, ()) if kind in ("in", "out")), key=lambda x: x[0])
+        c0 = carry.get(a, "out")
+        if not subs:
+            states[a], nxt[a] = [c0] * n, c0
+            continue
+        arr = [None] * n
+        k0, first = subs[0]
+        before = "in" if first == "out" else "out"
+        for k in range(0, min(k0, n)):
+            arr[k] = before if c0 in (None, before) else None
+        for (ka, kind_a), (kb, kind_b) in zip(subs, subs[1:]):
+            for k in range(ka, min(kb, n)):
+                arr[k] = kind_a if kind_a != kind_b else None
+        kl, last = subs[-1]
+        for k in range(kl, n):
+            arr[k] = last
+        states[a], nxt[a] = arr, last
+    return states, nxt
+
+
+def _change(seq, k, x=None, y=None, lo=0, hi=0):
+    """(men in, men out) between plays k-1 and k of a side's fives, with y in x's place over [lo, hi)."""
+    f = lambda j: (seq[j][0] - {x}) | {y} if x is not None and lo <= j < hi else seq[j][0]  # noqa: E731
+    a, b = f(k - 1), f(k)
+    return frozenset(b - a), frozenset(a - b)
+
+
+def _allowed(x, y, lo, hi, log, pp, seq):
+    """May the repair put y on in x's place over plays [lo, hi)? Only where the play-by-play itself says so:
+    at every play ESPN's substitution log has x out or y in, and never x in or y out; and every change of
+    personnel the move makes or alters (at lo, at hi) falls with the ball dead (_dead_ball). A change the
+    move removes needs nothing: moving a man's entry from his first play (often live) back to the dead ball
+    before it is the usual correction. A man the log took out who is then credited with a stray play may be
+    taken back off; nothing may go against the log."""
+    n = len(pp)
+    for k in (lo, hi):
+        if 0 < k < n:
+            new = _change(seq, k, x, y, lo, hi)
+            if (new[0] or new[1]) and new != _change(seq, k) and not _dead_ball(pp, k):
+                return False
+    lx, ly = log.get(x), log.get(y)
+    for j in range(lo, hi):
+        sx, sy = (lx[j] if lx else None), (ly[j] if ly else None)
+        if sx == "in" or sy == "out" or (sx != "out" and sy != "in"):
+            return False
+    return True
+
+
 def _durations(pp):
     """Seconds each play's five is on the floor: down to the next play's clock (the last to 0:00),
     as rebuild_game credits them."""
     return [max(0.0, pp[k]["clock"] - (pp[k + 1]["clock"] if k + 1 < len(pp) else 0.0)) for k in range(len(pp))]
 
 
-def _repair(seq, lv, men, dur, need, min_gain=30.0):
-    """Move where an unlogged change happened so the men's seconds come closer to the box's. A move
-    swaps x (in the five) for y (out of it) over the start or the end of a stretch where the two are
-    equally likely and x is not sure of being on: it shifts one boundary, so it is the same as filling
-    in a missing pair of substitution rows at another time. `need` is box seconds minus reconstructed
-    seconds, for the whole game, and is updated in place. Greedy, best move first. Returns seconds moved."""
+def _repair(seq, lv, men, dur, need, log, pp, min_gain=30.0):
+    """Correct a side's lineups where the play-by-play itself shows the reconstruction wrong. A move swaps x
+    (in the five) for y (out of it) over part of a stretch where the two are equally likely and x is not sure
+    of being on: the same as filling in a missing pair of substitution rows, or moving one. Only moves the play-by-play allows are considered (_allowed: ESPN's substitution log
+    has x out or y in throughout and never the reverse, and both ends fall with the ball dead). The box
+    minutes come from the same feed, so they cannot settle anything on their own: they only choose among
+    allowed moves (`need`, box seconds minus reconstructed, for the whole game, updated in place; greedy,
+    best gain first). Men in a fixed order (sorted ids): until Dec 3 2026 they were walked in a set's order,
+    so a tie between two moves went one way or the other with the process's hash seed.
+    Returns seconds moved."""
     moved = 0.0
     n = len(seq)
+    order = sorted(men)
+    dead = [_dead_ball(pp, k) for k in range(n + 1)]
     for _ in range(40):
         best = None
-        for x in men:
-            for y in men:
+        for x in order:
+            for y in order:
                 if x == y or abs(need.get(x, 0.0)) < 60.0 and abs(need.get(y, 0.0)) < 60.0:
                     continue
                 k = 0
@@ -312,22 +406,23 @@ def _repair(seq, lv, men, dur, need, min_gain=30.0):
                     while k < n and ok(k):
                         k += 1
                     b = k                                    # the stretch is [a, b)
-                    # a prefix [a, m) or a suffix [m, b): one boundary moves either way
-                    acc = 0.0
-                    pref = []
+                    # a window [lo, hi) of it, each end at the stretch's edge or a dead ball inside it: at an
+                    # edge one boundary moves (a man's entry taken back to the dead ball before his first
+                    # play); inside, a pair of unlogged substitutions is filled in. Until Dec 3 2026 only the
+                    # edges counted, which put most moves in live play (_allowed now refuses those)
+                    cut = [m for m in range(a + 1, b) if dead[m]]
+                    cum = [0.0]
                     for m in range(a, b):
-                        acc += dur[m]
-                        pref.append((acc, a, m + 1))
-                    acc = 0.0
-                    suf = []
-                    for m in range(b - 1, a - 1, -1):
-                        acc += dur[m]
-                        suf.append((acc, m, b))
+                        cum.append(cum[-1] + dur[m])
                     nx, ny = need.get(x, 0.0), need.get(y, 0.0)
-                    for d, lo, hi in pref + suf:
-                        gain = abs(nx) + abs(ny) - abs(nx + d) - abs(ny - d)
-                        if gain > min_gain and (best is None or gain > best[0]):
-                            best = (gain, x, y, lo, hi, d)
+                    for lo in [a] + cut:
+                        for hi in cut + [b]:
+                            if hi <= lo:
+                                continue
+                            d = cum[hi - a] - cum[lo - a]
+                            gain = abs(nx) + abs(ny) - abs(nx + d) - abs(ny - d)
+                            if gain > min_gain and (best is None or gain > best[0]) and _allowed(x, y, lo, hi, log, pp, seq):
+                                best = (gain, x, y, lo, hi, d)
         if best is None:
             break
         _, x, y, lo, hi, d = best
@@ -349,7 +444,8 @@ def lineups_from_subs(g, plays, need=None, reseed=True):
     Each period starts from the five that ended the last one (the box's starters in the first), so a
     tie among men with no event yet goes to the men already out there; it went to the lower player id
     until Nov 2026. With `need` ({team: {eid: box seconds - reconstructed seconds}}), the teams in it are
-    repaired against the box's minutes (_repair) and `repaired` says how many seconds moved."""
+    repaired (_repair: only where ESPN's substitution log allows it and with the ball dead; the box minutes
+    choose among allowed moves) and `repaired` says how many seconds moved."""
     team_of = _team_of(g)
     d1 = [t for t in (g["home"], g["away"]) if t not in g["non_d1"]]
     out = {}
@@ -360,6 +456,8 @@ def lineups_from_subs(g, plays, need=None, reseed=True):
     for p in g["players"]:
         if p["starter"]:
             prev[p["team"]].add(p["eid"])
+    # ESPN's substitution log, carried from period to period (_log_states): what the repair may not contradict
+    log_carry = {t: {p["eid"]: ("in" if p["starter"] else "out") for p in g["players"] if p["team"] == t} for t in d1}
     for period in sorted({p["period"] for p in plays if p["period"]}):
         pp = [p for p in plays if p["period"] == period]
         n = len(pp)
@@ -400,8 +498,9 @@ def lineups_from_subs(g, plays, need=None, reseed=True):
                 firm = sum(1 for a in men if lv[a][k] >= ON_LIKELY)
                 seq.append((set(pick), firm == 5))
                 five = set(pick)
+            log, log_carry[t] = _log_states(evs, men | set(log_carry[t]), n, log_carry[t])
             if need and t in need:
-                repaired[t] += _repair(seq, lv, men, dur, need[t])
+                repaired[t] += _repair(seq, lv, men, dur, need[t], log, pp)
             cur[t] = seq
             prev[t] = set(seq[-1][0]) if seq else prev[t]
         for k, p in enumerate(pp):
@@ -527,9 +626,10 @@ def _off(r, d1):
 
 
 def rebuild_game(g):
-    """_rebuild_game, then the box-minutes repair (Nov 2026) for each side whose substitution log leaves
-    men more than a minute off the box: kept only for a side it brings to every man within a minute,
-    and recorded in the gate's `sides`."""
+    """_rebuild_game, then the lineup repair (Nov 2026; limited to the play-by-play's own evidence Dec 3 2026)
+    for each side whose substitution log leaves men more than a minute off the box: only corrections ESPN's
+    substitution log allows, with the ball dead (_repair, _allowed); kept only for a side it brings to at
+    most REPAIR_MAX_OFF men more than a minute off, and recorded in the gate's `sides`."""
     r = _rebuild_game(g)
     gate = r["gate"]
     d1 = [t for t in (g["home"], g["away"]) if t not in g["non_d1"]]

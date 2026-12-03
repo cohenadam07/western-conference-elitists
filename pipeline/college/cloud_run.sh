@@ -39,7 +39,10 @@ seed() {
 
 # The correctness gate (Dec 2 2026): the season's tables must keep the credit rule (each possession and
 # its points to one ten; players' possessions and on-court points 5 x the team's; stints agreeing with
-# the player rows), and the published on/off must be the one those tables give. On failure: the run's
+# the player rows), and the published on/off must be the one those tables give. Then (Dec 3 2026) the
+# season in progress is built twice more from the same inputs under two hash seeds (determinism.py) and
+# every published file must come out byte-identical: an order that depends on the seed (a set walked
+# where a tie is decided) changes data from run to run with nothing new in the feed. On failure: the run's
 # files are put back (the site keeps serving the last good commit), nothing reaches the Data Room
 # release, the Control Room gets the reason, and the caller exits 3.
 AUDIT_FAILED=3
@@ -47,7 +50,12 @@ audit_gate() {
   local out rc why
   out=$(python3 -W ignore $CC/audit_onoff.py gate --public public 2>&1); rc=$?
   echo "$out" | tail -30
-  [ $rc -eq 0 ] && return 0
+  if [ $rc -eq 0 ]; then
+    local S; S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
+    out=$(python3 -W ignore $CC/determinism.py "$S" --parallel --work "$RUNNER_TEMP" 2>&1); rc=$?
+    echo "$out" | tail -34
+    [ $rc -eq 0 ] && return 0
+  fi
   why=$(echo "$out" | tail -1 | cut -c1-240)
   echo "::error::College Basketball Savant not published: $why"
   git checkout -q -- public data 2>/dev/null
@@ -130,6 +138,8 @@ case "${1:-once}" in
   once) once "${2:-}"; exit $? ;;
   dry)  python3 -W ignore $CC/cloud_cbb.py refresh . ; rc=$?; coaching
         python3 -W ignore $CC/audit_onoff.py gate --public public | tail -30; [ "${PIPESTATUS[0]}" -eq 0 ] || rc=$AUDIT_FAILED
+        S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
+        python3 -W ignore $CC/determinism.py "$S" --parallel --work "$RUNNER_TEMP" | tail -34; [ "${PIPESTATUS[0]}" -eq 0 ] || rc=$AUDIT_FAILED
         git status --short public/cbb public/cbcs data | head -20; du -sh public/cbb; exit $rc ;;
   watch)
     end=$(( $(date +%s) + ${2:-5} * 3600 ))

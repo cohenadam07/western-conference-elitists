@@ -39,4 +39,6 @@ python3 -W ignore college_value.py dump
 # and on what was published: every season's on/off as these tables give it. Bundles are written only
 # from tables that pass (cloud_cbb.py bundle, coaching/cloud_cbcs.py bundle run the audit themselves)
 python3 -W ignore audit_onoff.py gate $(python3 -c "import audit_onoff as A; print(' '.join(A.LINEUP_SEASONS))")
+# and the season in progress built twice more under two hash seeds: every published file byte-identical
+python3 -W ignore determinism.py $(python3 -c "import config as C; print(C.CURRENT)")
 echo "=== full build finished ==="
