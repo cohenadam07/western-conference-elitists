@@ -6,7 +6,11 @@ this section is the map. Draft PR #115. Adam approved the connector changes (Dec
 conditions (Dec 3); it merges only after the reports-era results test, the designation calibration and the
 title-game dry run pass. On Dec 3 the calibration and the dry run passed and **the reports-era results test failed**,
 before and after the depth fix it forced and again after the known-injury weight (AVAILABILITY.md, "The
-availability reports, and the depth fix"; "The known-injury weight"). Adam: not merged for the title games.
+availability reports, and the depth fix"; "The known-injury weight"). A last pre-declared reported-absence correction
+failed its cross-season test too, so Adam waived the gate (Dec 3): the correction is left out, and wherever a man
+is priced from a report the page and connector say they are likely priced low (`M.reportLow` in
+`public/savant-cfb.js`). Not merged for the title games. Known for after the playoff: the running game's capped
+cases beat the model by +0.62 points (the cap is unchanged).
 
 ## What shipped
 

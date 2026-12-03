@@ -248,7 +248,7 @@ function outOf(cell) {
   const items = M.outItems(cell, () => 'unnamed player')
   return cell[0] === 'past'
     ? { kind: 'who was out', points: cell[1], groups: items.map((i) => ({ group: i.group, points: i.points, players: i.names })), text: items.map((i) => i.text).join('; ') }
-    : { kind: 'who may be out', points: cell[1], players: items.map((i) => ({ name: i.name, chance_out: i.chance, points_if_out: i.points, source: i.source })), text: items.map((i) => i.text).join('; ') }
+    : { kind: 'who may be out', points: cell[1], players: items.map((i) => ({ name: i.name, chance_out: i.chance, points_if_out: i.points, source: i.source })), text: items.map((i) => i.text).join('; '), ...(M.reportLow(items) ? { note: M.reportLow(items) } : {}) }
 }
 const FS_FROM = 2014
 
@@ -292,6 +292,7 @@ async function teamProfile({ team, season, adjusted }) {
   if (F.coach && F.coach.length) lines.push(`Head coach: ${F.coach.join(', ')}.`)
   const nx = schedule.find((g) => !g.result && g.pregame_win_chance != null)
   if (nx) lines.push(`Next game: ${nx.site === 'road' ? 'at' : 'vs'} ${nx.opponent}, ${nx.date}: ${M.chance(nx.pregame_win_chance)} to win with who may be out${nx.full_strength_win_chance != null && Math.abs(nx.full_strength_win_chance - nx.pregame_win_chance) >= 0.005 ? ` (${M.chance(nx.full_strength_win_chance)} at full strength)` : ''}.${nx.out ? ` May be out for ${r[T.school]}: ${nx.out.text}.` : ''}${nx.opponent_out ? ` For ${nx.opponent}: ${nx.opponent_out.text}.` : ''} The model's view, not a verdict.`)
+  if (nx && ((nx.out && nx.out.note) || (nx.opponent_out && nx.opponent_out.note))) lines.push(M.REPORT_LOW)
   if (F.ol) lines.push(`Offensive line as a unit: ${sg(F.ol.value)} points (${ordinal(F.ol.rank)} of ${F.ol.of}).`)
   if (odds) lines.push(`Playoff odds from ${odds.simulated_seasons.toLocaleString('en-US')} simulated seasons: makes the field ${M.chance(odds.make_field)}, bye ${M.chance(odds.bye)}, hosts a first-round game ${M.chance(odds.host_first_round)}, wins its conference ${M.chance(odds.win_conference)}. The model's view, not a verdict.`)
   if (field && !odds) lines.push(field.in_field ? `In WCE's ${s} playoff field as the ${ordinal(field.seed)} seed (${field.how}), under the 2026 rules: our field, not the one that was played.` : `Not in WCE's ${s} playoff field${field.resume_rank ? `: ${ordinal(field.resume_rank)} in the résumé ranking` : ''}.`)
@@ -355,6 +356,7 @@ async function game({ game_id, season }) {
   const ho = outOf(c.h_out), ao = outOf(c.a_out), moved = c.wp_home_fs != null && c.wp_home != null && Math.abs(c.wp_home - c.wp_home_fs) >= 0.005
   if (c.wp_home != null) lines.push(`Our pregame view: ${nm(c.home)} ${pc(c.wp_home)} to win${c.wp_home_fs != null ? (moved ? ` with ${fin ? 'who was out' : 'who may be out'} (${pc(c.wp_home_fs)} at full strength)` : ', the same at full strength') : ''}. The model's view, not a verdict.`)
   for (const [o, id] of [[ao, c.away], [ho, c.home]]) if (o) lines.push(`${o.kind === 'who was out' ? 'Out' : 'May be out'} for ${nm(id)}${o.kind === 'who was out' ? ` (${sg(o.points)} points)` : ''}: ${o.text}.`)
+  if ((ho && ho.note) || (ao && ao.note)) lines.push(M.REPORT_LOW)
   for (const [k, id] of [['away', c.away], ['home', c.home]]) { const x = side(k === 'home' ? 'h' : 'a'); if (x) lines.push(`${nm(id)}: ${x.plays} plays, EPA per play ${sg(x.epa_per_play, 3)}, success rate ${x.success_rate}%, explosive plays ${x.explosive_rate}%, ${x.turnovers} turnover${x.turnovers === 1 ? '' : 's'}.`) }
   for (const [k, id] of [['away', c.away], ['home', c.home]]) for (const p of players[k].slice(0, 6)) lines.push(`${p.name} (${p.position}, ${nm(id)}): ${Object.entries(p.line).slice(0, 6).map(([a, b]) => `${a} ${b}`).join(', ')}`)
   if (!side('h') && fin) lines.push('No team line: this is not an FBS-vs-FBS game with play-by-play, so it is left out of every stat.')
@@ -440,6 +442,7 @@ async function availability({ team, season, game_id }) {
       : `Pregame win chance: ${M.chance(g[SC.wp])}. The model's view, not a verdict.`)
   }
   for (const [o, who] of [[mine, t[1]], [theirs, opp]]) lines.push(o ? `${o.kind === 'who was out' ? 'Out' : 'May be out'} for ${who}${o.kind === 'who was out' ? ` (${sg(o.points)} points of margin)` : ` (${sg(o.points)} points on average over the scenarios)`}: ${o.text}.` : `${who}: nobody ${fin ? 'missed it' : 'listed as likely to miss it'} who costs a measurable amount.`)
+  if ((mine && mine.note) || (theirs && theirs.note)) lines.push(M.REPORT_LOW)
   lines.push(fin
     ? 'How it is measured: a player who played in earlier games and did not appear in this one, against what his volume says he would have had; points are what each group\'s absences cost, from each man\'s value per play against the men who took his snaps.'
     : 'Where the chances come from: how many games in a row he has missed, in-game injury notes from his last game (each measured on past seasons), the transfer portal before bowls, and official availability reports entered by hand with their source. Points if out are what his absence alone would cost in margin.')

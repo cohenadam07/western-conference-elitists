@@ -369,6 +369,11 @@
     return cell[2].slice().sort((a, b) => b[1] - a[1]).map((r) => { const nm = r[4] || nameOf(r[0])
       return { name: nm, chance: r[1], points: r[2], source: r[3], text: nm + ', ' + Math.round(100 * r[1]) + '% out (' + r[3] + '), ' + pts(r[2]) + ' if out' } })
   }
+  // Adam, Dec 3 2026: the reports-era gate was waived. Wherever a man is priced from an availability report, say so.
+  const REPORT_LOW = 'Reported absences are likely priced low: in 2025-26 they cost about twice this.'
+  function reportLow (items) {
+    return (items || []).some((i) => /availability report/i.test(i.source || '')) ? REPORT_LOW : ''
+  }
 
-  return { COL, TCOL, SCOL, GROUP_WORDS, outItems, pts, SLOT_TABLE, ok, pct, val, retPool, isRet, cardGroups, cardKey, headline, profile, weakComps, hasAdj, sample, confOf, tracked, pool, poolLabel, valuesFor, likely, display, row, statsFor, valueLine, recompute, total, line, splits, comps, teamRow, talent, TALENT_FROM, tbd, nth, chance, MONTHS, BRACKET, bracket, bracketText, FIELD_BG, TILE_MIN, contrast, tileColor }
+  return { COL, TCOL, SCOL, GROUP_WORDS, outItems, REPORT_LOW, reportLow, pts, SLOT_TABLE, ok, pct, val, retPool, isRet, cardGroups, cardKey, headline, profile, weakComps, hasAdj, sample, confOf, tracked, pool, poolLabel, valuesFor, likely, display, row, statsFor, valueLine, recompute, total, line, splits, comps, teamRow, talent, TALENT_FROM, tbd, nth, chance, MONTHS, BRACKET, bracket, bracketText, FIELD_BG, TILE_MIN, contrast, tileColor }
 })

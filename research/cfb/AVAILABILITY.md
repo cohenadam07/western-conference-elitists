@@ -288,7 +288,7 @@ Verdicts, by the rules written before the numbers were seen:
    barely move.
 
 So the depth order was a real defect and fixing it helped, but it is not the whole of what the reports know. What
-the rest is, nothing here has tested. The merge gate Adam set (this test passing) is not met.
+the rest is, nothing here has tested. The merge gate Adam set (this test passing) was not met; Adam waived it on Dec 3 (below).
 
 **What the refit moved** (each group's weight, and how often the cap binds):
 
@@ -340,8 +340,33 @@ tests p > 0.10 and the slope's 90% interval containing 1):
 
 Both bin tests now pass and the slope fell from 3.7 to 2.3, but its interval still lies above 1: reported absences
 still cost about twice what is priced. Where the predicted loss is past a point (82 team-games, pooled), −2.75
-predicted against −6.84 actual (± 1.86). Per Adam's rule, nothing was adjusted after this run. The merge gate is
-not met.
+predicted against −6.84 actual (± 1.86). Per Adam's rule, nothing was adjusted after this run. The gate was then
+waived (below).
+
+### The reported-absence correction, and the waived gate (Adam, Dec 3 2026)
+
+**The last pre-declared step, run once.** One more multiplier r, on the groups where a man absent was listed on a
+report, on top of the known-injury weight, shrunk toward r = 1 (no correction): per game, the held-out prediction's
+error against the home side's reported term minus the away side's, ridge on (r − 1) with its strength from
+leave-one-week-out cross-validation inside the training season. Fit on 2025 and tested on 2026, then the reverse.
+The rule, written before the run: it ships only if both held-out seasons pass all three tests
+(`avail_reports.report_correction_test`, `avail_check_report_correction.csv`).
+
+| held out | fit on | | r | team-games | p, standard | p, pooled | slope (90%) | passes |
+|---|---|---|---:|---:|---:|---:|---|---|
+| 2026 | 2025 | without | 1 | 139 | 0.551 | 0.128 | 2.83 (1.22 to 4.43) | no |
+| 2026 | 2025 | **with** | 1.25 | 139 | **0.072** | 0.206 | 2.25 (0.97 to 3.54) | **no** |
+| 2025 | 2026 | without | 1 | 135 | 0.789 | 0.668 | 1.84 (0.56 to 3.12) | yes |
+| 2025 | 2026 | with | 2.44 | 135 | 0.764 | 0.837 | 0.86 (0.34 to 1.38) | yes |
+
+**Fails**: on 2026 the corrected model misses the standard bins (0.072). The two seasons' fits disagree by a factor
+of two (1.25 against 2.44): one season of reports is too few to pin the size down. As Adam set it, the correction
+is left out and **the reports-era gate is waived**. Wherever a man is priced from a report, the page and the
+connector say: "Reported absences are likely priced low: in 2025-26 they cost about twice this." (`M.reportLow`).
+Finished games carry no per-man source, so the line appears on games still to be played.
+
+**Known, for after the playoff: the running game's capped cases.** The 4,654 team-games where the cap bound beat the
+model by +0.62 points (± 0.23). Adam: the cap stays as it is for now.
 
 **Everything else after the refit.** The base weights moved by 0.01 at most ("What the refit moved", above). The cap rates did
 not move: the multiplier changes no ΔG. 2026's held-out log-loss gain grew from −0.0022 to −0.0032 (−0.0058 to

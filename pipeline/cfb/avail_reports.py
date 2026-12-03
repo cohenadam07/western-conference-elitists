@@ -457,6 +457,82 @@ def known_injury_test():
     return T
 
 
+LAMS = (0.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0, 1e4, 1e5)
+
+
+def report_correction_test():
+    """Adam, Dec 3 2026: the last pre-declared step, run once. A reported-absence correction: ONE multiplier r on the
+    groups where a man absent is listed on a report (out or doubtful, latest midweek; out, game day), on top of the
+    known-injury weight. Fit, shrunk toward r = 1 (no correction), on the held-out predictions' errors:
+        per game, y = margin - pred_adj (home), z = home's reported priced term - away's; y = (r - 1) z; r >= 0;
+        ridge on (r - 1) toward 0, its strength from leave-one-week-out cross-validation inside the training season.
+    Cross-season: fit on 2025, test on 2026; fit on 2026, test on 2025. On the held-out season, the reports-era test
+    (standard bins, pooled bins, slope) with the correction applied, and beside it the same season without it.
+    The rule, declared before the run: PASS only if both held-out seasons pass all three (standard p > 0.10, pooled
+    p > 0.10, slope's 90% interval contains 1). Adam: pass, the correction ships; fail, it is left out and the gate is
+    waived with a line on the page. No further changes either way. Writes OUT/avail_check_report_correction.csv."""
+    from . import avail
+    from .paths import WORK, OUT
+    H = pd.read_parquet(WORK / "avail_holdout.parquet")
+    H = H[H.pred_today.notna() & H.pred.notna()]
+    TT = pd.read_parquet(WORK / "avail_holdout_terms.parquet")
+    S2 = avail.results_frame(H, TT, avail.team_sides(H, TT))
+    listed = avail.known_injured_sources()["reports"]
+    D = pd.read_parquet(WORK / "avail_dg.parquet")
+    D = D[D.game_id.isin({k[0] for k in listed}) & (D.n_absent > 0)]
+    hit = avail._hit(D, listed)
+    S2["rep"] = [k in hit for k in zip(S2.game_id.astype(int), S2.team.astype(int), S2.wg)]
+    S2["season"] = S2.game_id.map(dict(zip(H.game_id, H.season)))     # the merge leaves season_x / season_y
+    zt = S2[S2.rep].groupby(["game_id", "team"]).x.sum().to_dict()
+    g = pd.read_parquet(WORK / "games.parquet", columns=["game_id", "date"])
+    wk = dict(zip(g.game_id, g.date.dt.tz_convert("America/New_York").dt.strftime("%G-%V")))
+    G = H[["game_id", "home", "away", "margin", "pred_adj", "season"]].copy()
+    G["z"] = [zt.get((gi, h), 0.0) - zt.get((gi, a), 0.0) for gi, h, a in zip(G.game_id, G.home, G.away)]
+    G["y"] = G.margin - G.pred_adj
+    G["week"] = G.game_id.map(wk)
+
+    def fit_c(T, lam):
+        return max(-1.0, float((T.z * T.y).sum() / ((T.z ** 2).sum() + lam)))
+
+    rows, bins = [], []
+    for train, test in ((2025, 2026), (2026, 2025)):
+        tr = G[(G.season == train) & (G.z != 0)]
+        cv = {}
+        for lam in LAMS:
+            e = 0.0
+            for w_ in sorted(set(tr.week)):
+                c = fit_c(tr[tr.week != w_], lam)
+                te = tr[tr.week == w_]
+                e += float(((te.y - c * te.z) ** 2).sum())
+            cv[lam] = e / len(tr)
+        lam = min(cv, key=cv.get)
+        c = fit_c(tr, lam)
+        r = 1.0 + c
+        side = S2[S2.season == test].copy()
+        own = [zt.get((gi, t), 0.0) for gi, t in zip(side.game_id, side.team)]
+        opp_of = dict(zip(zip(G.game_id, G.home), G.away)) | dict(zip(zip(G.game_id, G.away), G.home))
+        opp = [zt.get((gi, opp_of.get((gi, t))), 0.0) for gi, t in zip(side.game_id, side.team)]
+        for label, cc in (("without the correction", 0.0), ("with the correction", c)):
+            Z = side.copy()
+            Z["pred_adj"] = Z.pred_adj + cc * (np.array(own) - np.array(opp))
+            Z["x"] = np.where(Z.rep, Z.x * (1.0 + cc), Z.x)
+            res, b = avail.results_on(Z[Z.rep], f"reports era, held-out {test}")
+            res.update(version=label, fit_on=train, tested_on=test, r=1.0 + cc, lam=lam, train_games=int(len(tr)))
+            res["passes"] = bool(res["p_standard"] > 0.10 and res["p_pooled"] > 0.10 and res["slope_lo90"] <= 1 <= res["slope_hi90"])
+            rows.append(res)
+            bins.append(b.assign(version=label, tested_on=test))
+    T = pd.DataFrame(rows)
+    corr = T[T.version == "with the correction"]
+    T["verdict"] = "PASS" if bool(corr.passes.all()) else "FAIL"
+    T.to_csv(OUT / "avail_check_report_correction.csv", index=False)
+    pd.concat(bins).to_csv(OUT / "avail_check_report_correction_bins.csv", index=False)
+    with pd.option_context("display.width", 250, "display.max_columns", 40):
+        print(T[["tested_on", "fit_on", "version", "r", "lam", "train_games", "team_games", "p_standard", "p_pooled", "slope",
+                 "slope_lo90", "slope_hi90", "logloss", "passes", "verdict"]].round(4).to_string(index=False))
+        print(pd.concat(bins).round(3).to_string(index=False))
+    return T
+
+
 # ---------------------------------------------------------------- reports in the cloud (Adam, Dec 3 2026: option a)
 # The repo is public. The cloud gets a DERIVED file only (ids and statuses, no names, no report pages), encrypted
 # with a key the Mac holds (~/.config/wce/cfb-reports.key) and GitHub keeps as the repository secret CFB_REPORTS_KEY.
@@ -788,7 +864,7 @@ def nightly():
 
 def main(argv):
     cmds = {"robots": robots, "probe": probe, "build": build, "calibrate": calibrate, "check": calibration_check,
-            "fix-tests": fix_tests, "known-injury-test": known_injury_test, "guard": guard, "nightly": nightly,
+            "fix-tests": fix_tests, "known-injury-test": known_injury_test, "report-correction-test": report_correction_test, "guard": guard, "nightly": nightly,
             "seal": lambda: seal(sys.argv[2]), "unseal": lambda: unseal(sys.argv[2]), "guard-baseline": lambda: guard(baseline=True), "fetch": fetch_current,
             "off": lambda: switch_off(" ".join(argv[1:]) or "switched off by hand")}
     r = cmds[argv[0]]()
