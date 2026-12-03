@@ -2,6 +2,13 @@
   {
     "date": "2026-12-03",
     "product": "CBB Savant",
+    "version": "1.6.0",
+    "text": "Lineups are now judged one side at a time, so one team's broken substitution log no longer takes the other out of its Rotation Map and on/off, and a Rotation Map names any game it leaves out. Where a side's minutes don't add up, a repair may move a substitution, but only to a dead ball and never against ESPN's log, and it never decides which games count.",
+    "href": "/cbb-savant"
+  },
+  {
+    "date": "2026-12-03",
+    "product": "CBB Savant",
     "version": "1.5.2",
     "text": "Lineups, pairs and With/Without now count D1 games only, the same games on/off uses, so a player's With/Without matches his on/off. Games against non-D1 teams had been included there but not in on/off.",
     "href": "/cbb-savant"

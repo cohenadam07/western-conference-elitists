@@ -8,6 +8,11 @@
 #
 # Dry run: `mode=dry` does a whole refresh and commits nothing.
 #
+# Determinism: `mode=determinism` with `seasons` (e.g. "2024-25 2025-26") builds each season twice under two
+# hash seeds (pipeline/college/determinism.py) and commits nothing. A finished season is pulled from ESPN into
+# the runner's temporary folder for it (2 requests at a time), outside the cache, and gone with the runner. It
+# has its own concurrency group, so it never holds up a refresh.
+#
 # T-Rank refuses GitHub's runners, so the Mac sends this season's ages (pipeline/college/mac_pull.sh).
 #
 # The raw archive (rung 0) is not here: it stays on Adam's Mac, private (pipeline/college/mac_pull.sh).
@@ -23,13 +28,17 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'once, watch or dry (a full refresh that commits nothing)'
+        description: 'once, watch, dry (a full refresh that commits nothing) or determinism (seasons built twice, nothing committed)'
         type: choice
-        options: [once, watch, dry]
+        options: [once, watch, dry, determinism]
         default: once
+      seasons:
+        description: 'determinism only: the seasons to build twice, space-separated'
+        type: string
+        default: ''
 
 concurrency:
-  group: college-basketball-savant-cloud
+  group: college-basketball-savant-cloud${{ github.event.inputs.mode == 'determinism' && '-determinism' || '' }}
   cancel-in-progress: false
 
 permissions:
@@ -48,6 +57,7 @@ jobs:
         with:
           fetch-depth: 1
       - name: Control Room check-in (start)
+        if: github.event.inputs.mode != 'determinism'
         continue-on-error: true
         timeout-minutes: 1
         run: bash .github/scripts/control-room.sh college-savant start
@@ -59,6 +69,7 @@ jobs:
       # The season's raw finals, cached between runs. The current season can also be pulled whole
       # in about two minutes, so a lost cache costs nothing.
       - uses: actions/cache@v4
+        if: github.event.inputs.mode != 'determinism'
         with:
           path: |
             .espn-cbb-cache
@@ -72,15 +83,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           WCE_DOWNHILL_DEPLOY_KEY: ${{ secrets.WCE_DOWNHILL_DEPLOY_KEY }}
           SCOUTING_UPLOAD_TOKEN: ${{ secrets.SCOUTING_UPLOAD_TOKEN }}
+          SEASONS: ${{ github.event.inputs.seasons }}
         run: |
           EV="${{ github.event_name }}"; CRON="${{ github.event.schedule }}"; MODE="${{ github.event.inputs.mode }}"
           if [ "$MODE" = "dry" ]; then exec bash pipeline/college/cloud_run.sh dry
+          elif [ "$MODE" = "determinism" ]; then exec bash pipeline/college/cloud_run.sh determinism $SEASONS
           elif [ "$CRON" = "29 10 * * *" ]; then exec bash pipeline/college/cloud_run.sh once --force
           elif [ "$MODE" = "once" ]; then exec bash pipeline/college/cloud_run.sh once --force
           else exec bash pipeline/college/cloud_run.sh watch 5
           fi
       - name: Control Room check-in
-        if: always()
+        if: always() && github.event.inputs.mode != 'determinism'
         continue-on-error: true
         timeout-minutes: 2
         env:
