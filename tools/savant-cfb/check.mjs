@@ -314,7 +314,7 @@ test('team answers are the page\'s numbers', async () => {
 
 test('every tool answers, and says what it must', async () => {
   const names = TOOLS.map((t) => t.name).sort()
-  assert.deepEqual(names, ['cfb_all_savant_team', 'cfb_availability', 'cfb_game', 'cfb_get_player_profile', 'cfb_leaderboard', 'cfb_nfl_comps', 'cfb_player_career', 'cfb_player_splits', 'cfb_playoff_field', 'cfb_search_players', 'cfb_team_profile', 'cfb_team_rankings'])
+  assert.deepEqual(names, ['cfb_all_savant_team', 'cfb_game', 'cfb_get_player_profile', 'cfb_leaderboard', 'cfb_nfl_comps', 'cfb_player_career', 'cfb_player_splits', 'cfb_playoff_field', 'cfb_search_players', 'cfb_team_profile', 'cfb_team_rankings'])
   const cur = read(`s/${idx.current}.json`)
   const star = cur.players.map((p, i) => [p, cur.value.v[i]]).filter(([p]) => p[C.qual] && p[C.slot] === 'WR').sort((a, b) => b[1] - a[1])[0][0]
   const sp = await call('cfb_search_players', { query: star[C.name] })

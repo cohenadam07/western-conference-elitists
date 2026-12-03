@@ -25,7 +25,7 @@ test('the rules a model must follow come first', () => {
   const rules = ['ask them which team they mean', 'Oklahoma (the Thunder or the Sooners)', 'Every percentile belongs to a pool', 'not tracked, never as zero', 'Name searches ignore accents and punctuation']
   for (const r of rules) assert.ok(s.indexOf(r) >= 0 && s.indexOf(r) < 1500, `"${r}" is at ${s.indexOf(r)}`)
   // and every prefix is named inside the cut
-  for (const p of ['nba_', 'nba_draft_', 'nfl_', 'cbb_', 'cfb_', 'ufc_', 'wce_', 'savant_dictionary']) assert.ok(s.indexOf(p) >= 0 && s.indexOf(p) < LIMIT, p)
+  for (const p of ['nba_', 'nba_draft_', 'nfl_', 'cbb_', 'cfb_', 'ufc_', 'intl_', 'wce_', 'savant_dictionary']) assert.ok(s.indexOf(p) >= 0 && s.indexOf(p) < LIMIT, p)
 })
 
 test('each key state still says what it must', () => {
@@ -34,4 +34,11 @@ test('each key state still says what it must', () => {
   assert.doesNotMatch(instructionsFor('valid'), /Keys are free/)
   assert.match(instructionsFor('valid', { analysis: true }), /savant_sql with dictionary: \{sport, table\}/)
   assert.match(instructionsFor('unknown'), /is not one wcehoops\.com knows/)
+})
+
+// International Savant (connector 3.11.0): the one rule a model needs before comparing two leagues' numbers.
+test('the intl_ line says percentiles stay within one competition, and that under-18s have no images', () => {
+  const s = instructionsFor('none')
+  assert.match(s, /intl_: International Savant: [^.]*percentiles within one competition/)
+  assert.match(s, /under-18s: age, no image/)
 })

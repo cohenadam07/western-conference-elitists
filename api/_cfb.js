@@ -423,33 +423,6 @@ async function nflComps({ player }) {
   return { text: lines.join('\n'), structured: { player: { id: p.id, name: p.name }, profile_season: me.season, label: 'comparison, not a projection', comps, comp_average: show && vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null, test: N.test, combine, url: playerUrl(p.id, me.season, idx.current) } }
 }
 
-// 1.4.0: who is out, and what it is worth, for one team's game (default: its next one, else its last)
-async function availability({ team, season, game_id }) {
-  const { s, idx } = await pickSeason(season)
-  if (+s < FS_FROM) throw new SavantError(`Availability starts in ${FS_FROM}: before it, play-by-play does not name enough of the players on the field to tell who missed a game.`)
-  const [d, D] = await Promise.all([seasonDoc(s), teamsDoc(s)])
-  const t = await findTeam(team, s)
-  const F = await teamDoc(s, t[0])
-  const played = F.sched.filter((g) => g[SC.final]), next = F.sched.find((g) => !g[SC.final] && !M.tbd(g[SC.opp]))
-  const g = game_id ? F.sched.find((x) => String(x[SC.gid]) === String(game_id)) : (next || played[played.length - 1])
-  if (!g) throw new SavantError(game_id ? `${t[1]} has no ${s} game with ESPN event id ${game_id}.` : `${t[1]} has no ${s} games on file.`)
-  const opp = M.tbd(g[SC.opp]) ? 'TBD' : dname(d, g[SC.opp]) || g[SC.opp_name], fin = !!g[SC.final]
-  const mine = outOf(g[SC.out]), theirs = outOf(g[SC.opp_out])
-  const lines = [`${t[1]} ${g[SC.site] === -1 ? 'at' : 'vs'} ${opp}, ${g[SC.date]}${fin ? `, ${g[SC.pf] > g[SC.pa] ? 'won' : 'lost'} ${g[SC.pf]}-${g[SC.pa]}` : ' (not played yet)'}. ${asOf(D)}.`]
-  if (g[SC.wp] != null) {
-    lines.push(g[SC.wp_fs] != null      // 2014 on: both chances. Before 2014 there is no player availability
-      ? `Pregame win chance: ${M.chance(g[SC.wp])} with ${fin ? 'who was out' : 'who may be out'}, ${M.chance(g[SC.wp_fs])} at full strength. The model's view, not a verdict.`
-      : `Pregame win chance: ${M.chance(g[SC.wp])}. The model's view, not a verdict.`)
-  }
-  for (const [o, who] of [[mine, t[1]], [theirs, opp]]) lines.push(o ? `${o.kind === 'who was out' ? 'Out' : 'May be out'} for ${who}${o.kind === 'who was out' ? ` (${sg(o.points)} points of margin)` : ` (${sg(o.points)} points on average over the scenarios)`}: ${o.text}.` : `${who}: nobody ${fin ? 'missed it' : 'listed as likely to miss it'} who costs a measurable amount.`)
-  if ((mine && mine.note) || (theirs && theirs.note)) lines.push(M.REPORT_LOW)
-  lines.push(fin
-    ? 'How it is measured: a player who played in earlier games and did not appear in this one, against what his volume says he would have had; points are what each group\'s absences cost, from each man\'s value per play against the men who took his snaps.'
-    : 'Where the chances come from: how many games in a row he has missed, in-game injury notes from his last game (each measured on past seasons), the transfer portal before bowls, and official availability reports entered by hand with their source. Points if out are what his absence alone would cost in margin.')
-  lines.push('Not counted: the offensive line (play-by-play does not name linemen), kickers and punters (their absences could not be detected reliably). Power ratings are at full strength; a man out for weeks is no longer counted as the starter, so his absence costs little or nothing here.')
-  lines.push(teamUrl(t[0], s, idx.current))
-  return { text: lines.join('\n'), structured: { team: { id: t[0], name: t[1] }, season: s, data_through: day(D.through), game: { id: g[SC.gid], date: g[SC.date], opponent: opp, site: g[SC.site] === 1 ? 'home' : g[SC.site] === -1 ? 'road' : 'neutral', final: fin, result: fin ? `${g[SC.pf] > g[SC.pa] ? 'W' : 'L'} ${g[SC.pf]}-${g[SC.pa]}` : null, win_chance: g[SC.wp], full_strength_win_chance: g[SC.wp_fs] ?? null }, out: mine, opponent_out: theirs, not_counted: ['offensive line', 'kickers', 'punters'], url: teamUrl(t[0], s, idx.current) } }
-}
 
 // ---- the tools ------------------------------------------------------------------------
 const season = z.number().int().min(2004).max(2100).optional().describe('Season year. Default: the season being played.')
@@ -470,7 +443,6 @@ export const tools = [
   tool('cfb_team_rankings', 'Rank FBS teams', 'Rank FBS teams by power rating, offense, defense, special teams, résumé, schedule, talent or any team stat key (off_epa, def_sr, def_havoc, to_margin and so on), best first, with each row\'s FBS rank. Filter by conference.', { season, sort: z.string().min(2).max(24).default('power').describe('power, offense, defense, special_teams, resume, schedule, talent, or a team stat key.'), ascending: z.boolean().default(false).describe('Worst first.'), conference: z.string().max(40).optional().describe('Only this conference.'), adjusted: opts.adjusted, limit: z.number().int().min(1).max(140).default(25).describe('Rows to return.') }, { season: z.number(), sort: z.string(), label: z.string(), data_through: z.string(), count: z.number(), teams: z.array(open) }, teamRankings),
   tool('cfb_game', 'Get a college football game', 'One game by ESPN event id: score, site, our pregame win chance with absences and at full strength, who was out, each team\'s plays, EPA per play, success rate and turnovers, and the main players\' lines.', { game_id: z.string().regex(/^\d+$/).describe('ESPN event id (cfb_team_profile lists them).'), season }, { game: open, home_out: open.nullable(), away_out: open.nullable(), home: open.nullable(), away: open.nullable(), players: open, season: z.number() }, game),
   tool('cfb_all_savant_team', 'College football All-Savant teams', 'The All-Savant teams by Savant value, 2009 on (not 2013), in the AP shape with the offensive line as one unit: national 1st, 2nd and 3rd teams, a team per conference, a Freshman team, the Savant Heisman and the Non-QB Player of the Year. Before the final week it is a standing.', { season, team: z.enum(SETS).default('first').describe('Which team.'), conference: z.string().max(40).optional().describe('For team "conference", e.g. "Big Ten".') }, { season: z.number(), team: z.string(), final: z.boolean(), standing: z.string().nullable(), data_through: z.string(), picks: z.array(open), savant_heisman: open.nullable(), heisman_race: z.array(open.nullable()), non_qb_player_of_the_year: open.nullable(), warning: z.string().nullable(), note: z.string() }, allSavant),
-  tool('cfb_availability', 'Who is out for a college football game', 'One team\'s game, 2014 on (default: its next game, else its last): who was out or may be out on both sides, each man\'s chance of missing it and where that comes from, what each absence is worth in points of margin, and the pregame win chance with absences and at full strength.', { team: school, season, game_id: z.string().regex(/^\d+$/).optional().describe('ESPN event id; default the team\'s next game, else its last.') }, { team: open, season: z.number(), data_through: z.string(), game: open, out: open.nullable(), opponent_out: open.nullable(), not_counted: z.array(z.string()), url: z.string() }, availability),
   tool('cfb_nfl_comps', 'College-to-NFL comparisons', 'NFL players whose final college seasons were most like his: draft slot, NFL value. A comparison, not a projection.', { player: who }, { player: open, profile_season: z.number(), label: z.string(), comps: z.array(open), comp_average: z.number().nullable(), test: open, combine: open.nullable(), url: z.string() }, nflComps),
   tool('cfb_playoff_field', 'The objective College Football Playoff field', 'WCE\'s own 12-team field under the 2026 rules, seeded by résumé score (wins and losses against the schedule, never margin): today\'s field with conference leaders, tiebreaker flags and odds from 20,000 simulated seasons, or any past season since 2009 (not 2013) as history. No committee ranking is used.', { season, teams: z.number().int().min(12).max(60).default(25).describe('Rows of the résumé ranking to return.') }, { season: z.number(), live: z.boolean(), data_through: z.string(), field: z.array(open), first_out: z.array(z.string().nullable()), conference_leaders: z.array(open).nullable(), ranking: z.array(open), simulated_seasons: z.number().nullable(), rules: z.array(z.string()), champions: open.nullable() }, playoffField),
 ]

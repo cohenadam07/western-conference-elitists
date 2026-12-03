@@ -1,0 +1,66 @@
+name: International Savant freshness
+
+# The alarm: once a day it reads the heartbeat (data/intl-refresh.json) and fails, which pushes to
+# Adam's phone through the Control Room, when no refresh has landed for 30 hours in season (October to
+# May), or when the league's own game list has finals more than a day old that International Savant
+# has not counted (the CBB lesson of Nov 2026: a refresh that "succeeds" while games go missing).
+on:
+  schedule:
+    - cron: '41 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Control Room check-in (start)
+        continue-on-error: true
+        timeout-minutes: 1
+        run: bash .github/scripts/control-room.sh international-savant-freshness start
+      - name: Check the refresh has landed and counts every final
+        run: |
+          pip install --quiet certifi
+          python3 - <<'PY'
+          import datetime as dt, json, os, sys
+          sys.path.insert(0, "pipeline")
+          today = dt.date.today()
+          if today.month in (6, 7, 8, 9):
+              print("offseason"); sys.exit(0)
+          path = "data/intl-refresh.json"
+          if not os.path.exists(path):
+              print("::error::no heartbeat: International Savant has not published this season"); sys.exit(1)
+          b = json.load(open(path))
+          last = dt.datetime.fromisoformat(b["last_ok"])
+          age = (dt.datetime.now(dt.timezone.utc) - last).total_seconds() / 3600
+          print(f"last refresh {last:%Y-%m-%d %H:%M} UTC ({age:.0f}h ago), through {b.get('through')}")
+          bad = age > 30
+          if bad:
+              print(f"::error::International Savant last refreshed {age:.0f} hours ago")
+          # the league's own finals, more than a day old, against what was counted (3-6 requests)
+          os.environ["INTL_RAW"] = "/tmp/intl-raw"
+          from intl import cloud_intl as CI
+          done, _ = CI.finals()
+          have = set(b.get("games", []))
+          cut = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=24)
+          missing = sorted(g for g, t in done.items() if g not in have and t and t < cut)
+          print(f"{len(done)} finals on the league's lists, {len(missing)} older than a day not counted")
+          if missing:
+              print("::error::not counted: " + ", ".join(missing[:20])); bad = True
+          sys.exit(1 if bad else 0)
+          PY
+      - name: Control Room check-in
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/control-room.sh international-savant-freshness "${{ job.status }}"

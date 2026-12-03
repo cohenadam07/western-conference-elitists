@@ -144,3 +144,149 @@ test('a table\'s seasons say what is missing between the first and the last', ()
   assert.equal(missingSeasons(['2024', '2025', '2026']), '')
   assert.equal(missingSeasons(['all']), '')
 })
+
+// ---- International Savant (pipeline/dataroom/intl_tables.mjs): intl.games, player_games, player_seasons,
+// player_stats, units, movers, each held to the public/intl/ files it is read from. Leagues and seasons come from
+// the index, as the tables' own readers take them; the newest season any league lists is the one checked.
+const INTL_KEYS = ['intl.games', 'intl.player_games', 'intl.player_seasons', 'intl.player_stats', 'intl.units', 'intl.movers']
+const intlGz = (rel) => gz(`intl/${rel}.json.gz`)
+const intlIndex = existsSync(path.join(ROOT, 'public/intl/index.json.gz')) ? intlGz('index') : null
+const intlSeason = intlIndex ? (await EXTRA['intl.player_seasons'].seasons()).slice(-1)[0] : null
+const intlLeagues = intlIndex ? intlIndex.leagues.filter((L) => (L.seasons || []).some((s) => s.season === intlSeason) && existsSync(path.join(ROOT, `public/intl/${L.key}/${intlSeason}/players.json.gz`))) : []
+const skipIntl = !intlSeason && 'public/intl has no league-season yet'
+
+test('intl: six analysis-only tables, every column defined (what, unit, source, first season), typed where a type could drift', { skip: skipIntl }, async () => {
+  for (const k of INTL_KEYS) {
+    const e = EXTRA[k]
+    assert.ok(e && e.row && e.note && e.types && typeof e.read === 'function', k)
+    const ss = await e.seasons()
+    if (!ss.length) continue                                   // intl.units before any team file has lineups
+    const t = await e.read(ss[ss.length - 1])
+    for (const c of t.columns) {
+      const d = e.dictionary[c]
+      assert.ok(d && d.definition && d.unit && d.source && d.first_season, `${k}.${c} has no full definition`)
+    }
+    // the page's privacy line: no birthdate, no image, no coordinates, no raw event rows
+    assert.ok(!t.columns.some((c) => /birth|bdate|dob|img|image|photo|^x$|^y$|event|play_id|shot_id/i.test(c)), `${k}: ${t.columns.join(', ')}`)
+  }
+})
+
+test('intl.games: one row a game, every league\'s games file, both clubs named', { skip: skipIntl }, async () => {
+  const rows = objs(await EXTRA['intl.games'].read(intlSeason))
+  assert.ok(uniq(rows, (r) => `${r.league}|${r.game_id}`))
+  for (const L of intlLeagues) {
+    const g = intlGz(`${L.key}/${intlSeason}/games`)
+    assert.equal(rows.filter((r) => r.league === L.key).length, g.games.length, L.key)
+  }
+  assert.ok(rows.every((r) => r.home && r.away && r.home !== r.away && r.home_name && r.away_name && r.date))
+})
+
+test('intl.player_games: every team\'s points add up to the final score; every game is in intl.games; games played match', { skip: skipIntl }, async () => {
+  const pg = objs(await EXTRA['intl.player_games'].read(intlSeason))
+  const games = objs(await EXTRA['intl.games'].read(intlSeason))
+  assert.ok(uniq(pg, (r) => `${r.league}|${r.game_id}|${r.player_id}`), 'one row a player-game')
+  const sum = new Map()
+  for (const r of pg) { const k = `${r.league}|${r.game_id}|${r.team}`; sum.set(k, (sum.get(k) || 0) + r.pts) }
+  let n = 0
+  for (const g of games) for (const [t, p] of [[g.home, g.home_pts], [g.away, g.away_pts]]) { if (sum.has(`${g.league}|${g.game_id}|${t}`)) { n++; assert.equal(sum.get(`${g.league}|${g.game_id}|${t}`), p, `${g.league} ${g.game_id} ${t}`) } }
+  assert.ok(n >= 0.99 * 2 * games.length, `${n} of ${2 * games.length} team-games have box lines`)
+  const ids = new Set(games.map((g) => `${g.league}|${g.game_id}`))
+  assert.ok(pg.every((r) => ids.has(`${r.league}|${r.game_id}`)))
+  const ps = objs(await EXTRA['intl.player_seasons'].read(intlSeason))
+  const gp = new Map()
+  for (const r of pg) gp.set(`${r.league}|${r.player_id}`, (gp.get(`${r.league}|${r.player_id}`) || 0) + 1)
+  assert.ok(ps.filter((p) => gp.get(`${p.league}|${p.player_id}`) === p.gp).length >= 0.99 * ps.length, 'games played equal the log rows')
+})
+
+test('intl.player_seasons and intl.player_stats: the players file, row for row and cell for cell', { skip: skipIntl }, async () => {
+  const ps = objs(await EXTRA['intl.player_seasons'].read(intlSeason))
+  const st = objs(await EXTRA['intl.player_stats'].read(intlSeason))
+  assert.ok(uniq(ps, (r) => `${r.league}|${r.player_id}`))
+  assert.ok(uniq(st, (r) => `${r.league}|${r.player_id}|${r.stat}`))
+  const by = new Map(st.map((r) => [`${r.league}|${r.player_id}|${r.stat}`, r]))
+  let cells = 0
+  for (const L of intlLeagues) {
+    const d = intlGz(`${L.key}/${intlSeason}/players`)
+    const mine = ps.filter((r) => r.league === L.key)
+    assert.equal(mine.length, d.players.length, L.key)
+    const row = L.seasons.find((s) => s.season === intlSeason)
+    if (row.qualified != null) assert.equal(mine.filter((r) => r.qualified).length, row.qualified, `${L.key} qualified`)
+    for (const p of d.players.filter((_, i) => i % 7 === 0)) {
+      d.stats.forEach((k, i) => {
+        const r = by.get(`${L.key}|${p.id}|${k}`)
+        const v = (a) => (typeof a?.[i] === 'number' ? a[i] : null)
+        if (d.tracked[k] === false || (v(p.raw) === null && v(p.adj) === null && v(p.gt) === null)) return assert.equal(r, undefined, `${p.name} ${k}: no row when not tracked or empty`)
+        assert.deepEqual([r.raw, r.adjusted, r.with_garbage, r.sample, r.pct_pos, r.pct_all], [v(p.raw), v(p.adj), v(p.gt), v(p.n), v(p.pc.pos), v(p.pc.all)], `${p.name} ${k}`)
+        cells++
+      })
+    }
+  }
+  assert.ok(cells > 1000, `${cells} cells compared`)
+  assert.ok(st.every((r) => r.pct_pos === null || (r.pct_pos >= 0 && r.pct_pos <= 100)))
+  assert.ok(st.every((r) => r.pct_pos === null || r.pct_pos_pool), 'every position percentile names its pool')
+  assert.ok(ps.every((r) => r.age === null || (r.age > 10 && r.age < 50)), 'ages, never birthdates')
+})
+
+test('intl.units: ids in the players file\'s form, one row a unit, sizes right; bare ids from the lineup build are mapped', { skip: skipIntl }, async () => {
+  const ss = await EXTRA['intl.units'].seasons()
+  if (ss.includes(intlSeason)) {
+    const rows = objs(await EXTRA['intl.units'].read(intlSeason))
+    const known = new Set(objs(await EXTRA['intl.player_seasons'].read(intlSeason)).map((p) => p.player_id))
+    assert.ok(uniq(rows, (r) => `${r.league}|${r.team}|${r.unit_id}`))
+    const unknown = new Map()
+    let slots = 0
+    for (const r of rows) {
+      const ids = [r.p1, r.p2, r.p3, r.p4, r.p5].filter(Boolean)
+      assert.equal(ids.length, r.size)
+      assert.ok(ids.every((x) => /^[a-z]+/.test(x)), `${r.league} ${r.team} ${r.unit_id}: every id in the players file's form`)
+      for (const x of ids) { slots++; if (!known.has(x)) unknown.set(`${r.league} ${r.team} ${x}`, (unknown.get(`${r.league} ${r.team} ${x}`) || 0) + 1) }
+    }
+    // A man the lineup build saw on the floor but the box never credited (2026-27 EuroCup BOS 015182, Dec 2026) is
+    // the build's to explain, not this table's: named here, held to a sliver of the slots.
+    if (unknown.size) console.log(`  intl.units ${intlSeason}: ids with no player-season row: ${[...unknown].map(([k, n]) => `${k} (${n} units)`).join('; ')}`)
+    assert.ok([...unknown.values()].reduce((a, b) => a + b, 0) <= 0.005 * slots, `${unknown.size} unknown ids in ${slots} unit slots`)
+  }
+  // a fixture: one team file whose lineups carry bare EuroLeague codes, as pipeline/intl/lineups.py writes them
+  const L = intlLeagues[0]
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'intl-units-'))
+  const { mkdirSync, writeFileSync } = await import('node:fs')
+  const { gzipSync } = await import('node:zlib')
+  const put = (rel, obj) => { mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); writeFileSync(path.join(dir, `${rel}.json.gz`), gzipSync(JSON.stringify(obj))) }
+  const players = intlGz(`${L.key}/${intlSeason}/players`)
+  const team = players.players[0].team
+  const five = players.players.filter((p) => p.team === team).slice(0, 5).map((p) => p.id)
+  put('index', { ...intlIndex, leagues: [L] })
+  put(`${L.key}/${intlSeason}/players`, players)
+  put(`${L.key}/${intlSeason}/teams`, intlGz(`${L.key}/${intlSeason}/teams`))
+  put(`${L.key}/${intlSeason}/team/${team}`, { team, lineups: { cols: ['ids', 'poss', 'oposs', 'min', 'gp', 'ortg', 'drtg', 'net', 'adj', 'est'], k: { 5: 843, 2: 1221 }, lineups: { 5: [[five.map((x) => x.replace(/^[a-z]+/, '')), 50, 51, 30.5, 4, 110, 100, 10, 8.5, 2.1]], 2: [[five.slice(0, 2), 200, 199, 100, 9, 112.5, 104, 8.5, 7, 3.3]] } } })
+  const was = process.env.INTL_PUBLIC
+  process.env.INTL_PUBLIC = dir
+  try {
+    assert.deepEqual(await EXTRA['intl.units'].seasons(), [intlSeason])
+    const u = objs(await EXTRA['intl.units'].read(intlSeason))
+    assert.equal(u.length, 2)
+    const f = u.find((r) => r.size === 5)
+    assert.deepEqual([f.p1, f.p2, f.p3, f.p4, f.p5], five.slice().sort())
+    assert.deepEqual([f.poss, f.opp_poss, f.net_luck_adj, f.net_est, f.k], [50, 51, 8.5, 2.1, 843])
+  } finally { if (was === undefined) delete process.env.INTL_PUBLIC; else process.env.INTL_PUBLIC = was }
+})
+
+test('intl.movers: one row a side-season, the movers file\'s every side', { skip: skipIntl || (!existsSync(path.join(ROOT, 'public/intl/movers.json.gz')) && 'no movers file') }, async () => {
+  const m = intlGz('movers')
+  const rows = objs(await EXTRA['intl.movers'].read('all'))
+  assert.equal(rows.length, m.players.reduce((n, p) => n + Object.values(p.sides).reduce((a, s) => a + s.length, 0), 0))
+  assert.ok(uniq(rows, (r) => `${r.player_id}|${r.league}|${r.season}|${r.team}`))
+  assert.ok(rows.every((r) => r.season && r.league))
+})
+
+test('intl: a season writes to Parquet with its stated types and reads back the same', { skip: skipIntl }, async () => {
+  const con = await (await DuckDBInstance.create(':memory:')).connect()
+  for (const k of ['intl.player_games', 'intl.player_stats']) {
+    const e = EXTRA[k]
+    const t = await e.read(intlSeason)
+    const kinds = { ...inferKinds(t.columns, t.rows), ...e.types }
+    const out = path.join(mkdtempSync(path.join(os.tmpdir(), 'intl-parquet-')), 't.parquet')
+    const r = await writeSeason(con, { sport: 'intl', table: k.split('.')[1], season: intlSeason, columns: t.columns, rows: t.rows, kinds, out, sort: e.sort })
+    assert.equal(r.rows, t.rows.length)
+  }
+})

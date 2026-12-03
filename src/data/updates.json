@@ -7,6 +7,20 @@
     "href": "/cfb-savant"
   },
   {
+    "date": "2026-12-02",
+    "product": "International Savant",
+    "version": "1.0.0",
+    "text": "New: EuroLeague, EuroCup and Next Gen players on percentile bars, adjusted for schedule and ranked at their position per 75 possessions, with RAPM, shot zones, lineups, team ratings and a league picker, back to 2000-01. More leagues to come",
+    "href": "/international-savant"
+  },
+  {
+    "date": "2026-12-02",
+    "product": "NBA Draft Savant",
+    "version": "1.2.0",
+    "text": "International prospects read their EuroLeague, EuroCup and Next Gen numbers from International Savant, against its own pool rather than the draft class, with links both ways",
+    "href": "/nba-draft-savant"
+  },
+  {
     "date": "2026-11-29",
     "product": "NBA Savant",
     "version": "2.11.0",

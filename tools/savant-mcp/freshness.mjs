@@ -15,6 +15,10 @@
 //   cbb   the college basketball build's through, or NBA Savant's newest
 //         game while the college season runs, whichever is newer                3 days
 //   ufc   the last event (the newest event date in UFC Savant's fights)         2 days after it
+//   intl  International Savant's own build: the newest game of the newest season
+//         any league lists (public/intl/index.json), Sept to May                3 days
+//         (its Parquet copies only, savant_sql intl.*: there is no schedule to judge the build itself by
+//         without asking euroleague.net, which this check never does)
 // Each sport is exempt, and says so, outside its season (offseason).
 //
 // What is checked, per sport: every Data Room table of the season in progress (its newest row),
@@ -40,7 +44,7 @@ const HOSTED = path.resolve(opt('hosted', process.env.DATAROOM_HOSTED || path.jo
 const ASSETS = (process.env.DATAROOM_ASSETS || 'https://github.com/cohenadam07/western-conference-elitists/releases/download/dataroom').replace(/\/$/, '')
 const ONLY = opt('only', '') ? opt('only', '').split(',') : null
 const LAG = opt('lag', '')
-export const TOLERANCE = { nba: 1, cbb: 3, cfb: 3, ufc: 2 }       // days; nfl: the Tuesday after its game week
+export const TOLERANCE = { nba: 1, cbb: 3, cfb: 3, ufc: 2, intl: 3 }       // days; nfl: the Tuesday after its game week
 export const BCS_TABLES = ['games', 'stints', 'rotation', 'decisions', 'units']
 
 const ymd = (d) => d.toISOString().slice(0, 10)
@@ -141,6 +145,16 @@ async function cbbRef(nbaThrough) {
   const ref = [own, nbaThrough && nbaThrough < end ? nbaThrough : null].filter(Boolean).sort().pop()
   const m = +TODAY.slice(5, 7)
   return { season: cs, ref, started: !!(row && row.games), inSeason: [11, 12, 1, 2, 3].includes(m) || (m === 4 && +TODAY.slice(8, 10) <= 12) }
+}
+// International Savant: the newest season any league lists, and the newest game in it (leagues and seasons come
+// only from the index). EuroLeague runs late September to the Final Four in late May.
+async function intlRef() {
+  const idx = await load('intl/index.json')
+  let season = null, ref = null
+  for (const L of idx.leagues || []) for (const s of L.seasons || []) if (!season || s.season > season) season = s.season
+  for (const L of idx.leagues || []) for (const s of L.seasons || []) if (s.season === season && s.through && (!ref || s.through > ref)) ref = dayOf(s.through)
+  const m = +TODAY.slice(5, 7)
+  return { season, ref, inSeason: m >= 9 || m <= 5 }
 }
 async function ufcRef() {
   const fights = await load('ufc-savant-fights.json')
@@ -286,6 +300,20 @@ async function main() {
     for (const [t] of roomTables('ufc')) await roomTable('ufc', t, R.season, R, tol)
     await parquetTables('ufc', R, tol)
     await check('ufc', 'tool', 'ufc_* (ufc-savant-data.json cfg.latest)', R.season, R, tol, async () => dayOf((await load('ufc-savant-data.json')).cfg.latest))
+  }
+
+  if (want('intl')) {
+    // Only once the Data Room holds International Savant's tables (the manifest names intl.*): before that there
+    // is nothing of it for an assistant to read stale.
+    if (!Object.keys((pq || {}).tables || {}).some((k) => k.startsWith('intl.'))) results.push({ sport: 'intl', kind: 'table', name: 'savant_sql intl.* (Parquet)', season: null, through: null, ref: null, lag: null, ok: true, note: 'not in the Data Room yet' })
+    else {
+      let R = null
+      try { R = await intlRef() } catch (e) { judge('intl', 'table', 'savant_sql intl.* (public/intl/index.json)', null, null, { ref: null, inSeason: true }, TOLERANCE.intl, e.message) }
+      if (R) {
+        console.log(`intl: International Savant ${R.season} through ${R.ref}`)
+        await parquetTables('intl', R, TOLERANCE.intl)
+      }
+    }
   }
 
   for (const r of results) {

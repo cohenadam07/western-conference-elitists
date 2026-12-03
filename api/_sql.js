@@ -30,7 +30,7 @@ import { gunzipSync } from 'node:zlib'
 import { SavantError, day, makeLoader } from './_core.js'
 import { assetBase } from './_dataroom.js'
 
-export const SCHEMAS = ['nba', 'nfl', 'cfb', 'cbb', 'ufc']
+export const SCHEMAS = ['nba', 'nfl', 'cfb', 'cbb', 'ufc', 'intl']   // intl: International Savant, analysis-only tables (pipeline/dataroom/intl_tables.mjs)
 export const MAX_ROWS = 500
 const MAX_SQL = 20000
 export const LIMITS = {

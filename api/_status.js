@@ -115,6 +115,17 @@ export const JOBS = [
     cadence: 'Daily. Fails if CBB Savant goes 30 hours without a refresh, or the cloud is blocked from ESPN.',
   },
   {
+    id: 'international-savant', name: 'International Savant refresh', lane: 'github', product: 'basketball',
+    workflow: 'international-savant-cloud.yml', maxAgeH: 30, tz: 'UTC',
+    cron: ['47 17 * * *', '23 22 * * *', '19 0 * * *', '29 5 * * *'],
+    cadence: 'European game nights: watches from about 12:47pm ET until every game is final. Rebuilds daily at about 12:29am ET.',
+  },
+  {
+    id: 'international-savant-freshness', name: 'International freshness alarm', lane: 'github', product: 'basketball',
+    workflow: 'international-savant-freshness.yml', maxAgeH: 30, tz: 'UTC', cron: ['41 9 * * *'],
+    cadence: 'Daily, October to May. Fails if International Savant goes 30 hours without a refresh, or misses a final more than a day old.',
+  },
+  {
     id: 'college-football-savant', name: 'CFB Savant refresh', lane: 'github', product: 'football',
     workflow: 'college-football-savant-refresh.yml', maxAgeH: 30, tz: 'UTC', cron: ['7 10 * 8-12,1 *', '13 8 * 8-12,1 0'],
     cadence: 'Daily at about 5am ET, late August to the title game, plus Sunday at about 3am ET. Commits only when a file changed.',
@@ -194,6 +205,11 @@ export const JOBS = [
     id: 'connector-freshness-cbb', name: 'Connector freshness — CBB', lane: 'github', product: 'connector',
     workflow: 'connector-freshness.yml', maxAgeH: 30, tz: 'UTC', cron: ['47 13 * * *'],
     cadence: 'After every refresh and daily. Red when a college basketball Data Room table or connector tool lags its source; names which.',
+  },
+  {
+    id: 'connector-freshness-intl', name: 'Connector freshness — International', lane: 'github', product: 'connector',
+    workflow: 'connector-freshness.yml', maxAgeH: 30, tz: 'UTC', cron: ['47 13 * * *'],
+    cadence: 'After every refresh and daily. Red when an International Savant Data Room table or connector tool lags its source; names which.',
   },
   {
     id: 'connector-freshness-ufc', name: 'Connector freshness — UFC', lane: 'github', product: 'connector',

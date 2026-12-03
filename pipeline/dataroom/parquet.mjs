@@ -238,7 +238,9 @@ async function main() {
       if (!ownSeason) columns = columns.filter((c) => c !== 'season')
       else kinds.season = 'VARCHAR'
     }
-    entry = { columns: columns.map((c) => [c, kinds[c] || null]), own_season: ownSeason, ...(src.row ? { analysis_only: true, row: src.row, note: src.note, ...(src.dictionary ? { dictionary: src.dictionary } : {}) } : {}), sort: (src.sort || SORT[key] || DEFAULT_SORT).filter((c) => columns.includes(c)), seasons: all ? {} : (entry?.seasons || {}) }
+    // A source may state a column's type (src.types: intl.*, where a count is whole in one season and fractional
+    // in another, or a column is empty until a later build fills it); the rest are inferred.
+    entry = { columns: columns.map((c) => [c, (src.types && src.types[c]) || kinds[c] || null]), own_season: ownSeason, ...(src.row ? { analysis_only: true, row: src.row, note: src.note, ...(src.dictionary ? { dictionary: src.dictionary } : {}) } : {}), sort: (src.sort || SORT[key] || DEFAULT_SORT).filter((c) => columns.includes(c)), seasons: all ? {} : (entry?.seasons || {}) }
     manifest.tables[key] = entry
   }
   const kinds = Object.fromEntries(entry.columns)

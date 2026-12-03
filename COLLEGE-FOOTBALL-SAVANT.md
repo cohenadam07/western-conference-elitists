@@ -33,8 +33,10 @@ cases beat the model by +0.62 points (the cap is unchanged).
 - **The prediction log** (`pipeline/cfb/predlog.py`): after each cloud refresh, every published pregame win chance
   that changed is appended to `data/cfb-predictions/<season>.jsonl` and committed with the refresh; `predlog score`
   grades the last row before each kickoff. Starts with the first refresh after merge.
-- **Page and connector.** The team page's Availability panel; `cfb_availability`, and the absences in `cfb_game`,
-  `cfb_team_profile`, `cfb_team_rankings` and `cfb_playoff_field`.
+- **Page and connector.** The team page's Availability panel, and the absences in `cfb_game`, `cfb_team_profile`,
+  `cfb_team_rankings` and `cfb_playoff_field`. A separate `cfb_availability` tool was built and then dropped (Adam,
+  Dec 3): with main's International tools it put the founder listing over its 90,000-character cap, and `cfb_game`
+  and `cfb_team_profile` already carry the same out-lists.
 
 ## The machinery
 

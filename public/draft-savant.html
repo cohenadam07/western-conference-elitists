@@ -342,6 +342,7 @@ body.home-open .wrap{display:none}
   .home-title em::after{width:100%;animation:none}
   .home-chip.skel::after{animation:none}
 }
+.intl-block .intl-pool{margin:4px 0 8px;font-size:12.5px;color:var(--muted)}.intl-t{border-collapse:collapse;width:100%;font-size:13px}.intl-t th{text-align:left;font:600 11px/1.4 "IBM Plex Mono",monospace;color:var(--muted);border-bottom:1px solid var(--line);padding:3px 6px 3px 0}.intl-t td{padding:3px 6px 3px 0;border-bottom:1px solid var(--line)}.intl-n{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}.intl-u{font-size:11px;color:var(--muted)}
 </style>
 <script src="/wce-nav.js" defer></script>
 </head>
@@ -1057,6 +1058,21 @@ async function exportCard(){
 let cbbLinks=null,cbbHon={};
 if(typeof fetch==='function') fetch('/cbb/links.json').then(r=>r.ok?r.json():null).then(j=>{cbbLinks=j&&j.by_draft;cbbHon=(j&&j.draft_honours)||{};}).catch(()=>{});
 function cbbLink(p){const e=cbbLinks&&cbbLinks[p.id];if(!e)return '';const h=(cbbHon[p.id]||[]).map(x=>x[2]+' '+x[0]).join(', ');return '<a href="/cbb-savant#player-'+e+'">CBB Savant card</a>'+(h?' · '+h:'');}
+// International prospects (EuroLeague, EuroCup, Next Gen) read their numbers from International Savant,
+// shown against ITS pool ("vs EuroLeague guards, 2025-26") and never ranked inside this class's NCAA-heavy pool.
+let intlDraft=null;
+if(typeof fetch==='function') fetch('/intl/draft.json').then(r=>r.ok?r.json():null).then(j=>{intlDraft=j&&j.by_draft;if(intlDraft&&intlDraft[curId]&&typeof render==='function')try{render()}catch(e){}}).catch(()=>{});
+function intlBlock(p){
+  const x=intlDraft&&intlDraft[p.id];if(!x)return '';
+  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const fmtv=(u,v)=>v==null?'—':(u==='pct1'?v.toFixed(1)+'%':u==='per'?v.toFixed(1):u==='sgn1'?(v>0?'+':'')+v.toFixed(1):v.toFixed(1));
+  const ord=n=>n==null?'—':n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
+  const rows=x.stats.map(s=>'<tr><td>'+esc(s[1])+(s[2]==='per'?' <span class="intl-u">per '+x.per+'</span>':'')+'</td><td class="intl-n">'+fmtv(s[2],s[3])+'</td><td class="intl-n">'+ord(s[4])+(s[5]?' <span class="intl-u" title="below its settle point: a small sample">low sample</span>':'')+'</td></tr>').join('');
+  return '<div class="scout intl-block"><b>'+esc(x.league_name)+' '+esc(x.season)+' · International Savant</b>'
+    +'<div class="intl-pool">Percentiles '+esc(x.pool)+'. Not ranked in this class\'s pool, which is built on NCAA seasons; that comparison comes with International Savant\'s translation layer.</div>'
+    +'<table class="intl-t"><thead><tr><th>Stat</th><th>Value</th><th>Percentile</th></tr></thead><tbody>'+rows+'</tbody></table>'
+    +'<a href="'+esc(x.url)+'">International Savant card &rarr;</a></div>';
+}
 function render(){
   const p=byId(curId);
   const wt=val(p,'weight'), vt=val(p,'vert');
@@ -1075,6 +1091,7 @@ function render(){
       +(p.archetype?'<span class="archline">'+p.archetype+'</span>':'')
       +sl
       +(p.scouting?'<div class="scout"><b>Scouting take</b>'+p.scouting+'</div>':'')
+      +(typeof intlBlock==='function'?intlBlock(p):'')
       +'</div>'
     +'</div>'
     +'<div class="measur">'
