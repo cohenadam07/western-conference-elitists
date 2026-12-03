@@ -15,6 +15,16 @@ Next Gen: tournaments are 4-6 games, so the split is the last 2 games against th
 tournament year. Where a competition has fewer than 200 usable pairs for a stat, it borrows the
 pooled EuroLeague + EuroCup k and says so (`borrowed`). Its tiny samples will hatch a lot: correct.
 
+On/off and luck-adjusted on/off (added Dec 2 at Adam's review: a +46 on 293 possessions showed with no
+warning) are measured the same way, over on-court possessions in clean-lineup games: the last WINDOW games'
+on/off against the earlier games', shrunk toward the position mean, k chosen out of sample. Only seasons
+that pass the court gate count. Neither NBA nor CBB Savant settles on/off, so there was nothing to copy.
+Measured Dec 2 2026: the two parts of a season correlate 0.04-0.07, and in EuroLeague and EuroCup the
+error is still falling at k = 10,000 on-court possessions, so the k is recorded as `beyond` 10,000: on/off
+does not settle inside one season (the most anyone played in 2024-25 was 2,189), every on/off is hatched,
+and its likely value sits near the position mean. Next Gen measures 7,080 (on/off) and 1,679 (luck-adjusted),
+both far above a tournament's 500. The curve is flat from about 3,000 on, so those two are loose.
+
 Output OUT/settle/<league>.json: {key: {k, pairs, rmse_raw, rmse_prior, unit, borrowed}, "_three_prior": [...]}.
 """
 import json
@@ -47,6 +57,9 @@ STATS = {
 }
 
 
+ONOFF = {"onoff": "on-court possessions", "onoff_luck": "on-court possessions"}
+
+
 def window(league):
     return 2 if L.LEAGUES[league].get("minors") else 10
 
@@ -64,6 +77,35 @@ def rows(league, lbl):
     first = c[c["rank"] >= w].groupby("e").sum(numeric_only=True)
     pos = {e: v[1] for e, v in P.load(league, lbl).items()}
     return last, first, pos
+
+
+def court_ok(league, lbl):
+    p = os.path.join(SZ.OUT, league, lbl, "gates.json")
+    return os.path.exists(p) and bool(json.load(open(p)).get("pass_court"))
+
+
+def onoff_rows(league, lbl):
+    """{key: (last, first)} on/off over the last WINDOW games and the games before, plus the on-court
+    possessions and total possessions of each part. Garbage time out, as published."""
+    if not court_ok(league, lbl):
+        return None
+    from intl import rapm as RP          # heavy import, only here
+    df = A.frame(league, lbl)
+    if df is None or df.empty:
+        return None
+    df = df.sort_values(["eid", "date", "gid"]).reset_index(drop=True)
+    rank = df.groupby("eid").cumcount(ascending=False)
+    w = window(league)
+    c = A.counts(df, gt=False)
+    c["e"] = df.eid.values
+    parts = {}
+    for name, m in (("last", rank < w), ("first", rank >= w)):
+        t = c[m.values].groupby("e").sum(numeric_only=True)
+        r = A.rates(t)
+        luck = RP.onoff_luck(league, lbl, df=df[m.values])
+        parts[name] = pd.DataFrame({"onoff": r["onoff"], "onoff_luck": luck.reindex(t.index),
+                                    "on_poss": t.on_poss, "poss": t.poss})
+    return parts
 
 
 def rmse(est, y):
@@ -128,6 +170,45 @@ def fit(league, seasons, log=print):
         raw = rmse(vw, vf)
         out[key] = {"k": k, "pairs": int(len(nw)), "rmse_raw": round(raw * scale, 3), "rmse_prior": round(e * scale, 3), "unit": unit}
         log(f"{league:10} {key:8} pairs {len(nw):6} k {k:8.1f} {unit:16} rmse {raw * scale:7.3f} -> {e * scale:7.3f}")
+    out.update(fit_onoff(league, seasons, cache, log))
+    return out
+
+
+def fit_onoff(league, seasons, cache, log=print):
+    """k for on/off over on-court possessions; same split, same out-of-sample choice, prior = position mean."""
+    halves = {s: onoff_rows(league, s) for s in seasons}
+    halves = {s: v for s, v in halves.items() if v is not None}
+    out = {}
+    for key, unit in ONOFF.items():
+        nw, vw, vf, pri = [], [], [], []
+        for s, h in halves.items():
+            Lw, F = h["last"], h["first"]
+            ids = Lw.index.intersection(F.index)
+            Lw, F = Lw.reindex(ids), F.reindex(ids)
+            tot = Lw.on_poss + F.on_poss
+            ok = ((Lw.on_poss > 0) & (F.on_poss >= MIN_FIRST * tot) & ((Lw.poss + F.poss) >= (QUAL if window(league) > 2 else 60))
+                  & Lw[key].notna() & F[key].notna())
+            Lw, F = Lw[ok], F[ok]
+            if Lw.empty:
+                continue
+            pos = cache[s][2] if s in cache else {}
+            ps = pd.Series([pos.get(e, "Wing") for e in Lw.index], index=Lw.index)
+            whole = (Lw[key] * Lw.on_poss + F[key] * F.on_poss) / tot[ok]
+            prior = ps.map(whole.groupby(ps).mean())
+            nw += list(Lw.on_poss); vw += list(Lw[key]); vf += list(F[key]); pri += list(prior)
+        nw, vw, vf, pri = map(lambda a: np.array(a, float), (nw, vw, vf, pri))
+        if len(nw) < 200:
+            out[key] = {"k": None, "pairs": int(len(nw)), "unit": unit}
+            continue
+        k, e = best_k(nw, vw, vf, pri)
+        raw = rmse(vw, vf)
+        out[key] = {"k": k, "pairs": int(len(nw)), "rmse_raw": round(raw, 3), "rmse_prior": round(e, 3), "unit": unit,
+                    "seasons": len(halves), "split_corr": round(float(np.corrcoef(vw, vf)[0, 1]), 3)}
+        if k >= K_GRID[-1]:
+            # the error is still falling at the top of the grid: the settle point is beyond it, and beyond any
+            # season (EuroLeague's most on-court possessions in a 2024-25 season: 2,189). Said as "beyond".
+            out[key]["beyond"] = True
+        log(f"{league:10} {key:8} pairs {len(nw):6} k {k:8.1f} {unit:16} rmse {raw:7.3f} -> {e:7.3f}")
     return out
 
 
@@ -140,7 +221,7 @@ def build(log=print):
     # a competition short of pairs borrows the pooled professional k
     pro = [res[k] for k in L.pro_leagues() if k in res]
     for lg, out in res.items():
-        for key in STATS:
+        for key in list(STATS) + list(ONOFF):
             if (out.get(key) or {}).get("k") is None:
                 ks = [p[key]["k"] for p in pro if (p.get(key) or {}).get("k")]
                 if ks:

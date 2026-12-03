@@ -775,7 +775,7 @@ function explainer(r,d,p,l,m,sn,id){
   return '<div class="ex" id="'+id+'" hidden><b>'+esc(s.label)+'.</b> '+esc(s.what)+'<dl>'+
     '<dt>Formula</dt><dd>'+esc(s.formula)+'</dd><dt>Source</dt><dd>'+esc(s.source)+'</dd>'+
     (s.sample?'<dt>Sample</dt><dd>'+esc(s.sample)+'</dd>':'')+
-    '<dt>His sample</dt><dd>'+(ok(r.n)?esc(fx(r.n,0)+(s.unit==='per'||s.n==='poss'?' possessions':' ('+String(s.n||'').replace(/^n_/,'')+')')):'—')+(r.settle!=null?' · settles at '+esc(fx(r.settle,0)):' · settle point not measured yet')+'</dd>'+
+    '<dt>His sample</dt><dd>'+(ok(r.n)?esc(fx(r.n,0)+(s.unit==='per'||s.n==='poss'?' possessions':s.n==='on_poss'?' on-court possessions':' ('+String(s.n||'').replace(/^n_/,'')+')')):'—')+(r.settle!=null?(d.settle_beyond&&d.settle_beyond.indexOf(s.settle)>=0?' · settles beyond '+esc(fx(r.settle,0))+', more than any season holds':' · settles at '+esc(fx(r.settle,0))):' · settle point not measured yet')+'</dd>'+
     '<dt>Tracked from</dt><dd>'+esc(familyStart(l,s.family))+'</dd>'+
     (s.lower?'<dt>Direction</dt><dd>Lower is better; the percentile is flipped.</dd>':'')+
     (r.ctx?'<dt>Context</dt><dd>How much, not how good: the bar shows volume, not quality.</dd>':'')+
@@ -889,7 +889,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
   if(lnk.draft)chips+='<a class="lk" href="/nba-draft-savant">NBA Draft Savant profile <span aria-hidden="true">↗</span></a>';
   var seas=((car&&car.seasons)||[]).slice().sort(function(a,b){return a.season.localeCompare(b.season)||(LG[a.league]?LG[a.league].tier:9)-(LG[b.league]?LG[b.league].tier:9);});
   var ribbon=seas.length?'<div class="ribbon" role="list" aria-label="Career across competitions">'+seas.map(function(x){var L2=LG[x.league],cur=x.league===lk&&x.season===sn;return '<a role="listitem" href="'+esc(href({p:p.id,league:x.league,season:x.season}))+'"'+(cur?' aria-current="true"':'')+'><b>'+esc((L2?L2.short:x.league)+' '+x.season)+'</b>'+esc((x.team||'')+' · '+x.gp+' g')+'</a>';}).join('')+'</div>':'';
-  var age=ok(p.age)?'<span><b>'+fx(p.age,1)+'</b> age on Feb 1</span>':'<span>age not on file</span>';
+  var age=ok(p.age)?'<span><b>'+fx(p.age,1)+'</b> age on Feb 1</span>':'<span>age not available</span>';
   var h='<div class="wrap"><section class="idc">'+face(p,'hs')+'<div><h1 class="vtitle">'+esc(p.name)+'</h1>'+
     '<div class="idm"><span class="fl">'+flag(p.iso)+'<b>'+esc(p.nat_name||cname(p.iso,p.nat))+'</b></span>'+age+
     (ok(p.ht)?'<span><b>'+p.ht+' cm</b> '+cmToFt(p.ht)+'</span>':'')+(ok(p.wt)?'<span><b>'+p.wt+' kg</b></span>':'')+
@@ -1097,7 +1097,7 @@ function lineupsBlock(lu,by,lk,sn){
   h+=rows.length?'<div class="tw"><table class="tbl"><thead><tr><th class="pin">Players</th><th class="r">Poss</th><th class="r">Min</th><th class="r">ORtg</th><th class="r">DRtg</th><th class="r">Net</th><th class="r">Luck-adj</th><th class="r">Estimate</th></tr></thead><tbody>'+rows.map(function(r){
     return '<tr><td class="pin">'+r[C.ids].map(nm).join(', ')+'</td><td class="r">'+r[C.poss]+'</td><td class="r">'+fx(r[C.min],0)+'</td><td class="r">'+fx(r[C.ortg],1)+'</td><td class="r">'+fx(r[C.drtg],1)+'</td><td class="r">'+sgn(r[C.net],1)+'</td><td class="r">'+sgn(r[C.adj],1)+'</td><td class="r">'+sgn(r[C.est],1)+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="empty">No '+esc(sz)+'-man unit reached the possession floor.</p>';
   // on/off
-  if(lu.onoff&&lu.onoff.length)h+='<h3 class="subh">On and off the floor</h3><div class="tw"><table class="tbl"><thead><tr><th class="pin">Player</th><th class="r">On poss</th><th class="r">Net on</th><th class="r">Off poss</th><th class="r">Net off</th><th class="r">On/off</th><th class="r">Luck-adj on/off</th></tr></thead><tbody>'+lu.onoff.map(function(r){var raw=ok(r[2])&&ok(r[5])?r[2]-r[5]:null;return '<tr><td class="pin">'+nm(r[0])+'</td><td class="r">'+r[1]+'</td><td class="r">'+sgn(r[2],1)+'</td><td class="r">'+r[4]+'</td><td class="r">'+sgn(r[5],1)+'</td><td class="r">'+sgn(raw,1)+'</td><td class="r">'+sgn(r[7],1)+'</td></tr>';}).join('')+'</tbody></table></div>';
+  if(lu.onoff&&lu.onoff.length)h+='<h3 class="subh">On and off the floor</h3><p class="note" style="margin-top:0">On/off does not settle inside a season: a player’s last ten games predict his earlier games’ on/off at a correlation near 0.05. Read it as what happened, not as how good he is; RAPM accounts for who else was on the floor.</p><div class="tw"><table class="tbl"><thead><tr><th class="pin">Player</th><th class="r">On poss</th><th class="r">Net on</th><th class="r">Off poss</th><th class="r">Net off</th><th class="r">On/off</th><th class="r">Luck-adj on/off</th></tr></thead><tbody>'+lu.onoff.map(function(r){var raw=ok(r[2])&&ok(r[5])?r[2]-r[5]:null;return '<tr><td class="pin">'+nm(r[0])+'</td><td class="r">'+r[1]+'</td><td class="r">'+sgn(r[2],1)+'</td><td class="r">'+r[4]+'</td><td class="r">'+sgn(r[5],1)+'</td><td class="r">'+sgn(raw,1)+'</td><td class="r">'+sgn(r[7],1)+'</td></tr>';}).join('')+'</tbody></table></div>';
   // pair matrix: shrunk net together, colour on the value and the value printed; a ranked list on phones
   var men=lu.men||[],mx={};(lu.matrix||[]).forEach(function(r){mx[r[0]+'|'+r[1]]=r;mx[r[1]+'|'+r[0]]=r;});
   if(men.length>1){
@@ -1196,20 +1196,30 @@ document.addEventListener('click',function(e){
   var t=e.target,a=t.closest&&t.closest('a[href]');
   if(a&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){var u=a.getAttribute('href');if(u.charAt(0)==='?'||u===location.pathname){e.preventDefault();go(u);return;}}
   var b=t.closest&&t.closest('button[data-set]');
-  if(b&&!b.disabled){var o={};o[b.dataset.set]=b.dataset.v;if(b.dataset.set!=='sort'&&!S.p)o.sort=null;go(href(o),true);return;}
+  if(b&&!b.disabled){var o={};o[b.dataset.set]=b.dataset.v;go(here(o),true);return;}
   var so=t.closest&&t.closest('button[data-sort]');
-  if(so){var asc=so.dataset.sort==='name'||so.dataset.sort==='team';go(href({sort:nextSort(S.sort,so.dataset.sort,asc)}),true);return;}
+  if(so){var asc=so.dataset.sort==='name'||so.dataset.sort==='team';go(here({sort:nextSort(S.sort,so.dataset.sort,asc)}),true);return;}
   var ex=t.closest&&t.closest('button[data-ex]');
   if(ex){var el=document.getElementById(ex.getAttribute('aria-controls')),open=ex.getAttribute('aria-expanded')==='true';ex.setAttribute('aria-expanded',String(!open));if(el)el.hidden=open;return;}
   if(t.closest&&t.closest('[data-retry]')){render();return;}
 });
+/* In-page controls carry the whole current state (view, player, team, country, stat, filters) and change
+   only what was picked; href() keeps only KEEP, which is for links to other views. Dependent keys reset
+   only where they stop making sense: a new competition clears the team (its code belongs to the old
+   one) and goes to that competition's teams, and a team's With/Without names clear with a new season. */
+function here(o){
+  var n={};STATE_KEYS.forEach(function(k){if(S[k]!=null)n[k]=S[k];});
+  Object.keys(o||{}).forEach(function(k){n[k]=o[k];});
+  return href(n,false);
+}
 document.addEventListener('change',function(e){
   var t=e.target;if(!t.dataset||!t.dataset.set)return;var k=t.dataset.set,o={};
-  if(k==='league'){o.league=t.value;o.season=seasonsOf(t.value)[0];o.team=null;o.sort=null;}
+  if(k==='league'){o.league=t.value;o.season=seasonsOf(t.value)[0];if(S.team){o.team=null;o.ww=null;o.view='teams';}}
+  else if(k==='season'){o.season=t.value;if(S.team)o.ww=null;}
   else if(k==='pleague'){o.league=t.value;o.season=seasonsOf(t.value)[0];}
   else if(k==='pseason'){o.season=t.value;}
-  else{o[k]=t.value;if(k!=='sort'&&!S.p)o.sort=null;}
-  go(href(o),true);
+  else o[k]=t.value;
+  go(here(o),true);
 });
 window.addEventListener('popstate',function(){readURL();render();});
 

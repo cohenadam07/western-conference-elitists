@@ -153,11 +153,24 @@ def families(gates, fit):
             "shots": full and bool(gates.get("pass_shotfile")) and bool(fit and fit.get("pass"))}
 
 
-def minor_of(person, league):
-    a = ID.age_today((person or {}).get("bdate"))
-    if a is not None:
-        return a < 18.0
-    return bool(L.LEAGUES[league].get("minors"))      # no birthdate in a youth competition: treat as a minor
+def minor_of(person, league, lbl=None):
+    """Under 18 today: no headshot, not indexed, flagged as a minor.
+    A trusted birthdate decides. Without one (none on file, or one identity.age_check does not trust: a
+    placeholder, or impossible in some season) the man is a minor if he has a youth-competition season in the
+    last three (this one included); with no birthdate at all a youth competition still means minor, as before.
+    An untrusted date from a 2008 U18 tournament does not make today's 38-year-old a minor (Adam, Dec 2)."""
+    person = person or {}
+    youth = bool(L.LEAGUES[league].get("minors"))
+    if person.get("bdate") and not person.get("age_withheld"):
+        return ID.age_today(person["bdate"]) < 18.0
+    if not person.get("bdate") and person.get("age_cur"):
+        return person["age_cur"]["minor"]    # the cloud: the full build's verdict from the date it had
+    keys = list(person.get("seasons") or {}) + ([f"{league}/{lbl}"] if lbl else [])
+    recent = any(L.LEAGUES.get(k.split("/")[0], {}).get("minors") and L.year_of(k.split("/")[1]) >= C.CURRENT_YEAR - 2
+                 for k in keys) or bool(person.get("youth_last") and L.year_of(person["youth_last"]) >= C.CURRENT_YEAR - 2)
+    if not person.get("bdate"):
+        return youth or recent
+    return recent
 
 
 def season_frame(league, lbl, people, model, rapm_mod, links):
@@ -275,7 +288,17 @@ def build_season(league, lbl, people, model, rapm_mod, links):
     pool_info["all"] = {"label": f"vs all {lgcfg['name']} players, schedule-adjusted, {lbl}", "n": {"all": int(q.sum())}}
     pool_info["age"] = {"label": f"vs {lgcfg['name']} players the same age (±0.5), schedule-adjusted", "n": {}}
     pc = {p: {} for p in POOLS}
-    ages = {e: ID.age_on((people.get(ID.wid_for(league, e)) or {}).get("bdate"), lbl) for e in ids}
+    def _age(e):
+        per = people.get(ID.wid_for(league, e)) or {}
+        if per.get("age_withheld"):          # identity.age_check: a placeholder or impossible birthdate
+            return None
+        ac = per.get("age_cur")              # the cloud: the full build's age where this season's list has no date
+        if not per.get("bdate") and ac and ac["season"] == lbl:
+            return ac["age"] if league in ac["leagues"] else None
+        a = ID.age_on(per.get("bdate"), lbl)
+        lo, hi = lgcfg.get("age_plausible") or (14.5, 46.0)
+        return a if a is not None and lo <= a <= hi else None
+    ages = {e: _age(e) for e in ids}
     for s in C.STATS:
         rv, av = vals[s.key]
         if not tracked[s.key] or rv is None or len(rv) == 0:
@@ -308,11 +331,8 @@ def build_season(league, lbl, people, model, rapm_mod, links):
         per = people.get(ID.wid_for(league, e)) or {}
         pid = ID.wid_for(league, e)
         seas = per.get("seasons", {}).get(f"{league}/{lbl}") or {}
-        minor = minor_of(per, league)
-        age = ages.get(e)
-        band = lgcfg.get("age_band") or [15, 45]
-        if age is not None and not (band[0] - 0.5 <= age <= band[1] + 0.5):
-            age = None                                   # an impossible age is withheld, not shown
+        minor = minor_of(per, league, lbl)
+        age = ages.get(e)                                # an implausible age is withheld, not shown
         rawv, adjv, nv, lk, gtv = [], [], [], [], []
         for s in C.STATS:
             rv, av = vals[s.key]
@@ -331,8 +351,7 @@ def build_season(league, lbl, people, model, rapm_mod, links):
                 adjv[-1] = None
             k = settle_k.get(s.settle) if s.settle in settle_k else settle_k.get(s.key)
             likely = None
-            if k and n is not None and x is not None and n < k and s.key in ST.STATS:
-                num, den, scale, _ = ST.STATS[s.key]
+            if k and n is not None and x is not None and n < k and (s.key in ST.STATS or s.key in ST.ONOFF):
                 if s.key == "fg3":
                     ftp = (rv.get(e) if False else (sf["raw"]["ft"].get(e) if "ft" in sf["raw"] else None))
                     tpr = sf["raw"]["tpar"].get(e) if "tpar" in sf["raw"] else None
@@ -553,6 +572,7 @@ def season_pub(league, lbl, out):
     sf = out["sf"]
     pub = {"league": league, "season": lbl, "tier": sf["gates"].get("tier"), "families": sf["fam"],
            "stats": out["keys"], "tracked": out["tracked"], "pools": out["pool_info"], "settle": out["settle_k"],
+           "settle_beyond": sorted(k for k, v in out["sf"]["settle"].items() if not k.startswith("_") and (v or {}).get("beyond")),
            "adjust_method": sf["method"], "per_display": C.PER_DISPLAY, "drops": drops_of(sf), "players": out["players"]}
     dates = [d for d in sf["df"].date if d]
     arc, corner = L.three_line(lbl)

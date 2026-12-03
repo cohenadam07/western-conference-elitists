@@ -28,6 +28,7 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from intl import config as C  # noqa: E402
 from intl import flags as F  # noqa: E402
 from intl import leagues as L  # noqa: E402
 from intl import season as SZ  # noqa: E402
@@ -82,6 +83,8 @@ def collect(only_year=None):
                     pc = str(per.get("code") or "").strip()
                     if not pc:
                         continue
+                    if pc in (el.code_reuse().get((lg["key"], lbl)) or {}):
+                        continue                 # that season's man under this code is someone else: split
                     i = wid("euroleague", pc)
                     p = people.setdefault(i, {"id": i, "source": "euroleague", "code": pc, "seasons": {}})
                     yr = L.year_of(lbl)
@@ -130,6 +133,9 @@ def add_box_only(people):
                 if i not in people:
                     people[i] = {"id": i, "source": "euroleague", "code": r["eid"], "name": r["name"], "seasons": {},
                                  "box_only": True}
+                    split = [k for k, (nid, _) in (el.code_reuse().get((lg["key"], lbl)) or {}).items() if nid == r["eid"]]
+                    if split:
+                        people[i]["split_from"] = split[0]
                     added += 1
                 people[i]["seasons"].setdefault(f"{lg['key']}/{lbl}", {}).setdefault("played", True)
     return added
@@ -138,22 +144,55 @@ def add_box_only(people):
 def report(people):
     """Coverage by competition-season and age sanity."""
     cov = defaultdict(lambda: {"n": 0, "bdate": 0, "ht": 0, "img": 0, "nat": 0})
-    bad_age = []
     for p in people.values():
         for key, s in p["seasons"].items():
-            lg, lbl = key.split("/")
             c = cov[key]
             c["n"] += 1
             c["bdate"] += bool(p.get("bdate"))
             c["ht"] += bool(p.get("ht"))
             c["img"] += bool(s.get("img"))
             c["nat"] += bool(p.get("nat"))
-            a = age_on(p.get("bdate"), lbl)
-            band = L.LEAGUES[lg].get("age_band") or [15, 45]
-            if a is not None and not (band[0] <= a <= max(band[1], 45 if not L.LEAGUES[lg].get("age_band") else band[1])):
-                bad_age.append({"id": p["id"], "season": key, "age": a})
+    bad_age = age_check(people)
     return {k: dict(v, bdate_share=round(v["bdate"] / v["n"], 4), ht_share=round(v["ht"] / v["n"], 4))
             for k, v in sorted(cov.items())}, bad_age
+
+
+PLACEHOLDER_MIN = 9      # people sharing one birthdate before it is the source's filler. By chance the densest
+                         # birth years put at most 8 on a day; the 2005-12 U18 tournaments put 10-90 on 24 dates.
+
+
+def age_check(people):
+    """Mark the birthdates an age must not be shown from (`age_withheld`, private), and return the played
+    player-seasons whose age is withheld. A birthdate is withheld when it is a placeholder (PLACEHOLDER_MIN
+    or more people share it) or when it gives an age outside the competition's plausible band in any season
+    the man played (leagues.py `age_plausible`): a date that is impossible once is not trusted anywhere.
+    Roster listings without a game do not count (Vitali was on Virtus Bologna's 2000-01 roster at 14.7)."""
+    share = defaultdict(int)
+    for p in people.values():
+        if p.get("bdate"):
+            share[p["bdate"][:10]] += 1
+    out = []
+    for p in people.values():
+        p.pop("age_withheld", None)
+        b = p.get("bdate")
+        if not b:
+            continue
+        why = None
+        if share[b[:10]] >= PLACEHOLDER_MIN:
+            why = f"placeholder birthdate (shared by {share[b[:10]]} people)"
+        else:
+            for key, s in sorted(p["seasons"].items()):
+                lg, lbl = key.split("/")
+                lo, hi = L.LEAGUES[lg].get("age_plausible") or (14.5, 46.0)
+                a = age_on(b, lbl)
+                if s.get("played") and a is not None and not (lo <= a <= hi):
+                    why = f"age {a:.1f} in {key}, outside {lo}-{hi}"
+                    break
+        if why:
+            p["age_withheld"] = why
+            out += [{"id": p["id"], "season": key, "age": age_on(b, key.split("/")[1]), "why": why}
+                    for key, s in sorted(p["seasons"].items()) if s.get("played")]
+    return out
 
 
 def write_xwalk(people, links=None):
@@ -168,11 +207,73 @@ def write_xwalk(people, links=None):
             w.writerow([p["source"], p["code"], i, lk.get("nba") or "", lk.get("cbb") or "", lk.get("draft") or ""])
 
 
+CARRY = os.path.join(ID_OUT, "carry.json")   # in the cloud bundle: verdicts, ages and bio fields; never a birthdate
+BIO = ("name", "abbr", "ht", "wt", "nat", "nat_name")   # what build.py reads from a person, birthdate aside
+
+
+def carry(people):
+    """What the cloud cannot recompute from one season's people: whose birthdate age_check rejected (it
+    reads every season and every person) and each man's latest youth-competition season (minor_of)."""
+    youth = {}
+    for i, p in people.items():
+        ys = [k.split("/")[1] for k in p["seasons"] if L.LEAGUES.get(k.split("/")[0], {}).get("minors")]
+        if ys:
+            youth[i] = max(ys)
+    # The current season's people list can lack a birthdate that an older season's list had (EuroCup 2026-27:
+    # Tessitori, De Nicolao, Candi, Maretto, Bowman), and the cloud reads only the current list. It gets what
+    # the page shows instead: the age on Feb 1 to 0.1, the leagues whose plausible band it passes, and whether
+    # he is under 18 today. Never the date.
+    cur = L.label(C.CURRENT_YEAR)
+    ages = {}
+    for i, p in people.items():
+        lgs = [k.split("/")[0] for k in p["seasons"] if k.split("/")[1] == cur]
+        if not lgs or not p.get("bdate") or p.get("age_withheld"):
+            continue
+        a = age_on(p["bdate"], cur)
+        ok = sorted(lg for lg in lgs if (L.LEAGUES[lg].get("age_plausible") or (14.5, 46.0))[0] <= a <= (L.LEAGUES[lg].get("age_plausible") or (14.5, 46.0))[1])
+        ages[i] = [round(a, 1), ok, age_today(p["bdate"]) < 18.0]
+    # a man missing from the current list entirely (all five above) also loses height, weight and flag,
+    # and with the height his position bucket: the cloud gets the full build's bio fields for this season's men
+    bio = {i: {k: p[k] for k in BIO if p.get(k) is not None} for i, p in people.items()
+           if any(k.split("/")[1] == cur for k in p["seasons"])}
+    return {"age_withheld": {i: p["age_withheld"] for i, p in people.items() if p.get("age_withheld")},
+            "youth_last": youth, "current": {"season": cur, "ages": ages, "bio": bio}}
+
+
+def apply_carry(people):
+    """The cloud (--current): carry the full build's verdicts onto this season's people, so a merge build
+    matches the full one and a junior with an untrusted date stays a minor after he joins a pro club."""
+    if not os.path.exists(CARRY):
+        return
+    u = json.load(open(CARRY))
+    for i, p in people.items():
+        if i in u.get("age_withheld", {}) and not p.get("age_withheld"):
+            p["age_withheld"] = u["age_withheld"][i]
+        if i in u.get("youth_last", {}):
+            p["youth_last"] = max(u["youth_last"][i], p.get("youth_last") or "")
+        cur = u.get("current") or {}
+        for k, v in ((cur.get("bio") or {}).get(i) or {}).items():
+            if p.get(k) is None or (k == "name" and p.get("box_only")):
+                p[k] = v
+        if not p.get("bdate") and i in (cur.get("ages") or {}):
+            a, ok, minor = cur["ages"][i]
+            p["age_cur"] = {"season": cur["season"], "age": a, "leagues": ok, "minor": minor}
+
+
 def build(links=None, only_year=None):
     people, seen = collect(only_year)
     added = add_box_only(people)
     ok, problems = F.check(seen)
     cov, bad_age = report(people)
+    if only_year is None:
+        os.makedirs(ID_OUT, exist_ok=True)
+        u = carry(people)
+        with open(CARRY, "w") as f:
+            json.dump(u, f, sort_keys=True)
+        for i, y in u["youth_last"].items():
+            people[i]["youth_last"] = y
+    else:
+        apply_carry(people)
     os.makedirs(ID_OUT, exist_ok=True)
     with open(os.path.join(ID_OUT, "people.json"), "w") as f:      # private: has birthdates
         json.dump(people, f)

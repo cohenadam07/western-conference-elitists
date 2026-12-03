@@ -15,6 +15,8 @@ Fields confirmed on real responses Dec 2 2026 (pipeline/intl/README.md lists the
 Raw files: INTL_RAW/<comp>/<season code>/{games,people,trad}.json.gz and g/<gamecode>.<kind>.json.gz.
 This module only fetches and files; normalize() turns one game's files into the normalized game.
 """
+import csv
+import functools
 import os
 import sys
 
@@ -171,6 +173,17 @@ def _box_ot(players, teams):
     return best[0] if best else 0
 
 
+@functools.lru_cache(maxsize=1)
+def code_reuse():
+    """{(league, season): {code: (split code, name)}} from manual/code_reuse.csv."""
+    out = {}
+    p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "manual", "code_reuse.csv")
+    if os.path.exists(p):
+        for r in csv.DictReader(open(p, newline="")):
+            out.setdefault((r["league"], r["season"]), {})[r["code"]] = (r["split_code"], r["name"])
+    return out
+
+
 def normalize(comp, code, gc, game_row, league, season_label):
     """The normalized game, or None when the box is missing. `game_row` is the games-list row."""
     b = http.read(game_path(comp, code, gc, "stats"))          # never fetches: pull.py does that
@@ -293,6 +306,16 @@ def normalize(comp, code, gc, game_row, league, season_label):
         for pl in plays:
             if pl["eid"] in remap:
                 pl["eid"] = remap[pl["eid"]]
+    # A person code the engine later gave to someone else (manual/code_reuse.csv, found Dec 2 from the
+    # game-time names in the play-by-play and from ages no U18 player can have): that season's rows are
+    # split onto their own id, under the name the game itself recorded.
+    for i, (nid, nm) in (code_reuse().get((league, season_label)) or {}).items():
+        for pl in players:
+            if pl["eid"] == i:
+                pl["eid"], pl["name"] = nid, nm
+        for pl in plays:
+            if pl["eid"] == i:
+                pl["eid"] = nid
     ph = game_row.get("phaseType") or {}
     return {"gid": f"{code}_{gc}", "id_remaps": remap, "league": league, "season": season_label, "source_season": code,
             "comp": comp, "gamecode": gc, "date": (game_row.get("utcDate") or game_row.get("date") or "")[:10],

@@ -66,7 +66,7 @@ function explainer(r,d,p,l,m,sn,id){
   return '<div class="ex" id="'+id+'" hidden><b>'+esc(s.label)+'.</b> '+esc(s.what)+'<dl>'+
     '<dt>Formula</dt><dd>'+esc(s.formula)+'</dd><dt>Source</dt><dd>'+esc(s.source)+'</dd>'+
     (s.sample?'<dt>Sample</dt><dd>'+esc(s.sample)+'</dd>':'')+
-    '<dt>His sample</dt><dd>'+(ok(r.n)?esc(fx(r.n,0)+(s.unit==='per'||s.n==='poss'?' possessions':' ('+String(s.n||'').replace(/^n_/,'')+')')):'—')+(r.settle!=null?' · settles at '+esc(fx(r.settle,0)):' · settle point not measured yet')+'</dd>'+
+    '<dt>His sample</dt><dd>'+(ok(r.n)?esc(fx(r.n,0)+(s.unit==='per'||s.n==='poss'?' possessions':s.n==='on_poss'?' on-court possessions':' ('+String(s.n||'').replace(/^n_/,'')+')')):'—')+(r.settle!=null?(d.settle_beyond&&d.settle_beyond.indexOf(s.settle)>=0?' · settles beyond '+esc(fx(r.settle,0))+', more than any season holds':' · settles at '+esc(fx(r.settle,0))):' · settle point not measured yet')+'</dd>'+
     '<dt>Tracked from</dt><dd>'+esc(familyStart(l,s.family))+'</dd>'+
     (s.lower?'<dt>Direction</dt><dd>Lower is better; the percentile is flipped.</dd>':'')+
     (r.ctx?'<dt>Context</dt><dd>How much, not how good: the bar shows volume, not quality.</dd>':'')+
@@ -180,7 +180,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
   if(lnk.draft)chips+='<a class="lk" href="/nba-draft-savant">NBA Draft Savant profile <span aria-hidden="true">↗</span></a>';
   var seas=((car&&car.seasons)||[]).slice().sort(function(a,b){return a.season.localeCompare(b.season)||(LG[a.league]?LG[a.league].tier:9)-(LG[b.league]?LG[b.league].tier:9);});
   var ribbon=seas.length?'<div class="ribbon" role="list" aria-label="Career across competitions">'+seas.map(function(x){var L2=LG[x.league],cur=x.league===lk&&x.season===sn;return '<a role="listitem" href="'+esc(href({p:p.id,league:x.league,season:x.season}))+'"'+(cur?' aria-current="true"':'')+'><b>'+esc((L2?L2.short:x.league)+' '+x.season)+'</b>'+esc((x.team||'')+' · '+x.gp+' g')+'</a>';}).join('')+'</div>':'';
-  var age=ok(p.age)?'<span><b>'+fx(p.age,1)+'</b> age on Feb 1</span>':'<span>age not on file</span>';
+  var age=ok(p.age)?'<span><b>'+fx(p.age,1)+'</b> age on Feb 1</span>':'<span>age not available</span>';
   var h='<div class="wrap"><section class="idc">'+face(p,'hs')+'<div><h1 class="vtitle">'+esc(p.name)+'</h1>'+
     '<div class="idm"><span class="fl">'+flag(p.iso)+'<b>'+esc(p.nat_name||cname(p.iso,p.nat))+'</b></span>'+age+
     (ok(p.ht)?'<span><b>'+p.ht+' cm</b> '+cmToFt(p.ht)+'</span>':'')+(ok(p.wt)?'<span><b>'+p.wt+' kg</b></span>':'')+

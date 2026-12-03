@@ -47,7 +47,7 @@ LEAGUES = {
         "phases": {"RS": "Regular season", "PI": "Play-in", "PO": "Playoffs", "FF": "Final Four",
                    "TS": "Top 16", "E": "Top 16", "QF": "Quarterfinals", "SF": "Semifinals"},
         "pools": ["position", "raw", "all", "age"], "default_pool": "position",
-        "age_band": None, "publish": True, "minors": False,
+        "age_band": None, "age_plausible": (14.5, 46.0), "publish": True, "minors": False,
         "sizes": "double round-robin since 2016-17, groups before",
         "terms": "EuroLeague's public API (no key). Derived numbers only; raw data private. "
                  "Not for betting: Sportradar holds EuroLeague betting-data rights through 2031.",
@@ -62,7 +62,7 @@ LEAGUES = {
         "phases": {"RS": "Regular season", "TS": "Top 16", "PO": "Playoffs", "QF": "Quarterfinals",
                    "SF": "Semifinals", "F": "Finals", "FF": "Finals"},
         "pools": ["position", "raw", "all", "age"], "default_pool": "position",
-        "age_band": None, "publish": True, "minors": False,
+        "age_band": None, "age_plausible": (14.5, 46.0), "publish": True, "minors": False,
         "sizes": "groups, then knockout",
         "terms": "EuroLeague's public API (no key). Derived numbers only; raw data private. Not for betting.",
     },
@@ -76,7 +76,7 @@ LEAGUES = {
         "box_from": 2002, "pbp_from": 2007, "shots_from": 2007,
         "phases": {},
         "pools": ["position", "raw", "all"], "default_pool": "position",
-        "age_band": [15, 18.99], "publish": True, "minors": True,
+        "age_band": [15, 18.99], "age_plausible": (13.5, 19.1), "publish": True, "minors": True,
         "sizes": "several short tournaments a year plus a final; the season pools them",
         "terms": "EuroLeague's public API (no key). Players are under 18: no headshots, no indexable "
                  "player pages, age only. Derived numbers only. Not for betting.",

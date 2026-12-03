@@ -135,7 +135,7 @@ def refresh(site):
     print(json.dumps({k: v for k, v in b.items() if k != "games"}))
 
 
-BUNDLE = ["positions/*-report.json", "settle/*.json", "xfg/model.json", "adjust/test.json", "identity/links.json",
+BUNDLE = ["positions/*-report.json", "settle/*.json", "xfg/model.json", "adjust/test.json", "identity/links.json", "identity/carry.json",
           "rapm/*", "lineups/_meta.json"]
 
 

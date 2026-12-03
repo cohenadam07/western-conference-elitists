@@ -17,20 +17,30 @@ document.addEventListener('click',function(e){
   var t=e.target,a=t.closest&&t.closest('a[href]');
   if(a&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){var u=a.getAttribute('href');if(u.charAt(0)==='?'||u===location.pathname){e.preventDefault();go(u);return;}}
   var b=t.closest&&t.closest('button[data-set]');
-  if(b&&!b.disabled){var o={};o[b.dataset.set]=b.dataset.v;if(b.dataset.set!=='sort'&&!S.p)o.sort=null;go(href(o),true);return;}
+  if(b&&!b.disabled){var o={};o[b.dataset.set]=b.dataset.v;go(here(o),true);return;}
   var so=t.closest&&t.closest('button[data-sort]');
-  if(so){var asc=so.dataset.sort==='name'||so.dataset.sort==='team';go(href({sort:nextSort(S.sort,so.dataset.sort,asc)}),true);return;}
+  if(so){var asc=so.dataset.sort==='name'||so.dataset.sort==='team';go(here({sort:nextSort(S.sort,so.dataset.sort,asc)}),true);return;}
   var ex=t.closest&&t.closest('button[data-ex]');
   if(ex){var el=document.getElementById(ex.getAttribute('aria-controls')),open=ex.getAttribute('aria-expanded')==='true';ex.setAttribute('aria-expanded',String(!open));if(el)el.hidden=open;return;}
   if(t.closest&&t.closest('[data-retry]')){render();return;}
 });
+/* In-page controls carry the whole current state (view, player, team, country, stat, filters) and change
+   only what was picked; href() keeps only KEEP, which is for links to other views. Dependent keys reset
+   only where they stop making sense: a new competition clears the team (its code belongs to the old
+   one) and goes to that competition's teams, and a team's With/Without names clear with a new season. */
+function here(o){
+  var n={};STATE_KEYS.forEach(function(k){if(S[k]!=null)n[k]=S[k];});
+  Object.keys(o||{}).forEach(function(k){n[k]=o[k];});
+  return href(n,false);
+}
 document.addEventListener('change',function(e){
   var t=e.target;if(!t.dataset||!t.dataset.set)return;var k=t.dataset.set,o={};
-  if(k==='league'){o.league=t.value;o.season=seasonsOf(t.value)[0];o.team=null;o.sort=null;}
+  if(k==='league'){o.league=t.value;o.season=seasonsOf(t.value)[0];if(S.team){o.team=null;o.ww=null;o.view='teams';}}
+  else if(k==='season'){o.season=t.value;if(S.team)o.ww=null;}
   else if(k==='pleague'){o.league=t.value;o.season=seasonsOf(t.value)[0];}
   else if(k==='pseason'){o.season=t.value;}
-  else{o[k]=t.value;if(k!=='sort'&&!S.p)o.sort=null;}
-  go(href(o),true);
+  else o[k]=t.value;
+  go(here(o),true);
 });
 window.addEventListener('popstate',function(){readURL();render();});
 

@@ -177,6 +177,29 @@ test('no birthdate, and no image for an under-18, anywhere in public/intl', { sk
   for (const { L, s, doc } of LS) for (const p of doc.players) if (p.minor) assert.equal(p.img, null, `${L.key} ${s.season} ${p.id}: an under-18 with an image`)
 })
 
+// An age the build withholds (a placeholder or impossible birthdate) must not make a junior an adult: in a
+// youth competition's last three seasons, every player without an age is flagged a minor (Adam, Dec 2).
+test('a youth competition\'s recent players without an age are still under 18: no image, not in search', { skip }, () => {
+  const ppl = read('people'), pc = Object.fromEntries(ppl.cols.map((k, i) => [k, i]))
+  const people = new Map(ppl.people.map((r) => [r[pc.id], r]))
+  let n = 0
+  for (const L of idx.leagues.filter((l) => l.minors)) {
+    const yrs = L.seasons.map((s) => +s.season.slice(0, 4))
+    const last = Math.max(...yrs)
+    for (const { L: L2, s, doc } of LS) {
+      if (L2.key !== L.key || +s.season.slice(0, 4) < last - 2) continue
+      for (const p of doc.players.filter((x) => x.age == null)) {
+        n++
+        assert.equal(p.minor, true, `${L.key} ${s.season} ${p.id}: no age shown, not flagged a minor`)
+        assert.equal(p.img, null)
+        const r = people.get(p.id)
+        if (r && r[pc.league] === L.key && r[pc.season] === s.season) assert.equal(r[pc.minor], 1, `${p.id}: searchable`)
+      }
+    }
+  }
+  console.log(`      ${n} recent youth player-seasons without an age, all minors`)
+})
+
 // ---- 3. the files against the contract's function -----------------------------------------------
 // The pipeline works its percentiles out on unrounded values; the files carry 4 decimals, so two players
 // a hair apart can read as a tie here. One point either way is that; more is the function itself.
@@ -466,4 +489,18 @@ test('no answer carries a birthdate, a birth field, or an image of an under-18',
     walk(o.structured)
   }
   console.log(`      ${outputs.length} answers swept`)
+})
+
+// 6. The page's in-page controls keep the view. tools/savant-intl/controls.py drives Chrome over every
+// view (player, players, team, teams, leaders, country, front), changes every dropdown and toggle once
+// and checks that the view, the player or team and the other settings survive, and that Back and Forward
+// still work. Added Dec 2 2026 after every control sent you to the front page. Needs Playwright for
+// Python with Chrome; without it the test says so and skips rather than passing quietly.
+test('the page: every dropdown and toggle keeps the view and its settings; back and forward work', { skip, timeout: 900000 }, async (t) => {
+  const { spawnSync } = await import('node:child_process')
+  const r = spawnSync('python3', [path.join(ROOT, 'tools/savant-intl/controls.py'), path.join(ROOT, 'public')], { encoding: 'utf8', timeout: 900000 })
+  if (r.status === 3) return t.skip('Playwright for Python is not installed (pip install playwright): the browser walk did not run')
+  const out = `${r.stdout || ''}${r.stderr || ''}`
+  console.log(out.trim().split('\n').slice(-3).map((l) => `      ${l}`).join('\n'))
+  assert.equal(r.status, 0, out.split('\n').filter((l) => l.startsWith('FAIL') || l.startsWith('  ')).join('\n') || out.slice(-2000))
 })

@@ -49,6 +49,52 @@ International Savant data must never feed Edge Lab or any betting feature.
   1.0.0, NBA Draft Savant 1.2.0).
 - **Dormant FIBA LiveStats adapter.** Three sample games, seam test passing, nothing published.
 
+### Review fixes (Dec 2, evening)
+
+- **On/off and luck-adjusted on/off** now have settle points, measured like every other stat. On/off does not
+  settle inside a season, so it is always hatched (§8, settle points).
+- **Ages.** The implausible ages were rechecked against careers and game-time names: mostly placeholder
+  birthdates, plus four codes that held two people, now split. 984 played player-seasons show "age not
+  available" and are out of the same-age pools (§5, identity).
+- **Under-18 safety with an untrusted birthdate.** A withheld birthdate decides nothing. A player with a
+  youth-competition season in the last three is treated as a minor: no headshot, not indexed, `under_18` in
+  the connector. That affects no current Next Gen player: all 187 who have played in 2026-27 have a
+  birthdate the check trusts. The one recent junior with an untrusted date is Mohamed Dabone (Next Gen
+  through 2025-26, on Barcelona's EuroLeague roster), and he stays a minor. `check:savant-intl` now holds it.
+- **The cloud gets what it cannot recompute** (`identity/carry.json`, in the bundle; never a birthdate). The
+  nightly identity step sees only this season's people list, so the full build carries:
+  - who has a withheld age (it can't recount a placeholder date or see an impossible age in an earlier season);
+  - each man's latest youth-competition season (so a junior with an untrusted date stays a minor after he
+    moves to a pro club);
+  - this season's ages to 0.1, each one's under-18 verdict, and the bio fields the build reads (name, height,
+    weight, nationality).
+  The last item fixes a gap that predates this round. Five EuroCup 2026-27 players (Tessitori, De
+  Nicolao, Candi, Maretto, Bowman) are missing from this season's people list, and the full build fills them
+  from older seasons. Without the carry, every nightly refresh would have dropped their age, height,
+  nationality and position bucket. That would have shifted EuroCup percentiles and, through the same-age
+  pools, rewritten 33 historical files. The earlier merge check missed it because it ran with the full
+  people file.
+- **Merge vs full, as the cloud runs it.** A simulated refresh (season rebuild, `identity.py --current`,
+  positions, RAPM and lineups for the three current seasons, then `build.py --merge`) reproduces the full
+  build byte for byte over all 2,217 public files.
+- **`intl-bundles` regenerated and pushed** (still public): 132 files, 8.7 MB. Rows and stints were unchanged
+  in content. Settle (on/off), RAPM and the new `carry.json` changed. The privacy sweep found no birthdate field, no
+  shot rows and no people file.
+- **RAPM depended on what the previous build left behind** (pre-existing, not fixed). Each season's fit reads
+  last season's box-impact files of both competitions, and EuroLeague runs before EuroCup. So EuroLeague's
+  fits read EuroCup files from the build before. The earlier bundle came from such an unsettled state, so its
+  EuroLeague RAPM differed by a few hundredths (league average 111.3 vs 110.5). A second EuroLeague pass now
+  changes nothing. A full build from an empty output folder would need two RAPM passes to settle; worth
+  fixing by fitting the box-impact prior once per season before either competition reads it.
+- **Connector:** `intl_leagues` says "Latest round (round N)" with its dates (`latest_round`, was
+  `this_week`); `intl_team_rankings` no longer prints the net rating twice.
+- **In-page controls kept the view.** Every dropdown and toggle used to send you to the front page: the
+  handlers rebuilt the URL from KEEP and dropped view, p, team, country, stat, lpos, lmin and lsz. They now
+  carry the whole state and change only what was picked. A new competition on a team page goes to that
+  competition's teams; a new season on a team page clears the With/Without pair. KEEP is unchanged for
+  links to other views. `tools/savant-intl/controls.py` (Playwright, run by `check:savant-intl`) changes every
+  control on every view and checks the view, the ids, the other settings, Back and Forward.
+
 ### Deliberate design changes
 
 - **Gold CONTEXT bars.**
@@ -78,7 +124,7 @@ International Savant data must never feed Edge Lab or any betting feature.
 
 | Check | Result |
 |---|---|
-| `check:savant-intl` (new) | **16/16.** 2,658,984 published percentiles recomputed from the contract: 2,658,973 exact, 11 one point off (file rounding), 0 off by more |
+| `check:savant-intl` (new) | **18/18**, including the browser walk of every control (26 changes, 0 failed) and the youth-minors test. 2,658,984 published percentiles recomputed from the contract: 2,658,973 exact, 11 one point off (file rounding), 0 off by more |
 | `check:themes` | 5/5 |
 | `check:page-src` | 11/11 |
 | `check:savant-draft` | 18/18 |
@@ -93,7 +139,7 @@ International Savant data must never feed Edge Lab or any betting feature.
 | `npm run check:savant` (whole suite, 12 min) | **442 pass, 5 fail, none from this branch** (next table) |
 | Impeccable `detect` | 0 failures. 1 advisory ("repeating-gradient stripes"): the low-sample hatching, a WCE convention, kept |
 | Browser, 13 views at 1440 and 375 px | No JS errors, no 404s, no sideways scroll, no tap target under 40 px. Screenshots in `~/Basketball-Savant/design/intl-screens/` |
-| Merge build vs full build | **Byte-identical** over all 2,217 public files (`build.py --merge` for the three current seasons) |
+| Merge build vs full build | **Byte-identical** over all 2,217 public files, run as the cloud runs it (one-season identity plus `carry.json`, then `build.py --merge` for the three current seasons) |
 | Season gates | 77 league-seasons (table below) |
 | FIBA LiveStats seam test | 3/3 games pass every check (box 19/19, 22/22, 17/17; five on the floor 100%; shot file and line fit 100%) |
 | xFG | Calibrated (worst decile 1.4 points at 6.25 m, 0.6 at 6.75 m); beats distance-only on held-out log loss in both eras |
@@ -118,7 +164,7 @@ The five `check:savant` failures, none caused by this branch:
   1.66 MB raw. No file is over 5 MB raw except `movers.json` (6.9 MB raw, 1.78 MB gzipped), which neither the
   page nor the connector loads.
 - `public/international-savant.html`: 117 KB, 37 KB gzipped.
-- `intl-bundles` (cloud seed): 131 files, 8.3 MB.
+- `intl-bundles` (cloud seed): 132 files, 8.7 MB.
 
 ## Review list (§12)
 
@@ -204,12 +250,37 @@ The full table is in the appendix.
 - **Links:** NBA 1,034, CBB 1,330, Draft 124.
 - **Near-misses held back:** NBA 104, CBB 644, Draft 15 (`out/intl/identity/match_log.json`).
 - **Manual fixes:** `pipeline/intl/manual/id_fixes.csv` has its header only; nothing needed a hand fix.
-- **People:** 12,923 (250 box-only additions). One duplicate person code (Gary Browne, 015182 vs 009911) is
+- **People:** 12,927 (254 box-only additions). One duplicate person code (Gary Browne, 015182 vs 009911) is
   remapped in the adapter.
-- **Ages:** 1,181 player-seasons have an implausible age at season time, mostly 14.7-year-olds in 2000-01
-  and a 41-year-old in Next Gen 2007-08. These are source birthdate errors. They don't touch minors
-  protection: all 187 current Next Gen players have a birthdate and none is 18 yet. No birthdate is served
-  anywhere (the check scans every public file).
+- **Four codes held two people** (`pipeline/intl/manual/code_reuse.csv`, split in the adapter). The engine gave a
+  junior's code to a pro later, and its person record now names the pro. The live play-by-play kept the
+  game-time names, so each mismatch was checked against them (22,929 code-seasons, 39 disagreements, all but
+  these spelling variants or one-game event tags):
+  - Next Gen 2010-11, FMP juniors: 003326 was **Petar Vorkapić** (filed under Caleb Green), 003327 **Marko
+    Tejić** (under Boris Penninck); Crvena Zvezda juniors: 003325 **Nikola Zejak** (under Tufan Onen).
+  - Next Gen 2009-10, Maccabi juniors: 002659 is Mark Worthington, who played EuroCup for Brose that same
+    season at 26. These games have no play-by-play, so the junior's name is lost: "Unidentified Maccabi
+    junior".
+  - Each split season gets its own id (code + `X`) and no birthdate. The pros' profiles lose a junior season
+    that was never theirs.
+- **Ages.** The old count (1,181, "mostly 14.7-year-olds in 2000-01") was wrong. Rechecked:
+  - **Placeholder birthdates.** 24 dates are each shared by 10 to 90 different players, all from the 2005-12
+    U18 tournaments, and close to the tournament dates minus 20 years. By chance the densest birth years put
+    at most 8 people on one date. These are the bulk.
+  - **Impossible ages under real-looking dates**, the same people across seasons by their game-time names:
+    Fomin, Hernández, Lambić, Makonda, El Hadji Ndiaye in Next Gen at 20 to 24; Dabone at 12.3 in Next Gen and
+    13.3 in the EuroLeague (Barcelona's roster).
+  - **Not errors:** Luca Vitali's 14.7 in 2000-01 is real and his code is one man (Virtus Bologna's roster at
+    14 without a game, Siena U18 at 17, then Milano, Roma, Brescia). Six other EuroLeague/EuroCup oddities are
+    roster listings without a game, two of them coaches (Gay 45.5 played; Klipa 47.5 did not). Young Next Gen
+    players at 13.7-14.5 have coherent careers (Pazin 13.8 → 17.8, Sternicki 13.7 → EuroCup at 19.6).
+  - **Rule** (`identity.age_check`): an age is "not available" when the birthdate is shared by 9 or more
+    people, or when it gives an age outside the competition's plausible band in any season the man played
+    (14.5-46 for the pro leagues, 13.5-19.1 for Next Gen, which is U18 by birth year). A date impossible once
+    is not trusted anywhere. Roster listings without a game don't count.
+  - **Result:** 984 played player-seasons show "age not available" on the page and through the connector, and
+    are out of the same-age pools. Minors protection is untouched: all 187 current Next Gen players have a
+    birthdate and none is 18 yet. No birthdate is served anywhere (the check scans every public file).
 - **Draft Savant overlay:** Sergio de Larrea fills (EuroLeague 2025-26).
   - Jack Kayil is linked but gets no block: his pre-draft season was BBL only, after ALBA left the
     EuroLeague. His Next Gen seasons (2022-24) are on his profile.
@@ -283,6 +354,25 @@ Headshots for adults only (players under 18 never get one):
   | EuroLeague | 501 shooting chances | 316 3PA | 34 FTA | 119 possessions | 188 possessions |
   | EuroCup | 668 | 141 | 53 | 133 | 168 |
   | Next Gen | 266 | 106 | 45 | 67 | 89 |
+
+  On/off and luck-adjusted on/off (added Dec 2, Adam's review) are measured the same way over on-court
+  possessions in clean-lineup games, on seasons that pass the court gate:
+
+  | | Pairs | Last 10 games vs earlier, r | k on/off | k luck-adjusted |
+  |---|---|---|---|---|
+  | EuroLeague | 2,190 | 0.04 / 0.05 | beyond 10,000 | beyond 10,000 |
+  | EuroCup | 272 | 0.00 / 0.07 | beyond 10,000 | beyond 10,000 |
+  | Next Gen | 1,597 | 0.04 / 0.07 | 7,080 | 1,679 |
+
+  On/off does not settle inside a season: in the two pro leagues the error is still falling at the top of the
+  grid, and the most on-court possessions anyone had in 2024-25 was 2,189. So every on/off row is hatched, its
+  "likely" diamond sits near the position mean, and the page and connector say "settles beyond 10,000
+  on-court possessions". Next Gen's two k values are far above a tournament's most (about 500), so every Next
+  Gen on/off is hatched too; its curve is flat from about 3,000 on, so those two numbers are loose. The team
+  page's on/off table carries the same caveat. Matej Janković (Next Gen 2026-27) shows +46.0 at the 95th
+  percentile on 293 possessions; it is now a hatched bar, likely to settle at +7.1 (the Next Gen
+  position mean is about +5). Neither NBA nor CBB
+  Savant settles on/off; if they show it, the same finding probably applies there.
 
   All are in `out/intl/settle/`.
 
