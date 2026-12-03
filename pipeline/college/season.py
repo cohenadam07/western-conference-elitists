@@ -25,8 +25,10 @@ and kept for the rest. Box lines always count.
               credit check is listed in gates.json (onoff_audit), never kept quietly. audit_onoff.py
               re-checks the written tables before a publish. The Rotation Map uses each side that passes
               (side-stints.json.gz) in a game that passes the credit check (an audit-demoted game stays out,
-              Dec 3 2026), and a side whose substitution log leaves men off the box is first repaired where
-              the play-by-play allows it (rebuild.py _repair; games.pkl lineup_repaired).
+              Dec 3 2026). A side whose substitution log leaves men off the box is repaired where the
+              play-by-play allows it (rebuild.py _repair; games.pkl lineup_repaired), but every gate here is
+              judged on the lineups as the log left them, before the repair: the repair refines the lineups
+              of games that qualify on their own and never lets a game in (Dec 3 2026).
 
 The .pkl files are this pipeline's own intermediate tables, written and read on this machine or
 in the same cloud run. Nothing downloaded is ever unpickled.
@@ -60,8 +62,16 @@ WHY = {"pbp": "play-by-play does not add up", "no_lineups": "no substitutions lo
        "firm": "substitutions missing from ESPN's log", "minutes": "minutes do not match the box score"}
 
 
+def unrepaired(gate):
+    """The gate's figures as the substitution log left them, before rebuild.py's lineup repair: whether a
+    game or a side qualifies never rests on the repair, so box minutes cannot let a game in (Dec 3 2026)."""
+    b = gate.get("before_repair")
+    return {**gate, **b} if b else gate
+
+
 def legacy_ok(gate, pbp_ok):
-    """The gate until Nov 2026, kept as a floor: what it accepted stays accepted."""
+    """The gate until Nov 2026, kept as a floor: what it accepted stays accepted. Judged before the repair."""
+    gate = unrepaired(gate)
     firm = gate.get("clean")
     five_ok = all(v >= 0.9 for v in gate["five"].values()) if gate["five"] else False
     return bool(pbp_ok and gate["lineups"] != "none" and five_ok and (firm is None or firm >= 0.9) and gate["minutes_off"] <= 2)
@@ -71,9 +81,9 @@ def side_flags(gate, pbp_ok):
     """{team: (ok, [reasons])} for each D1 side: the lineup gate one team at a time, which is what a
     team's Rotation Map needs (a side whose own log is clean is not dropped for the other side's).
     A side passes when the game passes the old gate (legacy_ok); or with 90%+ of plays with five on
-    the floor, 90%+ of plays needing no judgment, and at most 2 men more than a minute off the box; or,
-    repaired (rebuild.py _repair, within what ESPN's substitution log allows), with at most REPAIR_MAX_OFF men
-    still off."""
+    the floor, 90%+ of plays needing no judgment, and at most 2 men more than a minute off the box. Every
+    side is held to the same test, on its lineups before the repair (off_before): a repaired side is not
+    exempt from any of it, and the repair cannot bring a side under the bar (Dec 3 2026)."""
     out = {}
     legacy = legacy_ok(gate, pbp_ok)
     for t, sd in (gate.get("sides") or {}).items():
@@ -84,22 +94,18 @@ def side_flags(gate, pbp_ok):
             why.append("no_lineups")
         if sd["five"] < 0.9:
             why.append("five")
-        if sd["repaired"]:
-            if sd["off"] > R.REPAIR_MAX_OFF:
-                why.append("minutes")
-        else:
-            if sd["clean"] is not None and sd["clean"] < 0.9:
-                why.append("firm")
-            if sd["off"] > 2:
-                why.append("minutes")
+        if sd["clean"] is not None and sd["clean"] < 0.9:
+            why.append("firm")
+        if sd.get("off_before", sd["off"]) > 2:
+            why.append("minutes")
         out[t] = (True, []) if legacy else (not why, why)
     return out
 
 
 def flags(gate, final_pbp):
     """(pbp_ok, lineup_ok). A game's lineups pass the old gate (legacy_ok) or every D1 side passes
-    (side_flags, repairs included) with no more than 2 men in the game more than a minute off the box;
-    and, either way, the credit check (rebuild.conservation)."""
+    (side_flags) with no more than 2 men in the game more than a minute off the box, all judged before the
+    lineup repair; and, either way, the credit check (rebuild.conservation) on the lineups as published."""
     ok_score = gate["score_ok"] or final_pbp
     ok_box = gate["box_players"] > 0 and gate["box_match"] >= 0.85 * gate["box_players"]
     pbp_ok = bool(ok_score and ok_box and gate["plays"] >= 150)
@@ -109,11 +115,11 @@ def flags(gate, final_pbp):
 
 def lineup_ok_before_audit(gate, pbp_ok):
     """lineup_ok without the credit check (which games the check alone took out): the old gate
-    (legacy_ok), or every D1 side passing (side_flags, repairs included) with no more than 2 men in the
-    game more than a minute off the box."""
+    (legacy_ok), or every D1 side passing (side_flags) with no more than 2 men in the game more than a
+    minute off the box, before the lineup repair."""
     ok = legacy_ok(gate, pbp_ok)
     if not ok and gate.get("sides"):
-        off = sum(sd["off"] for sd in gate["sides"].values())
+        off = sum(sd.get("off_before", sd["off"]) for sd in gate["sides"].values())
         ok = bool(pbp_ok and gate["lineups"] != "none" and all(o for o, _ in side_flags(gate, pbp_ok).values()) and off <= 2)
     return ok
 

@@ -641,11 +641,17 @@ def rebuild_game(g):
     """_rebuild_game, then the lineup repair (Nov 2026; limited to the play-by-play's own evidence Dec 3 2026)
     for each side whose substitution log leaves men more than a minute off the box: only corrections ESPN's
     substitution log allows, with the ball dead (_repair, _allowed); kept only for a side it brings to at
-    most REPAIR_MAX_OFF men more than a minute off, and recorded in the gate's `sides`."""
+    most REPAIR_MAX_OFF men more than a minute off, and recorded in the gate's `sides`. The repair never
+    decides whether a game qualifies (Dec 3 2026): the figures the gate reads are kept as the substitution
+    log left them, in the gate's `before_repair` and each side's `off_before`, and season.py judges a game on
+    those. The repair only refines the lineups of games that qualify without it."""
     r = _rebuild_game(g)
     gate = r["gate"]
     d1 = [t for t in (g["home"], g["away"]) if t not in g["non_d1"]]
     off, need = _off(r, d1)
+    off0 = dict(off)
+    before = {"minutes_off": gate.get("minutes_off", 0), "five": dict(gate.get("five") or {}), "clean": gate.get("clean"),
+              "clean_t": dict(gate.get("clean_t") or {})}
     moved = {}
     if gate["lineups"] == "subs" and any(off.values()):
         trial = _rebuild_game(g, {t: dict(need[t]) for t in d1 if off[t]})          # copies: _repair spends them
@@ -656,8 +662,10 @@ def rebuild_game(g):
             gate = r["gate"]
             off, _ = _off(r, d1)
             moved = {t: round(gate["repaired"].get(t, 0.0), 1) for t in good if gate["repaired"].get(t, 0.0) > 0}
-    gate["sides"] = {t: {"five": round(gate["five"].get(t, 0.0), 4), "clean": round(gate.get("clean_t", {}).get(t, 0.0), 4) if gate["lineups"] == "subs" else None,
-                         "off": off[t], "repaired": t in moved, "moved_sec": moved.get(t, 0.0)} for t in d1}
+            gate["before_repair"] = before
+    b5, bc = before["five"], before["clean_t"]
+    gate["sides"] = {t: {"five": round(b5.get(t, 0.0), 4), "clean": round(bc.get(t, 0.0), 4) if gate["lineups"] == "subs" else None,
+                         "off": off[t], "off_before": off0[t], "repaired": t in moved, "moved_sec": moved.get(t, 0.0)} for t in d1}
     return r
 
 
