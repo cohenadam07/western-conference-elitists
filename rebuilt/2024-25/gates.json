@@ -13,11 +13,11 @@
  "box_rate_raw": 0.9895,
  "box_rate": 0.9945,
  "lineup_games": 5641,
- "lineup_ok_games": 4833,
- "lineup_ok_rate_of_d1": 0.8385,
+ "lineup_ok_games": 4871,
+ "lineup_ok_rate_of_d1": 0.8451,
  "five_rate": 0.9954,
- "firm_rate": 0.9897,
- "minutes_within_1": 0.9739,
+ "firm_rate": 0.9947,
+ "minutes_within_1": 0.9745,
  "team_minutes_ok": 1.0,
  "team_box_minutes_ok": 1.0,
  "poss_team_seasons_within_2pct": 0.9725,
@@ -27,5 +27,23 @@
   "none": 123,
   "subs": 1586
  },
- "line_games": 0
+ "line_games": 0,
+ "onoff_audit": {
+  "checked": 6122,
+  "failed": 29,
+  "demoted": 2,
+  "demoted_share": 0.0004,
+  "demoted_games": [
+   {
+    "gid": "401722114",
+    "why": "2400: players' offensive possessions 339, 5 x the team's 340"
+   },
+   {
+    "gid": "401744058",
+    "why": "2674: players' offensive possessions 309, 5 x the team's 310"
+   }
+  ],
+  "ft_open": 63579,
+  "ft_nofoul": 2131
+ }
 }

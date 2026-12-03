@@ -13,12 +13,12 @@
  "box_rate_raw": 0.9943,
  "box_rate": 0.997,
  "lineup_games": 5740,
- "lineup_ok_games": 5419,
- "lineup_ok_rate_of_d1": 0.9421,
- "five_rate": 0.996,
- "firm_rate": 0.9897,
- "minutes_within_1": 0.9911,
- "team_minutes_ok": 0.9997,
+ "lineup_ok_games": 5570,
+ "lineup_ok_rate_of_d1": 0.9684,
+ "five_rate": 0.9953,
+ "firm_rate": 0.9957,
+ "minutes_within_1": 0.9927,
+ "team_minutes_ok": 1.0,
  "team_box_minutes_ok": 1.0,
  "poss_team_seasons_within_2pct": 0.9507,
  "poss_bias": -0.0083,
@@ -26,5 +26,79 @@
   "subs": 5740,
   "none": 12
  },
- "line_games": 4766
+ "line_games": 4766,
+ "onoff_audit": {
+  "checked": 6275,
+  "failed": 25,
+  "demoted": 16,
+  "demoted_share": 0.0026,
+  "demoted_games": [
+   {
+    "gid": "401811989",
+    "why": "111: players' offensive possessions 323, 5 x the team's 325"
+   },
+   {
+    "gid": "401812260",
+    "why": "333: players' offensive possessions 368, 5 x the team's 370"
+   },
+   {
+    "gid": "401812630",
+    "why": "2520: players' defensive possessions 359, 5 x the team's 360"
+   },
+   {
+    "gid": "401813772",
+    "why": "2050: players' offensive possessions 358, 5 x the team's 360"
+   },
+   {
+    "gid": "401817475",
+    "why": "2463: players' defensive possessions 389, 5 x the team's 390"
+   },
+   {
+    "gid": "401820491",
+    "why": "2916: players' offensive possessions 356, 5 x the team's 360"
+   },
+   {
+    "gid": "401820686",
+    "why": "52: players' defensive possessions 354, 5 x the team's 355"
+   },
+   {
+    "gid": "401824088",
+    "why": "2029: players' offensive possessions 409, 5 x the team's 410"
+   },
+   {
+    "gid": "401824863",
+    "why": "322: players' offensive possessions 369, 5 x the team's 370"
+   },
+   {
+    "gid": "401826756",
+    "why": "50: players' offensive possessions 367, 5 x the team's 370"
+   },
+   {
+    "gid": "401827088",
+    "why": "2755: players' offensive possessions 324, 5 x the team's 325"
+   },
+   {
+    "gid": "401827137",
+    "why": "2011: players' offensive possessions 379, 5 x the team's 380"
+   },
+   {
+    "gid": "401827146",
+    "why": "2400: players' offensive possessions 384, 5 x the team's 385"
+   },
+   {
+    "gid": "401827504",
+    "why": "2729: players' offensive possessions 394, 5 x the team's 395"
+   },
+   {
+    "gid": "401829456",
+    "why": "155: players' defensive possessions 369, 5 x the team's 370"
+   },
+   {
+    "gid": "401831279",
+    "why": "2612: players' offensive possessions 376, 5 x the team's 380"
+   }
+  ],
+  "ft_open": 69590,
+  "ft_nofoul": 2450
+ }
 }
