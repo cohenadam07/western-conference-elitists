@@ -17,6 +17,8 @@ This module only fetches and files; normalize() turns one game's files into the 
 """
 import csv
 import functools
+import json
+import gzip
 import os
 import sys
 
@@ -49,10 +51,29 @@ def games(comp, code, refresh=False):
     return (d or {}).get("data") or []
 
 
+def _pcode(row):
+    return str(((row or {}).get("person") or {}).get("code") or "").strip()
+
+
 def people(comp, code, refresh=False):
-    d = http.cached(f"{comp}/{code}/people.json.gz",
-                    f"{V2}/competitions/{comp}/seasons/{code}/people?personType=J", refresh=refresh)
-    return (d or {}).get("data") or []
+    """The season's people list, plus everyone a refresh dropped (people.departed.json.gz). The engine removes
+    a player who leaves his club mid-season (EuroCup 2026-27: Enoch Boakye, Reyer Venezia, Dec 2), and with
+    him the birthdate and bio his games still need: the CBB link fell to a near-miss and his height, and with
+    it his position bucket, went with it. A refresh now keeps the old record of anyone it no longer lists."""
+    path = f"{comp}/{code}/people.json.gz"
+    url = f"{V2}/competitions/{comp}/seasons/{code}/people?personType=J"
+    side = os.path.join(http.ROOT, comp, code, "people.departed.json.gz")
+    old = ((http.cached(path, url) or {}).get("data") or []) if refresh and os.path.exists(os.path.join(http.ROOT, path)) else []
+    rows = (http.cached(path, url, refresh=refresh) or {}).get("data") or []
+    gone = json.load(gzip.open(side, "rt", encoding="utf-8")) if os.path.exists(side) else []
+    now = {_pcode(r) for r in rows}
+    if refresh:
+        keep = {_pcode(r): r for r in gone + old if _pcode(r) and _pcode(r) not in now}
+        gone = [keep[k] for k in sorted(keep)]
+        if gone or os.path.exists(side):
+            with gzip.open(side, "wt", encoding="utf-8") as f:
+                json.dump(gone, f)
+    return rows + [r for r in gone if _pcode(r) not in now]
 
 
 def trad(comp, code, refresh=False):

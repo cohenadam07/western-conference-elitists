@@ -18,6 +18,7 @@ python3 intl/settle.py
 python3 intl/xfg.py
 python3 intl/adjust.py
 python3 intl/rapm.py fit                     # box impact, the prior
+python3 intl/rapm.py bi                      # every season's box impact, before any fit reads it (order-free)
 for lg in $(python3 -c "import sys;sys.path.insert(0,'.');from intl import leagues as L;print(' '.join(l['key'] for l in L.published()))"); do
   seasons=$(python3 -c "import sys;sys.path.insert(0,'.');from intl import leagues as L, aggregate as A;print(' '.join(s for s in L.season_labels('$lg') if A.load('$lg',s,'stints')))")
   [ -n "$seasons" ] || continue

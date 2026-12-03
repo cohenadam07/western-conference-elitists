@@ -156,21 +156,17 @@ def families(gates, fit):
 def minor_of(person, league, lbl=None):
     """Under 18 today: no headshot, not indexed, flagged as a minor.
     A trusted birthdate decides. Without one (none on file, or one identity.age_check does not trust: a
-    placeholder, or impossible in some season) the man is a minor if he has a youth-competition season in the
-    last three (this one included); with no birthdate at all a youth competition still means minor, as before.
-    An untrusted date from a 2008 U18 tournament does not make today's 38-year-old a minor (Adam, Dec 2)."""
+    placeholder, or impossible in some season) the man is a minor only if he has a youth-competition season in
+    the last three (this one included). A long-ago junior with no usable date reads "age not available", not
+    "under 18": the youth competition alone no longer decides (Adam, Dec 3)."""
     person = person or {}
-    youth = bool(L.LEAGUES[league].get("minors"))
     if person.get("bdate") and not person.get("age_withheld"):
         return ID.age_today(person["bdate"]) < 18.0
     if not person.get("bdate") and person.get("age_cur"):
         return person["age_cur"]["minor"]    # the cloud: the full build's verdict from the date it had
     keys = list(person.get("seasons") or {}) + ([f"{league}/{lbl}"] if lbl else [])
-    recent = any(L.LEAGUES.get(k.split("/")[0], {}).get("minors") and L.year_of(k.split("/")[1]) >= C.CURRENT_YEAR - 2
-                 for k in keys) or bool(person.get("youth_last") and L.year_of(person["youth_last"]) >= C.CURRENT_YEAR - 2)
-    if not person.get("bdate"):
-        return youth or recent
-    return recent
+    return any(L.LEAGUES.get(k.split("/")[0], {}).get("minors") and L.year_of(k.split("/")[1]) >= C.CURRENT_YEAR - 2
+               for k in keys) or bool(person.get("youth_last") and L.year_of(person["youth_last"]) >= C.CURRENT_YEAR - 2)
 
 
 def season_frame(league, lbl, people, model, rapm_mod, links):

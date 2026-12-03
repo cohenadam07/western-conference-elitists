@@ -136,7 +136,7 @@ def refresh(site):
 
 
 BUNDLE = ["positions/*-report.json", "settle/*.json", "xfg/model.json", "adjust/test.json", "identity/links.json", "identity/carry.json",
-          "rapm/*", "lineups/_meta.json"]
+          "rapm/*", "rapm/bi/*", "lineups/_meta.json"]
 
 
 def bundle(dest):

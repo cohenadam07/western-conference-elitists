@@ -209,6 +209,7 @@ def write_xwalk(people, links=None):
 
 CARRY = os.path.join(ID_OUT, "carry.json")   # in the cloud bundle: verdicts, ages and bio fields; never a birthdate
 BIO = ("name", "abbr", "ht", "wt", "nat", "nat_name")   # what build.py reads from a person, birthdate aside
+SEASON_FIELDS = ("club", "club_name", "pos", "jersey", "img")
 
 
 def carry(people):
@@ -236,8 +237,14 @@ def carry(people):
     # and with the height his position bucket: the cloud gets the full build's bio fields for this season's men
     bio = {i: {k: p[k] for k in BIO if p.get(k) is not None} for i, p in people.items()
            if any(k.split("/")[1] == cur for k in p["seasons"])}
+    # and this season's club fields (headshot, listed position, jersey) for a man the league has since dropped
+    # from its list: a cloud cache refreshed before people.departed.json.gz existed never kept him (Boakye)
+    sea = {i: {k: {f: v for f, v in s.items() if f in SEASON_FIELDS and v is not None}
+               for k, s in p["seasons"].items() if k.split("/")[1] == cur and s.get("club")}
+           for i, p in people.items() if any(k.split("/")[1] == cur for k in p["seasons"])}
+    sea = {i: v for i, v in sea.items() if v}
     return {"age_withheld": {i: p["age_withheld"] for i, p in people.items() if p.get("age_withheld")},
-            "youth_last": youth, "current": {"season": cur, "ages": ages, "bio": bio}}
+            "youth_last": youth, "current": {"season": cur, "ages": ages, "bio": bio, "seasons": sea}}
 
 
 def apply_carry(people):
@@ -252,12 +259,39 @@ def apply_carry(people):
         if i in u.get("youth_last", {}):
             p["youth_last"] = max(u["youth_last"][i], p.get("youth_last") or "")
         cur = u.get("current") or {}
+        for key, fields in ((cur.get("seasons") or {}).get(i) or {}).items():
+            s = p["seasons"].get(key)
+            if s is not None and not s.get("club"):      # in the box, gone from the list: the full build's fields
+                for f, v in fields.items():
+                    s.setdefault(f, v)
         for k, v in ((cur.get("bio") or {}).get(i) or {}).items():
             if p.get(k) is None or (k == "name" and p.get("box_only")):
                 p[k] = v
         if not p.get("bdate") and i in (cur.get("ages") or {}):
             a, ok, minor = cur["ages"][i]
             p["age_cur"] = {"season": cur["season"], "age": a, "leagues": ok, "minor": minor}
+
+
+def _nm(s):
+    import unicodedata
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().upper()
+    return " ".join(sorted(t for t in "".join(c if c.isalpha() else " " for c in s).split()))
+
+
+def split_duplicates(people):
+    """A split season (manual/code_reuse.csv) that kept its own id while someone on file has the recovered name:
+    the decision to keep them apart, or to merge (point split_code at his code), has to be made by hand, with
+    nationality, era and club path as evidence (Vorkapic and Tejic were merged Dec 3; Zejak has no namesake)."""
+    by = defaultdict(list)
+    for i, p in people.items():
+        by[_nm(p.get("name"))].append(i)
+    out = []
+    for i, p in people.items():
+        if p.get("split_from"):
+            others = [j for j in by[_nm(p.get("name"))] if j != i]
+            if others:
+                out.append({"id": i, "name": p.get("name"), "same_name": others})
+    return out
 
 
 def build(links=None, only_year=None):
@@ -278,7 +312,7 @@ def build(links=None, only_year=None):
     with open(os.path.join(ID_OUT, "people.json"), "w") as f:      # private: has birthdates
         json.dump(people, f)
     rep = {"people": len(people), "box_only_added": added, "flags_ok": ok, "flag_problems": problems,
-           "countries": len(seen), "coverage": cov, "bad_age": bad_age}
+           "countries": len(seen), "coverage": cov, "bad_age": bad_age, "split_duplicates": split_duplicates(people)}
     with open(os.path.join(ID_OUT, "report.json"), "w") as f:
         json.dump(rep, f, indent=1)
     if only_year is None:
@@ -329,5 +363,7 @@ if __name__ == "__main__":
     link(people)
     print("people", rep["people"], "box-only added", rep["box_only_added"], "flags ok", rep["flags_ok"], rep["flag_problems"])
     print("bad ages", len(rep["bad_age"]), rep["bad_age"][:10])
+    if rep["split_duplicates"]:
+        print("SPLIT SEASONS WITH A NAMESAKE ON FILE (decide in manual/code_reuse.csv):", rep["split_duplicates"])
     low = {k: v for k, v in rep["coverage"].items() if v["bdate_share"] < 0.97 or v["ht_share"] < 0.9}
     print("seasons under 97% birthdate or 90% height:", json.dumps(low)[:1500])

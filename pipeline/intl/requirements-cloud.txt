@@ -1,0 +1,12 @@
+# International Savant's cloud refresh (.github/workflows/international-savant-cloud.yml), pinned to the Mac's
+# full build (Python 3.13) so the nightly merge build computes what the Mac computes. Its own file: CBB's
+# pipeline/college/requirements-cloud.txt, which this workflow used to borrow, stays as it was.
+# Pins alone do not give bit-identical linear algebra across machines (the Mac's numpy uses Apple
+# Accelerate on arm64, the runner OpenBLAS on x86_64); see INTERNATIONAL-SAVANT.md, "Cloud vs Mac".
+# Update these together with the Mac: python3 -c "import numpy, scipy, pandas, sklearn; print(...)".
+numpy==2.5.0
+scipy==1.18.0
+pandas==3.0.3
+scikit-learn==1.9.0
+joblib==1.5.3
+certifi
