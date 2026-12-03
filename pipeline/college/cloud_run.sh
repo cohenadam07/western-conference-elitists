@@ -6,6 +6,9 @@
 #                                  days run from about noon to 3am ET, so a watcher hands over to a
 #                                  fresh one after HOURS
 #   cloud_run.sh dry               a full refresh with no commit: the end-to-end test
+#   cloud_run.sh determinism S..   determinism.py on whole seasons, finished ones too, publishing nothing: each
+#                                  season is pulled from ESPN (2 requests at a time) into the runner's temporary
+#                                  folder, which no cache keeps, then built twice under two hash seeds
 # Before anything is staged, the on/off credit audit (audit_onoff.py gate) must pass. If it fails,
 # nothing is published: the run's files are put back so the site keeps the last good data, the Control
 # Room hears why, and the run exits 3 (a watcher stops; the next scheduled one tries again).
@@ -15,6 +18,8 @@ CC=pipeline/college
 : "${RUNNER_TEMP:=/tmp}"
 # Both folders are kept by actions/cache: the CBBD ledger has to outlive a run, or the cap means nothing.
 export COLLEGE_HOME="$GITHUB_WORKSPACE/.cbb-home" ESPN_CBB_CACHE="$GITHUB_WORKSPACE/.espn-cbb-cache" CBCS_OUT="$GITHUB_WORKSPACE/.cbcs-home"
+# A determinism run keeps its raw pulls out of the cached folders: a finished season's archive stays on the Mac.
+[ "${1:-}" = determinism ] && export COLLEGE_HOME="$RUNNER_TEMP/cbb-home" ESPN_CBB_CACHE="$RUNNER_TEMP/espn-cbb-cache" CBCS_OUT="$RUNNER_TEMP/cbcs-home" ESPN_CBB_WORKERS=2
 git config user.name "college-savant-bot"
 git config user.email "bot@wcehoops.com"
 
@@ -28,8 +33,8 @@ seed() {
   if git fetch -q --depth 1 origin cbcs-bundles 2>/dev/null; then
     mkdir -p "$CBCS_OUT" && git archive FETCH_HEAD | tar -x -C "$CBCS_OUT"
   fi
-  # rung 2: the Mac's raw files, when it has pushed any
-  if git fetch -q --depth 1 origin cbb-data 2>/dev/null; then
+  # rung 2: the Mac's raw files, when it has pushed any (a refresh only: they are the season in progress)
+  if [ "${MODE:-}" != determinism ] && git fetch -q --depth 1 origin cbb-data 2>/dev/null; then
     S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
     mkdir -p "$ESPN_CBB_CACHE/$S/raw" "$ESPN_CBB_CACHE/$S/from-mac"
     git show FETCH_HEAD:cbb-data.tar.enc | openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY | tar -xz -C "$ESPN_CBB_CACHE/$S/from-mac" \
@@ -133,14 +138,27 @@ coaching() {
   fi
 }
 
+MODE="${1:-once}"
 seed
-case "${1:-once}" in
+case "$MODE" in
   once) once "${2:-}"; exit $? ;;
   dry)  python3 -W ignore $CC/cloud_cbb.py refresh . ; rc=$?; coaching
         python3 -W ignore $CC/audit_onoff.py gate --public public | tail -30; [ "${PIPESTATUS[0]}" -eq 0 ] || rc=$AUDIT_FAILED
         S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
         python3 -W ignore $CC/determinism.py "$S" --parallel --work "$RUNNER_TEMP" | tail -34; [ "${PIPESTATUS[0]}" -eq 0 ] || rc=$AUDIT_FAILED
         git status --short public/cbb public/cbcs data | head -20; du -sh public/cbb; exit $rc ;;
+  determinism)
+    shift; rc=0
+    [ $# -gt 0 ] || { echo "::error::determinism: no seasons given"; exit 1; }
+    for S in "$@"; do
+      [[ "$S" =~ ^20[0-9]{2}-[0-9]{2}$ ]] || { echo "::error::determinism: not a season: $S"; exit 1; }
+      echo "== $S: pulled from ESPN"
+      python3 -W ignore $CC/espn_cbb.py pull "$S" | tail -2 || { rc=1; continue; }
+      python3 -W ignore $CC/determinism.py "$S" --parallel --work "$RUNNER_TEMP" | tail -34; r=${PIPESTATUS[0]}
+      [ $r -eq 0 ] || rc=$r
+      rm -rf "$ESPN_CBB_CACHE/$S"
+    done
+    exit $rc ;;
   watch)
     end=$(( $(date +%s) + ${2:-5} * 3600 ))
     while :; do

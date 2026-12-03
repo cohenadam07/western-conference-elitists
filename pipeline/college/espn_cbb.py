@@ -20,7 +20,7 @@ Three things the NBA module does not have to do:
   * Since Nov 2026 the scoreboard sends no team.conferenceId and sets conferenceCompetition on every
     game, so the conference comes from the core API's D1 list (conferences(), <season>/conferences.json)
     and a conference game is ESPN's flag AND the same conference (conf_game()).
-  * At most 6 requests in parallel, always (WORKERS).
+  * At most 6 requests in parallel, always (WORKERS; ESPN_CBB_WORKERS can only lower it).
 """
 import concurrent.futures as cf
 import datetime as dt
@@ -35,7 +35,7 @@ import urllib.request
 SITE = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball"
 CORE = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball"
 UA = {"User-Agent": "Mozilla/5.0"}
-WORKERS = 6
+WORKERS = max(1, min(6, int(os.environ.get("ESPN_CBB_WORKERS") or 6)))
 ROOT = os.environ.get("ESPN_CBB_CACHE") or os.path.expanduser("~/Basketball-Savant/espn-cache/cbb")
 LOCK = os.path.expanduser("~/Basketball-Savant/logs/.publish.lock")
 
