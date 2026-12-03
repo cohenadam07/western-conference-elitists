@@ -60,9 +60,9 @@ STATS = [
     R("bi", "Box impact", "Impact", "skill", "sgn1", "What the box line says RAPM should be. It is RAPM's prior, and the best read on a player with few possessions.",
       "Regression of pooled RAPM on per-possession points, assists, turnovers, rebounds, steals, blocks, fouls and shot mix", f"{ESPN}; fitted to {LIN}", "Reads every game.", n="poss"),
     R("onoff", "On/off", "Impact", "skill", "sgn1", "Team net rating with the player on the floor minus off. Raw: it does not know who else was out there.",
-      "Net per 100 on - net per 100 off", LIN, "Clean-lineup games only.", family="court", start="2024-25", n="on_poss"),
+      "Net per 100 on - net per 100 off. A possession and its points go to the ten on the floor for the offense's first logged play, with substitutions made in the dead ball before it applied first; a possession that starts with free throws goes to the ten at the foul; free throws inside a possession already under way stay with the ten that started it", LIN, "Clean-lineup games only.", family="court", start="2024-25", n="on_poss"),
     R("onoff_luck", "Luck-adjusted on/off", "Impact", "skill", "sgn1", "On/off with opponents' threes and free throws set to what they normally make: a cold shooting night by the other team does not count for the player.",
-      "On/off, with opponent 3P% and FT% replaced by league averages", LIN, "Clean-lineup games only.", family="court", start="2024-25", n="on_poss"),
+      "On/off (each possession credited as on/off credits it), with opponent 3P% and FT% replaced by league averages", LIN, "Clean-lineup games only.", family="court", start="2024-25", n="on_poss"),
     # ---------------------------------------------------------------- Scoring
     R("pts", "Points", "Scoring", "skill", "per", "Points scored, per 70 possessions (about one college game) or per 100.", "Points ÷ the player's possessions", ESPN, PER, n="poss"),
     R("ts", "True shooting %", "Scoring", "skill", "pct1", "Scoring efficiency with threes and free throws counted at their worth.", "Points ÷ 2(FGA + 0.475 FTA). College's free-throw factor is 0.475", ESPN, "Settles over shooting chances.", n="n_tsa"),

@@ -26,9 +26,12 @@ rebound, a turnover, the last made free throw of a trip, or the end of the perio
 feed misses, one rule catches: a shot, free throw or turnover by the OTHER team closes the
 possession in progress.
 
-Credit (Dec 2 2026). Each possession, its points and every count inside it go to ONE ten: the ten on
-the floor at its opening event, and for a possession that opens with free throws, the ten on the
-floor at the foul (before the substitutions at the line). The team, its stints and every player row
+Credit (Dec 2 2026, worded as one rule Dec 3). A possession and its points (and every count inside it)
+go to ONE ten: the ten on the floor for the offense's first logged play (its first shot, free throw or
+turnover, or the defensive rebound that gave it the ball), with substitutions made in the dead ball
+before it applied first; a possession that starts with free throws goes to the ten at the foul (before
+the substitutions at the line); free throws inside a possession already under way stay with the ten
+that started it. The team, its stints and every player row
 take the same credit, so in every lineup game the players' offensive and defensive possessions are
 each exactly 5 x the team's, and their on-court points for and against 5 x the team's
 (`conservation`, checked per game; a game that fails leaves the lineup tables and is listed in

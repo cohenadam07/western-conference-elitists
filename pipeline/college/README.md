@@ -39,8 +39,10 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 
 ## Things that are not obvious
 
-- **A possession and its points belong to the ten who began it** (1.5.1, Dec 2026). Free throws go to the
-  ten on the floor at the foul. The player rows, the stints and the possession log all follow that one rule,
+- **A possession and its points go to the ten on the floor for the offense's first logged play** (1.5.1,
+  Dec 2026), with substitutions made in the dead ball before it applied first; a possession that starts with
+  free throws goes to the ten at the foul; free throws inside a possession already under way stay with the ten
+  that started it. The player rows, the stints and the possession log all follow that one rule,
   and `audit_onoff.py` holds them to it: every man's possessions and on-court points add to five times the
   team's in every game. Before, a possession went to everyone on the floor at any of its events and its points
   only to the five on the floor when they were scored, which pushed on/off up by +1.5 to +2.5 per 100.

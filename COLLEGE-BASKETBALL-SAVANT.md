@@ -10,11 +10,14 @@ with 150+ on-court possessions.
   inflated count, so on/off and luck-adjusted on/off ran high. Against a recount from the old stint table the page
   was off by a median 1.93, 3.09 and 4.67 in 2024-25, 2025-26 and 2026-27 (9%, 27% and 47% of players by 5 or
   more), mean bias +1.4 to +2.5.
-- **The rule now** (International Savant's `_walk` rule). A possession and its points go to the ten on the floor
-  when it began. One that opens with free throws goes to the ten on the floor at the foul: found within
-  `FOUL_GAP` (5 s, because ESPN's clock often runs between the whistle and the line) for 96.5% of the 153,287
-  such possessions in the three seasons; the rest keep the ten at the first shot. Player rows, stints and the
-  possession log follow the one rule, so a recount from the stint table now equals the page to rounding (0.05).
+- **The rule now, one rule** (Adam, Dec 3). A possession and its points go to the ten on the floor for the
+  offense's first logged play, with substitutions made in the dead ball before it applied first; a possession
+  that starts with free throws goes to the ten at the foul; free throws inside a possession already under way
+  stay with the ten that started it. The offense's first logged play is its first shot, free throw or turnover,
+  or the defensive rebound that gave it the ball; substitutions, timeouts and fouls are not plays here. The foul
+  is looked for within `FOUL_GAP` (5 s, because ESPN's clock often runs between the whistle and the line). Player
+  rows, stints, RAPM's stints and the possession log follow the one rule, so a recount from the stint table now
+  equals the page to rounding (0.05).
 - **Whose ten, when men change in a dead ball** (Adam's check, Dec 3). A possession goes to the ten who play it,
   with the dead ball's substitutions applied first, not the ten on the floor when the last one ended. UAB's 121
   such possessions in 2026-27 already did. League-wide two things in `_sub_blocks`, which decides where a
@@ -33,10 +36,8 @@ with 150+ on-court possessions.
     next block at that clock nor before its previous one. Before, both men were credited and a third man on the
     floor was dropped (2026-27: Byrne rebounds for Lipscomb before "Byrne in, Jack out", and Martin, on the floor,
     lost the possession).
-  The ten changed in 889, 5,270 and 1,933 possessions (0.4%, 0.6% and 0.8%). What is left, 2026-27: 37 men logged
-  out at one clock who make the credited play a tick later (on the floor by their own play; their replacement is
-  credited too) and 4 where the feed contradicts itself. Reaching past the clock for those was tested and not
-  kept (it changed 470 possessions to fix about 25, and 11 more games failed the check).
+  The ten changed in 889, 5,270 and 1,933 possessions (0.4%, 0.6% and 0.8%). What the feed still leaves open is
+  under Known limits below.
 - **The check.** `rebuild.conservation()`, every game: every man's offensive and defensive possessions add to five
   times the team's, his on-court points for and against to five times the team's, and his stints to his row. A
   game that fails loses `lineup_ok` and is listed in `gates.json` (`onoff_audit`): 2, 16 and 1 games, every one a
@@ -91,6 +92,24 @@ with 150+ on-court possessions.
 - **With/Without counts non-D1 games** (the Lineups tab, `cbb_lineups`), while on/off is D1 only (a median 1.75,
   2.10 and 6.09 apart for players on teams with a non-D1 game). Non-D1 games leave the lineup tables next, as a
   separate change.
+- **A stoppage inside a possession, before the offense's first logged play** (an out-of-bounds, a non-shooting
+  foul, a timeout, with substitutions): the possession goes to the ten after those substitutions, the ten on the
+  floor for that first play. 2.2% of 2026-27's possessions. Kept as it is, no rebuild.
+
+### Known limits (2026-27, as rebuilt Dec 3)
+- **37 ambiguous substitutions.** A man logged out at one clock makes the credited play a second later, so the
+  feed has him both on and off. He is credited (his own play puts him on the floor). Reaching past the clock to
+  settle these was tested and not kept: it changed 470 possessions to fix about 25, and 11 more games failed the
+  check. One more man (Feagles, 401918452) is credited until his next appearance, which is a sub-in, because no
+  other five fits the feed.
+- **3 games where the feed contradicts itself** (401920193, 401920748, 401911000): a man coming in acts before
+  the man he replaced has left. Each keeps the five the substitutions give.
+- **1 game demoted**: Tulane at Akron, Nov 14 (401919004). A Tulane possession opens with four known men, so its
+  players' offensive possessions are 343 against 5 x 345; the game fails the check and leaves the lineup tables
+  (2024-25: 2 games, 2025-26: 16, all the same kind).
+- **710 free-throw trips with no foul logged** (of 20,118 possessions that start with free throws). Without the
+  foul, the possession goes to the ten at the first free throw, so a substitution made at the foul counts before
+  it (Rhode Island at UAB, 15:36 of the second half, is one).
 
 ### Not changed here
 - **A clock tick between free throws splits one possession in two** (about 0.7 extra possessions a game), which
