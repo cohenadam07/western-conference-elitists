@@ -1,4 +1,78 @@
-# College Basketball Savant 1.4.0
+# College Basketball Savant 1.5.1
+
+## What's new in 1.5.1 (Dec 3, 2026): on/off credited right, and a gate on every refresh
+
+Session 1 of the data audit, on branch `cbb-onoff-fix`. Errors below are page minus recount, per 100, players
+with 150+ on-court possessions.
+
+- **The bug.** `rebuild.py` credited a possession to every man on the floor at any of its events, but its points
+  only to the five on the floor when they were scored. On/off took off-court possessions as the team's minus that
+  inflated count, so on/off and luck-adjusted on/off ran high. Against a recount from the old stint table the page
+  was off by a median 1.93, 3.09 and 4.67 in 2024-25, 2025-26 and 2026-27 (9%, 27% and 47% of players by 5 or
+  more), mean bias +1.4 to +2.5.
+- **The rule now** (International Savant's `_walk` rule). A possession and its points go to the ten on the floor
+  when it began. One that opens with free throws goes to the ten on the floor at the foul: found within
+  `FOUL_GAP` (5 s, because ESPN's clock often runs between the whistle and the line) for 96.5% of the 153,287
+  such possessions in the three seasons; the rest keep the ten at the first shot. Player rows, stints and the
+  possession log follow the one rule, so a recount from the stint table now equals the page to rounding (0.05).
+- **The check.** `rebuild.conservation()`, every game: every man's offensive and defensive possessions add to five
+  times the team's, his on-court points for and against to five times the team's, and his stints to his row. A
+  game that fails loses `lineup_ok` and is listed in `gates.json` (`onoff_audit`): 2, 15 and 0 games, every one a
+  possession opening with four known men on one side. `audit_onoff.py` re-sums the tables on its own
+  (`npm run check:audit-cbb-onoff`): the same sums, the stints against the rows in garbage time and out of it,
+  and the possession log against the rows, so each possession's points sit on the ten it went to. Without that
+  last one a rebuild giving the possession to the opening ten and the points to the ten on the floor when they
+  were scored passed every sum (the review's mutant: 40 of 40 games; now it fails 40 of 40). The audit holds the
+  credit consistent, not the choice of ten: a rebuild giving free throws to the ten at the line instead of at the
+  foul would still pass, and only a recount from the raw feed sees that (the review's own tracker agreed with the
+  new code on 360 games). Its `gate` mode runs first in `cloud_run.sh`'s `publish()`: on a failure
+  nothing is staged or uploaded, `public/` and `data/` go back to the last commit, the Control Room gets a
+  failure ("Not published, last good data kept: ..."), and the job exits 3.
+- **Rebuilt** from the raw archive: 2024-25, 2025-26 and 2026-27 (through Dec 2), RAPM, pages, percentiles,
+  Savant value, All-Savant Teams, CBB Coaching Savant, the Data Room's tables. The value model's floor was refit
+  on the new on/off (`floor_a` 1.3874 to 1.2148, `floor_b` 0.3246 to 0.3384, `gamma` 0.126 to 0.10713, `K` still
+  3,200; its test RMSE 9.49 to 8.90). RAPM's lambda scan still picks 2,500. All-Savant Teams: 6, 6 and 5
+  national places change hands in the three seasons, Player of the Year in none.
+- **Per-70 rates move too.** They divide by a man's on-court possessions, which fell: points, assists and
+  rebounds per 70 rose a median 0.7% in 2024-25 and 1.4-1.5% in 2025-26 and 2026-27 (90th percentile 3-6%).
+- **After.** Against a recount at the start of each possession taken from the old code's own possession log
+  (FTs at the first shot, so not identical to the new rule): median error 0.33, 0.53 and 1.09, bias 0.00. Against
+  the old stint table: median 1.92, 2.27 and 4.35, bias -0.05 to -0.70. That table gave a possession to the ten
+  on the floor when the next team first acted, so a substitution in the dead ball after a basket took the
+  possession while the points stayed with the ten that scored (UAB: 64 of 547 scoring possessions).
+
+### Found along the way
+- **The stint writer dropped points.** A stint of no seconds and no possessions was skipped even when it held a
+  free throw (a technical's, with no possession open), so the stints lost a point the rows kept: 7 games in three
+  seasons, caught by the new check, fixed.
+- **RAPM was losing points to the same bug.** Under the old stints 2.0% (2024-25) and 4.2% (2025-26) of points
+  sat in stint rows with no possessions, which RAPM drops; its league intercept was 103.1 against an actual
+  106.6. Now 8 to 11 points a season are dropped and the intercept is 106.7. The stint margins are much less
+  noisy: a constant's held-out RMSE went from 83.5 to 75.6.
+- **A man on the floor at a foul for no time at all** is credited with the trip but is not in `aggregate.frame()`
+  (it counts men who played). `onoff_table()` adds those possessions back (10, 9 and 5 player-games); the frame
+  is untouched, so nobody gains a game played.
+
+### Not changed here, for Adam to decide
+- **Free throws inside a possession already open** go to the ten that opened it, not the ten at the foul. The
+  spec's two clauses (a possession and its points to its opening ten; free throws to the ten at the foul) meet
+  here, when men changed at an earlier dead ball of the same possession: about 0.9% of points (135 of 14,936 in
+  100 games of 2026-27). Kept with the opening ten, so a possession's points never split from it.
+- **Box impact's coefficients.** Refit on the new stints they move a little (offense R² 0.427 to 0.419, defense
+  0.107 to 0.123; `rapm.py fit 2024-25 2025-26`), but box impact is every season's card back to 2013-14, so the
+  old fit stays as RAPM's prior.
+- **With/Without counts non-D1 games** (the Lineups tab, `cbb_lineups`), while on/off is D1 only. For players on
+  teams with a non-D1 game the two differ by a median 1.75, 2.10 and 6.09 (2026-27: 310 of 1,615 lineup games were
+  against non-D1 teams). Recommended: leave non-D1 games out of the lineup tables, as on/off does.
+- **A clock tick between free throws splits one possession in two** (about 0.7 extra possessions a game), which
+  moves team possession counts slightly. Not changed here.
+- **2024-25 could now have play context** (its tables carry a possession log). Not added: the site says play
+  context starts in 2025-26, and 2024-25's possession log was set aside while it built.
+- **CBB Coaching Savant's `registry.py` should not run mid-season** without refreshing its reference records:
+  run on Dec 3 against the Nov 6 snapshot it marked about 165 current coaches' records "vacated". The Nov 6
+  registry was kept; `carry_current` gives new games their coach, as the cloud does every night.
+
+## College Basketball Savant 1.4.0
 
 1.4.0 ships with College Basketball Coaching Savant (branch `college-basketball-coaching-savant`, Nov 6, 2026). The
 1.3.0 note follows it.

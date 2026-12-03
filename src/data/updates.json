@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-03",
+    "product": "CBB Savant",
+    "version": "1.5.1",
+    "text": "Fix: on/off now credits each possession and its points to the five on the floor when it began (free throws to the five at the foul). It had counted a possession for everyone on the floor at any point of it, which pushed every player's on/off up by 1.5 to 2.5 per 100. 2024-25 to 2026-27 rebuilt, with Savant value and All-Savant Teams, and a check now stops any refresh whose numbers don't add up.",
+    "href": "/cbb-savant"
+  },
+  {
     "date": "2026-12-02",
     "product": "International Savant",
     "version": "1.0.0",

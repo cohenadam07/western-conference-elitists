@@ -6,6 +6,9 @@
 #                                  days run from about noon to 3am ET, so a watcher hands over to a
 #                                  fresh one after HOURS
 #   cloud_run.sh dry               a full refresh with no commit: the end-to-end test
+# Before anything is staged, the on/off credit audit (audit_onoff.py gate) must pass. If it fails,
+# nothing is published: the run's files are put back so the site keeps the last good data, the Control
+# Room hears why, and the run exits 3 (a watcher stops; the next scheduled one tries again).
 set -uo pipefail
 cd "${GITHUB_WORKSPACE:?}"
 CC=pipeline/college
@@ -34,7 +37,33 @@ seed() {
   fi
 }
 
+# The correctness gate (Dec 2 2026): the season's tables must keep the credit rule (each possession and
+# its points to one ten; players' possessions and on-court points 5 x the team's; stints agreeing with
+# the player rows), and the published on/off must be the one those tables give. On failure: the run's
+# files are put back (the site keeps serving the last good commit), nothing reaches the Data Room
+# release, the Control Room gets the reason, and the caller exits 3.
+AUDIT_FAILED=3
+audit_gate() {
+  local out rc why
+  out=$(python3 -W ignore $CC/audit_onoff.py gate --public public 2>&1); rc=$?
+  echo "$out" | tail -30
+  [ $rc -eq 0 ] && return 0
+  why=$(echo "$out" | tail -1 | cut -c1-240)
+  echo "::error::College Basketball Savant not published: $why"
+  git checkout -q -- public data 2>/dev/null
+  git clean -fdq -- public/cbb public/cbcs public/dataroom data 2>/dev/null
+  # In a workflow the job's own check-in at the end reports the failure, with this reason (control-room.sh
+  # reads it): reporting here too counted the run twice and the last word was "Failed at: Refresh".
+  if [ -n "${RUNNER_TEMP:-}" ]; then
+    echo "Not published, last good data kept: $why" > "$RUNNER_TEMP/control-room-detail"
+  else
+    bash .github/scripts/control-room.sh college-savant failure "Not published, last good data kept: $why" || true
+  fi
+  return $AUDIT_FAILED
+}
+
 publish() {
+  audit_gate || return $?
   git add public/cbb data/cbb-refresh.json
   [ -d public/cbcs ] && git add public/cbcs
   # The connector's Data Room catalog: this season's row counts and dates for the college tables
@@ -65,6 +94,7 @@ once() {
   python3 -W ignore $CC/cloud_cbb.py refresh . || return 1
   coaching
   publish; local rc=$?
+  [ $rc -eq $AUDIT_FAILED ] && { echo "private page step skipped: the audit failed"; return $rc; }
   private_page
   return $rc
 }
@@ -98,11 +128,15 @@ coaching() {
 seed
 case "${1:-once}" in
   once) once "${2:-}"; exit $? ;;
-  dry)  python3 -W ignore $CC/cloud_cbb.py refresh . ; rc=$?; coaching; git status --short public/cbb public/cbcs data | head -20; du -sh public/cbb; exit $rc ;;
+  dry)  python3 -W ignore $CC/cloud_cbb.py refresh . ; rc=$?; coaching
+        python3 -W ignore $CC/audit_onoff.py gate --public public | tail -30; [ "${PIPESTATUS[0]}" -eq 0 ] || rc=$AUDIT_FAILED
+        git status --short public/cbb public/cbcs data | head -20; du -sh public/cbb; exit $rc ;;
   watch)
     end=$(( $(date +%s) + ${2:-5} * 3600 ))
     while :; do
-      once; [ $? -eq 1 ] && echo "::warning::this check failed; trying again in 5 minutes"
+      once; rc=$?
+      [ $rc -eq $AUDIT_FAILED ] && exit $rc          # a correctness failure won't mend in 5 minutes
+      [ $rc -eq 1 ] && echo "::warning::this check failed; trying again in 5 minutes"
       python3 $CC/cloud_cbb.py pending . ; [ $? -eq 10 ] || { echo "slate done"; exit 0; }
       if [ "$(date +%s)" -ge "$end" ]; then
         gh workflow run college-basketball-savant-cloud.yml --ref main -f mode=watch; exit 0
