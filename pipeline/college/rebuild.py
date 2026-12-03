@@ -292,16 +292,23 @@ _DEAD_AT = {SUB, FT, DEADREB, TECH, JUMP} | TIMEOUTS | CHALLENGES
 # ball out of bounds); a free throw only when made or followed by another; a made basket only in the last
 # minute of the second half or an overtime, when the clock stops on it.
 _DEAD_AFTER = {FOUL, TECH, DEADREB, SUB, JUMP} | TIMEOUTS | CHALLENGES | END_IDS
+# Plays that only continue live play: a live rebound, a steal, a block. Nothing changes just before one,
+# whatever ESPN logged between it and the play it continues (A&M-Corpus Christi at Louisiana, Nov 6 2026:
+# a bench technical and its turnover sit between a missed last free throw and the rebound of it).
+_LIVE_AT = {OREB, DREB, STEAL, BLOCK}
 
 
 def _dead_ball(pp, k):
     """Can a substitution take effect at play k (between pp[k-1] and pp[k]) of a period? Only at a period's
     edges or with the ball dead (above). Never between a shot and its rebound, a steal and the turnover it
-    caused, or a made basket and the inbound with the clock running."""
+    caused, or a made basket and the inbound with the clock running; never just before a live rebound, a
+    steal or a block."""
     n = len(pp)
     if k <= 0 or k >= n:
         return True
     a, b = pp[k - 1], pp[k]
+    if b["tid"] in _LIVE_AT:
+        return False
     if b["tid"] in _DEAD_AT or a["tid"] in _DEAD_AFTER:
         return True
     if a["tid"] == FT:
