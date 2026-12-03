@@ -32,12 +32,19 @@ it catches a stale file, not a bug in onoff_table):
 
     python3 audit_onoff.py                     every season with lineup tables here (npm run check:audit-cbb-onoff)
     python3 audit_onoff.py tables S...         those seasons
-    python3 audit_onoff.py gate [--public DIR] the season in progress, tables and published file (cloud_run.sh publish)
+    python3 audit_onoff.py gate [S...] [--public DIR]
+                                               the season in progress (or those seasons), tables and published
+                                               file: cloud_run.sh publish, and full_build.sh for every season
     python3 audit_onoff.py games S [--n N] [--rebuild PATH]
                                                rebuild N raw games of S with that rebuild.py (default this
                                                one) and hold each to the rule: an old rebuild.py fails here
 
 Exit 0 pass, 1 fail. The last line is the verdict, one line, for the Control Room.
+
+The Mac's path is gated too (Dec 3 2026): full_build.sh stops when the tables fail after season.py or the
+gate fails after the last build, and `cloud_cbb.py bundle` / `coaching/cloud_cbcs.py bundle` run this
+check first and write nothing (exit 3) when it fails, so a rebuild that breaks the rule has no bundle to
+push to cbb-bundles or cbcs-bundles.
 """
 import argparse
 import gzip
@@ -358,7 +365,7 @@ def main(argv):
             print("  " + x)
         return verdict(probs, "games")
     if a.mode == "gate":
-        seasons = [C.CURRENT]
+        seasons = a.seasons or [C.CURRENT]
     elif a.mode == "tables":
         seasons = a.seasons or LINEUP_SEASONS
     else:

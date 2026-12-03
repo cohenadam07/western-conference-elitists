@@ -195,9 +195,13 @@ def _status_runs(evs, n, was_on):
 def _sub_blocks(pp, team_of, team):
     """{play position: position its substitution takes effect}. One stoppage's changes count
     together, even with a free throw logged between them: when a block leaves the team a man up
-    or down, it runs on to the next block at that clock."""
+    or down, it runs on to the next block at that clock. ESPN logs a stoppage's subs on either side
+    of the play that caused it, so a block takes effect after the last play at its clock by a man it
+    takes out, or at the first by a man it brings in; never past the team's next block at that clock,
+    nor before where its previous one took effect."""
     place = {}
     i, n = 0, len(pp)
+    floor = 0          # where the team's previous block took effect: no block takes effect before it
     while i < n:
         p = pp[i]
         if p["tid"] != SUB or not p["ath"] or team_of.get(p["ath"][0]) != team:
@@ -213,9 +217,64 @@ def _sub_blocks(pp, team_of, team):
                 if net == 0 and not (j + 1 < n and pp[j + 1]["tid"] == SUB):
                     j += 1
                     break
+            elif q["tid"] != SUB and net == 0:
+                # a balanced block ends at the first play that isn't a substitution. Until Dec 3 2026 it ran
+                # on when the other team's subs followed, so a later block at the same clock (after the
+                # second free throw, say) was placed before that free throw: the shooter went out, then
+                # "acted", and stayed on the floor for the rest of the period in place of a man who was on
+                break
             j += 1
+        # A man the block takes out who acts at this clock after it: the feed logged the stoppage's subs
+        # before the play that caused it (an offensive foul's turnover, the foul that sends the other side
+        # to the line). He cannot act after leaving, so the block takes effect after his last such play,
+        # unless a man it brings in acts first (then the feed contradicts itself and the block stays).
+        # Dec 3 2026: 69 possessions of 2026-27 had been credited to a ten with the incoming men already on.
+        # Tested and not kept: reaching past this clock to the next live play (a man logged out at 3:42 who
+        # rebounds at 3:41) took 2026-27's fives holding a man leaving and his replacement from 41 to 17, but
+        # changed the ten in 470 possessions and broke the credit rule in 11 more games.
+        outs = {pp[m]["ath"][0] for m in members if _sub_kind(pp[m]) == "out"}
+        ins = {pp[m]["ath"][0] for m in members if _sub_kind(pp[m]) == "in"}
+        at, last_out, first_in, k = i, None, None, i
+        mine = set(members)
+        while k < n and pp[k]["clock"] == clock:
+            q = pp[k]
+            if q["tid"] == SUB and k not in mine and q["ath"] and team_of.get(q["ath"][0]) == team:
+                # the team's next substitution at this clock: never past it. A man taken out and sent
+                # straight back in to shoot a technical's free throws acts after both; moving this block
+                # past the one that returns him left the team four men (5 games of three seasons)
+                break
+            if q["tid"] != SUB and q["ath"]:
+                if first_in is None and any(a in ins for a in q["ath"]):
+                    first_in = k
+                if any(a in outs for a in q["ath"]):
+                    last_out = k
+            k += 1
+        if last_out is not None and (first_in is None or first_in > last_out):
+            at = last_out + 1
+        else:
+            # The mirror: a man the block brings in who acts at this clock before it (the defensive rebound
+            # of the last free throw, the foul that stopped play) shows the feed logged the subs after the
+            # play. The block takes effect at his first such play, back to the last play at this clock by a
+            # man it takes out, and never past an earlier substitution of the team's, nor before where
+            # that one took effect (a man sent out, rebounding the free throw, then sent back in: the first
+            # block goes after his rebound, so this one cannot go before it: 2 games). Dec 3 2026: 54 possessions of
+            # 2026-27 credited a man on his way out alongside his replacement, dropping a third man who
+            # was on the floor.
+            k = i - 1
+            while k >= floor and pp[k]["clock"] == clock:
+                q = pp[k]
+                if q["tid"] == SUB:
+                    if q["ath"] and team_of.get(q["ath"][0]) == team:
+                        break
+                elif q["ath"]:
+                    if any(a in outs for a in q["ath"]):
+                        break
+                    if any(a in ins for a in q["ath"]):
+                        at = k
+                k -= 1
         for m in members:
-            place[m] = i
+            place[m] = at
+        floor = at
         i = max(j, members[-1] + 1)
     return place
 

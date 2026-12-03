@@ -15,9 +15,31 @@ with 150+ on-court possessions.
   `FOUL_GAP` (5 s, because ESPN's clock often runs between the whistle and the line) for 96.5% of the 153,287
   such possessions in the three seasons; the rest keep the ten at the first shot. Player rows, stints and the
   possession log follow the one rule, so a recount from the stint table now equals the page to rounding (0.05).
+- **Whose ten, when men change in a dead ball** (Adam's check, Dec 3). A possession goes to the ten who play it,
+  with the dead ball's substitutions applied first, not the ten on the floor when the last one ended. UAB's 121
+  such possessions in 2026-27 already did. League-wide two things in `_sub_blocks`, which decides where a
+  stoppage's substitutions take effect, did not:
+  - *A block ran on.* A balanced block of one team's subs ran past the next play whenever the other team's subs
+    followed, so a later block at the same clock (after the second free throw) took effect before that free
+    throw: the shooter was taken off, then "acted", and stayed on for the rest of the half in place of a man who
+    was on. 94 men in 2026-27's possessions and 243 in 2025-26's were credited after the feed took them off, with
+    nothing to say they had come back. It also cost whole games: the benched man fell short of his box-score
+    minutes, the game failed the lineup gate, and its possessions left on/off. Fixed, the lineup tables hold 4,871,
+    5,570 and 1,360 games (4,831, 5,405 and about 1,305 before, on the same games): Braden Smith gains two of
+    Purdue's, Cameron Boozer one of Duke's.
+  - *Subs logged on the wrong side of the play.* ESPN logs a stoppage's subs before the play that caused it (the
+    and-one, an offensive foul) or after it (the rebound of the last free throw). A block now takes effect after
+    the last play at its clock by a man it takes out, or at the first by a man it brings in, never past the team's
+    next block at that clock nor before its previous one. Before, both men were credited and a third man on the
+    floor was dropped (2026-27: Byrne rebounds for Lipscomb before "Byrne in, Jack out", and Martin, on the floor,
+    lost the possession).
+  The ten changed in 889, 5,270 and 1,933 possessions (0.4%, 0.6% and 0.8%). What is left, 2026-27: 37 men logged
+  out at one clock who make the credited play a tick later (on the floor by their own play; their replacement is
+  credited too) and 4 where the feed contradicts itself. Reaching past the clock for those was tested and not
+  kept (it changed 470 possessions to fix about 25, and 11 more games failed the check).
 - **The check.** `rebuild.conservation()`, every game: every man's offensive and defensive possessions add to five
   times the team's, his on-court points for and against to five times the team's, and his stints to his row. A
-  game that fails loses `lineup_ok` and is listed in `gates.json` (`onoff_audit`): 2, 15 and 0 games, every one a
+  game that fails loses `lineup_ok` and is listed in `gates.json` (`onoff_audit`): 2, 16 and 1 games, every one a
   possession opening with four known men on one side. `audit_onoff.py` re-sums the tables on its own
   (`npm run check:audit-cbb-onoff`): the same sums, the stints against the rows in garbage time and out of it,
   and the possession log against the rows, so each possession's points sit on the ten it went to. Without that
@@ -28,18 +50,25 @@ with 150+ on-court possessions.
   new code on 360 games). Its `gate` mode runs first in `cloud_run.sh`'s `publish()`: on a failure
   nothing is staged or uploaded, `public/` and `data/` go back to the last commit, the Control Room gets a
   failure ("Not published, last good data kept: ..."), and the job exits 3.
+- **The Mac's path is gated too.** `full_build.sh` runs the audit on the tables right after `season.py` and the
+  gate on every season's published file at the end, and stops on either (`set -e`). `cloud_cbb.py bundle` and
+  `coaching/cloud_cbcs.py bundle` run the audit first and write nothing (exit 3) when it fails, so a Mac rebuild
+  that breaks the rule has no bundle to push to `cbb-bundles` or `cbcs-bundles`. `audit_onoff.py gate` takes
+  seasons for that (`gate 2024-25 2025-26 2026-27`).
 - **Rebuilt** from the raw archive: 2024-25, 2025-26 and 2026-27 (through Dec 2), RAPM, pages, percentiles,
   Savant value, All-Savant Teams, CBB Coaching Savant, the Data Room's tables. The value model's floor was refit
-  on the new on/off (`floor_a` 1.3874 to 1.2148, `floor_b` 0.3246 to 0.3384, `gamma` 0.126 to 0.10713, `K` still
-  3,200; its test RMSE 9.49 to 8.90). RAPM's lambda scan still picks 2,500. All-Savant Teams: 6, 6 and 5
-  national places change hands in the three seasons, Player of the Year in none.
+  on the new on/off (`floor_a` 1.3874 to 1.2073, `floor_b` 0.3246 to 0.3395, `gamma` 0.126 to 0.10665, `K` still
+  3,200; its test RMSE 9.49 to 8.86). RAPM's lambda scan still picks 2,500. All-Savant Teams: 6, 5 and 6
+  national and freshman places change hands in the three seasons, Player of the Year in none.
 - **Per-70 rates move too.** They divide by a man's on-court possessions, which fell: points, assists and
-  rebounds per 70 rose a median 0.7% in 2024-25 and 1.4-1.5% in 2025-26 and 2026-27 (90th percentile 3-6%).
-- **After.** Against a recount at the start of each possession taken from the old code's own possession log
-  (FTs at the first shot, so not identical to the new rule): median error 0.33, 0.53 and 1.09, bias 0.00. Against
-  the old stint table: median 1.92, 2.27 and 4.35, bias -0.05 to -0.70. That table gave a possession to the ten
-  on the floor when the next team first acted, so a substitution in the dead ball after a basket took the
-  possession while the points stayed with the ten that scored (UAB: 64 of 547 scoring possessions).
+  rebounds per 70 moved a median 0.7% in 2024-25 and 1.4-1.6% in 2025-26 and 2026-27 (90th percentile 3-7%).
+- **After.** Against a recount at the start of each possession from this rebuild's possession log: median error
+  0.03 in every season, nobody off by 5, bias 0.00 (the old page: 2.39, 3.12 and 5.32; 17%, 29% and 52% off by 5
+  or more; bias +1.5 to +2.9). That recount uses this rebuild's lineups; the window checks above are what test
+  them. Against the old code's own log (its lineups, FTs at the first shot): 0.42, 0.95 and 1.48. Against the old
+  stint table: 1.98, 2.48 and 4.90, bias -0.04 to -0.68. That table gave a possession to the ten on the floor when
+  the next team first acted, so a substitution in the dead ball after a basket took the possession while the
+  points stayed with the ten that scored (UAB: 64 of 547 scoring possessions), and it carries the old lineups.
 
 ### Found along the way
 - **The stint writer dropped points.** A stint of no seconds and no possessions was skipped even when it held a
@@ -53,17 +82,17 @@ with 150+ on-court possessions.
   (it counts men who played). `onoff_table()` adds those possessions back (10, 9 and 5 player-games); the frame
   is untouched, so nobody gains a game played.
 
-### Not changed here, for Adam to decide
-- **Free throws inside a possession already open** go to the ten that opened it, not the ten at the foul. The
-  spec's two clauses (a possession and its points to its opening ten; free throws to the ten at the foul) meet
-  here, when men changed at an earlier dead ball of the same possession: about 0.9% of points (135 of 14,936 in
-  100 games of 2026-27). Kept with the opening ten, so a possession's points never split from it.
-- **Box impact's coefficients.** Refit on the new stints they move a little (offense R² 0.427 to 0.419, defense
-  0.107 to 0.123; `rapm.py fit 2024-25 2025-26`), but box impact is every season's card back to 2013-14, so the
-  old fit stays as RAPM's prior.
-- **With/Without counts non-D1 games** (the Lineups tab, `cbb_lineups`), while on/off is D1 only. For players on
-  teams with a non-D1 game the two differ by a median 1.75, 2.10 and 6.09 (2026-27: 310 of 1,615 lineup games were
-  against non-D1 teams). Recommended: leave non-D1 games out of the lineup tables, as on/off does.
+### Decided (Adam, Dec 3)
+- **Free throws inside a possession already open** stay with the ten that opened it, not the ten at the foul,
+  so a possession's points never split from it: about 0.9% of points (135 of 14,936 in 100 games of 2026-27).
+- **Box impact's coefficients** stay as they were. Refit on the new stints they move a little (offense R² 0.427
+  to 0.419, defense 0.107 to 0.123; `rapm.py fit 2024-25 2025-26`), but box impact is every season's card back to
+  2013-14, so the old fit stays as RAPM's prior.
+- **With/Without counts non-D1 games** (the Lineups tab, `cbb_lineups`), while on/off is D1 only (a median 1.75,
+  2.10 and 6.09 apart for players on teams with a non-D1 game). Non-D1 games leave the lineup tables next, as a
+  separate change.
+
+### Not changed here
 - **A clock tick between free throws splits one possession in two** (about 0.7 extra possessions a game), which
   moves team possession counts slightly. Not changed here.
 - **2024-25 could now have play context** (its tables carry a possession log). Not added: the site says play
