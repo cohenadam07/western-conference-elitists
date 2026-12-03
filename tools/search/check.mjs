@@ -40,10 +40,22 @@ test.after(() => rmSync(dist, { recursive: true, force: true }))
 test('every source reads, and every row has a name, a known kind and an address on this site', () => {
   assert.deepEqual(warnings, [])
   for (const kind of ['nba', 'nfl', 'ufc', 'nflc', 'nbac', 'cbbc', 'nbat', 'nflt']) assert.ok(one(core, kind), `core has no ${kind} rows`)
-  for (const kind of ['cbb', 'cbbt', 'cfb', 'cfbt']) assert.ok(one(college, kind), `college has no ${kind} rows`)
+  for (const kind of ['cbb', 'cbbt', 'cfb', 'cfbt', 'intl']) assert.ok(one(college, kind), `college has no ${kind} rows`)
   for (const r of [...core, ...college]) {
     assert.ok(r[0] && S.KINDS[r[1]] && typeof r[2] === 'string' && Number.isInteger(r[4]), `a bad row: ${JSON.stringify(r)}`)
-    assert.match(r[3], /^\/(nba|nfl|ufc|cbb|cfb)-(savant|coaching-savant)[?#]/, `${r[0]}: not a card address (${r[3]})`)
+    assert.match(r[3], /^\/((nba|nfl|ufc|cbb|cfb)-(savant|coaching-savant)|international-savant)[?#]/, `${r[0]}: not a card address (${r[3]})`)
+  }
+})
+
+test('International Savant: every row is an adult, and lands on that player\'s card in his latest season', () => {
+  const d = JSON.parse(zlib.gunzipSync(readFileSync(path.join(ROOT, 'public', 'intl', 'people.json.gz'))))
+  const c = Object.fromEntries(d.cols.map((k, i) => [k, i]))
+  const minors = new Set(d.people.filter((p) => p[c.minor]).map((p) => p[c.id]))
+  const rows = college.filter((r) => r[1] === 'intl')
+  assert.ok(rows.length > 0)
+  for (const r of rows) {
+    const id = new URLSearchParams(r[3].split('?')[1]).get('p')
+    assert.ok(!minors.has(id), `${r[0]}: an under-18 is in the search index`)
   }
 })
 

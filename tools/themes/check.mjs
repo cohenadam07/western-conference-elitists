@@ -2,7 +2,8 @@
 //
 //   node --test tools/themes/check.mjs        (npm run check:themes; in check:savant)
 //
-// 1. Every theme defines the same tokens as the college theme, so a page built against one runs on any.
+// 1. Every theme defines the same tokens as the college theme, so a page built against one runs on any
+//    (intl/, International Savant's dark theme, included).
 // 2. A token marked "= --x" holds the flagship's own --x (NBA Savant for nba/, NFL Savant for
 //    football/), so a theme cannot drift from the page it imitates. College's tokens are College Basketball
 //    Savant's own bytes (its assembler reads them), which tools/page-assembly/check.mjs already holds.
@@ -20,7 +21,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '../..')
 const read = (p) => readFileSync(path.join(ROOT, p), 'utf8')
-const FLAGSHIP = { nba: 'public/basketball-savant.html', football: 'public/football-savant.html', college: 'public/college-basketball-savant.html' }
+const FLAGSHIP = { nba: 'public/basketball-savant.html', football: 'public/football-savant.html', college: 'public/college-basketball-savant.html', intl: 'public/international-savant.html' }
 
 // the custom properties of a stylesheet's :root blocks, later blocks winning
 function rootVars(css) {
@@ -32,7 +33,8 @@ function rootVars(css) {
   return out
 }
 
-const themes = ['college', 'nba', 'football']
+// intl/ (International Savant, Dec 2 2026) is built from its own tokens, like college/: its page is its flagship.
+const themes = ['college', 'nba', 'football', 'intl']
 const tokens = Object.fromEntries(themes.map((t) => [t, read(`tools/themes/${t}/tokens.css`)]))
 
 test('every theme defines the college theme\'s tokens, no more and no fewer', () => {
@@ -69,7 +71,7 @@ test('the phone frame is College Savant\'s, line for line', () => {
 
 test('every theme file is read by an assembler or by preview.py', () => {
   const used = new Set()
-  for (const tool of ['tools/savant-cbb', 'tools/savant-cbcoaching', 'tools/savant-cfb']) {
+  for (const tool of ['tools/savant-cbb', 'tools/savant-cbcoaching', 'tools/savant-cfb', 'tools/savant-intl']) {
     const order = JSON.parse(execFileSync('python3', ['-c', 'import importlib.util,json,sys;s=importlib.util.spec_from_file_location("a",sys.argv[1]);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);print(json.dumps(m.ORDER))', path.join(ROOT, tool, 'assemble.py')]).toString())
     for (const f of order) if (f.startsWith('theme:')) used.add(f.slice(6))
   }

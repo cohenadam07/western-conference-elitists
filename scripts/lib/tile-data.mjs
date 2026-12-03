@@ -81,6 +81,22 @@ export function cbb(root) {
   return { label: a.final ? 'All-Savant 1st Team' : 'All-Savant 1st Team so far', unit: 'Savant value', season, through: a.final ? null : a.through, rows }
 }
 
+// International Savant: the top teams by adjusted net rating in the first league its registry lists,
+// as the page's front shows them (public/intl/front.json, teams.json for names). No league is named here.
+export function intl(root) {
+  const idx = read(root, 'intl/index.json.gz')
+  const lg = idx?.leagues?.[0]
+  const f = lg && read(root, 'intl/front.json.gz')?.leagues?.[lg.key]
+  const season = f?.season
+  const teams = season && read(root, `intl/${lg.key}/${season}/teams.json.gz`)
+  if (!f?.top_teams?.length || !teams?.teams) return null
+  const name = new Map(teams.teams.map((t) => [t.team, t.short || t.name]))
+  const rows = f.top_teams.slice(0, 4).map(([code, net, w, l]) => ({ name: name.get(code), value: net, note: `${w}-${l}`, show: `${net > 0 ? '+' : ''}${net.toFixed(1)}` }))
+  if (rows.some((r) => !r.name || r.value == null)) return null
+  const cur = lg.seasons?.[0]
+  return { label: `${lg.name}: top teams, adjusted net per 100`, season, through: cur?.through || idx.through, rows }
+}
+
 // CFB Savant: the top four seeds of the objective playoff field, as the page states it.
 export function cfb(root) {
   const season = read(root, 'cfb/index.json.gz')?.current
@@ -161,7 +177,7 @@ export function news(root) {
   return { label: 'Latest', text: h.title, sub: h.outlet || null, date: h.published || null }
 }
 
-const GATHER = { nba, nfl, ufc, cbb, cfb, nbac, cbbc, nflc, gm, draft, news }
+const GATHER = { nba, nfl, ufc, cbb, cfb, nbac, cbbc, nflc, gm, draft, news, intl }
 
 export function gather(root, warn = console.warn) {
   const tiles = {}

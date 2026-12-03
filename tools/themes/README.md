@@ -18,6 +18,7 @@ instead of copying a stylesheet. Built Nov 6, 2026.
 | `shared/frame-narrow.css` | the frame on a phone (sidebar becomes a bottom bar), College Savant's own rules copied line for line | College Basketball Coaching Savant (College Savant has them in its own last `@media` block) |
 | `shared/sidebar.js` | the sidebar's collapse button, the `[` shortcut and the remembered state (`cbs-nav`, shared by both college pages) | both college pages; needs `$` defined first |
 | `shared/coaching-skin.css` | the coaching pages' components (identity card, percentile rows, tables, tiles, tooltip) painted in whatever theme is loaded | College Basketball Coaching Savant, the NBA preview |
+| `intl/tokens.css`, `intl/fonts.html`, `intl/chrome.css` | International Savant's theme (Dec 2, 2026): Adam's dark override of the house style for that product only (ground `#070F17`, ink `#F5F3EE`, Inter Tight 800 display), the same token names, and the frame's chrome (top bar, hero, ball, league picker, country chips). Its page is its flagship, as college's is | International Savant (`tools/savant-intl/assemble.py`) |
 | `preview.py` | builds what the NBA and football themes would look like on their coaching pages, without publishing anything | by hand |
 | `check.mjs` | `npm run check:themes` | `check:savant` |
 

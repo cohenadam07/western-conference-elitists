@@ -95,6 +95,7 @@ const SRC_X = 24, SRC_W = 150, ENG_X = 268, ENG_W = 208, SITE_X = 560, SITE_W = 
 export const SOURCES = [
     node('src-nba', SRC_X, 82, SRC_W, 32, 'stats.nba.com'),
     node('src-feeds', SRC_X, 138, SRC_W, 32, 'News feeds'),
+    node('src-euroleague', SRC_X, 222, SRC_W, 32, 'EuroLeague API'),
     node('src-espn', SRC_X, 430, SRC_W, 32, 'ESPN'),
     node('src-nflverse', SRC_X, 542, SRC_W, 32, 'nflverse'),
     node('src-sleeper', SRC_X, 598, SRC_W, 32, 'Sleeper'),
@@ -107,6 +108,7 @@ export const GROUPS = { 'gm-group': ['gm-savant', 'gm-mac-pull', 'gm-savant-fres
 export const ENGINES = [
     { ...node('basketball-tracking', ENG_X, 82, ENG_W, 46, 'NBA tracking upload'), from: ['src-nba'], pushes: false },
     { ...node('news', ENG_X, 138, ENG_W, 46, 'News feed'), from: ['src-feeds'], pushes: true },
+    { ...node('international-savant', ENG_X, 228, ENG_W, 22, 'International Savant'), from: ['src-euroleague'], pushes: true },
     { ...node('basketball-savant', ENG_X, 262, ENG_W, 46, 'NBA Savant'), from: ['src-espn'], pushes: true },
     { ...node('basketball-history', ENG_X, 318, ENG_W, 46, 'History additions'), from: [], pushes: true },
     { ...node('gm-group', ENG_X, 374, ENG_W, 46, 'GM Savant'), from: ['src-espn'], pushes: true },
@@ -139,7 +141,7 @@ export const MAC_CHIPS = [
 // a column per sport. A green refresh with a red check under it is the case this band exists for.
 const CHECK_Y = 772, CHECK_X = 40, CHECK_COL = 153, CHECK_W = 145, CHECK_H = 24;
 export const CHECK_COLUMNS = [
-    { head: 'NBA', chips: [['basketball-freshness', 'Freshness alarm'], ['connector-freshness-nba', 'Connector tables'], ['dataroom-nba', 'Data Room upload']] },
+    { head: 'NBA + INTL', chips: [['basketball-freshness', 'Freshness alarm'], ['connector-freshness-nba', 'Connector tables'], ['dataroom-nba', 'Data Room upload'], ['international-savant-freshness', 'Intl freshness']] },
     { head: 'COLLEGE HOOPS', chips: [['college-savant-freshness', 'Freshness alarm'], ['connector-freshness-cbb', 'Connector tables'], ['dataroom-cbb', 'Data Room upload']] },
     { head: 'NFL', chips: [['football-rebuild', 'Full rebuild'], ['connector-freshness-nfl', 'Connector tables'], ['dataroom-nfl', 'Data Room upload']] },
     { head: 'COLLEGE FOOTBALL', chips: [['college-football-savant-freshness', 'Freshness alarm'], ['connector-freshness-cfb', 'Connector tables'], ['dataroom-cfb', 'Data Room upload']] },
@@ -482,11 +484,11 @@ export function drawMap(feed, reach, pulses, now, selected) {
  * ------------------------------------------------------------------ */
 export const TIMELINE_ORDER = [
     'basketball-tracking', 'news', 'cbb-mac-pull', 'cfb-mac-archive', 'gm-mac-pull', 'contracts-refresh', 'contracts-complete',
-    'basketball-savant', 'basketball-history', 'gm-savant', 'college-savant', 'college-football-savant', 'football-savant', 'football-injuries',
+    'basketball-savant', 'basketball-history', 'gm-savant', 'college-savant', 'international-savant', 'college-football-savant', 'football-savant', 'football-injuries',
     'ufc-savant', 'weekly-snapshot', 'football-rebuild',
-    'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'college-football-savant-freshness',
+    'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'international-savant-freshness', 'college-football-savant-freshness',
     'dataroom-nba', 'dataroom-cbb', 'dataroom-nfl', 'dataroom-cfb', 'dataroom-ufc',
-    'connector-freshness-nba', 'connector-freshness-cbb', 'connector-freshness-nfl', 'connector-freshness-cfb', 'connector-freshness-ufc',
+    'connector-freshness-nba', 'connector-freshness-cbb', 'connector-freshness-intl', 'connector-freshness-nfl', 'connector-freshness-cfb', 'connector-freshness-ufc',
     'connector-coverage', 'deploy-batch', 'site-watch',
     'muse-instagram', 'muse-threads', 'muse-facebook',
 ];
