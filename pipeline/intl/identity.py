@@ -260,6 +260,28 @@ def apply_carry(people):
             p["age_cur"] = {"season": cur["season"], "age": a, "leagues": ok, "minor": minor}
 
 
+def _nm(s):
+    import unicodedata
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().upper()
+    return " ".join(sorted(t for t in "".join(c if c.isalpha() else " " for c in s).split()))
+
+
+def split_duplicates(people):
+    """A split season (manual/code_reuse.csv) that kept its own id while someone on file has the recovered name:
+    the decision to keep them apart, or to merge (point split_code at his code), has to be made by hand, with
+    nationality, era and club path as evidence (Vorkapic and Tejic were merged Dec 3; Zejak has no namesake)."""
+    by = defaultdict(list)
+    for i, p in people.items():
+        by[_nm(p.get("name"))].append(i)
+    out = []
+    for i, p in people.items():
+        if p.get("split_from"):
+            others = [j for j in by[_nm(p.get("name"))] if j != i]
+            if others:
+                out.append({"id": i, "name": p.get("name"), "same_name": others})
+    return out
+
+
 def build(links=None, only_year=None):
     people, seen = collect(only_year)
     added = add_box_only(people)
@@ -278,7 +300,7 @@ def build(links=None, only_year=None):
     with open(os.path.join(ID_OUT, "people.json"), "w") as f:      # private: has birthdates
         json.dump(people, f)
     rep = {"people": len(people), "box_only_added": added, "flags_ok": ok, "flag_problems": problems,
-           "countries": len(seen), "coverage": cov, "bad_age": bad_age}
+           "countries": len(seen), "coverage": cov, "bad_age": bad_age, "split_duplicates": split_duplicates(people)}
     with open(os.path.join(ID_OUT, "report.json"), "w") as f:
         json.dump(rep, f, indent=1)
     if only_year is None:
@@ -329,5 +351,7 @@ if __name__ == "__main__":
     link(people)
     print("people", rep["people"], "box-only added", rep["box_only_added"], "flags ok", rep["flags_ok"], rep["flag_problems"])
     print("bad ages", len(rep["bad_age"]), rep["bad_age"][:10])
+    if rep["split_duplicates"]:
+        print("SPLIT SEASONS WITH A NAMESAKE ON FILE (decide in manual/code_reuse.csv):", rep["split_duplicates"])
     low = {k: v for k, v in rep["coverage"].items() if v["bdate_share"] < 0.97 or v["ht_share"] < 0.9}
     print("seasons under 97% birthdate or 90% height:", json.dumps(low)[:1500])

@@ -80,12 +80,7 @@ International Savant data must never feed Edge Lab or any betting feature.
 - **`intl-bundles` regenerated and pushed** (still public): 132 files, 8.7 MB. Rows and stints were unchanged
   in content. Settle (on/off), RAPM and the new `carry.json` changed. The privacy sweep found no birthdate field, no
   shot rows and no people file.
-- **RAPM depended on what the previous build left behind** (pre-existing, not fixed). Each season's fit reads
-  last season's box-impact files of both competitions, and EuroLeague runs before EuroCup. So EuroLeague's
-  fits read EuroCup files from the build before. The earlier bundle came from such an unsettled state, so its
-  EuroLeague RAPM differed by a few hundredths (league average 111.3 vs 110.5). A second EuroLeague pass now
-  changes nothing. A full build from an empty output folder would need two RAPM passes to settle; worth
-  fixing by fitting the box-impact prior once per season before either competition reads it.
+- **RAPM depended on what the previous build left behind** (fixed Dec 3, see the cleanup below).
 - **Connector:** `intl_leagues` says "Latest round (round N)" with its dates (`latest_round`, was
   `this_week`); `intl_team_rankings` no longer prints the net rating twice.
 - **In-page controls kept the view.** Every dropdown and toggle used to send you to the front page: the
@@ -94,6 +89,38 @@ International Savant data must never feed Edge Lab or any betting feature.
   competition's teams; a new season on a team page clears the With/Without pair. KEEP is unchanged for
   links to other views. `tools/savant-intl/controls.py` (Playwright, run by `check:savant-intl`) changes every
   control on every view and checks the view, the ids, the other settings, Back and Forward.
+
+### Cleanup (Dec 3, after the merge of #116)
+
+- **Two split seasons merged into the people they belong to.** A split's recovered name is matched against
+  everyone on file (`identity.split_duplicates` reports any split that kept its own id while a namesake
+  exists; the decision is recorded in `manual/code_reuse.csv`):
+  - Petar Vorkapić, FMP juniors 2010-11 → `el004003` (born 1995, Serbian): Crvena Zvezda juniors 2011-13
+    in the same #5. FMP was Zvezda's junior affiliate: 5 of FMP's 16 juniors of 2010-11 are on Zvezda's
+    2011-12 junior team, both men among them. 15.9 at the time.
+  - Marko Tejić, FMP juniors 2010-11 → `el004008` (born 1995, Serbian, 208 cm): Zvezda juniors 2011-13 and
+    Zvezda's EuroLeague side 2013-16; the same affiliate path; 15.5 at the time. The jersey differs (#10 at
+    FMP, #15 at Zvezda).
+  - Nikola Zejak has no namesake on file, and the Maccabi junior has no name: both keep their split ids.
+- **A long-ago junior without a usable birthdate reads "age not available", not "under 18".** Only a
+  youth-competition season in the last three makes a man without a trusted date a minor. 76 people with no
+  birthdate whose youth seasons ended long ago move from "under 18" to "age not available" (published
+  minors 487 → 409; none flips the other way). The one recent case (Dabone) stays a minor, all 187 current
+  Next Gen players are minors, and no undated junior's last youth season falls in 2021-24.
+- **Cloud requirements pinned** in `pipeline/intl/requirements-cloud.txt` (numpy 2.5.0, scipy 1.18.0, pandas
+  3.0.3, scikit-learn 1.9.0, joblib 1.5.3: the Mac's), no longer borrowed from CBB's file. Pins alone don't
+  make linear algebra bit-identical across machines: the Mac's numpy runs Apple Accelerate on arm64 and the
+  runner OpenBLAS on x86_64. So a dry run now prints, value by value with names, what it would change
+  (`pipeline/intl/dry_diff.py`), and the PR's dry run is the evidence for whether any difference is left.
+- **RAPM no longer depends on run order.** Each season's prior read last season's box impact from the RAPM
+  file of each competition, which EuroLeague read before EuroCup's was rewritten. A pass right after the
+  coefficient fit (`rapm.py bi`) now writes every season's box impact to `rapm/bi/` before any fit, and the
+  priors read only that (the bundle carries it: the cloud has no shot rows to recompute it). Tested from an
+  empty `rapm/` with EuroCup fitted before EuroLeague: 0 of 60 season files differ from the settled build.
+- **`draft.template.html`** (in `~/Basketball-Savant`, not this repo) now has the International Savant block:
+  its CSS, `intlBlock()` and the call in the prospect card, copied from `public/draft-savant.html`. The
+  template renders and its script parses. Left uncommitted there: the file already carried someone's
+  uncommitted site-nav edits.
 
 ### Deliberate design changes
 
@@ -250,7 +277,7 @@ The full table is in the appendix.
 - **Links:** NBA 1,034, CBB 1,330, Draft 124.
 - **Near-misses held back:** NBA 104, CBB 644, Draft 15 (`out/intl/identity/match_log.json`).
 - **Manual fixes:** `pipeline/intl/manual/id_fixes.csv` has its header only; nothing needed a hand fix.
-- **People:** 12,927 (254 box-only additions). One duplicate person code (Gary Browne, 015182 vs 009911) is
+- **People:** 12,925 (253 box-only additions) after the Dec 3 merges. One duplicate person code (Gary Browne, 015182 vs 009911) is
   remapped in the adapter.
 - **Four codes held two people** (`pipeline/intl/manual/code_reuse.csv`, split in the adapter). The engine gave a
   junior's code to a pro later, and its person record now names the pro. The live play-by-play kept the
@@ -261,8 +288,9 @@ The full table is in the appendix.
   - Next Gen 2009-10, Maccabi juniors: 002659 is Mark Worthington, who played EuroCup for Brose that same
     season at 26. These games have no play-by-play, so the junior's name is lost: "Unidentified Maccabi
     junior".
-  - Each split season gets its own id (code + `X`) and no birthdate. The pros' profiles lose a junior season
-    that was never theirs.
+  - The pros' profiles lose a junior season that was never theirs. Vorkapić and Tejić were then matched to the
+    people already on file under those names and merged (Dec 3 cleanup); Zejak and the Maccabi junior keep
+    their own ids (code + `X`, no birthdate).
 - **Ages.** The old count (1,181, "mostly 14.7-year-olds in 2000-01") was wrong. Rechecked:
   - **Placeholder birthdates.** 24 dates are each shared by 10 to 90 different players, all from the 2005-12
     U18 tournaments, and close to the tournament dates minus 20 years. By chance the densest birth years put

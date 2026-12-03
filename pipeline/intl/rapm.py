@@ -7,6 +7,7 @@
     python3 pipeline/intl/rapm.py euroleague [labels]   build (every season with court data by default)
     python3 pipeline/intl/rapm.py check                 the REPORT below -> OUT/rapm/report.json
     python3 pipeline/intl/rapm.py fit                   box-impact coefficients -> OUT/rapm/box_impact.json
+    python3 pipeline/intl/rapm.py bi                    every season's box impact -> OUT/rapm/bi/ (the priors' input)
 
 CBB Savant's design (pipeline/college/rapm.py) on EuroLeague data. One row per stint per offense:
 
@@ -542,8 +543,39 @@ def onoff_luck(league, lbl, df=None):
 
 
 # ------------------------------------------------------------------------------------------ build
+BI_DIR = os.path.join(OUT_DIR, "bi")
+
+
+def write_bi(league, lbl, co=None):
+    """OUT/rapm/bi/<league>-<lbl>.json: each man's box impact that season, {eid: [bi_o, bi_d]} to 2 decimals.
+    It depends only on the box-impact coefficients and that season's box (with its shots), so a pass over every
+    season right after `fit` makes the prior's input independent of the order the fits run in. Before Dec 3 the
+    prior read the bi fields of last season's RAPM file, which EuroLeague's fits read before EuroCup's were
+    rewritten: a full build depended on the files the previous build left behind."""
+    t = box_counts(league, lbl)
+    if t is None or not len(t):
+        return None
+    o, d = box_impact(features(t), co or coefs())
+    out = {e: [round(float(o[e]), 2), round(float(d[e]), 2)] for e in o.index}
+    os.makedirs(BI_DIR, exist_ok=True)
+    with open(os.path.join(BI_DIR, f"{league}-{lbl}.json"), "w") as f:
+        json.dump(out, f, sort_keys=True, separators=(",", ":"))
+    return out
+
+
+def write_all_bi(log=print):
+    """Every season a RAPM file is built for (the seasons with stints), both competitions, before any fit."""
+    co = coefs()
+    n = 0
+    for l in L.published():
+        for s in L.season_labels(l["key"]):
+            if os.path.exists(os.path.join(SZ.OUT, l["key"], s, "stints.json.gz")):
+                n += write_bi(l["key"], s, co) is not None
+    log(f"box impact written for {n} league-seasons")
+
+
 def _prev_bi(league, lbl):
-    """{eid: (bi_o, bi_d)} from last season's files; this competition's wins over the other's."""
+    """{eid: (bi_o, bi_d)} for last season, from rapm/bi; this competition's wins over the other's."""
     prev = L.label(L.year_of(lbl) - 1)
     out = {}
     for lg in FAMILY[league]:
@@ -554,7 +586,10 @@ def _prev_bi(league, lbl):
 
 
 def _read_bi(lg, s):
-    p = os.path.join(OUT_DIR, f"{lg}-{s}.json")
+    b = os.path.join(BI_DIR, f"{lg}-{s}.json")
+    if os.path.exists(b):
+        return {e: tuple(v) for e, v in json.load(open(b)).items()}
+    p = os.path.join(OUT_DIR, f"{lg}-{s}.json")      # a bundle from before rapm/bi existed
     if not os.path.exists(p):
         return {}
     pl = json.load(open(p)).get("players") or {}
@@ -616,6 +651,7 @@ def build(league, lbl, check=True, log=print):
         # men numbers from the seasons around it, so it gets none and keeps box impact alone
         fits, fit, n, pool, alt = {}, None, None, [], None
     _, _, (bo, bd, f) = prior_for(league, lbl, co)
+    write_bi(league, lbl, co)                # next season's prior (the cloud writes its current season's here)
     ol = onoff_luck(league, lbl)
     O, D = fit.arrays() if fit is not None else (None, None)
     if alt and fits[alt][0] is not None:
@@ -874,6 +910,8 @@ if __name__ == "__main__":
         full_check()
     elif a[0] == "fit":
         fit_box()
+    elif a[0] == "bi":                      # after fit, before any season's RAPM (full_build.sh)
+        write_all_bi()
     else:                                   # rapm.py <league> [labels...]: every built season, oldest first
         lg = a[0]                           # (box-only seasons get box impact; the prior reads last season's)
         for s in a[1:] or [s for s in L.season_labels(lg) if os.path.exists(os.path.join(SZ.OUT, lg, s, "rows.json.gz"))]:

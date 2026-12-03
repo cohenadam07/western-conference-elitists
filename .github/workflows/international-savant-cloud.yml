@@ -61,7 +61,7 @@ jobs:
         with:
           python-version: '3.13'
           cache: pip
-          cache-dependency-path: pipeline/college/requirements-cloud.txt
+          cache-dependency-path: pipeline/intl/requirements-cloud.txt
       # The season in progress's raw files and working outputs, cached between runs. A lost cache costs
       # one slow pull of the current season (about 1,300 requests at the polite rate: 30 minutes).
       - uses: actions/cache@v4
@@ -72,7 +72,7 @@ jobs:
           key: intl-${{ github.run_id }}
           restore-keys: intl-
       - name: Install
-        run: pip install --quiet -r pipeline/college/requirements-cloud.txt certifi
+        run: pip install --quiet -r pipeline/intl/requirements-cloud.txt
       - name: Refresh
         env:
           GH_TOKEN: ${{ github.token }}

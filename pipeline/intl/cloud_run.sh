@@ -45,7 +45,7 @@ once() {
 
 case "${1:-once}" in
   once) seed; once "${2:-}" ;;
-  dry)  seed; python3 -W ignore $IC/cloud_intl.py refresh . && git status --short public/intl | head -40 && echo "dry run: nothing committed" ;;
+  dry)  seed; python3 -W ignore $IC/cloud_intl.py refresh . && git status --short public/intl | head -40 && python3 $IC/dry_diff.py && echo "dry run: nothing committed" ;;
   watch)
     seed
     end=$(( $(date +%s) + ${2:-5} * 3600 ))
