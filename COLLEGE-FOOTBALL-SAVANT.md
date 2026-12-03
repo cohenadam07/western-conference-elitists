@@ -5,7 +5,8 @@ Built Dec 2, 2026 on branch `cfb-1.2-availability` from `research/cfb/BUILD-1.2-
 this section is the map. Draft PR #115. Adam approved the connector changes (Dec 2) and the report vendor under six
 conditions (Dec 3); it merges only after the reports-era results test, the designation calibration and the
 title-game dry run pass. On Dec 3 the calibration and the dry run passed and **the reports-era results test failed**,
-before and after the depth fix it forced (AVAILABILITY.md, "The availability reports, and the depth fix").
+before and after the depth fix it forced and again after the known-injury weight (AVAILABILITY.md, "The
+availability reports, and the depth fix"; "The known-injury weight"). Adam: not merged for the title games.
 
 ## What shipped
 
@@ -21,7 +22,13 @@ before and after the depth fix it forced (AVAILABILITY.md, "The availability rep
   a manual file with a source URL on every row. A report status is priced at the rate men with it actually missed,
   net of the listed-available rate.
 - **Known injuries keep their place** (Adam, Dec 3): a man known hurt before kickoff (a pregame report, an earlier
-  game's injury note, the manual file) is priced at his depth position in the last game he played.
+  game's injury note, the manual file) is priced at his depth position in the last game he played, and his group
+  at its weight times the known-injury multiplier (`known_injury` in `state/avail_weights.json`, 1.625). The
+  multiplier is fit only on 2014-2024 hindsight labels (starters who came back), which never reach a pregame
+  input; the participation table's `known_inj` column is the pregame flag, everywhere.
+- **The prediction log** (`pipeline/cfb/predlog.py`): after each cloud refresh, every published pregame win chance
+  that changed is appended to `data/cfb-predictions/<season>.jsonl` and committed with the refresh; `predlog score`
+  grades the last row before each kickoff. Starts with the first refresh after merge.
 - **Page and connector.** The team page's Availability panel; `cfb_availability`, and the absences in `cfb_game`,
   `cfb_team_profile`, `cfb_team_rankings` and `cfb_playoff_field`.
 
@@ -41,8 +48,12 @@ before and after the depth fix it forced (AVAILABILITY.md, "The availability rep
   3; after that, only `get-publish-public` per conference per night, after `guard`. The guard's baseline is
   `$CFB_HOME/avail_reports_guard.json`; `$CFB_HOME/avail_reports_off.json` present = the source is off until a person
   deletes it. The nightly job is `pipeline/cfb/avail_reports.sh` (launchd `com.wcehoops.cfb-reports`, 11:40pm ET;
-  Control Room `cfb-reports`), installed like the portal plist after merge. **Not settled:** how reports reach the
-  cloud (the repo is public; Adam decides). Until then a cloud refresh can't see them.
+  Control Room `cfb-reports`), installed like the portal plist after merge. **The cloud's copy** (Adam's option a):
+  the job also seals the season's derived rows (ids, statuses, source label, posting time) with
+  `~/.config/wce/cfb-reports.key` and pushes them to the data branch `cfb-reports`; the refresh opens them with the
+  repository secret `CFB_REPORTS_KEY` (`cloud_run.sh` `report_table`). The two must stay the same key; to rotate,
+  write a new key file and `gh secret set CFB_REPORTS_KEY < ~/.config/wce/cfb-reports.key` together. The raw archive
+  never leaves the Mac.
 - **The bowl portal list** (`pipeline/cfb/portal_daily.sh`, launchd `com.wcehoops.cfb-portal`, 4:12am ET): one CFBD
   call a day from Dec 1 to the title game, in the CFBD ledger under its own cap. CFBD's rows stay on the Mac; only
   ESPN id, team and date entered go to the data branch `cfb-portal`, which the cloud refresh fetches.

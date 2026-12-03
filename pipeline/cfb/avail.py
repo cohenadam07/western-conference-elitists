@@ -472,6 +472,9 @@ def participation(write=True):
     P = P.merge(sched[["game_id", "team", "date"]], on=["game_id", "team"], how="left")
     D = def_participation(touched, U, INJ)
     P = pd.concat([P, D], ignore_index=True)
+    # known before kickoff to be hurt (reports, earlier injury notes, the manual file): priced at the known-injury
+    # weight when absent (Adam, Dec 3 2026). Never a hindsight label: those only fit the weight (known_injury_fit).
+    P["known_inj"] = [(g, t, p) in INJ for g, t, p in zip(P.game_id.astype(int), P.team.astype(int), P.pid.astype(int))]
     global PREV_FINAL
     PREV_FINAL = prev_final
     if write:
@@ -1054,9 +1057,11 @@ def dg(P=None, R=None, models=None, refill_rule=None, write=True):
         x = x.sort_values("rank")
         ab = (x.status == "absent").to_numpy()
         d_raw, n_ab_st, out_ab = group_dg(x, ab, grp, rr, rep, M)
+        known = bool(x.known_inj.to_numpy()[ab].any()) if "known_inj" in x else False
         out.append((int(x.season.iloc[0]), gid, team, grp, min(0.0, d_raw), d_raw, int(ab.sum()), n_ab_st,
-                    " ".join(str(int(p)) for p in out_ab)))
-    G = pd.DataFrame(out, columns=["season", "game_id", "team", "group", "dG", "dG_raw", "n_absent", "n_absent_starters", "absent"])
+                    " ".join(str(int(p)) for p in out_ab), known))
+    G = pd.DataFrame(out, columns=["season", "game_id", "team", "group", "dG", "dG_raw", "n_absent", "n_absent_starters", "absent",
+                                   "known"])
     if write:
         G.to_parquet(wpath("avail_dg"), index=False)
         cap = G.assign(binds=G.dG_raw > 0)
@@ -1084,9 +1089,24 @@ OFF_W, DEF_W, ST_W = ["QB", "RUSH", "REC"], ["EDGE", "IDL", "LB", "CB", "S"], ["
 FIT_SEASONS = list(range(2014, 2026))
 
 
-def team_dg(G):
-    """(game_id, team) x weight group: ΔG in points, the QB-run chain folded into rushing."""
+KNOWN_KEY = "known_injury"     # avail_weights.json: the known-injury multiplier (absent = 1, no change)
+KNOWN_FIT = list(range(2014, 2025))
+
+
+def known_m(w):
+    return float(w.get(KNOWN_KEY, 1.0))
+
+
+def _known(G):
+    return G.known.fillna(False).astype(bool).to_numpy() if "known" in G else np.zeros(len(G), bool)
+
+
+def team_dg(G, m=1.0):
+    """(game_id, team) x weight group: ΔG in points, the QB-run chain folded into rushing. A group priced as a known
+    injury (G.known) counts m times (the known-injury multiplier; m = 1 is the plain ΔG)."""
     G = G.assign(wg=G.group.map(lambda g: WEIGHT_GROUP.get(g, g)))
+    if m != 1.0:
+        G = G.assign(dG=G.dG * np.where(_known(G), m, 1.0))
     W_ = G.pivot_table(index=["game_id", "team"], columns="wg", values="dG", aggfunc="sum", fill_value=0.0)
     for c in WGROUPS:
         if c not in W_:
@@ -1103,6 +1123,12 @@ def game_table(G, preds):
     a = p[["game_id", "away"]].rename(columns={"away": "team"}).merge(D, on=["game_id", "team"], how="left").fillna(0.0)
     for c in WGROUPS:
         p["x_" + c] = h[c].to_numpy() - a[c].to_numpy()
+    # the same, counting only groups priced as a known injury (G.known): the known-injury term's columns
+    K = team_dg(G.assign(dG=G.dG * _known(G)))
+    hk = p[["game_id", "home"]].rename(columns={"home": "team"}).merge(K, on=["game_id", "team"], how="left").fillna(0.0)
+    ak = p[["game_id", "away"]].rename(columns={"away": "team"}).merge(K, on=["game_id", "team"], how="left").fillna(0.0)
+    for c in WGROUPS:
+        p["xi_" + c] = hk[c].to_numpy() - ak[c].to_numpy()
     p["bowl"] = (p.season_type == 3).astype(float)
     p["x_bowl"] = p.bowl * p[["x_" + c for c in WGROUPS]].sum(axis=1)
     p["mkt"] = -p.spread_home
@@ -1198,11 +1224,80 @@ def fit():
     print(t.round(3).to_string())
 
 
+_HINDSIGHT = None
+
+
+def hindsight_flags(G):
+    """FIT ONLY (Adam, Dec 3 2026): each row of G flagged where a man absent from it is a 2014-2024 starter who came
+    back that season to at least half his usual share (hindsight_injuries). Never a pregame input."""
+    global _HINDSIGHT
+    if _HINDSIGHT is None:
+        _HINDSIGHT = hindsight_injuries()
+    L = _HINDSIGHT
+    return np.array([any((int(g), int(t), int(p)) in L for p in str(a).split())
+                     for g, t, a in zip(G.game_id, G.team, G.absent)], bool)
+
+
+def known_injury_fit(G, preds, w, exclude=None, boot_n=1000, seed=20261203):
+    """Adam, Dec 3 2026: a separate weight for absences known to be injuries. ONE multiplier m across groups, not one
+    per group: the fit labels exist only for offense (2014-2024: QB 777 team-game-groups, running game 1,088,
+    receivers 923, returners 26; defenders have no 2014-2023 data and no hindsight labels), while the reports price
+    defenders too. A group priced as a known injury counts m x its weight.
+    Fit only on 2014-2024 games, on the groups where a starter out came back to at least half his usual share (the
+    hindsight label, which never reaches a pregame input; live and in 2025-26 "known" comes from reports, injury notes
+    or the manual file). The method is the weights': y = margin - full-strength prediction - the base absence term,
+    z = the hindsight-flagged groups' weighted term, y = (m - 1) z; the market's (m - 1) from the same regression on
+    the closing line; ridge toward it, m >= 0, the strength from leave-one-season-out cross-validation; 90% interval
+    from bootstrap resamples of games, the market refit in each."""
+    Gh = G.assign(known=hindsight_flags(G))
+    T = game_table(Gh, preds)
+    T = T[T.season.isin(KNOWN_FIT)]
+    if exclude is not None:
+        T = T[T.season != exclude]
+    wv = np.array([w[c] for c in WGROUPS])
+    mult = (1.0 + T.bowl * w["bowl"]).to_numpy()
+    base = T[XCOLS[:-1]].to_numpy() @ wv * mult
+    z = T[["xi_" + c for c in WGROUPS]].to_numpy() @ wv * mult
+    keep = z != 0
+    T, z, base = T[keep], z[keep], base[keep]
+    Z = z[:, None]
+    y = (T.margin - T.pred).to_numpy() - base
+    ym = (T.mkt - T.pred).to_numpy() - base
+    hasm = T.mkt.notna().to_numpy()
+    lo = np.array([-1.0])
+    c_mkt = float(nn_ridge(Z[hasm], ym[hasm], np.zeros(1), 1e-6, lo)[0])
+    seas = T.season.to_numpy()
+    cv = {}
+    for lam in (0.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0, 1e4, 1e5):
+        err = 0.0
+        for s in sorted(set(seas)):
+            tr, te = seas != s, seas == s
+            c = nn_ridge(Z[tr], y[tr], np.array([c_mkt]), lam, lo)
+            err += float(np.sum((y[te] - Z[te] @ c) ** 2))
+        cv[lam] = err / len(T)
+    lam = min(cv, key=cv.get)
+    c = float(nn_ridge(Z, y, np.array([c_mkt]), lam, lo)[0])
+    res = {"m": 1.0 + c, "market": 1.0 + c_mkt, "lambda": lam, "cv_mse": cv, "games": int(len(T)),
+           "games_with_line": int(hasm.sum()), "seasons": sorted(int(x) for x in set(seas))}
+    if boot_n:
+        rng = np.random.default_rng(seed)
+        bc, bm = [], []
+        for _ in range(boot_n):
+            i = rng.integers(0, len(T), len(T))
+            im = i[hasm[i]]
+            cm = float(nn_ridge(Z[im], ym[im], np.zeros(1), 1e-6, lo)[0])
+            bm.append(1.0 + cm)
+            bc.append(1.0 + float(nn_ridge(Z[i], y[i], np.array([cm]), lam, lo)[0]))
+        res.update(lo90=float(np.quantile(bc, 0.05)), hi90=float(np.quantile(bc, 0.95)),
+                   market_lo90=float(np.quantile(bm, 0.05)), market_hi90=float(np.quantile(bm, 0.95)))
+    return res
+
+
 # ---------------------------------------------------------------- step 7: the full-strength rating
 def team_dr(G, w, games_=None):
     """Per team-game: absence points by side (offence, defence, special teams), weights applied, bowls and the
     playoff at (1 + the bowl weight)."""
-    D = team_dg(G)
+    D = team_dg(G, known_m(w))
     g = (games_ if games_ is not None else games())[["game_id", "season_type"]]
     D = D.merge(g, on="game_id", how="left")
     mult = 1.0 + np.where(D.season_type == 3, w.get("bowl", 0.0), 0.0)
@@ -1234,6 +1329,7 @@ def fullstrength(iters=3):
     for it in range(iters):
         res = weights_fit(game_table(G, preds), write=True)
         w = {c: (v["market"] if c in fb else v["w"]) for c, v in res["weights"].items()}
+        w[KNOWN_KEY] = known_injury_fit(G, preds, w, boot_n=0)["m"]
         (STATE_DIR / "avail_weights.json").write_text(json.dumps(w, indent=1))
         hist.append(w)
         print("iteration", it, {k: round(v, 3) for k, v in w.items()}, flush=True)
@@ -1241,6 +1337,10 @@ def fullstrength(iters=3):
     (OUT / "avail_iterations.json").write_text(json.dumps(hist, indent=1))
     res = weights_fit(game_table(G, preds), write=True)
     w = {c: (v["market"] if c in fb else v["w"]) for c, v in res["weights"].items()}
+    ki = known_injury_fit(G, preds, w)
+    w[KNOWN_KEY] = ki["m"]
+    (OUT / "avail_known_injury.json").write_text(json.dumps(ki, indent=1))
+    print("known-injury multiplier", {k: (round(v, 3) if isinstance(v, float) else v) for k, v in ki.items() if k != "cv_mse"})
     (STATE_DIR / "avail_weights.json").write_text(json.dumps(w, indent=1))
     # the published full-strength rating (and the refresh's prior, rating_state_fs.json) must be built with the
     # weights the live chances use. Until Dec 2 2026 the last run_fs used the previous pass's weights: the refresh
@@ -1252,7 +1352,8 @@ def fullstrength(iters=3):
 # ---------------------------------------------------------------- step 8: held-out evaluation
 def team_terms(G, w):
     """Per (game_id, team, weight group): the weighted points, capped and raw (raw > 0 is where the cap bound)."""
-    G = G.assign(wg=G.group.map(lambda g: WEIGHT_GROUP.get(g, g)))
+    f = np.where(_known(G), known_m(w), 1.0)          # a known injury's group counts at the multiplier
+    G = G.assign(wg=G.group.map(lambda g: WEIGHT_GROUP.get(g, g)), dG=G.dG * f, dG_raw=G.dG_raw * f)
     t = G.groupby(["season", "game_id", "team", "wg"]).agg(dG=("dG", "sum"), dG_raw=("dG_raw", "sum"),
                                                           n_abs=("n_absent", "sum"), n_st=("n_absent_starters", "sum")).reset_index()
     t["wt"] = t.wg.map(w).fillna(0.0)
@@ -1284,11 +1385,14 @@ def holdout():
         fb = json.loads((OUT / "avail_fallback.json").read_text()) if (OUT / "avail_fallback.json").exists() else []
         res = weights_fit(Tg[Tg.season != s] if s != LAST else Tg, write=False, boot_n=0)
         w = {c: (v["market"] if c in fb else v["w"]) for c, v in res["weights"].items()}
+        w[KNOWN_KEY] = known_injury_fit(G0, pfs, w, exclude=s, boot_n=0)["m"]     # 2014-2024 hindsight, the fold left out
         Gall = pd.concat([G0[G0.season != s], G_s])
         ps, _ = rating.run_fs(adjustments(Gall, w), write=False)
         T = game_table(G_s, ps[ps.season == s])
         T = T[T.season == s].merge(p0, on="game_id", how="left")
-        T["adj"] = T[XCOLS[:-1]].to_numpy() @ np.array([w[c] for c in WGROUPS]) * (1.0 + T.bowl * w["bowl"])
+        wv = np.array([w[c] for c in WGROUPS])
+        T["adj"] = (T[XCOLS[:-1]].to_numpy() @ wv + (known_m(w) - 1.0) * (T[["xi_" + c for c in WGROUPS]].to_numpy() @ wv)) \
+            * (1.0 + T.bowl * w["bowl"])
         T["pred_adj"] = T.pred + T.adj
         T["w_json"] = json.dumps(w)
         T["fallback"] = json.dumps(fb)
@@ -1496,10 +1600,12 @@ def report():
     earn = []
     for c in WGROUPS:
         wc = W_.map(lambda w: w[c])
+        mi = W_.map(known_m)
         h = H[H["x_" + c] != 0]
         if not len(h):
             continue
-        without = h.pred_adj - (h["x_" + c] * wc[h.index] * mult[h.index])
+        xi = h["xi_" + c] if "xi_" + c in h else 0.0
+        without = h.pred_adj - ((h["x_" + c] + (mi[h.index] - 1.0) * xi) * wc[h.index] * mult[h.index])
         ll_wo = _ll(norm.cdf(without / h.sigma), h.y)
         d = _paired(h.ll_adj, ll_wo, rng)
         earn.append(dict(group=c, games=len(h), d_ll=d[0], lo=d[1], hi=d[2], earns=bool(d[0] <= 0)))
@@ -1663,6 +1769,8 @@ def scenario_dr(U, probs, w=None, n=N_SCEN, seed=20261202, bowl=False):
             if not ab.any():
                 continue
             raw, _, _ = group_dg(x, ab, g, rr, rep, M)
+            if "known_inj" in x and x.known_inj.to_numpy()[ab].any():
+                wg *= known_m(w)                          # a known injury's group, as in history (dg's G.known)
             tot += wg * min(0.0, raw)
         cache[outset] = mult * tot
         return cache[outset]
@@ -1687,7 +1795,8 @@ def site_table(seasons=None, L=None, F=None):
     gm = games()[["game_id", "season_type"]]
     G = G.merge(gm, on="game_id", how="left")
     G["wg"] = G.group.map(lambda g: WEIGHT_GROUP.get(g, g))
-    G["pts"] = G.wg.map(w).fillna(0.0) * G.dG * (1.0 + np.where(G.season_type == 3, w.get("bowl", 0.0), 0.0))
+    G["pts"] = (G.wg.map(w).fillna(0.0) * G.dG * np.where(_known(G), known_m(w), 1.0)
+                * (1.0 + np.where(G.season_type == 3, w.get("bowl", 0.0), 0.0)))
     rows = []
     for (y, gid, team), x in G.groupby(["season", "game_id", "team"], sort=False):
         det = []

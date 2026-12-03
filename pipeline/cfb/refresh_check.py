@@ -11,9 +11,9 @@
 
     python -m pipeline.cfb.refresh_check --with-reports
 
-The same, with the Mac's availability-report table copied into the clean room: what the cloud will see once the
-reports reach it (1.4.0; how they get there is Adam's decision, Dec 3 2026). Without it, the clean room prices
-report-listed men on the recency order and the comparison fails wherever one of them sat.
+The same, with the availability reports as the cloud gets them (Adam, Dec 3 2026: option a): the season's derived
+rows, sealed with the Mac's key and opened in the clean room. Without them, the clean room prices report-listed men
+on the recency order and the comparison fails wherever one of them sat.
 """
 import os
 import shutil
@@ -51,8 +51,10 @@ def main():
         out.mkdir()
         if "--with-reports" in sys.argv[1:]:
             (home / "work").mkdir(exist_ok=True)
-            shutil.copy(HOME / "work" / "avail_reports.parquet", home / "work" / "avail_reports.parquet")
-            print("clean room: with the Mac's availability-report table (what the cloud will see once they reach it)")
+            from . import avail_reports as AR
+            AR.seal(home / "reports.enc")                       # the cloud's path: the derived rows, sealed and opened
+            AR.unseal(home / "reports.enc", out=home / "work" / "avail_reports.parquet")
+            print("clean room: with the derived report file, sealed and opened as the cloud does (cloud_run.sh report_table)")
         shutil.copy(pub / "index.json.gz", out / "index.json.gz")
         env2 = dict(env, CFB_HOME=str(home), CFB_PUB=str(out), CFB_OFFLINE="1")
         r = subprocess.run([py, "-m", "pipeline.cfb.build", "refresh"], cwd=REPO, env=env2)

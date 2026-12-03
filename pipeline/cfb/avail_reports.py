@@ -413,6 +413,133 @@ def fix_tests(reps=2000, seed=20261203):
     return T
 
 
+def known_injury_test():
+    """Adam, Dec 3 2026: after the known-injury multiplier (avail.known_injury_fit, fit on 2014-2024 hindsight labels
+    only), the reports-era test ONCE on 2025-26, reported whatever it says, nothing adjusted after. The rule is the
+    one fix_tests wrote down before any number: Big 12 and ACC absences listed out or doubtful (latest midweek) or out
+    (game day); pass if the standard bins and the pooled bins both give p > 0.10 and the slope's 90% interval contains
+    1. Beside it, the same test on the depth-fix version (WORK/after_depth_fix) and the running game's results test
+    at the cap-bound bin (Adam: report it again; the cap is not changed). Writes OUT/avail_check_known_injury.csv."""
+    from . import avail
+    from .paths import WORK, OUT
+    src = avail.known_injured_sources()
+    listed = src["reports"]
+    rows, bins = [], []
+    for v, d in (("depth fix", WORK / "after_depth_fix"), ("depth fix + known-injury weight", WORK)):
+        H = pd.read_parquet(d / "avail_holdout.parquet")
+        H = H[H.pred_today.notna() & H.pred.notna()]
+        TT = pd.read_parquet(d / "avail_holdout_terms.parquet")
+        S2 = avail.results_frame(H, TT, avail.team_sides(H, TT))
+        D = pd.read_parquet(d / "avail_dg.parquet")
+        D = D[D.game_id.isin({k[0] for k in listed}) & (D.n_absent > 0)]
+        hit = avail._hit(D, listed)
+        Z = S2[[k in hit for k in zip(S2.game_id.astype(int), S2.team.astype(int), S2.wg)]]
+        r, b = avail.results_on(Z, "reports era (Big 12, ACC, 2025-26)")
+        r["version"] = v
+        r["verdict"] = "pass" if (r["p_standard"] > 0.10 and r["p_pooled"] > 0.10 and r["slope_lo90"] <= 1 <= r["slope_hi90"]) else "fail"
+        rows.append(r)
+        bins.append(b.assign(version=v))
+        # the running game, every absence: the standard results test and its cap-bound bin (raw > 0, priced 0)
+        z = S2[S2.wg == "RUSH"]
+        bt, _, pv = avail.results_table(z, "x", "r", "y")
+        capb = bt[bt.bin.astype(str).str.startswith("(1e-09")]
+        rows.append(dict(test="running game, all absences (results test)", version=v, team_games=int((z.r != 0).sum()), p_standard=pv,
+                         cap_bin_team_games=int(capb.team_games.sum()) if len(capb) else 0,
+                         cap_bin_actual=float(capb.actual.iloc[0]) if len(capb) else np.nan,
+                         cap_bin_se=float(capb.se.iloc[0]) if len(capb) else np.nan))
+        bins.append(bt.assign(test="running game, all absences", bins="standard", version=v))
+    T = pd.DataFrame(rows)
+    T.to_csv(OUT / "avail_check_known_injury.csv", index=False)
+    pd.concat(bins).to_csv(OUT / "avail_check_known_injury_bins.csv", index=False)
+    with pd.option_context("display.width", 250, "display.max_columns", 40):
+        print(T.round(4).to_string(index=False))
+        print(pd.concat(bins).round(3).to_string(index=False))
+    return T
+
+
+# ---------------------------------------------------------------- reports in the cloud (Adam, Dec 3 2026: option a)
+# The repo is public. The cloud gets a DERIVED file only (ids and statuses, no names, no report pages), encrypted
+# with a key the Mac holds (~/.config/wce/cfb-reports.key) and GitHub keeps as the repository secret CFB_REPORTS_KEY.
+# The Mac pushes it to the data branch cfb-reports (avail_reports.sh); the refresh fetches and opens it
+# (cloud_run.sh). The raw report archive stays on the Mac and is never committed.
+DERIVED_COLS = ["game_id", "team", "pid", "midweek", "gameday", "source", "reported"]
+KEY_ENV = "CFB_REPORTS_KEY"
+OPENSSL = ["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-md", "sha256"]
+
+
+def _key():
+    import os
+    from pathlib import Path
+    k = os.environ.get(KEY_ENV, "").strip()
+    if not k:
+        f = Path.home() / ".config" / "wce" / "cfb-reports.key"
+        k = f.read_text().strip() if f.exists() else ""
+    if not k:
+        raise SystemExit(f"no key: set {KEY_ENV} or write ~/.config/wce/cfb-reports.key")
+    return k
+
+
+def derived(season=None):
+    """The rows the cloud needs, the season being played only: player id, team, the game, his midweek and game-day
+    status, the source label and the vendor's own posting time where it gives one (the archive gives none)."""
+    import hashlib
+    from . import config as C
+    from .paths import WORK
+    y = C.CURRENT if season is None else season
+    R = pd.read_parquet(WORK / "avail_reports.parquet")
+    R = R[R.pid.notna() & (R.season == y)].copy()
+    if "reported" not in R:
+        R["reported"] = None
+    R["pid"] = R.pid.astype(int)
+    R = R[DERIVED_COLS].sort_values(["game_id", "team", "pid"]).reset_index(drop=True)
+    rows = [[None if (isinstance(v, float) and v != v) else (int(v) if isinstance(v, (np.integer,)) else v) for v in t]
+            for t in R.itertuples(index=False)]
+    body = json.dumps({"season": int(y), "cols": DERIVED_COLS, "rows": rows}, sort_keys=True, separators=(",", ":"))
+    return {"season": int(y), "built": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "body": body,
+            "sha256": hashlib.sha256(body.encode()).hexdigest()}
+
+
+def seal(path):
+    """The derived file, encrypted (AES-256-CBC, key from PBKDF2-SHA256, 200,000 rounds; LibreSSL and OpenSSL 3 read
+    each other's), to `path`."""
+    import os
+    import subprocess
+    d = derived()
+    plain = json.dumps(d, separators=(",", ":")).encode()
+    out = subprocess.run(OPENSSL + ["-salt", "-pass", f"env:{KEY_ENV}"], input=plain, capture_output=True,
+                         env={**os.environ, KEY_ENV: _key()}, check=True).stdout
+    from pathlib import Path
+    Path(path).write_bytes(out)
+    print(f"sealed {len(json.loads(d['body'])['rows'])} rows, season {d['season']}, {len(out)} bytes -> {path}")
+
+
+def unseal(path, out=None):
+    """The cloud's side: open the derived file and write it where the model reads reports (WORK/avail_reports.parquet).
+    A wrong key or a damaged file fails loudly and writes nothing: the model then runs on its other signals."""
+    import hashlib
+    import os
+    import subprocess
+    from .paths import WORK
+    from pathlib import Path
+    raw = Path(path).read_bytes()
+    try:
+        plain = subprocess.run(OPENSSL + ["-d", "-pass", f"env:{KEY_ENV}"], input=raw, capture_output=True,
+                               env={**os.environ, KEY_ENV: _key()}, check=True).stdout
+        d = json.loads(plain)
+    except (subprocess.CalledProcessError, ValueError) as e:
+        raise SystemExit(f"reports: the derived file would not open ({type(e).__name__}): the other signals stand")
+    if hashlib.sha256(d["body"].encode()).hexdigest() != d["sha256"]:
+        raise SystemExit("reports: the derived file's checksum does not match: the other signals stand")
+    b = json.loads(d["body"])
+    R = pd.DataFrame(b["rows"], columns=b["cols"])
+    R["pid"] = R.pid.astype(float)                   # as the Mac's table holds it
+    R["season"] = b["season"]
+    dest = Path(out) if out else WORK / "avail_reports.parquet"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    R.to_parquet(dest, index=False)
+    print(f"reports: {len(R)} rows for {b['season']} (built {d['built']}) -> {dest.name}")
+
+
 # ---------------------------------------------------------------- the standing source: guard, fetch, switch (Dec 3 2026)
 # Adam's conditions 4 and 5: every run first checks the vendor and both conference sites for a new robots.txt or new
 # terms; a new one, a 403 or 429, or anyone asking us to stop switches the source off (persisted, a person turns it
@@ -610,7 +737,8 @@ def live_archive_rows():
             gd = [s_ for s_, r in zip(y.status, y.report) if s_ and r == "Game Day"]
             rows.append(dict(conf=conf, team_name=tn, opp=on, week=wk, player=pl, number=nb, first=seq[0] if seq else None,
                              last=seq[-1] if seq else None, n_reports=len(seq), midweek=mid[-1] if mid else None,
-                             gameday=gd[-1] if gd else None, seq=" > ".join(seq), source=f"{CONFS[conf]} availability report"))
+                             gameday=gd[-1] if gd else None, seq=" > ".join(seq), source=f"{CONFS[conf]} availability report",
+                             reported=y.published.iloc[-1]))
     return pd.DataFrame(rows)
 
 
@@ -660,7 +788,8 @@ def nightly():
 
 def main(argv):
     cmds = {"robots": robots, "probe": probe, "build": build, "calibrate": calibrate, "check": calibration_check,
-            "fix-tests": fix_tests, "guard": guard, "nightly": nightly, "guard-baseline": lambda: guard(baseline=True), "fetch": fetch_current,
+            "fix-tests": fix_tests, "known-injury-test": known_injury_test, "guard": guard, "nightly": nightly,
+            "seal": lambda: seal(sys.argv[2]), "unseal": lambda: unseal(sys.argv[2]), "guard-baseline": lambda: guard(baseline=True), "fetch": fetch_current,
             "off": lambda: switch_off(" ".join(argv[1:]) or "switched off by hand")}
     r = cmds[argv[0]]()
     if isinstance(r, pd.DataFrame) and argv[0] not in ("build", "nightly"):

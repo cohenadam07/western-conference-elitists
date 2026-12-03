@@ -71,6 +71,7 @@ jobs:
       - name: Refresh
         env:
           GH_TOKEN: ${{ github.token }}
+          CFB_REPORTS_KEY: ${{ secrets.CFB_REPORTS_KEY }}     # opens the derived report file (cloud_run.sh report_table)
         run: |
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.inputs.mode }}" = "dry" ]; then
             exec bash pipeline/cfb/cloud_run.sh dry
