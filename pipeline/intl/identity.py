@@ -209,6 +209,7 @@ def write_xwalk(people, links=None):
 
 CARRY = os.path.join(ID_OUT, "carry.json")   # in the cloud bundle: verdicts, ages and bio fields; never a birthdate
 BIO = ("name", "abbr", "ht", "wt", "nat", "nat_name")   # what build.py reads from a person, birthdate aside
+SEASON_FIELDS = ("club", "club_name", "pos", "jersey", "img")
 
 
 def carry(people):
@@ -236,8 +237,14 @@ def carry(people):
     # and with the height his position bucket: the cloud gets the full build's bio fields for this season's men
     bio = {i: {k: p[k] for k in BIO if p.get(k) is not None} for i, p in people.items()
            if any(k.split("/")[1] == cur for k in p["seasons"])}
+    # and this season's club fields (headshot, listed position, jersey) for a man the league has since dropped
+    # from its list: a cloud cache refreshed before people.departed.json.gz existed never kept him (Boakye)
+    sea = {i: {k: {f: v for f, v in s.items() if f in SEASON_FIELDS and v is not None}
+               for k, s in p["seasons"].items() if k.split("/")[1] == cur and s.get("club")}
+           for i, p in people.items() if any(k.split("/")[1] == cur for k in p["seasons"])}
+    sea = {i: v for i, v in sea.items() if v}
     return {"age_withheld": {i: p["age_withheld"] for i, p in people.items() if p.get("age_withheld")},
-            "youth_last": youth, "current": {"season": cur, "ages": ages, "bio": bio}}
+            "youth_last": youth, "current": {"season": cur, "ages": ages, "bio": bio, "seasons": sea}}
 
 
 def apply_carry(people):
@@ -252,6 +259,11 @@ def apply_carry(people):
         if i in u.get("youth_last", {}):
             p["youth_last"] = max(u["youth_last"][i], p.get("youth_last") or "")
         cur = u.get("current") or {}
+        for key, fields in ((cur.get("seasons") or {}).get(i) or {}).items():
+            s = p["seasons"].get(key)
+            if s is not None and not s.get("club"):      # in the box, gone from the list: the full build's fields
+                for f, v in fields.items():
+                    s.setdefault(f, v)
         for k, v in ((cur.get("bio") or {}).get(i) or {}).items():
             if p.get(k) is None or (k == "name" and p.get("box_only")):
                 p[k] = v

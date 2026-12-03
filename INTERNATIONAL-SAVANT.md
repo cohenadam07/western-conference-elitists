@@ -132,8 +132,10 @@ International Savant data must never feed Edge Lab or any betting feature.
   his birthdate and bio, so his CBB link fell to a near-miss and his height (and position bucket) went too.
   `euroleague.people()` now keeps anyone a refresh drops in `people.departed.json.gz` beside the list (raw
   cache, private) and returns him with it. His record was restored there from the Dec 2 build's identity file.
-  The cloud keeps its own sidecar in the Actions cache from tonight on; until then the bundle's links and
-  carry file hold what it needs.
+  The cloud's cache was refreshed before the sidecar existed, so it never kept him: the carry file now also
+  holds this season's club fields (headshot, listed position, jersey) for each current player, applied in
+  the cloud to a man who is in the box but gone from the list. A simulated runner (bundle plus current
+  seasons, raw cache without the sidecar) reproduces the full build byte for byte.
 - **`draft.template.html`** (in `~/Basketball-Savant`, not this repo) now has the International Savant block:
   its CSS, `intlBlock()` and the call in the prospect card, copied from `public/draft-savant.html`. The
   template renders and its script parses. Left uncommitted there: the file already carried someone's
