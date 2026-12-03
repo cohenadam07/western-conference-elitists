@@ -200,6 +200,14 @@ def onoff_table(season, pg):
     tt = team_game_totals(season, set(d.gid))
     lg3 = float(d.c_fg3m.sum() / max(1, d.c_fg3a.sum()))
     lgft = float(d.c_ftm.sum() / max(1, d.c_fta.sum()))
+    # A man on the floor at a foul who left before the free throws, with no second played, is credited
+    # with the trip (rebuild.py) but is not in the frame, which counts only men who played. His on-court
+    # possessions come back here and only here, so they match the stints and no one gains a game played.
+    # In clean D1 games: 10, 9 and 5 player-games in 2024-25, 2025-26 and 2026-27 (15, 10 and 7 possessions).
+    z = pd.read_pickle(os.path.join(SZ.OUT, season, "pg.pkl"))
+    z = z[~(z["min"].gt(0) | z.sec.gt(0)) & (z.pos_o + z.pos_d).gt(0) & z.gid.isin(set(d.gid))]
+    if len(z):
+        d = pd.concat([d, z[["eid", "team", "gid", "pos_o", "pos_d", "t_pts", "o_pts", "o_fg3a", "o_fg3m", "o_fta", "o_ftm"]].fillna(0.0)], ignore_index=True)
     a = d.groupby(["eid", "team"]).agg(p=("pos_o", "sum"), q=("pos_d", "sum"), pts=("t_pts", "sum"), opts=("o_pts", "sum"), o3a=("o_fg3a", "sum"), o3m=("o_fg3m", "sum"), ofta=("o_fta", "sum"), oftm=("o_ftm", "sum")).reset_index()
     a = a.join(tt, on="team")
     def luck(o3a, o3m, ofta, oftm):

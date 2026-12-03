@@ -50,6 +50,7 @@
     "check:dataroom": "node --test tools/dataroom/check.mjs tools/dataroom/analysis_tables.mjs",
     "check:dataroom-health": "node tools/dataroom/health.mjs",
     "check:dataroom-reconcile": "python3 tools/dataroom/reconcile.py",
+    "check:audit-cbb-onoff": "python3 -W ignore pipeline/college/audit_onoff.py",
     "check:exam": "node tools/savant-mcp/exam/exam.mjs check"
   },
   "dependencies": {

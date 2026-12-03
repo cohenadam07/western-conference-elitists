@@ -24,9 +24,25 @@ in every place it leans on:
 Possessions. A team's possession runs from when it gets the ball to a made basket, a defensive
 rebound, a turnover, the last made free throw of a trip, or the end of the period. Whatever the
 feed misses, one rule catches: a shot, free throw or turnover by the OTHER team closes the
-possession in progress. Each possession counts once for the team (stints.poss) and once for every
-player on the floor at any event of it (NBA Savant's rule), so a man who subs out at a dead
-ball before anything happens gets no credit.
+possession in progress.
+
+Credit (Dec 2 2026, worded as one rule Dec 3). A possession and its points (and every count inside it)
+go to ONE ten: the ten on the floor for the offense's first logged play (its first shot, free throw or
+turnover, or the defensive rebound that gave it the ball), with substitutions made in the dead ball
+before it applied first; a possession that starts with free throws goes to the ten at the foul (before
+the substitutions at the line); free throws inside a possession already under way stay with the ten
+that started it. The team, its stints and every player row
+take the same credit, so in every lineup game the players' offensive and defensive possessions are
+each exactly 5 x the team's, and their on-court points for and against 5 x the team's
+(`conservation`, checked per game; a game that fails leaves the lineup tables and is listed in
+gates.json). Until Dec 2 a possession counted for every man on the floor at ANY event of it (NBA
+Savant's rule) while its points went to the five on the floor when they were scored, so a
+substitution inside a possession, mostly at a free-throw trip, gave the possession to both men and
+the points to one: player possessions ran ~1% over 5 x the team's (defense more), and on/off was
+biased upward for nearly everyone (2026-27 median error 4.4 per 100; pipeline/college/audit_onoff.py).
+Seconds still follow the men actually on the floor: a stint's time is its own, its counts are its
+possessions'. A count outside any possession (a steal after the turnover that closed one) goes to
+the ten on the floor.
 
 Lineups. Two sources, one path. `lineups_from_subs` walks the substitutions (2025-26 on, and
 ESPN's games from mid-February 2025). `join.py` writes the five on the floor per play from CBBD
@@ -59,6 +75,12 @@ REG_SECONDS, OT_SECONDS = 1200.0, 300.0
 # is back to the half-court level (about 4% a second) by 9.
 TRANSITION_SECONDS = 8.0
 PUTBACK_SECONDS = 4.0
+# Dec 2 2026, 300 games of 2026-27, 3,311 possessions opened by free throws: the other team's foul is
+# found at the trip's own clock for 85.4%, within FOUL_GAP seconds for 96.1% (ESPN's clock often runs
+# on a second or two between the whistle and the line, and between two shots of one trip), with no
+# limit 96.9%; the 0.8% past five seconds risk a lost foul standing in for an older one. For the 3.9%
+# with no foul found the trip keeps the ten at its first shot.
+FOUL_GAP = 5.0
 
 
 def period_length(p):
@@ -176,9 +198,13 @@ def _status_runs(evs, n, was_on):
 def _sub_blocks(pp, team_of, team):
     """{play position: position its substitution takes effect}. One stoppage's changes count
     together, even with a free throw logged between them: when a block leaves the team a man up
-    or down, it runs on to the next block at that clock."""
+    or down, it runs on to the next block at that clock. ESPN logs a stoppage's subs on either side
+    of the play that caused it, so a block takes effect after the last play at its clock by a man it
+    takes out, or at the first by a man it brings in; never past the team's next block at that clock,
+    nor before where its previous one took effect."""
     place = {}
     i, n = 0, len(pp)
+    floor = 0          # where the team's previous block took effect: no block takes effect before it
     while i < n:
         p = pp[i]
         if p["tid"] != SUB or not p["ath"] or team_of.get(p["ath"][0]) != team:
@@ -194,9 +220,64 @@ def _sub_blocks(pp, team_of, team):
                 if net == 0 and not (j + 1 < n and pp[j + 1]["tid"] == SUB):
                     j += 1
                     break
+            elif q["tid"] != SUB and net == 0:
+                # a balanced block ends at the first play that isn't a substitution. Until Dec 3 2026 it ran
+                # on when the other team's subs followed, so a later block at the same clock (after the
+                # second free throw, say) was placed before that free throw: the shooter went out, then
+                # "acted", and stayed on the floor for the rest of the period in place of a man who was on
+                break
             j += 1
+        # A man the block takes out who acts at this clock after it: the feed logged the stoppage's subs
+        # before the play that caused it (an offensive foul's turnover, the foul that sends the other side
+        # to the line). He cannot act after leaving, so the block takes effect after his last such play,
+        # unless a man it brings in acts first (then the feed contradicts itself and the block stays).
+        # Dec 3 2026: 69 possessions of 2026-27 had been credited to a ten with the incoming men already on.
+        # Tested and not kept: reaching past this clock to the next live play (a man logged out at 3:42 who
+        # rebounds at 3:41) took 2026-27's fives holding a man leaving and his replacement from 41 to 17, but
+        # changed the ten in 470 possessions and broke the credit rule in 11 more games.
+        outs = {pp[m]["ath"][0] for m in members if _sub_kind(pp[m]) == "out"}
+        ins = {pp[m]["ath"][0] for m in members if _sub_kind(pp[m]) == "in"}
+        at, last_out, first_in, k = i, None, None, i
+        mine = set(members)
+        while k < n and pp[k]["clock"] == clock:
+            q = pp[k]
+            if q["tid"] == SUB and k not in mine and q["ath"] and team_of.get(q["ath"][0]) == team:
+                # the team's next substitution at this clock: never past it. A man taken out and sent
+                # straight back in to shoot a technical's free throws acts after both; moving this block
+                # past the one that returns him left the team four men (5 games of three seasons)
+                break
+            if q["tid"] != SUB and q["ath"]:
+                if first_in is None and any(a in ins for a in q["ath"]):
+                    first_in = k
+                if any(a in outs for a in q["ath"]):
+                    last_out = k
+            k += 1
+        if last_out is not None and (first_in is None or first_in > last_out):
+            at = last_out + 1
+        else:
+            # The mirror: a man the block brings in who acts at this clock before it (the defensive rebound
+            # of the last free throw, the foul that stopped play) shows the feed logged the subs after the
+            # play. The block takes effect at his first such play, back to the last play at this clock by a
+            # man it takes out, and never past an earlier substitution of the team's, nor before where
+            # that one took effect (a man sent out, rebounding the free throw, then sent back in: the first
+            # block goes after his rebound, so this one cannot go before it: 2 games). Dec 3 2026: 54 possessions of
+            # 2026-27 credited a man on his way out alongside his replacement, dropping a third man who
+            # was on the floor.
+            k = i - 1
+            while k >= floor and pp[k]["clock"] == clock:
+                q = pp[k]
+                if q["tid"] == SUB:
+                    if q["ath"] and team_of.get(q["ath"][0]) == team:
+                        break
+                elif q["ath"]:
+                    if any(a in outs for a in q["ath"]):
+                        break
+                    if any(a in ins for a in q["ath"]):
+                        at = k
+                k -= 1
         for m in members:
-            place[m] = i
+            place[m] = at
+        floor = at
         i = max(j, members[-1] + 1)
     return place
 
@@ -305,7 +386,51 @@ def box_only(g, team_of):
     ot = max(0, round((m - 200) / 25))
     team = [{"team": t, "opp": opp[t], "home": t == home, "pts": g["teams"][t]["score"], "opp_pts": g["teams"][opp[t]]["score"], "poss": 0.0, "opp_poss": 0.0, "poss_g": 0.0,
              "box": tb[t], "pbp": _zero(ON), "pbp_g": _zero(ON), "ot": ot} for t in (home, away)]
-    return {"rows": rows, "team": team, "stints": [], "shots": [], "poss": [], "gate": {"gid": g["gid"], "plays": 0, "lineups": "none", "five": {}, "ot": ot, "score_ok": False, "box_players": 0, "box_match": 0, "players": 0, "minutes_off": 0, "fga": 0, "loc": 0, "fixes": 0}}
+    return {"rows": rows, "team": team, "stints": [], "shots": [], "poss": [], "gate": {"gid": g["gid"], "plays": 0, "lineups": "none", "five": {}, "ot": ot, "score_ok": False, "box_players": 0, "box_match": 0, "players": 0, "minutes_off": 0, "fga": 0, "loc": 0, "fixes": 0, "audit": None, "ft_open": 0, "ft_nofoul": 0}}
+
+
+AUDIT_TOL = 1e-6
+
+
+def conservation(rows, team_rows, st_rows, d1):
+    """The game's credit check, each D1 side: its players' offensive and defensive possessions are each
+    exactly 5 x the team's and the opponent's, their on-court points for and against 5 x each side's
+    play-by-play points, and the stints give every player the same four numbers as his row.
+    -> {"ok", "dev" (the largest gap), "why" (the first failure, or None)}. audit_onoff.py runs the same
+    sums on the season tables before anything is published."""
+    T = {t["team"]: t for t in team_rows}
+    fails, worst = [], 0.0
+    st = {}
+    for s in st_rows:
+        h5, a5 = s[3], s[4]
+        for five, a, b in ((h5, 6, 6 + len(ON)), (a5, 6 + len(ON), 6)):
+            for e in five:
+                v = st.setdefault(e, [0.0, 0.0, 0.0, 0.0])
+                v[0] += s[a + 0]
+                v[1] += s[b + 0]
+                v[2] += s[a + 1]
+                v[3] += s[b + 1]
+    for t in d1:
+        o = T[t]["opp"]
+        mine = [r for r in rows if r["team"] == t]
+        got = [0.0, 0.0, 0.0, 0.0]
+        for r in mine:
+            if r["t"] is None:
+                continue
+            mine_v = (r["poss"][0] + r["poss"][2], r["poss"][1] + r["poss"][3], r["t"]["pts"] + r["tg"]["pts"], r["o"]["pts"] + r["og"]["pts"])
+            for i in range(4):
+                got[i] += mine_v[i]
+            sv = st.get(r["eid"], [0.0, 0.0, 0.0, 0.0])
+            gap = max(abs(a - b) for a, b in zip(mine_v, sv))
+            if gap > AUDIT_TOL:
+                fails.append(f"{t}: stints give {r['eid']} {sv}, his row {list(mine_v)}")
+                worst = max(worst, gap)
+        want = (5 * T[t]["poss"], 5 * T[t]["opp_poss"], 5 * T[t]["pbp"]["pts"], 5 * T[o]["pbp"]["pts"])
+        for name, a, b in zip(("offensive possessions", "defensive possessions", "points for", "points against"), got, want):
+            if abs(a - b) > AUDIT_TOL:
+                fails.append(f"{t}: players' {name} {a:g}, 5 x the team's {b:g}")
+                worst = max(worst, abs(a - b))
+    return {"ok": not fails, "dev": round(worst, 3), "why": fails[0] if fails else None}
 
 
 def rebuild_game(g):
@@ -368,22 +493,28 @@ def rebuild_game(g):
     five_events = {t: 0 for t in d1}
     events = 0
     act_in, act_all = 0, 0
+    ft_open = ft_nofoul = 0                       # possessions opened by free throws; those with no foul found
 
     for period in sorted({p["period"] for p in plays}):
         pp = [p for p in plays if p["period"] == period]
         clock_prev = period_length(period)
         # possession state
-        off, open_, in_poss, garbage, made_pending = None, False, {t: set() for t in teams}, False, None
+        off, open_, garbage, made_pending = None, False, False, None
         last_change, last_oreb = None, None      # (clock, team) of the last change of possession / offensive rebound
         stint = None
+        cred = None                              # the stint the open possession's counts go to (its opening ten)
+        run_at = {}                              # play index -> the stint on the floor at that play
         cur_p = None                             # the possession being logged
         why, why_at = "period", period_length(period)   # how the last one ended, and when
         to_pending = 0                           # since the last action: 2 a team timeout, 1 a media timeout
         to_by = None                             # the team that called the last team timeout since then
 
+        def ten_key(on, g_flag):
+            return (tuple(sorted(on.get(home, ()))), tuple(sorted(on.get(away, ()))), g_flag)
+
         def stint_for(on, g_flag):
             nonlocal stint
-            key = (tuple(sorted(on.get(home, ()))), tuple(sorted(on.get(away, ()))), g_flag)
+            key = ten_key(on, g_flag)
             if stint is None or stint["key"] != key:
                 stint = {"key": key, "period": period, "start": clock_prev, "end": clock_prev, "t": {home: _zero(ON), away: _zero(ON)}, "g": g_flag}
                 stints.append(stint)
@@ -392,8 +523,38 @@ def rebuild_game(g):
         def score_at(p):
             return (p.get("score_home") or 0), (p.get("score_away") or 0)
 
-        def start_poss(team, p):
-            nonlocal off, open_, garbage, cur_p, to_pending, to_by
+        def foul_before(k, team):
+            """The other team's personal foul that sent `team` to the line at play k: back past
+            substitutions, timeouts, other fouls and the trip's own earlier free throws, within
+            FOUL_GAP seconds; None if an action comes first (the feed lost the foul)."""
+            c = pp[k]["clock"]
+            for j in range(k - 1, -1, -1):
+                q = pp[j]
+                if q["clock"] - c > FOUL_GAP:
+                    return None
+                if q["tid"] == PFOUL and q["team"] == opp[team]:
+                    return q
+                if q["tid"] in (SUB, PFOUL, TFOUL, DEADREB) or q["tid"] in NON_ACTION or (q["tid"] == FT and q["team"] == team):
+                    continue
+                return None
+            return None
+
+        def credit_stint(src, src_run):
+            """The stint a new possession's counts go to: its ten (src) and its garbage flag."""
+            key = ten_key(src, garbage)
+            if src_run is not None and src_run["key"] == key:
+                return src_run                   # the run on the floor at the foul (or now)
+            on_now = stint["key"][:2] if stint is not None else None
+            if on_now == key[:2]:
+                return stint_for(src, garbage)   # the ten on the floor now, with this possession's flag
+            # the foul's ten under another garbage flag: a stint of no seconds that only carries counts,
+            # placed before the run on the floor now so the list stays in time order
+            s = {"key": key, "period": period, "start": clock_prev, "end": clock_prev, "t": {home: _zero(ON), away: _zero(ON)}, "g": garbage}
+            stints.insert(len(stints) - 1 if stint is not None and stints and stints[-1] is stint else len(stints), s)
+            return s
+
+        def start_poss(team, p, k=None):
+            nonlocal off, open_, garbage, cur_p, to_pending, to_by, cred, ft_open, ft_nofoul
             off, open_ = team, True
             h, a = score_at(p)
             lead = abs(h - a)
@@ -406,27 +567,34 @@ def rebuild_game(g):
                 pre_h, pre_a = (h - v, a) if p["team"] == home else (h, a - v)
             margin = (pre_h - pre_a) if team == home else (pre_a - pre_h)
             t0 = why_at if why_at >= p["clock"] else p["clock"]
-            on_now = fives.get(p["i"]) or {}
+            # the ten this possession is credited to: on the floor at its opening event, or at the foul
+            src, src_run = fives.get(p["i"]) or {}, run_at.get(p["i"])
+            if p["tid"] == FT and k is not None:
+                ft_open += 1
+                f = foul_before(k, team)
+                if f is not None:
+                    src, src_run = fives.get(f["i"]) or {}, run_at.get(f["i"])
+                else:
+                    ft_nofoul += 1
+            cred = credit_stint(src, src_run)
+            ck = cred["key"]
             cur_p = {"team": team, "period": period, "start": t0, "kind": why, "ato": to_pending, "margin": margin,
                      "secs_left": seconds_left_in_game(period, t0), "g": int(garbage),
-                     "pts0": team_t[team]["pts"] + team_tg[team]["pts"], "five": sorted(on_now.get(team, ())), "dfive": sorted(on_now.get(opp[team], ()))}
+                     "pts0": team_t[team]["pts"] + team_tg[team]["pts"], "five": list(ck[0] if team == home else ck[1]), "dfive": list(ck[1] if team == home else ck[0])}
             cur_p["clutch"] = int(cur_p["secs_left"] <= CLUTCH_SECONDS and abs(margin) <= CLUTCH_MARGIN)
             cur_p["ato_by"] = to_by
             to_pending, to_by = 0, None
 
         def tally(team, key, n=1.0):
-            st = stint
+            st = cred if cred is not None else stint
             st["t"][team][key] += n
             (team_tg if garbage else team_t)[team][key] += n
 
-        def credit(team, key, n=1.0):
-            pass
-
         def close(p=None):
-            nonlocal off, open_, cur_p, why, why_at
+            nonlocal off, open_, cur_p, why, why_at, cred
             if off is None:
                 return
-            team, other = off, opp[off]
+            team = off
             if cur_p is not None and cur_p["team"] == team:
                 end = p["clock"] if p is not None else 0.0
                 pts = team_t[team]["pts"] + team_tg[team]["pts"] - cur_p["pts0"]
@@ -435,20 +603,21 @@ def rebuild_game(g):
                              cur_p.get("first"), cur_p.get("first_kind"), ato_by(cur_p)])
                 cur_p = None
             tally(team, "poss")
-            for a in in_poss[team]:
+            ck = cred["key"]
+            mine, theirs = (ck[0], ck[1]) if team == home else (ck[1], ck[0])
+            for a in mine:
                 r = rows[a]
                 if garbage:
                     r.poss_og += 1
                 else:
                     r.poss_o += 1
-            for a in in_poss[other]:
+            for a in theirs:
                 r = rows[a]
                 if garbage:
                     r.poss_dg += 1
                 else:
                     r.poss_d += 1
-            in_poss[home], in_poss[away] = set(), set()
-            off, open_ = None, False
+            off, open_, cred = None, False, None
 
         def box(a, key, n=1.0):
             if a is None:
@@ -457,8 +626,9 @@ def rebuild_game(g):
             (r.cg if garbage else r.c)[key] += n
 
         def onfloor_add(team, key, n=1.0):
-            """A team count, to every man on the floor: his on-court line."""
-            cur = stint
+            """A team count, to the ten it is credited to (the open possession's, else the ten on the
+            floor): each man's on-court line."""
+            cur = cred if cred is not None else stint
             f = cur["key"][0] if team == home else cur["key"][1]
             o = cur["key"][1] if team == home else cur["key"][0]
             for a in f:
@@ -472,7 +642,7 @@ def rebuild_game(g):
             tally(team, key, n)
             onfloor_add(team, key, n)
 
-        for p in pp:
+        for k, p in enumerate(pp):
             tid, clock, team = p["tid"], p["clock"], p["team"]
             on = fives.get(p["i"]) or {}
             if clock < clock_prev and stint is not None:
@@ -500,6 +670,7 @@ def rebuild_game(g):
 
             cur = stint_for(on, garbage)
             cur["end"] = clock
+            run_at[p["i"]] = cur
             if tid in TEAM_TIMEOUTS or tid in TV_TIMEOUTS:
                 lvl = 2 if tid in TEAM_TIMEOUTS else 1
                 by = team if lvl == 2 and team in teams else None
@@ -516,7 +687,6 @@ def rebuild_game(g):
             events += 1
             for t in d1:
                 five_events[t] += len(on.get(t, ())) == 5
-                in_poss[t] |= set(on.get(t, ()))
             act = [a for a in p["ath"] if team_of.get(a) in d1]
             act_all += len(act)
             act_in += sum(1 for a in act if a in on.get(team_of[a], ()))
@@ -607,10 +777,10 @@ def rebuild_game(g):
                     if off is not None:
                         close(p)
                         why, why_at = "other", clock      # the feed missed how the last one ended
-                    start_poss(team, p)
+                    start_poss(team, p, k)
                     cur = stint_for(on, garbage)
                 elif off is None:
-                    start_poss(team, p)
+                    start_poss(team, p, k)
                     cur = stint_for(on, garbage)
                 if cur_p is not None and "first" not in cur_p:
                     cur_p["first"], cur_p["first_kind"] = clock, "ft"
@@ -729,7 +899,10 @@ def rebuild_game(g):
     for s in stints:
         h5, a5, gf = s["key"]
         secs = s["start"] - s["end"]
-        if secs <= 0 and not s["t"][home]["poss"] and not s["t"][away]["poss"]:
+        # only a stint that carries nothing at all: one of no seconds can still hold a free throw taken
+        # with no possession open (a technical's, say), and dropping it lost that point from the stints
+        # while the men's rows kept it (7 games in three seasons, found by conservation())
+        if secs <= 0 and not any(s["t"][home][k] or s["t"][away][k] for k in ON):
             continue
         ts = s["t"]
         st_rows.append([s["period"], s["start"], s["end"], list(h5), list(a5), int(gf)] + [ts[home][k] for k in ON] + [ts[away][k] for k in ON])
@@ -760,6 +933,8 @@ def rebuild_game(g):
             "box_players": box_total, "box_match": box_match, "fixes": lfix["fixes"], "clean": lfix.get("clean"),
             "ot": ot, "expect_sec": expect, "poss": {t: team_t[t]["poss"] + team_tg[t]["poss"] for t in teams}, "formula": formula,
             "fga": sum(1 for s in shots), "loc": sum(1 for s in shots if s["x"] is not None), "gar_sec": gar_sec,
+            "audit": conservation(out, team_rows, st_rows, d1) if have_lineups else None,
+            "ft_open": ft_open, "ft_nofoul": ft_nofoul,
             "score_ok": bool(plays and ((plays[-1].get("score_home") == g["teams"][home]["score"]) and (plays[-1].get("score_away") == g["teams"][away]["score"])))}
     # whether ESPN logged this game's media timeouts on their own: where it did not (0.1-2.6% of games a
     # season), the TV breaks come through as team timeouts, so after-timeout numbers leave the game out

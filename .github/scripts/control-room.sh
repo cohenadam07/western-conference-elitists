@@ -62,8 +62,10 @@ if [ -z "$detail" ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
         detail="Ran clean; nothing new to publish"
       fi ;;
     failure)
-      # Which step broke, from this run's own record (public repo; GH_TOKEN is the job's token).
-      if command -v gh >/dev/null 2>&1 && [ -n "${GH_TOKEN:-}" ]; then
+      # A step that knows why it failed leaves the reason here (pipeline/college/cloud_run.sh's publish gate)
+      detail=$(head -c 300 "${RUNNER_TEMP:-/nonexistent}/control-room-detail" 2>/dev/null || true)
+      # otherwise, which step broke, from this run's own record (public repo; GH_TOKEN is the job's token).
+      if [ -z "$detail" ] && command -v gh >/dev/null 2>&1 && [ -n "${GH_TOKEN:-}" ]; then
         steps=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs" \
           --jq '[.jobs[].steps[] | select(.conclusion == "failure") | .name] | join(", ")' 2>/dev/null || true)
         [ -n "$steps" ] && detail="Failed at: $steps"

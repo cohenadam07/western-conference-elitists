@@ -16,8 +16,12 @@ and kept for the rest. Box lines always count.
               records of a low-major game are sometimes written up separately: in about 5% of
               2022-23 games each adds to the final and they disagree man by man, and no parser can
               reconcile that. Fails -> out of everything built from the play-by-play.
-  lineup_ok   pbp_ok, has lineups, 90%+ of plays with five firm men on each D1 side, and at most 2
-              players more than a minute off the box. Fails -> out of on/off, lineups and RAPM.
+  lineup_ok   pbp_ok, has lineups, 90%+ of plays with five firm men on each D1 side, at most 2
+              players more than a minute off the box, and the credit check (rebuild.conservation,
+              Dec 2 2026): players' possessions and on-court points each exactly 5 x the team's, and
+              the stints agreeing with the player rows. Fails -> out of on/off, lineups and RAPM; a
+              game that fails only the credit check is listed in gates.json (onoff_audit), never
+              kept quietly. audit_onoff.py re-checks the written tables before a publish.
 
 The .pkl files are this pipeline's own intermediate tables, written and read on this machine or
 in the same cloud run. Nothing downloaded is ever unpickled.
@@ -52,8 +56,16 @@ def flags(gate, final_pbp):
     pbp_ok = bool(ok_score and ok_box and gate["plays"] >= 150)
     firm = gate.get("clean")
     five_ok = all(v >= 0.9 for v in gate["five"].values()) if gate["five"] else False
-    lineup_ok = bool(pbp_ok and gate["lineups"] != "none" and five_ok and (firm is None or firm >= 0.9) and gate["minutes_off"] <= 2)
+    audit_ok = (gate.get("audit") or {}).get("ok", False)
+    lineup_ok = bool(pbp_ok and gate["lineups"] != "none" and five_ok and (firm is None or firm >= 0.9) and gate["minutes_off"] <= 2 and audit_ok)
     return pbp_ok, lineup_ok
+
+
+def lineup_ok_before_audit(gate, pbp_ok):
+    """lineup_ok without the credit check: which games the check alone took out."""
+    firm = gate.get("clean")
+    five_ok = all(v >= 0.9 for v in gate["five"].values()) if gate["five"] else False
+    return bool(pbp_ok and gate["lineups"] != "none" and five_ok and (firm is None or firm >= 0.9) and gate["minutes_off"] <= 2)
 
 
 def _one(a):
@@ -78,7 +90,10 @@ def _one(a):
                 loc=gate.get("loc", 0), fga=gate.get("fga", 0), score_ok=bool(gate.get("score_ok") or final_pbp),
                 firm=gate.get("clean"), five=min(gate["five"].values()) if gate.get("five") else None, minutes_off=gate.get("minutes_off", 0),
                 box_ok=box_ok, box_raw=box_raw, filled=g.get("filled", 0), box_match=gate.get("box_match", 0), box_players=gate.get("box_players", 0), players=gate.get("players", 0),
-                fixes=gate.get("fixes", 0), joined_locs=(joined or {}).get("locs", 0))
+                fixes=gate.get("fixes", 0), joined_locs=(joined or {}).get("locs", 0),
+                audit_ok=None if gate.get("audit") is None else bool(gate["audit"]["ok"]), audit_dev=(gate.get("audit") or {}).get("dev"),
+                audit_why=(gate.get("audit") or {}).get("why"), audit_only=bool(lineup_ok_before_audit(gate, pbp_ok) and not lineup_ok) if r["team"] else False,
+                ft_open=gate.get("ft_open", 0), ft_nofoul=gate.get("ft_nofoul", 0))
     names = {p["eid"]: p["name"] for p in g["players"]}
     pos = {p["eid"]: p["pos"] for p in g["players"]}
     tinfo = {k: {x: v.get(x) for x in ("abbr", "name", "loc", "color", "alt", "conf")} for k, v in g["teams"].items()}
@@ -186,7 +201,21 @@ def gates(season, G, PG, TG):
                 team_minutes_ok=round(float((abs(tm.sec / 60 - tm.want) <= 1).mean()), 4) if len(tm) else None,
                 team_box_minutes_ok=round(float((abs(tm.m - tm.want) <= 5).mean()), 4) if len(tm) else None,
                 poss_team_seasons_within_2pct=round(float((abs(dev) <= 0.02).mean()), 4), poss_bias=round(float(dev.mean()), 4),
-                sources=dict(Counter(d1.lineups)), line_games=int(G.spread.notna().sum()))
+                sources=dict(Counter(d1.lineups)), line_games=int(G.spread.notna().sum()), onoff_audit=audit_summary(G))
+
+
+def audit_summary(G):
+    """The credit check over the season's games (rebuild.conservation): how many lineup games it ran on,
+    how many failed, and the ones it alone took out of the lineup tables."""
+    if "audit_ok" not in G:
+        return None
+    a = G[G.audit_ok.notna()]
+    bad = a[a.audit_ok == False]  # noqa: E712
+    only = G[G.audit_only.fillna(False).astype(bool)]
+    return dict(checked=int(len(a)), failed=int(len(bad)), demoted=int(len(only)),
+                demoted_share=round(len(only) / max(1, len(only) + int(G.lineup_ok.sum())), 4),
+                demoted_games=[dict(gid=str(x.gid), why=x.audit_why) for x in only.sort_values("gid").itertuples()][:100],
+                ft_open=int(G.ft_open.sum()), ft_nofoul=int(G.ft_nofoul.sum()))
 
 
 if __name__ == "__main__":

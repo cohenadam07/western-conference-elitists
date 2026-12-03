@@ -16,6 +16,7 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 | `join.py` | Adds CBBD's fives and locations to an ESPN game |
 | `rebuild.py` | One game: lineups, stints, possessions, garbage time, zones |
 | `season.py` | Every game of a season, the game-level gates, the season gates |
+| `audit_onoff.py` | The on/off audit: possessions and on-court points add to 5 x the team's, the stints agree with the rows (in garbage time and out), the possession log puts each possession's points on its own ten; `npm run check:audit-cbb-onoff`, the publish gate in `cloud_run.sh`, and the Mac's: `full_build.sh` stops on it and neither bundle step writes a bundle from tables that fail it |
 | `identity.py` | Who everyone is: one source per field |
 | `aggregate.py` | One formula per stat. `rates()` serves seasons, splits and games alike |
 | `ratings.py` | Our team ratings, the market's, and the walk-forward test |
@@ -33,11 +34,23 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 | `build.py` | Everything to `public/cbb/`. `--merge <season>` rebuilds one |
 | `fallback.py` | Rungs 3 and 4, and their diff reports |
 | `archive.py`, `mac_pull.sh` | Rung 0 (private, on the Mac), rung 2, Monday's ages |
-| `cloud_cbb.py`, `cloud_run.sh` | The nightly refresh |
-| `full_build.sh`, `backfill.sh` | The Mac's full build; the seasons before 2022-23 (box tier: 2009-10, 2010-11 and 2013-14 on) |
+| `cloud_cbb.py`, `cloud_run.sh` | The nightly refresh; nothing publishes unless `audit_onoff.py gate` passes |
+| `full_build.sh`, `backfill.sh` | The Mac's full build (audited after `season.py` and at the end); the seasons before 2022-23 (box tier: 2009-10, 2010-11 and 2013-14 on) |
 
 ## Things that are not obvious
 
+- **A possession and its points go to the ten on the floor for the offense's first logged play** (1.5.1,
+  Dec 2026), with substitutions made in the dead ball before it applied first; a possession that starts with
+  free throws goes to the ten at the foul; free throws inside a possession already under way stay with the ten
+  that started it. The player rows, the stints and the possession log all follow that one rule,
+  and `audit_onoff.py` holds them to it: every man's possessions and on-court points add to five times the
+  team's in every game. Before, a possession went to everyone on the floor at any of its events and its points
+  only to the five on the floor when they were scored, which pushed on/off up by +1.5 to +2.5 per 100.
+- **ESPN logs a stoppage's substitutions on either side of the play that caused it** (before the and-one,
+  after the rebound of the last free throw). `_sub_blocks` places each block after the last play at its clock
+  by a man it takes out, or at the first by a man it brings in, never across the team's neighbouring blocks.
+  `audit_onoff.py` cannot see a wrong ten that is internally consistent; the Dec 3 2026 checks did, by asking
+  of every dead-ball possession whether a credited man had been subbed out in that dead ball.
 - **ESPN logged no substitutions before mid-February 2025**, and coordinates on only 10-20% of
   games. CBBD has on-floor data from 2023-24 and locations from 2022-23, on ESPN's play ids.
   `ESPN_COMPLETE_FROM` in `cbbd_source.py` is the seam.
@@ -58,7 +71,7 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
     python3 cbbd_source.py history 2024-25 2023-24 2022-23      # about 400 calls
     python3 torvik.py 2022-23 2023-24 2024-25 2025-26 2026-27
     ./full_build.sh
-    python3 cloud_cbb.py bundle <dir>                           # then push it to cbb-bundles
+    python3 cloud_cbb.py bundle <dir>                           # runs the audit first (exit 3, no bundle, on a failure); then push it to cbb-bundles
 
 Caches live in `~/Basketball-Savant/espn-cache/cbb` and `~/Basketball-Savant/out/cbb`.
 

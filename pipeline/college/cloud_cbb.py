@@ -133,8 +133,13 @@ def write_beat(site, b, source, fails, finals):
 
 
 def bundle(out):
-    """What the cloud needs to merge a night: derived files only. No CBBD row, no birthdate, no raw."""
+    """What the cloud needs to merge a night: derived files only. No CBBD row, no birthdate, no raw.
+    Only from tables that pass the on/off audit (audit_onoff.py, every season with lineup tables here):
+    otherwise nothing is written and the exit is 3, so there is no bundle to push."""
     import shutil
+    if subprocess.run([sys.executable, "-W", "ignore", os.path.join(HERE, "audit_onoff.py")]).returncode != 0:
+        print("bundle not written: these tables fail the on/off audit (npm run check:audit-cbb-onoff)")
+        return 3
     os.makedirs(out, exist_ok=True)
     for s in C.SEASONS:
         if s == C.CURRENT:
