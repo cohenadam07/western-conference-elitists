@@ -70,21 +70,41 @@ def _cache_path(path, params):
     return CACHE / (path.strip("/").replace("/", "_") + ("__" + q if q else "") + ".json")
 
 
-def get(path, **params):
-    """GET one CFBD path. Cached responses cost nothing. Returns parsed JSON."""
+# Standing jobs, counted in the same ledger but apart from the research run's RUN_CAP: at most one call a day each.
+# portal-daily: the bowl portal rule's list (pipeline/cfb/portal_daily.py), Dec 1 to the title game (Adam, Dec 2 2026).
+JOBS = {"portal-daily": 60}          # the most calls a job may make in one season
+
+
+def get(path, fresh=False, job=None, **params):
+    """GET one CFBD path. Cached responses cost nothing. Returns parsed JSON.
+
+    fresh=True skips the cache (the response still replaces it). job names a standing job in JOBS: its calls are
+    logged here like any other, but count against that job's own season cap and one-a-day limit, not RUN_CAP."""
     params = {k: v for k, v in params.items() if v is not None}
     cp = _cache_path(path, params)
-    if cp.exists():
+    if cp.exists() and not fresh:
         return json.loads(cp.read_text())
     led = _ledger()
-    if led["calls"] >= RUN_CAP:
+    now = datetime.now(timezone.utc)
+    if job is None and led["calls"] >= RUN_CAP:
         raise BudgetExhausted(f"run cap of {RUN_CAP} CFBD calls reached")
-    if led.get("meter_left") is not None and led["meter_left"] < FLOOR:
+    if job is not None:
+        jl = led.setdefault("jobs", {}).setdefault(job, {"calls": 0})
+        if jl["calls"] >= JOBS[job]:
+            raise BudgetExhausted(f"{job} has made its {JOBS[job]} calls")
+        if any(len(r) > 2 and r[2] == job and r[0][:10] == now.date().isoformat() for r in led["log"]):
+            raise BudgetExhausted(f"{job} has already made today's call")
+    new_month = bool(led["log"]) and led["log"][-1][0][:7] != now.strftime("%Y-%m")   # CFBD's meter resets monthly
+    if led.get("meter_left") is not None and led["meter_left"] < FLOOR and not new_month:
         raise BudgetExhausted(f"CFBD meter at {led['meter_left']}, below the floor of {FLOOR}")
     q = urllib.parse.urlencode(params)
     url = f"{BASE}{path}" + (f"?{q}" if q else "")
-    led["calls"] += 1
-    led["log"].append([datetime.now(timezone.utc).isoformat(timespec="seconds"), path + (f"?{q}" if q else "")])
+    if job is None:
+        led["calls"] += 1
+        led["log"].append([now.isoformat(timespec="seconds"), path + (f"?{q}" if q else "")])
+    else:
+        jl["calls"] += 1
+        led["log"].append([now.isoformat(timespec="seconds"), path + (f"?{q}" if q else ""), job])
     _save(led)                                   # counted before it is made
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {_key()}", "Accept": "application/json",
                                                "User-Agent": "wcehoops.com CFB Savant research"})
@@ -100,7 +120,7 @@ def get(path, **params):
     led = _ledger()
     if left and left.isdigit():
         led["meter_left"] = int(left)
-    led["log"][-1] += [round(time.time() - t0, 2), led.get("meter_left")]
+    led["log"][-1] += [round(time.time() - t0, 2), led.get("meter_left")]   # [when, path, (job,) seconds, meter]
     _save(led)
     data = json.loads(body, strict=False)
     cp.write_text(json.dumps(data))
@@ -172,7 +192,8 @@ def build(limit=None):
 
 def ledger():
     led = _ledger()
-    print("calls this run:", led["calls"], "| CFBD meter left:", led["meter_left"])
+    print("calls this run:", led["calls"], "| CFBD meter left:", led["meter_left"],
+          "| standing jobs:", {k: v["calls"] for k, v in led.get("jobs", {}).items()})
     for row in led["log"]:
         print(" ", row)
 

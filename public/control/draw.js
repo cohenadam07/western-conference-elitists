@@ -134,6 +134,7 @@ export const MAC_CHIPS = [
     node('cfb-mac-archive', ENG_X + 108, 178, 100, 22, 'CFB archive'),
     node('contracts-refresh', ENG_X, 203, 100, 22, 'Contracts'),
     node('contracts-complete', ENG_X + 108, 203, 100, 22, 'Payrolls'),
+    node('cfb-portal', ENG_X, 228, 100, 22, 'CFB portal'),
 ];
 // Checks and alarms: every job that watches rather than publishes, in one band across the bottom,
 // a column per sport. A green refresh with a red check under it is the case this band exists for.
@@ -481,7 +482,7 @@ export function drawMap(feed, reach, pulses, now, selected) {
  * The timeline: the last 24 hours and the next 12, a row per job
  * ------------------------------------------------------------------ */
 export const TIMELINE_ORDER = [
-    'basketball-tracking', 'news', 'cbb-mac-pull', 'cfb-mac-archive', 'gm-mac-pull', 'contracts-refresh', 'contracts-complete',
+    'basketball-tracking', 'news', 'cbb-mac-pull', 'cfb-mac-archive', 'cfb-portal', 'gm-mac-pull', 'contracts-refresh', 'contracts-complete',
     'basketball-savant', 'basketball-history', 'gm-savant', 'college-savant', 'college-football-savant', 'football-savant', 'football-injuries',
     'ufc-savant', 'weekly-snapshot', 'football-rebuild',
     'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'college-football-savant-freshness',

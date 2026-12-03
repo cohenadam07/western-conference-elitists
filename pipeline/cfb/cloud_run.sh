@@ -40,12 +40,23 @@ publish() {
   return 1
 }
 
+portal_list() {
+  # The bowl portal rule's list (pipeline/cfb/portal_daily.py): the Mac pushes it to the data branch cfb-portal once a
+  # day from Dec 1 to the title game. Missing is fine: the rule then says it is idle.
+  git fetch -q --depth=1 origin cfb-portal 2>/dev/null && git show FETCH_HEAD:portal.json > "$CFB_HOME/portal.json" \
+    && echo "portal list: $(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(len(d["rows"]), "men, pulled", d["pulled"])' "$CFB_HOME/portal.json")" \
+    || { rm -f "$CFB_HOME/portal.json"; echo "portal list: none on cfb-portal"; }
+  return 0
+}
+
 case "${1:-once}" in
   once)
     python3 -m pipeline.cfb.build active || { echo "offseason: nothing to refresh"; exit 0; }
+    portal_list
     python3 -W ignore -m pipeline.cfb.build refresh || exit 1
     publish ;;
   dry)
+    portal_list
     python3 -W ignore -m pipeline.cfb.build refresh; rc=$?
     git status --short public/cfb data | head -20; git status --short public/cfb | wc -l; du -sh public/cfb
     exit $rc ;;

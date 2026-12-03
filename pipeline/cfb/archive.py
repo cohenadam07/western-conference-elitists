@@ -7,7 +7,7 @@ stays off GitHub, as CBB Savant's does; BUILD's "cfb-raw release asset" is dropp
     python -m pipeline.cfb.archive verify 2026-11    every member decompresses and parses; prints the count
 
 A month's bundle holds every cached response written that month (summaries, plays pages, scoreboards,
-rosters), so a later ESPN cutoff or correction never erases what the site was built from. Run `pull` weekly and
+rosters), and from Dec 2026 every conference availability report page pulled (reports/<host>/), so a later ESPN cutoff or correction never erases what the site was built from. Run `pull` weekly and
 `pack` on the 1st (a launchd job, or by hand).
 """
 import gzip
@@ -28,11 +28,16 @@ def path(month):
 def members(month):
     y, m = int(month[:4]), int(month[5:7])
     out = []
-    for p in sorted((RAW / "espn_live").glob("*.json.gz")):
+    for p in sorted((RAW / "espn_live").glob("*.json.gz")) + sorted((RAW / "avail_reports").glob("*/*.html.gz")):
         t = dt.datetime.fromtimestamp(p.stat().st_mtime)
         if (t.year, t.month) == (y, m):
             out.append(p)
     return out
+
+
+def _arc(p):
+    """ESPN responses by name; availability report pages (1.4.0) under reports/<host>/."""
+    return f"reports/{p.parent.name}/{p.name}" if p.name.endswith(".html.gz") else p.name
 
 
 def pack(month):
@@ -41,7 +46,7 @@ def pack(month):
     tmp = path(month).with_suffix(".tmp")
     with tarfile.open(tmp, "w") as tf:
         for p in ms:
-            tf.add(p, arcname=p.name)
+            tf.add(p, arcname=_arc(p))
     tmp.replace(path(month))
     print(f"{path(month)}: {len(ms)} responses, {path(month).stat().st_size / 1e6:.1f} MB")
 
@@ -50,7 +55,11 @@ def verify(month):
     n = 0
     with tarfile.open(path(month)) as tf:
         for m in tf.getmembers():
-            json.loads(gzip.decompress(tf.extractfile(m).read()).decode("utf8"), strict=False)
+            raw = gzip.decompress(tf.extractfile(m).read()).decode("utf8", "replace" if m.name.endswith(".html.gz") else "strict")
+            if not m.name.endswith(".html.gz"):
+                json.loads(raw, strict=False)
+            elif "<" not in raw:
+                raise ValueError(f"{m.name}: not a page")
             n += 1
     print(f"{path(month)}: {n} responses, every one parses")
 

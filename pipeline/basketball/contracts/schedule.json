@@ -35,6 +35,7 @@
   {"job": "com.wcehoops.basketball-savant-tracking", "times": ["04:30", "10:30"], "minutes": 45},
   {"job": "com.wcehoops.cbb-mac-pull", "times": ["05:07"], "minutes": 15},
   {"job": "com.wcehoops.cfb-mac-archive", "times": ["05:23"], "minutes": 30},
+  {"job": "com.wcehoops.cfb-portal", "times": ["04:12"], "minutes": 5},
   {"job": "com.wcehoops.gm-pull", "times": ["06:10", "16:10"], "minutes": 30},
   {"job": "com.wcehoops.news", "times": ["08:00", "14:00", "23:30"], "minutes": 20}
  ]

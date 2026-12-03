@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- CFB Savant's bowl portal list, daily at 4:12am, ahead of the cloud's 5:07am refresh, (pipeline/cfb/portal_daily.sh; Adam, Dec 2 2026). Install:
+     cp to ~/Library/LaunchAgents and launchctl load. It runs the copy in the savant-bot worktree, which follows main,
+     so until the availability build is merged it logs "not on main yet" and exits cleanly. It does nothing outside
+     Dec 1 to the title game. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.wcehoops.cfb-portal</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>-c</string><string>S=/Users/adamcohen/western-conference-elitists/.worktrees/savant-bot/pipeline/cfb/portal_daily.sh; if [ -f "$S" ]; then exec /bin/bash "$S"; else mkdir -p "$HOME/College-Football-Savant/logs"; echo "$(date '+%Y-%m-%d %H:%M:%S') pipeline/cfb/portal_daily.sh is not on main yet: nothing to do" &gt;&gt; "$HOME/College-Football-Savant/logs/cfb-portal.log"; fi</string></array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>12</integer></dict>
+  <key>RunAtLoad</key><false/>
+</dict>
+</plist>

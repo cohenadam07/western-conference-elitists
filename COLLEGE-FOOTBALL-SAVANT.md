@@ -1,3 +1,51 @@
+# College Football Savant 1.4.0: who is playing
+
+Built Dec 2, 2026 on branch `cfb-1.2-availability` from `research/cfb/BUILD-1.2-AVAILABILITY.md` (the brief's
+"1.2.0", renumbered 1.4.0 by Adam). The whole account, every check and number, is `research/cfb/AVAILABILITY.md`;
+this section is the map. Draft PR #115. Adam approved the connector changes (Dec 2); it merges only after the
+reports-era results test and the title-game dry run pass.
+
+## What shipped
+
+- **Player availability, 2014 on.** Who was listed for each team-game and who was absent, from the play-by-play and
+  the box scores (`pipeline/cfb/avail.py`). Each man's worth is a rate per opportunity times the opportunities he
+  was expected to get (Adam: rates, never totals). The offensive line, kickers and punters are not priced.
+- **Full-strength power rating.** The rating is each team with everyone available; a game's win chance adds what
+  its absences were worth. `rating_fs` in `pipeline/cfb/state/state.json` is the cloud's prior for it.
+- **Pregame win chances with absences**, both numbers on every schedule row, and the playoff simulator drawing who
+  plays in each remaining game. The résumé's method is unchanged; its inputs use full strength.
+- **Live signals** (`pipeline/cfb/avail_live.py`): carry-over, in-game injury notes, the bowl transfer-portal rule,
+  conference reports (Big Ten, Big 12, ACC; never the SEC) and a manual file with a source URL on every row.
+- **Page and connector.** The team page's Availability panel; `cfb_availability`, and the absences in `cfb_game`,
+  `cfb_team_profile`, `cfb_team_rankings` and `cfb_playoff_field`.
+
+## The machinery
+
+- **Rebuild order after any weights change (Mac):** `avail fullstrength` → `state.json` `rating_fs` →
+  `avail_seed build` → `avail_seed check` → history → `refresh_check`. The full-strength step must end with the
+  final weights (it once wrote the previous pass's; the refresh path caught it, 3e-5 off).
+- **The cloud refresh** runs the same code on the current season with the seed in `pipeline/cfb/state/avail_seed/`
+  in place of history and writes `*_cur` tables. `avail_seed check` holds it equal to the full build to 1e-9.
+- **Conference reports** are fetched only by `polite_get`: inside 01:00-06:45 UTC, 5 s between hits to a host (30 s
+  for the CFP), HTML only, never `/documents/`, never secsports.com. Every page fetched is kept, never overwritten,
+  in `raw/avail_reports/<host>/` and packed into the month's archive tar (Adam, Dec 2: so the offensive line,
+  kickers and punters can be fit once enough reports exist).
+- **The bowl portal list** (`pipeline/cfb/portal_daily.sh`, launchd `com.wcehoops.cfb-portal`, 4:12am ET): one CFBD
+  call a day from Dec 1 to the title game, in the CFBD ledger under its own cap. CFBD's rows stay on the Mac; only
+  ESPN id, team and date entered go to the data branch `cfb-portal`, which the cloud refresh fetches.
+  The Control Room lists it as `cfb-portal`. After merge, install the plist (copy to `~/Library/LaunchAgents`,
+  `launchctl load`) and copy `tools/control-room/draw.ts` to the `/wce` mod's `hooks/draw.ts`.
+
+## Traps
+
+- Negative player ids in the play-by-play are placeholders: kept in team totals, never priced as players.
+- The QB depth chart must be roster quarterbacks (trick passes), and QB runs are their own chain inside the running
+  game.
+- League constants must come from earlier seasons, and a group's first season (2014; defenders 2024) from the games
+  before kickoff. The leak test (`avail.leak_test`, 14 slates) found six leaks that way; all fixed.
+- `pregame` must sort by (date, game_id) with a stable sort, or two rows at one kickoff sum in frame order.
+- `mac_archive.sh` keeps its own 8 GB free-disk floor; it skipped Dec 2 at 3 GB free.
+
 # College Football Savant 1.1.0: the stat expansion
 
 Built Nov 10, 2026 on branch `cfb-1.1` from `research/cfb/BUILD-1.1.md`, with the catalog `research/cfb/EXPANSION.md`.

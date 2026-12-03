@@ -200,6 +200,15 @@ In order of trust; the largest applies when several do:
 5. **Bowls: the transfer portal** (`avail_portal.csv`, 2021-2025 bowls): a man who entered the portal before his
    team's bowl missed it 79% of the time (starters) and 75% (others); one who entered after, 17-19%. 87% of portal
    names match a roster.
+   Live, the list comes from the Mac (Adam, Dec 2 2026): `pipeline/cfb/portal_daily.sh` (launchd
+   `com.wcehoops.cfb-portal`, 4:12am ET, ahead of the cloud's 5:07am refresh) makes one CFBD call a day from Dec 1 to
+   the title game, counted in the CFBD ledger under its own cap (60 a season, one a day), and keeps CFBD's response
+   on the Mac. Only `portal.json` leaves it: ESPN athlete id, ESPN team id and the date entered, for men on FBS
+   rosters, pushed as one parentless commit to the data branch `cfb-portal` (no `package.json`, so Vercel skips it).
+   The cloud refresh fetches it. A missed day: the rule uses the last list and its log line says how old it is. No
+   list: the rule says it is idle. The first pull (Dec 2): 375 entries for 2027, 107 from FBS schools, 101 matched to
+   exactly one man. On 2025's bowls the same code, given that season's list, priced 11 of the 12 men the fitted
+   history counts (entered before the bowl, on the team's list), and no one it doesn't.
 6. **Manual facts** (`pipeline/cfb/manual/availability_overrides.csv`): opt-outs, declarations, suspensions, and
    statuses copied by hand from official reports, every row with its source URL, labeled "manual" on the page.
 

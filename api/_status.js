@@ -88,6 +88,11 @@ export const JOBS = [
     cadence: '5:23am on the Mac. Keeps the private raw ESPN archive of the season; packs last month on the 1st.',
   },
   {
+    id: 'cfb-portal', name: 'CFB portal list', lane: 'mac', product: 'football',
+    cron: ['12 4 * * *'], tz: 'America/New_York', maxAgeH: 30,
+    cadence: '4:12am on the Mac. Dec 1 to the title game: one CFBD call for the transfer portal, pushed as ids and dates to the cfb-portal branch for the bowl rule. Idle otherwise.',
+  },
+  {
     id: 'basketball-savant', name: 'NBA Savant refresh', lane: 'github', product: 'basketball',
     workflow: 'basketball-savant-cloud.yml', maxAgeH: 30, tz: 'UTC',
     cron: ['17 16 * * *', '41 22 * * *', '41 1 * * *', '11 3 * * *', '41 9 * * *', '13 15 * * *'],

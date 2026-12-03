@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "the Contract tab in the NBA player tools and Data Room (connector 3.10.0), on top of one id per player (Nov 26), as main will list it once merged",
+ "commit": "the CFB availability build on top of main a5cdcb76fb: CFB Savant 1.4.0 adds cfb_availability and the absences in cfb_game's description (connector changes approved by Adam, Dec 2 2026); nothing else differs from main's listing",
  "public": {
-  "tools": 85,
-  "tools_sha256": "5ef4a78bf2bc67ae47da868abe9c40e04820f149ffe129fad9c5ab2e5d8f35a8",
+  "tools": 86,
+  "tools_sha256": "b468478a08eb69dceefd660e89c2f1c0316fea4473035514a2384794ebcf230e",
   "instructions_sha256": "6854db2c6a86375d764521f8e32b0e7cbc0c994f2c6e58e85e6d98356283f20f",
-  "upfront": 81513
+  "upfront": 82362
  },
  "key": {
-  "tools": 86,
-  "tools_sha256": "0998f13d0521db7fb0da95d90757ea854a40d108ffcc664b367f8779f42c8a9e",
+  "tools": 87,
+  "tools_sha256": "b5cd44db22576e0d637929ed0eb48aa940e3e3b4b10fe0108978f056fde54411",
   "instructions_sha256": "668eb20a7a9ab74a23f05f730cc507f1e338944c732c0248f7150a45dd2ae3fa",
-  "upfront": 85499
+  "upfront": 86348
  },
  "unknown": {
-  "tools": 85,
-  "tools_sha256": "5ef4a78bf2bc67ae47da868abe9c40e04820f149ffe129fad9c5ab2e5d8f35a8",
+  "tools": 86,
+  "tools_sha256": "b468478a08eb69dceefd660e89c2f1c0316fea4473035514a2384794ebcf230e",
   "instructions_sha256": "ce37d235c50d5df07f5e245ce74e1fbafff861928eac661e5755624424ebf021",
-  "upfront": 81513
+  "upfront": 82362
  },
  "unchecked": {
-  "tools": 85,
-  "tools_sha256": "5ef4a78bf2bc67ae47da868abe9c40e04820f149ffe129fad9c5ab2e5d8f35a8",
+  "tools": 86,
+  "tools_sha256": "b468478a08eb69dceefd660e89c2f1c0316fea4473035514a2384794ebcf230e",
   "instructions_sha256": "3e02329920fe113205c611d17357cb25672ac33b2a807a7cdac09c285e9c52c0",
-  "upfront": 81513
+  "upfront": 82362
  }
 }

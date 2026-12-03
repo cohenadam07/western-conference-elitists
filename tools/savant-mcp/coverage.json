@@ -1022,7 +1022,8 @@
         "cfb_game",
         "cfb_all_savant_team",
         "cfb_nfl_comps",
-        "cfb_playoff_field"
+        "cfb_playoff_field",
+        "cfb_availability"
       ]
     },
     "data:cfb": {
@@ -1036,7 +1037,8 @@
         "cfb_game",
         "cfb_all_savant_team",
         "cfb_nfl_comps",
-        "cfb_playoff_field"
+        "cfb_playoff_field",
+        "cfb_availability"
       ]
     },
     "page:college-football-savant.html#openSheet": {

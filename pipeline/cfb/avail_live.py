@@ -246,7 +246,7 @@ def manual_overrides():
 _LAST_HIT = {}
 
 
-def polite_get(url, kind="default"):
+def polite_get(url, kind="default", robots=False):
     """The only way this module fetches a conference or CFP page (Adam's rules, Dec 2 2026):
       - never secsports.com, in any form
       - only inside the robots Visit-time window, read as UTC (01:00-06:45)
@@ -263,6 +263,8 @@ def polite_get(url, kind="default"):
     host = u.netloc.lower()
     if "secsports.com" in host:
         raise PermissionError("secsports.com is never fetched")
+    if robots and u.path != "/robots.txt":
+        raise PermissionError("robots=True is for /robots.txt only")
     if "/documents/" in u.path.lower() or u.path.lower().endswith((".pdf", ".doc", ".docx", ".xls", ".xlsx")):
         raise PermissionError(f"not an HTML page: {url}")
     lo, hi = cfg["visit_window_utc"]
@@ -277,9 +279,29 @@ def polite_get(url, kind="default"):
     with urllib.request.urlopen(req, timeout=30) as r:
         _LAST_HIT[host] = time.time()
         ctype = r.headers.get("Content-Type", "")
-        if "html" not in ctype.lower():
+        if "html" not in ctype.lower() and not (robots and "text/plain" in ctype.lower()):
             raise PermissionError(f"not HTML ({ctype}): {url}")
-        return r.read().decode("utf-8", "replace")
+        body = r.read()
+    _archive_page(url, body)
+    return body.decode("utf-8", "replace")
+
+
+REPORTS_RAW = RAW / "avail_reports"
+
+
+def _archive_page(url, body):
+    """Every report page pulled is kept, as fetched, never overwritten (Adam, Dec 2 2026: so the offensive line,
+    kickers and punters can be fit once enough reports exist). raw/avail_reports/<host>/<UTC time>__<path>.html.gz,
+    packed into the month's archive tar on the Mac like the ESPN responses (archive.py)."""
+    import gzip
+    import datetime as dt
+    import urllib.parse
+    u = urllib.parse.urlparse(url)
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "_", (u.path + ("?" + u.query if u.query else "")).strip("/"))[:150] or "index"
+    d = REPORTS_RAW / u.netloc.lower()
+    d.mkdir(parents=True, exist_ok=True)
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    (d / f"{stamp}__{slug}.html.gz").write_bytes(gzip.compress(body))
 
 
 def sec_reports():
@@ -356,48 +378,40 @@ def _groups_of(U):
 
 
 def _portal_live(U, L):
-    """Bowls and playoff games: a man on the team's list who has entered the transfer portal misses the game at the
-    fitted rate for a man who entered before his bowl (avail_portal.csv: starters 79%, others 75%). Reads the next
-    season's CFBD portal file when the Mac has written it (raw/cfbd/player_portal__year-<season+1>.json); without it
-    the rule is idle, and says so."""
-    g = pd.read_parquet(WORK / "games.parquet", columns=["game_id", "season", "season_type", "home", "away", "home_team", "away_team"])
+    """Bowls and playoff games: a man on the team's list who entered the transfer portal before the game misses it
+    at the fitted rate (avail_portal.csv: starters 79%, others 75%). The list is $CFB_HOME/portal.json (ESPN id,
+    team, date entered), which the Mac derives from CFBD once a day from Dec 1 to the title game
+    (pipeline/cfb/portal_daily.py) and the cloud fetches from the cfb-portal branch. A missed day: the last list is
+    used, and this says how old it is. No list at all: the rule is idle, and says so."""
+    from .portal_daily import age
+    g = pd.read_parquet(WORK / "games.parquet", columns=["game_id", "season", "season_type", "date", "home", "away"])
     B = g[g.game_id.isin(U.game_id) & (g.season_type == 3)]
     if not len(B):
         return L
     y = int(B.season.iloc[0])
-    f = RAW / "cfbd" / f"player_portal__year-{y + 1}.json"
-    if not f.exists():
-        print(f"portal rule idle: no {f.name} (the Mac writes it; the cloud has none)")
+    d, days = age()
+    if d is None or int(d["season"]) != y:
+        print(f"portal rule idle: no portal list for {y} (portal.json; the Mac's cfb-portal job writes it)")
         return L
+    when = pd.Timestamp(d["pulled"]).tz_convert("America/New_York")
+    print(f"portal rule: list of {when:%b %-d %H:%M} ET, {days} day{'s' if days != 1 else ''} old, {len(d['rows'])} men"
+          + ("" if days <= 1 else " (a day or more was missed: using the last list)"))
     rates = {(r.entered_portal_before_bowl, r.listed_starter): float(r.rate) for r in pd.read_csv(OUT / "avail_portal.csv").itertuples()}
-    ro = pd.read_parquet(RAW / "espn_cfb_rosters" / f"cfb_rosters_{y}.parquet", columns=["team_id", "athlete_id", "athlete_display_name"])
-    idx = {}
-    for t, a, n in zip(ro.team_id, ro.athlete_id, ro.athlete_display_name):
-        try:
-            idx.setdefault((int(t), _nm(n)), []).append(int(a))
-        except (TypeError, ValueError):
-            pass
-    tname = dict(zip(g.home, g.home_team)) | dict(zip(g.away, g.away_team))
-    teams = set(B.home) | set(B.away)
-    gid_of = {t: gid for gid, h, a in zip(B.game_id, B.home, B.away) for t in (h, a)}
+    gm = {(int(t), int(gid)): gd for gid, h, a, gd in zip(B.game_id, B.home, B.away, B.date) for t in (h, a)}
     grp = _groups_of(U)
     rank = U.groupby(["game_id", "team", "pid"]).apply(
         lambda x: bool((x["rank"] <= x.group.map(lambda g_: {"QB": 1, "RUSH": 1, "QRUSH": 1, "REC": 3, "K": 1, "P": 1, "RET": 2}.get(g_, 2))).any()),
         include_groups=False).to_dict()
+    gid_of = {t: gid for (t, gid) in gm}
     add = []
-    for e in json.loads(f.read_text()):
-        org = e.get("origin") or ""
-        cand = [t for t in teams if str(tname.get(t, "")).startswith(org + " ")]
-        if len(cand) > 1:
-            cand = [t for t in cand if not str(tname[t])[len(org) + 1:].startswith("(")]
-        if len(cand) != 1:
+    for pid, t, entered in d["rows"]:
+        if t not in gid_of:
             continue
-        t = cand[0]
-        ids = idx.get((t, _nm(f"{e['firstName']} {e['lastName']}")), [])
-        key = (gid_of[t], t, ids[0]) if len(ids) == 1 else None
-        if key is None or key not in grp:
+        gid = gid_of[t]
+        key = (gid, t, int(pid))
+        if key not in grp or pd.Timestamp(entered).date() >= pd.Timestamp(gm[(t, gid)]).tz_convert("America/New_York").date():
             continue
-        add.append((*key, grp[key], rates[(True, rank.get(key, False))], "entered the transfer portal"))
+        add.append((*key, grp[key], rates[(True, rank.get(key, False))], f"entered the transfer portal ({pd.Timestamp(entered):%b %-d})"))
     if not add:
         return L
     A = pd.DataFrame(add, columns=L.columns)
