@@ -352,16 +352,21 @@ def _change(seq, k, x=None, y=None, lo=0, hi=0):
 def _allowed(x, y, lo, hi, log, pp, seq):
     """May the repair put y on in x's place over plays [lo, hi)? Only where the play-by-play itself says so:
     at every play ESPN's substitution log has x out or y in, and never x in or y out; and every change of
-    personnel the move makes or alters (at lo, at hi) falls with the ball dead (_dead_ball). A change the
-    move removes needs nothing: moving a man's entry from his first play (often live) back to the dead ball
-    before it is the usual correction. A man the log took out who is then credited with a stray play may be
-    taken back off; nothing may go against the log."""
+    personnel the move makes or alters (at lo, at hi) falls with the ball dead (_dead_ball) and puts on
+    nobody the log has out there and takes off nobody it has in (where the five goes back to the
+    reconstruction's at hi, that change is the move's too). A change the move removes needs nothing:
+    moving a man's entry from his first play (often live) back to the dead ball before it is the usual
+    correction. A man the log took out who is then credited with a stray play may be taken back off;
+    nothing may go against the log."""
     n = len(pp)
     for k in (lo, hi):
         if 0 < k < n:
             new = _change(seq, k, x, y, lo, hi)
-            if (new[0] or new[1]) and new != _change(seq, k) and not _dead_ball(pp, k):
-                return False
+            if (new[0] or new[1]) and new != _change(seq, k):
+                if not _dead_ball(pp, k):
+                    return False
+                if any(log.get(m) and log[m][k] == "out" for m in new[0]) or any(log.get(m) and log[m][k] == "in" for m in new[1]):
+                    return False
     lx, ly = log.get(x), log.get(y)
     for j in range(lo, hi):
         sx, sy = (lx[j] if lx else None), (ly[j] if ly else None)
