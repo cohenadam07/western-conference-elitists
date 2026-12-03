@@ -1,4 +1,47 @@
-# College Basketball Savant 1.5.2
+# College Basketball Savant 1.6.0
+
+## What's new in 1.6.0 (Dec 3, 2026): lineups per side, and a repair that never decides which games count
+
+PR #61. The full review is in `pipeline/college/audit/` (`pr61-round1-review.md`, `pr61-round2-review.md`,
+`pr61-decision-a.md`, and every lineup change the repair adds in `pr61-round2-subs-added.md`).
+
+- **Lineups are judged per side.** One team's broken substitution log used to take both teams out of their Rotation
+  Maps; now each side passes or fails on its own (`season.py side_flags`), and a map names any game it leaves out.
+- **The repair, within the play-by-play.** Where a side's men end up more than a minute off the box, `_repair` may move
+  a change, but only one ESPN's play-by-play allows: never against the substitution log, and every change it makes or
+  alters in a dead ball. It walks men in a fixed order (round 1 found ties going with Python's hash seed).
+- **Determinism, every refresh.** `determinism.py` builds the season in progress twice under two hash seeds; every
+  published file must be byte-identical or nothing publishes (`cloud_run.sh`, after the on/off gate; and at the end of
+  `full_build.sh`). In the cloud it can also be run on any season (`mode=determinism`).
+- **Rotation Maps keep the credit check:** a game that fails it has no side in `side-stints.json.gz`.
+
+**In numbers** (main → 1.6.0, same ESPN copies): D1 games in on/off 4,871 → 4,871 (2024-25), 5,570 → 5,574 (2025-26),
+1,362 → 1,369 (2026-27). All 11 added games come from per-side lineups; the repair adds none. Publish gate: 0 of
+15,198, 14,958 and 15,060 published values off. Dead-ball checks identical to main. Players with 150+ possessions who
+move: 12 / 107 / 110, median 0.30 / 0.88 / 4.10 per 100; the ten biggest are 2026-27 players in three of the added
+games (Chansey Willis Jr., Kent St: +70.8 → +27.2). Flagg, Broome, Boozer, Dybantsa, Smith, Elyzee and UAB unchanged.
+
+### Decided (Adam, Dec 3)
+
+- **A.** A repaired side passes the same 90% clean-play check as every other side, on its lineups before the repair;
+  box fit can't let a game in. Every gate reads the figures from before the repair (`before_repair`, `off_before`).
+- **B.** Box fit keeps choosing among the allowed changes. Known limit, below.
+- **C.** The 11 games per-side lineups add come in. Their live-play placements are a known limit, counted league-wide.
+- **D.** The stray-play fix in the lineup engine is a later change of its own.
+
+### Known limits
+
+- **Box fit chooses among the allowed changes (B).** A move must improve the fit to the box minutes by 30 s to be
+  tried, the best wins, and a side's repair stays only if it ends with at most 1 man more than a minute off. Every
+  change is one the play-by-play allows, and none decides which games count.
+- **Lineup changes in live play (C), league-wide, in every published lineup:** 213 of 67,774 changes in 2026-27
+  (0.31%) and 721 of 256,561 in 2025-26 (0.28%); in 2024-25, 164 of 67,469 in the games with ESPN's substitution log
+  (0.24%) and 35,976 of 140,627 in the games without it, whose lineups come from CBBD's on-floor data (it names who was
+  on for each play, not when a substitution happened). In 2025-26 and 2026-27, 60–66% of the live ones are the engine
+  putting a man on at his own first act (a foul on him, his shot) when ESPN logged his entry late or not at all. Main's code gives the
+  same counts within a handful; the 11 added games contribute 5.
+- **A correction can only start at a dead ball (D),** so a stray-row error runs on until the next one
+  (A&M-Corpus Christi: Worsham wrongly on 8:48–8:14). The fix belongs in the engine.
 
 ## What's new in 1.5.2 (Dec 3, 2026): lineups and With/Without on D1 games only
 
