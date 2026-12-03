@@ -21,7 +21,7 @@ import sys
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
-from scipy.sparse.linalg import lsqr
+from scipy.sparse.linalg import spsolve
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -95,7 +95,13 @@ def reg_values(df, c, keys=None, damp=1.0):
         pc, oc = pl.codes[m].astype(np.int64), op.codes[m].astype(np.int64)
         X = sp.csr_matrix((np.r_[w, w, w * home[m]], (np.r_[rows, rows, rows], np.r_[pc, np_ + oc, np.full(m.sum(), np_ + no)])),
                           shape=(m.sum(), np_ + no + 1))
-        b = lsqr(X, w * (y - lg), damp=damp * float(np.sqrt(np.median(dd[m]))), iter_lim=120)[0]
+        # The damped least squares solved exactly: (X'X + damp^2 I) b = X'r. Before Dec 3 this was scipy's lsqr,
+        # which stopped at its default tolerance after 37-46 iterations, up to 0.03 points (FT rate) short of
+        # the solution, and stopped at a different iteration on a different maths library: the cloud (OpenBLAS)
+        # and the Mac (Accelerate) disagreed in the 4th-6th decimal of every adjusted value. Solved directly
+        # the two agree to ~1e-12, below the files' 6 decimals.
+        lam = damp * float(np.sqrt(np.median(dd[m])))
+        b = spsolve((X.T @ X + lam * lam * sp.identity(X.shape[1], format="csc")).tocsc(), X.T @ (w * (y - lg)))
         out[key] = pd.Series(np.maximum(lg + b[:np_], 0.0) * SCALE.get(key, 1), index=pl.categories)
     return out
 

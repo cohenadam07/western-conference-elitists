@@ -107,11 +107,21 @@ International Savant data must never feed Edge Lab or any betting feature.
   birthdate whose youth seasons ended long ago move from "under 18" to "age not available" (published
   minors 487 → 409; none flips the other way). The one recent case (Dabone) stays a minor, all 187 current
   Next Gen players are minors, and no undated junior's last youth season falls in 2021-24.
-- **Cloud requirements pinned** in `pipeline/intl/requirements-cloud.txt` (numpy 2.5.0, scipy 1.18.0, pandas
-  3.0.3, scikit-learn 1.9.0, joblib 1.5.3: the Mac's), no longer borrowed from CBB's file. Pins alone don't
-  make linear algebra bit-identical across machines: the Mac's numpy runs Apple Accelerate on arm64 and the
-  runner OpenBLAS on x86_64. So a dry run now prints, value by value with names, what it would change
-  (`pipeline/intl/dry_diff.py`), and the PR's dry run is the evidence for whether any difference is left.
+- **Cloud and Mac now compute the same numbers.**
+  - Pinned `pipeline/intl/requirements-cloud.txt` (numpy 2.5.0, scipy 1.18.0, pandas 3.0.3, scikit-learn
+    1.9.0, joblib 1.5.3: the Mac's); the workflow no longer borrows CBB's file. A dry run now prints, value by
+    value with names, what it would change (`pipeline/intl/dry_diff.py`).
+  - The pins were not enough. #118's first dry run, pinned, still moved every schedule-adjusted value in the
+    4th to 6th decimal (Edwin Jackson's TS% 58.863891 on the Mac, 58.864065 on the runner). The cause was the
+    adjustment's solver: scipy's `lsqr` stopped at its default tolerance after 37 to 46 iterations, up to 0.03
+    points (FT rate) short of the least-squares solution, and on a different maths library (Apple Accelerate
+    on the Mac, OpenBLAS on the runner) it stopped at a different point.
+  - `adjust.reg_values` now solves the same damped regression directly. It matches a fully converged `lsqr`
+    to 1e-10, well under the files' 6 decimals. Published adjusted values move by up to about 0.03 points
+    (more exact, same model). The method test still picks the regression: 16 of 16 stats on 1,635 mover
+    pairs, RMSE 0.9666 of raw (0.967 before). Over the whole history, 3,233 of 2.66 million percentile cells
+    moved: 2,864 by one point, and the few that moved 3 to 8 points are same-age-pool cells for men on a handful
+    of attempts (Ivan Garcia's 2010-11 assist rate on 4 chances, 44th to 36th).
 - **RAPM no longer depends on run order.** Each season's prior read last season's box impact from the RAPM
   file of each competition, which EuroLeague read before EuroCup's was rewritten. A pass right after the
   coefficient fit (`rapm.py bi`) now writes every season's box impact to `rapm/bi/` before any fit, and the
