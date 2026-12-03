@@ -1,4 +1,25 @@
-# College Basketball Savant 1.5.1
+# College Basketball Savant 1.5.2
+
+## What's new in 1.5.2 (Dec 3, 2026): lineups and With/Without on D1 games only
+
+On/off has always left out games against non-D1 teams; the Lineups tab, its pairs, With/Without, the
+connector's `cbb_lineups` and the Data Room's `cbb.units` did not (Adam, Dec 3: drop them, to match on/off).
+`build.py lineups()` now skips any game with a non-D1 team (`non_d1_games()`: the season's tables, or the
+published games file where the cloud has only the season in progress).
+
+- **Games taken out:** 197 of 5,068 lineup games in 2024-25, 515 of 6,085 in 2025-26, 347 of 1,707 in 2026-27
+  so far (non-D1 games come early in the season).
+- **With/Without now equals on/off.** A player's With/Without (him on against him off, from the team file's
+  five-man rows) against his published on/off, players with 150+ on-court possessions: a median gap of 0.04
+  and 1.21 per 100 in 2024-25 and 2025-26 before, 28% and 53% of players 1 or more apart, the worst 21.4 and
+  75.1; now under 0.05 for every player. 2026-27 was 1.45 apart (52% by 1 or more, the worst 124.2) and is
+  rebuilt by the next cloud refresh.
+- **Only the lineup fields change:** 407 team files of the finished seasons (`units`, `fives`, `team_adj`),
+  rebuilt with their published `generated` stamp; every other published file is byte-identical. The page and
+  the connector say "D1 games, as on/off". The Data Room's `cbb.units` Parquet for 2024-25 and 2025-26 is
+  rewritten from them after the merge (`parquet_publish.sh cbb <season>`).
+- **Not changed:** RAPM already left these games out (the non-D1 side has no five, and RAPM needs five a side).
+  Rotation maps still count them: they show who plays when, not how well.
 
 ## What's new in 1.5.1 (Dec 3, 2026): on/off credited right, and a gate on every refresh
 

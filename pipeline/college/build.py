@@ -255,6 +255,18 @@ class Acc:
         return dict(min=rnd(self.sec / 60, 1), poss=int(self.p), gp=len(self.games), ortg=rnd(ortg, 1), drtg=rnd(drtg, 1), net=rnd(net, 1), adj=rnd(adj, 1), est=rnd(est, 1))
 
 
+def non_d1_games(season):
+    """The season's games with a non-D1 team, from its tables, or (the cloud keeps only the season in
+    progress) from the published games file."""
+    gp = os.path.join(SZ.OUT, season, "games.pkl")
+    if os.path.exists(gp):
+        G = pd.read_pickle(gp)
+        return set(G[G.non_d1 > 0].gid.astype(str))
+    d = json.loads(gzip.decompress(open(os.path.join(PUBLIC, "cbb", "games", f"{season}.json.gz"), "rb").read()))
+    i, k = d["cols"].index("gid"), d["cols"].index("non_d1")
+    return {str(r[i]) for r in d["rows"] if r[k]}
+
+
 def lineups(season, lg3, lgft):
     """{team: {"units": {2..5: rows}, "pairs": matrix rows, "fives": every five for With/Without}}.
     Same adjustments as the Lineups tab (teams_engine.py): luck, then a pull to the team's own net."""
@@ -263,9 +275,15 @@ def lineups(season, lg3, lgft):
         return {}
     with gzip.open(p, "rt") as fh:
         games = json.load(fh)
+    # D1 games only, as on/off (Adam, Dec 3 2026): until then a non-D1 game's stints counted here while
+    # on/off left the game out, so With/Without and on/off differed for any team with one (a median 1.75,
+    # 2.10 and 6.09 per 100 in 2024-25, 2025-26 and 2026-27)
+    non_d1 = non_d1_games(season)
     by = defaultdict(lambda: {n: defaultdict(Acc) for n in (2, 3, 4, 5)})
     total = defaultdict(Acc)
     for gid, home, away, st in games:
+        if str(gid) in non_d1:
+            continue
         for s in st:
             if s[5]:
                 continue                     # garbage time
