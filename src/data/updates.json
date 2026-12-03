@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-02",
+    "product": "CFB Savant",
+    "version": "1.4.0",
+    "text": "Win chances and playoff odds now account for who's out, at every position but the offensive line and the kickers: the power rating is each team at full strength, each game adds what its absences are worth, and every schedule lists who was out and who may be.",
+    "href": "/cfb-savant"
+  },
+  {
+    "date": "2026-12-02",
     "product": "International Savant",
     "version": "1.0.0",
     "text": "New: EuroLeague, EuroCup and Next Gen players on percentile bars, adjusted for schedule and ranked at their position per 75 possessions, with RAPM, shot zones, lineups, team ratings and a league picker, back to 2000-01. More leagues to come",

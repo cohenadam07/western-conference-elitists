@@ -1,0 +1,142 @@
+{
+ "CB": {
+  "fill_in_games": 621,
+  "players": 443,
+  "opportunities": 38076.0,
+  "alpha": 100.0,
+  "heldout_mse_profile": 0.0005711206424530397,
+  "heldout_mse_fillin_mean": 0.0005724293422170744,
+  "heldout_mse_group_mean": 0.0005705084294649516,
+  "profile_used": true,
+  "fillin_mean": 0.01656175590782943,
+  "group_mean_all_players": 0.017875253690822317
+ },
+ "EDGE": {
+  "fill_in_games": 365,
+  "players": 294,
+  "opportunities": 22341.0,
+  "alpha": 100.0,
+  "heldout_mse_profile": 0.00041131589956790437,
+  "heldout_mse_fillin_mean": 0.0004130429657055836,
+  "heldout_mse_group_mean": 0.00044193554255052926,
+  "profile_used": true,
+  "fillin_mean": 0.02140631100650525,
+  "group_mean_all_players": 0.02749329968587979
+ },
+ "IDL": {
+  "fill_in_games": 248,
+  "players": 210,
+  "opportunities": 14767.0,
+  "alpha": 1.0,
+  "heldout_mse_profile": 0.00037415832319190274,
+  "heldout_mse_fillin_mean": 0.0003858369660402353,
+  "heldout_mse_group_mean": 0.0003778436213401547,
+  "profile_used": true,
+  "fillin_mean": 0.01751002323299569,
+  "group_mean_all_players": 0.019500476207450327
+ },
+ "K": {
+  "fill_in_games": 2,
+  "players": 2,
+  "profile_used": false,
+  "fillin_mean": -0.0036318573846639995,
+  "group_mean_all_players": 0.06092968209271964,
+  "note": "too few fill-ins to test"
+ },
+ "LB": {
+  "fill_in_games": 1184,
+  "players": 752,
+  "opportunities": 70685.0,
+  "alpha": 100.0,
+  "heldout_mse_profile": 0.0006558454850989765,
+  "heldout_mse_fillin_mean": 0.0006654650026111967,
+  "heldout_mse_group_mean": 0.000701372139421371,
+  "profile_used": true,
+  "fillin_mean": 0.021644883813394144,
+  "group_mean_all_players": 0.02793696126639815
+ },
+ "P": {
+  "fill_in_games": 363,
+  "players": 275,
+  "opportunities": 1621.0,
+  "alpha": 100.0,
+  "heldout_mse_profile": 0.36285000053272937,
+  "heldout_mse_fillin_mean": 0.36462462993502914,
+  "heldout_mse_group_mean": 0.373175482778923,
+  "profile_used": true,
+  "fillin_mean": -0.05049272325773691,
+  "group_mean_all_players": 0.058871312301253774
+ },
+ "QB": {
+  "fill_in_games": 2000,
+  "players": 1301,
+  "opportunities": 41898.0,
+  "alpha": 100.0,
+  "heldout_mse_profile": 0.1852211899591772,
+  "heldout_mse_fillin_mean": 0.18754402380547144,
+  "heldout_mse_group_mean": 0.19495913216836158,
+  "profile_used": true,
+  "fillin_mean": -0.06801116761283675,
+  "group_mean_all_players": 0.019606298243337553
+ },
+ "QRUSH": {
+  "fill_in_games": 1196,
+  "players": 817,
+  "opportunities": 8634.0,
+  "alpha": 1000.0,
+  "heldout_mse_profile": 0.29733469782396504,
+  "heldout_mse_fillin_mean": 0.297543286529783,
+  "heldout_mse_group_mean": 0.3018394858046112,
+  "profile_used": true,
+  "fillin_mean": 0.05131863371843075,
+  "group_mean_all_players": 0.11882532381897191
+ },
+ "REC": {
+  "fill_in_games": 13349,
+  "players": 6369,
+  "opportunities": 41097.30483035399,
+  "alpha": 10.0,
+  "heldout_mse_profile": 0.6694598279693226,
+  "heldout_mse_fillin_mean": 0.6891614725887191,
+  "heldout_mse_group_mean": 0.6913230714666658,
+  "profile_used": true,
+  "fillin_mean": 0.20209307764982007,
+  "group_mean_all_players": 0.25044941283025424
+ },
+ "RET": {
+  "fill_in_games": 685,
+  "players": 578,
+  "opportunities": 1530.0,
+  "alpha": 1000.0,
+  "heldout_mse_profile": 0.6677502764229861,
+  "heldout_mse_fillin_mean": 0.6665242189836715,
+  "heldout_mse_group_mean": 0.6665478996657137,
+  "profile_used": false,
+  "fillin_mean": -0.04604406884576566,
+  "group_mean_all_players": -0.01122542476779421
+ },
+ "RUSH": {
+  "fill_in_games": 4458,
+  "players": 2636,
+  "opportunities": 31728.0,
+  "alpha": 1000.0,
+  "heldout_mse_profile": 0.24069428598133308,
+  "heldout_mse_fillin_mean": 0.2427441480435346,
+  "heldout_mse_group_mean": 0.2434390901463927,
+  "profile_used": true,
+  "fillin_mean": -0.0436972106561782,
+  "group_mean_all_players": -0.016216968965835576
+ },
+ "S": {
+  "fill_in_games": 1112,
+  "players": 663,
+  "opportunities": 67829.0,
+  "alpha": 100.0,
+  "heldout_mse_profile": 0.0005920774752245566,
+  "heldout_mse_fillin_mean": 0.0006010238885813824,
+  "heldout_mse_group_mean": 0.0006010746368900207,
+  "profile_used": true,
+  "fillin_mean": 0.01835970306387211,
+  "group_mean_all_players": 0.01969807862177723
+ }
+}

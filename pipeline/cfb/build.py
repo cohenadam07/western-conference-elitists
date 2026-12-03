@@ -192,7 +192,13 @@ def current_site():
     """The current season's files from the tables on disk and the frozen state."""
     from . import rating
     state = load_state()
-    preds, weekly = rating.current(state["rating"])
+    if "rating_fs" in state and (REPO / "pipeline" / "cfb" / "state" / "avail_seed" / "seed.json").exists():
+        # 1.4.0: the season being played at full strength, with who was out and who may be (avail_seed.py: the
+        # same code as the full build, on this season's tables and the committed seed)
+        from . import avail_seed
+        preds, weekly = avail_seed.current(state)
+    else:
+        preds, weekly = rating.current(state["rating"])
     weekly.to_parquet(WORK / "ratings_current.parquet", index=False)
     X, sz, _ = site.write_season(C.CURRENT, state, extras(), weekly=weekly, preds=preds)
     site.write_index([site.index_entry(X)])

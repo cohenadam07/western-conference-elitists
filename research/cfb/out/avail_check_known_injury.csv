@@ -1,0 +1,5 @@
+test,team_games,p_standard,bins_standard,p_pooled,bins_pooled,slope,slope_lo90,slope_hi90,logloss,version,verdict,cap_bin_team_games,cap_bin_actual,cap_bin_se
+"reports era (Big 12, ACC, 2025-26)",274,0.00767233621849886,4.0,0.0022492913663191413,3.0,3.695597386990198,1.9949465867144178,5.396248187265978,0.5914363446859819,depth fix,fail,,,
+"running game, all absences (results test)",8897,0.05489160910305712,,,,,,,,depth fix,,4654.0,0.6178909340158324,0.22534716049594497
+"reports era (Big 12, ACC, 2025-26)",274,0.20256828306691432,5.0,0.14032277308617327,3.0,2.271493500470357,1.2597639532866067,3.2832230476541078,0.5869974972732414,depth fix + known-injury weight,fail,,,
+"running game, all absences (results test)",8897,0.04764270561247132,,,,,,,,depth fix + known-injury weight,,4654.0,0.6203277057758865,0.2253144636780485

@@ -8,8 +8,8 @@
 })(typeof self !== 'undefined' ? self : globalThis, function () {
   'use strict'
   const COL = { id: 0, name: 1, team: 2, slot: 3, cls: 4, jersey: 5, gp: 6, qual: 7, ht: 8, wt: 9, fr: 10, inferred: 11, head: 12, pos: 13 }
-  const TCOL = { id: 0, school: 1, abbr: 2, conf: 3, w: 4, l: 5, cw: 6, cl: 7, rating: 8, off: 9, def: 10, st: 11, resume: 12, resume_rank: 13, sos: 14, talent: 15, talent_rank: 16, ret_off: 17, ret_def: 18, coach: 19, games: 20, rating_rank: 21 }
-  const SCOL = { gid: 0, date: 1, week: 2, stype: 3, opp: 4, site: 5, conf: 6, final: 7, pf: 8, pa: 9, wp: 10, opp_rank: 11, opp_name: 12 }
+  const TCOL = { id: 0, school: 1, abbr: 2, conf: 3, w: 4, l: 5, cw: 6, cl: 7, rating: 8, off: 9, def: 10, st: 11, resume: 12, resume_rank: 13, sos: 14, talent: 15, talent_rank: 16, ret_off: 17, ret_def: 18, coach: 19, games: 20, rating_rank: 21, week_dr: 22, week_gid: 23 }
+  const SCOL = { gid: 0, date: 1, week: 2, stype: 3, opp: 4, site: 5, conf: 6, final: 7, pf: 8, pa: 9, wp: 10, opp_rank: 11, opp_name: 12, wp_fs: 13, out: 14, opp_out: 15 }
   const SLOT_TABLE = { QB: 'qb', RB: 'rush', WR: 'rec', TE: 'rec', EDGE: 'dfn', IDL: 'dfn', LB: 'dfn', CB: 'dfn', S: 'dfn', K: 'kick', P: 'punt' }
   const ok = (v) => v !== null && v !== undefined && Number.isFinite(+v)
 
@@ -343,5 +343,37 @@
 
   const bracketText = () => `Quarterfinals: ${BRACKET.map(([h, v, b], k) => `${b} vs ${v}/${h}${k ? '' : ' winner'}`).join(', ')}. Semifinals: the ${BRACKET[0][2]} and ${BRACKET[1][2]} quarterfinals meet; the ${BRACKET[2][2]} and ${BRACKET[3][2]} quarterfinals meet.`
 
-  return { COL, TCOL, SCOL, SLOT_TABLE, ok, pct, val, retPool, isRet, cardGroups, cardKey, headline, profile, weakComps, hasAdj, sample, confOf, tracked, pool, poolLabel, valuesFor, likely, display, row, statsFor, valueLine, recompute, total, line, splits, comps, teamRow, talent, TALENT_FROM, tbd, nth, chance, MONTHS, BRACKET, bracket, bracketText, FIELD_BG, TILE_MIN, contrast, tileColor }
+  // 1.4.0: an "out" cell, [kind, points, detail], in plain words. nameOf(id) gives a player's name.
+  // past: [[group, points, [ids]]]: who missed a finished game and what each group's absences cost.
+  // live: [[id, chance out, points if he alone is out, source]]: who may miss the next game.
+  const GROUP_WORDS = { QB: 'quarterback', RUSH: 'running game', REC: 'receivers', EDGE: 'edge rushers', IDL: 'interior line',
+    LB: 'linebackers', CB: 'corners', S: 'safeties', RET: 'returners', K: 'kicker', P: 'punter' }
+  function pts (v) { return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(1) }
+  function outItems (cell, nameOf) {
+    if (!cell || !cell[2] || !cell[2].length) return []
+    if (cell[0] === 'past') {
+      // groups that cost something, largest first; everyone else (no measurable cost, kickers, punters) on one line,
+      // each name once (a quarterback's runs sit in the running game, so he can appear in both)
+      const out = [], seen = new Set(), rest = []
+      cell[2].slice().sort((a, b) => a[1] - b[1]).forEach((g) => {
+        const nm = g[3] || g[2].map(nameOf)
+        if (g[0] !== 'K' && g[0] !== 'P' && Math.abs(g[1]) >= 0.05) {
+          nm.forEach((n) => seen.add(n))
+          out.push({ group: GROUP_WORDS[g[0]] || g[0], points: g[1], names: nm, text: (GROUP_WORDS[g[0]] || g[0]) + ': ' + nm.join(', ') + ' (' + pts(g[1]) + ')' })
+        } else nm.forEach((n) => { if (rest.indexOf(n) < 0) rest.push(n) })
+      })
+      const r = rest.filter((n) => !seen.has(n))
+      if (r.length) out.push({ group: 'also out', points: 0, names: r, text: 'also out, no measurable cost: ' + r.join(', ') })
+      return out
+    }
+    return cell[2].slice().sort((a, b) => b[1] - a[1]).map((r) => { const nm = r[4] || nameOf(r[0])
+      return { name: nm, chance: r[1], points: r[2], source: r[3], text: nm + ', ' + Math.round(100 * r[1]) + '% out (' + r[3] + '), ' + pts(r[2]) + ' if out' } })
+  }
+  // Adam, Dec 3 2026: the reports-era gate was waived. Wherever a man is priced from an availability report, say so.
+  const REPORT_LOW = 'Reported absences are likely priced low: in 2025-26 they cost about twice this.'
+  function reportLow (items) {
+    return (items || []).some((i) => /availability report/i.test(i.source || '')) ? REPORT_LOW : ''
+  }
+
+  return { COL, TCOL, SCOL, GROUP_WORDS, outItems, REPORT_LOW, reportLow, pts, SLOT_TABLE, ok, pct, val, retPool, isRet, cardGroups, cardKey, headline, profile, weakComps, hasAdj, sample, confOf, tracked, pool, poolLabel, valuesFor, likely, display, row, statsFor, valueLine, recompute, total, line, splits, comps, teamRow, talent, TALENT_FROM, tbd, nth, chance, MONTHS, BRACKET, bracket, bracketText, FIELD_BG, TILE_MIN, contrast, tileColor }
 })

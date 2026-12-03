@@ -1,0 +1,72 @@
+{
+ "K": {
+  "rule": "shift",
+  "f": null,
+  "loss": 0.0,
+  "loss_shift": 0.0,
+  "loss_prop_f0": 2.0,
+  "best_prop_f": 1.0,
+  "loss_best_prop": 0.0,
+  "games": 2
+ },
+ "P": {
+  "rule": "shift",
+  "f": null,
+  "loss": 0.3016291118133153,
+  "loss_shift": 0.3016291118133153,
+  "loss_prop_f0": 0.3381867612608223,
+  "best_prop_f": 0.6,
+  "loss_best_prop": 0.3023586972696118,
+  "games": 324
+ },
+ "QB": {
+  "rule": "prop",
+  "f": 0.6,
+  "loss": 0.26325110425537757,
+  "loss_shift": 0.2726210993627017,
+  "loss_prop_f0": 0.3189901236336535,
+  "best_prop_f": 0.6,
+  "loss_best_prop": 0.26325110425537757,
+  "games": 1813
+ },
+ "QRUSH": {
+  "rule": "shift",
+  "f": null,
+  "loss": 0.27206678007393276,
+  "loss_shift": 0.27206678007393276,
+  "loss_prop_f0": 0.3080123098932018,
+  "best_prop_f": 0.5,
+  "loss_best_prop": 0.29259170643372895,
+  "games": 1084
+ },
+ "REC": {
+  "rule": "shift",
+  "f": null,
+  "loss": 0.10166588130170197,
+  "loss_shift": 0.10166588130170197,
+  "loss_prop_f0": 0.11618292558686893,
+  "best_prop_f": 0.0,
+  "loss_best_prop": 0.11618292558686893,
+  "games": 1821
+ },
+ "RET": {
+  "rule": "shift",
+  "f": null,
+  "loss": 0.49556200453112964,
+  "loss_shift": 0.49556200453112964,
+  "loss_prop_f0": 0.5603570568665058,
+  "best_prop_f": 0.0,
+  "loss_best_prop": 0.5603570568665058,
+  "games": 406
+ },
+ "RUSH": {
+  "rule": "shift",
+  "f": null,
+  "loss": 0.17778899457137437,
+  "loss_shift": 0.17778899457137437,
+  "loss_prop_f0": 0.21562802008857984,
+  "best_prop_f": 0.3,
+  "loss_best_prop": 0.20849758377754368,
+  "games": 3013
+ }
+}

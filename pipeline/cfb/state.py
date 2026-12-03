@@ -110,6 +110,9 @@ def build():
     # ---- rating prior and simulator spread
     from .resume import rating_uncertainty
     st["rating"] = json.loads((WORK / "rating_state.json").read_text())
+    # 1.4.0: the full-strength rating's prior for the season being played (rating.run_fs, avail.fullstrength)
+    if (WORK / "rating_state_fs.json").exists():
+        st["rating_fs"] = json.loads((WORK / "rating_state_fs.json").read_text())
     st["tau"] = {str(k): float(v) for k, v in rating_uncertainty().items()}
     # ---- teams
     fbs = pd.read_parquet(WORK / "fbs_teams.parquet")

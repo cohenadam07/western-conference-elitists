@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "International Savant's eleven intl_ tools (connector 3.11.0), on top of the Contract tab (3.10.0), as main will list it once merged",
+ "commit": "the CFB availability build on top of main 99f0191fb3: CFB Savant 1.4.0 adds the absences to cfb_game's description (connector changes approved by Adam, Dec 2 2026; cfb_availability dropped Dec 3 to keep the founder listing under its cap); nothing else differs from main's listing",
  "public": {
   "tools": 96,
-  "tools_sha256": "273b33451c1a59908b1eea38d02a3add0b683236b3b65842ae4ff0039736027f",
+  "tools_sha256": "b4fb43011e805849807e8a9c9b0a58d76c08a32fbebb68920c3171f30fde2ee7",
   "instructions_sha256": "e82b98665edd64b09b9af7b66e7106b91d9ed67f49960b86fbf78830c91068dc",
-  "upfront": 87536
+  "upfront": 87591
  },
  "key": {
   "tools": 97,
-  "tools_sha256": "beb014e1cdaa931fd997376736b677e0d36e6bdb84027d79f9ccc4a741555f3a",
+  "tools_sha256": "4a9b5a15f7e569a3356579bd10c974e8823d383b9358225818dc8ecd7d54b02e",
   "instructions_sha256": "89203ee754b7e90f16b5131c1988cf4310d433f10b1ba71b359ab1781a09c84d",
-  "upfront": 91522
+  "upfront": 91577
  },
  "unknown": {
   "tools": 96,
-  "tools_sha256": "273b33451c1a59908b1eea38d02a3add0b683236b3b65842ae4ff0039736027f",
+  "tools_sha256": "b4fb43011e805849807e8a9c9b0a58d76c08a32fbebb68920c3171f30fde2ee7",
   "instructions_sha256": "ad8fd33766c853578d0f905094c521309e0a9b44d780bcc30e3dc3e669748d35",
-  "upfront": 87536
+  "upfront": 87591
  },
  "unchecked": {
   "tools": 96,
-  "tools_sha256": "273b33451c1a59908b1eea38d02a3add0b683236b3b65842ae4ff0039736027f",
+  "tools_sha256": "b4fb43011e805849807e8a9c9b0a58d76c08a32fbebb68920c3171f30fde2ee7",
   "instructions_sha256": "14bc4b41995142c8fe0a106fe121583828afed494fac1fb69e1e256a5901ee26",
-  "upfront": 87536
+  "upfront": 87591
  }
 }

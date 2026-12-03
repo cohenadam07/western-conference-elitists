@@ -29,7 +29,7 @@ dataroom() {
 publish() {
   dataroom
   git add public/dataroom 2>/dev/null
-  git add public/cfb data/cfb-refresh.json pipeline/cfb/state/heads.json
+  git add public/cfb data/cfb-refresh.json data/cfb-predictions pipeline/cfb/state/heads.json
   git diff --cached --quiet && { echo "nothing changed"; return 0; }
   git commit -q -m "College Football Savant: refresh $(date -u +%F)"
   for i in 1 2 3 4; do
@@ -40,13 +40,41 @@ publish() {
   return 1
 }
 
+portal_list() {
+  # The bowl portal rule's list (pipeline/cfb/portal_daily.py): the Mac pushes it to the data branch cfb-portal once a
+  # day from Dec 1 to the title game. Missing is fine: the rule then says it is idle.
+  git fetch -q --depth=1 origin cfb-portal 2>/dev/null && git show FETCH_HEAD:portal.json > "$CFB_HOME/portal.json" \
+    && echo "portal list: $(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(len(d["rows"]), "men, pulled", d["pulled"])' "$CFB_HOME/portal.json")" \
+    || { rm -f "$CFB_HOME/portal.json"; echo "portal list: none on cfb-portal"; }
+  return 0
+}
+
+report_table() {
+  # The Big 12's and ACC's availability reports (Adam, Dec 3 2026, option a): the Mac pushes the season's derived rows,
+  # encrypted, to the data branch cfb-reports; opened here with the repository secret CFB_REPORTS_KEY into the table
+  # the model reads. Missing, no key, or a file that will not open: the model runs on its other signals, with a warning.
+  rm -f "$CFB_HOME/work/avail_reports.parquet"
+  [ -n "${CFB_REPORTS_KEY:-}" ] || { echo "::warning::reports: no CFB_REPORTS_KEY secret: the other signals stand"; return 0; }
+  git fetch -q --depth=1 origin cfb-reports 2>/dev/null && git show FETCH_HEAD:reports.enc > "$RUNNER_TEMP/reports.enc" \
+    || { echo "::warning::reports: none on cfb-reports: the other signals stand"; return 0; }
+  python3 -W ignore -m pipeline.cfb.avail_reports unseal "$RUNNER_TEMP/reports.enc" || echo "::warning::reports: the derived file did not open: the other signals stand"
+  rm -f "$RUNNER_TEMP/reports.enc"
+  return 0
+}
+
 case "${1:-once}" in
   once)
     python3 -m pipeline.cfb.build active || { echo "offseason: nothing to refresh"; exit 0; }
+    portal_list
+    report_table
     python3 -W ignore -m pipeline.cfb.build refresh || exit 1
+    python3 -W ignore -m pipeline.cfb.predlog append || echo "::warning::the prediction log was not written"
     publish ;;
   dry)
+    portal_list
+    report_table
     python3 -W ignore -m pipeline.cfb.build refresh; rc=$?
+    python3 -W ignore -m pipeline.cfb.predlog append --dry || echo "::warning::the prediction log failed"
     git status --short public/cfb data | head -20; git status --short public/cfb | wc -l; du -sh public/cfb
     exit $rc ;;
 esac

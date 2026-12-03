@@ -8,6 +8,12 @@
    history), the committed state in pipeline/cfb/state, and a copy of public/cfb's index. CFB_OFFLINE=1
    makes it read exactly the responses step 1 saw. Output goes to a temp folder (CFB_PUB).
 3. Every current-season file and index.json is compared byte for byte.
+
+    python -m pipeline.cfb.refresh_check --with-reports
+
+The same, with the availability reports as the cloud gets them (Adam, Dec 3 2026: option a): the season's derived
+rows, sealed with the Mac's key and opened in the clean room. Without them, the clean room prices report-listed men
+on the recency order and the comparison fails wherever one of them sat.
 """
 import os
 import shutil
@@ -43,6 +49,12 @@ def main():
         (home / "raw").mkdir(parents=True)
         shutil.copytree(HOME / "raw" / "espn_live", home / "raw" / "espn_live")
         out.mkdir()
+        if "--with-reports" in sys.argv[1:]:
+            (home / "work").mkdir(exist_ok=True)
+            from . import avail_reports as AR
+            AR.seal(home / "reports.enc")                       # the cloud's path: the derived rows, sealed and opened
+            AR.unseal(home / "reports.enc", out=home / "work" / "avail_reports.parquet")
+            print("clean room: with the derived report file, sealed and opened as the cloud does (cloud_run.sh report_table)")
         shutil.copy(pub / "index.json.gz", out / "index.json.gz")
         env2 = dict(env, CFB_HOME=str(home), CFB_PUB=str(out), CFB_OFFLINE="1")
         r = subprocess.run([py, "-m", "pipeline.cfb.build", "refresh"], cwd=REPO, env=env2)

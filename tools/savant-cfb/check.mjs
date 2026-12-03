@@ -215,7 +215,7 @@ test('the page parses, names its pools and carries the footer every product page
   const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
   const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop()[1]
   assert.doesNotThrow(() => new Function(js))
-  for (const re of [/poolLabel/, /POOL: /, /viewport-fit=cover/, /prefers-reduced-motion:reduce/, /Ask it in Claude with the WCE connector/, /id="ver"/, /New in 1\.3\.0/, /ESPN play-by-play/, /wce-nav\.js/, /savant-cfb\.js/, /Margin never enters the résumé score/, /not tracked/, /the model\\'s view, not a verdict|The model\\'s view, not a verdict/]) assert.match(html, re)
+  for (const re of [/poolLabel/, /POOL: /, /viewport-fit=cover/, /prefers-reduced-motion:reduce/, /Ask it in Claude with the WCE connector/, /id="ver"/, /New in 1\.4\.0/, /ESPN play-by-play/, /wce-nav\.js/, /savant-cfb\.js/, /Margin never enters the résumé score/, /not tracked/, /the model\\'s view, not a verdict|The model\\'s view, not a verdict/]) assert.match(html, re)
   assert.match(html, /family=Anton/)
   assert.doesNotMatch(html, /x-dc|support\.js|Harbor State|Marcus Delane/, 'the mockups\' runtime or invented names shipped')
   assert.match(js, /No committee ranking is used anywhere on this page/)
@@ -437,10 +437,10 @@ test('1.1.1: an opponent not yet decided has no FCS tag and no win chance', asyn
   assert.equal(M.tbd(-2), true)
   assert.equal(M.tbd(61), false)
   assert.equal(M.tbd(null), false)
-  assert.match(readFileSync(path.join(ROOT, 'pipeline', 'cfb', 'site.py'), 'utf8'), /if opp < 0:\n(\s+#.*\n)+\s+wp = None/)
+  assert.match(readFileSync(path.join(ROOT, 'pipeline', 'cfb', 'site.py'), 'utf8'), /if opp < 0:\n(\s+#.*\n)+\s+wp = (wpf = )?None/)
   const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
   assert.match(html, /tb=M\.tbd\(g\[SC\.opp\]\)/)
-  assert.match(html, /\(tb\?'—':M\.chance\(g\[SC\.wp\]\)\)/)
+  assert.match(html, /\(tb\?'—':M\.chance\(g\[SC\.wp\]\)/)
   // every placeholder opponent the current files hold, through the connector
   const y = idx.current, SCI = Object.fromEntries(read(`t/${y}/61.json`).sched_cols.map((c, i) => [c, i]))
   for (const f of readdirSync(path.join(CFB, 't', String(y)))) {
@@ -571,4 +571,57 @@ test('1.3.0: every bracket tile reads against the navy page, and its text agains
   for (const t of ['Penn State', 'Notre Dame', 'Michigan', 'Utah State']) assert.ok(swapped.has(t), `${t} is near navy and must swap`)
   for (const t of ['Boise State', 'Pittsburgh', 'Alabama', 'Georgia']) assert.ok(!swapped.has(t), `${t} reads on navy and keeps its colour`)
   assert.deepEqual(M.tileColor('061440', 'ffffff'), { bg: '#ffffff', fg: '#061440', swapped: true, base: '#061440' })
+})
+
+// ---- 1.4.0: availability. Ratings at full strength; each game adds what its absences are worth --------------
+test('1.4.0: every schedule from 2014 carries both win chances and who was out, and they agree with each other', () => {
+  let games = 0, moved = 0, live = 0
+  for (const s of SEASONS.filter((x) => x >= 2014)) {
+    const D = read(`teams/${s}.json`)
+    for (const r of D.teams) {
+      const F = read(`t/${s}/${r[M.TCOL.id]}.json`), c = Object.fromEntries(F.sched_cols.map((k, i) => [k, i]))
+      assert.ok('wp_fs' in c && 'out' in c && 'opp_out' in c, `${s} ${F.name}: no availability columns`)
+      for (const g of F.sched) {
+        if (g[c.wp] == null) { assert.equal(g[c.wp_fs], null, `${s} ${F.name}: a full-strength chance with no chance`); continue }
+        games++
+        const a = g[c.out], b = g[c.opp_out]
+        for (const cell of [a, b].filter(Boolean)) {
+          assert.ok(cell[0] === 'past' || cell[0] === 'live', `${s} ${F.name}: cell kind ${cell[0]}`)
+          if (cell[0] === 'past') {
+            assert.ok(cell[1] <= 0, `${s} ${F.name} ${g[c.gid]}: an absence made a team better (${cell[1]})`)
+            const sum = cell[2].reduce((t, x) => t + x[1], 0)
+            assert.ok(Math.abs(sum - cell[1]) <= 0.03 * cell[2].length + 0.01, `${s} ${F.name} ${g[c.gid]}: groups ${sum} vs total ${cell[1]}`)
+            for (const x of cell[2]) assert.equal(x[2].length, x[3].length, 'every absent id has a name')
+          } else {
+            live++
+            for (const x of cell[2]) assert.ok(x[1] >= 0 && x[1] <= 1 && x[2] <= 0 && typeof x[3] === 'string' && x[4], `${s} ${F.name}: live row ${x}`)
+          }
+          // a man can cost two groups (a quarterback's passing and his runs), each its own line; but no line repeats
+          // a name, and "also out, no measurable cost" never names a man already priced above it
+          const items = M.outItems(cell, String), costed = new Set(items.filter((i) => i.group !== 'also out').flatMap((i) => i.names || [i.name]))
+          for (const i of items) { const n = i.names || [i.name]; assert.equal(new Set(n).size, n.length, `${s} ${F.name}: a name twice in one line`) }
+          for (const i of items.filter((i) => i.group === 'also out')) assert.ok(i.names.every((n) => !costed.has(n)), `${s} ${F.name}: "also out" repeats a priced man`)
+        }
+        const mine = a && a[0] === 'past' ? a[1] : 0, theirs = b && b[0] === 'past' ? b[1] : 0
+        if (!(a && a[0] === 'live') && !(b && b[0] === 'live')) {
+          if (mine === 0 && theirs === 0) assert.ok(Math.abs(g[c.wp] - g[c.wp_fs]) <= 0.0015, `${s} ${F.name} ${g[c.gid]}: nobody out, yet ${g[c.wp]} vs ${g[c.wp_fs]}`)
+          if (mine - theirs < -0.05) assert.ok(g[c.wp] <= g[c.wp_fs] + 0.0005, `${s} ${F.name} ${g[c.gid]}: lost more, yet its chance rose`)
+          if (mine - theirs > 0.05) assert.ok(g[c.wp] >= g[c.wp_fs] - 0.0005, `${s} ${F.name} ${g[c.gid]}: lost less, yet its chance fell`)
+        }
+        if (Math.abs(g[c.wp] - g[c.wp_fs]) >= 0.005) moved++
+      }
+    }
+  }
+  assert.ok(games > 10000 && moved > 0.1 * games, `${games} games, ${moved} moved by absences`)
+})
+
+test('1.4.0: the page shows both numbers and who is out, and says what is not counted', () => {
+  const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
+  assert.match(html, /function outRow\(g,opn,me,d,pix\)/)
+  assert.match(html, /at full strength<\/span>/)
+  assert.match(html, /The offensive line, kickers and punters are not counted yet/)
+  assert.match(html, /Kickers and punters are never counted/)
+  assert.match(html, /details\.outd\{position:sticky;left:0/, 'the absence text stays inside a phone\'s width')
+  const up = JSON.parse(readFileSync(path.join(ROOT, 'src', 'data', 'updates.json'), 'utf8'))
+  assert.ok(up.some((u) => u.product === 'CFB Savant' && u.version === '1.4.0'))
 })

@@ -16,6 +16,12 @@ on:
   schedule:
     - cron: '7 10 * 8-12,1 *'     # daily, late August to the title game
     - cron: '13 8 * 8-12,1 0'     # Sunday morning, for Saturday's slate
+    # 1.4.0: availability reports. Wednesday to Saturday nights ET = Thursday to Sunday in UTC, at the start, middle
+    # and end of the conference sites' robots.txt Visit-time, which Adam ruled is read as UTC 01:00-06:45 (Dec 2 2026).
+    # pipeline/cfb/avail_live.py polite_get refuses any fetch outside that window whatever starts it.
+    - cron: '7 1 * 8-12,1 0,4-6'
+    - cron: '51 3 * 8-12,1 0,4-6'
+    - cron: '23 6 * 8-12,1 0,4-6'
   workflow_dispatch:
     inputs:
       mode:
@@ -24,7 +30,7 @@ on:
         options: [once, dry]
         default: once
   push:
-    branches: [college-football-savant]
+    branches: [college-football-savant, cfb-1.2-availability]
     paths: ['pipeline/cfb/**', '.github/workflows/college-football-savant-refresh.yml']
 
 concurrency:
@@ -65,6 +71,7 @@ jobs:
       - name: Refresh
         env:
           GH_TOKEN: ${{ github.token }}
+          CFB_REPORTS_KEY: ${{ secrets.CFB_REPORTS_KEY }}     # opens the derived report file (cloud_run.sh report_table)
         run: |
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.inputs.mode }}" = "dry" ]; then
             exec bash pipeline/cfb/cloud_run.sh dry

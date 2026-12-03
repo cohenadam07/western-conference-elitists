@@ -87,11 +87,12 @@ class Live:
         self.tau = {int(k): float(v) for k, v in state["tau"].items()}
         self.has_ccg = {c: True for c in sorted(set(self.conf)) if "Independent" not in c}
         # a title game ESPN has already filled in (after the regular season): its pairing, and its result once played
-        self.known = {}
+        self.known, self.known_gid = {}, {}
         for r in self.title_rows.itertuples():
             if r.home in self.ix and r.away in self.ix and r.home_conf == r.away_conf and r.home_conf in self.has_ccg:
                 res = None if not r.final else (r.home_margin > 0)
                 self.known[r.home_conf] = (self.ix[r.home], self.ix[r.away], res)
+                self.known_gid[r.home_conf] = r.game_id
 
     def team_games(self, games):
         a = pd.DataFrame({"t": games.hi, "o": games.ai, "site": games.site, "won": games.hwin, "fw": games.fw, "gid": games.game_id})
@@ -185,7 +186,9 @@ class Live:
         return int(i)
 
     # ---------------------------------------------------------------- simulator
-    def simulate(self, n=N_SIMS):
+    def simulate(self, n=N_SIMS, dr=None):
+        """dr (1.4.0): {(game_id, team_id): ΔR scenario draws} for games left, from avail_live.sim_draws; each
+        simulated season picks one scenario per team-game. Without it, every game is played at full strength."""
         y, T = self.y, len(self.teams)
         rng = np.random.default_rng([y, self.last_fw, 20261110])
         Rb, hfa, sigma = self.R, self.hfa, self.sigma
@@ -198,7 +201,15 @@ class Live:
         hi, ai = fut.hi.to_numpy(), fut.ai.to_numpy()
         Rh = np.where(hi >= 0, Rs[:, np.clip(hi, 0, None)], FCS_RATING)
         Ra = np.where(ai >= 0, Rs[:, np.clip(ai, 0, None)], FCS_RATING)
-        fhw = (Rh - Ra + hfa * fut.site.to_numpy() + rng.normal(0, sigma, (n, len(fut)))) > 0 if len(fut) else np.zeros((n, 0), dtype=bool)
+        A = np.zeros((n, len(fut)))
+        if dr and len(fut):
+            rng_a = np.random.default_rng([y, self.last_fw, 20261202])
+            for j, (gid, h_, a_) in enumerate(zip(fut.game_id, fut.home, fut.away)):
+                for team, sg in ((h_, 1.0), (a_, -1.0)):
+                    d = dr.get((gid, team))
+                    if d is not None and len(d):
+                        A[:, j] += sg * d[rng_a.integers(0, len(d), n)]
+        fhw = (Rh - Ra + hfa * fut.site.to_numpy() + A + rng.normal(0, sigma, (n, len(fut)))) > 0 if len(fut) else np.zeros((n, 0), dtype=bool)
         for df, hw in ((known, np.broadcast_to(known.hwin.to_numpy(), (n, len(known)))), (fut, fhw)):
             h_, a_ = df.hi.to_numpy(), df.ai.to_numpy()
             for j in range(len(df)):
@@ -271,7 +282,15 @@ class Live:
                         t1, t2 = mem[o[:, 0]], mem[o[:, 1]]
                 r = None
             if r is None:
-                w1 = (Rs[rows, t1] - Rs[rows, t2] + rng.normal(0, sigma, n)) > 0
+                a_tg = np.zeros(n)
+                gid = self.known_gid.get(c) if c in self.known else None
+                if dr and gid is not None:           # a title game already set: both sides' absences, drawn
+                    rng_t = np.random.default_rng([y, self.last_fw, 20261202, len(c)])
+                    for tt, sg in ((self.teams[t1[0]], 1.0), (self.teams[t2[0]], -1.0)):
+                        d = dr.get((gid, int(tt)))
+                        if d is not None and len(d):
+                            a_tg += sg * d[rng_t.integers(0, len(d), n)]
+                w1 = (Rs[rows, t1] - Rs[rows, t2] + a_tg + rng.normal(0, sigma, n)) > 0
             else:
                 w1 = np.full(n, bool(r))
             champ[c] = np.where(w1, t1, t2)
