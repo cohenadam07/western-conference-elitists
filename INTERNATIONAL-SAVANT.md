@@ -117,6 +117,13 @@ International Savant data must never feed Edge Lab or any betting feature.
   coefficient fit (`rapm.py bi`) now writes every season's box impact to `rapm/bi/` before any fit, and the
   priors read only that (the bundle carries it: the cloud has no shot rows to recompute it). Tested from an
   empty `rapm/` with EuroCup fitted before EuroLeague: 0 of 60 season files differ from the settled build.
+- **A player the league drops from a people list keeps his record** (found while checking the bundle). The
+  engine removed Enoch Boakye (Reyer Venezia) from EuroCup 2026-27's people list on Dec 3. A refresh then lost
+  his birthdate and bio, so his CBB link fell to a near-miss and his height (and position bucket) went too.
+  `euroleague.people()` now keeps anyone a refresh drops in `people.departed.json.gz` beside the list (raw
+  cache, private) and returns him with it. His record was restored there from the Dec 2 build's identity file.
+  The cloud keeps its own sidecar in the Actions cache from tonight on; until then the bundle's links and
+  carry file hold what it needs.
 - **`draft.template.html`** (in `~/Basketball-Savant`, not this repo) now has the International Savant block:
   its CSS, `intlBlock()` and the call in the prospect card, copied from `public/draft-savant.html`. The
   template renders and its script parses. Left uncommitted there: the file already carried someone's
