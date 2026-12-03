@@ -19,7 +19,9 @@ published games file where the cloud has only the season in progress).
   the connector say "D1 games, as on/off". The Data Room's `cbb.units` Parquet for 2024-25 and 2025-26 is
   rewritten from them after the merge (`parquet_publish.sh cbb <season>`).
 - **Not changed:** RAPM already left these games out (the non-D1 side has no five, and RAPM needs five a side).
-  Rotation maps still count them: they show who plays when, not how well.
+  Rotation maps still count them (they show who plays when, not how well), and now say so (Adam, Dec 3):
+  "includes non-D1 games" on the page's map and in `cbb_rotation` (its text, and `includes_non_d1` in its
+  structured answer).
 
 ## What's new in 1.5.1 (Dec 3, 2026): on/off credited right, and a gate on every refresh
 
