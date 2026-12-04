@@ -697,6 +697,26 @@ def lite(public, season):
     return json.loads(d)
 
 
+def cloud_owns_current(public):
+    """True when this run must leave the season in progress alone: it writes the repo's own public/ from
+    outside GitHub Actions. Only the cloud publishes the season in progress (Dec 2026): the Mac's copy of
+    ESPN and the cloud's drifted apart, and every Mac build of it republished different numbers until the
+    cloud's next refresh put its own back. A build into any other folder (determinism.py's) is free, and
+    CBB_LOCAL_CURRENT=1 overrides."""
+    return (os.path.realpath(public) == os.path.realpath(PUBLIC) and not os.environ.get("GITHUB_ACTIONS")
+            and os.environ.get("CBB_LOCAL_CURRENT") != "1")
+
+
+def published_tracked(public, season):
+    """The season's tracked fields as the published index has them (the cloud's), for a local build."""
+    try:
+        idx = json.loads(gzip.decompress(open(os.path.join(public, "cbb", "index.json.gz"), "rb").read()))
+    except (OSError, ValueError):
+        return None
+    row = next((r for r in idx.get("seasons", []) if r.get("season") == season), None)
+    return {k: v for k, v in row.items() if k not in ("season", "through", "players", "qualified", "context")} if row else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--public", default=PUBLIC)
@@ -708,6 +728,10 @@ def main():
     log = lambda m: print(time.strftime("%H:%M:%S"), m, flush=True)  # noqa: E731
     gen = a.generated or dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     public = os.path.abspath(a.public)
+    local = cloud_owns_current(public) and C.CURRENT in a.seasons
+    if local and a.merge == C.CURRENT:
+        raise SystemExit(f"{C.CURRENT} is the season in progress and only the cloud publishes it; this build writes the repo's "
+                         f"public/ from outside GitHub Actions. Build it into another folder (--public), or set CBB_LOCAL_CURRENT=1.")
     registry(public, gen)
     tr = {}
     os.makedirs(os.path.join(HOME, "tmp-teams"), exist_ok=True)
@@ -721,6 +745,10 @@ def main():
     a.seasons = keep
     for s in a.seasons:
         tr[s] = tracked(s)
+        if local and s == C.CURRENT:
+            tr[s] = published_tracked(public, s) or tr[s]
+            log(f"{s}: the season in progress stays as the cloud published it (only the cloud publishes it)")
+            continue
         if a.revalue:
             d = lite(public, s)
             CV.apply_doc(d, s)

@@ -4,6 +4,7 @@ cloud_cbb.py — one refresh of the season in progress (GitHub Actions; the Mac 
     python3 cloud_cbb.py check <site>       exit 10 if a new final has settled, 0 if not
     python3 cloud_cbb.py refresh <site>     pull, rebuild, merge into public/cbb, write the heartbeat
     python3 cloud_cbb.py pending <site>     exit 10 while today's slate has games in play
+    python3 cloud_cbb.py overdue <site>     exit 3 while any final's re-fetch is overdue (the publish gate)
     python3 cloud_cbb.py bundle <dir>       the finished seasons' working files, for cbb-bundles
     python3 cloud_cbb.py ages <dir>         the Mac's weekly ages for the season in progress
 
@@ -12,6 +13,12 @@ at two in a row `espn_cloud_blocked` is set and the run reads the raw files the 
 cbb-data branch (rung 2). If those stop too, CBBD (rung 3), then NCAA.com (rung 4). The heartbeat
 records where each game came from, play-by-play coverage, the clean-lineup and coordinate rates, the
 CBBD calls this month and the day's NCAA-vs-ESPN count, and the freshness alarm reads it.
+
+The raw copies (Dec 2026): each refresh asks ESPN again for the finals the re-fetch rule says are due
+(espn_cbb.due: under a week old every run, unfinished ones daily, the rest weekly; CBB_REFETCH names more),
+and writes every final's fingerprint to data/cbb-raw-manifest.json (MANIFEST: hashes only, no raw), which
+the Mac compares with its own copies every morning (mac_copies.py). While any re-fetch is overdue
+(espn_cbb.overdue) the run does not publish (cloud_run.sh audit_gate).
 """
 import datetime as dt
 import json
@@ -29,6 +36,7 @@ import espn_cbb as E  # noqa: E402
 SEASON = os.environ.get("CBB_SEASON") or C.CURRENT
 SETTLE_MINUTES = 20
 BEAT = "data/cbb-refresh.json"
+MANIFEST = "data/cbb-raw-manifest.json"
 
 
 def beat(site):
@@ -68,6 +76,22 @@ def pending(site):
     return 10 if left else 0
 
 
+def overdue(site):
+    """The publish gate's first question: is every final's copy as fresh as the rule requires?"""
+    p = os.path.join(E.ROOT, SEASON, "days.json")
+    if not os.path.exists(p):
+        print("no days.json here: nothing to judge")
+        return 0
+    late = E.overdue(SEASON, json.load(open(p)))
+    if not late:
+        print("every final's copy is within its re-fetch window")
+        return 0
+    for g, why, h in late[:20]:
+        print(f"  {g}: {why}, {h} h since it was fetched" if why != "asked for" else f"  {g}: asked for {h} h ago, not fetched since")
+    print(f"{len(late)} final(s) overdue for a re-fetch from ESPN: {' '.join(g for g, _, _ in late[:12])}")
+    return 3
+
+
 def run(*a):
     r = subprocess.run([sys.executable, "-W", "ignore"] + list(a), cwd=HERE)
     if r.returncode:
@@ -79,12 +103,9 @@ def refresh(site):
     source, fails = "espn-cloud", int(b.get("espn_fails") or 0)
     try:
         seen = E.sweep(SEASON)
-        # the last three days are asked again, for corrections
-        cut = (dt.date.today() - dt.timedelta(3)).isoformat()
-        for e in E.finals(seen):
-            if e["date"] >= cut and os.path.exists(E.raw_path(SEASON, e["id"])):
-                os.remove(E.raw_path(SEASON, e["id"]))
-        E.pull_summaries(SEASON, seen)
+        # finals already held are asked again by the rule (espn_cbb.due), and any named in CBB_REFETCH
+        E.pull_summaries(SEASON, seen, wanted=(os.environ.get("CBB_REFETCH") or "").replace(",", " ").split())
+        E.write_manifest(os.path.join(site, MANIFEST), SEASON, E.manifest(SEASON, seen))
         fails = 0
     except Exception as ex:  # noqa
         fails += 1
@@ -189,4 +210,4 @@ if __name__ == "__main__":
     # (the sweep, the summaries) back until exit, so the log showed them after the build they precede.
     sys.stdout.reconfigure(line_buffering=True)
     cmd, arg = sys.argv[1], os.path.abspath(sys.argv[2])
-    sys.exit({"check": check, "pending": pending, "refresh": refresh, "bundle": bundle, "ages": ages}[cmd](arg))
+    sys.exit({"check": check, "pending": pending, "refresh": refresh, "overdue": overdue, "bundle": bundle, "ages": ages}[cmd](arg))

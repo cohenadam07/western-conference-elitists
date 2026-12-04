@@ -9,7 +9,8 @@
 #   cloud_run.sh determinism S..   determinism.py on whole seasons, finished ones too, publishing nothing: each
 #                                  season is pulled from ESPN (2 requests at a time) into the runner's temporary
 #                                  folder, which no cache keeps, then built twice under two hash seeds
-# Before anything is staged, the on/off credit audit (audit_onoff.py gate) must pass. If it fails,
+# Before anything is staged, every final's copy must be within its re-fetch window (cloud_cbb.py overdue)
+# and the on/off credit audit (audit_onoff.py gate) must pass. If either fails,
 # nothing is published: the run's files are put back so the site keeps the last good data, the Control
 # Room hears why, and the run exits 3 (a watcher stops; the next scheduled one tries again).
 set -uo pipefail
@@ -53,8 +54,14 @@ seed() {
 AUDIT_FAILED=3
 audit_gate() {
   local out rc why
-  out=$(python3 -W ignore $CC/audit_onoff.py gate --public public 2>&1); rc=$?
-  echo "$out" | tail -30
+  # Dec 2026: no publishing from a copy of ESPN that should have been asked for again and was not (a
+  # failed re-fetch, or one the Mac asked for that never came): espn_cbb.overdue
+  out=$(python3 -W ignore $CC/cloud_cbb.py overdue . 2>&1); rc=$?
+  echo "$out" | tail -22
+  if [ $rc -eq 0 ]; then
+    out=$(python3 -W ignore $CC/audit_onoff.py gate --public public 2>&1); rc=$?
+    echo "$out" | tail -30
+  fi
   if [ $rc -eq 0 ]; then
     local S; S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
     out=$(python3 -W ignore $CC/determinism.py "$S" --parallel --work "$RUNNER_TEMP" 2>&1); rc=$?
@@ -78,6 +85,7 @@ audit_gate() {
 publish() {
   audit_gate || return $?
   git add public/cbb data/cbb-refresh.json
+  [ -f data/cbb-raw-manifest.json ] && git add data/cbb-raw-manifest.json
   [ -d public/cbcs ] && git add public/cbcs
   # The connector's Data Room catalog: this season's row counts and dates for the college tables
   # savant_data serves straight from public/cbb and public/cbcs. Never fails the run.

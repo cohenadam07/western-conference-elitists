@@ -1,5 +1,27 @@
 # College Basketball Savant 1.6.0
 
+## What's new in 1.6.1 (Dec 2026): ESPN's latest copy, on the Mac and in the cloud
+
+ESPN revises a final for days, sometimes weeks. On Dec 3 2026, 37 of 1,780 games of 2026-27 differed between the
+Mac's copy and the cloud's, and the site alternated between them (`pipeline/college/audit/espn-copies-2026-27.md`).
+
+- **Each copy has a fingerprint**, a hash of exactly what the pipeline reads, part by part (`copies.py`,
+  `<season>/raw-meta.json`).
+- **Both machines ask again by one rule:** every run while a final is under a week old; every 20 hours up to 45 days
+  while ESPN hasn't finished it or it failed the play-by-play gate; weekly otherwise.
+- **A copy is never replaced by one that holds less** (no longer final, or a whole part gone). On the Mac the
+  replaced copy is kept in `raw-replaced/`.
+- **The cloud publishes every final's fingerprint** (`data/cbb-raw-manifest.json`, hashes only), and **the Mac checks
+  it every morning** (7:17am ET, Control Room `cbb-copies`). It asks ESPN once about each game that differs and
+  updates whichever side is behind; a game still differing the next morning turns the job red.
+- **No publish while a re-fetch is overdue** (more than 36 hours past its interval, or asked for by name and never
+  come).
+- **Only the cloud publishes the season in progress:** a build on the Mac into the repo's `public/` leaves the
+  current season's files as published.
+
+Washington–Utah Tech and Quinnipiac–Maine leave on/off, lineups and RAPM once the cloud holds ESPN's latest copy:
+ESPN's current box disagrees with its own play-by-play in both (Adam, Dec 3). They return when ESPN fixes them.
+
 ## What's new in 1.6.0 (Dec 3, 2026): lineups per side, and a repair that never decides which games count
 
 PR #61. The full review is in `pipeline/college/audit/` (`pr61-round1-review.md`, `pr61-round2-review.md`,

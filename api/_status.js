@@ -83,6 +83,11 @@ export const JOBS = [
     cadence: '5:07am on the Mac. Keeps the private raw ESPN archive, sends ages on Mondays, and pushes finals only when the cloud is blocked.',
   },
   {
+    id: 'cbb-copies', name: 'CBB Mac and cloud copies', lane: 'mac', product: 'basketball',
+    cron: ['17 7 * * *'], tz: 'America/New_York', maxAgeH: 30,
+    cadence: '7:17am on the Mac. Compares the Mac\'s ESPN copies of this season with the cloud\'s fingerprints; red when a game differs two mornings running.',
+  },
+  {
     id: 'cfb-mac-archive', name: 'CFB Mac archive', lane: 'mac', product: 'football',
     cron: ['23 5 * * *'], tz: 'America/New_York', maxAgeH: 30,
     cadence: '5:23am on the Mac. Keeps the private raw ESPN archive of the season; packs last month on the 1st.',

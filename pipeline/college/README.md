@@ -8,7 +8,9 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 
 | File | What it does |
 |---|---|
-| `espn_cbb.py` | Scoreboard sweep and the raw archive (rungs 0 and 1) |
+| `espn_cbb.py` | Scoreboard sweep and the raw archive (rungs 0 and 1); the re-fetch rule (`due`, `overdue`) and the manifest |
+| `copies.py` | A fingerprint per ESPN copy, what it holds, never less (`raw-meta.json`) |
+| `mac_copies.py`, `mac_copies.sh` | The Mac's morning check against the cloud's fingerprints (launchd `com.wcehoops.cbb-copies`) |
 | `cbbd_client.py` | The one door to CBBD: counted, capped at 600 calls a month |
 | `cbbd_source.py` | CBBD plays per game: lineups and locations for old seasons, and rung 3 |
 | `torvik.py` | Birthdates only, one URL, weekly |
@@ -101,3 +103,33 @@ decides which games count: every lineup gate reads the figures from before it (`
 games are `lineup_repaired` in `games.pkl` and in `public/cbb/games/<season>.json`. `determinism.py` builds a season
 twice under two hash seeds and every published file must match. The old verdict is a floor. `tools/savant-cbb/lineup_holdout.py`
 measures the repair on clean games with real substitution rows deleted.
+
+## ESPN's latest copy, on both machines (Dec 2026)
+
+ESPN revises a final for days, sometimes weeks: a rebound moved between two men, a box filled in, a
+play-by-play attached late. On Dec 3 2026, 37 of 1,780 games of 2026-27 differed between the Mac's copy and
+the cloud's, and the site alternated between them (`audit/espn-copies-2026-27.md`). Now:
+
+- **A fingerprint per copy** (`copies.py`): a hash of exactly what `normalize.py` reads, part by part, so a news
+  blurb or an odds feed changing is not a different game. `<season>/raw-meta.json` records each copy's
+  fingerprint, what it holds and when it was fetched.
+- **The re-fetch rule** (`espn_cbb.due`, the same on both machines): a final is asked for again on every run
+  while under a week old; every 20 hours up to 45 days while ESPN has not finished it (no box, no minutes, a box
+  not "full", no play-by-play) or it failed the play-by-play gate; weekly otherwise. `CBB_REFETCH` (the
+  workflow's `refetch` input) names more.
+- **Never less** (`copies.less`): a copy is not replaced by one that is no longer final or has lost a whole part
+  (the box, its minutes, the play-by-play, its substitutions). A revision that removes a line is taken. On the
+  Mac the replaced copy goes to `raw-replaced/`.
+- **The manifest**: every cloud refresh writes every final's fingerprint (hashes only) to
+  `data/cbb-raw-manifest.json`.
+- **The Mac's morning check** (`mac_copies.sh`, launchd `com.wcehoops.cbb-copies` at 7:17am ET, Control Room
+  `cbb-copies`): compares its copies with the manifest and asks ESPN once for each game that differs. If ESPN
+  matches the cloud, the Mac takes it; if ESPN matches the Mac, the cloud is told to fetch the game again
+  (`mode=once refetch=…`). A game that differs two mornings running turns the job red.
+- **Overdue stops a publish** (`cloud_cbb.py overdue`, first in `cloud_run.sh audit_gate`): a final whose
+  re-fetch is more than 36 hours past its interval, or one asked for by name that never came.
+- **Only the cloud publishes the season in progress**: `build.py` into the repo's own `public/` outside
+  GitHub Actions leaves the current season's files as published (`CBB_LOCAL_CURRENT=1` overrides, for
+  emergencies).
+
+`npm run check:cbb-copies` (`test_copies.py`) runs all of it against a fake ESPN in a temporary cache.

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The Mac's ESPN copies against the cloud's, every morning after the cloud's 5:29am ET rebuild. Copy to
+     ~/Library/LaunchAgents and `launchctl load` it after the merge: it runs the copy of mac_copies.sh in the
+     savant-bot worktree, which follows main. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.wcehoops.cbb-copies</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>/Users/adamcohen/western-conference-elitists/.worktrees/savant-bot/pipeline/college/mac_copies.sh</string></array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>7</integer><key>Minute</key><integer>17</integer></dict>
+  <key>RunAtLoad</key><false/>
+</dict>
+</plist>
