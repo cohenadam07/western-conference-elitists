@@ -22,6 +22,11 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../.
 const PUB = path.join(ROOT, 'public')
 const HOSTED = path.resolve(ROOT, process.env.DATAROOM_HOSTED || 'out/dataroom')
 
+// A hosted file as the connector asks for it: <sport>-<table>-<season>.json.gz, or since Dec 4 2026 with its version,
+// <sport>-<table>-<season>.<12 hex>.json.gz (the catalog's `asset`, pipeline/dataroom/push.sh). Either way this run's
+// own build of that season is the one served: the catalog names it only once this run has uploaded those bytes.
+export const HOSTED_ASSET = /^\/assets\/([a-z]+)-([a-z_]+)-([0-9-]+)(?:\.[0-9a-f]{12})?\.json\.gz$/
+
 let started = null
 function start() {
   if (started) return started
@@ -36,7 +41,7 @@ function start() {
       if (existsSync(f + '.gz')) return send(200, gunzipSync(readFileSync(f + '.gz')))
       return send(404, 'Not Found', 'text/plain')
     }
-    const m = url.match(/^\/assets\/([a-z]+)-([a-z_]+)-([0-9-]+)\.json\.gz$/)
+    const m = url.match(HOSTED_ASSET)
     if (m) {
       const f = path.join(HOSTED, m[1], m[2], `${m[3]}.json.gz`)
       return existsSync(f) ? send(200, readFileSync(f), 'application/octet-stream') : send(404, 'Not Found', 'text/plain')
