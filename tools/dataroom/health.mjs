@@ -44,7 +44,8 @@ function file(sport, table, season) {
   const f = path.join(dir, name)
   if (existsSync(f)) return f
   if (dirGiven || !seasonsOf(`${sport}.${table}`).includes(season)) return null
-  try { execFileSync('curl', ['-sSfL', '--retry', '3', '-m', '180', '-o', f, `https://github.com/${REPO}/releases/download/${manifest.tables[`${sport}.${table}`].seasons[season].release || 'dataroom'}/${name}`], { stdio: 'pipe' }); return f } catch { return null }
+  const e = manifest.tables[`${sport}.${table}`].seasons[season]   // names its file (asset) since Dec 4 2026
+  try { execFileSync('curl', ['-sSfL', '--retry', '3', '-m', '180', '-o', f, `https://github.com/${REPO}/releases/download/${e.release || 'dataroom'}/${e.asset || name}`], { stdio: 'pipe' }); return f } catch { return null }
 }
 
 const db = await DuckDBInstance.create(':memory:', { threads: '2', memory_limit: '2GB' })

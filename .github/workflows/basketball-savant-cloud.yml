@@ -59,6 +59,7 @@ permissions:
   id-token: write   # Control Room check-ins prove they come from this repo (no secret needed)
   contents: write
   actions: write     # a watcher starts its successor
+  deployments: read  # the Data Room clean-up keeps every file the live deployment still names (pipeline/dataroom/live.py)
 
 jobs:
   refresh:

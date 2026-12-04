@@ -15,8 +15,10 @@
 //             NBA Savant's team files (cbb/), read as those pages read them
 //   public    small new tables (UFC fights and rounds, NFL and CFB team-games): /dataroom/<sport>/<table>/<season>.json
 //   release   large new tables (NFL plays and player-games, NBA player-games and shots, CFB plays):
-//             GitHub release assets on this repository (tag "dataroom"), fetched at run time and
-//             cached. Free, out of git, and a refresh replaces a season in place.
+//             GitHub release assets on this repository, fetched at run time and cached. Free and out
+//             of git. The catalog names each season's file (`asset`, `release`): since Dec 4 2026 every
+//             version is a new file, so this deployment reads exactly the files its own catalog names
+//             (pipeline/dataroom/push.sh); a season without `asset` is still under its old name.
 // public/dataroom/catalog.json says which seasons exist and how many rows each holds;
 // public/dataroom/dictionary.json defines every column of the new tables.
 //
@@ -103,14 +105,18 @@ const ASSET_BUDGET = 80e6
 const assets = new Map()
 export const assetBase = () => (process.env.DATAROOM_ASSETS || 'https://github.com/cohenadam07/western-conference-elitists/releases/download/dataroom').replace(/\/+$/, '')
 export const assetName = (sport, table, season) => `${sport}-${table}-${season}.json.gz`
+// A file's release: the index names it when it is not "dataroom" (GitHub holds 1,000 files a release). A local
+// stand-in for the assets (the checks) serves every file from one folder.
+export const releaseBase = (release) => (release && /\/dataroom$/.test(assetBase()) ? assetBase().replace(/dataroom$/, release) : assetBase())
 export let loads = 0   // how many table files this process has read (the one-file-a-call check)
 
-async function loadAsset(sport, table, season) {
-  const key = assetName(sport, table, season)
-  const hit = assets.get(key)
+async function loadAsset(sport, table, season, e) {
+  const key = (e && e.asset) || assetName(sport, table, season)
+  const url = `${releaseBase(e && e.release)}/${key}`
+  const hit = assets.get(url)
   if (hit && (hit.pending || Date.now() - hit.at < ASSET_TTL_MS)) { hit.used = Date.now(); return hit.pending || hit.value }
   const pending = (async () => {
-    const res = await fetch(`${assetBase()}/${key}`, { signal: AbortSignal.timeout(ASSET_TIMEOUT_MS), redirect: 'follow' })
+    const res = await fetch(url, { signal: AbortSignal.timeout(ASSET_TIMEOUT_MS), redirect: 'follow' })
     if (!res.ok) throw new Error(`${key}: HTTP ${res.status}`)
     let buf = Buffer.from(await res.arrayBuffer())
     if (buf[0] === 0x1f && buf[1] === 0x8b) buf = gunzipSync(buf)
@@ -119,21 +125,21 @@ async function loadAsset(sport, table, season) {
     Object.defineProperty(doc, '_bytes', { value: buf.length, enumerable: false })
     return doc
   })()
-  assets.set(key, { pending, used: Date.now() })
+  assets.set(url, { pending, used: Date.now() })
   try {
     const value = await pending
-    assets.set(key, { value, at: Date.now(), used: Date.now() })
+    assets.set(url, { value, at: Date.now(), used: Date.now() })
     const held = () => [...assets.values()].reduce((n, v) => n + ((v.value && v.value._bytes) || 0), 0)
     while (held() > ASSET_BUDGET) {
-      const idle = [...assets.entries()].filter(([k, v]) => !v.pending && k !== key).sort((a, b) => a[1].used - b[1].used)[0]
+      const idle = [...assets.entries()].filter(([k, v]) => !v.pending && k !== url).sort((a, b) => a[1].used - b[1].used)[0]
       if (!idle) break
       assets.delete(idle[0])
     }
     return value
   } catch (e) {
     console.error(`[dataroom] ${key} failed:`, e.message)
-    if (hit && hit.value) { assets.set(key, { value: hit.value, at: Date.now() - ASSET_TTL_MS + 60000, used: Date.now() }); return hit.value }
-    assets.delete(key)
+    if (hit && hit.value) { assets.set(url, { value: hit.value, at: Date.now() - ASSET_TTL_MS + 60000, used: Date.now() }); return hit.value }
+    assets.delete(url)
     throw new SavantError(`The Data Room's ${sport} ${table} ${season} file could not be loaded right now. Try again in a minute.`)
   }
 }
@@ -165,7 +171,7 @@ export async function readTable(sport, table, season, team) {
   const legacy = (LEGACY[sport] || {})[table]
   loads++
   if (!legacy) {
-    const doc = entry.hosting === 'release' ? await loadAsset(sport, table, s) : await room.load(`${sport}/${table}/${s}.json`)
+    const doc = entry.hosting === 'release' ? await loadAsset(sport, table, s, entry.seasons[s]) : await room.load(`${sport}/${table}/${s}.json`)
     const dict = (await dictionary()).sports[sport][table]
     return { s, columns: doc.columns, rows: doc.rows, through: doc.through || null, defs: dict.columns, note: dict.note, row: entry.row, url: pageUrl(entry.page) }
   }

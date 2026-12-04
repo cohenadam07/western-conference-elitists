@@ -27,7 +27,11 @@
 // arrive that way on a refresh (GM Savant 1.1.0 added three and filled eight); a value of another type still fails.
 //
 // RELEASES. A season's manifest entry names the GitHub release its file is on when that is not "dataroom" (GitHub
-// holds 1,000 files a release; the first filled up on Nov 30, 2026). A new season goes to PARQUET_RELEASE.
+// holds 1,000 files a release; the first filled up on Nov 30, 2026), and since Dec 4 2026 the file itself (`asset`):
+// every new version of a season is a new name, <sport>-<table>-<season>.<first 12 hex of its sha256>.parquet, uploaded
+// to PARQUET_RELEASE before the commit that names it (pipeline/dataroom/push.sh), so an upload never changes what a
+// reader of the live manifest gets. A season whose bytes did not change keeps its name and release; one written
+// before Dec 4 has no `asset` and is still read under its old name, parquetName().
 //
 // Disk and memory: one season at a time, written and checked, then dropped.
 
@@ -185,6 +189,9 @@ export function writeManifest(m, file = MANIFEST) {
   writeFileSync(file, gzipSync(Buffer.from(JSON.stringify(sorted)), { level: 9 }))
 }
 export const parquetName = (sport, table, season) => `${sport}-${table}-${season}.parquet`
+// a season's file in the release: its own name since Dec 4 2026, the old fixed name before
+export const versionedName = (sport, table, season, fileSha) => `${sport}-${table}-${season}.${fileSha.slice(0, 12)}.parquet`
+export const assetOf = (sport, table, season, e) => (e && e.asset) || parquetName(sport, table, season)
 
 // ---- the command -------------------------------------------------------------------------------
 async function main() {
@@ -260,9 +267,11 @@ async function main() {
       let through = null
       const di = names.indexOf('date')
       if (di >= 0) for (const row of rows) if (row[di] && (!through || row[di] > through)) through = row[di]
-      const release = prev[s] ? prev[s].release : process.env.PARQUET_RELEASE && process.env.PARQUET_RELEASE !== 'dataroom' ? process.env.PARQUET_RELEASE : undefined
+      const same = prev[s] && prev[s].file_sha256 === r.fileSha
+      const release = same ? prev[s].release : process.env.PARQUET_RELEASE && process.env.PARQUET_RELEASE !== 'dataroom' ? process.env.PARQUET_RELEASE : undefined
+      const asset = same ? prev[s].asset : versionedName(sport, table, s, r.fileSha)
       const src_sha = sourceSha(sport, table, s)
-      entry.seasons[s] = { rows: r.rows, bytes: r.bytes, sha256: r.sha256, file_sha256: r.fileSha, through: t.through || through || null, col_bytes: r.colBytes, ...(src_sha ? { src_sha } : {}), ...(release ? { release } : {}) }
+      entry.seasons[s] = { rows: r.rows, bytes: r.bytes, sha256: r.sha256, file_sha256: r.fileSha, through: t.through || through || null, col_bytes: r.colBytes, ...(src_sha ? { src_sha } : {}), ...(asset ? { asset } : {}), ...(release ? { release } : {}) }
       console.log(`${key} ${s}: ${r.rows} rows, ${(r.bytes / 1e6).toFixed(2)} MB, checksum ok`)
     } catch (e) { console.error(`::warning::${e.message}`); bad++ }
   }

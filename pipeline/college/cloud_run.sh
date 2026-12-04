@@ -82,33 +82,32 @@ audit_gate() {
   return $AUDIT_FAILED
 }
 
+# The publish order (Dec 4 2026, pipeline/dataroom/push.sh). The site's files are committed and put on the latest main
+# before any Data Room file is built; the catalog, the college-to-NBA links and the Parquet copies are then written on
+# top of main as it is, the Parquet files go up under new names (nothing live changes), and the index that names them
+# joins the same commit, which is pushed. A conflict in the catalog or the manifest is rebuilt from both sides. Not
+# pushed: the checkout goes back to main and the live site and Data Room keep what main has (Dec 4: a queued run
+# rebased onto a GM commit, stopped on catalog.json.gz and failed after its Parquet was already live).
 publish() {
   audit_gate || return $?
-  git add public/cbb data/cbb-refresh.json
-  [ -f data/cbb-raw-manifest.json ] && git add data/cbb-raw-manifest.json
-  [ -d public/cbcs ] && git add public/cbcs
+  local S; S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)" 2>/dev/null)
+  dr_begin "College Basketball Savant: refresh $(date -u +%F)" public/cbb data/cbb-refresh.json \
+    $([ -f data/cbb-raw-manifest.json ] && echo data/cbb-raw-manifest.json) $([ -d public/cbcs ] && echo public/cbcs) || return 1
   # The connector's Data Room catalog: this season's row counts and dates for the college tables
   # savant_data serves straight from public/cbb and public/cbcs. Never fails the run.
-  local S; S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)" 2>/dev/null) \
-    && python3 pipeline/dataroom/catalog.py cbb --current "$S" >/dev/null 2>&1 && git add public/dataroom/catalog.json.gz \
+  [ -n "${S:-}" ] && python3 pipeline/dataroom/catalog.py cbb --current "$S" >/dev/null 2>&1 \
     || echo "::warning::the Data Room catalog update for college basketball failed"
   # college player -> NBA player links for cbb.pro_links (ids only; graded against the site's own links
   # before anything is written): never fails the run
-  python3 pipeline/dataroom/pro_links.py >/dev/null 2>&1 && git add public/dataroom/pro_links.json.gz \
+  python3 pipeline/dataroom/pro_links.py >/dev/null 2>&1 \
     || echo "::warning::the college-to-NBA links (cbb.pro_links) were not rebuilt"
   # and the Parquet copies the analysis tools read (savant_sql, savant_analyze): never fails the run either
-  [ -n "${S:-}" ] && bash pipeline/dataroom/parquet_publish.sh cbb "$S" && git add public/dataroom/parquet.json.gz 2>/dev/null
-  git diff --cached --quiet && { echo "nothing changed"; return 0; }
-  git commit -q -m "College Basketball Savant: refresh $(date -u +%F)"
-  for i in 1 2 3 4; do
-    git push -q origin HEAD:main && { echo pushed; return 0; }
-    git pull -q --rebase origin main || { git rebase --abort; break; }
-  done
-  git fetch -q origin main && git reset -q --hard FETCH_HEAD
-  return 1
+  [ -n "${S:-}" ] && bash pipeline/dataroom/parquet_publish.sh cbb "$S"
+  dr_finish public/dataroom/catalog.json.gz public/dataroom/pro_links.json.gz public/dataroom/parquet.json.gz
 }
 
 once() {
+  dr_sync                                     # build on main as it is now, not as it was when the run was queued
   if [ "${1:-}" != "--force" ]; then
     python3 $CC/cloud_cbb.py check . ; [ $? -eq 10 ] || return 0
   fi
@@ -116,6 +115,7 @@ once() {
   coaching
   publish; local rc=$?
   [ $rc -eq $AUDIT_FAILED ] && { echo "private page step skipped: the audit failed"; return $rc; }
+  if [ "${DATAROOM_TEST_PUSH_FAIL:-0}" != 0 ] || dr_branch_run; then echo "private page step skipped: a test run"; return $rc; fi
   private_page
   return $rc
 }
@@ -147,6 +147,7 @@ coaching() {
 }
 
 MODE="${1:-once}"
+. pipeline/dataroom/push.sh
 seed
 case "$MODE" in
   once) once "${2:-}"; exit $? ;;

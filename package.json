@@ -49,6 +49,7 @@
     "check:freshness": "node tools/savant-mcp/freshness.mjs",
     "check:dataroom": "node --test tools/dataroom/check.mjs tools/dataroom/analysis_tables.mjs",
     "check:dataroom-health": "node tools/dataroom/health.mjs",
+    "check:dataroom-publish": "bash tools/dataroom/publish_order.test.sh",
     "check:dataroom-reconcile": "python3 tools/dataroom/reconcile.py",
     "check:audit-cbb-onoff": "python3 -W ignore pipeline/college/audit_onoff.py",
     "check:cbb-copies": "python3 -W ignore pipeline/college/test_copies.py",

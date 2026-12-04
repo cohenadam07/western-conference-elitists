@@ -1,0 +1,42 @@
+name: Data Room live check
+
+# Does every Data Room file match main's index (pipeline/dataroom/live.py check)? Main's catalog and Parquet manifest
+# name each season's release file and its sha256; GitHub keeps a digest of every release file, so this reads no file
+# itself. Red on the Control Room (dataroom-live) when a file main or the live deployment names is missing or holds
+# other bytes, or a release is nearly full; it says which. Since Dec 4 2026 every upload is a new file named by the
+# commit that publishes it (pipeline/dataroom/push.sh), so a mismatch means something wrote around that order.
+#
+# Nightly, after the overnight refreshes and before the morning rebuilds; and by hand.
+on:
+  schedule:
+    - cron: '41 9 * * *'      # 4:41am ET (5:41 in summer)
+  workflow_dispatch:
+
+permissions:
+  id-token: write     # Control Room check-ins prove they come from this repo
+  contents: read
+  deployments: read
+
+concurrency:
+  group: dataroom-live-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            pipeline/dataroom/live.py
+            public/dataroom/catalog.json.gz
+            public/dataroom/parquet.json.gz
+            .github/scripts/control-room.sh
+          sparse-checkout-cone-mode: false
+      - name: Every live file against main's index
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
+        run: python3 pipeline/dataroom/live.py check

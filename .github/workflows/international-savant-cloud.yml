@@ -43,6 +43,7 @@ permissions:
   id-token: write
   contents: write
   actions: write
+  deployments: read  # the Data Room clean-up keeps every file the live deployment still names (pipeline/dataroom/live.py)
 
 jobs:
   refresh:

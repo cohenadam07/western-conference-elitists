@@ -28,7 +28,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { SavantError, day, makeLoader } from './_core.js'
-import { assetBase } from './_dataroom.js'
+import { releaseBase } from './_dataroom.js'
 
 export const SCHEMAS = ['nba', 'nfl', 'cfb', 'cbb', 'ufc', 'intl']   // intl: International Savant, analysis-only tables (pipeline/dataroom/intl_tables.mjs)
 export const MAX_ROWS = 500
@@ -54,10 +54,10 @@ function bundledManifest() {
 export async function manifest() {
   try { return await room.load('parquet.json') } catch { const b = bundledManifest(); if (b) return b; throw new SavantError('The analysis tables could not be read right now. Try again in a minute.') }
 }
-// A file's release: the manifest names it when it is not "dataroom" (GitHub holds 1,000 files a release). A local
-// stand-in for the assets (the checks) serves every file from one folder.
-const releaseBase = (release) => (release && /\/dataroom$/.test(assetBase()) ? assetBase().replace(/dataroom$/, release) : assetBase())
-export const parquetUrl = (sport, table, season, release) => `${releaseBase(release)}/${sport}-${table}-${season}.parquet?p=/season=${season}/`
+// A season's file: the manifest names it (`asset`, since Dec 4 2026 a new name for every version, so this deployment
+// reads exactly the files its own manifest names; pipeline/dataroom/push.sh) and its release when that is not
+// "dataroom". A season without `asset` is still under its old name.
+export const parquetUrl = (sport, table, season, release, asset) => `${releaseBase(release)}/${asset || `${sport}-${table}-${season}.parquet`}?p=/season=${season}/`
 
 // ---- the engine --------------------------------------------------------------------------------
 let current = null   // { at, db, con, profile, tables, ready }
@@ -99,7 +99,7 @@ async function setup() {
     if (!seasons.length) continue
     // Newest first: DuckDB takes a view's columns from the first file's footer, so a question about the
     // season in progress (the commonest) opens one file, and any other season opens two footers at most.
-    const list = seasons.slice().reverse().map((s) => parquetUrl(sport, table, s, t.seasons[s].release))
+    const list = seasons.slice().reverse().map((s) => parquetUrl(sport, table, s, t.seasons[s].release, t.seasons[s].asset))
     urls.push(...list)
     // A table that carries its own season column (coaching_programs: one file, every season) is read as it is.
     // Said outright: left to itself the engine sees season=all in the URL and puts "all" over the table's own seasons.
