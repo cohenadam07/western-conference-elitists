@@ -86,7 +86,8 @@ def api(args):
             for a in list(r['assets']):
                 if a['id'] == int(m[1]):
                     r['assets'].remove(a)
-                    os.remove(os.path.join(FILES, str(a['id'])))
+                    if os.path.exists(os.path.join(FILES, str(a['id']))):
+                        os.remove(os.path.join(FILES, str(a['id'])))
                     save(s)
                     return 0
         fail('gh: Not Found (HTTP 404)')
@@ -147,7 +148,7 @@ def release(args):
             aid = s['next']; s['next'] += 1
             os.makedirs(FILES, exist_ok=True)
             shutil.copyfile(f, os.path.join(FILES, str(aid)))
-            r['assets'].append({'id': aid, 'name': name, 'size': len(data), 'created_at': now(),
+            r['assets'].append({'id': aid, 'name': name, 'size': len(data), 'created_at': now(), 'state': 'uploaded',
                                 'digest': 'sha256:' + hashlib.sha256(data).hexdigest()})
         s['uploads'] = s.get('uploads', 0) + 1
         save(s)

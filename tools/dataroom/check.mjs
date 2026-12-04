@@ -280,3 +280,17 @@ test('a tripped backfill cap turns the dataroom light red on /control', () => {
   assert.match(pub, /if \[ \$\{#WARN\[@\]\} -gt 0 \]; then[\s\S]{0,200}dr_report "\$SPORT" failure/, 'and any warning makes its check-in a failure')
   for (const s of ['nba', 'nfl', 'cfb', 'cbb', 'ufc']) assert.ok(status.includes(`id: 'dataroom-${s}'`), `/control has the dataroom-${s} light`)
 })
+
+// Dec 4 2026: the catalog names a hosted season's versioned file (pipeline/dataroom/push.sh), and the Parquet builder
+// reads that season through its own stand-in for the release. The stand-in knew only the plain name, so the first
+// college football and NFL refreshes after the change built no Parquet for the season they had just published.
+test("the Parquet builder's stand-in serves a hosted season by its plain name and by its versioned name", async () => {
+  const { HOSTED_ASSET } = await import('../../pipeline/dataroom/parquet_sources.mjs')
+  for (const [u, want] of [['/assets/nfl-plays-2025.json.gz', 'nfl plays 2025'], ['/assets/cfb-plays-2026.82f5c798b58b.json.gz', 'cfb plays 2026'],
+    ['/assets/nba-player_games-2026-27.0123456789ab.json.gz', 'nba player_games 2026-27']]) {
+    const m = u.match(HOSTED_ASSET)
+    assert.ok(m, u)
+    assert.equal(m.slice(1).join(' '), want)
+  }
+  for (const u of ['/assets/cfb-plays-2026.82f5c798.json.gz', '/assets/cfb-plays-2026.parquet', '/cfb-plays-2026.json.gz']) assert.ok(!HOSTED_ASSET.test(u), u)
+})

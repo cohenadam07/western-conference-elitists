@@ -72,6 +72,34 @@ college football's charted layer 2025 week 9 on.
   where an old manifest entry has none), and no release is near GitHub's 1,000 files. Otherwise the Control Room's
   `dataroom-live` light goes red. `npm run check:dataroom-publish` tests the order end to end against a local
   origin, including a forced push failure.
+- **Never overwrite (Dec 4, 2026).** No upload replaces a release file: there is no `--clobber` on any Data Room
+  upload, and `dr_put` refuses a name the release already holds with other bytes. A refused upload stops the run's
+  uploads, the run is not pushed, and it fails (its Data Room light and its own check-in go red). The same bytes
+  under the name are the same version and stand; an upload GitHub never finished (state `starter`) is cleared.
+- **Stale code (Dec 4, 2026).** Each run remembers the commit its publishing code came from (`DR_START_MAIN`) and,
+  before uploading (`dr_begin`) and before pushing (`dr_finish`), compares the publishing code (`DR_CODE` in
+  `push.sh`: the publish scripts, `api/_dataroom.js`, the four `cloud_run.sh` and the six workflows) with main's.
+  If main's changed, the run stops without uploading or pushing, and fails. Why: an NBA watcher started at 11:16 on
+  the old code ran on through #123's merge. Its functions were still the old ones in memory while its pull had put
+  the new scripts on disk, and at 16:01 it wrote 64 Parquet files over their live names.
+- **`npm run check:dataroom`** also runs `tools/dataroom/publish_e2e.test.sh`: each of the six products' real publish
+  lines (taken from its script or workflow), with the Parquet rebuild, against a release of versioned names only.
+  It checks both guards, and a control: the Parquet builder's stand-in from before Dec 4's fix must fail NBA, NFL
+  and CFB. That stand-in knew only plain names, so the first CFB and NFL publishes after #123 built no Parquet.
+
+### Changing the publishing code
+
+Before merging any change to a path in `DR_CODE` (`pipeline/dataroom/push.sh`):
+
+1. List every running or queued run of the six products. They are the six workflows in `DR_CODE`:
+   `gh run list --workflow <file> --status in_progress` and `--status queued`.
+2. Cancel them all, watchers included. No handovers: a watcher that hands over starts its successor on the code it
+   pulled, and the run itself publishes on until it ends.
+3. Merge.
+4. Dispatch a fresh run of each product on main.
+
+Any run missed still stops by itself at its next upload (the stale-code guard), failed. A run started after the merge
+publishes.
 
 ## Refresh
 

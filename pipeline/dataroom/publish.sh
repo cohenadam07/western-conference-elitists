@@ -61,9 +61,12 @@ if [ -n "$CHANGED" ]; then
   while read -r t s sha file; do
     [ -n "$t" ] || continue
     name=$(dr_versioned "$SPORT" "$t" "$s" "$sha" json.gz)
-    if dr_put "$file" "$REL" "$name"; then
+    dr_put "$file" "$REL" "$name"; rc=$?
+    if [ $rc = 0 ]; then
       dr_stage json "$SPORT" "$t" "$s" "$sha" "$name" "$REL"
       echo "Data Room: uploaded $REL/$name ($(wc -c <"$file" | tr -d ' ') bytes)"; UP=$((UP+1))
+    elif [ $rc = 2 ]; then
+      warn "Data Room: $REL/$name is already in the release with other bytes; an upload never replaces a release file, so nothing more is uploaded and the run is not pushed"; ok=0; REFUSED=1; break
     else
       warn "Data Room: upload of $SPORT $t $s to $REL failed"; ok=0
     fi
@@ -71,6 +74,7 @@ if [ -n "$CHANGED" ]; then
 else
   echo "Data Room: no hosted $SPORT file changed"
 fi
+REFUSED=${REFUSED:-0}
 if [ $ok = 1 ]; then
   python3 pipeline/dataroom/catalog.py "$SPORT" ${ONLY:+--current "$ONLY"} >/dev/null 2>&1 \
     && echo "Data Room: catalog updated for $SPORT" || warn "Data Room: the $SPORT catalog update failed"

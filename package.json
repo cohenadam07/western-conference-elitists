@@ -47,7 +47,7 @@
     "check:savant-query": "node --test tools/savant-mcp/query.mjs",
     "check:savant-mtchc": "node --test --test-concurrency=1 tools/savant-mtchc/check.mjs tools/savant-mtchc/connector.mjs",
     "check:freshness": "node tools/savant-mcp/freshness.mjs",
-    "check:dataroom": "node --test tools/dataroom/check.mjs tools/dataroom/analysis_tables.mjs",
+    "check:dataroom": "node --test tools/dataroom/check.mjs tools/dataroom/analysis_tables.mjs && bash tools/dataroom/publish_e2e.test.sh",
     "check:dataroom-health": "node tools/dataroom/health.mjs",
     "check:dataroom-publish": "bash tools/dataroom/publish_order.test.sh",
     "check:dataroom-reconcile": "python3 tools/dataroom/reconcile.py",
