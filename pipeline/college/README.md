@@ -36,7 +36,7 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 | `build.py` | Everything to `public/cbb/`. `--merge <season>` rebuilds one |
 | `fallback.py` | Rungs 3 and 4, and their diff reports |
 | `archive.py`, `mac_pull.sh` | Rung 0 (private, on the Mac), rung 2, Monday's ages |
-| `cloud_cbb.py`, `cloud_run.sh` | The nightly refresh; nothing publishes unless `audit_onoff.py gate` passes |
+| `cloud_cbb.py`, `cloud_run.sh` | The nightly refresh; nothing publishes unless `audit_onoff.py gate` passes. The publish order is `pipeline/dataroom/push.sh` (Dec 4 2026): the site's files are committed on the latest main, the Parquet copies go up under new names, and the manifest naming them joins the same commit; a failed push leaves the site and the Data Room as main has them. `mode=once` with `test_push_fail` is the forced-failure test |
 | `full_build.sh`, `backfill.sh` | The Mac's full build (audited after `season.py` and at the end); the seasons before 2022-23 (box tier: 2009-10, 2010-11 and 2013-14 on) |
 
 ## Things that are not obvious
