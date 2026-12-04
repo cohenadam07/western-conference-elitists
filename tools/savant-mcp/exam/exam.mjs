@@ -276,7 +276,7 @@ async function connector() {
     const url = decodeURIComponent(req.url.split('?')[0])
     const send = (b, t = 'application/json') => { res.writeHead(200, { 'content-type': t, connection: 'close' }); res.end(b) }
     if (serveParquet && serveParquet(req, res, url)) return
-    const m = url.match(/^\/assets\/([a-z]+)-([a-z_]+)-([0-9-]+)\.json\.gz$/)
+    const m = url.match(/^\/assets\/([a-z]+)-([a-z_]+)-([0-9-]+)(?:\.[0-9a-f]{12})?\.json\.gz$/)
     if (m) { const f = path.join(HOSTED, m[1], m[2], `${m[3]}.json.gz`); if (existsSync(f)) return send(readFileSync(f), 'application/octet-stream'); res.writeHead(404); return res.end() }
     for (const base of [dist, path.join(ROOT, 'public')]) {
       const f = path.join(base, url)

@@ -75,10 +75,13 @@ async function load(rel) {
   if (existsSync(p)) return JSON.parse(readFileSync(p, 'utf8'))
   throw new Error(`${rel}: not in ${PUBLIC}`)
 }
-async function loadAsset(sport, table, season) {
+// e: the catalog's entry for the season, which names its file and release (the old fixed name when it has none)
+async function loadAsset(sport, table, season, e) {
   if (SITE) {
-    const res = await fetch(`${ASSETS}/${sport}-${table}-${season}.json.gz`, { signal: AbortSignal.timeout(60000), redirect: 'follow' })
-    if (!res.ok) throw new Error(`${sport}-${table}-${season}.json.gz: HTTP ${res.status}`)
+    const name = (e && e.asset) || `${sport}-${table}-${season}.json.gz`
+    const base = e && e.release && /\/dataroom$/.test(ASSETS) ? ASSETS.replace(/dataroom$/, e.release) : ASSETS
+    const res = await fetch(`${base}/${name}`, { signal: AbortSignal.timeout(60000), redirect: 'follow' })
+    if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`)
     let b = Buffer.from(await res.arrayBuffer())
     if (b[0] === 0x1f && b[1] === 0x8b) b = gunzipSync(b)
     return JSON.parse(b.toString('utf8'))
@@ -189,7 +192,7 @@ async function main() {
   const roomTable = (sport, table, season, R, tol, onlyType) => check(sport, 'table', `savant_data ${sport} ${table}`, season, R, tol, async () => {
     const e = cat.sports[sport][table]
     if (!e.seasons || !e.seasons[season]) throw new Error(`no ${season} in the catalog`)
-    const doc = e.hosting === 'release' ? await loadAsset(sport, table, season) : await load(`dataroom/${sport}/${table}/${season}.json`)
+    const doc = e.hosting === 'release' ? await loadAsset(sport, table, season, e.seasons[season]) : await load(`dataroom/${sport}/${table}/${season}.json`)
     // and no stamp ahead of its data: the file's `through` is its newest row
     const rowsNewest = newest({ ...doc, through: null })
     if (doc.through && rowsNewest && doc.through !== rowsNewest) throw new Error(`stamp ${doc.through} but newest row ${rowsNewest}`)

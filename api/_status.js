@@ -232,6 +232,11 @@ export const JOBS = [
     cadence: 'After every UFC Savant refresh. Red the first time a Data Room table or its Parquet copy fails to upload (the refresh itself stays green), with the reason.',
   },
   {
+    id: 'dataroom-live', name: 'Data Room matches main', lane: 'github', product: 'connector',
+    workflow: 'dataroom-live-check.yml', maxAgeH: 30, tz: 'UTC', cron: ['41 9 * * *'],
+    cadence: 'Nightly. Red when a file main\'s Data Room index (or the live deployment\'s) names is missing from its release or holds other bytes, or a release is nearly full; names which.',
+  },
+  {
     id: 'connector-coverage', name: 'Connector coverage test', lane: 'github', product: 'connector',
     workflow: 'connector-coverage.yml', maxAgeH: 180, tz: 'UTC', cron: ['23 12 * * 0'],
     cadence: 'Sunday morning. Checks the AI connector covers every feature of the site.',

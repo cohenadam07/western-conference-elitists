@@ -27,9 +27,10 @@ if gh release download gm-state -p gm-mac.enc -D "$RUNNER_TEMP" --clobber 2>/dev
   python3 $GM/state_bundle.py unpack "$RUNNER_TEMP/gm-mac.enc"       # this season's facts and luck margins from the Mac
 fi
 # every season's player-game table from the Data Room (the in-season model reads them; Basketball Savant's refresh
-# rewrites the season in progress nightly)
-gh release download dataroom -p "nba-player_games-*.json.gz" -D "$GM_CACHE/dataroom" --clobber \
-  || echo "::warning::no Data Room player-game tables: in-season grades fall back to the season-start projection"
+# rewrites the season in progress nightly), the files main's catalog names: since Dec 4 2026 each version is its own
+# file, so a pattern over the release would also find old ones (pipeline/dataroom/fetch.py)
+python3 pipeline/dataroom/fetch.py nba player_games "$GM_CACHE/dataroom" \
+  || echo "::warning::some Data Room player-game tables could not be fetched: in-season grades fall back to the season-start projection for those seasons"
 python3 $GM/gm_update.py ${1:-}
 rc=$?                                                       # 0 clean, 2 warning (unconfirmed over 48h), else failed
 if [ $rc -ne 0 ] && [ $rc -ne 2 ]; then exit $rc; fi

@@ -35,7 +35,7 @@ const server = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0])
   hits.push(url)
   const send = (code, body, type = 'application/json') => { res.writeHead(code, { 'content-type': type, connection: 'close' }); res.end(body) }
-  const m = url.match(/^\/assets\/([a-z]+)-([a-z_]+)-([0-9-]+)\.json\.gz$/)
+  const m = url.match(/^\/assets\/([a-z]+)-([a-z_]+)-([0-9-]+)(?:\.[0-9a-f]{12})?\.json\.gz$/)   // a versioned name is the local file
   if (m) {
     const f = path.join(HOSTED, m[1], m[2], `${m[3]}.json.gz`)
     return existsSync(f) ? send(200, readFileSync(f), 'application/octet-stream') : send(404, 'Not Found', 'text/plain')

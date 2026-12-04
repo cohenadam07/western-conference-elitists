@@ -53,8 +53,25 @@ college football's charted layer 2025 week 9 on.
   large tables, **302 MB, 129 files**, never in git (`out/dataroom/` is ignored). Cost: **nothing**.
   The connector fetches a season at run time and caches it inside a raw-JSON budget (80 MB); one call
   reads at most one season's file of one table (checked).
-- A refresh replaces a season's asset in place (`pipeline/dataroom/publish.sh`: only files whose
-  bytes changed, then the catalog).
+- **Every version is its own file (Dec 4, 2026).** A refresh never replaces a file a reader can reach: a season
+  whose bytes changed goes up as `<sport>-<table>-<season>.<first 12 hex of its sha256>.json.gz` (or `.parquet`),
+  to the first release with room (`dataroom`, `dataroom-2`, `dataroom-3`), and the catalog (`asset`, `release`)
+  and the Parquet manifest name it. Seasons last written before Dec 4 keep their old plain names until their next
+  refresh. Readers always take the file the index names (`api/_dataroom.js`, `api/_sql.js`,
+  `pipeline/dataroom/fetch.py` for GM's download).
+- **The publish order** (`pipeline/dataroom/push.sh`, every refresh that uploads): build on the latest main; commit
+  the site's files on the latest main; upload under new names; the index joins that same commit, which is pushed. A
+  conflict in the catalog or manifest is rebuilt from both sides (`merge3.py`). If the push fails, nothing live has
+  changed: main, the site and the Data Room keep the version main names. After a push, `live.py cleanup` deletes
+  the old versions of that run's tables that neither main, the live deployment (and every Production deployment of
+  the last 24 hours) nor the last 24 hours of index commits names. Before this, a refresh uploaded over the live
+  file and then pushed; a failed push left the Data Room ahead of main and the site (Dec 4: college basketball,
+  three times).
+- **The nightly check** (`dataroom-live-check.yml`, `live.py check`, 09:41 UTC): every file main's index and the
+  live deployment's index name is in its release with the bytes the index says (GitHub's sha256 digest; the size
+  where an old manifest entry has none), and no release is near GitHub's 1,000 files. Otherwise the Control Room's
+  `dataroom-live` light goes red. `npm run check:dataroom-publish` tests the order end to end against a local
+  origin, including a forced push failure.
 
 ## Refresh
 

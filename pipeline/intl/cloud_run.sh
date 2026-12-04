@@ -12,6 +12,7 @@ IC=pipeline/intl
 export INTL_RAW="$GITHUB_WORKSPACE/.intl-raw" INTL_OUT="$GITHUB_WORKSPACE/.intl-out"
 git config user.name "international-savant-bot"
 git config user.email "bot@wcehoops.com"
+. pipeline/dataroom/push.sh
 
 seed() {
   if git fetch -q --depth 1 origin intl-bundles 2>/dev/null; then
@@ -20,22 +21,19 @@ seed() {
   [ -f "$INTL_OUT/xfg/model.json" ] || { echo "::error::no intl-bundles branch yet (the Mac's full build pushes it)"; exit 1; }
 }
 
+# The publish order (Dec 4 2026, pipeline/dataroom/push.sh): the site's files are committed and put on the latest main
+# first; the Parquet copies then go up under new names (nothing live changes) and the manifest that names them joins
+# the same commit, which is pushed. Not pushed: the checkout goes back to main, and the live site and Data Room keep
+# what main has.
 publish() {
-  git add public/intl data/intl-refresh.json
-  # the Parquet copies savant_sql reads (intl.* in the dataroom-2 release): never fails the run
-  bash pipeline/dataroom/parquet_publish.sh intl && git add public/dataroom/parquet.json.gz 2>/dev/null \
-    || echo "::warning::the Data Room Parquet copies for International Savant were not published"
-  git diff --cached --quiet && { echo "nothing changed"; return 0; }
-  git commit -q -m "International Savant: refresh $(date -u +%F)"
-  for i in 1 2 3 4; do
-    git push -q origin HEAD:main && { echo pushed; return 0; }
-    git pull -q --rebase origin main || { git rebase --abort; break; }
-  done
-  git fetch -q origin main && git reset -q --hard FETCH_HEAD
-  return 1
+  dr_begin "International Savant: refresh $(date -u +%F)" public/intl data/intl-refresh.json || return 1
+  # the Parquet copies savant_sql reads (intl.*): never fails the run
+  bash pipeline/dataroom/parquet_publish.sh intl || echo "::warning::the Data Room Parquet copies for International Savant were not published"
+  dr_finish public/dataroom/parquet.json.gz
 }
 
 once() {
+  dr_sync                                     # build on main as it is now, not as it was when the run was queued
   if [ "${1:-}" != "--force" ]; then
     python3 $IC/cloud_intl.py check . ; [ $? -eq 10 ] || return 0
   fi

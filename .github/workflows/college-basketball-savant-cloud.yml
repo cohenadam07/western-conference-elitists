@@ -44,15 +44,21 @@ on:
         description: 'once only: game ids to ask ESPN for again whatever the re-fetch rule says (the Mac sends these)'
         type: string
         default: ''
+      test_push_fail:
+        description: 'once only, a test: every push is refused, so the run must leave main, the site and the live Data Room as they were (pipeline/dataroom/push.sh)'
+        type: boolean
+        default: false
 
 concurrency:
-  group: college-basketball-savant-cloud${{ github.event.inputs.mode == 'determinism' && '-determinism' || '' }}
+  # a determinism run and a forced push failure (test_push_fail) never hold up a refresh, nor replace a queued one
+  group: college-basketball-savant-cloud${{ github.event.inputs.mode == 'determinism' && '-determinism' || github.event.inputs.test_push_fail == 'true' && '-test' || '' }}
   cancel-in-progress: false
 
 permissions:
   id-token: write
   contents: write
   actions: write
+  deployments: read  # the Data Room clean-up keeps every file the live deployment still names (pipeline/dataroom/live.py)
 
 jobs:
   refresh:
@@ -65,7 +71,7 @@ jobs:
         with:
           fetch-depth: 1
       - name: Control Room check-in (start)
-        if: github.event.inputs.mode != 'determinism'
+        if: github.event.inputs.mode != 'determinism' && github.event.inputs.test_push_fail != 'true'
         continue-on-error: true
         timeout-minutes: 1
         run: bash .github/scripts/control-room.sh college-savant start
@@ -93,6 +99,7 @@ jobs:
           SCOUTING_UPLOAD_TOKEN: ${{ secrets.SCOUTING_UPLOAD_TOKEN }}
           SEASONS: ${{ github.event.inputs.seasons }}
           CBB_REFETCH: ${{ github.event.inputs.refetch }}
+          DATAROOM_TEST_PUSH_FAIL: ${{ github.event.inputs.test_push_fail == 'true' && 'all' || '0' }}
         run: |
           EV="${{ github.event_name }}"; CRON="${{ github.event.schedule }}"; MODE="${{ github.event.inputs.mode }}"
           if [ "$MODE" = "dry" ]; then exec bash pipeline/college/cloud_run.sh dry
@@ -102,7 +109,7 @@ jobs:
           else exec bash pipeline/college/cloud_run.sh watch 5
           fi
       - name: Control Room check-in
-        if: always() && github.event.inputs.mode != 'determinism'
+        if: always() && github.event.inputs.mode != 'determinism' && github.event.inputs.test_push_fail != 'true'
         continue-on-error: true
         timeout-minutes: 2
         env:
