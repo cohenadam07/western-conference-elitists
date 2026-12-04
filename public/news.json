@@ -1,19 +1,69 @@
 {
-  "generated_at": "2026-12-04T04:35:22.607535+00:00",
+  "generated_at": "2026-12-04T13:05:17.638302+00:00",
   "headlines": [
     {
-      "id": "a53dcc6754bc839c",
-      "title": "Suns, Pelicans Revisit Jalen Green, Dejounte Murray Trade Talks",
-      "url": "https://basketball.realgm.com/wiretap/288430/Suns-Pelicans-Revisit-Jalen-Green-Dejounte-Murray-Trade-Talks",
-      "outlet": "RealGM",
-      "published": "2026-12-03T00:54:13+00:00",
+      "id": "64ef419bbbb00a93",
+      "title": "NBA rumors: Pelicans, Suns making progress on potential Dejounte Murray for Jalen Green trade",
+      "url": "https://www.cbssports.com/nba/news/nba-rumors-pelicans-suns-dejounte-murray-jalen-green-trade/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-03T02:17:58+00:00",
       "also_covered_by": [
-        "CBS Sports NBA",
         "SB Nation NBA",
         "Hoops Rumors",
         "ESPN NBA"
       ],
-      "wce_line": "The Suns, seeking roster improvement after recent losses, are pressing to include first-round draft capital in trade talks for Dejounte Murray and Jalen Green.",
+      "wce_line": "The Suns and Pelicans are making progress on a potential trade that would swap Dejounte Murray's scoring for Jalen Green's defensive contributions.",
+      "players": [
+        {
+          "name": "Dejounte Murray",
+          "savant_url": "/nba-savant?p=1627749"
+        },
+        {
+          "name": "Jalen Green",
+          "savant_url": "/nba-savant?p=1630224"
+        }
+      ]
+    },
+    {
+      "id": "bb298355ddf6bc7b",
+      "title": "Kings Fire Head Coach Doug Christie",
+      "url": "https://www.hoopsrumors.com/2026/12/growing-expectation-that-kings-will-make-coaching-change.html",
+      "outlet": "Hoops Rumors",
+      "published": "2026-12-03T17:03:08+00:00",
+      "also_covered_by": [
+        "Yahoo Sports NBA",
+        "CBS Sports NBA"
+      ],
+      "wce_line": "The Kings' poor performance and dismal record have increased pressure on head coach Doug Christie's job security significantly.",
+      "players": []
+    },
+    {
+      "id": "6bd7f5c69fd24a89",
+      "title": "The Pelicans, Dejounte Murray and a miserable ending to one of the worst experiences in recent NBA memory",
+      "url": "https://sports.yahoo.com/nba/article/the-pelicans-dejounte-murray-and-a-miserable-ending-to-one-of-the-worst-experiences-in-recent-nba-memory-220414162.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-03T22:04:14+00:00",
+      "also_covered_by": [
+        "ESPN NBA"
+      ],
+      "wce_line": "The Pelicans overpaid for Dejounte Murray, enduring a nightmare tenure before trading him for Jalen Green, who doesn't fit well with the team's young core.",
+      "players": [
+        {
+          "name": "Dejounte Murray",
+          "savant_url": "/nba-savant?p=1627749"
+        }
+      ]
+    },
+    {
+      "id": "81415341da10fe7c",
+      "title": "Will Suns' swap of Jalen Green for Dejounte Murray change anything in the West?",
+      "url": "https://sports.yahoo.com/nba/article/will-suns-swap-of-jalen-green-for-dejounte-murray-change-anything-in-the-west-181615456.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-03T18:16:15+00:00",
+      "also_covered_by": [
+        "ESPN NBA"
+      ],
+      "wce_line": null,
       "players": [
         {
           "name": "Jalen Green",
@@ -26,20 +76,6 @@
       ]
     },
     {
-      "id": "c8f3cb81946d0e63",
-      "title": "Doug Christie Fired As Head Coach Of Kings",
-      "url": "https://basketball.realgm.com/wiretap/288483/Doug-Christie-Fired-As-Head-Coach-Of-Kings",
-      "outlet": "RealGM",
-      "published": "2026-12-03T17:02:48+00:00",
-      "also_covered_by": [
-        "Hoops Rumors",
-        "Yahoo Sports NBA",
-        "CBS Sports NBA"
-      ],
-      "wce_line": "Mike Woodson takes over as interim head coach following Doug Christie's firing.",
-      "players": []
-    },
-    {
       "id": "a3b39d9dd2799ba1",
       "title": "Malik Monk Reportedly Fined By Kings",
       "url": "https://www.hoopsrumors.com/2026/12/malik-monk-reportedly-fined-by-kings.html",
@@ -48,45 +84,11 @@
       "also_covered_by": [
         "Yahoo Sports NBA"
       ],
-      "wce_line": "Malik Monk received a minimal fine from the Kings for his absence in Monday’s game against the Pelicans.",
+      "wce_line": "Malik Monk received a minimal fine from the Kings for refusing to play in a game against the Pelicans on Monday.",
       "players": [
         {
           "name": "Malik Monk",
           "savant_url": "/nba-savant?p=1628370"
-        }
-      ]
-    },
-    {
-      "id": "6486bdf4e162db47",
-      "title": "Nikola Jokic, the struggling Nuggets and the 'elephant in the room'",
-      "url": "https://www.espn.com/nba/story/_/id/50647330/nikola-jokic-future-denver-nuggets-slow-start",
-      "outlet": "ESPN NBA",
-      "published": "2026-12-02T14:56:59+00:00",
-      "also_covered_by": [
-        "RealGM"
-      ],
-      "wce_line": "Nikola Jokic's assist percentage remains at a staggering 99th percentile, despite the Nuggets' recent struggles.",
-      "players": [
-        {
-          "name": "Nikola Jokić",
-          "savant_url": "/nba-savant?p=203999"
-        }
-      ]
-    },
-    {
-      "id": "56d3fd32cddcfc0e",
-      "title": "Tyrese Haliburton, Pacers Taking A 'Phase In' Approach For Return",
-      "url": "https://basketball.realgm.com/wiretap/288421/Tyrese-Haliburton-Pacers-Taking-A-Phase-In-Approach-For-Return",
-      "outlet": "RealGM",
-      "published": "2026-12-02T13:43:51+00:00",
-      "also_covered_by": [
-        "CBS Sports NBA"
-      ],
-      "wce_line": "Haliburton's return will be managed over December, playing in spurts and adjusting to game-to-game minutes.",
-      "players": [
-        {
-          "name": "Tyrese Haliburton",
-          "savant_url": "/nba-savant?p=1630169"
         }
       ]
     },
@@ -99,19 +101,7 @@
       "also_covered_by": [
         "ESPN NBA"
       ],
-      "wce_line": "The Western Conference saw unexpected upsets as young Cooper Flagg led the Mavericks to an undefeated record, while the Grizzlies and Trail Blazers also surprised with strong performances despite challenges.",
-      "players": []
-    },
-    {
-      "id": "239eff08bb099fb6",
-      "title": "Raptors' Darko Rajaković fined $25K for criticizing refs after loss to Rockets: 'I think this is complete BS'",
-      "url": "https://www.cbssports.com/nba/news/raptors-coach-darko-rajakovic-officials-rockets/",
-      "outlet": "CBS Sports NBA",
-      "published": "2026-12-02T23:48:54+00:00",
-      "also_covered_by": [
-        "RealGM"
-      ],
-      "wce_line": "Rajaković's post-game criticism of the officiating led to a $25K fine from the NBA.",
+      "wce_line": null,
       "players": []
     },
     {
@@ -123,8 +113,83 @@
       "also_covered_by": [
         "SB Nation NBA"
       ],
-      "wce_line": "The Washington Wizards' tanking era under Brian Keefe was marked by consistent poor performance across multiple statistical categories without any redeeming qualities visible externally.",
+      "wce_line": "The Washington Wizards' tanking period under Brian Keefe was marked by consistent poor performance across multiple statistical categories, lacking any redeeming qualities that could justify his return as head coach.",
       "players": []
+    },
+    {
+      "id": "654b09098e9858ea",
+      "title": "'This is his team': Why a team of champions and MVPs defers to Tyrese Maxey",
+      "url": "https://www.espn.com/nba/story/_/id/50666436/philadelphia-76ers-team-mvp-tyrese-maxey",
+      "outlet": "ESPN NBA",
+      "published": "2026-12-04T12:25:54+00:00",
+      "also_covered_by": [],
+      "wce_line": "Tyrese Maxey now averages over 28 points per game, ranking in the 96th percentile for points per 75 possessions this season.",
+      "players": [
+        {
+          "name": "Tyrese Maxey",
+          "savant_url": "/nba-savant?p=1630178"
+        }
+      ]
+    },
+    {
+      "id": "297159f1effbe362",
+      "title": "Why are so many people celebrating the struggles of the great Nikola Jokić?",
+      "url": "https://sports.yahoo.com/nba/articles/why-many-people-celebrating-struggles-100043917.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-04T10:00:43+00:00",
+      "also_covered_by": [],
+      "wce_line": "Nikola Jokić, despite his elite stats, is facing criticism for the first time in years as fans and analysts celebrate what they perceive as his decline.",
+      "players": [
+        {
+          "name": "Nikola Jokić",
+          "savant_url": "/nba-savant?p=203999"
+        }
+      ]
+    },
+    {
+      "id": "c8d28293ea2ff08e",
+      "title": "A thin Sixers frontcourt draws Nikola Jokić and the Nuggets",
+      "url": "https://sports.yahoo.com/nba/articles/thin-sixers-frontcourt-draws-nikola-160323688.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-04T07:00:00+00:00",
+      "also_covered_by": [],
+      "wce_line": "Nikola Jokić, playing at 90th percentile in points and assists, leads the Nuggets against a severely depleted Sixers frontcourt.",
+      "players": [
+        {
+          "name": "Nikola Jokić",
+          "savant_url": "/nba-savant?p=203999"
+        }
+      ]
+    },
+    {
+      "id": "bbb1049895f7c3cc",
+      "title": "Klay Thompson passes Ray Allen, sits in third on NBA's all-time 3-pointers list in game vs. Wizards",
+      "url": "https://sports.yahoo.com/nba/breaking-news/article/klay-thompson-passes-ray-allen-sits-in-third-on-nbas-all-time-3-pointers-list-in-game-vs-wizards-021123832.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-04T02:11:23+00:00",
+      "also_covered_by": [],
+      "wce_line": "Klay Thompson made his historic 2,974th 3-pointer against the Wizards, passing Ray Allen and sitting alone in third on the NBA's all-time list.",
+      "players": [
+        {
+          "name": "Klay Thompson",
+          "savant_url": "/nba-savant?p=202691"
+        }
+      ]
+    },
+    {
+      "id": "ca8b6fe21fc882fa",
+      "title": "Klay Thompson's impressive journey up the NBA's 3-point list",
+      "url": "https://www.espn.com/nba/story/_/id/50678964/klay-thompson-3-pointer-list-ray-allen",
+      "outlet": "ESPN NBA",
+      "published": "2026-12-04T05:58:51+00:00",
+      "also_covered_by": [],
+      "wce_line": "Klay Thompson's 3-point efficiency of 78th percentile league-wide highlights his journey to the NBA's all-time top three.",
+      "players": [
+        {
+          "name": "Klay Thompson",
+          "savant_url": "/nba-savant?p=202691"
+        }
+      ]
     },
     {
       "id": "7addcbbe0e7bf6f7",
@@ -133,7 +198,7 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2026-12-04T04:03:03+00:00",
       "also_covered_by": [],
-      "wce_line": "Egor Dëmin's recent poor performance, including a season-low three points against Oklahoma City, has contributed to the Nets' decision to keep him separate from Mikel Brown Jr. for now.",
+      "wce_line": "Egor Dëmin's recent poor performance, including a season-low three points against Oklahoma City, has contributed to the Nets' decision to keep him and Mikel Brown Jr. apart for now.",
       "players": [
         {
           "name": "Mikel Brown Jr.",
@@ -152,60 +217,11 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2026-12-04T03:32:03+00:00",
       "also_covered_by": [],
-      "wce_line": "Jarrett Allen dominated the glass with 35 rebounds, maintaining his high 91th percentile ranking in rebounds per 75 possessions.",
+      "wce_line": "Jarrett Allen's dominance continues with 35 rebounds in three games, maintaining his high 91th percentile ranking in rebounds per 75.",
       "players": [
         {
           "name": "Jarrett Allen",
           "savant_url": "/nba-savant?p=1628386"
-        }
-      ]
-    },
-    {
-      "id": "ca8b6fe21fc882fa",
-      "title": "Klay Thompson's impressive journey up the NBA's 3-point list",
-      "url": "https://www.espn.com/nba/story/_/id/50678964/klay-thompson-3-pointer-list-ray-allen",
-      "outlet": "ESPN NBA",
-      "published": "2026-12-04T02:37:22+00:00",
-      "also_covered_by": [],
-      "wce_line": "Klay Thompson's elite 3-point percentage of 78th percentile in his career highlights his exceptional shooting ability, despite not leading in other key categories.",
-      "players": [
-        {
-          "name": "Klay Thompson",
-          "savant_url": "/nba-savant?p=202691"
-        }
-      ]
-    },
-    {
-      "id": "2d8f16d22719f1e4",
-      "title": "Why Dejounte Murray benefits more than Jalen Green in the Pelicans-Suns trade",
-      "url": "https://www.espn.com/fantasy/basketball/story/_/id/50676068/fantasy-basketball-trade-jalen-green-dejounte-murray",
-      "outlet": "ESPN NBA",
-      "published": "2026-12-03T17:40:10+00:00",
-      "also_covered_by": [],
-      "wce_line": "Murray's higher assist percentage (77th percentile) compared to Green's (60th percentile) suggests he will likely increase the Suns' overall playmaking.",
-      "players": [
-        {
-          "name": "Dejounte Murray",
-          "savant_url": "/nba-savant?p=1627749"
-        },
-        {
-          "name": "Jalen Green",
-          "savant_url": "/nba-savant?p=1630224"
-        }
-      ]
-    },
-    {
-      "id": "bbb1049895f7c3cc",
-      "title": "Klay Thompson passes Ray Allen, sits in third on NBA's all-time 3-pointers list in game vs. Wizards",
-      "url": "https://sports.yahoo.com/nba/breaking-news/article/klay-thompson-passes-ray-allen-sits-in-third-on-nbas-all-time-3-pointers-list-in-game-vs-wizards-021123832.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-04T02:11:23+00:00",
-      "also_covered_by": [],
-      "wce_line": "Klay Thompson made his historic 2,974th 3-pointer in the third quarter against the Wizards, passing Ray Allen for third place on the NBA's all-time list.",
-      "players": [
-        {
-          "name": "Klay Thompson",
-          "savant_url": "/nba-savant?p=202691"
         }
       ]
     },
@@ -216,7 +232,7 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2026-12-03T22:26:34+00:00",
       "also_covered_by": [],
-      "wce_line": "Both forwards' hamstring strains keep them out for five more games, impacting the Sixers' depth in key areas.",
+      "wce_line": "Both forwards' hamstring strains will keep them out for five consecutive games, impacting the Sixers' depth in key areas.",
       "players": [
         {
           "name": "Jaylen Brown",
@@ -229,58 +245,13 @@
       ]
     },
     {
-      "id": "c8d28293ea2ff08e",
-      "title": "A thin Sixers frontcourt draws Nikola Jokić and the Nuggets",
-      "url": "https://sports.yahoo.com/nba/articles/thin-sixers-frontcourt-draws-nikola-160323688.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-03T22:07:44+00:00",
-      "also_covered_by": [],
-      "wce_line": "Nikola Jokić, with his league-leading assist and rebounding percentages, will face a Sixers frontcourt missing key players on Wednesday night.",
-      "players": [
-        {
-          "name": "Nikola Jokić",
-          "savant_url": "/nba-savant?p=203999"
-        }
-      ]
-    },
-    {
-      "id": "6bd7f5c69fd24a89",
-      "title": "The Pelicans, Dejounte Murray and a miserable ending to one of the worst experiences in recent NBA memory",
-      "url": "https://sports.yahoo.com/nba/article/the-pelicans-dejounte-murray-and-a-miserable-ending-to-one-of-the-worst-experiences-in-recent-nba-memory-220414162.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-03T22:04:14+00:00",
-      "also_covered_by": [],
-      "wce_line": "The Pelicans overpaid for Dejounte Murray, enduring a nightmare tenure before getting back Jalen Green, who doesn't significantly improve their young core.",
-      "players": [
-        {
-          "name": "Dejounte Murray",
-          "savant_url": "/nba-savant?p=1627749"
-        }
-      ]
-    },
-    {
-      "id": "02753d399ed8ee85",
-      "title": "Kings To Shop LaVine, Sabonis, Monk As Rebuild Centers On Darius Acuff Jr.",
-      "url": "https://basketball.realgm.com/wiretap/288487/Kings-To-Shop-LaVine-Sabonis-Monk-As-Rebuild-Centers-On-Darius-Acuff-Jr",
-      "outlet": "RealGM",
-      "published": "2026-12-03T21:14:17+00:00",
-      "also_covered_by": [],
-      "wce_line": "All three veteran players carry significant salaries, with LaVine earning $48.9 million this season and Sabonis set to make $94 million over the next two seasons.",
-      "players": [
-        {
-          "name": "Darius Acuff Jr.",
-          "savant_url": "/nba-savant?p=1643411"
-        }
-      ]
-    },
-    {
       "id": "affa3c367b31b417",
       "title": "Justin Edwards provides his first signature moment of the 2026-27 season",
       "url": "https://sports.yahoo.com/nba/articles/justin-edwards-provides-first-signature-204555014.html",
       "outlet": "Yahoo Sports NBA",
       "published": "2026-12-03T20:45:55+00:00",
       "also_covered_by": [],
-      "wce_line": null,
+      "wce_line": "In a back-to-back scenario, Justin Edwards played 30 minutes, recording 14 points, four rebounds, and two steals, significantly boosting the Sixers' performance in their 119-103 win over Denver.",
       "players": [
         {
           "name": "Justin Edwards",
@@ -295,7 +266,7 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2026-12-03T18:53:53+00:00",
       "also_covered_by": [],
-      "wce_line": "Williams' five three-pointers and 20 points, with 18 in the second half, were key to the Lakers' win.",
+      "wce_line": "Ziaire Williams' five three-pointers and 20 points, including 12 in the third quarter, were crucial for the Lakers' victory over the Pelicans.",
       "players": [
         {
           "name": "Ziaire Williams",
@@ -310,7 +281,7 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2026-12-03T18:48:31+00:00",
       "also_covered_by": [],
-      "wce_line": "The trade of Jalen Green for Dejounte Murray could significantly impact the Rockets' offensive efficiency, given Murray's higher true shooting percentage and lower usage rate.",
+      "wce_line": "Jalen Green's True Shooting percentage ranks at the 6th percentile this season, indicating significant struggles in efficiency from the floor.",
       "players": [
         {
           "name": "Jalen Green",
@@ -325,30 +296,11 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2026-12-03T18:30:12+00:00",
       "also_covered_by": [],
-      "wce_line": "Noah Clowney's recent performance includes averaging 11.8 points in his last six games on 50.0% shooting from beyond the arc.",
+      "wce_line": "Noah Clowney has averaged 10.2 points in his last 10 games, shooting 46.3% from the field and 36.4% from three.",
       "players": [
         {
           "name": "Noah Clowney",
           "savant_url": "/nba-savant?p=1641730"
-        }
-      ]
-    },
-    {
-      "id": "81415341da10fe7c",
-      "title": "Will Suns' swap of Jalen Green for Dejounte Murray change anything in the West?",
-      "url": "https://sports.yahoo.com/nba/article/will-suns-swap-of-jalen-green-for-dejounte-murray-change-anything-in-the-west-181615456.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-03T18:16:15+00:00",
-      "also_covered_by": [],
-      "wce_line": null,
-      "players": [
-        {
-          "name": "Jalen Green",
-          "savant_url": "/nba-savant?p=1630224"
-        },
-        {
-          "name": "Dejounte Murray",
-          "savant_url": "/nba-savant?p=1627749"
         }
       ]
     },
@@ -359,7 +311,7 @@
       "outlet": "Yahoo Sports NBA",
       "published": "2026-12-03T18:09:57+00:00",
       "also_covered_by": [],
-      "wce_line": "Ja Morant's return has increased his usage and assists significantly, while Myles Turner continues to dominate in blocks despite missing time with an injury.",
+      "wce_line": "Ja Morant's return has boosted the team's assist percentage to the 90th percentile, while Myles Turner continues to dominate with blocks at the 99th percentile.",
       "players": [
         {
           "name": "Myles Turner",
@@ -372,77 +324,13 @@
       ]
     },
     {
-      "id": "6f0a0dac198845c1",
-      "title": "Enough of the Nikola Jokic bust talk; Is Kel'el Ware a must-add?",
-      "url": "https://www.espn.com/fantasy/basketball/story/_/id/50655489/fantasy-basketball-trends-nba-2026-2027",
-      "outlet": "ESPN NBA",
-      "published": "2026-12-03T17:40:10+00:00",
-      "also_covered_by": [],
-      "wce_line": "Kel'el Ware's rebounding prowess (96th percentile) stands out despite his lower usage and scoring metrics.",
-      "players": [
-        {
-          "name": "Nikola Jokić",
-          "savant_url": "/nba-savant?p=203999"
-        },
-        {
-          "name": "Kel'el Ware",
-          "savant_url": "/nba-savant?p=1642276"
-        }
-      ]
-    },
-    {
-      "id": "0b1ca7fd9c122443",
-      "title": "Luka Doncic has priceless reaction to learning what’s ahead for Lakers",
-      "url": "https://sports.yahoo.com/nba/articles/luka-doncic-priceless-reaction-learning-172540136.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-03T17:25:40+00:00",
-      "also_covered_by": [],
-      "wce_line": "Luka Doncic was thrilled to learn the Lakers have just two games in their next 11 days, offering a chance for rest and practice.",
-      "players": [
-        {
-          "name": "Luka Dončić",
-          "savant_url": "/nba-savant?p=1629029"
-        }
-      ]
-    },
-    {
-      "id": "ea9d9e5e53ae2bd5",
-      "title": "The Dejounte Murray trade makes sense, even if it makes me nervous",
-      "url": "https://sports.yahoo.com/nba/articles/dejounte-murray-trade-makes-sense-170000438.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-03T17:00:00+00:00",
-      "also_covered_by": [],
-      "wce_line": "Dejounte Murray's acquisition saw Jalen Green briefly replace him in Phoenix, where Green struggled with an unexpected hamstring injury early in his stint.",
-      "players": [
-        {
-          "name": "Dejounte Murray",
-          "savant_url": "/nba-savant?p=1627749"
-        }
-      ]
-    },
-    {
-      "id": "f546bc1aec97b1c0",
-      "title": "Suns Not Expected To Have Interest In Anthony Davis",
-      "url": "https://basketball.realgm.com/wiretap/288468/Suns-Not-Expected-To-Have-Interest-In-Anthony-Davis",
-      "outlet": "RealGM",
-      "published": "2026-12-03T13:37:03+00:00",
-      "also_covered_by": [],
-      "wce_line": "The Suns would struggle to match Anthony Davis's $58.5 million salary, making a trade unlikely.",
-      "players": [
-        {
-          "name": "Anthony Davis",
-          "savant_url": "/nba-savant?p=203076"
-        }
-      ]
-    },
-    {
       "id": "027ddf9d4d4d4d54",
       "title": "Dejounte Murray-Jalen Green trade grades: Pelicans, Suns swap problems as two guards get fresh starts",
       "url": "https://www.cbssports.com/nba/news/dejounte-murray-jalen-green-trade-grades-pelicans-suns/",
       "outlet": "CBS Sports NBA",
       "published": "2026-12-03T13:30:29+00:00",
       "also_covered_by": [],
-      "wce_line": "Both guards, recovering from injuries, aim for fresh starts with new teams after tumultuous tenures.",
+      "wce_line": "Both players struggled with injuries, limiting their impact and complicating the trade's potential benefits for their new teams.",
       "players": [
         {
           "name": "Dejounte Murray",
@@ -455,32 +343,141 @@
       ]
     },
     {
-      "id": "89685305ea7aa4ef",
-      "title": "Suns' Four-Game Losing Streak Reignited Trade Talks For Dejounte Murray",
-      "url": "https://basketball.realgm.com/wiretap/288435/Suns-Four-Game-Losing-Streak-Reignited-Trade-Talks-For-Dejounte-Murray",
-      "outlet": "RealGM",
-      "published": "2026-12-03T07:40:53+00:00",
+      "id": "c1b6dbe67ed267fe",
+      "title": "NBA Power Rankings: LeBron James heating up as 76ers stay perfect in clutch games; Rockets, Heat on the rise",
+      "url": "https://www.cbssports.com/nba/news/nba-power-rankings-76ers-lebron-james-spurs-rockets-heat-lakers/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-02T18:54:02+00:00",
       "also_covered_by": [],
-      "wce_line": "Trade talks for Dejounte Murray re-ignited after the Suns' four-game losing streak.",
+      "wce_line": null,
       "players": [
         {
-          "name": "Dejounte Murray",
-          "savant_url": "/nba-savant?p=1627749"
+          "name": "LeBron James",
+          "savant_url": "/nba-savant?p=2544"
         }
       ]
     },
     {
-      "id": "8825326827ff8d30",
-      "title": "Jalen Duren Out Another Week After Spraining Ankle During Rehab",
-      "url": "https://basketball.realgm.com/wiretap/288434/Jalen-Duren-Out-Another-Week-After-Spraining-Ankle-During-Rehab",
-      "outlet": "RealGM",
-      "published": "2026-12-03T06:42:14+00:00",
+      "id": "1b92037758084ed7",
+      "title": "Tyrese Haliburton's return offers hope for Pacers in loaded East: 'The game is different when he's out there'",
+      "url": "https://www.cbssports.com/nba/news/tyrese-haliburton-injury-return-pacers-slow-start/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-02T17:54:09+00:00",
       "also_covered_by": [],
-      "wce_line": "Jalen Duren, playing at a 99th percentile level, will miss another week due to an ankle sprain.",
+      "wce_line": "Tyrese Haliburton's return boosted the Pacers' offensive efficiency by running the team with his high assist percentage, which reached 99th percentile this season.",
       "players": [
         {
-          "name": "Jalen Duren",
-          "savant_url": "/nba-savant?p=1631105"
+          "name": "Tyrese Haliburton",
+          "savant_url": "/nba-savant?p=1630169"
+        }
+      ]
+    },
+    {
+      "id": "db7dc5066dbef04f",
+      "title": "Victor Wembanyama is so good that the Spurs feel inevitable",
+      "url": "https://www.sbnation.com/nba/1138112/victor-wembanyama-spurs-nba-championship-favorites-inevitable",
+      "outlet": "SB Nation NBA",
+      "published": "2026-12-02T14:58:37+00:00",
+      "also_covered_by": [],
+      "wce_line": "Victor Wembanyama's points and rebounds per 75 are in the 99th percentile, showcasing his dominance.",
+      "players": [
+        {
+          "name": "Victor Wembanyama",
+          "savant_url": "/nba-savant?p=1641705"
+        }
+      ]
+    },
+    {
+      "id": "6486bdf4e162db47",
+      "title": "Nikola Jokic, the struggling Nuggets and the 'elephant in the room'",
+      "url": "https://www.espn.com/nba/story/_/id/50647330/nikola-jokic-future-denver-nuggets-slow-start",
+      "outlet": "ESPN NBA",
+      "published": "2026-12-02T14:56:59+00:00",
+      "also_covered_by": [],
+      "wce_line": "Nikola Jokic's assist percentage ranks at the 99th percentile, showcasing his continued impact despite Denver's struggles.",
+      "players": [
+        {
+          "name": "Nikola Jokić",
+          "savant_url": "/nba-savant?p=203999"
+        }
+      ]
+    },
+    {
+      "id": "1b013bc61bb06a24",
+      "title": "Luka Dončić has gone ice cold, and now the Lakers say he's being officiated with 'football rules'",
+      "url": "https://www.cbssports.com/nba/news/luka-doncic-ice-cold-officiating-football-rules-lakers/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-01T17:20:20+00:00",
+      "also_covered_by": [],
+      "wce_line": "Dončić's 3-point shooting has dropped to a league 34.8%, down from his season average of 36th percentile.",
+      "players": [
+        {
+          "name": "Luka Dončić",
+          "savant_url": "/nba-savant?p=1629029"
+        }
+      ]
+    },
+    {
+      "id": "dabe66c9bf2b938a",
+      "title": "NBA Rookie Rankings: Darius Acuff Jr. skyrockets to No. 1, AJ Dybantsa moves up",
+      "url": "https://www.cbssports.com/nba/news/nba-rookie-rankings-dec-1-darius-acuff-jr-yaxel-lendeborg-cameron-boozer-aj-dybantsa-darryn-peterson/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-01T16:07:42+00:00",
+      "also_covered_by": [],
+      "wce_line": "Darius Acuff Jr.'s usage and assist percentages rank in the 97th and 95th percentiles, respectively, making him one of the most involved playmakers among rookies this season.",
+      "players": [
+        {
+          "name": "Darius Acuff Jr.",
+          "savant_url": "/nba-savant?p=1643411"
+        },
+        {
+          "name": "AJ Dybantsa",
+          "savant_url": "/nba-savant?p=1643407"
+        }
+      ]
+    },
+    {
+      "id": "de53ba69b346ed44",
+      "title": "Luka Dončić reportedly asked NBA not to punish fan who shoved him after flinging wristband",
+      "url": "https://www.cbssports.com/nba/news/luka-doncic-fan-wristband-punishment/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-01T13:40:14+00:00",
+      "also_covered_by": [],
+      "wce_line": "Luka Dončić advocated for a fan who shoved him, leading the Spurs and NBA to avoid penalties.",
+      "players": [
+        {
+          "name": "Luka Dončić",
+          "savant_url": "/nba-savant?p=1629029"
+        }
+      ]
+    },
+    {
+      "id": "5a998892cd6b82a9",
+      "title": "Stephen Curry injury update: Warriors close to getting their star back, and it can't come soon enough",
+      "url": "https://www.cbssports.com/nba/news/stephen-curry-injury-update-timeline-warriors/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-11-28T13:58:31+00:00",
+      "also_covered_by": [],
+      "wce_line": "The Warriors' schedule will be lighter after next Wednesday, potentially allowing Curry to ease back if cleared, though his absence has already significantly impacted the team's performance.",
+      "players": [
+        {
+          "name": "Stephen Curry",
+          "savant_url": "/nba-savant?p=201939"
+        }
+      ]
+    },
+    {
+      "id": "e81158a38427e1f2",
+      "title": "Fan shoves Luka Dončić after he flings his wristband at a woman in crowd",
+      "url": "https://www.cbssports.com/nba/news/fan-shoves-luka-doncic-after-he-flings-his-wristband-at-a-woman-in-crowd/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-11-28T13:38:42+00:00",
+      "also_covered_by": [],
+      "wce_line": "Dončić's poor shooting from three this season (36th percentile) contributed to his frustration in the loss to San Antonio.",
+      "players": [
+        {
+          "name": "Luka Dončić",
+          "savant_url": "/nba-savant?p=1629029"
         }
       ]
     }
@@ -495,7 +492,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The Western Conference's tight competition means San Antonio's strong net rating doesn't guarantee a top title prediction market price.",
+      "wce_line": "The crowded Western Conference means even a strong net rating like San Antonio's doesn't guarantee a high championship prediction market price.",
       "source_type": "article"
     },
     {
@@ -507,7 +504,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The NBA Cup quarterfinals in December introduce single-elimination games that affect regular-season standings, adding pressure for teams to balance immediate elimination concerns with long-term goals.",
+      "wce_line": "The NBA Cup quarterfinals in December introduce single-elimination games that affect regular-season standings, adding pressure for teams to perform.",
       "source_type": "article"
     },
     {
@@ -523,19 +520,6 @@
       "source_type": "article"
     },
     {
-      "id": "55d7f4a23abdbfbd",
-      "title": "Missed Fouls under Selective Review: What the NBA's Last Two Minute Reports Identify",
-      "url": "https://arxiv.org/abs/2611.39689v1",
-      "outlet": "arXiv",
-      "published": "2026-11-29T14:08:52+00:00",
-      "authors": [
-        "Tianyu Guan",
-        "Yang Zhou"
-      ],
-      "wce_line": "The analysis found that the probability of a missed foul being called increases with pre-whistle geometry, but this relationship is not strongly separable from correct non-calls.",
-      "source_type": "paper"
-    },
-    {
       "id": "423da1834c5204fb",
       "title": "NBA Overtime Rules: Length, Fouls, Timeouts",
       "url": "https://www.nbastuffer.com/nba-overtime-rules-length-fouls-timeouts/",
@@ -544,21 +528,8 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Each overtime period lasts five minutes but feels longer due to frequent timeouts and intentional fouls.",
+      "wce_line": "Each overtime period lasts five minutes but can feel much longer due to timeouts and intentional fouls extending gameplay.",
       "source_type": "article"
-    },
-    {
-      "id": "d40d401096ae3bc1",
-      "title": "Who Fills the Gap? Role Similarity and Teammates' Minutes When NBA Players Are Ruled Out",
-      "url": "https://arxiv.org/abs/2611.34688v1",
-      "outlet": "arXiv",
-      "published": "2026-11-25T16:49:30+00:00",
-      "authors": [
-        "Tianyu Guan",
-        "Yang Zhou"
-      ],
-      "wce_line": "A one-unit increase in role similarity among teammates correlates with an additional 0.63 minutes played when a key player is out.",
-      "source_type": "paper"
     },
     {
       "id": "1d7a7bb95c85a471",
@@ -581,20 +552,8 @@
       "authors": [
         "Paola Zuccolotto Marica Manisera"
       ],
-      "wce_line": "The book covers advanced statistical methods, machine learning, and computer-vision techniques to provide practical tools for basketball analytics using fully reproducible R code and real-world case studies.",
+      "wce_line": "The book covers advanced statistical methods, machine learning, and computer-vision techniques applied to basketball analytics, offering reproducible workflows and real-world case studies.",
       "source_type": "article"
-    },
-    {
-      "id": "afd175d0a6c1c529",
-      "title": "The Science and Mythology of Sports Rankings: Evaluating the methods, assumptions, and attributes used to rank NCAA teams",
-      "url": "https://arxiv.org/abs/2611.27886v1",
-      "outlet": "arXiv",
-      "published": "2026-11-20T17:26:29+00:00",
-      "authors": [
-        "Lawrence Feldman"
-      ],
-      "wce_line": "The study compares nine NCAA Division I sports, highlighting how varying factors like schedule density and head-to-head meetings influence rankings across different sports.",
-      "source_type": "paper"
     },
     {
       "id": "e4c3518fe0aa8995",
@@ -629,7 +588,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The Thunder's rotation players have stepped up, maintaining a 6-2 record despite losing key All-Star and All-NBA players to injuries.",
+      "wce_line": "Five players are shouldering more of the load for Oklahoma City Thunder than initially expected due to significant injuries.",
       "source_type": "article"
     },
     {
@@ -641,7 +600,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This article is behind a Patreon paywall for members who support Ben Taylor.",
+      "wce_line": "This article is behind a Patreon paywall and requires membership starting at $1.",
       "source_type": "article"
     },
     {
@@ -653,7 +612,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes Luka Doncic's ball handling and dribbling skills, showing how he can manipulate defenders.",
+      "wce_line": "The article analyzes Luka Doncic's ball handling and dribbling skills, showing how he can create scoring opportunities for himself and teammates.",
       "source_type": "article"
     },
     {
@@ -665,7 +624,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The experiment aimed to gather data on ball movement for officiating improvements and future analytics, using Bluetooth sensors in basketballs during preseason games.",
+      "wce_line": "The NBA tested smart basketballs with Bluetooth sensors in preseason games to gather data for officiating and basketball analytics, without altering traditional game procedures.",
       "source_type": "article"
     },
     {
@@ -677,7 +636,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This new app aims to provide easier access to advanced basketball statistics for players and coaches.",
+      "wce_line": "The article tests user engagement with different designs of a new TB Stats app.",
       "source_type": "article"
     },
     {
@@ -689,7 +648,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Scoring efficiency and defensive impact shape MVP discussions, with Victor Wembanyama's two-way dominance and Shai Gilgeous-Alexander's high-scoring consistency early in the 2026–27 season setting strong cases.",
+      "wce_line": "Scoring efficiency and defensive impact shape MVP discussions, with players like Victor Wembanyama and Shai Gilgeous-Alexander leading early debates.",
       "source_type": "article"
     },
     {
@@ -701,7 +660,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article discusses Philadelphia's new basketball strategy but requires membership to read fully.",
+      "wce_line": "The article discusses the Philadelphia team's new strategy but requires membership to read further details.",
       "source_type": "article"
     },
     {
@@ -725,76 +684,8 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how Boston's defensive strategy impacts their performance.",
+      "wce_line": "The article analyzes how Boston's defensive strategy impacts team performance.",
       "source_type": "article"
-    },
-    {
-      "id": "8c2de0ad79ef639a",
-      "title": "Concave Processes for Multi-Task Career Trajectories: Evaluating Aging Across Multiple Measures of NBA Performance",
-      "url": "https://arxiv.org/abs/2609.33752v2",
-      "outlet": "arXiv",
-      "published": "2026-09-27T16:51:59+00:00",
-      "authors": [
-        "Abhijit Brahme",
-        "Alexander Franks"
-      ],
-      "wce_line": "The study found that athleticism-related metrics like blocks and rebounds peak earlier than skill-based shooting metrics which peak later, both in early twenties and mid-twenties respectively.",
-      "source_type": "paper"
-    },
-    {
-      "id": "758e3c268eff904c",
-      "title": "From Metrics to Decisions in NBA Analytics: A Critical Integrative Review and Decision-Readiness Framework",
-      "url": "https://arxiv.org/abs/2609.27245v1",
-      "outlet": "arXiv",
-      "published": "2026-09-23T02:30:07+00:00",
-      "authors": [
-        "Yang Zhou",
-        "Tianyu Guan"
-      ],
-      "wce_line": "The review identified gaps in NBA analytics at interfaces combining individual component predictions into actionable decisions across different settings.",
-      "source_type": "paper"
-    },
-    {
-      "id": "646031f65baf40a5",
-      "title": "Dummy RAPM: Representing Low-Minute Players in Regularized Adjusted Plus-Minus",
-      "url": "https://arxiv.org/abs/2608.19454v2",
-      "outlet": "arXiv",
-      "published": "2026-08-19T21:14:45+00:00",
-      "authors": [
-        "Kenny Watts",
-        "Jonathan Pipping-Gamón",
-        "Abraham J. Wyner"
-      ],
-      "wce_line": "Dummy RAPM improves game-margin RMSE by an average of 0.042 points across 16 NBA seasons.",
-      "source_type": "paper"
-    },
-    {
-      "id": "7da56bb094dce610",
-      "title": "Longitudinal Bayesian networks for assessing team performance in the National Basketball Association",
-      "url": "https://arxiv.org/abs/2608.09824v1",
-      "outlet": "arXiv",
-      "published": "2026-08-10T16:40:39+00:00",
-      "authors": [
-        "Gabriel Calvo",
-        "Francisco Palmí-Perales",
-        "Carmen Armero",
-        "Virgilio Gómez-Rubio"
-      ],
-      "wce_line": "The study uses Bayesian networks to analyze the Philadelphia 76ers' performance across multiple seasons, considering factors like player stats and shot attempts.",
-      "source_type": "paper"
-    },
-    {
-      "id": "222cd8340a00db72",
-      "title": "Efficient Frontier Optimization of NBA Shot Selection Using Markov Reward Processes",
-      "url": "https://arxiv.org/abs/2607.02933v1",
-      "outlet": "arXiv",
-      "published": "2026-07-03T04:00:33+00:00",
-      "authors": [
-        "Nirek Duma",
-        "Leo Benaharon"
-      ],
-      "wce_line": "The study found that increasing rim attempts while decreasing midrange and perimeter shots could improve overall team performance according to an efficient frontier analysis.",
-      "source_type": "paper"
     },
     {
       "id": "4a2ffd2d37f2f897",
@@ -805,7 +696,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how San Antonio effectively exploited New York's defensive weaknesses.",
+      "wce_line": "The article analyzes how the Spurs exploited weaknesses in the Knicks' defensive strategy.",
       "source_type": "article"
     },
     {
@@ -817,7 +708,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how New York's defensive strategy has improved KAT's performance on the court.",
+      "wce_line": "The article analyzes how New York's defensive strategy has improved KAT's performance.",
       "source_type": "article"
     }
   ]
