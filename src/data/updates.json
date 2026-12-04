@@ -2,6 +2,13 @@
   {
     "date": "2026-12-03",
     "product": "CBB Savant",
+    "version": "1.6.1",
+    "text": "ESPN keeps revising finals for days after they end. Every final is now asked for again by one rule, on the Mac and in the cloud, a copy is never replaced by one that holds less, and the two machines compare fingerprints every morning, so the site stops switching between two versions of the same game.",
+    "href": "/cbb-savant"
+  },
+  {
+    "date": "2026-12-03",
+    "product": "CBB Savant",
     "version": "1.6.0",
     "text": "Lineups are now judged one side at a time, so one team's broken substitution log no longer takes the other out of its Rotation Map and on/off, and a Rotation Map names any game it leaves out. Where a side's minutes don't add up, a repair may move a substitution, but only to a dead ball and never against ESPN's log, and it never decides which games count.",
     "href": "/cbb-savant"

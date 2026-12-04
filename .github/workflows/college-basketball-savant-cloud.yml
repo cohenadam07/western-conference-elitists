@@ -15,6 +15,10 @@
 #
 # T-Rank refuses GitHub's runners, so the Mac sends this season's ages (pipeline/college/mac_pull.sh).
 #
+# The raw copies: every refresh writes data/cbb-raw-manifest.json (each final's fingerprint, no raw). Each
+# morning the Mac compares its own copies with it (pipeline/college/mac_copies.py) and, where ESPN agrees
+# with the Mac and not with the cloud, starts `mode=once` with `refetch` naming those games.
+#
 # The raw archive (rung 0) is not here: it stays on Adam's Mac, private (pipeline/college/mac_pull.sh).
 name: College Basketball Savant cloud refresh
 
@@ -34,6 +38,10 @@ on:
         default: once
       seasons:
         description: 'determinism only: the seasons to build twice, space-separated'
+        type: string
+        default: ''
+      refetch:
+        description: 'once only: game ids to ask ESPN for again whatever the re-fetch rule says (the Mac sends these)'
         type: string
         default: ''
 
@@ -84,6 +92,7 @@ jobs:
           WCE_DOWNHILL_DEPLOY_KEY: ${{ secrets.WCE_DOWNHILL_DEPLOY_KEY }}
           SCOUTING_UPLOAD_TOKEN: ${{ secrets.SCOUTING_UPLOAD_TOKEN }}
           SEASONS: ${{ github.event.inputs.seasons }}
+          CBB_REFETCH: ${{ github.event.inputs.refetch }}
         run: |
           EV="${{ github.event_name }}"; CRON="${{ github.event.schedule }}"; MODE="${{ github.event.inputs.mode }}"
           if [ "$MODE" = "dry" ]; then exec bash pipeline/college/cloud_run.sh dry
