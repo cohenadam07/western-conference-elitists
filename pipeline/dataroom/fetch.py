@@ -5,15 +5,16 @@
 Each season is saved as <dir>/<sport>-<table>-<season>.json.gz. Since Dec 4 2026 every upload is a new file
 (<sport>-<table>-<season>.<12 hex>.json.gz, maybe in another release; pipeline/dataroom/push.sh), so a pattern
 over the release would find old versions beside the live one: the catalog says which is live. A file already
-there with the catalog's sha256 is not fetched again. Exit 1 if any season could not be fetched.
+there with the catalog's sha256 is not fetched again. Downloads with gh (GH_TOKEN in a workflow). Exit 1 if any season could not be fetched.
 """
 import gzip
 import hashlib
 import json
 import os
 import sys
+import subprocess
+import tempfile
 import time
-import urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 REPO = os.environ.get('GITHUB_REPOSITORY', 'cohenadam07/western-conference-elitists')
@@ -28,11 +29,14 @@ def main(sport, table, out):
         dest = os.path.join(out, f'{sport}-{table}-{s}.json.gz')
         if os.path.exists(dest) and e.get('sha256') and hashlib.sha256(open(dest, 'rb').read()).hexdigest() == e['sha256']:
             continue
-        url = f"https://github.com/{REPO}/releases/download/{e.get('release') or 'dataroom'}/{e.get('asset') or f'{sport}-{table}-{s}.json.gz'}"
+        rel, name = e.get('release') or 'dataroom', e.get('asset') or f'{sport}-{table}-{s}.json.gz'
         for attempt in range(3):
             try:
-                with urllib.request.urlopen(url, timeout=120) as r:
-                    data = r.read()
+                with tempfile.TemporaryDirectory() as tmp:   # gh, as before: the runner's token, and the Mac's certificates
+                    r = subprocess.run(['gh', 'release', 'download', rel, '-R', REPO, '-p', name, '-D', tmp], capture_output=True, text=True, timeout=300)
+                    if r.returncode or not os.path.exists(os.path.join(tmp, name)):
+                        raise RuntimeError(f'{rel}/{name}: ' + (r.stderr.strip()[:200] or 'not in the release'))
+                    data = open(os.path.join(tmp, name), 'rb').read()
                 if e.get('sha256') and hashlib.sha256(data).hexdigest() != e['sha256']:
                     raise ValueError('not the bytes the catalog names')
                 with open(dest + '.part', 'wb') as f:
