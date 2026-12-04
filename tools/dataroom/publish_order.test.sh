@@ -199,9 +199,48 @@ echo "9. an upload that broke off"
 ( cd "$T/run" && git reset -q --hard "$M8" )
 out=$(FAKE_GH_FAIL_UPLOAD=999999 bash -c 'cd '"$T/run"' && . pipeline/dataroom/push.sh && printf "pq v10" > '"$T"'/p && dr_put '"$T"'/p dataroom x-y-2026.000000000000.parquet' 2>&1); rc=$?
 is "the bytes landed though the upload said not: the same file, it stands" "$rc" 0
+# an upload GitHub never finished: it keeps the name in state "starter", unreadable and named by nothing. Cleared.
 printf 'half' > "$T/x-z-2026.111111111111.parquet"; gh release upload dataroom "$T/x-z-2026.111111111111.parquet" -R test/wce
+python3 -c "import json,sys;p=sys.argv[1];s=json.load(open(p));[a.update(state='starter',digest=None) for r in s['releases'].values() for a in r['assets'] if a['name']=='x-z-2026.111111111111.parquet'];json.dump(s,open(p,'w'))" "$FAKE_GH_HOME/state.json"
 out=$(bash -c 'cd '"$T/run"' && . pipeline/dataroom/push.sh && printf "the whole file" > '"$T"'/p && dr_put '"$T"'/p dataroom x-z-2026.111111111111.parquet' 2>&1); rc=$?
-is "a file broken off under the name is replaced" "$rc:$(digest dataroom x-z-2026.111111111111.parquet)" "0:sha256:$(printf 'the whole file' | shasum -a 256 | cut -d' ' -f1)"
+is "an upload that never finished is cleared and the file goes up" "$rc:$(digest dataroom x-z-2026.111111111111.parquet)" "0:sha256:$(printf 'the whole file' | shasum -a 256 | cut -d' ' -f1)"
+
+echo "9b. never overwrite: a release file with other bytes under the name is never replaced, and the run fails unpushed"
+printf 'what readers have' > "$T/x-w-2026.222222222222.parquet"; gh release upload dataroom "$T/x-w-2026.222222222222.parquet" -R test/wce
+W0=$(digest dataroom x-w-2026.222222222222.parquet)
+out=$(bash -c 'cd '"$T/run"' && . pipeline/dataroom/push.sh && printf "other bytes" > '"$T"'/p && dr_put '"$T"'/p dataroom x-w-2026.222222222222.parquet' 2>&1); rc=$?
+is "the upload is refused" "$rc" 2
+is "the release file is untouched" "$(digest dataroom x-w-2026.222222222222.parquet)" "$W0"
+grep -q "a release file is never replaced" <<< "$out" && ok "the log says why" || no "refusal message: $out"
+M9=$(main_sha)
+out=$( ( cd "$T/run" && git reset -q --hard "$M9" && . pipeline/dataroom/push.sh
+  echo '{"v":"9b"}' > public/cbb/site.json
+  dr_begin "CBB: refresh" public/cbb || exit 1
+  printf 'other bytes' > "$T/p"; dr_put "$T/p" dataroom x-w-2026.222222222222.parquet
+  dr_finish public/dataroom/parquet.json.gz; echo "dr_finish returned" ) 2>&1 ); rc=$?
+is "the run fails" "$rc" 1
+grep -q "dr_finish returned" <<< "$out" && no "the run went on after dr_finish" || ok "the run stops at dr_finish"
+is "nothing is pushed" "$(main_sha)" "$M9"
+is "the release file is still untouched" "$(digest dataroom x-w-2026.222222222222.parquet)" "$W0"
+
+echo "9c. stale code: a run whose publishing code main has changed since it started stops before uploading"
+( cd "$T/run" && git reset -q --hard "$(main_sha)" )
+n=$(gh api repos/test/wce/releases/1/assets -q 'length')
+bot sh -c 'echo "# a change to the publishing code" >> pipeline/dataroom/push.sh'
+out=$( ( cd "$T/run" && export DR_START_MAIN=$(git rev-parse HEAD) && git pull -q origin main && . pipeline/dataroom/push.sh
+  echo '{"v":"9c"}' > public/cbb/site.json
+  dr_begin "CBB: refresh" public/cbb || exit 1
+  echo "dr_begin let it through"; printf 'stale' > "$T/p"; dr_put "$T/p" dataroom x-v-2026.333333333333.parquet
+  dr_finish public/dataroom/parquet.json.gz ) 2>&1 ); rc=$?
+is "the run fails" "$rc" 1
+grep -q "dr_begin let it through" <<< "$out" && no "dr_begin did not stop it" || ok "it stops in dr_begin"
+grep -q "the publishing code on main changed after this run started" <<< "$out" && grep -q "pipeline/dataroom/push.sh" <<< "$out" && ok "the log names the changed file" || no "stale message: $out"
+is "nothing was uploaded" "$(gh api repos/test/wce/releases/1/assets -q 'length')" "$n"
+M9C=$(main_sha)
+out=$( ( cd "$T/run" && git reset -q --hard "$M9C" && unset DR_START_MAIN && . pipeline/dataroom/push.sh
+  echo '{"v":"9c2"}' > public/cbb/site.json
+  dr_begin "CBB: refresh" public/cbb && dr_finish public/dataroom/parquet.json.gz ) 2>&1 ); rc=$?
+is "a run started on the new code publishes" "$rc:$(git -C "$T/origin.git" show main:public/cbb/site.json)" '0:{"v":"9c2"}'
 
 echo "10. the JSON half (publish.sh): a hosted season goes up under a new name and the catalog names it"
 ( cd "$T/run" && git reset -q --hard "$(main_sha)" && . pipeline/dataroom/push.sh

@@ -168,6 +168,7 @@ writeManifest(m)" "$OUT/manifest.before" "$SPORT.$1" "${@:2}"
 }
 while read -r t seasons; do
   [ -n "$t" ] || continue
+  [ "${REFUSED:-0}" = 1 ] && break        # an upload was refused: nothing more goes up (push.sh dr_put)
   # shellcheck disable=SC2086
   if ! node pipeline/dataroom/parquet.mjs "$SPORT" "$t" $seasons --widen --out "$OUT" >"$OUT/said" 2>"$OUT/err"; then
     warn "Parquet: $SPORT $t was not rewritten in full: $(grep -E '::warning::|Error' "$OUT/err" | tail -1 | cut -c1-300)"
@@ -183,9 +184,12 @@ while read -r t seasons; do
     [ "$(field "$OUT/manifest.before" "$t" "$s" file_sha256)" = "$after" ] && continue
     rel=$(field "$MAN" "$t" "$s" release); rel=${rel:-$TAG}
     name=$(field "$MAN" "$t" "$s" asset); [ -n "$name" ] || name=$(dr_versioned "$SPORT" "$t" "$s" "$after" parquet)
-    if dr_put "$f" "$rel" "$name"; then
+    dr_put "$f" "$rel" "$name"; rc=$?
+    if [ $rc = 0 ]; then
       dr_stage parquet "$SPORT" "$t" "$s" "$after" "$name" "$rel"
       echo "Parquet: uploaded $rel/$name ($(wc -c <"$f" | tr -d ' ') bytes)"; UP=$((UP+1))
+    elif [ $rc = 2 ]; then
+      warn "Parquet: $rel/$name is already in the release with other bytes; an upload never replaces a release file, so nothing more is uploaded and the run is not pushed"; bad="$s"; REFUSED=1
     else warn "Parquet: upload of $(basename "$f") to $rel failed; it and $SPORT $t's later seasons wait for the next run"; bad="$s"; fi
   done
   # shellcheck disable=SC2086

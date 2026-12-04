@@ -51,7 +51,11 @@ export function makeFiles({ site = null, commit = null, hosted = path.join(ROOT,
     if (memo.has(key)) return memo.get(key)
     let b
     if (site) {
-      const res = await fetch(`${assets}/${key}.json.gz`, { signal: AbortSignal.timeout(60000), redirect: 'follow' })
+      // the file the catalog names: since Dec 4 2026 its own versioned name, maybe in another release
+      // (pipeline/dataroom/push.sh); a season without `asset` is still under its old name in "dataroom"
+      const e = (((await json('dataroom/catalog.json')).sports[sport] || {})[table] || {}).seasons?.[season] || {}
+      const base = e.release && /\/dataroom$/.test(assets) ? assets.replace(/dataroom$/, e.release) : assets
+      const res = await fetch(`${base}/${e.asset || `${key}.json.gz`}`, { signal: AbortSignal.timeout(60000), redirect: 'follow' })
       if (!res.ok) throw new Error(`${key}: HTTP ${res.status}`)
       b = Buffer.from(await res.arrayBuffer())
     } else b = readFileSync(path.join(hosted, sport, table, `${season}.json.gz`))

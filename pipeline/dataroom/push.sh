@@ -22,6 +22,21 @@
 #                        the checkout goes back to main, and the live site and Data Room keep the last
 #                        published version, untouched; the new files wait, unreferenced, for the next clean-up.
 #
+# TWO GUARDS (Dec 4 2026, after the first day of the order above). An NBA watcher started at 11:16 on the old code ran
+# through the merge: its functions in memory were the old ones while its pull had put the new scripts on disk, and at
+# 16:01 it wrote 64 Parquet files over their live names. So:
+#
+#   never overwrite      an upload never replaces a release file. A file already there under the name with the same
+#                        bytes is the same version and stands; with other bytes the upload is refused, nothing more
+#                        is uploaded, the run is not pushed and it fails (dr_put, dr_finish). The one thing cleared is
+#                        an upload GitHub never finished (state "starter"): no reader can get it, nothing names it.
+#   stale code           a run remembers the commit its publishing code came from (DR_START_MAIN, set when this file
+#                        is first sourced). Before anything is uploaded (dr_begin) and before the push (dr_finish) it
+#                        compares DR_CODE there with main now; if main's publishing code changed, the run stops
+#                        without uploading or pushing, and fails, so its Control Room check-in says so. A run started
+#                        after the change publishes. Merging a change to DR_CODE: first cancel every running or
+#                        queued run of the six products (DATA-ROOM.md, "Changing the publishing code").
+#
 # Everything here is plain git and gh, and safe under `set -e` (a workflow step's shell). DATAROOM_TEST_PUSH_FAIL=N
 # makes the first N pushes fail ("all": every one) without asking GitHub: the forced-failure test
 # (tools/dataroom/publish_order.test.sh, and college basketball's test_push_fail input).
@@ -31,6 +46,27 @@ DR_RELEASES="${DATAROOM_RELEASES:-${PARQUET_RELEASES:-dataroom dataroom-2 dataro
 DR_ROOM="${DATAROOM_RELEASE_ROOM:-${PARQUET_RELEASE_ROOM:-900}}"
 DR_INDEX=(public/dataroom/catalog.json.gz public/dataroom/parquet.json.gz)
 DR_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+# The publishing code: what decides how and where a refresh publishes. A run whose copy of it is not main's stops
+# before uploading (dr_code_current).
+DR_CODE="pipeline/dataroom/push.sh pipeline/dataroom/publish.sh pipeline/dataroom/parquet_publish.sh pipeline/dataroom/parquet.mjs \
+pipeline/dataroom/parquet_sources.mjs pipeline/dataroom/catalog.py pipeline/dataroom/live.py pipeline/dataroom/merge3.py \
+pipeline/dataroom/report.sh api/_dataroom.js pipeline/college/cloud_run.sh pipeline/basketball/cloud_run.sh pipeline/intl/cloud_run.sh \
+pipeline/cfb/cloud_run.sh .github/workflows/college-basketball-savant-cloud.yml .github/workflows/basketball-savant-cloud.yml \
+.github/workflows/international-savant-cloud.yml .github/workflows/college-football-savant-refresh.yml \
+.github/workflows/football-savant-refresh.yml .github/workflows/ufc-savant-refresh.yml"
+# The commit this run's publishing code came from: the checkout, when this file is first sourced (a watcher sources it
+# at its start; its functions stay in memory for hours while its pulls change the scripts on disk). A run of a branch
+# compares main with main, so it is main as it was then. Later steps of the same job inherit it ($GITHUB_ENV).
+if [ -z "${DR_START_MAIN:-}" ]; then
+  if [ -n "${GITHUB_ACTIONS:-}" ] && [ "${GITHUB_REF:-refs/heads/main}" != refs/heads/main ]; then
+    git fetch -q origin main 2>/dev/null && DR_START_MAIN=$(git rev-parse FETCH_HEAD 2>/dev/null)
+  else
+    DR_START_MAIN=$(git rev-parse HEAD 2>/dev/null)
+  fi
+  export DR_START_MAIN
+  [ -n "${GITHUB_ENV:-}" ] && [ -n "$DR_START_MAIN" ] && echo "DR_START_MAIN=$DR_START_MAIN" >> "$GITHUB_ENV"
+fi
 
 dr_sha() { python3 -c 'import hashlib,sys
 h = hashlib.sha256()
@@ -60,16 +96,18 @@ dr_pick_release() {
   done
   echo "$last"
 }
-# dr_asset <release> <name>: "id digest" of one file, or nothing
+# dr_asset <release> <name>: "id digest state" of one file, or nothing (digest "-" when GitHub has none)
 dr_asset() {
   local id; id=$(gh api "repos/$DR_REPO/releases/tags/$1" -q .id 2>/dev/null) || return 0
-  [ -n "$id" ] && gh api --paginate "repos/$DR_REPO/releases/$id/assets?per_page=100" -q ".[] | select(.name == \"$2\") | \"\(.id) \(.digest // \"\")\"" 2>/dev/null | head -1
+  [ -n "$id" ] && gh api --paginate "repos/$DR_REPO/releases/$id/assets?per_page=100" -q ".[] | select(.name == \"$2\") | \"\(.id) \(.digest // \"-\") \(.state // \"uploaded\")\"" 2>/dev/null | head -1
 }
-# dr_put <file> <release> <name>: upload under a new name, never over an existing file. A file already there
-# under that name with the same bytes is the same version (a run that failed to push left it), and stands. One
-# with other bytes can only be an upload that broke off (the name is the bytes' checksum): it is replaced.
+# dr_put <file> <release> <name>: upload under a new name, never over an existing file (no --clobber: gh refuses a
+# name the release has). 0 uploaded, or the same bytes were already there under the name (a run that failed to
+# push left them): the same version, it stands. 2 refused: a release file with other bytes has the name; it is
+# never replaced, and the run is not pushed and fails (dr_finish). 1 the upload failed. An upload GitHub never
+# finished (state "starter": no reader can get it, nothing names it) is cleared and tried again.
 dr_put() {
-  local f=$1 rel=$2 name=$3 d try a sha
+  local f=$1 rel=$2 name=$3 d try a sha aid adig ast
   gh release view "$rel" -R "$DR_REPO" >/dev/null 2>&1 || gh release create "$rel" -R "$DR_REPO" --prerelease --title "WCE Data Room tables ($rel)" \
     --notes "Data files for the WCE connector's Data Room and analysis tools. Not a software release. Each file's name carries its version; the index on main (public/dataroom/catalog.json.gz, parquet.json.gz) names the live one. See pipeline/dataroom/push.sh." >/dev/null 2>&1
   d=$(mktemp -d); cp "$f" "$d/$name"; sha=$(dr_sha "$f")
@@ -77,13 +115,50 @@ dr_put() {
     if gh release upload "$rel" "$d/$name" -R "$DR_REPO" >/dev/null 2>&1; then rm -rf "$d"; return 0; fi
     a=$(dr_asset "$rel" "$name")
     if [ -n "$a" ]; then
-      [ "${a#* }" = "sha256:$sha" ] && { rm -rf "$d"; return 0; }
-      gh api -X DELETE "repos/$DR_REPO/releases/assets/${a%% *}" >/dev/null 2>&1
+      read -r aid adig ast <<< "$a"
+      [ "$adig" = "sha256:$sha" ] && { rm -rf "$d"; return 0; }
+      if [ "$ast" = uploaded ]; then
+        dr_refused "$rel/$name is already in the release with other bytes ($adig, this run's sha256:${sha:0:12}…): a release file is never replaced"
+        rm -rf "$d"; return 2
+      fi
+      gh api -X DELETE "repos/$DR_REPO/releases/assets/$aid" >/dev/null 2>&1   # never finished: not a release file
     fi
     [ $try = 3 ] || sleep 5
   done
   rm -rf "$d"; return 1
 }
+# dr_refused <why>: an upload this run must not make. Recorded next to the run's staged list, where dr_finish finds it
+# (publish.sh and parquet_publish.sh are child processes); the run is then neither pushed nor green.
+dr_refused() {
+  [ -n "${DATAROOM_STAGED:-}" ] || { DATAROOM_STAGED=$(mktemp "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/dataroom-staged.XXXXXX"); export DATAROOM_STAGED; }
+  echo "::error::Data Room: $1. Nothing more is uploaded and this run is not pushed."
+  echo "$1" >> "$DATAROOM_STAGED.refused"
+}
+# dr_code_current [commit]: 0 when the publishing code (DR_CODE) at that commit of main (default FETCH_HEAD, the main
+# just fetched) is what this run started with. 1 with the reason in DR_STALE.
+dr_code_current() {
+  local new=${1:-FETCH_HEAD} changed
+  DR_STALE=
+  [ -n "${DR_START_MAIN:-}" ] || { DR_STALE="this run does not know which commit its publishing code came from"; return 1; }
+  git cat-file -e "$DR_START_MAIN^{commit}" 2>/dev/null || git fetch -q --depth=1 origin "$DR_START_MAIN" 2>/dev/null
+  # shellcheck disable=SC2086
+  if ! changed=$(git diff --name-only "$DR_START_MAIN" "$new" -- $DR_CODE 2>/dev/null); then
+    DR_STALE="could not compare this run's publishing code (${DR_START_MAIN:0:10}) with main's"; return 1
+  fi
+  [ -z "$changed" ] && return 0
+  DR_STALE="the publishing code on main changed after this run started (${DR_START_MAIN:0:10} -> $(git rev-parse --short "$new"): $(echo $changed | tr '\n' ' ')). Nothing was uploaded or pushed: a run started now publishes with the new code"
+  return 1
+}
+# dr_stop_run <why>: the run stops here, failed (its Control Room check-in reports it). The checkout goes back to
+# main; nothing this run made is pushed.
+dr_stop_run() {
+  echo "::error::Data Room: $1"
+  [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "**Data Room: this run stopped.** $1" >> "$GITHUB_STEP_SUMMARY"
+  git rebase --abort >/dev/null 2>&1 || true
+  git fetch -q origin main 2>/dev/null && git reset -q --hard FETCH_HEAD
+  exit 1
+}
+
 # dr_stage <kind> <sport> <table> <season> <sha256> <name> <release>: one line of what this run put up. catalog.py
 # reads it (a hosted season's new name); live.py cleanup reads it (which tables' old versions to look at).
 dr_stage() {
@@ -113,7 +188,13 @@ dr_begin() {
   for p in "$@"; do git add -A -- "$p" 2>/dev/null; done
   DR_COMMITTED=0
   if ! git diff --cached --quiet; then git commit -q -m "$DR_MSG" && DR_COMMITTED=1; fi
-  if ! dr_branch_run && git fetch -q origin main 2>/dev/null; then
+  if ! git fetch -q origin main 2>/dev/null; then
+    echo "::warning::could not fetch main, so this run's publishing code could not be checked against it; nothing was published"
+    git reset -q --soft "HEAD~$DR_COMMITTED" 2>/dev/null || true   # the site's files stay, uncommitted, for the next try
+    return 1
+  fi
+  dr_code_current FETCH_HEAD || dr_stop_run "$DR_STALE"
+  if ! dr_branch_run; then
     if ! git rebase -q --autostash FETCH_HEAD >/dev/null 2>&1; then
       git rebase --abort >/dev/null 2>&1 || true; git reset -q --hard FETCH_HEAD
       echo "::warning::the site's files could not be put on the latest main (another commit changed them); nothing was published"
@@ -170,6 +251,10 @@ dr_push_once() {
 # nothing to push, 1 not pushed (the checkout is back on main; nothing live changed).
 dr_finish() {
   local p i
+  if [ -s "${DATAROOM_STAGED:-/nonexistent}.refused" ]; then
+    rm -f "$DATAROOM_STAGED"
+    dr_stop_run "an upload was refused ($(head -1 "$DATAROOM_STAGED.refused")); not pushed"
+  fi
   for p in "$@"; do git add -A -- "$p" 2>/dev/null; done
   if git diff --cached --quiet; then
     [ "${DR_COMMITTED:-0}" = 1 ] || { echo "nothing changed"; rm -f "${DATAROOM_STAGED:-}"; return 0; }
@@ -179,6 +264,8 @@ dr_finish() {
     git commit -q -m "$DR_MSG"
   fi
   for i in 1 2 3 4 5; do
+    # the push names files this run uploaded with its own code: main's must still be the same
+    if git fetch -q origin main 2>/dev/null; then dr_code_current FETCH_HEAD || dr_stop_run "$DR_STALE"; fi
     if dr_push_once; then
       echo "pushed: $(git log -1 --format='%h %s')"
       python3 "$DR_ROOT/pipeline/dataroom/live.py" cleanup --staged "$DATAROOM_STAGED" || echo "::warning::the Data Room clean-up did not run; old versions stay until the next one"
