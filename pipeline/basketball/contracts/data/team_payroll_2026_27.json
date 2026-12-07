@@ -1,6 +1,6 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-02",
+ "as_of": "2026-12-06",
  "teams": {
   "ATL": {
    "complete": true,
@@ -122,7 +122,7 @@
      "kind": "left",
      "reason": "waived 2026-11-23, and no source says what CHI still owes him",
      "since": "2026-11-29",
-     "days": 3
+     "days": 7
     }
    ],
    "rules": [
@@ -445,13 +445,13 @@
   },
   "NOP": {
    "complete": true,
-   "team_salary": 196558353,
-   "contracts": 196409525,
+   "team_salary": 200024448,
+   "contracts": 199875620,
    "dead_money": 148828,
    "players": 15,
    "unverified": 2,
    "missing_cap_hit": [],
-   "team_salary_team_level": 196558353,
+   "team_salary_team_level": 200024448,
    "line": "over the cap",
    "rules": [
     "team_salary",
@@ -459,10 +459,10 @@
     "cap_tax_levels"
    ],
    "vs": {
-    "salary_cap": 31597353,
-    "tax_level": -3869647,
-    "first_apron": -12456647,
-    "second_apron": -25127647
+    "salary_cap": 35063448,
+    "tax_level": -403552,
+    "first_apron": -8990552,
+    "second_apron": -21661552
    },
    "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
@@ -515,7 +515,7 @@
      "kind": "left",
      "reason": "waived 2026-11-08 (rest of season deal signed 2026-11-04), and no source lists him or what is still owed",
      "since": "2026-11-08",
-     "days": 24
+     "days": 28
     }
    ],
    "rules": [
@@ -574,13 +574,13 @@
   },
   "PHX": {
    "complete": true,
-   "team_salary": 213776085,
-   "contracts": 189579034,
+   "team_salary": 210309990,
+   "contracts": 186112939,
    "dead_money": 24197051,
    "players": 14,
    "unverified": 7,
    "missing_cap_hit": [],
-   "team_salary_team_level": 213776085,
+   "team_salary_team_level": 210309990,
    "line": "first apron",
    "rules": [
     "team_salary",
@@ -588,10 +588,10 @@
     "cap_tax_levels"
    ],
    "vs": {
-    "salary_cap": 48815085,
-    "tax_level": 13348085,
-    "first_apron": 4761085,
-    "second_apron": -7909915
+    "salary_cap": 45348990,
+    "tax_level": 9881990,
+    "first_apron": 1294990,
+    "second_apron": -11376010
    },
    "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
@@ -693,49 +693,28 @@
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
   },
   "UTA": {
-   "complete": false,
-   "team_salary": null,
-   "known_salary": 179634270,
-   "contracts": 179634270,
-   "dead_money": 0,
-   "players": 14,
-   "unverified": 3,
-   "missing_cap_hit": [
-    "Cam Thomas",
-    "Tony Bradley"
-   ],
-   "team_salary_team_level": null,
-   "line": "incomplete",
-   "floor_line": "over the cap",
-   "missing": [
-    {
-     "short": "new deal, salary not yet reported",
-     "player": "Cam Thomas",
-     "nba_id": 1630560,
-     "br_id": null,
-     "team": "UTA",
-     "kind": "unlisted",
-     "reason": "signed for the rest of the season on 2026-11-30; no source gives its salary, and a rest-of-season deal need not be the minimum",
-     "since": "2026-11-30",
-     "days": 2
-    },
-    {
-     "short": "waived Nov 30, what he is still owed not yet reported",
-     "player": "Tony Bradley",
-     "nba_id": 1628396,
-     "br_id": "bradlto01",
-     "team": "UTA",
-     "kind": "left",
-     "reason": "waived 2026-11-30, and no source says what UTA still owes him (we had counted $2,449,421)",
-     "since": "2026-12-02",
-     "days": 0
-    }
-   ],
+   "complete": true,
+   "team_salary": 184258992,
+   "contracts": 181809571,
+   "dead_money": 2449421,
+   "players": 15,
+   "unverified": 4,
+   "missing_cap_hit": [],
+   "team_salary_team_level": 184258992,
+   "line": "over the cap",
    "rules": [
-    "team_salary"
+    "team_salary",
+    "apron_team_salary",
+    "cap_tax_levels"
    ],
-   "vs": null,
-   "note": "Incomplete: a listed player has no salary on file, so there is no total and no cap, tax or apron line. known_salary is what is on file: the payroll is at least that, and floor_line is the least it can be."
+   "vs": {
+    "salary_cap": 19297992,
+    "tax_level": -16169008,
+    "first_apron": -24756008,
+    "second_apron": -37427008
+   },
+   "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
+   "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
   },
   "WAS": {
    "complete": true,

@@ -1,5 +1,5 @@
 {
-"as_of": "2026-12-02",
+"as_of": "2026-12-06",
 "teams": {
 "ATL": [
 {
@@ -1439,12 +1439,12 @@
 "NOP": [
 {
 "season": "2026-27",
-"committed": 196409525,
+"committed": 199875620,
 "dead_money": 148828,
 "player_options": 0,
 "team_options": 0,
-"total": 196558353,
-"total_with_options": 196558353,
+"total": 200024448,
+"total_with_options": 200024448,
 "lines": {
 "status": "set",
 "cap": 164961000,
@@ -1462,10 +1462,10 @@
 "season": "2027-28",
 "committed": 143914978,
 "dead_money": 0,
-"player_options": 38946626,
+"player_options": 44195122,
 "team_options": 0,
 "total": 143914978,
-"total_with_options": 182861604,
+"total_with_options": 188110100,
 "lines": {
 "status": "projected",
 "cap": 176000000,
@@ -1847,12 +1847,12 @@
 "PHX": [
 {
 "season": "2026-27",
-"committed": 189579034,
+"committed": 186112939,
 "dead_money": 24197051,
 "player_options": 0,
 "team_options": 0,
-"total": 213776085,
-"total_with_options": 213776085,
+"total": 210309990,
+"total_with_options": 210309990,
 "lines": {
 "status": "set",
 "cap": 164961000,
@@ -1861,7 +1861,7 @@
 "second_apron": 221686000
 },
 "cap_space": 0,
-"over_tax_by": 13348085,
+"over_tax_by": 9881990,
 "status": "over the first apron",
 "status_with_options": "over the first apron",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
@@ -1870,10 +1870,10 @@
 "season": "2027-28",
 "committed": 131359179,
 "dead_money": 22490153,
-"player_options": 42367200,
+"player_options": 37118704,
 "team_options": 2486995,
 "total": 153849332,
-"total_with_options": 198703527,
+"total_with_options": 193455031,
 "lines": {
 "status": "projected",
 "cap": 176000000,
@@ -2242,32 +2242,12 @@
 "UTA": [
 {
 "season": "2026-27",
-"incomplete": true,
-"missing": [
-{
-"player": "Cam Thomas",
-"short": "new deal, salary not yet reported",
-"reason": "signed for the rest of the season on 2026-11-30; no source gives its salary, and a rest-of-season deal need not be the minimum",
-"since": "2026-11-30"
-},
-{
-"player": "Tony Bradley",
-"short": "waived Nov 30, what he is still owed not yet reported",
-"reason": "waived 2026-11-30, and no source says what UTA still owes him (we had counted $2,449,421)",
-"since": "2026-12-02"
-}
-],
-"committed": 179634270,
-"dead_money": 0,
-"at_least": 179634270,
-"partial": [
-"committed",
-"dead_money"
-],
+"committed": 181809571,
+"dead_money": 2449421,
 "player_options": 0,
 "team_options": 0,
-"total": null,
-"total_with_options": null,
+"total": 184258992,
+"total_with_options": 184258992,
 "lines": {
 "status": "set",
 "cap": 164961000,
@@ -2275,10 +2255,10 @@
 "first_apron": 209015000,
 "second_apron": 221686000
 },
-"cap_space": null,
-"over_tax_by": null,
-"status": "at least over the cap",
-"status_with_options": "at least over the cap",
+"cap_space": 0,
+"over_tax_by": 0,
+"status": "over the cap",
+"status_with_options": "over the cap",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
 },
 {
@@ -2286,9 +2266,9 @@
 "committed": 176293586,
 "dead_money": 0,
 "player_options": 0,
-"team_options": 15700320,
+"team_options": 18919771,
 "total": 176293586,
-"total_with_options": 191993906,
+"total_with_options": 195213357,
 "lines": {
 "status": "projected",
 "cap": 176000000,

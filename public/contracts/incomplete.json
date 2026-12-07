@@ -1,7 +1,7 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-02",
- "moves_through": "2026-11-30",
+ "as_of": "2026-12-06",
+ "moves_through": "2026-12-03",
  "red_after_days": 3,
  "status": "failure",
  "teams": {
@@ -15,7 +15,7 @@
     "kind": "left",
     "reason": "waived 2026-11-23, and no source says what CHI still owes him",
     "since": "2026-11-29",
-    "days": 3
+    "days": 7
    }
   ],
   "OKC": [
@@ -28,31 +28,7 @@
     "kind": "left",
     "reason": "waived 2026-11-08 (rest of season deal signed 2026-11-04), and no source lists him or what is still owed",
     "since": "2026-11-08",
-    "days": 24
-   }
-  ],
-  "UTA": [
-   {
-    "short": "new deal, salary not yet reported",
-    "player": "Cam Thomas",
-    "nba_id": 1630560,
-    "br_id": null,
-    "team": "UTA",
-    "kind": "unlisted",
-    "reason": "signed for the rest of the season on 2026-11-30; no source gives its salary, and a rest-of-season deal need not be the minimum",
-    "since": "2026-11-30",
-    "days": 2
-   },
-   {
-    "short": "waived Nov 30, what he is still owed not yet reported",
-    "player": "Tony Bradley",
-    "nba_id": 1628396,
-    "br_id": "bradlto01",
-    "team": "UTA",
-    "kind": "left",
-    "reason": "waived 2026-11-30, and no source says what UTA still owes him (we had counted $2,449,421)",
-    "since": "2026-12-02",
-    "days": 0
+    "days": 28
    }
   ]
  },
