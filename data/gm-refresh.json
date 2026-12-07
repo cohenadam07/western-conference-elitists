@@ -1,5 +1,5 @@
 {
- "last_ok": "2026-12-07T05:06:26+00:00",
+ "last_ok": "2026-12-07T11:38:55+00:00",
  "asof": "2026-12-07",
  "through": "2026-12-03",
  "decisions": 32498,
@@ -18,6 +18,11 @@
    "date": "2026-11-28",
    "text": "The Washington Wizards hired Adam Caporn as Head Coach. Interim",
    "first_seen": "2026-12-01T11:11:50+00:00"
+  },
+  {
+   "date": "2026-12-03",
+   "text": "The traded to the for . 2032 2nd-rd pick is a swap 2033 2nd-rd pick is NOP own Phoenix received a trade exception",
+   "first_seen": "2026-12-05T11:12:10+00:00"
   }
  ],
  "front_office_pending": [],
