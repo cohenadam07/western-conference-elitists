@@ -5,8 +5,13 @@
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.wcehoops.cbb-mac-pull</string>
+  <!-- Runs through WCE Jobs.app (pipeline/mac/): the WCE SSD mount guard first, then this job's fixed
+       command, which now lives in pipeline/mac/wce-jobs/wce-jobs.c ("cbb-mac-pull"). -->
   <key>ProgramArguments</key>
-  <array><string>/bin/bash</string><string>/Users/adamcohen/western-conference-elitists/.worktrees/savant-bot/pipeline/college/mac_pull.sh</string></array>
+  <array>
+    <string>/Users/adamcohen/Applications/WCE Jobs.app/Contents/MacOS/wce-jobs</string>
+    <string>cbb-mac-pull</string>
+  </array>
   <key>StartCalendarInterval</key>
   <dict><key>Hour</key><integer>5</integer><key>Minute</key><integer>7</integer></dict>
   <key>RunAtLoad</key><false/>

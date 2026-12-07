@@ -483,7 +483,7 @@ export function drawMap(feed, reach, pulses, now, selected) {
  * The timeline: the last 24 hours and the next 12, a row per job
  * ------------------------------------------------------------------ */
 export const TIMELINE_ORDER = [
-    'basketball-tracking', 'news', 'cbb-mac-pull', 'cbb-copies', 'cfb-mac-archive', 'gm-mac-pull', 'contracts-refresh', 'contracts-complete',
+    'basketball-tracking', 'news', 'cbb-mac-pull', 'cbb-copies', 'cfb-mac-archive', 'gm-mac-pull', 'contracts-refresh', 'contracts-complete', 'wce-ssd-backup',
     'basketball-savant', 'basketball-history', 'gm-savant', 'college-savant', 'international-savant', 'college-football-savant', 'football-savant', 'football-injuries',
     'ufc-savant', 'weekly-snapshot', 'football-rebuild',
     'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'international-savant-freshness', 'college-football-savant-freshness',

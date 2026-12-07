@@ -93,6 +93,11 @@ export const JOBS = [
     cadence: '5:23am on the Mac. Keeps the private raw ESPN archive of the season; packs last month on the 1st.',
   },
   {
+    id: 'wce-ssd-backup', name: 'WCE SSD backup', lane: 'mac', product: 'site',
+    cron: ['10 2 * * *'], tz: 'America/New_York', maxAgeH: 30,
+    cadence: '2:10am on the Mac. Copies what can\'t be rebuilt from the WCE SSD back to the Mac (raw ESPN copies, archive tars, uncommitted work, the video and voice folders), checked by SHA-256; red when a file shrank or emptied, a copy fails its check, or the Mac would drop under 10 GB (pipeline/mac/).',
+  },
+  {
     id: 'basketball-savant', name: 'NBA Savant refresh', lane: 'github', product: 'basketball',
     workflow: 'basketball-savant-cloud.yml', maxAgeH: 30, tz: 'UTC',
     cron: ['17 16 * * *', '41 22 * * *', '41 1 * * *', '11 3 * * *', '41 9 * * *', '13 15 * * *'],
