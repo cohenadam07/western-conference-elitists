@@ -1,5 +1,5 @@
 {
- "last_ok": "2026-12-06T14:42:26+00:00",
+ "last_ok": "2026-12-07T17:29:51+00:00",
  "games": [
   "E2026_1",
   "E2026_10",
@@ -335,17 +335,17 @@
  },
  "requests": {
   "rate_limited": 0,
-  "requests": 48,
+  "requests": 39,
   "errors": 0,
   "retries": 0,
-  "bytes": 6700004,
-  "t0": 1796567877.316611,
-  "t1": 1796568146.3372655,
+  "bytes": 4964908,
+  "t0": 1796664409.77401,
+  "t1": 1796664591.8529851,
   "max_in_flight": 1,
   "in_flight": 0,
   "rate_now": 0.8,
-  "seconds": 269.0,
-  "per_second": 0.18
+  "seconds": 182.1,
+  "per_second": 0.21
  },
- "minutes": 4.5
+ "minutes": 3.0
 }
