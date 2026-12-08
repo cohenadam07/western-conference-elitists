@@ -98,7 +98,15 @@ def _work(args):
 def _remap(x, idmap):
     """ESPN athlete ids -> NBA ids inside one game dict."""
     m = lambda e: idmap.get(str(e), f"e{e}")  # noqa: E731
-    x["players"] = {m(e): v for e, v in x["players"].items()}
+    # Two ESPN ids on one NBA id (a second id ESPN used for the same man) kept whichever came last until Dec
+    # 2026, sometimes a row of no minutes over the real one (Matt Maloney, Dec 17 2002: 0 seconds against 23
+    # box minutes). espn_tables.aliases now joins such ids first; if two still meet, the one who played more stays.
+    players = {}
+    for e, v in x["players"].items():
+        k = m(e)
+        if k not in players or (v.get("sec") or 0) > (players[k].get("sec") or 0):
+            players[k] = v
+    x["players"] = players
     for t in x["team"].values():
         t["starters"] = [m(e) for e in t["starters"]]
     for s in x["stints"]:

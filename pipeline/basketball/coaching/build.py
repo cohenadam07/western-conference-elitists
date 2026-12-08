@@ -198,6 +198,20 @@ def coach_on(ts, date, latest=False):
     return None
 
 
+def takes_latest(season, kind, live):
+    """Does a game with no tenure spanning its date go to the team's latest coach (coach_on's `latest`)? In a
+    live season, and for a play-in game ("PI" in the games table, stype 5 in a game file) in any season (B26)."""
+    return season in live or kind in ("PI", 5)
+
+
+def game_coach(season, team, date, kind, nba_gid, amap, ten_by, live):
+    """The head coach of one team-game: the registry's assignment by NBA game id, else by date (coach_on), with
+    the latest coach in a live season and in the play-in (takes_latest). `kind` is the games table's type
+    ("RS", "PO", "PI") or a game file's stype (2, 3, 5)."""
+    c = amap.get(nba_gid, {}).get(team) if nba_gid else None
+    return c or coach_on(ten_by.get((season, team), []), date, latest=takes_latest(season, kind, live))
+
+
 def pass_one(seasons, reg, public, out, refresh=None):
     """refresh: None rebuilds every season; a list rebuilds only those and reloads the others'
     saved bundles (merge mode: the season in progress after a slate), so pass two sees the whole
@@ -209,9 +223,6 @@ def pass_one(seasons, reg, public, out, refresh=None):
         ten_by[(t["season"], t["team"])].append(t)
 
     live = set(refresh or []) | {current_season()}
-
-    def who_date(season, team, date, kind=None):
-        return coach_on(ten_by.get((season, team), []), date, latest=season in live or kind in ("PI", 5))
 
     bundles = {}
     prev_min = None
@@ -254,12 +265,10 @@ def pass_one(seasons, reg, public, out, refresh=None):
         amap = {s: assign.get(season, {}) for s in (season,)}[season]
 
         def who_row(r):
-            c = amap.get(r.get("nba_gid"), {}).get(r["team"]) if r.get("nba_gid") else None
-            return c or who_date(season, r["team"], r["date"], r.get("type"))
+            return game_coach(season, r["team"], r["date"], r.get("type"), r.get("nba_gid"), amap, ten_by, live)
 
         def who_g(g, team):
-            c = amap.get(g.get("nba_gid"), {}).get(team) if g.get("nba_gid") else None
-            return c or who_date(season, team, g["date"], g.get("stype"))
+            return game_coach(season, team, g["date"], g.get("stype"), g.get("nba_gid"), amap, ten_by, live)
         rows = CX.build(season, logs, proc, who_row, impact, arch, prev_min=prev_min)
         check_gids(season, year, rows, finished=season != current_season())
         # league shooting for luck
@@ -760,7 +769,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
     league = {}
     for season, b in sorted(bundles.items()):
         cl = list(b["cts"].values())
-        gw = lambda f: (lambda xs: round(sum(a * g for a, g in xs) / sum(g for _, g in xs), 4) if xs else None)([(f(c), c["results"]["g"]) for c in cl if f(c) is not None and c["results"]["g"]])  # noqa: E731
+        gw = lambda f: (lambda xs: round(sum(a * g for a, g in xs) / sum(g for _, g in xs), 4) if xs else None)([(f(c), (c.get("identity") or {}).get("games") or c["results"]["g"]) for c in cl if f(c) is not None and c["results"]["g"]])  # noqa: E731
         diet = {z: gw(lambda c, z=z: ((c.get("identity") or {}).get("diet") or {}).get(z, [None])[0]) for z in ("ra", "paint", "mid", "c3", "ab3")}
         odiet = {z: gw(lambda c, z=z: ((c.get("identity") or {}).get("o_diet") or {}).get(z, [None])[0]) for z in ("ra", "paint", "mid", "c3", "ab3")}
         syn = {}
@@ -842,7 +851,7 @@ TABLE_DICT = {
              "opp_pace_prior, own_pace_prior, tempo_vs_expected, tempo_toward_own; opp_net_final, opp_playoff; returning_min_share, avg_age, avg_exp.",
     "stints": "One row per stint (a stretch with the same ten men), 2002-03 on: both fives (NBA player ids), period, clock at start and end, seconds, possessions, points, the home margin at the start, and each side's 3PM/3PA/FTM/FTA, FGA/FGM, OREB, DREB, TOV.",
     "units": "Five- and two-man units per coach-team-season, 2002-03 on: minutes, possessions, games, ratings, net, luck-adjusted net (adj), sample-adjusted net (est, k possessions toward the team), the projection from parts (proj, five-man, from Σ BPM alone; pair_adj is always empty: no lineup pairing met the bar), Σ BPM, the quality of opposing fives faced (oppq, Σ BPM), eFG, opponent eFG, ORB%, TOV%.",
-    "rotation": "One row per player-game for every player who played, 2002-03 on: intervals on the floor (seconds from tip-off), and for the players on the coach\'s Rotation Map (100+ minutes under him) off-script minutes by cause (absence, blowout, foul trouble, choice) and scripted minutes; those columns are null for the others, who have no usual windows to be off.",
+    "rotation": "One row per player-game for every player who played, 2002-03 on, in games whose play-by-play covers the game (coaching_games.pbp_ok; an incomplete game has only part of its minutes and has no rows): intervals on the floor (seconds from tip-off), and for the players on the coach\'s Rotation Map (100+ minutes under him) off-script minutes by cause (absence, blowout, foul trouble, choice) and scripted minutes; those columns are null for the others, who have no usual windows to be off.",
     "decisions": "One row per event, 2002-03 on: timeouts, challenges, opponent runs (and whether a timeout answered them), fouling up three, two-for-ones, end-of-period possessions, foul-trouble spells. The legend in each file says what a-e hold for each kind.",
     "coaches": "Every coach Basketball-Reference lists, 1946-47 on: bio, head-coaching records by season and team, assistant stints, awards, Coach of the Year voting, transactions; the game-level tenures 1996-97 on; staffs by team-season; the acting-coach fixes; the tree.",
 }

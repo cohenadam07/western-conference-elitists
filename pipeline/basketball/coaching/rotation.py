@@ -87,7 +87,9 @@ def build(season, games, who, impact=None, kind="RS", log=print):
     stype = (2,) if kind == "RS" else (3, 5)
     groups = defaultdict(list)                     # (team, coach) -> [(game, team)]
     for g in games:
-        if g.get("stype") not in stype:
+        # a game whose play-by-play stops early has only part of its minutes, so it is left out of the Rotation
+        # Map and the table (Dec 2026: 337 games of 2002-03 dragged every average down; see cts.covered)
+        if g.get("stype") not in stype or g.get("pbp_ok") is False:
             continue
         for team in g["team"]:
             c = who(g, team)

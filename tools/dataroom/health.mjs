@@ -109,12 +109,16 @@ for (const season of pick('nba')) {
     // add up to the final score with five named men a side. The build says which games do (coaching_games.stints_ok,
     // from Dec 2026): here, from the published files, every one of them must, and the season must not lose many
     // games to the flag.
-    // A season built before stints_ok existed keeps the old soft count until it is rebuilt.
-    const [hasOk] = await one(`SELECT count(*) FROM (DESCRIBE SELECT * FROM ${q(cg)}) WHERE column_name = 'stints_ok'`)
+    // A season built before stints_ok existed keeps the old soft count until it is rebuilt. That is decided by the
+    // values, not the column: the Parquet writer keeps one schema per table, so once any season has stints_ok every
+    // season has the column, all null where its build predates it (found by the wave 2 review: the check read
+    // "null of 0" and "0 of 2634" on a season not yet rebuilt, which would have failed every day until a full rebuild).
+    const [hasCol] = await one(`SELECT count(*) FROM (DESCRIBE SELECT * FROM ${q(cg)}) WHERE column_name = 'stints_ok'`)
+    const [hasOk] = hasCol ? await one(`SELECT count(stints_ok) FROM ${q(cg)}`) : [0]
     if (hasOk) {
       const [whole, miss, worst, notFive, withStints] = await one(`WITH s AS (SELECT gid, home AS team, sum(pts_home) pts FROM ${q(st)} GROUP BY 1, 2 UNION ALL SELECT gid, away, sum(pts_away) FROM ${q(st)} GROUP BY 1, 2),
         g AS (SELECT gid, team, pts FROM ${q(cg)} WHERE stints_ok AND gid IS NOT NULL)
-        SELECT count(*), sum((coalesce(s.pts, 0) <> g.pts)::INT), max(abs(g.pts - coalesce(s.pts, 0))),
+        SELECT count(*), coalesce(sum((coalesce(s.pts, 0) <> g.pts)::INT), 0), max(abs(g.pts - coalesce(s.pts, 0))),
           (SELECT count(DISTINCT st.gid) FROM ${q(st)} st WHERE st.seconds > 0 AND st.gid IN (SELECT gid FROM g)
              AND (coalesce(list_aggregate(from_json(CAST(st.home5 AS VARCHAR), '["VARCHAR"]'), 'count'), 0) <> 5
                OR coalesce(list_aggregate(from_json(CAST(st.away5 AS VARCHAR), '["VARCHAR"]'), 'count'), 0) <> 5)),

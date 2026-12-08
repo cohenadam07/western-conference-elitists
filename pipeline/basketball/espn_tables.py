@@ -150,41 +150,102 @@ def _starters_for_period(plays, period, team_of, prev_end, box_starters):
     return out
 
 
-def _who_came_in(rest, team, on, tout, team_of):
+def _who_came_in(rest, team, on, tout, team_of, entering=()):
     """For a substitution whose incoming man is already on: what the period's later plays (`rest`) say
     happened. ("in", a): a teammate acts while not on, before a substitution brings him in, so he is the
     one who came in. ("phantom", None): the man said to go out acts or is taken out again first, so he
-    never left. None: the plays don't say."""
-    seen_in = set()
+    never left. None: the plays don't say. `entering`: the men the same batch of substitutions brings in,
+    who are not candidates (found by the wave 2 review: BOS, Apr 10 2011, "Pierce for Davis / Garnett for
+    Krstic / Rondo for West" with Pierce already on credited Rondo for Davis). A later substitution that
+    brings the man said to go out back in proves he left, and his plays after it say nothing (the same
+    game: West, re-entering at 2:38, made "Rondo for West" a phantom and West 25 minutes against a box of
+    19); the search for who came in goes on past it (CHA at LAL, Nov 2026, overtime: "Cooper enters for
+    LaRavia" with Cooper on, LaRavia back at 3:45, Thybulle the man who came in)."""
+    seen_in = set(entering)
+    left = False
     for p in rest:
         if int(p.get("tid") or 0) in BENCH_IDS:
             continue
         ids = [a for a in (p.get("ath") or []) if team_of.get(a) == team]
         if int(p.get("tid") or 0) == SUB_ID:
-            if len(ids) >= 2 and ids[1] == tout:
+            if not left and len(ids) >= 2 and ids[1] == tout:
                 return ("phantom", None)
+            if ids and ids[0] == tout:
+                left = True
             if ids:
                 seen_in.add(ids[0])
             continue
         for a in ids:
             if a == tout:
+                if left:
+                    continue
                 return ("phantom", None)
             if a not in on and a not in seen_in:
                 return ("in", a)
     return None
 
 
-def _shot_value(p):
-    """2 or 3 for a field goal the feed gives no value (ESPN's 2021-22 season: pointsAttempted = 0 on every
-    shot). The text first ("three point"); a made shot's points; for a miss, where it was taken, from the
-    coordinates (beyond 23.75 ft, or 22 ft in a corner). Until Dec 2026 only the text was read, and a
-    three it didn't name ("27-foot running pullup jump shot") counted as a two: 2021-22's threes were 9%
-    short of ESPN's own box (B17). Over 60 games of 2021-22: 4,365 threes against the box's 4,359; the
-    text alone gave 3,974."""
-    if "three point" in (p.get("text") or "").lower():
+_FEET = re.compile(r"(\d+)(?:-foot| ft)")
+
+
+def shot_kind(text):
+    """The kind of shot a play's text names, without the player, distance, "three point" or assist: "jumper",
+    "step back jumpshot", "running pullup jump shot"."""
+    t = re.sub(r".*?\b(makes|misses|made|missed)\b", "", (text or "").lower(), count=1)
+    t = re.sub(r"\(.*?\)|\d+(-foot| ft)|three point|assisted by.*|\.", " ", t)
+    return " ".join(t.split())
+
+
+def text_names_threes(g):
+    """Does this game's play text name its threes? Judged on its made threes, whose value the score gives: all
+    of them say "three point". Measured Dec 2026, games where every made three is named: 2002-03 1,066 of
+    1,066, 2004-05 1,312 of 1,314, 2010-11 1,312 of 1,312; 2016-17 686 of 1,310, 2021-22 183 of 1,324."""
+    made3 = [p for p in g["plays"] if p.get("scoring") and p.get("value") == 3 and is_fg(p)]
+    return bool(made3) and all("three point" in (p.get("text") or "").lower() for p in made3)
+
+
+def named_kinds(g):
+    """{shot kind: whether every made three of that kind in this game says "three point"}."""
+    out = {}
+    for p in g["plays"]:
+        if p.get("scoring") and p.get("value") == 3 and is_fg(p):
+            k = shot_kind(p.get("text"))
+            out[k] = out.get(k, True) and "three point" in (p.get("text") or "").lower()
+    return out
+
+
+def _shot_value(p, named=False, kinds=None):
+    """2 or 3 for a field goal the feed gives no value (pointsAttempted = 0: every shot of 2002-03's file, 610
+    games of 2021-22, about a quarter of shots in 2004-05 and 2010-11).
+      1. The text says "three point": 3. A made shot: its points.
+      2. The distance in the text: 21 ft or less a two, 25 or more a three.
+      3. 22 to 24 ft, or no distance: a miss of a kind whose made threes in this game are named ("jumper") is a
+         two; so is a "jumper" of a kind with no made three in the game, where the game names its threes.
+         ESPN names every "jumper" three in every season measured, and leaves the newer descriptions unnamed
+         ("step back jumpshot", "running pullup jump shot", "jump bank shot": 2016-17 on).
+      4. Otherwise where it was taken, from the coordinates (beyond 23.75 ft, or 22 ft in a corner).
+    Until Dec 2026 only the text was read, and a three it didn't name ("27-foot running pullup jump shot")
+    counted as a two: 2021-22's threes were 9% short of ESPN's own box (B17). The coordinates alone then made
+    missed long twos threes in the older seasons (ESPN gives whole feet: a "22-foot jumper" on the sideline):
+    114 in 2010-11, found by the wave 2 review. Team-games whose threes equal ESPN's box, this rule (text
+    only; coordinates only): 2002-03 1,909 (1,910; 1,876), 2004-05 2,483 (2,483; 2,392), 2010-11 2,597
+    (2,597; 2,495), 2016-17 2,209 (2,205; 2,209), 2021-22 2,597 (260; 2,570), 2025-26 2,602 (2,602)."""
+    text = (p.get("text") or "").lower()
+    if "three point" in text:
         return 3
     if p.get("scoring") and p.get("value") in (2, 3):
         return int(p["value"])
+    m = _FEET.search(text)
+    if m:
+        ft = int(m.group(1))
+        if ft <= 21:
+            return 2
+        if ft >= 25:
+            return 3
+    k = shot_kind(text)
+    kinds = kinds or {}
+    if kinds.get(k) is True or (k not in kinds and named and "jumper" in k):
+        return 2
     xy = shot_xy(p)
     if xy:
         lx, ly = xy
@@ -193,14 +254,14 @@ def _shot_value(p):
     return 2
 
 
-def _one_sub(on_t, tin, tout, rest, team, team_of):
+def _one_sub(on_t, tin, tout, rest, team, team_of, entering=()):
     """One substitution applied to a team's five (a set), as the feed says it, with one repair (B13, Dec
     2026): when the man said to come in is already on (DAL at SAS, Oct 24 2026: "Daniel Gafford enters
     the game for Naji Marshall", Gafford having jumped the tip), the period's later plays decide, by
     _who_came_in: the teammate who then acts while not on came in instead, or the substitution never
     happened (Marshall played on until he was taken out at 3:09)."""
     if tin in on_t and tout in on_t:
-        said = _who_came_in(rest, team, on_t, tout, team_of)
+        said = _who_came_in(rest, team, on_t, tout, team_of, entering)
         if said and said[0] == "phantom":
             return on_t
         if said:
@@ -214,8 +275,72 @@ def _one_sub(on_t, tin, tout, rest, team, team_of):
     return on_t
 
 
+_SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
+
+
+def _name_tokens(name):
+    return [t for t in re.sub(r"[^a-z ]", " ", (name or "").lower()).split() if t not in _SUFFIXES]
+
+
+def _roster(g):
+    roster = defaultdict(list)
+    for b in g.get("players") or ():
+        t = _name_tokens(b.get("name"))
+        if t:
+            roster[b["team"]].append((b["eid"], t))
+    return roster
+
+
+def _fit(name, team, roster):
+    """The box id of the one man on `team` with this surname (suffixes dropped) and first initial, else None."""
+    t = _name_tokens(name)
+    fit = [e for e, bt in roster.get(team, ()) if t and bt[-1] == t[-1] and bt[0][0] == t[0][0]]
+    return fit[0] if len(fit) == 1 else None
+
+
+def aliases(g):
+    """{athlete id: box id} for a man ESPN's old play-by-play names under a second id in its substitution lines,
+    while the box score has him under his own: the same team, the same surname (suffixes dropped) and the same
+    first initial, and no other teammate in the box who fits. Found by the wave 2 review (Dec 2026): 2002-03
+    Matt Maloney 1956 for 503, "Michael Wilks" 1958 for Mike Wilks 1913, Mengke Bateer; 2004-05 "Bernard
+    Robinson Jr." 2405; 2007-08 "Jose Barea" 3291 for J.J. Barea, Jeremy Richardson. Without it, the second id
+    became a second man (a six-man lineup cut back by id, a ghost starting a period, and in process.py two
+    ESPN ids on one NBA id, the ghost's row overwriting the real one). A man missing from the box altogether
+    (Lachlan Olbrich, CHI, 2025-26) fits nobody and stays himself."""
+    box = {b["eid"] for b in g.get("players") or ()}
+    roster = _roster(g)
+    out = {}
+    for p in g["plays"]:
+        txt = p.get("text") or ""
+        if int(p.get("tid") or 0) != SUB_ID or " enters the game for " not in txt:
+            continue
+        for e, nm in zip((p.get("ath") or [])[:2], txt.rstrip(".").split(" enters the game for ", 1)):
+            if e and e not in box and e not in out:
+                f = _fit(nm, p.get("team"), roster)
+                if f:
+                    out[e] = f
+    return out
+
+
+def _sub_ids(p, roster, alias):
+    """A substitution logged with fewer than two athlete ids ("Matt Maloney enters the game for Jason Terry."
+    with Terry's id only: 93 in 51 games of 2002-03, 101 of 2004-05, 11 of 2025-26), its ids from the names in
+    its text, when both fit one man each on the team and the id it has is one of them. Skipped, it left the man
+    going out on the floor in a five that looked whole (Maloney, Dec 17 2002: 0 seconds against 23 box
+    minutes, Terry's minutes too many). None when the text doesn't settle it."""
+    txt = p.get("text") or ""
+    if " enters the game for " not in txt:
+        return None
+    ids = [_fit(nm, p.get("team"), roster) for nm in txt.rstrip(".").split(" enters the game for ", 1)]
+    have = [alias.get(a, a) for a in (p.get("ath") or []) if a]
+    if all(ids) and ids[0] != ids[1] and all(a in ids for a in have):
+        return ids
+    return None
+
+
 def chronological(g):
-    """The game's plays in time order, without the scoring plays ESPN logged twice.
+    """The game's plays in time order, without the scoring plays ESPN logged twice, with each man under one id
+    (`aliases`), and with both ids on a substitution ESPN logged with one (`_sub_ids`).
 
     Time order: ESPN's sequence numbers are mostly in order, but late corrections (often
     substitutions) are appended with a higher sequence number and an earlier clock. Sort by period
@@ -226,35 +351,82 @@ def chronological(g):
     same period at the same running score, and either
       * a field goal by the same shooter within 5 seconds (ESPN re-logs a basket with a corrected
         distance: Edwards' "10-foot" then "8-foot" floater, MIN-DEN Nov 15 2025, 401810087), or
-      * a numbered free throw ("1 of 2") with the same text, play type and clock.
-    The running score alone is not enough: old feeds update it after a pair of free throws, so
-    "1 of 2" and "2 of 2" share it, and two technical free throws can too. Measured over eight
-    seasons (2002-03 to 2026-27) against each game's final score: the rule fires in 13 games, and
-    every game it changes whose play-by-play is otherwise whole then adds up to the final; looser
-    keys (text alone, or shooter and score without the clock) dropped real free throws in 2016-17
-    and 2021-22. 401810087's stints had given both teams four points over the final.
+      * a numbered free throw ("1 of 2") with the same text, play type and clock,
+    and only while the shooter's makes in the plays are more than his box score's, and his team's points in
+    the plays more than its box score's. The running score alone
+    is not enough: old feeds update it after a pair of free throws, so "1 of 2" and "2 of 2" share it, and
+    two technical free throws can too; looser keys (text alone, or shooter and score without the clock)
+    dropped real free throws in 2016-17 and 2021-22. The box limit was added after the wave 2 review found
+    two real "Damion Lee makes free throw 1 of 1" at one clock and one score (HOU at PHX, Oct 30 2022,
+    401468249: ESPN moved the score on the technical foul line), where the key alone dropped a real point.
+    Where the shooter has no box line the key decides. 401810087's stints had given both teams four points
+    over the final.
     """
-    seen_ft, seen_fg, keep = set(), [], []
+    alias = aliases(g)
+    box = {b["eid"]: b for b in g.get("players") or ()}
+    roster = _roster(g)
+    plays = []
     for p in g["plays"]:
         if not p["period"]:
             continue
-        if p.get("scoring") and p.get("score_home") is not None and p.get("score_away") is not None:
-            score = (p["score_home"], p["score_away"])
-            if is_ft(p):
-                text = (p.get("text") or "").strip().lower()
-                if " of " in text:
-                    k = (p.get("team"), p["period"], score, p["clock"], p.get("tid"), text)
-                    if k in seen_ft:
-                        continue
-                    seen_ft.add(k)
-            elif is_fg(p):
-                shooter = (p.get("ath") or [None])[0]
-                k = (p.get("team"), p["period"], score, shooter)
-                if any(k == q[0] and abs(p["clock"] - q[1]) <= 5 for q in seen_fg):
-                    continue
+        if int(p.get("tid") or 0) == SUB_ID and len([a for a in (p.get("ath") or []) if a]) < 2:
+            ids = _sub_ids(p, roster, alias)
+            if ids:
+                p = dict(p, ath=ids)
+        if alias and any(a in alias for a in (p.get("ath") or [])):
+            p = dict(p, ath=[alias.get(a, a) for a in p["ath"]])
+        plays.append(p)
+    seen_ft, seen_fg, repeats = set(), [], []
+    made = defaultdict(int)                       # (shooter, "ftm" | "fgm") -> makes in the plays
+    team_pts = defaultdict(int)                   # team -> points in the plays
+    for i, p in enumerate(plays):
+        if p.get("scoring") and p.get("value") in (1, 2, 3):
+            team_pts[p.get("team")] += p["value"]
+        if not (p.get("scoring") and p.get("score_home") is not None and p.get("score_away") is not None):
+            continue
+        score = (p["score_home"], p["score_away"])
+        shooter = (p.get("ath") or [None])[0]
+        if is_ft(p):
+            made[(shooter, "ftm")] += 1
+            text = (p.get("text") or "").strip().lower()
+            if " of " in text:
+                k = (p.get("team"), p["period"], score, p["clock"], p.get("tid"), text)
+                if k in seen_ft:
+                    repeats.append((i, shooter, "ftm"))
+                seen_ft.add(k)
+        elif is_fg(p):
+            made[(shooter, "fgm")] += 1
+            k = (p.get("team"), p["period"], score, shooter)
+            if any(k == q[0] and abs(p["clock"] - q[1]) <= 5 for q in seen_fg):
+                repeats.append((i, shooter, "fgm"))
+            else:
                 seen_fg.append((k, p["clock"]))
-        keep.append(p)
-    return sorted(keep, key=lambda p: (p["period"], -p["clock"]))
+    # the team's points against its box: a repeat is only dropped while the team's plays also run over (DET,
+    # Jan 2017, 400899831: Jon Leuer credited with two baskets at 3:03 and 3:01 at one stale score, his box one
+    # short, but DET's plays equal to its final: ESPN had the wrong shooter on one, and both baskets were real)
+    tbox = defaultdict(int)
+    for b in box.values():
+        if b.get("pts") is None:
+            tbox = None
+            break
+        tbox[b.get("team")] += b["pts"]
+    troom = {t: team_pts[t] - tbox[t] for t in team_pts} if tbox else None
+    drop, room = set(), {}
+    for i, shooter, kind in repeats:
+        team, val = plays[i].get("team"), plays[i].get("value") or 0
+        if troom is not None and troom.get(team, 0) < val:
+            continue
+        lim = (box.get(shooter) or {}).get(kind)
+        if lim is not None:
+            key = (shooter, kind)
+            room.setdefault(key, made[key] - lim)
+            if room[key] <= 0:
+                continue
+            room[key] -= 1
+        drop.add(i)
+        if troom is not None:
+            troom[team] -= val
+    return sorted((p for i, p in enumerate(plays) if i not in drop), key=lambda p: (p["period"], -p["clock"]))
 
 
 def parse_game(g):
@@ -273,15 +445,18 @@ def parse_game(g):
     opp = {home: away, away: home}
     # ESPN's 2021-22 feed has pointsAttempted = 0 on every shot, which reads every three as a two.
     # The text still says what it was.
+    named, kinds = text_names_threes(g), named_kinds(g)
     for p in g["plays"]:
         if not p["pts_att"] and is_fg(p):
-            p["pts_att"] = _shot_value(p)
+            p["pts_att"] = _shot_value(p, named, kinds)
     team_of = {p["eid"]: p["team"] for p in g["players"]}
     # B13 (Dec 2026): ESPN's box score sometimes leaves out a man who played (22 games of 2025-26: Lachlan
     # Olbrich, CHI, Jan 7 2026, 16 minutes). His substitutions were then dropped as incomplete, the man he
     # replaced stayed "on", and when that man really came back the lineup fell to four. A substitution
-    # names the team making it, so both of its players are that team's.
-    for p in g["plays"]:
+    # names the team making it, so both of its players are that team's. (Over the plays with each man under
+    # one id: a second id for a man in the box is not a second man; see aliases.)
+    plays = chronological(g)
+    for p in plays:
         if int(p.get("tid") or 0) == SUB_ID and p.get("team") in (g["home"], g["away"]):
             for a in (p.get("ath") or [])[:2]:
                 if a and a not in team_of:
@@ -290,7 +465,6 @@ def parse_game(g):
     for p in g["players"]:
         if p["starter"]:
             box_starters[p["team"]].append(p["eid"])
-    plays = chronological(g)
     periods = sorted({p["period"] for p in plays})
 
     stints, shots = [], []
@@ -434,8 +608,9 @@ def parse_game(g):
                         new[t] = net
                         continue
                     cur_t = set(on[t])
+                    entering = {tin for tin, _ in subs}
                     for tin, tout in subs:
-                        cur_t = _one_sub(cur_t, tin, tout, pplays[k:], t, team_of)
+                        cur_t = _one_sub(cur_t, tin, tout, pplays[k:], t, team_of, entering)
                     new[t] = cur_t
                 if any(new[t] != on[t] for t in on):
                     on = new

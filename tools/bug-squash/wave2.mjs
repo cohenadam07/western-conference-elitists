@@ -73,7 +73,8 @@ async function parquet(dir, plant) {
   const minPts = plant === 'points' ? 50 : 51
   await con.run(`COPY (SELECT * FROM (VALUES ('9', 'MIN', 'DEN', 1440.0, ${five}, ${five}, 60, 61), ('9', 'MIN', 'DEN', 0.0, ${five}, ${five}, 1, 0), ('9', 'MIN', 'DEN', 1440.0, ${plant === 'four' ? four : five}, ${five}, ${minPts}, 62))
     t(gid, home, away, seconds, home5, away5, pts_home, pts_away)) TO ${out('coaching_stints')} (FORMAT parquet)`)
-  await con.run(`COPY (SELECT * FROM (VALUES ('9', 'RS', 'MIN', 112, true), ('9', 'RS', 'DEN', 123, true)) t(gid, type, team, pts, stints_ok)) TO ${out('coaching_games')} (FORMAT parquet)`)
+  const ok = plant === 'unbuilt' ? 'CAST(NULL AS BOOLEAN)' : 'true'
+  await con.run(`COPY (SELECT * FROM (VALUES ('9', 'RS', 'MIN', 112, ${ok}), ('9', 'RS', 'DEN', 123, ${ok})) t(gid, type, team, pts, stints_ok)) TO ${out('coaching_games')} (FORMAT parquet)`)
 }
 
 function health(dir) {
@@ -101,3 +102,18 @@ for (const [plant, name, want] of [[null, 'clean', /^ok {4}nba 2026-27 {2}stint 
     }
   })
 }
+
+// The Parquet writer keeps one schema per table, so a season built before stints_ok has the column, all null. It
+// keeps the old soft check instead of failing (found by the wave 2 review: "null of 0", "0 of 2634").
+test('B48: Data Room health, a season not rebuilt yet (stints_ok all null)', async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'bug-squash-2-'))
+  try {
+    await parquet(dir, 'unbuilt')
+    const r = health(dir)
+    assert.match(r.out, /stint points equal the final score: 100% of 2 team-games/, r.out)
+    assert.doesNotMatch(r.out, /where stints_ok|\(stints_ok\)/)
+    assert.doesNotMatch(r.out, /^FAIL .*stint/m)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

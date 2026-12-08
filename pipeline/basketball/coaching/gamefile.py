@@ -632,10 +632,26 @@ def game(g, cfg=CFG):
                       "pq": [pq[e][k] for k in range(1, periods + 1)] if e in pq else None}
 
     # ---------------------------------------------------------------- challenges: announcements with no result
-    # A 213 is dropped when the same team has a result in the same period within 2 seconds (365 of 368 in
-    # 2025-26 on the same clock); one with none is a challenge whose result ESPN never logged.
-    for c in calls:
-        if not any(r["team"] == c["team"] and r["per"] == c["per"] and abs(r["clock"] - c["clock"]) <= 2.0 for r in challenges):
+    # A result line ESPN logged twice (same team, period, clock and result: BKN, 401810458, 2:46 of the 4th) is one
+    # challenge. Each announcement (213) then takes the nearest result of the same team in the same period within
+    # 30 seconds, each result once; one left over is a challenge whose result ESPN never logged. 365 of 368
+    # announcements in 2025-26 sit on their result's clock; until the wave 2 review the match was 2 seconds, and an
+    # announcement logged after its result 7 seconds away (OKC, 401909320, 1:41 and 1:34 of the 1st) made a third.
+    seen, uniq = set(), []
+    for r in challenges:
+        k = (r["team"], r["per"], r["clock"], r["result"])
+        if k not in seen:
+            seen.add(k)
+            uniq.append(r)
+    challenges = uniq
+    used = set()
+    for c in sorted(calls, key=lambda c: (c["per"], -c["clock"])):
+        near = [(abs(r["clock"] - c["clock"]), i) for i, r in enumerate(challenges)
+                if i not in used and r["team"] == c["team"] and r["per"] == c["per"] and r["result"] is not None]
+        best = min(near) if near else None
+        if best is not None and best[0] <= 30.0:
+            used.add(best[1])
+        else:
             challenges.append(c)
     challenges.sort(key=lambda c: (c["per"], -c["clock"]))
 

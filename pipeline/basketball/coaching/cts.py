@@ -33,6 +33,15 @@ def _mean(xs, nd=2):
     return round(sum(xs) / len(xs), nd) if xs else None
 
 
+def covered(g):
+    """A game whose play-by-play covers it (gamefile's pbp_ok). Everything counted from the plays (identity,
+    game management, the Rotation Map) is over these games only. Until Dec 2026 it was over every game, so a
+    season with incomplete play-by-play read as slow and thin: 2002-03's identity pace averaged 78.6 against
+    92.8 over the covered games (B17, found by the wave 2 review). Season files built before pbp_ok existed
+    count as covered."""
+    return g.get("pbp_ok") is not False
+
+
 def results(rows):
     rs = [r for r in rows if r["type"] == "RS"]
     po = [r for r in rows if r["type"] == "PO"]
@@ -210,18 +219,19 @@ def splits(rows):
     rs = [r for r in rows if r["type"] == "RS"]
     out = {}
     for key, (label, fn) in SPLITS.items():
-        buckets = defaultdict(lambda: dict(g=0, w=0, pts=0, opts=0, poss=0.0, pace=[]))
+        buckets = defaultdict(lambda: dict(g=0, w=0, pts=0, opts=0, ppts=0, popts=0, poss=0.0, pace=[]))
         for r in rs:
             b = fn(r)
             if b is None:
                 continue
             x = buckets[b]
             x["g"] += 1; x["w"] += r["w"]; x["pts"] += r["pts"]; x["opts"] += r["opp_pts"] or 0
-            if r.get("poss"):
+            if r.get("poss") and r.get("opp_poss"):     # net over the games with possessions, as in results()
                 x["poss"] += (r["poss"] + r["opp_poss"]) / 2.0
+                x["ppts"] += r["pts"]; x["popts"] += r["opp_pts"] or 0
             if r.get("pace"):
                 x["pace"].append(r["pace"])
-        out[key] = {b: dict(g=x["g"], w=x["w"], l=x["g"] - x["w"], net=_div(x["pts"] - x["opts"], x["poss"]) if x["poss"] else None,
+        out[key] = {b: dict(g=x["g"], w=x["w"], l=x["g"] - x["w"], net=_div(x["ppts"] - x["popts"], x["poss"]) if x["poss"] else None,
                             margin=_div(x["pts"] - x["opts"], x["g"], 1.0, 1), pace=_mean(x["pace"], 1)) for b, x in buckets.items()}
     # tempo control and the market, as numbers
     tc = [r.get("tempo_toward_own") for r in rs if r.get("tempo_toward_own") is not None]
@@ -300,9 +310,11 @@ def build(season, games, rows, who, impact, archive, nba, lg, log=print):
         gs = [g for g in gs_by.get(key, []) if g.get("stype") == 2]
         po = [g for g in gs_by.get(key, []) if g.get("stype") in (3, 5)]
         cts = dict(season=season, team=team, coach=coach, results=results(rws), splits=splits(rws))
-        if gs:
-            cts["management"] = game_management(gs, team, None, year)
-            cts["identity"] = identity(gs, team, rws)
+        cov = [g for g in gs if covered(g)]
+        if cov:
+            cts["management"] = game_management(cov, team, None, year)
+            cts["identity"] = identity(cov, team, rws)
+            cts["identity"]["games"] = len(cov)
         r = rot_rs.get(key)
         if r:
             cts["rotation"] = {k: v for k, v in r.items() if k not in ("rows", "game_rows", "months")}

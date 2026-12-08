@@ -1,6 +1,6 @@
 """Checks for the Dec 8 2026 bug squash, wave 2 (B12, B13, B14, B15, B17, B26, B48 and the games with no ESPN
-id). Offline: eleven cached ESPN games (coaching/fixtures/espn, ESPN's feed as normalized) and made-up rows.
-Each check fails on the bug it is named for.
+id), and what the independent review of the wave found (class Review). Offline: cached ESPN games
+(coaching/fixtures/espn, ESPN's feed as normalized) and made-up rows. Each check fails on the bug it is named for.
 
     python3 pipeline/basketball/tests_bug_squash_2.py
 """
@@ -145,6 +145,16 @@ class B17Whole(unittest.TestCase):
         self.assertGreater(r["DEN"]["poss"], 90)
         self.assertEqual(r["DEN"]["ortg"], round(100.0 * 123 / r["DEN"]["poss"], 1))   # the final score, not ESPN's running one
 
+    def test_ratings_from_the_official_score(self):
+        import context as CX
+        b = game("401810087", stype=2, nba_gid="0022500901")
+        logs = self.logs(b, b)[2:]
+        logs[1] = dict(logs[1], pts=125, pm=13)          # the NBA's score, two over what ESPN's plays end on
+        logs[0] = dict(logs[0], pm=-13)
+        r = {x["team"]: x for x in CX.build("2025-26", logs, {"games": [b]}, lambda r: "c", {}, {})}
+        self.assertEqual(r["DEN"]["ortg"], round(100.0 * 125 / r["DEN"]["poss"], 1))
+        self.assertIs(r["DEN"]["stints_ok"], False)      # and the stints no longer add up to it
+
     def test_net_over_games_with_possessions(self):
         import cts as C
         rs = [dict(type="RS", w=1, pts=110, opp_pts=100, poss=100, opp_poss=100, margin=10, home=True, date="2025-11-01", opp="X", pace=100.0),
@@ -199,6 +209,17 @@ class B14(unittest.TestCase):
         self.assertEqual(self.ch("401909866"), [("DET", 1, 31.2, "overturned", False), ("DET", 2, 145.0, "overturned", False)])
         self.assertEqual(self.ch("401810028"), [("BKN", 3, 614.0, "stands", True)])
         self.assertEqual(self.ch("401909282"), [("MIA", 2, 74.0, "supported", True), ("IND", 4, 206.0, "overturned", False)])
+
+    def test_team_from_bracket_result_from_text(self):
+        import gamefile as GF
+        g = espn("401909846")
+        for p in g["plays"]:
+            if "[Wizards] COACH'S CHALLENGE" in (p["text"] or ""):
+                p["team"] = "TOR"                 # the play's team field says TOR; the bracket says Wizards
+            if "(00:03.7) [Raptors]" in (p["text"] or ""):
+                p["tid"] = "216"                  # typed "stands"; the text says overturned
+        out = [(c["team"], c["result"]) for c in GF.game(g)["challenges"]]
+        self.assertEqual(out, [("TOR", "overturned"), ("WAS", "stands"), ("TOR", "stands")])
 
     def test_success_rate_over_known_results(self):
         import cts as C
@@ -264,6 +285,14 @@ class B26(unittest.TestCase):
         self.assertIsNone(B.coach_on(self.TS, "2026-04-15"))
         self.assertEqual(B.coach_on(self.TS, "2026-04-15", latest=True), "kerrst01")
         self.assertIsNone(B.coach_on(self.TS, "2025-10-01", latest=True))      # nobody before his first game
+
+    def test_game_coach_uses_the_kind(self):
+        import build as B
+        ten = {("2025-26", "GSW"): self.TS}
+        self.assertEqual(B.game_coach("2025-26", "GSW", "2026-04-15", "PI", None, {}, ten, set()), "kerrst01")
+        self.assertEqual(B.game_coach("2025-26", "GSW", "2026-04-15", 5, None, {}, ten, set()), "kerrst01")
+        self.assertIsNone(B.game_coach("2025-26", "GSW", "2026-04-15", "RS", None, {}, ten, set()))
+        self.assertEqual(B.game_coach("2025-26", "GSW", "2026-04-15", "RS", None, {}, ten, {"2025-26"}), "kerrst01")
 
 
 class NoGid(unittest.TestCase):
@@ -353,6 +382,146 @@ class B48Gate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(RL.stints_check(*self.write(d, [self.STINTS[0]], [["9", "MIN", 112, True], ["9", "DEN", 123, True]], ok=False)), [])
 
+
+
+class Review(unittest.TestCase):
+    """What the independent review of wave 2 found (Dec 8 2026), each on the game it was found in."""
+
+    def test_identity_and_rotation_over_covered_games(self):
+        import context as CX
+        import cts as C
+        a = game("401810102", stype=2, nba_gid="0022500900")    # OKC at NOP: ESPN's plays stop early
+        b = game("401810087", stype=2, nba_gid="0022500901")    # DEN at MIN: whole
+        rows = CX.build("2025-26", sorted(B17Whole.logs(None, a, b), key=lambda r: r["date"]), {"games": [a, b]}, lambda r: "c", {}, {})
+        out, rot, _, _ = C.build("2025-26", [a, b], rows, lambda g, t: "c", {}, {}, {}, {"fg3": 0.36, "ft": 0.78})
+        self.assertNotIn("identity", out[("OKC", "c")])          # its only game is incomplete: no pace of 60
+        self.assertNotIn(("OKC", "c"), rot)
+        self.assertEqual(out[("DEN", "c")]["identity"]["games"], 1)
+        self.assertGreater(out[("DEN", "c")]["identity"]["pace"], 90)
+
+    def test_splits_net_over_games_with_possessions(self):
+        import cts as C
+        rs = [dict(type="RS", w=1, pts=110, opp_pts=100, poss=100, opp_poss=100, margin=10, home=True, date="2025-11-01", opp="X", pace=100.0),
+              dict(type="RS", w=1, pts=120, opp_pts=90, poss=None, opp_poss=None, margin=30, home=True, date="2025-11-02", opp="Y", pace=None)]
+        self.assertEqual(C.splits(rs)["home"]["home"]["net"], 10.0)     # was (230 - 190) / 100 = 40
+
+    def test_career_weight_is_the_covered_games(self):
+        import modules as MO
+        c = dict(results=dict(g=82, pct=0.5, net=1.0, adj_net=1.0, close_w=5, close_g=10),
+                 identity=dict(games=51, pace=92.0, sec_poss=14.0, early_share=0.1, trans_share=0.12, fg3r=0.18, diet={}, ftr=0.3,
+                               ast_pct=0.6, tov_pct=14.0, orb_pct=0.3, ortg=105.0, drtg=104.0, o_diet={}, o_fg3r=0.18, o_ftr=0.3,
+                               o_tov_pct=14.0, stl100=8.0, drb_pct=0.7, o_trans_share=0.12, pf100=22.0, o_efg=0.48))
+        v = MO.season_values(c, {})
+        self.assertEqual(v["pace"][1], 51)
+        self.assertEqual(v["winpct"][1], 82)
+
+    def test_batch_entrant_is_not_the_one_who_came_in(self):
+        g = game("310410014")      # MIA at BOS, Apr 10 2011: "Pierce for Davis / Garnett for Krstic / Rondo for West", Pierce already on
+        west = next(p for p in g["players"].values() if p["name"] == "Delonte West")
+        self.assertAlmostEqual(west["sec"] / 60, 19, delta=1)    # box 19; the repair had given 25.0
+        self.assertFalse(g["stints_ok"])                         # the four men it can't place are labelled, not hidden
+
+    def test_reentry_does_not_end_the_search(self):
+        g = game("401910005")      # CHA at LAL, Nov 17 2026, overtime: "Cooper enters for LaRavia" with Cooper on
+        self.assertEqual(short_lineups(g), 0)                    # LaRavia's return at 3:45 had left LAL with four
+        thybulle = next(p for p in g["players"].values() if p["name"] == "Matisse Thybulle")
+        box = next(b for b in espn("401910005")["players"] if b["name"] == "Matisse Thybulle")
+        self.assertAlmostEqual(thybulle["sec"] / 60, box["min"], delta=1)
+
+    def test_second_id_is_one_man(self):
+        import espn_tables as T
+        e = espn("221217001")      # WAS at ATL, Dec 17 2002: Matt Maloney is 503 in the box, 1956 in the plays
+        self.assertEqual(T.aliases(e), {"1956": "503"})
+        g = game("221217001")
+        self.assertNotIn("1956", g["players"])
+        self.assertAlmostEqual(g["players"]["503"]["sec"] / 60, 23, delta=1)     # box 23; was 0
+        w = game("221227001")      # Mike Wilks 1913, "Michael Wilks" 1958 in the substitutions
+        self.assertAlmostEqual(w["players"]["1913"]["sec"] / 60, 33, delta=1)    # box 33; was 17.9 under the second id
+        self.assertTrue(g["stints_ok"] and w["stints_ok"])
+
+    def test_remap_keeps_the_one_who_played(self):
+        import process as PR
+        x = {"players": {"503": {"sec": 1400.0, "name": "Matt Maloney"}, "1956": {"sec": 0, "name": "Matt Maloney"}},
+             "team": {}, "stints": []}
+        out = PR._remap(x, {"503": 1234, "1956": 1234})
+        self.assertEqual(out["players"][1234]["sec"], 1400.0)
+
+    def test_missed_long_two_where_the_text_names_threes(self):
+        import espn_tables as T
+        corner = {"text": "Ray Allen misses 22-foot jumper", "scoring": False, "value": 0, "x": 3.0, "y": T.ESPN_Y_OFFSET + 5.0}
+        self.assertEqual(T._shot_value(corner, named=True), 2)            # 2010-11: the text names every three
+        self.assertEqual(T._shot_value(corner, named=True, kinds={"jumper": True}), 2)
+        self.assertEqual(T._shot_value(corner, named=False), 3)           # it doesn't: the corner decides
+        step = {**corner, "text": "Jayson Tatum misses 23-foot step back jumpshot"}
+        self.assertEqual(T._shot_value(step, named=True), 3)              # 2021-22: ESPN never names these
+        self.assertEqual(T._shot_value({**corner, "text": "misses 27-foot running pullup jump shot", "x": 25.0}), 3)
+        self.assertEqual(T._shot_value({**corner, "text": "misses 18-foot jumper"}), 2)
+        self.assertEqual(T.shot_kind("Shareef Abdur-Rahim made 20 ft Jumper. Assisted by Matt Maloney."), "jumper")
+        self.assertTrue(T.text_names_threes(espn("310410014")))
+        self.assertFalse(T.text_names_threes(espn("401358773")))
+
+    def test_two_real_free_throws_at_one_clock_and_score(self):
+        import espn_tables as T
+        e = espn("401468249")      # HOU at PHX, Oct 30 2022: two "Damion Lee makes free throw 1 of 1" at 11:05 of the 4th
+        lee = next(b for b in e["players"] if b["name"] == "Damion Lee")
+        kept = [p for p in T.chronological(e) if p.get("scoring") and T.is_ft(p) and (p.get("ath") or [None])[0] == lee["eid"]]
+        self.assertEqual(len(kept), lee["ftm"])                  # 5; the key alone dropped one
+        self.assertEqual(stint_points(game("401468249"))["PHX"], 124)
+
+    def test_real_basket_at_a_stale_score(self):
+        import espn_tables as T
+        e = espn("400899831")      # WAS at DET, Jan 2017: two Jon Leuer baskets at 3:03 and 3:01 of the 4th, one score
+        keep = [p for p in T.chronological(e) if p.get("scoring") and p.get("team") == "DET" and p["period"] == 4 and 300 <= p["clock"] <= 304]
+        self.assertEqual(len(keep), 2)                           # DET's plays equal its final: both were real
+        self.assertEqual(stint_points(game("400899831")), {"WAS": 122, "DET": 108})
+
+    def test_unnamed_shot_kind_in_a_game_that_names_threes(self):
+        import espn_tables as T
+        e = espn("401360002")      # PHX at MEM, Nov 12 2021: "jumper" threes named, "step back jumpshot" threes not
+        self.assertTrue(T.text_names_threes(e))
+        T.parse_game(e)
+        fg3a = {t: sum(1 for p in e["plays"] if p["period"] and T.is_fg(p) and p["pts_att"] == 3 and p.get("team") == t) for t in ("MEM", "PHX")}
+        self.assertEqual(fg3a, {"MEM": 33, "PHX": 37})           # ESPN's box; naming the game, not the kind: 31 and 34
+
+    def test_challenge_result_logged_twice(self):
+        g = game("401810458")      # BKN, 2025-26: "(02:46) [Nets] ... (CALL OVERTURNED)" logged twice
+        self.assertEqual([(c["team"], c["clock"]) for c in g["challenges"]], [("BKN", 187.0), ("BKN", 166.0)])
+
+    def test_announcement_logged_after_its_result(self):
+        g = game("401909320")      # OKC, 2026-27: the 213 at 1:41 of the 1st, after its 215 at 1:34
+        self.assertEqual([(c["team"], c["per"], c["result"]) for c in g["challenges"] if c["per"] == 1], [("OKC", 1, "overturned")])
+
+    def test_playin_takes_the_official_score(self):
+        import context as CX
+        import registry as RG
+        b = game("401810087", stype=5, nba_gid=None)
+        saved = RG.playin_scores
+        try:
+            RG.playin_scores = lambda season: {(b["date"], "MIN"): 113, (b["date"], "DEN"): 123}
+            rows = {r["team"]: r for r in CX.build("2025-26", [], {"games": [b]}, lambda r: "c", {}, {})}
+        finally:
+            RG.playin_scores = saved
+        self.assertEqual((rows["MIN"]["type"], rows["MIN"]["pts"], rows["DEN"]["opp_pts"]), ("PI", 113, 113))
+
+    def test_refresh_holds_the_share(self):
+        import refresh_live as RL
+        five = ["1", "2", "3", "4", "5"]
+        stints = [[str(g), "MIN", "DEN", 2880.0, five, five, 100, 100] for g in range(60)]
+        games = [[str(g), t, 100, g >= 10] for g in range(60) for t in ("MIN", "DEN")]
+        with tempfile.TemporaryDirectory() as d:
+            out = RL.stints_check(*B48Gate.write(None, d, stints, games))
+        self.assertTrue(any("100 of 120" in x for x in out), out)
+
+    def test_rotation_check_reads_the_playoffs(self):
+        import refresh_live as RL
+        st = dict(columns=["gid", "seconds"], rows=[["7", 2880.0]])
+        rot = dict(columns=["gid", "team", "kind", "intervals"], rows=[["7", "DEN", "PO", [[0, 2880.0]]] for _ in range(4)])
+        with tempfile.TemporaryDirectory() as d:
+            for name, doc in (("r", rot), ("s", st)):
+                with gzip.open(os.path.join(d, f"{name}.json.gz"), "wt") as fh:
+                    json.dump(doc, fh)
+            out = RL.rotation_check(os.path.join(d, "r.json.gz"), os.path.join(d, "s.json.gz"))
+        self.assertEqual(len(out), 1, out)                       # four men for a playoff game
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -138,14 +138,19 @@ def build(season, logs, processed, who, impact, archive, prev_min=None, log=prin
     join_espn(rows, by_nba, by_day)
     # play-in games are not in the NBA game log's two season types: add them from ESPN
     seen = {(r["date"], r["team"]) for r in rows}
-    for g in (processed or {}).get("games", []):
-        if g.get("stype") == 5:
-            for team, t in g["team"].items():
-                if (g["date"], team) in seen:
-                    continue
-                opp = next(k for k in g["team"] if k != team)
-                rows.append(dict(season=season, nba_gid=g.get("nba_gid"), gid=g["gid"], date=g["date"], type="PI", team=team, opp=opp, home=t["home"],
-                                 w=1 if t["pts"] > t["opp_pts"] else 0, pts=t["pts"], opp_pts=t["opp_pts"], margin=t["pts"] - t["opp_pts"], _g=g))
+    pi = [g for g in (processed or {}).get("games", []) if g.get("stype") == 5]
+    if pi:
+        import registry as RG
+    official = RG.playin_scores(season) if pi else {}
+    for g in pi:
+        for team, t in g["team"].items():
+            if (g["date"], team) in seen:
+                continue
+            opp = next(k for k in g["team"] if k != team)
+            # the NBA's play-in log where it has the game, else ESPN's score (Dec 2026)
+            pts, opts = official.get((g["date"], team), t["pts"]), official.get((g["date"], opp), t["opp_pts"])
+            rows.append(dict(season=season, nba_gid=g.get("nba_gid"), gid=g["gid"], date=g["date"], type="PI", team=team, opp=opp, home=t["home"],
+                             w=1 if pts > opts else 0, pts=pts, opp_pts=opts, margin=pts - opts, _g=g))
     rows.sort(key=lambda r: (r["date"], r.get("gid") or r["nba_gid"], r["team"]))
     for r in rows:
         by_team[r["team"]].append(r)

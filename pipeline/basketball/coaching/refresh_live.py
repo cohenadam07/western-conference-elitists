@@ -211,6 +211,15 @@ def stints_check(stints_path, games_path):
     for g, n in sorted(short.items()):
         if g in whole:
             out.append(f"game {g}: {n} stint(s) without five named men a side")
+    # The flag is computed from the same stints, so a parser that breaks many games only relabels them; the share
+    # must hold too (found by the wave 2 review: B12 put back gave 582 of 680 and passed). Measured: 99.4% of
+    # 2026-27's first 680 team-games, 99.8% of 2025-26, 96.8-100% of 2016-17 to 2024-25. From 100 team-games on,
+    # so one bad game on opening night is not a red light.
+    with_stints = {g for g, _ in got}
+    rows = [r for r in gm["rows"] if r[gi["gid"]] and str(r[gi["gid"]]) in with_stints]
+    ok = sum(1 for r in rows if r[gi["stints_ok"]])
+    if len(rows) >= 100 and ok < 0.95 * len(rows):
+        out.append(f"only {ok} of {len(rows)} team-games have stints that add up (stints_ok); at least 95% expected")
     return out
 
 
@@ -230,9 +239,8 @@ def rotation_check(rotation_path, stints_path, tolerance=60.0):
     for r in st["rows"]:
         length[str(r[si["gid"]])] += r[si["seconds"]] or 0
     have = defaultdict(float)
-    for r in rot["rows"]:
-        if r[ri["kind"]] == "RS":
-            have[(str(r[ri["gid"]]), r[ri["team"]])] += sum(b - a for a, b in (r[ri["intervals"]] or []))
+    for r in rot["rows"]:             # regular season, play-in and playoffs alike
+        have[(str(r[ri["gid"]]), r[ri["team"]])] += sum(b - a for a, b in (r[ri["intervals"]] or []))
     out = []
     for (g, team), sec in sorted(have.items()):
         if g in length and abs(sec - 5 * length[g]) > tolerance:
