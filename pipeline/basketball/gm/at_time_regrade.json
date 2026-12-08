@@ -5,6 +5,11 @@
    "since": "2026-11-26",
    "all": true,
    "why": "NBA GM Savant 1.0.2 fixed player matching: a player's NBA id is now told by his seasons (and, where his name finds none, by season, team and minutes), not by his name alone. A son had been graded with his father's history (Ron Harper Jr.), and 140 players whose name was spelled differently or shared had none (Jimmy Butler, Mike Dunleavy, Flip Murray); the pick curves fitted on earlier drafts also lacked those players' value. No model changed, so every stored grade is re-graded once: those the fix does not touch come out the same."
+  },
+  "B35": {
+   "since": "2026-12-08",
+   "ids": ["468f8241a44f474a", "62a62c7bd215e9c1", "6fff9ca509fb06fa"],
+   "why": "Bug squash wave 4 (B27, B35): three coach hires were graded from the wrong season, because the Coaching Savant's stint had merged an acting coach's games into his later real one: Larry Drew's Cleveland hire (Oct 28, 2018, not the nine games he coached for Tyronn Lue from Mar 19, 2018), Jacque Vaughn's Brooklyn hire (Nov 1, 2022, not Feb 28, 2022) and Joe Prunty's Atlanta hire (Feb 21, 2023, not Jan 3, 2022). Their stored grades follow them to their new ids (decision_ids_moved.json) and are re-graded once from the season they took over."
   }
  }
 }

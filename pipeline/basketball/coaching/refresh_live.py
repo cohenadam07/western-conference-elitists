@@ -160,6 +160,22 @@ def _strings(x):
             yield from _strings(v)
 
 
+def acting_check(pages, fixes):
+    """B27 (option C): each acting stint (meta.fixes) stays the head coach of record's. -> problems."""
+    out = []
+    for fx in fixes:
+        ts = (fx["season"], fx["team"])
+        cred, act = pages.get(fx["credited"]), pages.get(fx["acting"])
+        if cred and ts not in {(r["season"], r["team"]) for r in cred.get("seasons") or []}:
+            out.append(f"{fx['credited']}: no {fx['season']} {fx['team']} season on his page, though the {fx['acting']} acting stint's games are his")
+        if act and ts in {(r["season"], r["team"]) for r in act.get("seasons") or []} and ts not in {(r["season"], r.get("team")) for r in act.get("records") or []}:
+            out.append(f"{fx['acting']}: a {fx['season']} {fx['team']} season on his page from an acting stint (the games are {fx['credited']}'s)")
+        for who, pg in ((fx["acting"], act), (fx["credited"], cred)):
+            if pg and not any(x["season"] == fx["season"] and x["team"] == fx["team"] and x["acting"] == fx["acting"] and x["credited"] == fx["credited"] for x in pg.get("acting") or []):
+                out.append(f"{who}: the {fx['season']} {fx['team']} acting stint ({fx['acting']} for {fx['credited']}) is not listed on his page")
+    return out
+
+
 def pages_check(public, season, min_lines=0.95, slack=4):
     """Wave 3 of the Dec 2026 bug squash, held every night. -> a list of problems, empty when it holds.
       * B22: a line (spread) on 95%+ of the finals of every season from 2015-16 on in the build (not only the
@@ -169,9 +185,13 @@ def pages_check(public, season, min_lines=0.95, slack=4):
         them from ESPN's core odds feed. A market stat is ranked only on lines for half his games.
       * B02/B23/B19, F1 of the review: the all-time record is the books' record, exactly: Basketball-
         Reference's rows before 1996-97, plus the games, less his acting stints, plus the acting stints the
-        books credit to him; every hand-entered acting stint (meta.fixes) moved both ways; the index, the
+        books credit to him; the index, the
         search and the Win % board say the same. The header once read Basketball-Reference's record line, a
         refresh or more behind (Mitch Johnson 95-67 against 113-70); the review found Kerr 576-359.
+      * B27 (option C): every hand-entered acting stint (meta.fixes) is the head coach of record's: he has the
+        team-season on his page, the acting coach has none (unless the books give him one), and both pages list
+        the stint under "acting". Until Dec 2026 a one-night fill-in was a head coach of the team (Atkinson,
+        Golden State, Feb 12 2024; Adelman, Denver, Jan 17-18 2023), and the GM Savant graded his "hire".
       * B21: each playoff-rate row is his finished seasons since 1996-97, recounted from his page.
       * B03, B04, B05, B18: no menu script or label in a bio; every ordinal on a page or board by the rule;
         each arrival carrying his seasons with the team, its rows as long as those plus the two around them; a ranked
@@ -302,13 +322,7 @@ def pages_check(public, season, min_lines=0.95, slack=4):
             if rows[i][2] > rows[i - 1][2] and rows[i][1] < rows[i - 1][1]:
                 out.append(f"career {k}: {rows[i][0]} averages {rows[i][2]} in his seasons and ranks {rows[i][1]}, below {rows[i - 1][0]} ({rows[i - 1][2]}, {rows[i - 1][1]})")
                 break
-    for fx in meta.get("fixes") or []:
-        for who, side, other in ((fx["acting"], "acting_out", "credited"), (fx["credited"], "acting_in", "acting")):
-            pg = pages.get(who)
-            if pg and fx["season"] in {r["season"] for r in pg.get("seasons") or []} | {r["season"] for r in pg.get("records") or []}:
-                got = [x for x in (pg["career"].get("all_time") or {}).get(side) or [] if x["season"] == fx["season"] and x[other] == fx[other]]
-                if not got:
-                    out.append(f"{who}: the {fx['season']} acting stint ({fx['acting']} for {fx['credited']}) is not in his all-time record's {side}")
+    out += acting_check(pages, meta.get("fixes") or [])
     for b in idx["leaders"]:
         rows = b["rows"]
         if b["id"] == "winpct":

@@ -266,7 +266,9 @@ def book_record(keys, results_of, acting_of, credited_in, pre, titles, live):
     games from 1996-97 with an acting coach's games credited to the man he stood in for (registry.HC_FIXES:
     Luke Walton's 39-4 in 2015-16 is Steve Kerr's). Until the review the games went to whoever coached them:
     Kerr read 576-359 with 3 titles against the books' 605-356 and 4, and a one-night acting coach got a
-    season (Kenny Atkinson 245-251 in 8, against 244-251 in 7).
+    season (Kenny Atkinson 245-251 in 8, against 244-251 in 7). Since B27 (Dec 2026, option C) the registry
+    keeps an acting stint's games the head coach of record's, so acting_of is None for every key, both lists
+    are empty and this is his games; the rule stands for a registry.json written before it.
 
     keys: his coach-team-seasons in the data; acting_of(k): the coach the books credit for k, when k is an
     acting stint, else None; credited_in: the acting stints credited to him (registry tenures); pre: his

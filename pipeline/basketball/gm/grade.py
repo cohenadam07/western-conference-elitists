@@ -1060,87 +1060,143 @@ def roster_moves():
     return out
 
 
-def coaches():
+_CM = []
+
+
+def coach_moves_loaded():
+    """coach_moves.py's spells, each with its hire and its departure (B34, B35, Dec 2026), read once for both coach
+    grades: (moves, events, the module)."""
+    if not _CM:
+        import coach_moves as CM
+        mv, ev, _ = CM.load(today=TODAY)
+        bad = CM.check(mv)
+        print(f'coach moves: {len(mv)} spells, {sum(1 for m in mv if m["hire"] and m["hire"]["estimated"])} hires dated on the first game '
+              f'(no source), {len(bad)} changes of head coach without exactly one hire and one departure', flush=True)
+        for b in bad[:10]:
+            print('   ', b)
+        _CM.extend([mv, ev, CM])
+    return _CM
+
+
+@lru_cache(maxsize=1)
+def coach_pages():
+    """{coach id: (page, {(franchise, season end-year): (wins above talent over his games, his games / 82)})} from the
+    Coaching Savant's pages, 2002-03 on. The team is the franchise of its day: Charlotte's coaches of 1996-2002 are on
+    New Orleans' line here, as the GM tables keep them (until Dec 2026 they were on the 2004 Charlotte club's)."""
     import glob
-    out = []
-    for f in sorted(glob.glob(os.path.join(REPO, 'public', 'bcs', 'c', '*.json'))):   # sorted: directory order differs by machine and checkout, and it set the coach decisions' order (Nov 25, 2026)
+    out = {}
+    for f in sorted(glob.glob(os.path.join(REPO, 'public', 'bcs', 'c', '*.json'))):   # sorted: directory order differs by machine and checkout
         c = json.load(open(f))
-        rate, games = {}, {}
-        for s in c.get('seasons', []):
-            wt = (s.get('exp') or {}).get('w_talent')          # wins above roster talent, per 82 games
-            if wt is not None and s['season'] >= '2002-03':
-                rate[(franchise(s['team']) or s['team'], s['season'])] = wt * (s.get('g') or 0) / 82    # the season's actual games
-                games[(franchise(s['team']) or s['team'], s['season'])] = (s.get('g') or 0) / 82
-        for st in c.get('stints', []):
-            team = franchise(st['team']) or st['team']
-            hire = st['first']
-            if hire < '1979-07-01' or hire > TODAY:
-                continue                                  # (an as-of build: Coaching Savant's files run to today)
-            y0 = season_of(hire)
-            prior = [(v, games[k]) for k, v in rate.items() if int(k[1][:4]) + 1 < y0]
-            seasons_here = {int(s[:4]) + 1: v for (t, s), v in rate.items() if t == team and st['first_season'] <= s <= st['last_season']}
-            if y0 < 2003:
-                to, at, note = None, None, 'coach hires before 2002-03 are shown, not scored'
-            else:
-                to = sum(v * POINTS_PER_WIN * w(y, y0) for y, v in seasons_here.items() if y0 <= y < y0 + HORIZON)
-                KEPT[stable_id({'type': 'coach hire', 'team': team, 'agreed': hire, 'coach_id': c['id']})] = tuple(sorted(
-                    (y, v * POINTS_PER_WIN) for y, v in seasons_here.items() if y0 <= y < y0 + HORIZON))
-                n = sum(g for v, g in prior)
-                at = (sum(v for v, g in prior) / (n + 3)) * POINTS_PER_WIN * 3 if n else 0.0   # prior wins above talent per 82, shrunk by three seasons of zero, over three seasons
-                note = None if n else 'first head-coaching job: neutral at the time'
-            out.append({'type': 'coach hire', 'team': team, 'date': hire, 'agreed': hire, 'coach': c['name'], 'coach_id': c['id'],
-                        'at_time': None if at is None else round(at, 1), 'turned_out': None if to is None else round(to, 1), 'at_time_note': note,
-                        'models': ['coaching-savant w_talent'], 'low_confidence': [], 'credit': credit(team, hire),
-                        'source': f"https://wcehoops.com/basketball-coaching-savant.html#{c['id']}"})
+        seas = {}
+        for s_ in c.get('seasons', []):
+            wt = (s_.get('exp') or {}).get('w_talent')          # wins above roster talent, per 82 games
+            if wt is not None and s_['season'] >= '2002-03':
+                t = franchise(s_['team'], f"{s_['season'][:4]}-10-01") or s_['team']
+                seas[(t, int(s_['season'][:4]) + 1)] = (wt * (s_.get('g') or 0) / 82, (s_.get('g') or 0) / 82)    # the season's actual games
+        out[c['id']] = (c, seas)
+    return out
+
+
+def _season(y):
+    return f'{y - 1}-{str(y)[2:]}'
+
+
+def coaches():
+    """Coach hires (B35, Dec 2026): one for each spell in coach_moves.py (a man's unbroken run of games at a team), dated
+    on the hire or appointment a source dates, else on his first game and flagged "date estimated", and credited to the
+    GM in charge that day. An acting coach's games are the head coach of record's, so a fill-in is no hire (B27). Graded
+    as before, from the season of his first game: at the time, his earlier wins above talent; as it turned out, his
+    seasons in the spell. Until Dec 2026 a hire was a Coaching Savant stint dated on its first game, acting stints
+    included (Kenny Atkinson "hired" by Golden State on Feb 12, 2024; Jacque Vaughn's Brooklyn hire dated Feb 28, 2022,
+    three games he coached for Steve Nash, eight months before he took over)."""
+    mv, _, CM = coach_moves_loaded()
+    pages = coach_pages()
+    before = {(x['team'], x['next_first']): x for x in mv if x['next']}     # the spell each one follows
+    out = []
+    for m in mv:
+        h = m['hire']
+        if not h or m['coach'] not in pages:
+            continue
+        hire = h['date']
+        if hire < '1979-07-01' or hire > TODAY:
+            continue                                  # (an as-of build: Coaching Savant's files run to today)
+        c, seas = pages[m['coach']]
+        team = m['team']
+        y0 = season_of(m['first'])                    # the season of his first game: what an offseason hire is for
+        prior = [(v, g) for (t, y), (v, g) in seas.items() if y < y0]
+        seasons_here = {y: v for (t, y), (v, g) in seas.items() if t == team and _season(y) in m['seasons']}
+        if y0 < 2003:
+            to, at, note = None, None, 'coach hires before 2002-03 are shown, not scored'
+        else:
+            to = sum(v * POINTS_PER_WIN * w(y, y0) for y, v in seasons_here.items() if y0 <= y < y0 + HORIZON)
+            KEPT[stable_id({'type': 'coach hire', 'team': team, 'agreed': hire, 'coach_id': c['id']})] = tuple(sorted(
+                (y, v * POINTS_PER_WIN) for y, v in seasons_here.items() if y0 <= y < y0 + HORIZON))
+            n = sum(g for v, g in prior)
+            at = (sum(v for v, g in prior) / (n + 3)) * POINTS_PER_WIN * 3 if n else 0.0   # prior wins above talent per 82, shrunk by three seasons of zero, over three seasons
+            note = None if n else 'first head-coaching job: neutral at the time'
+        lc = ['date estimated: no hire or appointment date on file, dated on his first game'] if h['estimated'] else []
+        cr = credit(team, hire)
+        pm = before.get((team, m['first']))
+        if CM.owner_line(h):
+            cr = {'people': [], 'note': CM.OWNER_NOTE}
+        elif pm and pm['departure'] and pm['departure']['kind'] in CM.FIRING_KINDS and any(p['person'] == pm['name'] for p in cr['people']):
+            # the man he replaced ran basketball operations too and was fired from both (Thibodeau, Minnesota, Jan 6 2019):
+            # as with that firing, the owner's decision. A predecessor who stayed on in the front office (Pat Riley, Brad
+            # Stevens) made the hire and keeps the credit.
+            cr = {'people': [], 'note': "the coach he replaced was also the head of basketball operations, fired: an owner's decision, credited to no GM"}
+        out.append({'type': 'coach hire', 'team': team, 'date': hire, 'agreed': hire, 'coach': c['name'], 'coach_id': c['id'],
+                    'at_time': None if at is None else round(at, 1), 'turned_out': None if to is None else round(to, 1), 'at_time_note': note,
+                    'models': ['coaching-savant w_talent'], 'low_confidence': lc, 'credit': cr,
+                    'source': h['source'] or f"https://wcehoops.com/basketball-coaching-savant.html#{c['id']}"})
     return out
 
 
 def coach_firings():
-    """A firing ("Fired as Head Coach", "Reassigned from Head Coach role"), 2002-03 on: the fired coach's projected wins
-    above talent (his games-weighted record before the firing, shrunk by three seasons of zero) against what the
-    replacement actually delivered over the same games, at 31.7 points a win. At the time: the average replacement's
-    rate (measured) against that projection, over three seasons."""
-    import glob
-    from tenures import team_by_name
-    coaches = {}
-    for f in sorted(glob.glob(os.path.join(REPO, 'public', 'bcs', 'c', '*.json'))):   # sorted: directory order differs by machine and checkout, and it set the coach decisions' order (Nov 25, 2026)
-        c = json.load(open(f))
-        seas = {}
-        for s_ in c.get('seasons', []):
-            wt = (s_.get('exp') or {}).get('w_talent')
-            if wt is not None and s_['season'] >= '2002-03':
-                seas[(franchise(s_['team']) or s_['team'], int(s_['season'][:4]) + 1)] = (wt * (s_.get('g') or 0) / 82, (s_.get('g') or 0) / 82)
-        coaches[c['id']] = (c, seas)
-    stints = [(franchise(st['team']) or st['team'], st['first'], st['last'], cid, st) for cid, (c, _) in coaches.items() for st in c.get('stints', [])]
-    # the average replacement: a coach's first season at a team that had just fired someone
+    """A firing (B34, Dec 2026): a departure coach_moves.py dates from a source as fired, a mutual parting or a
+    reassignment, plus a firing a coach page dates that no spell took (before 1996-97, when the games begin). 2002-03 on,
+    graded: the fired coach's projected wins above talent (his games-weighted record before the firing, shrunk by three
+    seasons of zero) against what the replacement actually delivered over the same games, at 31.7 points a win. At the
+    time: the average replacement's rate (measured) against that projection, over three seasons. A resignation, a
+    retirement, a leave, an interim's run ending and a departure no source dates are not firings, and not graded."""
+    mv, ev, CM = coach_moves_loaded()
+    pages = coach_pages()
+    at_team = collections.defaultdict(list)
+    for m in mv:
+        at_team[m['team']].append(m)
     firings = []
-    for cid, (c, seas) in coaches.items():
-        for d, t in c.get('transactions', []):
-            m = re.match(r'(?:Fired as Head Coach by|Reassigned from Head Coach role by) (?:the )?(.+?)\.$', t)
-            if m:
-                firings.append((d, team_by_name(m.group(1), d), cid))
+    for m in mv:
+        dp = m['departure']
+        if dp and not dp['estimated'] and dp['kind'] in CM.FIRING_KINDS and m['coach'] in pages:
+            nxt = next((x for x in at_team[m['team']] if x['first'] == m['next_first']), None) if m['next'] else None
+            firings.append((dp['date'], m['team'], m['coach'], dp, nxt))
+    for e in CM.unmatched_firings(mv, ev):
+        if e['coach'] in pages:
+            nxt = next((x for x in at_team[e['team']] if x['first'] >= e['date'] and x['coach'] != e['coach']), None)
+            firings.append((e['date'], e['team'], e['coach'], e, nxt))
+    firings.sort(key=lambda x: (x[0], x[1] or '', x[2]))
+    # the average replacement: a coach's first season at a team that had just fired someone
     rep_first = []
-    for d, team, cid in firings:
-        nxt = sorted([x for x in stints if x[0] == team and x[1] >= d and x[3] != cid], key=lambda x: x[1])
-        if nxt:
-            r_c, r_seas = coaches[nxt[0][3]]
-            v = r_seas.get((team, season_of(nxt[0][1])))
+    for d, team, cid, dp, nxt in firings:
+        if nxt and nxt['coach'] in pages:
+            v = pages[nxt['coach']][1].get((team, season_of(nxt['first'])))
             if v and v[1] > 0:
                 rep_first.append(v[0] / v[1])
     avg_rep = float(np.mean(rep_first)) if rep_first else 0.0
     out = []
-    for d, team, cid in firings:
+    for d, team, cid, dp, nxt in firings:
         if d < '1979-07-01' or d > TODAY:
             continue                                    # outside the ledger's coverage, or after an as-of build's day
-        c, seas = coaches[cid]
+        c, seas = pages[cid]
         y0 = season_of(d)
-        nxt = sorted([x for x in stints if x[0] == team and x[1] >= d and x[3] != cid], key=lambda x: x[1])
         cr = credit(team, d) if team else {'people': [], 'note': 'team not matched'}
         if any(p['person'] == c['name'] for p in cr['people']):
             cr = {'people': [], 'note': "the fired coach was also the head of basketball operations: an owner's decision, credited to no GM"}
+        elif CM.owner_line(dp):
+            cr = {'people': [], 'note': CM.OWNER_NOTE}
+        lc = ['announced as a mutual parting'] if dp['kind'] == 'mutual' else []
         rec = {'type': 'coach firing', 'team': team, 'date': d, 'agreed': d, 'coach': c['name'], 'coach_id': cid, 'models': ['coaching-savant w_talent'],
-               'low_confidence': [], 'credit': cr,
-               'source': f"https://wcehoops.com/basketball-coaching-savant.html#{cid}"}
+               'low_confidence': lc, 'credit': cr,
+               'source': dp.get('source') or f"https://wcehoops.com/basketball-coaching-savant.html#{cid}"}
         if y0 < 2003 or not team:
             out.append(dict(rec, at_time=None, turned_out=None, at_time_note='coach firings before 2002-03 are shown, not scored'))
             continue
@@ -1149,13 +1205,12 @@ def coach_firings():
         proj82 = sum(v for v, g in prior) / (n + 3) if n else 0.0
         at = (avg_rep - proj82) * 3 * POINTS_PER_WIN
         to, repl = None, None
-        if nxt:
-            repl = coaches[nxt[0][3]][0]['name']
-            r_seas = coaches[nxt[0][3]][1]
-            st = nxt[0][4]
+        if nxt and nxt['coach'] in pages:
+            repl = pages[nxt['coach']][0]['name']
+            r_seas = pages[nxt['coach']][1]
             to = 0.0
-            for (t, y), (v, g) in r_seas.items():
-                if t == team and st['first_season'] <= f'{y - 1}-{str(y)[2:]}' <= st['last_season'] and y0 <= y < y0 + HORIZON:
+            for (t, y), (v, g) in sorted(r_seas.items()):
+                if t == team and _season(y) in nxt['seasons'] and y0 <= y < y0 + HORIZON:
                     to += (v - proj82 * g) * POINTS_PER_WIN * w(y, y0)
                     KEPT[stable_id(rec)] = KEPT.get(stable_id(rec), ()) + ((y, (v - proj82 * g) * POINTS_PER_WIN),)
         out.append(dict(rec, replacement=repl, fired_projected_per82=round(proj82, 2), average_replacement_per82=round(avg_rep, 2),
@@ -1200,6 +1255,24 @@ def stable_id(d):
     return hashlib.sha1(key.encode()).hexdigest()[:16]
 
 
+def moved_ids():
+    """decision_ids_moved.json: {old id: the id now holding the same move}."""
+    return {k: v['to'] for k, v in json.load(open(os.path.join(HERE, 'decision_ids_moved.json')))['moved'].items()}
+
+
+def carry_moved(F, wrap=None):
+    """A stored at-the-time grade follows its decision to a new id (decision_ids_moved.json). When a move's id changes
+    (B35, Dec 2026: a coach hire redated from his first game to the day he was hired), the new id takes the old id's
+    stored grade, as if it had been frozen under it; the old entry stays, read by nothing. Until Dec 2026 a new id was
+    graded afresh with today's models. -> the ids carried."""
+    out = []
+    for old, new in moved_ids().items():
+        if old in F and new not in F:
+            F[new] = wrap(F[old], old) if wrap else F[old]
+            out.append(new)
+    return out
+
+
 def freeze(D):
     """At-the-time grades are written once and never change (Module 8). With GM_FREEZE=1 (the production refresh), a
     decision already in out/frozen_at_time.json keeps its stored grade, note and model versions, whatever the models
@@ -1210,6 +1283,9 @@ def freeze(D):
     if os.environ.get('GM_FREEZE') != '1':
         return 0
     F = json.load(open(FROZEN)) if os.path.exists(FROZEN) else {}
+    carried = carry_moved(F, lambda v, old: dict(v, carried_from=old))
+    if carried:
+        print(f'frozen: {len(carried)} stored at-the-time grades carried to the new id of their decision (decision_ids_moved.json)')
     drift = 0
     for d in D:
         f = F.get(d['decision_id'])

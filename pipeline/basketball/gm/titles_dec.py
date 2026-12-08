@@ -151,6 +151,7 @@ def main():
     if os.environ.get('GM_FREEZE') == '1':          # at-the-time titles are written once, like the at-the-time points
         fp = os.path.join(OUT, 'frozen_titles_at_time.json')
         F = json.load(open(fp)) if os.path.exists(fp) else {}
+        GR.carry_moved(F)                           # a stored grade follows its decision to a new id (decision_ids_moved.json)
         # a one-time re-grade batch (at_time_regrade.json) re-grades the stored at-the-time titles too, once (which batches
         # this state has had: out/regrade_applied.json, 'titles')
         ap_p = os.path.join(OUT, 'regrade_applied.json')

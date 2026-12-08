@@ -18,6 +18,7 @@ modules; this folder holds what is built so far. Nothing here reads, imports or 
 | `wiki.py` | dated sentences from each executive's Wikipedia article (the revision read is linked; the press citation inside the sentence is kept as the primary source). One request every 6 s; stops on a 429 |
 | `tenures.py` | the spine: Basketball-Reference's team-seasons placed on the game line, dated from the lines, the games or the off-season |
 | `credit.py` | co-decision-makers, the day-by-day credit table, confidence, the executive tree |
+| `coach_moves.py` | every change of head coach from 1996-97 (the Coaching Savant's tenures), each with one hire and one departure dated from Basketball-Reference's coach and season pages or ESPN, else flagged "date estimated"; read by `grade.py` for coach hires and firings (B27/B34/B35, Dec 2026) |
 | `facts.py` | hand-checked facts, each with the page it was read from and what it says |
 | `releases.py` | reads a list of team releases: publication date and the sentences carrying titles or reporting lines |
 | `checks1.py` | the invariants: one team at a time, weights add to 1, no No. 2 credited, every lead sourced, every tenure sourced |
