@@ -1,5 +1,5 @@
 {
- "last_ok": "2026-12-08T18:42:58+00:00",
+ "last_ok": "2026-12-08T19:08:46+00:00",
  "games": [
   "E2026_1",
   "E2026_10",
@@ -217,6 +217,7 @@
   "U2026_127",
   "U2026_128",
   "U2026_13",
+  "U2026_134",
   "U2026_14",
   "U2026_142",
   "U2026_15",
@@ -316,7 +317,7 @@
  "through": "2026-12-08",
  "seasons": {
   "eurocup/2026-27": {
-   "games": 129,
+   "games": 130,
    "pass_box": true,
    "pass_court": true,
    "pass_shotfile": true
@@ -336,17 +337,17 @@
  },
  "requests": {
   "rate_limited": 0,
-  "requests": 33,
+  "requests": 36,
   "errors": 0,
   "retries": 0,
-  "bytes": 4470489,
-  "t0": 1796755222.1683261,
-  "t1": 1796755378.3214514,
+  "bytes": 4720777,
+  "t0": 1796756761.04116,
+  "t1": 1796756926.9709737,
   "max_in_flight": 1,
   "in_flight": 0,
   "rate_now": 0.8,
-  "seconds": 156.2,
-  "per_second": 0.21
+  "seconds": 165.9,
+  "per_second": 0.22
  },
- "minutes": 2.6
+ "minutes": 2.8
 }
