@@ -481,6 +481,19 @@
       "gate": "None at publish; taxcheck.py lists every flagged gap",
       "checks": ["pipeline/basketball/contracts/test_tax.py", "pipeline/basketball/contracts/taxcheck.py"],
       "bugs": ["B40"]
+    },
+    {
+      "id": "NBA GM Savant coach hires and firings (nba.gm_decisions coach rows); nba.coaching_games.acting_coach",
+      "definition": "Each change of head coach since 1996-97 is one hire and one departure, from dated lines (Basketball-Reference coach pages, then its season pages, then ESPN transactions). A hire is dated on its hire date, else on the first game flagged 'date estimated'; a departure with no line is 'not sourced' and not graded; a mutual parting is a firing, flagged; a move announced with the GM's own exit is credited to no GM. An acting coach's games stay the head coach's (coach of record), with acting_coach naming the fill-in, and a fill-in is not a hire.",
+      "covers": "1996-97 on; 344 hires (260 dated, 84 estimated) and 232 firings in the Dec 8 build",
+      "inputs": "Basketball-Reference coach and season pages (parsed facts), ESPN transactions, the coaching registry",
+      "second_calc": "tests_bug_squash_4_coaches.py recounts hires and departures from hand-written fixtures; refresh_live.acting_check recounts every acting stint from the registry against the published pages",
+      "totals": "Every acting stint on the head coach's season and on both men's pages; firings since 2019-20 14 -> 24; no stored at-the-time grade lost (237 moved to new ids unchanged, 3 re-graded once)",
+      "cases": "pipeline/basketball/tests_bug_squash_4_coaches.py (Nash, Jenkins, Malone, Vaughn, Atkinson, Adelman, Mike Brown NYK)",
+      "outside": "ESPN transactions: Nash 2022-11-01 mutual, Jenkins 2025-03-28, Malone 2025-04-08 with Booth, Vaughn interim 2022-11-01",
+      "gate": "refresh_live.pages_check (exit 4) with acting_check",
+      "checks": ["pipeline/basketball/tests_bug_squash_4_coaches.py", "pipeline/basketball/coaching/refresh_live.py", "pipeline/basketball/gm/coach_moves.py"],
+      "bugs": ["B27", "B34", "B35"]
     }
   ]
 }
