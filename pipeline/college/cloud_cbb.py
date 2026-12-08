@@ -188,6 +188,22 @@ def bundle(out):
     print("bundle", out)
 
 
+def ages_failure(season, matched, players):
+    """The red line for a refused ages push, in words that say which case it is. When T-Rank simply has no
+    birthdates yet for the season, the job would ideally pass with a warning, but the Control Room has no warning
+    state (control-room.sh: start, success, failure, cancelled), so it stays red and says what it is waiting for
+    (decided Dec 8 2026 by Claude (chat) on Adam's behalf). Either way nothing is pushed: cbb-bundles keeps the
+    ages it has, so no published age is blanked, and players without one stay blank and labelled."""
+    p = os.path.join(CC.HOME, "torvik", f"{season}.json")
+    rows = json.load(open(p)) if os.path.exists(p) else []
+    with_dob = sum(1 for r in rows if len(r) > 2 and r[-1])
+    if not with_dob:
+        return (f"ages push failed: waiting on T-Rank birthdates (none listed for {season} yet); {players - matched:,} of "
+                f"{players:,} players without an age; cbb-bundles keeps its last ages")
+    return (f"ages push failed: {matched:,} ages of {players:,} players, under half; cbb-bundles keeps its last ages, "
+            "so none already published is blanked")
+
+
 def ages(out):
     """The Mac's weekly step: this season's ages, from T-Rank and the players ESPN has now. Ages only."""
     import identity as I
@@ -204,7 +220,7 @@ def ages(out):
     # A normal week matches ~97% (2024-25 4,977 of 5,124; 2025-26 4,888 of 5,023). Under half: refuse,
     # cbb-bundles keeps its last ages, and mac_pull.sh stops before the push and turns red.
     if len(res) < 0.5 * len(players):
-        print(f"ages push failed: {len(res)} ages of {len(players)} players; cbb-bundles keeps its last ages")
+        print(ages_failure(SEASON, len(res), len(players)))
         return 1
     os.makedirs(out, exist_ok=True)
     json.dump(res, open(os.path.join(out, f"ages-{SEASON}.json"), "w"), separators=(",", ":"))

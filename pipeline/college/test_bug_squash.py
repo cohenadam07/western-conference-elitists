@@ -56,6 +56,28 @@ class B53(unittest.TestCase):
             finally:
                 T.DIR, T.parse, T.urllib.request.urlopen, T.GAP = keep
 
+    def test_a_refused_ages_push_says_which_case_it_is(self):
+        # decided Dec 8 2026: still red (the Control Room has no warning state), but the line says whether it
+        # waits on T-Rank or would have pushed too few ages over the published ones
+        import cloud_cbb as CB
+        keep = CB.CC.HOME
+        with tempfile.TemporaryDirectory() as d:
+            try:
+                CB.CC.HOME = d
+                os.makedirs(os.path.join(d, "torvik"))
+                json.dump([["A Player", "Illinois", None]] * 3, open(os.path.join(d, "torvik", "2026-27.json"), "w"))
+                waiting = CB.ages_failure("2026-27", 0, 5124)
+                json.dump([["A Player", "Illinois", "2006-03-01"]], open(os.path.join(d, "torvik", "2026-27.json"), "w"))
+                short = CB.ages_failure("2026-27", 900, 5124)
+            finally:
+                CB.CC.HOME = keep
+        self.assertIn("ages push failed: waiting on T-Rank birthdates", waiting)
+        self.assertIn("5,124 of 5,124 players without an age", waiting)
+        self.assertIn("900 ages of 5,124 players, under half", short)
+        self.assertNotIn("waiting", short)
+        for line in (waiting, short):          # mac_pull.sh's trap reads "(pull|pack|push|verify) failed" as red
+            self.assertRegex(line, r"push failed")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
