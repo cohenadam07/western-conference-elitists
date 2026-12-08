@@ -65,7 +65,7 @@ def season_values(c, lg):
     sp = _g(c, "splits", "market_n") or {}
     if sp.get("cover") is not None:
         v["ats"] = (100.0 * sp["cover"], sp["games"])
-    if RO:
+    if RO and RO.get("games") is not None:      # a Rotation Map, not a stray number (see pass_two, Dec 2026)
         sc = RO.get("off_script")
         v["stability"] = (100.0 * (1 - sc) if sc is not None else None, RO["games"])
         v["chosen_dev"] = (100.0 * RO["by_cause"]["choice"] if RO["by_cause"].get("choice") is not None else None, RO["games"])

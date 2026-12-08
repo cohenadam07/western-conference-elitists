@@ -486,11 +486,14 @@ def pass_two(bundles, reg, odds, public, out, seasons):
                 if sp:
                     E.update(w_spread=round(sum(r["w"] - pwin(r["spread"]) for r in sp), 2), spread_g=len(sp))
             u = b["units"].get((team, coach))
+            # "left on the table" sits in the Rotation Map, so only a coach-team-season with one gets it: since
+            # Dec 2026 a stint whose games all have partial play-by-play has no Rotation Map (Kevin McHale's 11
+            # games of 2015-16), and a rotation made here holding only this number broke season_values
             if u and parts:
                 for x in u["units5"]:
                     x["proj"] = MD.project(parts, x)
                 used = [x for x in u["units5"] if x.get("proj") is not None]
-                if used:
+                if used and c.get("rotation"):
                     best = max(x["proj"] for x in used)
                     mins = sum(x["min"] for x in used) or 1.0
                     c.setdefault("rotation", {})["left_table"] = round(sum(x["min"] * (best - x["proj"]) for x in used) / mins, 2)

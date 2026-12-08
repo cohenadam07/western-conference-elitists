@@ -1,5 +1,6 @@
 """Checks for the Dec 8 2026 bug squash, wave 2 (B12, B13, B14, B15, B17, B26, B48 and the games with no ESPN
-id), and what the independent review of the wave found (class Review). Offline: cached ESPN games
+id), what the independent review of the wave found (class Review), and the two things wave 3's full build
+tripped on (classes NbaJoin and FullBuild). Offline: cached ESPN games
 (coaching/fixtures/espn, ESPN's feed as normalized) and made-up rows. Each check fails on the bug it is named for.
 
     python3 pipeline/basketball/tests_bug_squash_2.py
@@ -195,6 +196,9 @@ class B17Parser(unittest.TestCase):
         h = hashlib.sha1()
         for f in ("coaching/gamefile.py", "espn_tables.py", "ext_pbp.py"):
             h.update(open(os.path.join(HERE, f), "rb").read())
+        import inspect                                    # and the NBA-id join (class NbaJoin)
+        for fn in (P.nba_game_index, P.join_nba_ids):
+            h.update(inspect.getsource(fn).encode())
         self.assertEqual(P.parser_version(), h.hexdigest()[:12])
 
 
@@ -522,6 +526,92 @@ class Review(unittest.TestCase):
                     json.dump(doc, fh)
             out = RL.rotation_check(os.path.join(d, "r.json.gz"), os.path.join(d, "s.json.gz"))
         self.assertEqual(len(out), 1, out)                       # four men for a playoff game
+
+class NbaJoin(unittest.TestCase):
+    """Found by wave 3's full build (Dec 8): process.py joined an ESPN game to the NBA game on the same day,
+    then a day after, then before, with EITHER team at home, never looking at the opponent. Four 2019-20
+    games ESPN dates a day late took their home team's next game, and the full build stopped on ATL-MEM
+    (KeyError 'MEM') once index_by_nba kept the game with more stints. The real dates and ids."""
+
+    # the NBA's LeagueGameLog as nba_game_index reads it: (date, home) -> (id, type, away)
+    NBA = {("2020-02-23", "POR"): ("0021900848", "Regular Season", "DET"),
+           ("2020-02-25", "POR"): ("0021900862", "Regular Season", "BOS"),
+           ("2020-02-28", "LAC"): ("0021900886", "Regular Season", "DEN"),
+           ("2020-03-01", "LAC"): ("0021900897", "Regular Season", "PHI"),
+           ("2020-02-29", "ATL"): ("0021900888", "Regular Season", "POR"),
+           ("2020-03-02", "ATL"): ("0021900905", "Regular Season", "MEM"),
+           ("2020-02-29", "PHX"): ("0021900894", "Regular Season", "GSW"),
+           ("2020-03-01", "PHX"): ("0021900901", "Regular Season", "ATL")}
+    # ESPN's games, with ESPN's dates (the first of each pair a day late)
+    ESPN = [("401161490", "2020-02-24", "POR", "DET", "0021900848"), ("401161504", "2020-02-25", "POR", "BOS", "0021900862"),
+            ("401161528", "2020-02-29", "LAC", "DEN", "0021900886"), ("401161539", "2020-03-01", "LAC", "PHI", "0021900897"),
+            ("401161530", "2020-03-01", "ATL", "POR", "0021900888"), ("401161547", "2020-03-02", "ATL", "MEM", "0021900905"),
+            ("401161536", "2020-03-01", "PHX", "GSW", "0021900894"), ("401161548", "2020-03-01", "PHX", "ATL", "0021900901")]
+
+    def test_each_espn_game_gets_the_nba_game_between_the_same_two_teams(self):
+        import process as P
+        games = [dict(gid=g, date=d, home=h, away=a) for g, d, h, a, _ in self.ESPN]
+        self.assertEqual(P.join_nba_ids(games, self.NBA), len(games))
+        self.assertEqual({g["gid"]: g["nba_gid"] for g in games}, {g: want for g, _, _, _, want in self.ESPN})
+        self.assertEqual(P.shared_nba_ids(games), {})
+
+    def test_home_side_disagreement_abroad_still_joins(self):
+        import process as P
+        games = [dict(gid="1", date="2020-02-29", home="POR", away="ATL")]      # ESPN with the sides swapped
+        P.join_nba_ids(games, self.NBA)
+        self.assertEqual(games[0]["nba_gid"], "0021900888")
+
+    def test_a_row_is_never_given_a_game_its_teams_are_not_in(self):
+        """A season file built before the fix: ATL-POR carries ATL-MEM's id. The rows of ATL-MEM take
+        their game by date and pair, not ATL-POR."""
+        import context as X
+        from collections import defaultdict
+        atl_por = dict(gid="401161530", date="2020-03-01", home="ATL", away="POR", stype=2, team={"ATL": {}, "POR": {}})
+        atl_mem = dict(gid="401161547", date="2020-03-02", home="ATL", away="MEM", stype=2, team={"ATL": {}, "MEM": {}})
+        by_nba = {"0021900905": atl_por}                     # what index_by_nba kept (more stints)
+        by_day = defaultdict(list)
+        for g in (atl_por, atl_mem):
+            by_day[(g["date"], frozenset((g["home"], g["away"])))].append(g)
+        rows = [dict(team="ATL", opp="MEM", date="2020-03-02", type="RS", nba_gid="0021900905"),
+                dict(team="MEM", opp="ATL", date="2020-03-02", type="RS", nba_gid="0021900905")]
+        rows = X.join_espn(rows, by_nba, by_day)
+        self.assertEqual([r["gid"] for r in rows], ["401161547", "401161547"])
+
+    def test_the_join_is_part_of_the_parser_fingerprint(self):
+        """A season file joined by other code is re-read, as a season file parsed by other code is."""
+        import process as P
+        before = P.parser_version()
+        real = P.join_nba_ids
+        try:
+            P.join_nba_ids = lambda games, nba: 0
+            self.assertNotEqual(P.parser_version(), before)
+        finally:
+            P.join_nba_ids = real
+        self.assertEqual(P.parser_version(), before)
+
+
+class FullBuild(unittest.TestCase):
+    """Found by wave 3's full build (Dec 8): since the B17 review a coach-team-season whose games all have
+    partial play-by-play has no Rotation Map (Kevin McHale, HOU 2015-16, 11 games), and pass_two made one
+    holding only "left on the table", which season_values then read as a Rotation Map (KeyError 'games')."""
+
+    R = dict(g=11, pct=0.364, net=-4.0, adj_net=-3.5, close_g=4, close_w=1)
+
+    def test_a_stray_number_is_not_a_rotation_map(self):
+        import modules as MD
+        v = MD.season_values(dict(results=self.R, rotation=dict(left_table=1.25)), {})
+        self.assertNotIn("stability", v)
+        self.assertIn("winpct", v)
+
+    def test_no_rotation_map_no_rotation_stats(self):
+        import modules as MD
+        v = MD.season_values(dict(results=self.R, rotation=None), {})
+        self.assertNotIn("stability", v)
+
+    def test_pass_two_gives_left_on_the_table_only_with_a_rotation_map(self):
+        src = open(os.path.join(HERE, "coaching", "build.py")).read()
+        self.assertIn('if used and c.get("rotation"):', src)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

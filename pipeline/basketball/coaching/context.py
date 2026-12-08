@@ -77,7 +77,9 @@ def join_espn(rows, by_nba, by_day):
     for row in rows:
         row["_g"] = None
         g = by_nba.get(row["nba_gid"]) if row.get("nba_gid") else None
-        if g is not None and (g["gid"], row["team"]) not in taken:
+        # the game must be between the row's two teams: a season file whose NBA ids came from the old
+        # either-team-at-home join could point a row at another game (Dec 2026, 2019-20 ATL-MEM)
+        if g is not None and (g["gid"], row["team"]) not in taken and {row["team"], row["opp"]} <= set(g["team"]):
             give(row, g)
     for days in ((0,), (-1, 1)):
         for row in rows:
