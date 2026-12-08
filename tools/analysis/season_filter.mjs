@@ -125,7 +125,9 @@ test('B06 live: every table, newest and oldest season, one season and the catalo
     const plain = await S.runSql("SELECT count(*) FROM nba.shots WHERE season = '2026-27' AND player = 'Dillon Brooks'")
     const report = await S.runSql(REPORT, { wallMs: 60000 })
     const [nr, ne] = report.rows[0][8].split('/').map(Number)
-    const m = JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'public/dataroom/parquet.json.gz'))))
+    // The manifest the engine itself reads (the deployed one when live): the repo's copy runs ahead of the
+    // deployment between a refresh and the next deploy batch, and its row counts with it.
+    const m = process.env.SQL_LIVE === '1' ? await S.manifest() : JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'public/dataroom/parquet.json.gz'))))
     const bad = []
     if (nr + ne !== Number(plain.rows[0][0])) bad.push(`the report's brooks_check ${report.rows[0][8]}, his 2026-27 shots ${plain.rows[0][0]}`)
     let n = 0
