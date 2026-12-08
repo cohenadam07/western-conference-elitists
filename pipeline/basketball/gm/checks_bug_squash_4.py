@@ -59,7 +59,8 @@ problems, rep = CR.gate(credit, ten, games, TODAY)
 check('B30/B32 credit gate: no problems', not problems, f'{len(problems)} problems' + (f'; first: {problems[0]}' if problems else ''))
 check('B30 thirty of thirty in charge today', rep.get('in_charge_today') == '30 of 30', rep.get('in_charge_today'))
 active = [t for t in ten if t.get('end') is None]
-check('B30 every active tenure has no end date', len(active) >= 30 and all(t.get('end_precision') == 'active' for t in active), f'{len(active)} active')
+check('B30 every active tenure has no end date', len(active) >= 30 and all(t.get('end_precision') in ('active', 'open') for t in active),
+      f"{len(active)} active, {sum(1 for t in active if t.get('end_precision') == 'open')} of them open-ended co-leads")
 
 # B31 hand-checked: Ujiri ran the June 2025 draft; Presti from June 7, 2007
 tor = [d for d in dec if d['team'] == 'TOR' and d['type'] == 'draft' and d['agreed'][:4] == '2025']
@@ -70,8 +71,11 @@ check('B31 Presti\'s start is June 7, 2007', pr.get('start') == '2007-06-07', pr
 outside = [d for d in dec for p in d['credit']['people']
            if not any(t['person'] == p['person'] and t['team'] == d['team'] and t['start'] <= d['agreed'] <= (t['end'] or TODAY)
                       for t in ten)]
-flagged = [d for d in outside if any('handover date estimated' in f or 'vacancy' in f for f in d.get('low_confidence', []) + d['credit'].get('flags', []))]
+flagged = [d for d in outside if re.search(r'handover date estimated|vacancy: credited', d['credit'].get('flag') or '')]
 check('B31 no decision credited outside its tenure unless flagged', len(outside) == len(flagged), f'{len(outside)} outside, {len(flagged)} of them flagged')
+est = [d for d in dec if re.search(r'handover date estimated', d['credit'].get('flag') or '')]
+vac = [d for d in dec if re.search(r'vacancy: credited', d['credit'].get('flag') or '')]
+print(f"      decisions in an estimated handover window: {len(est)}; credited to a successor over a vacancy: {len(vac)}")
 
 # B36: the 2026 class is too early to grade as it turned out; off-board picks unranked, not "rank 45"
 c26 = [d for d in dec if d['type'] == 'draft' and d['agreed'][:4] == '2026']
@@ -79,9 +83,16 @@ check('B36 2026 class: no turned-out grade, each with "too early"', bool(c26) an
       f"{sum(1 for d in c26 if d['turned_out'] == 0)} of {len(c26)} graded exactly 0")
 board = [d for d in dec if d['type'] == 'draft' and d.get('grade_basis') == 'consensus']
 off = [d for d in board if d.get('consensus_rank_math')]
-check('B36 no consensus rank past its board', all(d['consensus_rank'] is None or d['consensus_rank'] <= (d.get('board_size') or 10 ** 6) for d in board)
-      and all(d['consensus_rank'] is None and any(x.startswith('unranked (board lists') for x in d['low_confidence']) for d in off), f'{len(off)} unranked picks, flagged')
-check('B36 no note says "rank 45"', not any(re.search(r'rank 45\b', d.get('at_time_note') or '') for d in board))
+BOARDS = load(os.path.join(OUT, 'boards.json'))
+size = lambda d: len(BOARDS[d['agreed'][:4]]['consensus'])
+over = [d for d in board if d['consensus_rank'] is not None and d['consensus_rank'] > size(d)]
+check('B36 no consensus rank past its board; those picks unranked and flagged', not over and all(
+    d['consensus_rank'] is None and any(x.startswith('unranked (board lists') for x in d['low_confidence']) for d in off),
+    f'{len(over)} ranks past the board; {len(off)} unranked picks, flagged')
+past = [d for d in board for n in [len(BOARDS[d['agreed'][:4]]['consensus'])]
+        for r in re.findall(r'rank (\d+)', d.get('at_time_note') or '') if int(r) > n]
+check('B36 no note names a rank past its board ("rank 45" on a board of 44)', not past,
+      f"{len(past)}: " + '; '.join(f"{d['agreed'][:4]} {d.get('player')}" for d in past[:4]))
 
 # B37: the report's text agrees with the numbers beside it
 cards = [(p['name'], c) for p in idx['people'] for c in load(os.path.join(PUB, 'g', p['file'] + '.json.gz'))['spells']]
@@ -104,6 +115,8 @@ early = [(n, c) for n, c in cards if c['ranked'] and (c.get('seasons_counted') o
 check('B38 nobody ranked on under two finished seasons', not early and all('seasons_counted' in c for _, c in cards), '; '.join(f"{n} {c['team']}" for n, c in early[:5]))
 aa = [c for c in person('Austin Ainge')['spells'] if c['active']] if any(p['name'] == 'Austin Ainge' for p in idx['people']) else []
 check('B38 Austin Ainge: too early to rank', bool(aa) and not aa[0]['ranked'] and aa[0].get('rank_note') == 'too early to rank')
+act = {r['name'] for r in idx['boards']['active']} if 'active' in idx['boards'] else set()
+check('B38 the active board leaves out Ainge and Wallace', not ({'Austin Ainge', 'Jonathan Wallace'} & act), sorted({'Austin Ainge', 'Jonathan Wallace'} & act))
 
 # B39: the code the team played under
 rows = idx['boards']['all']

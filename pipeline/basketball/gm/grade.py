@@ -967,7 +967,7 @@ def drafts():
                             'turned_out': round(cg['turned_out'], 1), 'at_time': round(cg['at_time'], 1), 'at_time_note': cg['board_note'],
                             'chosen_outcome': round(cg['chosen_outcome'], 1), 'best_available_outcome': round(cg['bpa_outcome'], 1),
                             'ev_curve': cg['ev_curve']})
-                n_board = cg.get('board_size')
+                n_board = row['board_size'] = cg.get('board_size')
                 for k in ('consensus_rank', 'best_available_rank'):
                     if n_board and row[k] is not None and row[k] > n_board:
                         row[k + '_math'], row[k] = row[k], None          # shown as unranked; the math keeps the rank past the board
@@ -1266,6 +1266,12 @@ if __name__ == '__main__':
         print(f'as of {TODAY}: {len(late)} decisions dated later (must be 0)')
         D = [d for d in D if min(d['agreed'], d['date']) <= TODAY]
     drift = freeze(D)
+    for d in D:
+        # B36: a frozen at-the-time note keeps its grade, but a rank past the board reads as unranked ("rank 45" on a
+        # board of 44 was the 2026 class's notes, frozen in June)
+        if d['type'] == 'draft' and d.get('board_size') and d.get('at_time_note'):
+            d['at_time_note'] = re.sub(r'rank (\d+)', lambda m: m.group(0) if int(m.group(1)) <= d['board_size'] else f"unranked (board lists {d['board_size']})",
+                                       d['at_time_note'])
     if drift:
         print(f'frozen: {drift} stored at-the-time grades differ from what the current models say (kept as stored)')
     if REGRADED:
