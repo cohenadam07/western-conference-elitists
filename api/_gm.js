@@ -124,12 +124,12 @@ export async function gmLeaders({ board = 'all', limit = 10 }) {
 const TYPES = ['trade', 'draft', 'signing', 're-signing', 'extension', 'left in free agency', 'waiver', 'release', 'waiver claim', 'sign-and-trade', 'coach hire', 'coach firing']
 export async function gmDecisions({ gm, type, team, limit = 25 }) {
   const idx = await loadIndex()
-  const r = await find(gm)
-  const g = await loadGm(r.file)
   // B41: the NBA's codes (BKN CHA PHX) since Dec 2026; the old ones (BRK CHO PHO, and old cities) still work, by the
   // build's own mapping (team_codes.py, written into the index as meta.team_aliases)
-  const code = (c) => { const u = String(c || '').toUpperCase(); return (idx.meta.team_aliases || {})[u] || u }
-  const rows = g.decisions.filter((d) => (!type || d.type === type) && (!team || code(d.team) === code(team)))
+  if (team) { const u = team.toUpperCase(); team = (idx.meta.team_aliases || {})[u] || u }
+  const r = await find(gm)
+  const g = await loadGm(r.file)
+  const rows = g.decisions.filter((d) => (!type || d.type === type) && (!team || d.team === team))
   const by = rows.slice().sort((a, b) => Math.abs((b.turned_out || 0) * b.weight) - Math.abs((a.turned_out || 0) * a.weight)).slice(0, limit)
   const decisions = by.map((d) => ({ decision_id: d.id, date: d.date, official: d.official, type: d.type, team: d.team, what: d.label, at_time: d.at_time, turned_out: d.turned_out, weight: d.weight,
     titles_at_time: d.titles_at_time ?? null, titles_turned_out: d.titles_turned_out ?? null, blended_turned_out: d.blended_turned_out ?? null,
