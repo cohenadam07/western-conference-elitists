@@ -208,7 +208,9 @@ def season_percentiles(cts_values, games, pools=None, min_games=None, live=False
     return out
 
 
-EVENT_WEIGHTED = ("hot_hand", "closes_best", "sit_q1", "ato", "ato_vs", "ato_late", "ato_d", "run_stop", "ch_success", "ch_q4", "foul_up3",
+# w_spread and ats are weighted by their lined games, so a career's sample is the games with a line, which the
+# B22 line-share rule and the card's "82 games with a line" read (second review of wave 3: they summed games)
+EVENT_WEIGHTED = ("w_spread", "ats", "hot_hand", "closes_best", "sit_q1", "ato", "ato_vs", "ato_late", "ato_d", "run_stop", "ch_success", "ch_q4", "foul_up3",
                   "eoq", "chase", "clutch_net", "aging", "aging_young", "to_run", "unused")
 
 
@@ -358,6 +360,16 @@ def career_season_pct(coach_keys, values, placements, games_of, first_of):
     """{key: (average season percentile 1..99, seasons placed)}: career_season_mean rounded. The page
     shows it beside the career percentile ("avg"); it is not itself ranked against anyone."""
     return {key: (int(min(99, max(1, round(m)))), ns) for key, (m, ns) in career_season_mean(coach_keys, values, placements, games_of, first_of).items()}
+
+
+def qualifies_for(key, cv, in_window, line_share):
+    """May a coach be ranked on a career stat? cv: his career (value, sample, seasons) over the stat's window;
+    in_window: 3+ seasons and 150+ games inside it (B18); line_share: the share of his games since 2015-16
+    with a line. The sample must reach the stat's settle point, and a market stat needs half his games lined
+    (B22, CF.MIN_LINE_SHARE)."""
+    if not in_window or not cv or cv[1] < CF.BY_KEY[key]["thr"]:
+        return False
+    return key not in CF.MARKET_STATS or line_share >= CF.MIN_LINE_SHARE
 
 
 def career_season_ranks(by_coach, values, placements, games_of, first_of, qualifies):

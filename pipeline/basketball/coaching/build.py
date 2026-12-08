@@ -555,10 +555,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
     # read as style: Mitch Johnson's pace was 90th and his defence 12th while his Spurs ranked mid-pack in
     # pace and 3rd in defence.
     def qualifies(slug, key):
-        cv = careers[slug].get(key)
-        if (slug, key) not in stat_ok or not cv or cv[1] < CF.BY_KEY[key]["thr"]:
-            return False
-        return key not in CF.MARKET_STATS or line_share(slug) >= CF.MIN_LINE_SHARE
+        return MD.qualifies_for(key, careers[slug].get(key), (slug, key) in stat_ok, line_share(slug) if key in CF.MARKET_STATS else 1.0)
     placements = MD.season_placements(values, games_of, cur)
     career_pct, season_avg, pools = MD.career_season_ranks({slug: by_coach[slug] for slug in eligible}, values, placements, games_of, first_of, qualifies)
     log(f"career pool: {len(eligible)} coaches with {CF.MIN_CAREER_SEASONS}+ seasons and {CF.MIN_CAREER_GAMES}+ games since {data_first}; "

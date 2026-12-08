@@ -257,7 +257,7 @@
       "totals": "Each board's pool names the window",
       "cases": "pipeline/basketball/tests_bug_squash_3.py B18 (Chaney's 2 seasons and 121 games since 2002-03)",
       "outside": "Basketball-Reference season rows: Chaney NYK 2002-03 82 g, 2003-04 39 g (121); Tomjanovich HOU 2002-03 82 g, LAL 2004-05 43 g (125); Cartwright CHI 2002-03 82 g, 2003-04 14 g (96): the bug list's 121, 125 and 96",
-      "gate": "refresh_live.pages_check (exit 4): a ranked career stat has 3+ seasons and 150+ games in its window, recounted from the page's season rows",
+      "gate": "refresh_live.pages_check (exit 4): a ranked career stat has 3+ seasons and 150+ games in its window, recounted from the page's season rows, and its settle sample",
       "checks": ["pipeline/basketball/tests_bug_squash_3.py", "pipeline/basketball/coaching/build.py"],
       "bugs": ["B18"]
     },
@@ -270,7 +270,7 @@
       "totals": "All-time = rows before 1996-97 + the games - his acting stints + the stints credited to him, exactly, in wins, losses and playoff wins and losses; every acting stint moved both ways; index, search and Win % board equal the page",
       "cases": "pipeline/basketball/tests_bug_squash_3.py Gate.test_record_behind_the_games; tools/bug-squash/wave3.mjs B28 (Auerbach's rows)",
       "outside": "Basketball-Reference career totals (above); the bug list's Johnson 113-70 (32-45, 62-20, 19-5), Daigneault 286-217, Mazzulla 253-98",
-      "gate": "refresh_live.pages_check (exit 4): the books' identity, the acting stints, the index and the Win % board",
+      "gate": "refresh_live.pages_check (exit 4): the books' identity, the acting stints, the index and the Win % board, titles against Basketball-Reference's remarks",
       "checks": ["pipeline/basketball/coaching/refresh_live.py", "pipeline/basketball/tests_bug_squash_3.py", "tools/bug-squash/wave3.mjs"],
       "bugs": ["B02", "B23", "B19", "B28"]
     },

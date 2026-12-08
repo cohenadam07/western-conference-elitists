@@ -49,7 +49,7 @@ HC_FIXES = [
     ("2015-16", "GSW", "2015-10-27", "2016-01-20", "waltolu01c", "kerrst01c",
      "Luke Walton coached the first 43 games (39-4) while Steve Kerr recovered from back surgery; the NBA credits the wins to Kerr. Kerr returned on January 22, 2016.",
      "https://www.nba.com/warriors/news/kerr-return-20160122"),
-    ("2016-17", "GSW", "2017-04-22", "2017-05-22", "brownmi99c", "kerrst01c",
+    ("2016-17", "GSW", "2017-04-22", "2017-06-01", "brownmi99c", "kerrst01c",     # through Finals Game 1 (June 1): 11-0, as the note says
      "Mike Brown coached the Warriors from Game 3 of the first round through the conference finals (11-0) while Kerr was out; Kerr returned for Game 2 of the Finals.",
      "https://www.espn.com/nba/story/_/id/19527060"),
     ("2017-18", "SAS", "2018-04-19", "2018-04-22", "messiet99c", "popovgr99c",

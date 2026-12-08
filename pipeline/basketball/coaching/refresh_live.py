@@ -203,6 +203,7 @@ def pages_check(public, season, min_lines=0.95, slack=4):
     if not os.path.exists(ip):
         return out + ["no index.json"]
     idx = json.load(open(ip))
+    thr = {s["key"]: s.get("thr") for s in idx.get("stats") or [] if isinstance(s, dict) and s.get("key")}
     meta = idx.get("meta") or {}
     rules = meta.get("rules") or {}
     pcts, by_stat, pages = [], {}, {}
@@ -222,6 +223,17 @@ def pages_check(public, season, min_lines=0.95, slack=4):
                 out.append(f"{c['id']}: all-time {at.get('w')}-{at.get('l')} is not the books' record ({f} should be {want}: "
                            f"seasons before 1996-97, the games {car.get('w')}-{car.get('l')}, acting stints out {len(acting_out)} and in {len(acting_in)})")
                 break
+        # titles against Basketball-Reference's own remarks, over the seasons it has rows for (a title newer than its
+        # scrape is left out of both counts), and the all-time count against the page's rows
+        champ = lambda r: (r.get("remarks") or "").startswith(("NBA Champions", "BAA Champions"))   # noqa: E731
+        gone = {(x["season"], x["team"]) for x in acting_out}
+        rec = {r["season"] for r in page.get("records") or []}
+        won = [r["season"] for r in page.get("seasons") or [] if r.get("title") and (r["season"], r["team"]) not in gone]
+        pre_t = sum(1 for r in page.get("records") or [] if r["season"] in before and champ(r))
+        if pre_t + len(won) != (at.get("titles") or 0):
+            out.append(f"{c['id']}: {at.get('titles')} titles against {pre_t + len(won)} on his season rows")
+        if sum(1 for r in page.get("records") or [] if champ(r)) != pre_t + sum(1 for s_ in won if s_ in rec):
+            out.append(f"{c['id']}: titles on his season rows differ from Basketball-Reference's remarks")
         for f, cf in (("all_w", "w"), ("all_l", "l"), ("titles", "titles")):
             if f in c and c[f] != at.get(cf):
                 out.append(f"{c['id']}: the index's {f} {c[f]} against the page's {at.get(cf)}")
@@ -251,6 +263,8 @@ def pages_check(public, season, min_lines=0.95, slack=4):
             ns, ng = len({r["season"] for r in win}), sum(r.get("g") or 0 for r in win)
             if ns < (rules.get("min_career_seasons") or 3) or ng < (rules.get("min_career_games") or 150):
                 out.append(f"{c['id']} {k}: ranked on {ns} seasons and {ng} games inside its window, from {v.get('first')}")
+            if thr.get(k) and (v.get("n") or 0) < thr[k]:
+                out.append(f"{c['id']} {k}: ranked on a sample of {v.get('n')}, under its settle point of {thr[k]}")
             if k in ("w_spread", "ats") and (v.get("n") or 0) < 0.5 * lined_g:      # n: his games with a line
                 out.append(f"{c['id']} {k}: ranked on lines for {v.get('n')} of {lined_g} games since 2015-16")
             pcts.append(v["pct"])

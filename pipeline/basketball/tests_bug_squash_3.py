@@ -497,6 +497,27 @@ class Review(unittest.TestCase):
         self.assertEqual({x for x in bad if x[0] == "1999-00"}, {("1999-00", t) for t in ("LAL", "ATL", "BOS", "SAS", "MIA")})   # 3 of 5 wrong
         self.assertEqual({x for x in bad if x[0] == "2005-06"}, set())
 
+    def test_qualification_holds_the_window_the_settle_point_and_the_lines(self):
+        """The second review's plants P5-P7: each condition alone keeps a coach off the stat."""
+        import modules as MD
+        cv = (3.9, 183, 3)
+        self.assertTrue(MD.qualifies_for("w_spread", cv, True, 0.9))
+        self.assertFalse(MD.qualifies_for("w_spread", cv, False, 0.9))                  # B18 window
+        self.assertFalse(MD.qualifies_for("w_spread", (3.9, 60, 3), True, 0.9))         # settle point: 82 games with a line
+        self.assertFalse(MD.qualifies_for("w_spread", cv, True, 0.4))                   # B22: lines on under half his games
+        self.assertTrue(MD.qualifies_for("pace", (100.0, 183, 3), True, 0.0))           # not a market stat
+        self.assertFalse(MD.qualifies_for("net", (2.0, 27, 1), True, 1.0))              # Lon Kruger's 27 games of 82
+        src = open(os.path.join(HERE, "coaching", "build.py")).read()
+        self.assertIn("return MD.qualifies_for(key, careers[slug].get(key), (slug, key) in stat_ok,", src)
+
+    def test_a_market_stat_s_sample_is_its_lined_games(self):
+        import modules as MD
+        values = {("2023-24", "A", "c"): {"winpct": (50.0, 82), "w_spread": (2.0, 40), "ats": (55.0, 40)},
+                  ("2024-25", "A", "c"): {"winpct": (50.0, 82), "w_spread": (4.0, 82), "ats": (51.0, 82)}}
+        cv = MD.career([(k, None) for k in values], values)
+        self.assertEqual(cv["w_spread"][1], 122)                     # not 164 games
+        self.assertEqual(cv["ats"][1], 122)
+
     def test_same_coach_needs_the_first_initial(self):
         import registry as RG
         self.assertTrue(RG.same_coach("David Joerger", "Dave Joerger"))
@@ -548,6 +569,10 @@ class GateReview(unittest.TestCase):
                              "rows": {"net": {"v": [1, 2, 3, 4, 5], "p": [1, 2, 3, 4, 5]}}}]
         page["seasons"][-1]["in_progress"] = True
         page["career"]["stats"]["w_spread"] = {"v": 3.9, "n": 183, "pct": 75, "pool": 2}
+        page["career"]["stats"]["pace"]["n"] = 183
+        page["career"]["all_time"]["titles"] = 0
+        page["records"] = [{"season": "2024-25", "team": "SAS", "lg": "NBA", "w": 32, "l": 45, "remarks": None}]
+        idx["stats"] = [{"key": "pace", "thr": 41}, {"key": "w_spread", "thr": 82}]
         idx["coaches"][0].update(all_w=113, all_l=70)
         idx["leaders"] += [{"id": "winpct", "rows": [{"id": "johnsmi99c", "name": "Mitch Johnson", "w": 113, "l": 70}]},
                            {"id": "playoff_rate", "rows": [{"id": "johnsmi99c", "name": "Mitch Johnson", "made": 0, "seasons": 2, "display": "0.0% · 0 of 2"}]}]
@@ -578,6 +603,9 @@ class GateReview(unittest.TestCase):
             "a playoff rate counting the season in progress": (lambda idx, page: idx["leaders"][2]["rows"][0].update(made=1, seasons=3), "board playoff_rate"),
             "a market stat ranked on few lines": (lambda idx, page: page["career"]["stats"]["w_spread"].update(n=60), "w_spread: ranked on lines"),
             "a stat ranked outside the B18 window": (lambda idx, page: page["career"]["stats"]["pace"].update(first="2025-26"), "inside its window"),
+            "a stat ranked under its settle point": (lambda idx, page: page["career"]["stats"]["pace"].update(n=30), "under its settle point of 41"),
+            "a title on neither his rows nor the books": (lambda idx, page: page["career"]["all_time"].update(titles=1), "1 titles against 0"),
+            "a title the books do not have": (lambda idx, page: page["seasons"][0].update(title=True) or page["career"]["all_time"].update(titles=1), "Basketball-Reference's remarks"),
         }
         for name, (fn, want) in plants.items():
             got = self.plant(fn)
