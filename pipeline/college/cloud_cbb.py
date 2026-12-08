@@ -200,6 +200,12 @@ def ages(out):
     dob, _ = I.match_torvik(SEASON, players)
     res = {e: I.age_on_feb1(v, SEASON) for e, v in dob.items()}
     res = {e: a for e, a in res.items() if a is not None and 16 <= a <= 27}
+    # B53 (Dec 2026): an ages file covering almost no one was pushed over the good one (2026-27: {}).
+    # A normal week matches ~97% (2024-25 4,977 of 5,124; 2025-26 4,888 of 5,023). Under half: refuse,
+    # cbb-bundles keeps its last ages, and mac_pull.sh stops before the push and turns red.
+    if len(res) < 0.5 * len(players):
+        print(f"ages push failed: {len(res)} ages of {len(players)} players; cbb-bundles keeps its last ages")
+        return 1
     os.makedirs(out, exist_ok=True)
     json.dump(res, open(os.path.join(out, f"ages-{SEASON}.json"), "w"), separators=(",", ":"))
     print(len(res), "ages of", len(players))

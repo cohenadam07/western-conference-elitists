@@ -233,6 +233,8 @@ NBA_PG = {
         'ftm': 'Free throws made', 'fta': 'Free throw attempts', 'oreb': 'Offensive rebounds', 'dreb': 'Defensive rebounds', 'reb': 'Rebounds',
         'ast': 'Assists', 'tov': 'Turnovers', 'stl': 'Steals', 'blk': 'Blocks', 'blka': 'His shots blocked', 'pf': 'Personal fouls',
         'pfd': 'Fouls drawn', 'dd2': 'Double-double (1 or 0)', 'td3': 'Triple-double (1 or 0)'}.items()},
+    'blka': C('His shots blocked', 'count', NBA, '1996-97', 'In the season in progress, counted from ESPN\'s play-by-play: his missed shots with a blocker from the other team on the play'),
+    'pfd': C('Fouls drawn', 'count', NBA, '1996-97', 'Null in the season in progress: ESPN\'s feed names only the player who fouled. The NBA\'s count comes in when the season is rebuilt from its box scores'),
     'plus_minus': C('Plus-minus: the score margin while he was on the floor (the on-court net this table holds)', 'points', NBA, '1996-97'),
     'ts': C('True shooting: pts / (2 x (fga + 0.44 x fta))', 'rate (0-1)', 'WCE from the box score', '1996-97'),
     'usg': C('Usage: 100 x (fga + 0.44 fta + tov) x (team minutes / 5) / (min x (team fga + 0.44 team fta + team tov))', 'percent', 'WCE from the box score', '1996-97',
@@ -250,12 +252,16 @@ NBA_SHOTS = {
     'made': flag('Made', NBA, '1996-97'), 'value': C('2 or 3', 'points', NBA, '1996-97'),
     'action': C('NBA shot description, e.g. Driving Layup Shot, Pullup Jump shot', 'text', NBA, '1996-97'),
     'zone': C('Restricted Area, In The Paint (Non-RA), Mid-Range, Left Corner 3, Right Corner 3, Above the Break 3, Backcourt', 'text', NBA, '1996-97'),
-    'area': C('Side of the floor', 'text', NBA, '1996-97', 'Null in the season in progress: the ESPN feed it is built from has no such field'),
-    'range': C('Distance band', 'text', NBA, '1996-97', 'Null in the season in progress (as area)'),
+    'area': C('Side of the floor', 'text', NBA, '1996-97', 'In the season in progress, placed from ESPN\'s whole-foot x, y by the NBA\'s own regions '
+              '(pipeline/basketball/shot_areas.py): placed that way, 2025-26\'s shots agree with the NBA\'s label 98.8% of the time'),
+    'range': C('Distance band', 'text', NBA, '1996-97', 'In the season in progress, from the zone and x, y (shot_areas.py): 99.1% agreement on 2025-26 placed that way'),
     'distance': C('Shot distance', 'feet', NBA, '1996-97'),
     'x': C('Court x: tenths of a foot from the hoop, sideline to sideline (the NBA\'s LOC_X)', 'tenths of a foot', NBA, '1996-97'),
     'y': C('Court y: tenths of a foot from the hoop toward half court (LOC_Y)', 'tenths of a foot', NBA, '1996-97'),
-    'assisted': flag('Assisted (made shots only)', 'not built yet', None, 'Not in this build: the NBA\'s shot chart does not carry the assist, and joining the play-by-play is on the review list. Always null'),
+    'assisted': flag('Assisted: 1 when a teammate is credited with the assist on this made shot, 0 when not; null for a missed shot',
+                     'ESPN play-by-play, matched to the NBA\'s shots by date, shooter, period and second (pipeline/dataroom/nba_assisted.py); ESPN alone for the season in progress', '2002-03',
+                     'Null before 2002-03 (no play-by-play kept) and for the ~0.1% of shots that could not be matched one to one. '
+                     'Checked against the NBA\'s box score: 2025-26, the flags equal its assists in 98.5% of team-games (within one in 99.8%), -0.05% over the season; 2004-05, 96.0% (98.0%), -0.9%'),
 }
 
 # ---------------------------------------------------------------- CFB

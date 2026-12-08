@@ -55,6 +55,16 @@ def archive_players(season):
     return _archive[season]
 
 
+def espn_ids():
+    """{ESPN athlete id: NBA person id} as NBA Savant's cloud refresh has matched them
+    (pipeline/basketball/seed/espn_ids.json)."""
+    p = os.path.join(HERE, "..", "seed", "espn_ids.json")
+    try:
+        return {str(k): int(v) for k, v in json.load(open(p)).items()}
+    except (OSError, ValueError):
+        return {}
+
+
 def nba_game_index(season):
     """{(date, home franchise): nba game id} from the engine's cached LeagueGameLog tables."""
     import pandas as pd
@@ -127,13 +137,23 @@ def process(season, workers=6, force=False, log=print):
     year = int(season[:4])
     players = archive_players(season)
     matcher = Matcher(players)
+    on_cards = {str(p["id"]) for p in players}
+    saved = espn_ids()
     seen, idmap, unmapped = {}, {}, {}
     for x in games:
         for e, pl in x["players"].items():
             if e in seen:
                 continue
+            # NBA Savant's own ESPN -> NBA id map first (the cloud refresh keeps it), where the id
+            # is on one of the season's cards; the name match after that. Until Dec 2026 only the
+            # name match ran, so a player the cloud had matched but the name matcher missed stayed
+            # "e<ESPN id>" in the stints and the rotation.
+            nid = saved.get(str(e))
+            if nid is not None and str(nid) not in on_cards:
+                nid = None
             key = TM.franchise(pl["team"])
-            nid = matcher.find(pl["name"], TM.nba_abbr(key, year) if key else pl["team"])
+            if nid is None:
+                nid = matcher.find(pl["name"], TM.nba_abbr(key, year) if key else pl["team"])
             seen[e] = nid
             if nid is not None:
                 idmap[str(e)] = int(nid) if str(nid).isdigit() else nid

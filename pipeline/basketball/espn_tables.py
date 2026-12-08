@@ -366,7 +366,8 @@ def parse_game(g):
                 shots.append({"eid": ath[0] if ath else None, "team": team, "period": period, "clock": clock,
                               "made": bool(made), "three": three, "dist": shot_distance(p["text"]),
                               "x": p["x"], "y": p["y"], "action": p["type"], "seq": p["seq"],
-                              "assisted": assisted, "paint": paint})
+                              "assisted": assisted, "paint": paint,
+                              "blocked": (not made) and any(team_of.get(a) == other for a in ath[1:])})
             elif is_ft(p):
                 made = p["scoring"]
                 t["fta"] += 1
@@ -521,6 +522,12 @@ class SeasonTables:
         for pg in self.parsed:
             g = pg["g"]
             res = _result(g)
+            # his shots blocked: the shooter of a missed shot with a blocker from the other team on the play
+            # (the NBA's BLKA). Fouls drawn (PFD) are not here: ESPN's feed names only the player who fouled.
+            blka = defaultdict(int)
+            for sh in pg["shots"]:
+                if sh.get("blocked") and sh["eid"] is not None:
+                    blka[sh["eid"]] += 1
             for b in g["players"]:
                 if b["dnp"]:
                     continue
@@ -540,7 +547,7 @@ class SeasonTables:
                     HOME=team == g["home"], MIN=mins, FGM=b["fgm"], FGA=b["fga"], FG3M=b["fg3m"],
                     FG3A=b["fg3a"], FTM=b["ftm"], FTA=b["fta"], OREB=b["oreb"], DREB=b["dreb"],
                     REB=b["reb"], AST=b["ast"], TOV=b["tov"], STL=b["stl"], BLK=b["blk"],
-                    PF=b["pf"], PTS=b["pts"], PLUS_MINUS=b["pm"]))
+                    PF=b["pf"], PTS=b["pts"], PLUS_MINUS=b["pm"], BLKA=blka.get(b["eid"], 0)))
         df = pd.DataFrame(rows)
         if len(df):
             dd = (df[["PTS", "REB", "AST", "STL", "BLK"]] >= 10).sum(axis=1)

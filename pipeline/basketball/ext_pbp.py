@@ -12,8 +12,8 @@ Counted here (and nowhere else in the pipeline):
   of bounds, other), live-ball turnovers (a steal on the play);
   steals by kind (interceptions off bad passes, strips off lost balls);
   blocks and whether the blocker's team came up with the ball (block retention);
-  putback and tip attempts; shots in transition (within 7 seconds of a steal or defensive
-  rebound) and in the half court;
+  putback and tip attempts; shots in transition (within 7 seconds of a steal, or 9 of the
+  opponent's missed shot the team rebounded: see TRANSITION_MISS_SECONDS) and in the half court;
   clutch (last five minutes of the fourth quarter or overtime, score within five): seconds,
   points, shooting, assists, turnovers and the score margin while he was on the floor;
   rotation: stints (continuous spells on the floor inside a period), whether he was on the
@@ -40,7 +40,16 @@ TOV_KIND = {
 FT_IDS = {97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 157, 165, 166}
 OREB_ID, DREB_ID, SUB_ID = 156, 155, 584
 HEAVE_ID = 282
+# Transition: a field-goal attempt within TRANSITION_SECONDS of a steal, or within TRANSITION_MISS_SECONDS
+# of the opponent's missed shot that the team then rebounded. A rebound's window runs from the miss, not
+# from the rebound, because the feed stamps rebounds differently by season: about 1 s after the miss
+# through 2016-17, about 3 s after from 2017-18, at the miss itself in 2026-27 (the NBA's own feed does the
+# same; ESPN copies it). Counted from the rebound, the league's transition share stepped up in 2017-18 and
+# fell by almost half in 2026-27 with nothing changing on the floor (B09, B24, B43, Dec 2026). The miss is
+# stamped the same way in every season. NBA Coaching Savant (coaching/gamefile.py) uses these three.
 TRANSITION_SECONDS = 7.0
+TRANSITION_MISS_SECONDS = 9.0
+MISS_TO_REBOUND_MAX = 6.0          # a defensive rebound more than this after the opponent's last miss is not its rebound
 CLUTCH_SECONDS, CLUTCH_MARGIN = 300.0, 5
 
 
@@ -90,6 +99,7 @@ def game_counts(g, parsed):
     # --- per-play pass
     score = {home: 0, away: 0}
     last_gain = {home: None, away: None}          # (kind, period, clock) of the last change of possession
+    last_miss = {home: None, away: None}          # (period, clock) of each team's last missed shot or free throw
     pf_game = defaultdict(int)
     pf_q1 = defaultdict(int)
     wp_line = []                                   # (period, clock, home win probability) after each play
@@ -125,6 +135,11 @@ def game_counts(g, parsed):
             made = bool(p.get("scoring"))
             three = (p.get("pts_att") or 0) == 3
             pts = (p.get("value") or (3 if three else 2)) if made else 0
+            lg = last_gain.get(team)
+            trans = bool(lg and lg[0] in ("stl", "dreb") and lg[1] == per
+                         and (lg[2] - clock) <= (TRANSITION_SECONDS if lg[0] == "stl" else TRANSITION_MISS_SECONDS))
+            if not made:
+                last_miss[team] = (per, clock)
             if actor:
                 text = (p.get("type") or "").lower()
                 dist = _distance(p.get("text") or "")
@@ -135,8 +150,6 @@ def game_counts(g, parsed):
                 if "putback" in text or "tip" in text:
                     c[actor]["pb_fga"] += 1
                     c[actor]["pb_fgm"] += made
-                lg = last_gain.get(team)
-                trans = bool(lg and lg[0] in ("stl", "dreb") and lg[1] == per and (lg[2] - clock) <= TRANSITION_SECONDS)
                 pre = "tr" if trans else "hc"
                 c[actor][pre + "_fga"] += 1
                 c[actor][pre + "_fgm"] += made
@@ -175,12 +188,15 @@ def game_counts(g, parsed):
                 last_gain[other] = ("made", per, clock)
         elif tid in FT_IDS:
             made = bool(p.get("scoring"))
+            if not made:
+                last_miss[team] = (per, clock)
             if actor and in_clutch:
                 c[actor]["cl_fta"] += 1
                 c[actor]["cl_ftm"] += made
                 c[actor]["cl_pts"] += made
         elif tid == DREB_ID:
-            last_gain[team] = ("dreb", per, clock)
+            lm = last_miss.get(other)
+            last_gain[team] = ("dreb", per, lm[1] if lm and lm[0] == per and 0 <= lm[1] - clock <= MISS_TO_REBOUND_MAX else clock)
         elif _is_turnover(tid):
             kind = TOV_KIND.get(tid, "other")
             stealer = next((a for a in ath[1:] if team_of.get(a) == other), None)

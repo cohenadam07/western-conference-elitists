@@ -22,6 +22,7 @@ import pandas as pd
 
 import savant_engine as E
 import espn_tables as T
+import shot_areas as SA
 
 # Usage from ESPN's play-by-play runs 1.2% above the NBA's USG_PCT, evenly across players
 # (2025-26, all 349 qualified players: correlation 0.9997, ratio 0.988). Scaled to match.
@@ -191,7 +192,7 @@ class Shim:
         agg["FT_PCT"] = (agg.FTM / agg.FTA.where(agg.FTA > 0)).round(3).fillna(0)
         agg["W_PCT"] = (agg.W / agg.GP).round(3)
         agg["AGE"] = agg.PLAYER_ID.map(self.t.ages if hasattr(self.t, "ages") else {}).fillna(0)
-        agg["BLKA"] = 0
+        agg["BLKA"] = pg.groupby("PLAYER_ID").BLKA.sum().reindex(agg.PLAYER_ID).fillna(0).astype(int).values if "BLKA" in pg else 0
         agg["PFD"] = 0
         agg["NICKNAME"] = ""
         return agg
@@ -539,13 +540,15 @@ class Shim:
                 if dist is None and xy:
                     dist = int(round((lx ** 2 + ly ** 2) ** 0.5 / 10))
                 rem = sh["clock"]
+                zone = _zone(lx, ly, sh["three"])
                 rows.append(dict(
                     GRID_TYPE="Shot Chart Detail", GAME_ID=str(g["gid"]), GAME_EVENT_ID=sh["seq"],
                     PLAYER_ID=pid, PLAYER_NAME=self.t.names.get(pid, ""), TEAM_ID=self._team_id(sh["team"]),
                     TEAM_NAME=sh["team"], PERIOD=sh["period"], MINUTES_REMAINING=int(rem // 60),
                     SECONDS_REMAINING=int(rem % 60), EVENT_TYPE="Made Shot" if sh["made"] else "Missed Shot",
                     ACTION_TYPE=_nba_action(sh["action"]), SHOT_TYPE="3PT Field Goal" if sh["three"] else "2PT Field Goal",
-                    SHOT_ZONE_BASIC=_zone(lx, ly, sh["three"]), SHOT_DISTANCE=dist if dist is not None else 0,
+                    SHOT_ZONE_BASIC=zone, SHOT_ZONE_AREA=SA.area(zone, lx, ly), SHOT_ZONE_RANGE=SA.zone_range(zone, lx, ly),
+                    ASSISTED=(int(sh["assisted"] is not None) if sh["made"] else None), SHOT_DISTANCE=dist if dist is not None else 0,
                     LOC_X=lx, LOC_Y=ly, SHOT_ATTEMPTED_FLAG=1, SHOT_MADE_FLAG=int(sh["made"]),
                     GAME_DATE=g["date"].replace("-", ""), HTM=g["home"], VTM=g["away"]))
         df = pd.DataFrame(rows)

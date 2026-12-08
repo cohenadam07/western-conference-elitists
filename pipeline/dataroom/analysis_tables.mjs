@@ -55,6 +55,9 @@ function readGames(season) {
   const columns = ['game_id', 'gid', 'nba_gid', 'date', 'type', 'phase', 'home', 'away', 'home_pts', 'away_pts', 'home_poss', 'away_poss', 'ot', 'neutral', 'home_coach', 'away_coach', 'home_spread', 'total', 'attendance', 'has_stints']
   const rows = []
   for (const [k, pair] of by) {
+    // An id on more than two rows is two games under one id: stop, don't drop them. Until Dec 2026 they were
+    // skipped without a word, and nba.games lost both meetings of two back-to-backs in 2026-27 (B10).
+    if (pair.length > 2) throw new Error(`nba.games ${season}: id ${k} is on ${pair.length} team-game rows (${pair.map((r) => `${g.at(r, 'team')} ${g.at(r, 'date')}`).join(', ')})`)
     if (pair.length !== 2) continue                       // a game with one side on file is not a game row
     if (!pair.some((r) => num(g.at(r, 'pts')) > 0)) continue   // on the schedule, never played (2012-13 Celtics-Pacers)
     let h = pair.find((r) => g.at(r, 'home') === true)
