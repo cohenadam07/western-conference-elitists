@@ -179,5 +179,40 @@ class B32(unittest.TestCase):
         self.assertTrue(any('credited outside his dates' in p for p in problems), problems)   # the old 50/50 window
 
 
+
+class B39_B41(unittest.TestCase):
+    """GM tables in BRK/CHO/PHO beside the coaching, salary and payroll tables in BKN/CHA/PHX; Whitsitt shown as "OKC" 1986-94."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.dirname(HERE))
+        import team_codes
+        self.TC = team_codes
+
+    def test_one_set_of_thirty_and_the_old_codes_still_read(self):
+        TC = self.TC
+        self.assertEqual(len(TC.CANON), 30)
+        self.assertEqual([TC.canon(c) for c in ('BRK', 'CHO', 'PHO', 'bkn', 'NJN', 'SEA', None)], ['BKN', 'CHA', 'PHX', 'BKN', 'BKN', 'OKC', None])
+        self.assertTrue(all(TC.canon(c) == c for c in TC.CANON))
+        self.assertTrue(all(v in TC.CANON for v in TC.ALIASES.values()))
+        self.assertNotIn('CHH', TC.ALIASES)        # the 1988-2002 Hornets mean different franchises to different tables
+
+    def test_the_gate(self):
+        self.assertEqual(self.TC.check(['BKN', 'CHA', 'PHX', None]), [])
+        self.assertEqual(self.TC.check(['BRK', 'CHO', 'PHO', 'OKC']), ['BRK', 'CHO', 'PHO'])
+
+    def test_era_codes_for_display(self):
+        TC = self.TC
+        self.assertEqual(TC.era_span('OKC', '1986-07-01', '1994-06-30'), 'SEA')                # Bob Whitsitt
+        self.assertEqual(TC.era_span('OKC', '2001-07-01', '2007-06-17'), 'SEA')                # Rick Sund
+        self.assertEqual(TC.era_span('NOP', '1995-07-01', '2004-06-30'), 'CHH/NOH')            # Bob Bass
+        self.assertEqual(TC.era_span('OKC', '2007-06-07', None), 'SEA/OKC')                    # Sam Presti
+        self.assertEqual(TC.era_span('BRK', '2010-09-01', '2013-06-30'), 'NJN/BKN')
+        self.assertEqual(TC.era_span('PHO', '2019-04-10', None), 'PHX')
+        self.assertEqual(TC.pick_code('OKC', 2008), 'SEA')       # Seattle's 2008 draft (Westbrook), before the move
+        self.assertEqual(TC.pick_code('OKC', 2009), 'OKC')
+        self.assertEqual(TC.pick_code('BRK', 2012), 'BKN')
+        self.assertEqual(TC.pick_code('PHO', None), 'PHX')
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=1)

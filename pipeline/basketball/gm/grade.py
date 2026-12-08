@@ -953,6 +953,10 @@ def drafts():
                    'at_time_note': note or 'no consensus board for this draft, so no grade at the time',
                    'models': [cm['version']], 'low_confidence': [], 'credit': credit(team, d['date'])}
             cg = board.get(ov)
+            # B36 (Dec 2026): a class is graded as it turned out only once its first season is over. The 2026 class had
+            # no NBA ids yet (nba_id finds none of the 60), so every pick fell back to one undrafted projection (45.3):
+            # 36 of 60 graded exactly 0 and the rest by the board alone (Peterson -371; Wilson and Flemings identical)
+            too_early = not (y + 1 < NOW_SEASON or TODAY >= f'{y + 1}-07-01')
             if cg:
                 # graded against the consensus board: the chosen player against the best still available. The conserved
                 # stream above is unchanged (the slot split): this grade is a comparison, not value that moved.
@@ -963,6 +967,15 @@ def drafts():
                             'turned_out': round(cg['turned_out'], 1), 'at_time': round(cg['at_time'], 1), 'at_time_note': cg['board_note'],
                             'chosen_outcome': round(cg['chosen_outcome'], 1), 'best_available_outcome': round(cg['bpa_outcome'], 1),
                             'ev_curve': cg['ev_curve']})
+                n_board = cg.get('board_size')
+                for k in ('consensus_rank', 'best_available_rank'):
+                    if n_board and row[k] is not None and row[k] > n_board:
+                        row[k + '_math'], row[k] = row[k], None          # shown as unranked; the math keeps the rank past the board
+                if row.get('consensus_rank_math'):
+                    row['low_confidence'].append(f"unranked (board lists {n_board}): graded as rank {row['consensus_rank_math']}")
+            if too_early:
+                row.update({'turned_out': None, 'turned_out_slot': None, 'outcome': None, 'chosen_outcome': None, 'best_available_outcome': None,
+                            'turned_out_note': f'too early: graded as it turned out after his first season ({y}-{str(y + 1)[2:]})'})
             out.append(row)
     return out
 

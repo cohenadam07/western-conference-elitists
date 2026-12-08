@@ -25,7 +25,8 @@ const tw = (v) => {
   return tip(`Shared credit: ${v.toFixed(2)} titles. At least one of his title seasons was shared (a co-lead, or a season he took over or left midway), and each GM gets his share of that title, the same split as the points.`, `${v.toFixed(1)}<sup class="shm" aria-hidden="true">*</sup>`, 'sh');
 };
 const span = (s) => `${yr(s.start)}–${s.end ? yr(s.end) : 'today'}`;
-const TEAM = { ATL: 'Atlanta', BOS: 'Boston', BRK: 'Brooklyn', CHI: 'Chicago', CHO: 'Charlotte', CLE: 'Cleveland', DAL: 'Dallas', DEN: 'Denver', DET: 'Detroit', GSW: 'Golden State',
+// (the NBA's codes since Dec 2026, B41; the old BRK CHO PHO kept for a cached file)
+const TEAM = { ATL: 'Atlanta', BOS: 'Boston', BKN: 'Brooklyn', BRK: 'Brooklyn', CHI: 'Chicago', CHA: 'Charlotte', CHO: 'Charlotte', PHX: 'Phoenix', CLE: 'Cleveland', DAL: 'Dallas', DEN: 'Denver', DET: 'Detroit', GSW: 'Golden State',
   HOU: 'Houston', IND: 'Indiana', LAC: 'LA Clippers', LAL: 'LA Lakers', MEM: 'Memphis', MIA: 'Miami', MIL: 'Milwaukee', MIN: 'Minnesota', NOP: 'New Orleans', NYK: 'New York',
   OKC: 'Oklahoma City', ORL: 'Orlando', PHI: 'Philadelphia', PHO: 'Phoenix', POR: 'Portland', SAC: 'Sacramento', SAS: 'San Antonio', TOR: 'Toronto', UTA: 'Utah', WAS: 'Washington' };
 const team = (t) => TEAM[t] || t;
@@ -191,8 +192,8 @@ function card() {
   $('spellChips').innerHTML = g.spells.length > 1 ? g.spells.map((x, i) => `<button class="chip" aria-pressed="${i === SPELL}" data-i="${i}">${esc(x.team_name || x.team)} ${span(x)}</button>`).join('') : '';
   $('report').textContent = s.report;
   $('gvaSince').textContent = `${span(s)}${s.early_era ? ' · early era' : ''}`;
-  const pool = s.pct_all == null ? 'under two seasons: not ranked' : `${s.active ? 'on projection (still in office)' : 'as it turned out'} · vs ${IDX.meta.pool_all}`;
-  $('gva').innerHTML = (s.pct_all == null ? `<p class="cap">Under two seasons in charge, so GM Value Added (${sgn(s.gm_value_added['0.05'])}) is shown but not ranked.</p>` :
+  const pool = s.pct_all == null ? 'too early to rank: under two finished seasons in charge' : `${s.active ? 'on projection (still in office)' : 'as it turned out'} · vs ${IDX.meta.pool_all}`;
+  $('gva').innerHTML = (s.pct_all == null ? `<p class="cap">Too early to rank: under two finished seasons in charge, so GM Value Added (${sgn(s.gm_value_added['0.05'])}) is shown but not ranked.</p>` :
     pbar(s.pct_all, 'GM Value Added', sgn(s.gm_value_added['0.05']), pool, 'gva') + (s.pct_active != null ? pbar(s.pct_active, 'Among active GMs', sgn(s.gm_value_added['0.05']), `vs ${IDX.meta.pool_active}`, 'pct') : ''));
   const t = (l, v, sub, k, cls = '') => `<div class="tile${cls}"><div class="tl">${l} ${info(k)}</div><div class="tv">${v}</div><div class="ts">${sub}</div></div>`;
   $('inhNote').innerHTML = s.inherited_note ? `${esc(s.inherited_note)} ${info('inherited')}` : '';
@@ -212,7 +213,7 @@ function card() {
   $('splits').innerHTML = sp + over + und;
   // titles: the blend's percentile and expected titles added, each with its pool
   const basis = s.active ? 'on projection (still in office)' : 'as it turned out';
-  $('tbars').innerHTML = s.pct_blended == null ? `<p class="cap">Under two seasons in charge: blended ${sgn(s.blended)}, expected titles added ${tt(s.titles_added)}, not ranked.</p>` :
+  $('tbars').innerHTML = s.pct_blended == null ? `<p class="cap">Too early to rank (under two finished seasons in charge): blended ${sgn(s.blended)}, expected titles added ${tt(s.titles_added)}, not ranked.</p>` :
     pbar(s.pct_blended, 'Blended', sgn(s.blended), `${basis} · one title = ${Math.round(IDX.meta.titles.lambda).toLocaleString('en-US')} points · vs ${IDX.meta.pool_all}`, 'blended') +
     pbar(s.pct_titles, 'Expected titles added', tt(s.titles_added), `${basis} · vs ${IDX.meta.pool_all}`, 'titles_added');
   $('titleTiles').innerHTML = t('Expected titles added', tt(s.titles_added), 'above an average GM, plus left minus inherited', 'titles_added') +
@@ -363,7 +364,7 @@ function log() {
   $('logNote').hidden = !$('logNote').innerHTML;
   $('log').innerHTML = `<tr><th>Date</th><th>Team</th><th>Decision</th><th>At the time ${info('at_time')}</th><th>How it turned out ${info('turned_out')}</th><th>Titles, at the time ${info('dec_titles')}</th><th>Titles, turned out ${info('dec_titles')}</th><th>Blended ${info('dec_blended')}</th>${sal ? `<th>Cost</th><th>Cap hit</th><th>Value per $1M</th><th>Dead money</th><th>Years under contract</th><th>Against cost, at signing ${info('cost_fa')}</th><th>Against cost, turned out ${info('cost_fa')}</th>` : ''}<th>His share ${info('share')}</th><th>Graded by ${info('graded_by')}</th></tr>` + rows.slice(0, 400).map((d) => `<tr>
     <td>${esc(d.date)}</td><td>${esc(d.team_name || d.team)}</td><td class="dl">${d.player_id && !d.label.includes(' traded ') ? pl(d.player_id, d.label) : esc(d.label.length > 140 ? d.label.slice(0, 137) + '…' : d.label)}${d.coach_id ? ` <a href="${COACH}${encodeURIComponent(d.coach_id)}">coach</a>` : ''}${d.type === 'left in free agency' ? ` ${info('left_fa')}` : ''}${d.type === 'draft' ? ` <span class="ts">${boardNote(d)}</span>` : ''}${d.low_confidence.length ? ` ${tip(d.low_confidence.join('; '), 'low confidence', 'lc')}${info('low_conf')}` : ''}</td>
-    <td>${tip(d.at_time_note || (d.models || []).join(', '), d.at_time == null ? '<span class="na">—</span>' : sgn(d.at_time))}</td><td>${sgn(d.turned_out)}</td><td class="tn">${td3(d.titles_at_time)}</td><td class="tn">${td3(d.titles_turned_out)}</td><td>${sgn(d.blended_turned_out)}</td>${sal ? `<td>${money(d.salary_cost)}</td><td>${money(d.cap_hit)}</td><td>${vpd(d.value_per_dollar)}</td><td>${money(d.dead_money)}</td><td>${d.years_of_control ?? '—'}</td><td>${d.cost_grade == null ? '—' : sgn(d.cost_grade)}</td><td>${d.cost_grade_turned_out == null ? '—' : sgn(d.cost_grade_turned_out)}</td>` : ''}<td>${d.weight < 1 ? Math.round(d.weight * 100) + '%' : ''}</td><td class="gb">${tip(`Graded by ${(d.models || []).join(', ') || 'no model'}; grade version ${d.grade_version || ''}${d.frozen_on ? `; frozen ${d.frozen_on}` : ''}`, esc((d.models || []).join(', ') || '—') + (d.frozen_on ? ` · frozen ${esc(d.frozen_on)}` : ''))}</td></tr>`).join('');
+    <td>${tip(d.at_time_note || (d.models || []).join(', '), d.at_time == null ? '<span class="na">—</span>' : sgn(d.at_time))}</td><td>${d.turned_out == null && d.turned_out_note ? `<span class="na">too early</span>` : sgn(d.turned_out)}</td><td class="tn">${td3(d.titles_at_time)}</td><td class="tn">${td3(d.titles_turned_out)}</td><td>${sgn(d.blended_turned_out)}</td>${sal ? `<td>${money(d.salary_cost)}</td><td>${money(d.cap_hit)}</td><td>${vpd(d.value_per_dollar)}</td><td>${money(d.dead_money)}</td><td>${d.years_of_control ?? '—'}</td><td>${d.cost_grade == null ? '—' : sgn(d.cost_grade)}</td><td>${d.cost_grade_turned_out == null ? '—' : sgn(d.cost_grade_turned_out)}</td>` : ''}<td>${d.weight < 1 ? Math.round(d.weight * 100) + '%' : ''}</td><td class="gb">${tip(`Graded by ${(d.models || []).join(', ') || 'no model'}; grade version ${d.grade_version || ''}${d.frozen_on ? `; frozen ${d.frozen_on}` : ''}`, esc((d.models || []).join(', ') || '—') + (d.frozen_on ? ` · frozen ${esc(d.frozen_on)}` : ''))}</td></tr>`).join('');
   $('logMore').textContent = rows.length > 400 ? `Showing the latest 400 of ${rows.length}. Every one is in the Data Room (nba gm_decisions).` : `Grades by ${CUR.decisions[0] ? CUR.decisions[0].grade_version : ''}; tap an at-the-time grade for the model that made it.`;
 }
 

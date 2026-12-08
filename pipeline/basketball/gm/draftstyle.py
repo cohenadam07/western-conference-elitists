@@ -66,11 +66,12 @@ def main():
         pid, vid = GR.pid_of(aid), GR.vid_of(aid)
         played = sum(mins.get((pid, y), 0.0) * GR.SHARE.get((vid, y), {}).get(team, 0.0) for y in range(Y + 1, Y + 1 + MIN_YEARS))
         seen = min(MIN_YEARS, GR.NOW_SEASON - Y)          # seasons he could have played so far (the one in progress counts)
-        out[d['decision_id']] = {'deviation': dev, 'reach': (d['consensus_rank'] - d['best_available_rank']) if dev else 0,
+        rank = lambda k: d.get(k + '_math') or d[k]
+        out[d['decision_id']] = {'deviation': dev, 'reach': (rank('consensus_rank') - rank('best_available_rank')) if dev else 0,
                                  'fit_class': cls, 'lacking': lacking, 'chosen_pos': cp, 'best_available_pos': bp,
                                  'roster_share': {p: round(mine[p] / tot, 3) for p in POS} if tot else None,
                                  'minutes_for_team': round(played), 'minutes_seasons': max(0, seen),
-                                 'hit': (d['turned_out'] > 0) if dev else None}
+                                 'hit': (d['turned_out'] > 0) if dev and d['turned_out'] is not None else None}
     json.dump(out, open(os.path.join(OUT, 'gm_draft_style.json'), 'w'), indent=0)
     c = collections.Counter(v['fit_class'] for v in out.values())
     print('board picks', len(out), dict(c), '| no lacking position', sum(1 for v in out.values() if v['lacking'] is None))
