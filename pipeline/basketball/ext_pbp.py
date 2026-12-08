@@ -12,8 +12,8 @@ Counted here (and nowhere else in the pipeline):
   of bounds, other), live-ball turnovers (a steal on the play);
   steals by kind (interceptions off bad passes, strips off lost balls);
   blocks and whether the blocker's team came up with the ball (block retention);
-  putback and tip attempts; shots in transition (within 7 seconds of a steal, or 9 of the
-  opponent's missed shot the team rebounded: see TRANSITION_MISS_SECONDS) and in the half court;
+  putback and tip attempts; shots in transition (within 10 seconds of the opponent's miss that the
+  team rebounded, or 7 seconds of a steal: see TRANSITION_MISS_SECONDS) and in the half court;
   clutch (last five minutes of the fourth quarter or overtime, score within five): seconds,
   points, shooting, assists, turnovers and the score margin while he was on the floor;
   rotation: stints (continuous spells on the floor inside a period), whether he was on the
@@ -48,7 +48,7 @@ HEAVE_ID = 282
 # fell by almost half in 2026-27 with nothing changing on the floor (B09, B24, B43, Dec 2026). The miss is
 # stamped the same way in every season. NBA Coaching Savant (coaching/gamefile.py) uses these three.
 TRANSITION_SECONDS = 7.0
-TRANSITION_MISS_SECONDS = 9.0
+TRANSITION_MISS_SECONDS = 10.0     # decided Dec 8 2026 (10 s keeps 2017-18 to 2025-26 where the site has shown them, about .17)
 MISS_TO_REBOUND_MAX = 6.0          # a defensive rebound more than this after the opponent's last miss is not its rebound
 CLUTCH_SECONDS, CLUTCH_MARGIN = 300.0, 5
 

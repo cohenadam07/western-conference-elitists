@@ -42,7 +42,7 @@
     },
     {
       "id": "transition shot share (NBA Savant trfreq and tr_fga; NBA Coaching Savant transition)",
-      "definition": "A field-goal attempt within 7 seconds of a steal, or within TRANSITION_MISS_SECONDS (9, pending Adam's choice) of the opponent's missed shot that the team rebounded. The rebound's window runs from the miss, because the feed stamps rebounds about 1 s after the miss through 2016-17, about 3 s after from 2017-18, and at the miss in 2026-27.",
+      "definition": "A field-goal attempt within 7 seconds of a steal, or within 10 seconds (TRANSITION_MISS_SECONDS, decided Dec 8 2026) of the opponent's missed shot that the team rebounded. The rebound's window runs from the miss, because the feed stamps rebounds about 1 s after the miss through 2016-17, about 3 s after from 2017-18, and at the miss in 2026-27.",
       "covers": "2002-03 on (play-by-play)",
       "inputs": "ESPN play-by-play (clock, type, team, participants)",
       "second_calc": "NBA Savant's ext_pbp.py and Coaching Savant's gamefile.py count it with separate code: within 0.3% in 2004-05, 2016-17, 2017-18, 2025-26 and 2026-27 (150 games each)",

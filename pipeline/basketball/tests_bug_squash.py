@@ -194,6 +194,27 @@ class B09(unittest.TestCase):
         finally:
             GF.TRANS_MISS_SEC, GF.MISS_TO_REBOUND_MAX = keep
 
+    def test_the_window_is_ten_seconds_from_the_miss_in_both_savants(self):
+        # decided Dec 8 2026: 10 s keeps 2017-18 to 2025-26 within .01 of what the site showed
+        # (pipeline/basketball/coaching/transition_window.py recounts them against the live table)
+        import ext_pbp as XP
+        import gamefile as GF
+        self.assertEqual((XP.TRANSITION_MISS_SECONDS, XP.TRANSITION_SECONDS), (10.0, 7.0))
+        self.assertEqual((GF.TRANS_MISS_SEC, GF.TRANS_STEAL_SEC), (10.0, 7.0))
+
+    def test_the_words_say_ten_seconds_of_the_miss_or_seven_of_a_steal(self):
+        import importlib.util
+        import ext_config as EC
+        spec = importlib.util.spec_from_file_location("bcs_config", os.path.join(HERE, "coaching", "config.py"))
+        CF = importlib.util.module_from_spec(spec); spec.loader.exec_module(CF)
+        texts = [s["what"] for s in CF.STATS if s["key"] in ("trans", "o_trans")]
+        texts += [m["what"] + " " + m["formula"] for m in EC.EXT_METRICS if m["key"] == "trfreq"]
+        self.assertEqual(len(texts), 3)
+        for t in texts:
+            self.assertRegex(t, r"10 (seconds|s) of the (opponent's|team's own) (rebounded )?miss")
+            self.assertRegex(t, r"7 (seconds|s) of a steal")
+            self.assertNotIn("seven seconds", t)
+
 
 class B51(unittest.TestCase):
     def test_area_and_range_hand_checked(self):
