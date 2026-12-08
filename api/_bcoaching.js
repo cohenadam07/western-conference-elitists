@@ -58,7 +58,7 @@ const PAGE = `${SITE}/nba-coaching-savant`
 
 /** What a career percentile is measured against (B01, B08: season by season since Dec 2026). */
 export function careerPool(idx, s, v) {
-  return `each season's head coaches, averaged over his seasons ${v.first || s.first} on by games; ranked for coaches with ${idx.meta.rules.min_career_seasons}+ seasons and ${idx.meta.rules.min_career_games}+ games there`
+  return `head coaches with ${idx.meta.rules.min_career_seasons}+ seasons and ${idx.meta.rules.min_career_games}+ games ${v.first || s.first} on: his percentile within each season, averaged by games, ranked among them`
 }
 
 /** Tempo control over his seasons: Σxy ÷ Σx² where each season keeps its sums (B25, Dec 2026: a mean of
@@ -144,14 +144,14 @@ function careerBlock(idx, p, notes) {
     say(notes, L, `Career stats are not ranked for him: fewer than ${idx.meta.rules.min_career_seasons} seasons or ${idx.meta.rules.min_career_games} games as a head coach since 1996-97. ${p.seasons.length ? 'His seasons carry the numbers.' : 'His career is before the game-level data (1996-97 on): his season records are in the season list.'}`)
     return { stats, lines: L }
   }
-  say(notes, L, `Career figures are games-weighted over his coach-team-seasons since 1996-97. A career percentile is season by season: each season's figure is a percentile among that season's head coaches, and those percentiles are averaged over his seasons inside the stat's own window, weighted by games (events for event stats), so a league-wide trend is not read as his style. A stat is ranked for coaches with ${idx.meta.rules.min_career_seasons}+ seasons and ${idx.meta.rules.min_career_games}+ games inside its window. A "how good" stat is better at a higher percentile (lower-is-better stats are already flipped); a "how much" stat is a tendency: higher means more of it, not better. A sample under the stat's settle point is flagged.`)
+  say(notes, L, `Career figures are games-weighted over his coach-team-seasons since 1996-97. A career percentile starts season by season: each season's figure is a percentile among that season's head coaches, so a league-wide trend is not read as his style. Those percentiles are averaged over his seasons inside the stat's own window, weighted by games (events for event stats), and the averages are ranked among the coaches with ${idx.meta.rules.min_career_seasons}+ seasons and ${idx.meta.rules.min_career_games}+ games inside that window (ties share their places); the average itself is season_average_percentile. A coach under that line, or under the stat's settle sample, is not ranked on it. A "how good" stat is better at a higher percentile (lower-is-better stats are already flipped); a "how much" stat is a tendency: higher means more of it, not better. A sample under the stat's settle point is flagged.`)
   for (const g of idx.groups) {
     const rows = idx.stats.filter((s) => s.group === g && p.career.stats[s.key])
     if (!rows.length) continue
     L.push(`${idx.group_labels[g]}`)
     for (const s of rows) {
       const v = p.career.stats[s.key]
-      const row = { key: s.key, label: s.label, group: g, kind: s.kind === 'good' ? 'how good' : 'how much', value: v.v, display: display(s.unit, v.v), percentile: v.pct ?? null, pool: careerPool(idx, s, v), pool_size: v.pool ?? null, sample: v.n, seasons_covered: v.seasons, small_sample: v.n < s.thr, lower_is_better: !!s.lower, since: s.first, what: s.what }
+      const row = { key: s.key, label: s.label, group: g, kind: s.kind === 'good' ? 'how good' : 'how much', value: v.v, display: display(s.unit, v.v), percentile: v.pct ?? null, season_average_percentile: v.avg ?? null, pool: careerPool(idx, s, v), pool_size: v.pool ?? null, sample: v.n, seasons_covered: v.seasons, small_sample: v.n < s.thr, lower_is_better: !!s.lower, since: s.first, what: s.what }
       stats.push(row)
       L.push(`- ${s.label}: ${row.display} (${row.percentile == null ? 'not ranked' : `${ordinal(row.percentile)} percentile, season by season (${row.pool_size} coaches ranked)`}; ${row.kind}${s.lower ? '; lower is better' : ''}${row.small_sample ? '; small sample' : ''}; ${row.seasons_covered} season${row.seasons_covered === 1 ? '' : 's'})`)
     }

@@ -360,7 +360,7 @@ class Gate(unittest.TestCase):
     """refresh_live.pages_check, the nightly red light for B22, B02/B23 and B01/B08: quiet on a sound build,
     a problem for each planted fault."""
 
-    def public(self, spread=4.5, at=(113, 70), pct=74, order=(85, 82)):
+    def public(self, spread=4.5, at=(113, 70), pct=74, order=(75, 25)):
         import gzip
         d = tempfile.mkdtemp()
         os.makedirs(os.path.join(d, "bcs", "c")); os.makedirs(os.path.join(d, "bcs", "data", "games"))
@@ -368,7 +368,7 @@ class Gate(unittest.TestCase):
         if spread == "few":
             rows = [["RS", 4.5 if i < 30 else None, f"g{i}"] for i in range(40)]
         gzip.open(os.path.join(d, "bcs", "data", "games", "2025-26.json.gz"), "wt").write(json.dumps({"columns": ["type", "spread", "gid"], "rows": rows}))
-        json.dump({"coaches": [{"id": "johnsmi99c"}], "leaders": [{"id": "pace", "rows": [{"name": "A", "pct": order[0]}, {"name": "B", "pct": order[1]}]}]},
+        json.dump({"coaches": [{"id": "johnsmi99c"}], "leaders": [{"id": "pace", "rows": [{"name": "A", "pct": order[0]}, {"name": "B", "pct": order[1]}]}]},   # a pool of 2: 75 and 25
                   open(os.path.join(d, "bcs", "index.json"), "w"))
         json.dump({"career": {"w": 113, "l": 70, "all_time": {"w": at[0], "l": at[1]}, "stats": {"pace": {"v": 100.5, "pct": pct, "pool": 116}}}},
                   open(os.path.join(d, "bcs", "c", "johnsmi99c.json"), "w"))
@@ -401,7 +401,157 @@ class Gate(unittest.TestCase):
     def test_percentile_out_of_range_and_board_out_of_order(self):
         import refresh_live as RL
         self.assertEqual(len(RL.pages_check(self.public(pct=0), "2025-26")), 1)
-        self.assertIn("board pace: row 2", RL.pages_check(self.public(order=(80, 82)), "2025-26")[0])
+        self.assertIn("board pace: row 2", RL.pages_check(self.public(order=(25, 75)), "2025-26")[0])
+
+
+STATS10 = ("pace", "fg3r", "o_fg3r", "ortg", "drtg", "ftr", "mid", "stability", "ato", "halftime")
+
+
+class B01B08Ranked(unittest.TestCase):
+    """Option A-prime (reply 05): the games-weighted average of a coach's season percentiles, ranked among the
+    stat's pool. Showing the averages unranked (plain A) pulled them toward 50: 1.2% at 90+, boards led at
+    78th-95th. Each test here fails on plain A or on the raw career ranking it replaced."""
+
+    def league(self, n=100, seed=7):
+        """n coaches, 3-8 seasons each, every season's placement his level plus noise: the averages bunch."""
+        import random
+        rnd = random.Random(seed)
+        values, games, pl, by = {}, {}, {}, {}
+        for i in range(n):
+            level = rnd.uniform(25, 75)
+            for j in range(rnd.randint(3, 8)):
+                k = (f"{2000 + j}-{(j + 1) % 100:02d}", f"T{i}", f"c{i}")
+                values[k] = {"pace": (100.0, 82)}; games[k] = 82
+                pl[k] = {"pace": int(min(99, max(1, round(level + rnd.uniform(-30, 30)))))}
+                by.setdefault(f"c{i}", []).append(k)
+        return values, games, pl, by
+
+    def ranks(self, qualifies=lambda slug, key: True):
+        import modules as MD
+        values, games, pl, by = self.league()
+        return MD.career_season_ranks(by, values, pl, games, lambda key: "1996-97", qualifies)
+
+    def test_about_a_tenth_at_90_and_up(self):
+        pct, avg, pools = self.ranks()
+        got = [d["pace"] for d in pct.values()]
+        self.assertEqual(pools["pace"], 100)
+        self.assertTrue(8 <= sum(x >= 90 for x in got) <= 12, sorted(got)[-15:])
+        self.assertTrue(8 <= sum(x <= 10 for x in got) <= 12)
+        self.assertLessEqual(sum(a["pace"] >= 90 for a in avg.values()), 2)     # what plain A showed
+
+    def test_the_leader_is_99th_and_the_last_1st(self):
+        pct, avg, _ = self.ranks()
+        best = max(avg, key=lambda s: avg[s]["pace"])
+        self.assertEqual(pct[best]["pace"], 99)
+        self.assertEqual(min(d["pace"] for d in pct.values()), 1)
+        self.assertLess(avg[best]["pace"], 90)
+
+    def test_a_higher_average_never_ranks_lower(self):
+        pct, avg, _ = self.ranks()
+        rows = sorted((avg[s]["pace"], pct[s]["pace"]) for s in pct)
+        for (a0, p0), (a1, p1) in zip(rows, rows[1:]):
+            if a1 > a0:
+                self.assertGreaterEqual(p1, p0)
+
+    def test_ties_share_their_places_and_a_non_qualifier_is_out(self):
+        import modules as MD
+        k = lambda s, c: (s, "T", c)   # noqa: E731
+        keys = {c: [k("2010-11", c)] for c in "abcde"}
+        values = {k("2010-11", c): {"pace": (100.0, 82)} for c in "abcde"}
+        games = {key: 82 for key in values}
+        pl = {k("2010-11", c): {"pace": p} for c, p in zip("abcde", (20, 50, 50, 80, 95))}
+        pct, avg, pools = MD.career_season_ranks(keys, values, pl, games, lambda key: "1996-97", lambda slug, key: slug != "e")
+        self.assertEqual(pools, {"pace": 4})
+        self.assertNotIn("e", pct); self.assertNotIn("e", avg)
+        self.assertEqual(pct["b"]["pace"], pct["c"]["pace"])
+        self.assertEqual(pct["b"]["pace"], 50)
+        self.assertEqual((pct["a"]["pace"], pct["d"]["pace"]), (12, 88))
+
+    def test_the_era_correction_holds(self):
+        """Mitch Johnson's case: a modern coach mid-pack in each of his seasons (58th, 57th, 43rd in pace) in a
+        league that got faster. Raw careers ranked put him near the top; season first, he is mid-pack."""
+        import modules as MD
+        values, games, by = {}, {}, {}
+        for era, base in (("1998-99", 90.0), ("2003-04", 90.5), ("2008-09", 91.5), ("2024-25", 99.0), ("2025-26", 99.5), ("2026-27", 100.0)):
+            for i in range(30):
+                for c in (f"{era[:4]}-{i}",):
+                    k = (era, f"T{i}", c)
+                    values[k] = {"pace": (base + i * 0.2, 82)}; games[k] = 82
+                    by.setdefault(c, []).append(k)
+        # Johnson: three seasons near the middle of the modern pools, faster than every 1998-99 coach
+        for era, i in (("2024-25", 17), ("2025-26", 17), ("2026-27", 13)):
+            k = (era, "SAS", "johnson")
+            values[k] = {"pace": (values[(era, f"T{i}", f"{era[:4]}-{i}")]["pace"][0] + 0.1, 82)}; games[k] = 82
+            by.setdefault("johnson", []).append(k)
+        pl = MD.season_placements(values, games)
+        pct, avg, _ = MD.career_season_ranks(by, values, pl, games, lambda key: "1996-97", lambda slug, key: True)
+        self.assertTrue(40 <= avg["johnson"]["pace"] <= 65, avg["johnson"])
+        self.assertTrue(abs(pct["johnson"]["pace"] - avg["johnson"]["pace"]) <= 20, (pct["johnson"], avg["johnson"]))
+        raw = MD.pct_rank([(c, sum(values[k]["pace"][0] for k in ks) / len(ks)) for c, ks in by.items()])
+        self.assertGreaterEqual(raw["johnson"], 70)          # what ranking raw careers did
+
+    def test_the_build_ranks_the_averages(self):
+        src = open(os.path.join(HERE, "coaching", "build.py")).read()
+        self.assertIn("MD.career_season_ranks(", src)
+        self.assertNotIn("MD.career_percentiles(", src)
+        self.assertIn("avg=ca.get(k)", src)
+
+
+class GateRanked(unittest.TestCase):
+    """pages_check's A-prime checks on a 60-coach build: quiet when the careers are ranked averages, a problem
+    for plain A (averages shown), for raw careers ranked (an era in it), for an inversion and a weak leader."""
+
+    def public(self, mode="ranked"):
+        import modules as MD
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "bcs", "c"))
+        n, coaches, leaders = 60, [], []
+        start = {i: 1997 + (i * 7) % 28 for i in range(n)}
+        stats = {f"c{i}": {} for i in range(n)}
+        for j, key in enumerate(STATS10):
+            avg = {f"c{i}": 30 + ((i * (j + 3) * 7919) % 41) for i in range(n)}
+            if mode == "old" and key == "fg3r":
+                avg = {f"c{i}": 30 + (start[i] - 1997) for i in range(n)}
+            pct = MD.pct_rank([(s, a + int(s[1:]) * 1e-3) for s, a in avg.items()])
+            if mode == "plain":
+                pct = dict(avg)
+            if mode == "inverted" and key == "ato":
+                lo, hi = min(avg, key=lambda s: (avg[s], s)), max(avg, key=lambda s: (avg[s], s))
+                pct[lo], pct[hi] = pct[hi], pct[lo]
+            for s in avg:
+                stats[s][key] = {"v": 1.0, "n": 999, "seasons": 3, "pct": pct[s], "avg": avg[s], "pool": n, "first": "1996-97"}
+            rows = sorted(({"name": s, "pct": pct[s]} for s in pct), key=lambda r: -r["pct"])
+            if mode == "weak_leader" and key == "pace":
+                rows[0]["pct"] = 88
+            leaders.append({"id": key, "rows": rows})
+        for i in range(n):
+            sl = f"c{i}"
+            coaches.append({"id": sl})
+            seasons = [{"season": f"{start[i] + t}-{(start[i] + t + 1) % 100:02d}", "g": 82} for t in range(3)]
+            json.dump({"seasons": seasons, "career": {"w": 100, "l": 100, "all_time": {"w": 100, "l": 100}, "stats": stats[sl]}},
+                      open(os.path.join(d, "bcs", "c", f"{sl}.json"), "w"))
+        json.dump({"coaches": coaches, "leaders": leaders}, open(os.path.join(d, "bcs", "index.json"), "w"))
+        return d
+
+    def test_ranked_is_quiet(self):
+        import refresh_live as RL
+        self.assertEqual(RL.pages_check(self.public(), "2014-15"), [])
+
+    def test_plain_a_is_caught(self):
+        import refresh_live as RL
+        got = RL.pages_check(self.public("plain"), "2014-15")
+        self.assertTrue(any("at 90+" in x for x in got), got)
+        self.assertTrue(any(x.startswith("board ") and "the top of a pool of 60 is 99" in x for x in got), got)
+
+    def test_raw_careers_ranked_is_caught(self):
+        import refresh_live as RL
+        got = RL.pages_check(self.public("old"), "2014-15")
+        self.assertTrue(any(x.startswith("career fg3r: rank correlation") for x in got), got)
+
+    def test_an_inversion_and_a_weak_leader_are_caught(self):
+        import refresh_live as RL
+        self.assertTrue(any(x.startswith("career ato:") and "averages" in x for x in RL.pages_check(self.public("inverted"), "2014-15")))
+        self.assertTrue(any(x.startswith("board pace: led at the 88") for x in RL.pages_check(self.public("weak_leader"), "2014-15")))
 
 
 if __name__ == "__main__":

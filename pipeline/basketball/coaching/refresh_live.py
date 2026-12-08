@@ -151,7 +151,13 @@ def pages_check(public, season, min_lines=0.95):
         espn_games.fetch_core_odds fills them from ESPN's core odds feed.
       * B02/B23: every coach's all-time record at least his game-level record. The header read
         Basketball-Reference's record line, a refresh or more behind (Mitch Johnson 95-67 against 113-70).
-      * B01/B08: every career percentile in 1..99 with a pool, every career board in percentile order."""
+      * B01/B08: every career percentile in 1..99 with a pool, every career board in percentile order, and
+        the career percentile the ranked average of his season percentiles (A-prime, modules.career_season_ranks):
+        - about a tenth of career percentiles at 90+ (5-15%; showing the averages unranked put 1.2% there);
+        - each career board led by the top place of its pool (99th for 34+ coaches; the averages led at 78-95);
+        - no era in it: across ranked coaches, the rank correlation of a trending stat's career percentile
+          with the middle year of his career under 0.5 (ranking raw career values: 0.78-0.97 on these seven);
+        - in each stat, a higher average season percentile ("avg" on the page) never a lower career percentile."""
     import gzip
     import json
     out = []
@@ -168,6 +174,7 @@ def pages_check(public, season, min_lines=0.95):
     if not os.path.exists(ip):
         return out + ["no index.json"]
     idx = json.load(open(ip))
+    pcts, by_stat = [], {}
     for c in idx["coaches"]:
         p = os.path.join(public, "bcs", "c", f"{c['id']}.json")
         if not os.path.exists(p):
@@ -177,8 +184,45 @@ def pages_check(public, season, min_lines=0.95):
         if (at.get("w") or 0) < (car.get("w") or 0) or (at.get("l") or 0) < (car.get("l") or 0):
             out.append(f"{c['id']}: all-time {at.get('w')}-{at.get('l')} behind the games since 1996-97 {car.get('w')}-{car.get('l')}")
         for k, v in car["stats"].items():
-            if v.get("pct") is not None and not (1 <= v["pct"] <= 99 and (v.get("pool") or 0) >= 2):
+            if v.get("pct") is None:
+                continue
+            if not (1 <= v["pct"] <= 99 and (v.get("pool") or 0) >= 2):
                 out.append(f"{c['id']} {k}: career percentile {v['pct']} of pool {v.get('pool')}")
+            pcts.append(v["pct"])
+            ss = [(int(r["season"][:4]), r.get("g") or 0) for r in page.get("seasons") or [] if r["season"] >= (v.get("first") or "1996-97")]
+            g = sum(w for _, w in ss)
+            by_stat.setdefault(k, []).append((c["id"], v["pct"], v.get("avg"), sum(y * w for y, w in ss) / g if g else None))
+    if len(pcts) >= 500:
+        hi = sum(1 for x in pcts if x >= 90) / len(pcts)
+        if not 0.05 <= hi <= 0.15:
+            out.append(f"career percentiles: {100 * hi:.1f}% at 90+ of {len(pcts)} (a ranked pool puts about 10% there)")
+
+    def ranks(xs):
+        order = sorted(range(len(xs)), key=lambda i: xs[i])
+        r, i = [0.0] * len(xs), 0
+        while i < len(order):
+            j = i
+            while j + 1 < len(order) and xs[order[j + 1]] == xs[order[i]]:
+                j += 1
+            for t in range(i, j + 1):
+                r[order[t]] = (i + j) / 2.0
+            i = j + 1
+        return r
+    for k in ("pace", "fg3r", "o_fg3r", "ortg", "drtg", "ftr", "mid"):
+        rows = [(pct, mid) for _, pct, _, mid in by_stat.get(k, []) if mid is not None]
+        if len(rows) >= 30:
+            a, b = ranks([x[0] for x in rows]), ranks([x[1] for x in rows])
+            ma, mb = sum(a) / len(a), sum(b) / len(b)
+            den = (sum((x - ma) ** 2 for x in a) * sum((y - mb) ** 2 for y in b)) ** 0.5
+            r = sum((x - ma) * (y - mb) for x, y in zip(a, b)) / den if den else 0.0
+            if abs(r) >= 0.5:
+                out.append(f"career {k}: rank correlation {r:+.2f} with the middle year of the career over {len(rows)} coaches (a league trend read as style)")
+    for k, rows in by_stat.items():
+        rows = sorted((x for x in rows if x[2] is not None), key=lambda x: (x[2], x[1]))
+        for i in range(1, len(rows)):
+            if rows[i][2] > rows[i - 1][2] and rows[i][1] < rows[i - 1][1]:
+                out.append(f"career {k}: {rows[i][0]} averages {rows[i][2]} in his seasons and ranks {rows[i][1]}, below {rows[i - 1][0]} ({rows[i - 1][2]}, {rows[i - 1][1]})")
+                break
     for b in idx["leaders"]:
         rows = b["rows"]
         if rows and all(r.get("pct") is not None for r in rows):
@@ -186,6 +230,10 @@ def pages_check(public, season, min_lines=0.95):
                 if rows[i]["pct"] > rows[i - 1]["pct"]:
                     out.append(f"board {b['id']}: row {i + 1} ({rows[i]['name']}, {rows[i]['pct']}) above row {i} ({rows[i - 1]['pct']})")
                     break
+            n = len(rows)
+            top = int(min(99, max(1, round(100.0 * (n - 0.5) / n))))
+            if n >= 2 and rows[0]["pct"] != top and rows[1]["pct"] != rows[0]["pct"]:
+                out.append(f"board {b['id']}: led at the {rows[0]['pct']} percentile by {rows[0]['name']}; the top of a pool of {n} is {top}")
     return out
 
 

@@ -544,23 +544,21 @@ def pass_two(bundles, reg, odds, public, out, seasons):
         ks = [k for k in by_coach.get(slug, []) if k[0] >= "2015-16"]
         g = sum(cts_index[k]["results"]["g"] for k in ks)
         return sum((cts_index[k].get("expect") or {}).get("spread_g") or 0 for k in ks) / g if g else 0.0
-    # Career percentiles (B01, B08): each season's value placed among that season's coaches first, then
-    # weighted over his seasons inside the stat's window. Until Dec 2026 raw career values were ranked
-    # across coaches back to 1996-97, so a league-wide trend read as style: Mitch Johnson's pace was 90th
-    # and his defence 12th while his Spurs ranked mid-pack in pace and 3rd in defence.
+    # Career percentiles (B01, B08): each season's value placed among that season's coaches first, those
+    # placements weighted over his seasons inside the stat's window, and the averages ranked among the
+    # coaches who qualify for the stat (MD.career_season_ranks says why the averages are ranked, not shown).
+    # Until Dec 2026 raw career values were ranked across coaches back to 1996-97, so a league-wide trend
+    # read as style: Mitch Johnson's pace was 90th and his defence 12th while his Spurs ranked mid-pack in
+    # pace and 3rd in defence.
+    def qualifies(slug, key):
+        cv = careers[slug].get(key)
+        if (slug, key) not in stat_ok or not cv or cv[1] < CF.BY_KEY[key]["thr"]:
+            return False
+        return key not in CF.MARKET_STATS or line_share(slug) >= CF.MIN_LINE_SHARE
     placements = MD.season_placements(values, games_of, cur)
-    career_pct, pools = defaultdict(dict), defaultdict(int)
-    for slug in eligible:
-        for key, (p, _) in MD.career_season_pct(by_coach[slug], values, placements, games_of, first_of).items():
-            cv = careers[slug].get(key)
-            if (slug, key) not in stat_ok or not cv or cv[1] < CF.BY_KEY[key]["thr"]:
-                continue
-            if key in CF.MARKET_STATS and line_share(slug) < CF.MIN_LINE_SHARE:
-                continue
-            career_pct[slug][key] = p
-            pools[key] += 1
+    career_pct, season_avg, pools = MD.career_season_ranks({slug: by_coach[slug] for slug in eligible}, values, placements, games_of, first_of, qualifies)
     log(f"career pool: {len(eligible)} coaches with {CF.MIN_CAREER_SEASONS}+ seasons and {CF.MIN_CAREER_GAMES}+ games since {data_first}; "
-        f"each stat ranked inside its own window, from each season's percentiles")
+        f"each stat ranked inside its own window: his average season percentile, ranked among the stat's pool")
     # ---- fingerprints and comps
     fp = MD.fingerprints(season_pct, by_coach, games_of)
     comps, dist, closer = MD.comps(fp, eligible)
@@ -721,6 +719,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
                                            for key in ARRIVAL_KEYS if first.get(key) is not None}))
         cv = careers.get(slug, {})
         cp = career_pct.get(slug, {})
+        ca = season_avg.get(slug, {})
         node = tree_nodes.get(slug, {})
         page = dict(
             id=slug, name=c["name"], version=VERSION,
@@ -730,7 +729,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
             records=[dict(season=r["season"], team=r["franchise"] or r["team"], lg=r["lg"], g=r["g"], w=r["w"], l=r["l"], pg=r["pg"], pw=r["pw"], pl=r["pl"], finish=r["finish"], remarks=r["remarks"]) for r in hc_rows],
             assistant=[dict(season=r["season"], team=r["franchise"] or r["team"], lg=r["lg"], role=r["role"], heads=sorted(h for h in heads_by_ts.get((r["season"], r["franchise"]), ()) if h != slug) if r.get("franchise") else []) for r in c["ast"]] + [dict(season=x["season"], team=x["team"], lg="NBA", role=x["role"], heads=x["heads"], src=x["src"]) for x in staff_index.get(slug, []) if not any(r["season"] == x["season"] and (r["franchise"] or r["team"]) == x["team"] for r in c["ast"])],
             stints=stints, seasons=season_rows,
-            career=dict(eligible=slug in eligible, stats={k: dict(v=v[0], n=v[1], seasons=v[2], pct=cp.get(k), pool=pools.get(k) or None, first=first_of(k)) for k, v in cv.items()},
+            career=dict(eligible=slug in eligible, stats={k: dict(v=v[0], n=v[1], seasons=v[2], pct=cp.get(k), avg=ca.get(k), pool=pools.get(k) or None, first=first_of(k)) for k, v in cv.items()},
                         g=sum(games_of[k] for k in keys), w=sum(cts_index[k]["results"]["w"] for k in keys), l=sum(cts_index[k]["results"]["l"] for k in keys),
                         pw=sum(cts_index[k]["results"]["pw"] for k in keys), pl=sum(cts_index[k]["results"]["pl"] for k in keys),
                         po_seasons=sum(1 for k in keys if cts_index[k]["results"]["pg"]), titles=sum(1 for k in keys if cts_index[k]["results"]["won_last"] and cts_index[k]["results"]["rounds"] >= 4),
@@ -805,13 +804,14 @@ def pass_two(bundles, reg, odds, public, out, seasons):
     def crow(slug, v, display, team=None, season=None):
         return dict(id=slug, name=coaches[slug]["name"], value=v, display=display, team=team, season=season)
     def career_board(key, title, note=None):
-        """A career board in the card's order (B01, B08): his average season percentile first, the raw
-        career value breaking ties and shown beside it."""
+        """A career board in the card's order (B01, B08): his career percentile (his average season
+        percentile, ranked among the stat's pool) first, the raw career value breaking ties and shown
+        beside it."""
         s = CF.BY_KEY[key]
         rows = [(career_pct[slug][key], careers[slug][key][0], slug) for slug in career_pct if key in career_pct[slug]]
         rows.sort(key=lambda x: (-x[0], x[1] if s["lower"] else -x[1], x[2]))
         board(key, title, [dict(crow(slug, v, f"{fmtv(s['unit'], v)} · {MD.ordinal(p)}"), pct=p) for p, v, slug in rows],
-              f"head coaches with {CF.MIN_CAREER_SEASONS}+ seasons and {CF.MIN_CAREER_GAMES}+ games, {first_of(key)} on; ordered by his percentile within each season, games-weighted",
+              f"head coaches with {CF.MIN_CAREER_SEASONS}+ seasons and {CF.MIN_CAREER_GAMES}+ games, {first_of(key)} on; ordered by career percentile: his percentile within each season, games-weighted, ranked among them",
               note or s["what"], s["unit"])
     # Win % (B19): all-time, every season since 1946-47 (the game-level record from 1996-97, Basketball-
     # Reference's before), among coaches with 3+ seasons and 150+ games in all.

@@ -56,8 +56,9 @@ test('B25: a tempo figure under its settle point (41 games) says so, page and co
 
 test('B01/B08: the career pool says season by season', () => {
   const s = { first: '1996-97' }
-  assert.match(careerPool(IDX, s, { first: '2002-03' }), /^each season's head coaches, averaged over his seasons 2002-03 on by games; ranked for coaches with 3\+ seasons and 150\+ games there$/)
-  assert.match(PAGE('03-coach.js'), /each season's coaches, averaged over his seasons/)
+  assert.match(careerPool(IDX, s, { first: '2002-03' }), /^head coaches with 3\+ seasons and 150\+ games 2002-03 on: his percentile within each season, averaged by games, ranked among them$/)
+  assert.match(PAGE('03-coach.js'), /ranked careers, each placed within his own seasons first/)
+  assert.match(PAGE('02-core.js'), /his place within each season, games-weighted.*ranked among them/)
 })
 
 test('B28: a career before 1996-97 has its seasons, from Basketball-Reference\'s records', () => {

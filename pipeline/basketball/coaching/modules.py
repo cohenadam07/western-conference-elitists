@@ -267,11 +267,11 @@ def season_placements(values, games_of, cur=None):
     return out
 
 
-def career_season_pct(coach_keys, values, placements, games_of, first_of):
-    """{key: (pct, seasons placed)}: each stat's season placements averaged over his coach-team-seasons
-    inside the stat's window, weighted as career() weights the values (games; the events themselves
-    for event stats). The career percentile of B01/B08: a percentile within each season first, so a
-    league-wide trend (pace, threes, efficiency since 1996-97) is not read as a coach's style."""
+def career_season_mean(coach_keys, values, placements, games_of, first_of):
+    """{key: (mean placement, seasons placed)}: each stat's season placements averaged over his
+    coach-team-seasons inside the stat's window, weighted as career() weights the values (games; the
+    events themselves for event stats). Unrounded, so the ranking in career_season_ranks does not make
+    ties the averages don't have."""
     acc = defaultdict(lambda: [0.0, 0.0, set()])
     for k in coach_keys:
         g = games_of.get(k, 0)
@@ -282,7 +282,51 @@ def career_season_pct(coach_keys, values, placements, games_of, first_of):
             w = n if key in EVENT_WEIGHTED else g
             if w > 0:
                 acc[key][0] += p * w; acc[key][1] += w; acc[key][2].add(k[0])
-    return {key: (int(min(99, max(1, round(a[0] / a[1])))), len(a[2])) for key, a in acc.items() if a[1] > 0}
+    return {key: (a[0] / a[1], len(a[2])) for key, a in acc.items() if a[1] > 0}
+
+
+def career_season_pct(coach_keys, values, placements, games_of, first_of):
+    """{key: (average season percentile 1..99, seasons placed)}: career_season_mean rounded. The page
+    shows it beside the career percentile ("avg"); it is not itself ranked against anyone."""
+    return {key: (int(min(99, max(1, round(m)))), ns) for key, (m, ns) in career_season_mean(coach_keys, values, placements, games_of, first_of).items()}
+
+
+def career_season_ranks(by_coach, values, placements, games_of, first_of, qualifies):
+    """The career percentile (B01/B08, option A-prime, Dec 2026): ({slug: {key: pct}}, {slug: {key: avg}},
+    {key: pool size}).
+
+    Each season's value is first placed among that season's coaches (season_placements), so a
+    league-wide trend (pace, threes, efficiency since 1996-97) is not read as a coach's style. Those
+    placements are averaged over his seasons inside the stat's window (career_season_mean), and the
+    averages are then ranked among the coaches who qualify for the stat, with the page's own midrank rule
+    (pct_rank: ties share the middle of their places, 1..99). The pool is each stat's own: qualifies(slug,
+    key) says whether a coach counts (build.py: 3+ seasons and 150+ games inside the stat's window, B18;
+    the stat's settle sample over his career; for market stats, lines on half his games since 2015-16,
+    B22). A coach who does not qualify is neither ranked nor in the pool.
+
+    Ranking the averages, not showing them, is what keeps a percentile a percentile: an average of
+    percentiles is pulled toward 50 (on the Dec 2026 build only 1.2% of career percentiles shown that way
+    reached 90, each Leaders board's leader sat at 78th-95th, and the scouting report lost two lines in
+    three). Ranked, about a tenth of them reach 90 again, a board's leader is 99th, and the result sits
+    within a median of 3 points of the league-relative alternative (his value minus each season's league
+    mean, averaged by games and ranked), an independent correction for the same trend."""
+    pairs, avg = defaultdict(list), defaultdict(dict)
+    for slug, keys in by_coach.items():
+        for key, (m, _) in career_season_mean(keys, values, placements, games_of, first_of).items():
+            if qualifies(slug, key):
+                pairs[key].append((slug, m))
+                avg[slug][key] = int(min(99, max(1, round(m))))
+    pct = defaultdict(dict)
+    pools = {}
+    for key, ps in pairs.items():
+        ranked = pct_rank(ps)
+        if not ranked:
+            continue
+        pools[key] = len(ps)
+        for slug, p in ranked.items():
+            pct[slug][key] = p
+    avg = {slug: {key: a for key, a in d.items() if key in pct.get(slug, {})} for slug, d in avg.items()}
+    return pct, avg, pools
 
 
 def window_sample(coach_keys, games_of, first):
