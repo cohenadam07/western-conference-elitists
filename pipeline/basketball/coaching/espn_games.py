@@ -2,6 +2,7 @@
 espn_games.py — every NBA game ESPN has, 2002-03 on, regular season and playoffs, cached per game.
 
     python3 espn_games.py fetch 2002-03 2025-26        # fill the cache (safe to re-run; only new games are fetched)
+    python3 espn_games.py odds 2015-16 2025-26         # the line from ESPN's core odds feed where the game page has none (B22)
     python3 espn_games.py status                      # games cached per season and type
 
 NBA Coaching Savant reads the same ESPN summaries the NBA Savant cloud refresh
@@ -20,6 +21,8 @@ Cache layout (BCS_ESPN_CACHE, default ~/Basketball-Savant/espn-cache):
     <season>/days.json          scoreboard per day (final-only days are never re-pulled)
     <season>/games/<gid>.json.gz   one normalized game
     <season>/index.json         {gid: [date, season type, home, away]}
+    <season>/odds_core.json     {gid: [lines]} from the core odds feed, for games whose summary has none
+                                (its own root with BCS_ODDS_CACHE)
 """
 import concurrent.futures as cf
 import datetime as dt
@@ -150,6 +153,87 @@ def extras(summary):
             "odds": odds}
 
 
+# ---- the line where the game page has none (B22) ----------------------------------------------------
+# ESPN's game summary (pickcenter) carries no line for 2023-24, 2024-25 or 256 games of 2025-26, so spread,
+# cover and over/under were empty there. ESPN's core odds feed has them (Dec 8 2026: 1,319 of 1,320 games in
+# 2023-24, 1,322 of 1,324 in 2024-25, 252 of 256 in 2025-26). Same source, same terms as the summary this file
+# already reads; one request per game, only for games with no line. Which of its books to read is
+# gamefile.pick_core_odds, measured against the summary where both exist.
+CORE_ODDS = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/{gid}/competitions/{gid}/odds?limit=50"
+ODDS_ROOT = os.environ.get("BCS_ODDS_CACHE") or CACHE_ROOT
+
+
+def core_odds_path(season):
+    return os.path.join(ODDS_ROOT, season, "odds_core.json")
+
+
+def load_core_odds(season):
+    """{gid: [odds in extras()' shape]} fetched from the core feed; [] where it had no line either."""
+    p = core_odds_path(season)
+    return json.load(open(p)) if os.path.exists(p) else {}
+
+
+def core_odds(gid):
+    """The core feed's pre-game lines for one game, every book, in extras()' shape (live odds dropped). ESPN's
+    priority puts no book first in 2023-24 (all equal; the list comes alphabetical), so no order is implied."""
+    d = S._get(CORE_ODDS.format(gid=gid))
+    out = []
+    for o in sorted(d.get("items") or [], key=lambda o: (o.get("provider") or {}).get("priority", 99)):
+        name = (o.get("provider") or {}).get("name") or ""
+        if "live" in name.lower():
+            continue
+        h, a = o.get("homeTeamOdds") or {}, o.get("awayTeamOdds") or {}
+        out.append({"provider": name, "details": o.get("details"), "spread": o.get("spread"), "ou": o.get("overUnder"),
+                    "home_fav": h.get("favorite"), "away_fav": a.get("favorite"), "home_ml": h.get("moneyLine"), "away_ml": a.get("moneyLine")})
+    return out
+
+
+def has_line(odds):
+    return any(o.get("spread") is not None for o in odds or [])
+
+
+def fetch_core_odds(season, workers=4, log=print):
+    """Fill odds_core.json for the season's cached games whose summary has no line. A game asked once is
+    not asked again (an empty list records that the core feed had none either)."""
+    d = os.path.join(CACHE_ROOT, season, "games")
+    have = load_core_odds(season)
+    todo = []
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if not f.endswith(".json.gz"):
+            continue
+        gid = f[:-8]
+        if gid in have:
+            continue
+        with gzip.open(os.path.join(d, f), "rt") as fh:
+            n = json.load(fh)
+        if not has_line((n.get("extra") or {}).get("odds")):
+            todo.append(gid)
+    if not todo:
+        return have
+
+    def one(gid):
+        try:
+            return gid, core_odds(gid), None
+        except Exception as e:  # noqa
+            return gid, None, repr(e)[:80]
+    t0, failed = time.time(), []
+    with cf.ThreadPoolExecutor(workers) as ex:
+        for i, (gid, odds, err) in enumerate(ex.map(one, todo), 1):
+            if err:
+                failed.append((gid, err))
+            else:
+                have[gid] = odds
+            if i % 250 == 0:
+                log(f"  {season}: core odds {i}/{len(todo)} ({time.time() - t0:.0f}s)")
+    p = core_odds_path(season)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    json.dump(have, open(p + ".tmp", "w"), separators=(",", ":"))
+    os.replace(p + ".tmp", p)
+    log(f"{season}: core odds for {len(todo) - len(failed)} games with no line on the game page, "
+        f"{sum(1 for g in todo if has_line(have.get(g)))} with one; {len(failed)} failed")
+    return have
+
+
 def fetch(season, workers=8, log=print):
     d = cache_dir(season)
     evs = season_events(season, log=log)
@@ -227,11 +311,14 @@ def seasons_cached():
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
-    if cmd == "fetch":
+    if cmd in ("fetch", "odds"):
         first = sys.argv[2] if len(sys.argv) > 2 else FIRST_SEASON
         last = sys.argv[3] if len(sys.argv) > 3 else season_label(dt.date.today().year if dt.date.today().month >= 10 else dt.date.today().year - 1)
         for y in range(int(last[:4]), int(first[:4]) - 1, -1):
-            fetch(season_label(y))
+            if cmd == "fetch":
+                fetch(season_label(y))
+            if y >= 2015:                      # the line begins in 2015-16; earlier seasons have none anywhere
+                fetch_core_odds(season_label(y))
     else:
         for s in seasons_cached():
             idx = index_of(s)

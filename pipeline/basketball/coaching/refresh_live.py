@@ -57,6 +57,10 @@ def main():
         return 0
     print(f"=== coaching refresh {a.season} ({dt.datetime.now():%Y-%m-%d %H:%M})", flush=True)
     G.fetch(a.season)
+    try:                                          # the line where the game page has none (B22); a failure costs the line, not the refresh
+        G.fetch_core_odds(a.season)
+    except Exception as e:  # noqa
+        print(f"core odds: failed ({repr(e)[:120]})")
     P.process(a.season, force=True)
     # With/Without for the season in progress: failing costs that panel a night, never the refresh.
     try:
@@ -131,7 +135,58 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant rotation {season}: {p}")
         return 4
     print(f"  Data Room rotation {season}: every team-game's minutes are five men for the length of the game")
+    problems = pages_check(public, season)
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant pages {season}: {p}")
+        return 4
+    print(f"  pages {season}: lines on the season's finals, every record up with the games, career percentiles 1-99 in board order")
     return 0
+
+
+def pages_check(public, season, min_lines=0.95):
+    """Wave 3 of the Dec 2026 bug squash, held every night. -> a list of problems, empty when it holds.
+      * B22: a line (spread) on 95%+ of the season's finals from 2015-16 on. ESPN's game page had none for
+        2023-24, 2024-25 and 256 games of 2025-26, and spread, cover and the market stats went quietly empty;
+        espn_games.fetch_core_odds fills them from ESPN's core odds feed.
+      * B02/B23: every coach's all-time record at least his game-level record. The header read
+        Basketball-Reference's record line, a refresh or more behind (Mitch Johnson 95-67 against 113-70).
+      * B01/B08: every career percentile in 1..99 with a pool, every career board in percentile order."""
+    import gzip
+    import json
+    out = []
+    gp = os.path.join(public, "bcs", "data", "games", f"{season}.json.gz")
+    if season >= "2015-16" and os.path.exists(gp):
+        d = json.loads(gzip.decompress(open(gp, "rb").read()))
+        ix = {c: i for i, c in enumerate(d["columns"])}
+        rows = [r for r in d["rows"] if r[ix["type"]] in ("RS", "PO", "PI")]
+        si = ix.get("spread")                       # a season with no line at all has no spread column (2023-24 before B22)
+        lined = 0 if si is None else sum(1 for r in rows if r[si] is not None)
+        if rows and lined < min_lines * len(rows):
+            out.append(f"lines on {lined} of {len(rows)} team-games ({100 * lined / len(rows):.1f}%; espn_games.py odds {season})")
+    ip = os.path.join(public, "bcs", "index.json")
+    if not os.path.exists(ip):
+        return out + ["no index.json"]
+    idx = json.load(open(ip))
+    for c in idx["coaches"]:
+        p = os.path.join(public, "bcs", "c", f"{c['id']}.json")
+        if not os.path.exists(p):
+            continue
+        page = json.load(open(p))
+        car, at = page["career"], page["career"].get("all_time") or {}
+        if (at.get("w") or 0) < (car.get("w") or 0) or (at.get("l") or 0) < (car.get("l") or 0):
+            out.append(f"{c['id']}: all-time {at.get('w')}-{at.get('l')} behind the games since 1996-97 {car.get('w')}-{car.get('l')}")
+        for k, v in car["stats"].items():
+            if v.get("pct") is not None and not (1 <= v["pct"] <= 99 and (v.get("pool") or 0) >= 2):
+                out.append(f"{c['id']} {k}: career percentile {v['pct']} of pool {v.get('pool')}")
+    for b in idx["leaders"]:
+        rows = b["rows"]
+        if rows and all(r.get("pct") is not None for r in rows):
+            for i in range(1, len(rows)):
+                if rows[i]["pct"] > rows[i - 1]["pct"]:
+                    out.append(f"board {b['id']}: row {i + 1} ({rows[i]['name']}, {rows[i]['pct']}) above row {i} ({rows[i - 1]['pct']})")
+                    break
+    return out
 
 
 def game_ids_check(path, proc):

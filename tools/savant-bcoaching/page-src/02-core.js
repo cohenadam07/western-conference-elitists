@@ -145,7 +145,7 @@ function statTip(key, d){
   const s = STATS[key]; if (!s) return '';
   d = d || {};
   const how = s.kind === 'good' ? 'how good' : 'how much';
-  const where = d.pool ? (d.season ? `percentile among ${d.pool} coaches of ${d.season}` : `percentile among ${d.pool} coaches, career`) : (d.season ? `not ranked in ${d.season}` : 'not ranked');
+  const where = d.pool ? (d.season ? `percentile among ${d.pool} coaches of ${d.season}` : `percentile within each of his seasons, averaged by games (${d.pool} coaches ranked)`) : (d.season ? `not ranked in ${d.season}` : 'not ranked');
   const settled = (d.n == null) ? '' : (d.n >= s.thr ? ' · past its settle point' : ` · under its settle point of ${s.thr.toLocaleString()}`);
   return `<b>${esc(s.label)}</b> <span class="k">${how}${s.lower ? ' · lower is better' : ''} · from ${s.first}</span><br>` +
     `${d.v === undefined ? '' : `<b>${fmt(s.unit, d.v)}</b> `}${miss(d.pct) ? '' : (s.kind === 'good' ? pbox(d.pct) : goldbox(d.pct))}<span class="k">${miss(d.pct) ? (d.pool ? 'not ranked, ' + where.replace('percentile ', '') : where) : where}</span>` +

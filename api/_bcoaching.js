@@ -56,6 +56,31 @@ export function tableAsOf(file, idx) {
 export const coachUrl = (id) => `${SITE}/nba-coaching-savant#c=${encodeURIComponent(id)}`
 const PAGE = `${SITE}/nba-coaching-savant`
 
+/** What a career percentile is measured against (B01, B08: season by season since Dec 2026). */
+export function careerPool(idx, s, v) {
+  return `each season's head coaches, averaged over his seasons ${v.first || s.first} on by games; ranked for coaches with ${idx.meta.rules.min_career_seasons}+ seasons and ${idx.meta.rules.min_career_games}+ games there`
+}
+
+/** Tempo control over his seasons: Σxy ÷ Σx² where each season keeps its sums (B25, Dec 2026: a mean of
+ * per-game ratios read 197.2% for Bill Cartwright); seasons from older files carry only the mean. */
+export function tempoControl(seasons) {
+  const tc = seasons.filter((s) => s.splits?.tempo?.toward_own != null)
+  if (!tc.length) return null
+  if (tc.every((s) => s.splits.tempo.sxx != null)) {
+    const sxx = tc.reduce((a, s) => a + s.splits.tempo.sxx, 0)
+    return sxx > 0 ? tc.reduce((a, s) => a + s.splits.tempo.sxy, 0) / sxx : null
+  }
+  return tc.reduce((a, s) => a + s.splits.tempo.toward_own * s.splits.tempo.n, 0) / tc.reduce((a, s) => a + s.splits.tempo.n, 0)
+}
+
+/** The rotation after a loss against after a win, in percentage points off script, said the way it
+ * reads (B16: "ran −1.9 points more off script" read backwards). */
+export function afterLossLine(d) {
+  const amt = Math.abs(d).toFixed(1)
+  if (amt === '0.0') return 'After a loss the rotation ran as close to script as after a win.'
+  return `After a loss the rotation ran ${amt} percentage points ${d > 0 ? 'more' : 'less'} off script than after a win.`
+}
+
 export function display(unit, v) {
   if (miss(v)) return '—'
   v = +v
@@ -116,25 +141,25 @@ function careerBlock(idx, p, notes) {
   const L = ['Career profile']
   const stats = []
   if (!p.career.eligible) {
-    say(notes, L, `Career stats are not ranked for him: fewer than ${idx.meta.rules.min_career_seasons} seasons or ${idx.meta.rules.min_career_games} games as a head coach since 1996-97. His seasons carry the numbers.`)
+    say(notes, L, `Career stats are not ranked for him: fewer than ${idx.meta.rules.min_career_seasons} seasons or ${idx.meta.rules.min_career_games} games as a head coach since 1996-97. ${p.seasons.length ? 'His seasons carry the numbers.' : 'His career is before the game-level data (1996-97 on): his season records are in the season list.'}`)
     return { stats, lines: L }
   }
-  say(notes, L, `Career figures are games-weighted over his coach-team-seasons since 1996-97 and ranked among head coaches with ${idx.meta.rules.min_career_seasons}+ seasons and ${idx.meta.rules.min_career_games}+ games inside each stat's own window; each stat gives its pool. A "how good" stat is better at a higher percentile (lower-is-better stats are already flipped); a "how much" stat is a tendency: higher means more of it, not better. A sample under the stat's settle point is flagged.`)
+  say(notes, L, `Career figures are games-weighted over his coach-team-seasons since 1996-97. A career percentile is season by season: each season's figure is a percentile among that season's head coaches, and those percentiles are averaged over his seasons inside the stat's own window, weighted by games (events for event stats), so a league-wide trend is not read as his style. A stat is ranked for coaches with ${idx.meta.rules.min_career_seasons}+ seasons and ${idx.meta.rules.min_career_games}+ games inside its window. A "how good" stat is better at a higher percentile (lower-is-better stats are already flipped); a "how much" stat is a tendency: higher means more of it, not better. A sample under the stat's settle point is flagged.`)
   for (const g of idx.groups) {
     const rows = idx.stats.filter((s) => s.group === g && p.career.stats[s.key])
     if (!rows.length) continue
     L.push(`${idx.group_labels[g]}`)
     for (const s of rows) {
       const v = p.career.stats[s.key]
-      const row = { key: s.key, label: s.label, group: g, kind: s.kind === 'good' ? 'how good' : 'how much', value: v.v, display: display(s.unit, v.v), percentile: v.pct ?? null, pool: `head coaches with ${idx.meta.rules.min_career_seasons}+ seasons and ${idx.meta.rules.min_career_games}+ games, ${s.first} on`, pool_size: v.pool ?? null, sample: v.n, seasons_covered: v.seasons, small_sample: v.n < s.thr, lower_is_better: !!s.lower, since: s.first, what: s.what }
+      const row = { key: s.key, label: s.label, group: g, kind: s.kind === 'good' ? 'how good' : 'how much', value: v.v, display: display(s.unit, v.v), percentile: v.pct ?? null, pool: careerPool(idx, s, v), pool_size: v.pool ?? null, sample: v.n, seasons_covered: v.seasons, small_sample: v.n < s.thr, lower_is_better: !!s.lower, since: s.first, what: s.what }
       stats.push(row)
-      L.push(`- ${s.label}: ${row.display} (${row.percentile == null ? 'not ranked' : `${ordinal(row.percentile)} percentile of ${row.pool_size}`}; ${row.kind}${s.lower ? '; lower is better' : ''}${row.small_sample ? '; small sample' : ''}; ${row.seasons_covered} season${row.seasons_covered === 1 ? '' : 's'})`)
+      L.push(`- ${s.label}: ${row.display} (${row.percentile == null ? 'not ranked' : `${ordinal(row.percentile)} percentile, season by season (${row.pool_size} coaches ranked)`}; ${row.kind}${s.lower ? '; lower is better' : ''}${row.small_sample ? '; small sample' : ''}; ${row.seasons_covered} season${row.seasons_covered === 1 ? '' : 's'})`)
     }
   }
   return { stats, lines: L }
 }
 
-function seasonLines(idx, p, full) {
+export function seasonLines(idx, p, full) {
   const L = ['Season by season, newest first']
   const rows = []
   for (const s of p.seasons.slice().reverse()) {
@@ -156,6 +181,19 @@ function seasonLines(idx, p, full) {
     }
     L.push(bits.join(' · '))
   }
+  // B28: the seasons before the game-level data (1946-47 to 1995-96, and any season it lacks) come from
+  // Basketball-Reference's record rows, which the page already holds; until Dec 2026 a coach whose career
+  // ended before 1996-97 (Red Auerbach) had an empty "Season by season"
+  const have = new Set(p.seasons.map((s) => `${s.season} ${s.team}`))
+  const older = (p.records || []).filter((r) => !have.has(`${r.season} ${r.team}`)).slice().reverse()
+  for (const r of older) {
+    rows.push({ season: r.season, team: r.team, league: r.lg, games: r.g, wins: r.w, losses: r.l, playoff_record: r.pg ? record(r.pw, r.pl) : null, finish: r.finish ?? null, remarks: r.remarks ?? null, source: 'Basketball-Reference season record' })
+    const bits = [`${r.season} ${r.team}${r.lg && r.lg !== 'NBA' ? ` (${r.lg})` : ''} ${record(r.w, r.l)}`]
+    if (r.pg) bits.push(`playoffs ${record(r.pw, r.pl)}`)
+    if (r.remarks) bits.push(r.remarks)
+    L.push(bits.join(' · '))
+  }
+  if (older.length) L.push(`Seasons with no game-level data (before 1996-97) are Basketball-Reference's season records: wins, losses and the playoffs, without the game-level numbers.`)
   L.push(`Percentiles in a season are among that season's coaches with ${idx.meta.rules.min_season_games}+ games. "vs talent" and "vs market" are per 82 games.`)
   return { rows, lines: L }
 }
@@ -171,7 +209,7 @@ async function rotationBlock(idx, p, season, notes) {
   const r = srow.rotation, bc = r.by_cause || {}
   say(notes, L, idx.meta.model_note)
   L.push(`${srow.season} ${srow.team}, ${r.games} games: ${(100 * (1 - r.off_script)).toFixed(1)}% of scripted player-minutes went to script${srow.pct?.stability ? ` (${ordinal(srow.pct.stability)} percentile of the season)` : ''}. Off script by cause: absence ${(100 * (bc.absence || 0)).toFixed(1)}%, blowout ${(100 * (bc.blowout || 0)).toFixed(1)}%, foul trouble ${(100 * (bc.foul || 0)).toFixed(1)}%, choice ${(100 * (bc.choice || 0)).toFixed(1)}%.`)
-  if (r.after_loss != null && r.after_win != null) L.push(`After a loss the rotation ran ${display('sgn1', 100 * (r.after_loss - r.after_win))} points more off script than after a win.`)
+  if (r.after_loss != null && r.after_win != null) L.push(afterLossLine(100 * (r.after_loss - r.after_win)))
   if (r.hot?.n) L.push(`Hot hand: ${display('sgn1', r.hot.extra_q4)} fourth-quarter minutes against his usual windows on ${r.hot.n} nights a man was 8+ over his average through three (a tendency).`)
   const sh = r.shape || {}
   L.push(`Shape: ${sh.depth10} men at 10+ minutes a game, top five ${(100 * sh.top5).toFixed(0)}% of minutes, starters ${sh.starters_min} minutes between them, first substitution at ${sh.first_sub != null ? (sh.first_sub / 60).toFixed(1) : '—'} minutes, stints ${sh.spell} minutes, ${sh.all_bench} all-bench minutes a game.`)
@@ -199,7 +237,7 @@ function managementBlock(idx, p) {
     const s = idx.stats.find((x) => x.key === k), v = p.career.stats[k]
     if (!s || !v) continue
     stats.push({ key: k, label: s.label, value: v.v, display: display(s.unit, v.v), percentile: v.pct ?? null, pool_size: v.pool ?? null, sample: v.n, small_sample: v.n < s.thr, lower_is_better: !!s.lower, what: s.what })
-    L.push(`- ${s.label}: ${display(s.unit, v.v)}${v.pct != null ? ` (${ordinal(v.pct)} of ${v.pool})` : ' (not ranked)'}${v.n < s.thr ? ', small sample' : ''}`)
+    L.push(`- ${s.label}: ${display(s.unit, v.v)}${v.pct != null ? ` (${ordinal(v.pct)} season by season, ${v.pool} coaches ranked)` : ' (not ranked)'}${v.n < s.thr ? ', small sample' : ''}`)
   }
   const ch = S.reduce((a, s) => { for (const [k, v] of Object.entries(s.management.challenges || {})) a[k] = (a[k] || 0) + v; return a }, {})
   if (ch.n) L.push(`Challenges: ${ch.n} in all, ${ch.overturned || 0} overturned, ${ch.supported || 0} upheld, ${ch.stands || 0} stood; ${ch.q4 || 0} in the fourth or overtime; ${ch.to_lost || 0} cost a timeout.`)
@@ -222,14 +260,16 @@ function identityBlock(idx, p) {
   if (comps.length) L.push(`Coaches most like him on the fingerprint (tendencies only): ${comps.map((c) => `${c.name} (closer than ${c.closer_than_pct_of_pairs}% of pairs)`).join(', ')}.`)
   // each change: the values [before, his first season, after he left] and the same three as percentiles
   // among that season's teams (lower-is-better flipped), so the distance is the size of the change
+  // values and percentiles run [the season before, each of his seasons there, the season after] (B05: his first season only, before Dec 2026)
   const arrivals = (p.arrivals || []).map((a) => ({ team: a.team, before: a.before_season, first: a.first_season, last: a.last_season, after: a.after_season,
+    seasons: a.seasons || [a.first_season], in_progress: a.in_progress || null,
     changes: Object.fromEntries(Object.entries(a.rows || {}).map(([k, r]) => [k, Array.isArray(r) ? { values: r, percentiles: [] } : { values: r.v, percentiles: r.p }])) }))
-  const chg = (a, k, unit) => { const c = a.changes[k]; return c ? c.values.map((v, i) => `${display(unit, v)}${c.percentiles[i] != null ? ` (${c.percentiles[i]}th pct)` : ''}`).join(' → ') : '—' }
-  for (const a of arrivals) L.push(`Arrival at ${a.team}: ${a.before || '—'} → ${a.first} → ${a.after || 'still there'}: net ${chg(a, 'net', 'sgn1')}, pace ${chg(a, 'pace', 'num1')}, 3PA rate ${chg(a, 'fg3r', 'pct1')} (team-season figures, whoever coached; percentiles among that season's teams).`)
+  const chg = (a, k, unit) => { const c = a.changes[k]; return c ? c.values.map((v, i) => `${display(unit, v)}${c.percentiles[i] != null ? ` (${ordinal(c.percentiles[i])} pct)` : ''}`).join(' → ') : '—' }
+  for (const a of arrivals) L.push(`Arrival at ${a.team}: ${a.before || '—'} → ${a.seasons.map((x) => `${x}${x === a.in_progress ? ' (in progress)' : ''}`).join(' → ')} → ${a.after || 'still there'}: net ${chg(a, 'net', 'sgn1')}, pace ${chg(a, 'pace', 'num1')}, 3PA rate ${chg(a, 'fg3r', 'pct1')} (team-season figures, whoever coached; percentiles among that season's teams).`)
   return { structured: { stats, fingerprint: fp, comps, arrivals }, lines: L }
 }
 
-function contextBlock(idx, p) {
+export function contextBlock(idx, p) {
   const S = p.seasons.filter((s) => s.splits && s.g >= 20)
   const L = ['Situation by situation (net rating in each bucket minus his net that season, games-weighted over his career)']
   if (!S.length) { L.push('Too few games for splits.'); return { structured: null, lines: L } }
@@ -247,17 +287,18 @@ function contextBlock(idx, p) {
     out[split] = Object.fromEntries(Object.entries(buckets).map(([b, x]) => [b, { games: x.g, record: record(x.w, x.g - x.w), net_gap: +(x.gap / x.g).toFixed(2), league_typical_gap: +(x.lg / x.g).toFixed(2) }]))
     L.push(`- ${split}: ${Object.entries(out[split]).map(([b, v]) => `${b} ${v.record}, ${display('sgn1', v.net_gap)} (league ${display('sgn1', v.league_typical_gap)})`).join('; ')}`)
   }
-  const tc = S.filter((s) => s.splits.tempo?.toward_own != null)
-  const tempo = tc.length ? tc.reduce((a, s) => a + s.splits.tempo.toward_own * s.splits.tempo.n, 0) / tc.reduce((a, s) => a + s.splits.tempo.n, 0) : null
-  if (tempo != null) L.push(`Tempo control: the game's pace sat ${(100 * tempo).toFixed(0)}% of the way from the opponent's usual pace to his.`)
-  return { structured: { splits: out, tempo_control: tempo }, lines: L }
+  const tempo = tempoControl(S)
+  // under the stat's settle point (41 games) a slope over a few games is noise: Pat Delany's one game in 2021-22 reads −1500%
+  const tn = S.reduce((a, s) => a + (s.splits?.tempo?.toward_own != null ? s.splits.tempo.n || 0 : 0), 0), thr = idx.stats.find((s) => s.key === 'tempo_ctl')?.thr ?? 41
+  if (tempo != null) L.push(`Tempo control: the game's pace sat ${(100 * tempo).toFixed(0)}% of the way from the opponent's usual pace to his${tn < thr ? ` (${plural(tn, 'game')}, under its settle point of ${thr}: small sample)` : ''}.`)
+  return { structured: { splits: out, tempo_control: tempo, tempo_games: tn, tempo_small_sample: tn < thr }, lines: L }
 }
 
 function developmentBlock(idx, p) {
   const L = ['Players under him (1997-98 on)']
   const a = p.career.stats.aging, y = p.career.stats.aging_young
   if (!a) { L.push('No development figure: too few players with 500 minutes in consecutive seasons.'); return { structured: null, lines: L } }
-  L.push(`Beats the aging curve: ${display('sgn1', a.v)} percentile points of position-adjusted BPM per player-season against age expectation${a.pct != null ? ` (${ordinal(a.pct)} of ${a.pool})` : ''}, ${Math.round(a.n).toLocaleString()} weighted minutes.${y ? ` Players 24 and under: ${display('sgn1', y.v)}${y.pct != null ? ` (${ordinal(y.pct)} of ${y.pool})` : ''}.` : ''} Selection, the team's development staff and regression to the mean all live in this number.`)
+  L.push(`Beats the aging curve: ${display('sgn1', a.v)} percentile points of position-adjusted BPM per player-season against age expectation${a.pct != null ? ` (${ordinal(a.pct)} season by season, ${a.pool} coaches ranked)` : ''}, ${Math.round(a.n).toLocaleString()} weighted minutes.${y ? ` Players 24 and under: ${display('sgn1', y.v)}${y.pct != null ? ` (${ordinal(y.pct)} season by season, ${y.pool} coaches ranked)` : ''}.` : ''} Selection, the team's development staff and regression to the mean all live in this number.`)
   const rows = p.seasons.flatMap((s) => (s.development?.players || []).map((r) => ({ season: s.season, player_id: r[0], age: r[1], bpm_before: r[2], bpm_after: r[3], expected_change: r[4], weight_minutes: r[5] }))).sort((x, z) => (z.bpm_after - z.bpm_before - z.expected_change) - (x.bpm_after - x.bpm_before - x.expected_change))
   const mv = p.seasons.filter((s) => s.mvi)
   const youth = mv.length ? mv.reduce((s_, s) => s_ + s.mvi.young_min_share * s.g, 0) / mv.reduce((s_, s) => s_ + s.g, 0) : null

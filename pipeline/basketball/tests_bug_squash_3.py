@@ -1,0 +1,408 @@
+"""Checks for the Dec 8 2026 bug squash, wave 3: NBA Coaching Savant's career card, Leaders, record, bio
+and tree (B01, B02, B03, B04, B05, B08, B16, B18, B19, B20, B21, B22, B23, B25, B28, B29). Offline: bio blocks
+written in Basketball-Reference's shape (BIO, below) and made-up seasons. Each check fails on the bug it
+is named for.
+
+    python3 pipeline/basketball/tests_bug_squash_3.py
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "coaching"))
+sys.path.insert(0, os.path.join(HERE, ".."))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+
+
+class B04(unittest.TestCase):
+    """One ordinal rule, Python and JavaScript alike: "2nd", "22nd", "92nd", "11th", "111th"."""
+
+    def test_python_table(self):
+        from ordinal import ordinal
+        want = {1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 11: "11th", 12: "12th", 13: "13th", 21: "21st", 22: "22nd",
+                23: "23rd", 92: "92nd", 99: "99th", 101: "101st", 111: "111th", 112: "112th", 113: "113th", 122: "122nd"}
+        self.assertEqual({n: ordinal(n) for n in want}, want)
+        self.assertEqual(ordinal(None), "—")
+        self.assertEqual(ordinal(91.6), "92nd")
+
+    def test_python_and_javascript_agree(self):
+        from ordinal import ordinal
+        js = subprocess.run(["node", "--input-type=module", "-e",
+                             f"import {{ ordinal }} from '{ROOT}/api/_core.js'; console.log(JSON.stringify(Array.from({{length: 250}}, (_, i) => ordinal(i + 1))))"],
+                            capture_output=True, text=True, check=True).stdout
+        self.assertEqual(json.loads(js), [ordinal(n) for n in range(1, 251)])
+
+    def test_scouting_lines_use_it(self):
+        import modules as MD
+        import config as CF
+        s = next(x for x in CF.STATS if x["key"] == "pace")
+        lines = MD.scouting({"pace": (101.0, 300, 3)}, {"pace": 92}, {"pace": 116}, "X")
+        self.assertIn("92nd percentile", lines[0]["text"])
+        lines = MD.scouting_season({"pace": (101.0, 41)}, {"pace": 2}, {"pace": 30}, "2026-27", 41)
+        self.assertIn("2nd percentile", lines[0]["text"])
+        self.assertEqual(s["group"], lines[0]["group"])
+
+    def test_no_hand_written_suffix_left(self):
+        """The coaching pipeline and connector write no "{p}th" of their own."""
+        import re
+        for rel in ("pipeline/basketball/coaching/modules.py", "api/_bcoaching.js", "api/_basketball-ext.js", "pipeline/news/wce_line.py",
+                    "pipeline/cfb/value.py", "pipeline/college/coaching/build.py"):
+            src = open(os.path.join(ROOT, rel)).read()
+            self.assertIsNone(re.search(r"\}th\b|\.0f\}th", src), rel)
+
+
+# Bio blocks written by hand in the shape of a Basketball-Reference coach page's header (#meta, one
+# "<strong>Label:</strong>" paragraph per field, the "More coach info" button and its inline menu script, then
+# the ad block). The facts are the coaches'; the markup is ours, not copied from the site (the repo is public).
+MENU = ('<button id="meta_more_button" class="opener">More coach info</button>\n<script>\n// see sr.menus.js:sr_menus_checkInfoCookie\n'
+        'function sr_menus_checkInfoCookie_inline(browserType) { var el = document.getElementById("info"); if (!el) { return; } }\n</script>\n')
+BIO = {
+    "johnsmi99c": '<div id="meta"><div class="nothumb"><h1><span>Mitch Johnson</span></h1>\n'
+                  '<p><strong>Born:</strong> <span id="necro-birth" data-birth="1986-11-29">November 29, 1986</span> in Seattle, Washington</p>\n'
+                  + MENU + '</div></div><div class="adblock"></div>',
+    "riverdo01c": '<div id="meta"><div><h1><span>Doc Rivers</span></h1>\n<p><strong>Glenn Anton Rivers</strong> (Doc)</p>\n'
+                  '<p><strong>Born:</strong> <span id="necro-birth" data-birth="1961-10-13">October 13, 1961</span> in Chicago, Illinois</p>\n'
+                  '<p>\n  <strong>\n    High School:\n  </strong>\n    Proviso East in Maywood, Illinois\n</p>\n'
+                  '<p><strong>College:</strong> Marquette</p>\n'
+                  '<p><strong>Relatives</strong>: Son&nbsp;<a href="/players/r/riverau01.html">Austin&nbsp;Rivers</a></p>\n'
+                  '<p><strong>Hall of Fame:</strong> Inducted as Coach in 2026</p>\n'
+                  '<p><strong>As Player:</strong> 864 G, 10.9 PPG, 3.0 RPG, 5.7 APG (<a href="/players/r/riverdo01.html">Full Record</a>)</p>\n'
+                  + MENU + '</div></div><div class="adblock"></div>',
+    "cartefr01c": '<div id="meta"><div class="nothumb"><h1><span>Fred Carter</span></h1>\n'
+                  '<p><strong>Born:</strong> <span id="necro-birth" data-birth="1945-02-14">February 14, 1945</span> in Philadelphia, Pennsylvania</p>\n'
+                  '<p>\n  <strong>\n    High Schools:\n  </strong>\n    Benjamin Franklin in Philadelphia, Pennsylvania,\n    Temple Prep in Philadelphia, Pennsylvania\n</p>\n'
+                  '<p><strong>College:</strong> Mount St. Mary\'s University</p>\n'
+                  '<p><strong>As Player:</strong> 611 G, 15.2 PPG, 3.9 RPG, 3.5 APG (<a href="/players/c/cartefr01.html">Full Record</a>)</p>\n'
+                  + MENU + '</div></div><div class="adblock"></div>',
+}
+
+
+class B03(unittest.TestCase):
+    """The bio reads each labelled paragraph: no menu script, no "Relatives" in a college, no high schools
+    in a birthplace."""
+
+    def parse(self, slug):
+        import br_coaches as BC
+        return BC.parse_coach("<html><body>" + BIO[slug] + "</body></html>", slug)
+
+    def test_mitch_johnson(self):
+        c = self.parse("johnsmi99c")
+        self.assertEqual(c["birthplace"], "Seattle, Washington")
+        self.assertEqual(c["name"], "Mitch Johnson")
+
+    def test_doc_rivers(self):
+        c = self.parse("riverdo01c")
+        self.assertEqual(c["college"], "Marquette")
+        self.assertEqual(c["high_school"], "Proviso East in Maywood, Illinois")
+        self.assertEqual(c["birthplace"], "Chicago, Illinois")
+        self.assertTrue(c["hof"])
+        self.assertEqual(c["player_games"], 864)
+
+    def test_two_high_schools(self):
+        c = self.parse("cartefr01c")
+        self.assertEqual(c["birthplace"], "Philadelphia, Pennsylvania")
+        self.assertTrue(c["high_school"].startswith("Benjamin Franklin in Philadelphia, Pennsylvania"))
+
+    def test_no_page_code_in_any_field(self):
+        for slug in ("johnsmi99c", "riverdo01c", "cartefr01c"):
+            c = self.parse(slug)
+            for k in ("birthplace", "college", "high_school"):
+                v = c.get(k) or ""
+                for junk in ("More coach info", "sr_menus", "function", "Relatives", "&nbsp;", "High Schools"):
+                    self.assertNotIn(junk, v, (slug, k))
+
+
+class B20(unittest.TestCase):
+    """A stat's direction matches its words: "Negative is good" or "Lower is better" ranks low values high,
+    and a "how much" stat ranks more of what its label names higher (NBA and college configs)."""
+
+    def check(self, stats):
+        import re
+        for s in stats:
+            w = (s["what"] + " " + s["formula"]).lower()
+            says_low = bool(re.search(r"negative is good|lower is better", w))
+            if s["kind"] == "much" and s["unit"] != "rank":      # a rank counts down: 1st is the most (class_rank)
+                self.assertFalse(s["lower"], f"{s['key']}: a tendency ranks more of it higher")
+            elif says_low:
+                self.assertTrue(s["lower"], f"{s['key']}: says lower is better but ranks higher values higher")
+
+    def test_nba(self):
+        import config as CF
+        self.check(CF.STATS)
+        self.assertTrue(CF.BY_KEY["run_stop"]["lower"])
+        self.assertFalse(CF.BY_KEY["sec_poss"]["lower"])
+
+    def test_college(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("ccfg", os.path.join(ROOT, "pipeline", "college", "coaching", "config.py"))
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        self.check(m.STATS)
+
+
+def seasons_of(rows):
+    """[(season, team, coach, games, {key: (value, n)})] -> values, games_of."""
+    values, games = {}, {}
+    for season, team, coach, g, vals in rows:
+        values[(season, team, coach)] = vals
+        games[(season, team, coach)] = g
+    return values, games
+
+
+class B01B08(unittest.TestCase):
+    """Career percentiles are season by season: a coach at the same place in every season's pool keeps that
+    place whatever the league did, where ranking raw career values put the modern coach far above."""
+
+    def league(self):
+        # two eras: 1997-98 everyone's pace is 90-94, 2025-26 everyone's is 98-102; "old" and "new" sit in the
+        # middle of their seasons (92 and 100), each team 82 games
+        rows = []
+        for i, p in enumerate([90, 91, 92, 93, 94]):
+            rows.append(("1997-98", f"T{i}", "old" if p == 92 else f"o{i}", 82, {"pace": (float(p), 82)}))
+        for i, p in enumerate([98, 99, 100, 101, 102]):
+            rows.append(("2025-26", f"T{i}", "new" if p == 100 else f"n{i}", 82, {"pace": (float(p), 82)}))
+        return seasons_of(rows)
+
+    def test_middle_of_each_season_is_the_middle(self):
+        import modules as MD
+        values, games = self.league()
+        pl = MD.season_placements(values, games)
+        first = lambda key: "1996-97"   # noqa: E731
+        old = MD.career_season_pct([k for k in values if k[2] == "old"], values, pl, games, first)
+        new = MD.career_season_pct([k for k in values if k[2] == "new"], values, pl, games, first)
+        self.assertEqual(old["pace"][0], 50)
+        self.assertEqual(new["pace"][0], 50)
+        # what the old rule did: raw values ranked across the two coaches
+        raw = MD.pct_rank([("old", 92.0), ("new", 100.0)])
+        self.assertGreater(raw["new"], raw["old"])
+
+    def test_a_full_season_gets_its_season_percentile(self):
+        import modules as MD
+        values, games = self.league()
+        pl = MD.season_placements(values, games)
+        sp = MD.season_percentiles({(k[1], k[2]): v for k, v in values.items() if k[0] == "2025-26"},
+                                   {(k[1], k[2]): games[k] for k in values if k[0] == "2025-26"})
+        for k in values:
+            if k[0] == "2025-26":
+                self.assertEqual(pl[k]["pace"], sp[(k[1], k[2])]["pace"])
+
+    def test_a_short_stint_is_placed_against_the_season(self):
+        import modules as MD
+        values, games = self.league()
+        values[("2025-26", "T9", "short")] = {"pace": (103.0, 12)}
+        games[("2025-26", "T9", "short")] = 12
+        pl = MD.season_placements(values, games)
+        self.assertEqual(pl[("2025-26", "T9", "short")]["pace"], 99)       # above every full season
+        self.assertNotIn(("2025-26", "T9", "short"), [k for k in values if games[k] >= 41 and "short" in k[2]])
+
+    def test_weighted_by_games_inside_the_window(self):
+        import modules as MD
+        values = {("2001-02", "A", "c"): {"ato": (1.2, 30)}, ("2003-04", "A", "c"): {"ato": (1.0, 60)},
+                  ("2004-05", "A", "c"): {"ato": (0.9, 30)}}
+        games = {k: 82 for k in values}
+        pl = {("2001-02", "A", "c"): {"ato": 99}, ("2003-04", "A", "c"): {"ato": 80}, ("2004-05", "A", "c"): {"ato": 20}}
+        got = MD.career_season_pct(list(values), values, pl, games, lambda key: "2002-03")
+        self.assertEqual(got["ato"], (round((80 * 60 + 20 * 30) / 90), 2))   # the 2001-02 season is outside, events weight
+
+
+class B18(unittest.TestCase):
+    """3+ seasons and 150+ games inside the stat's own window."""
+
+    def test_window_sample(self):
+        import modules as MD
+        keys = [("1998-99", "NYK", "c"), ("2001-02", "NYK", "c"), ("2002-03", "NYK", "c"), ("2003-04", "NYK", "c")]
+        games = {keys[0]: 50, keys[1]: 82, keys[2]: 82, keys[3]: 39}
+        self.assertEqual(MD.window_sample(keys, games, "1996-97"), (4, 253))
+        self.assertEqual(MD.window_sample(keys, games, "2002-03"), (2, 121))    # Don Chaney's case: not ranked there
+
+    def test_build_reads_the_window(self):
+        src = open(os.path.join(HERE, "coaching", "build.py")).read()
+        self.assertIn("stat_ok = {(slug, key) for slug in eligible for key in CF.BY_KEY if in_window(slug, first_of(key))}", src)
+        self.assertNotIn("hc_seasons.get(slug, 0) >= CF.MIN_CAREER_SEASONS", src)
+
+
+class B25(unittest.TestCase):
+    """Tempo control is a slope, bounded where a mean of ratios ran to 197%."""
+
+    def test_close_usual_paces_do_not_blow_it_up(self):
+        import cts as CT
+        rows = [dict(pace=100.0, own_pace_prior=101.0, opp_pace_prior=100.0, tempo_vs_expected=0.0),   # ratio 0
+                dict(pace=99.0, own_pace_prior=98.0, opp_pace_prior=97.0, tempo_vs_expected=1.5),     # ratio 2
+                dict(pace=90.0, own_pace_prior=100.0, opp_pace_prior=99.0, tempo_vs_expected=-9.5),   # ratio -9
+                dict(pace=104.0, own_pace_prior=105.0, opp_pace_prior=95.0, tempo_vs_expected=4.0)]   # ratio 0.9
+        t = CT.tempo_control(rows)
+        mean_ratio = (0 + 2 - 9 + 0.9) / 4
+        self.assertLess(mean_ratio, -1)                      # the old figure: -152%
+        self.assertAlmostEqual(t["toward_own"], round((0 * 1 + 2 * 1 - 9 * 1 + 9 * 10) / (1 + 1 + 1 + 100), 3))
+        self.assertEqual(t["n"], 4)
+        self.assertEqual((t["sxx"], t["sxy"]), (103.0, 83.0))
+
+    def test_no_games_no_figure(self):
+        import cts as CT
+        self.assertIsNone(CT.tempo_control([])["toward_own"])
+
+
+class B22(unittest.TestCase):
+    """A game with no line on ESPN's game page takes the core odds feed's, chosen the same way."""
+
+    def test_pick_odds(self):
+        import gamefile as GF
+        core = [{"provider": "ESPN BET - Live Odds", "spread": None}, {"provider": "ESPN BET", "details": "CHI -4.5", "spread": 4.5, "ou": 224.5}]
+        self.assertEqual(GF.pick_odds(core), {"provider": "ESPN BET", "home_spread": 4.5, "ou": 224.5})
+        self.assertIsNone(GF.pick_odds([]))
+
+    def test_many_books_take_their_median(self):
+        """2023-24 lists 11-12 books a game; their median matches the game page's consensus 90% exact, 99% within ½."""
+        import gamefile as GF
+        books = [{"provider": p, "spread": s, "ou": o} for p, s, o in [("BetfairSportsbook", -4.0, 221.0), ("Caesars Sportsbook (Colorado)", -4.0, 221.5),
+                 ("DraftKings", -4.0, 221.0), ("ESPN BET", -3.5, 221.5), ("MGM", -4.5, 221.5), ("Unibet", -2.5, 220.5), ("accuscore", -4.0, 221.0)]]
+        self.assertEqual(GF.pick_core_odds(books), {"provider": "median of 7 books", "home_spread": -4.0, "ou": 221.0})
+        self.assertEqual(GF.pick_core_odds(books[3:4]), {"provider": "ESPN BET", "home_spread": -3.5, "ou": 221.5})
+        self.assertIsNone(GF.pick_core_odds([{"provider": "ESPN BET", "spread": None}]))
+        self.assertIn("pick_core_odds(core[", open(os.path.join(HERE, "coaching", "process.py")).read())
+
+    def test_a_season_file_is_read_again_when_the_feed_answers(self):
+        import process as P
+        old = {"n_games": 1230, "parser": P.parser_version(), "core_odds": 0}
+        self.assertFalse(P.stale(old, 1230, 0))
+        self.assertTrue(P.stale(old, 1230, 1319))
+
+    def test_core_odds_shape(self):
+        import espn_games as G
+        real = G.S._get
+        try:
+            G.S._get = lambda url: {"items": [
+                {"provider": {"name": "ESPN Bet - Live Odds", "priority": 1}, "spread": 13.5},
+                {"provider": {"name": "ESPN BET", "priority": 0}, "details": "CHI -4.5", "spread": 4.5, "overUnder": 224.5,
+                 "homeTeamOdds": {"favorite": False, "moneyLine": 150}, "awayTeamOdds": {"favorite": True, "moneyLine": -175}}]}
+            got = G.core_odds("401705008")
+        finally:
+            G.S._get = real
+        self.assertEqual(got, [{"provider": "ESPN BET", "details": "CHI -4.5", "spread": 4.5, "ou": 224.5, "home_fav": False,
+                                "away_fav": True, "home_ml": 150, "away_ml": -175}])
+
+    def test_market_stats_need_half_their_games_lined(self):
+        import config as CF
+        self.assertEqual(set(CF.MARKET_STATS), {"w_spread", "ats", "gap_fav"})
+        self.assertEqual(CF.MIN_LINE_SHARE, 0.5)
+
+
+class B29(unittest.TestCase):
+    """The tree: a staff table whose head coach is not of record is left out; the season of a coach's first
+    head job counts as served (an in-season promotion); a tie goes to the most recent."""
+
+    def coaches(self):
+        return {"borreja99c": dict(name="James Borrego", hc=[dict(season="2014-15", franchise="ORL")], ast=[
+                    dict(season="2010-11", franchise="NOP", role="Assistant Coach", lg="NBA"), dict(season="2011-12", franchise="NOP", role="Assistant Coach", lg="NBA"),
+                    dict(season="2012-13", franchise="ORL", role="Assistant Coach", lg="NBA"), dict(season="2013-14", franchise="ORL", role="Assistant Coach", lg="NBA"),
+                    dict(season="2014-15", franchise="ORL", role="Assistant Coach", lg="NBA")]),
+                "willimo01c": dict(name="Monty Williams", hc=[], ast=[]), "vaughja01c": dict(name="Jacque Vaughn", hc=[], ast=[]),
+                "silaspa01c": dict(name="Paul Silas", hc=[dict(season="1999-00", franchise="CHA")], ast=[])}
+
+    TEN = [dict(season="2010-11", team="NOP", coach="willimo01c"), dict(season="2011-12", team="NOP", coach="willimo01c"),
+           dict(season="2012-13", team="ORL", coach="vaughja01c"), dict(season="2013-14", team="ORL", coach="vaughja01c"),
+           dict(season="2014-15", team="ORL", coach="vaughja01c"), dict(season="2014-15", team="ORL", coach="borreja99c"),
+           dict(season="1999-00", team="CHA", coach="silaspa01c")]
+
+    def test_borrego(self):
+        import modules as MD
+        s = MD.suggest_mentors(self.coaches(), self.TEN, {})
+        self.assertEqual(s["borreja99c"]["mentor"], "vaughja01c")
+        self.assertEqual(s["borreja99c"]["under"][0], ["vaughja01c", 3, ["2012-13", "2013-14", "2014-15"]])
+
+    def test_a_tie_goes_to_the_most_recent(self):
+        import modules as MD
+        c = self.coaches()
+        c["borreja99c"]["ast"] = c["borreja99c"]["ast"][:4]
+        c["borreja99c"]["hc"] = [dict(season="2018-19", franchise="CHA")]
+        s = MD.suggest_mentors(c, self.TEN[:4], {})
+        self.assertEqual(s["borreja99c"]["mentor"], "vaughja01c")       # 2 and 2: Vaughn is the later
+
+    def test_in_his_first_season_only_the_coach_before_him(self):
+        """Bob Staak, Washington 1996-97: one game between Jim Lynam (fired Feb 3) and Bernie Bickerstaff (Feb 11)."""
+        import modules as MD
+        coaches = {"staakbo99c": dict(name="Bob Staak", hc=[dict(season="1996-97", franchise="WAS")],
+                                      ast=[dict(season="1996-97", franchise="WAS", role="Assistant Coach", lg="NBA")]),
+                   "lynamji99c": dict(name="Jim Lynam", hc=[], ast=[]), "bickebe99c": dict(name="Bernie Bickerstaff", hc=[], ast=[])}
+        ten = [dict(season="1996-97", team="WAS", coach="lynamji99c", first="1996-11-01"), dict(season="1996-97", team="WAS", coach="staakbo99c", first="1997-02-05"),
+               dict(season="1996-97", team="WAS", coach="bickebe99c", first="1997-02-11")]
+        s = MD.suggest_mentors(coaches, ten, {})["staakbo99c"]
+        self.assertEqual(s["mentor"], "lynamji99c")
+        self.assertFalse(s["tie"])
+        self.assertEqual(s["later"], [["bickebe99c", 1, ["1996-97"]]])
+
+    def test_a_staff_table_of_another_season_is_left_out(self):
+        import registry as RG
+        nba = {"1999-00": {"CHA": [dict(name="Monty Williams", role="Head Coach", head=True, nba_id=1),
+                                   dict(name="James Borrego", role="Assistant Coach", head=False, nba_id=2)]},
+               "2012-13": {"ORL": [dict(name="Jacque Vaughn", role="Head Coach", head=True, nba_id=3)]},
+               "2013-14": {"MEM": [dict(name="David Joerger", role="Head Coach", head=True, nba_id=4)]}}
+        coaches = dict(self.coaches(), joergda01c=dict(name="Dave Joerger", hc=[dict(season="2013-14", franchise="MEM")], ast=[]))
+        skip = RG.staff_mismatches(nba, coaches, self.TEN)
+        self.assertEqual(skip, {("1999-00", "CHA")})                    # Joerger's "David" is the same man
+        staff = RG.build_staff(coaches, nba, ["1999-00"], skip)
+        self.assertNotIn("CHA", staff.get("1999-00", {}))
+
+    def test_borrego_override_names_its_source(self):
+        import coach_tree_nba as TREE
+        o = TREE.OVERRIDES["borreja99c"]
+        self.assertEqual(o["mentor"], "popovgr99c")
+        self.assertTrue(o["source"].startswith("https://"))
+        self.assertTrue(o["unconfirmed"])
+
+
+class Gate(unittest.TestCase):
+    """refresh_live.pages_check, the nightly red light for B22, B02/B23 and B01/B08: quiet on a sound build,
+    a problem for each planted fault."""
+
+    def public(self, spread=4.5, at=(113, 70), pct=74, order=(85, 82)):
+        import gzip
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "bcs", "c")); os.makedirs(os.path.join(d, "bcs", "data", "games"))
+        rows = [["RS", spread if i % 10 else spread, f"g{i}"] for i in range(40)] + [["PO", None if spread is None else 2.5, "p1"]]
+        if spread == "few":
+            rows = [["RS", 4.5 if i < 30 else None, f"g{i}"] for i in range(40)]
+        gzip.open(os.path.join(d, "bcs", "data", "games", "2025-26.json.gz"), "wt").write(json.dumps({"columns": ["type", "spread", "gid"], "rows": rows}))
+        json.dump({"coaches": [{"id": "johnsmi99c"}], "leaders": [{"id": "pace", "rows": [{"name": "A", "pct": order[0]}, {"name": "B", "pct": order[1]}]}]},
+                  open(os.path.join(d, "bcs", "index.json"), "w"))
+        json.dump({"career": {"w": 113, "l": 70, "all_time": {"w": at[0], "l": at[1]}, "stats": {"pace": {"v": 100.5, "pct": pct, "pool": 116}}}},
+                  open(os.path.join(d, "bcs", "c", "johnsmi99c.json"), "w"))
+        return d
+
+    def test_sound(self):
+        import refresh_live as RL
+        self.assertEqual(RL.pages_check(self.public(), "2025-26"), [])
+
+    def test_lines_missing(self):
+        import refresh_live as RL
+        got = RL.pages_check(self.public(spread="few"), "2025-26")
+        self.assertEqual(len(got), 1)
+        self.assertIn("lines on 30 of 40 team-games", got[0])
+        self.assertEqual(RL.pages_check(self.public(spread="few"), "2014-15"), [])     # no line before 2015-16
+
+    def test_no_spread_column_at_all(self):
+        """2023-24 before B22: the table writer drops a column that is empty all season."""
+        import gzip
+        import refresh_live as RL
+        d = self.public()
+        gzip.open(os.path.join(d, "bcs", "data", "games", "2025-26.json.gz"), "wt").write(json.dumps({"columns": ["type", "gid"], "rows": [["RS", "g1"], ["RS", "g2"]]}))
+        self.assertEqual(RL.pages_check(d, "2025-26"), ["lines on 0 of 2 team-games (0.0%; espn_games.py odds 2025-26)"])
+
+    def test_record_behind_the_games(self):
+        import refresh_live as RL
+        got = RL.pages_check(self.public(at=(95, 67)), "2025-26")
+        self.assertEqual(got, ["johnsmi99c: all-time 95-67 behind the games since 1996-97 113-70"])
+
+    def test_percentile_out_of_range_and_board_out_of_order(self):
+        import refresh_live as RL
+        self.assertEqual(len(RL.pages_check(self.public(pct=0), "2025-26")), 1)
+        self.assertIn("board pace: row 2", RL.pages_check(self.public(order=(80, 82)), "2025-26")[0])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

@@ -101,7 +101,7 @@ function renderIdentity(sr){
   if (b.hof) acc.push('<span class="acco">Hall of Fame</span>');
   if (c.career.eligible) acc.push(`<span class="acco" title="ranked against ${IDX.meta.rules.career_pool} careers with ${IDX.meta.rules.min_career_seasons}+ seasons and ${IDX.meta.rules.min_career_games}+ games">ranked career</span>`);
   if (b.stub) acc.push('<span class="acco">no Basketball-Reference page</span>');
-  const meta = `${teams.map(t => `<b>${esc(t)}</b>`).join(', ')}${at.first ? ` · ${at.first}–${(at.last || '').slice(0, 7)}` : ''} · ${at.seasons} season${at.seasons === 1 ? '' : 's'} as head coach${at.po_seasons ? ` · ${at.po_seasons} playoff seasons (${c.career.pw}–${c.career.pl} since 1996-97)` : ''}${bits.length ? '<br>' + bits.join(' · ') : ''}`;
+  const meta = `${teams.map(t => `<b>${esc(t)}</b>`).join(', ')}${at.first ? ` · ${at.first}–${(at.last || '').slice(0, 7)}` : ''} · ${at.seasons} season${at.seasons === 1 ? '' : 's'} as head coach${at.po_seasons ? ` · ${at.po_seasons} playoff season${at.po_seasons === 1 ? '' : 's'} (${c.career.pw}–${c.career.pl} since 1996-97)` : ''}${bits.length ? '<br>' + bits.join(' · ') : ''}`;
   let ch = '<div class="cmpbar">';
   if (cmp.length) {
     const yr = sr ? startYear(sr.season) : null;
@@ -152,7 +152,7 @@ function renderControls(sr){
   const label = state.mode === 'career' ? 'Career' : `${state.mode}${state.mode === peak ? ' <span class="selx-star">★</span>' : ''}`;
   const opts = [`<button type="button" class="selx-opt" role="option" data-s="career" aria-selected="${state.mode === 'career'}"><span>Career</span><span class="selx-tag">${COACH.career.eligible ? 'ranked pool' : 'not ranked'}</span></button>`]
     .concat(S.slice().reverse().map(s => `<button type="button" class="selx-opt" role="option" data-s="${s.season}" aria-selected="${state.mode === s.season}"><span>${s.season}${s.season === peak ? ' <span class="selx-star">★</span>' : ''}</span><span class="selx-tag">${s.team}${s.season === cur ? ' · live' : ''}${s.g < IDX.meta.rules.min_season_games && s.season !== cur ? ' · ' + s.g + ' g' : ''}</span></button>`));
-  const rank = state.mode === 'career' ? `the career pool, ${IDX.meta.rules.career_pool} coaches` : (sr && liveMode(sr) ? `this season's coaches with 10+ games, provisional` : `${state.mode}'s coaches with ${IDX.meta.rules.min_season_games}+ games`);
+  const rank = state.mode === 'career' ? `each season's coaches, averaged over his seasons (career pool ${IDX.meta.rules.career_pool})` : (sr && liveMode(sr) ? `this season's coaches with 10+ games, provisional` : `${state.mode}'s coaches with ${IDX.meta.rules.min_season_games}+ games`);
   return `<div class="controls"><div class="ctl"><span class="ctl-lab">Season</span><div class="selx" id="selx"><button type="button" class="selx-btn" id="selxBtn" aria-haspopup="listbox" aria-expanded="false"><span>${label}</span><span class="selx-caret" aria-hidden="true">▾</span></button><div class="selx-pop" id="selxPop" role="listbox" hidden>${opts.join('')}</div></div></div>
     <div class="ctl"><span class="ctl-lab">Ranked against</span><span style="font-family:var(--mono);font-size:12px">${rank}</span></div>
     <div class="legend"><div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div><div class="leg"><span class="goldswatch"></span>a tendency</div><div class="leg"><span class="hatchswatch"></span>under its settle point</div></div></div>`;

@@ -4,7 +4,9 @@ all_savant_doc.py: writes COLLEGE-ALL-SAVANT.md from the published tables and th
 """
 import json,gzip,os,sys
 sys.path.insert(0,'pipeline/basketball')
+sys.path.insert(0,'pipeline')
 from namematch import words
+from ordinal import ordinal
 H=os.path.expanduser('~/Basketball-Savant/out/cbb/')
 R=lambda p:json.loads(gzip.decompress(open('public/cbb/'+p+'.gz','rb').read()))
 for p,a,b in (('pipeline/college/config.py','Missed games cost him. The number','Missed games cost value. The number'),('tools/savant-cbb/page-src/05a-page.js','Missed games cost a player: he earns nothing on nights he doesn’t play.','Missed games count: a player earns nothing on a night not played.')):
@@ -151,7 +153,7 @@ A check, never a target: no AP name touches the fit. AP lists are from each year
 - **The 2-2-1 shape** costs {dv['no 2-2-1 shape (top 15 by value)']['overlap']-dv['as built']['overlap']} names.
 - **Replacement level** moves it by {dv['one replacement level for all positions']['overlap']-dv['as built']['overlap']}: the three positions' levels are nearly the same.
 - **Raw vs adjusted, and games played:** the adjustment and counting possessions both raise the overlap. Taking away the adjustment moves it to {dv['raw stats, not adjusted']['overlap']}, and ignoring games played to {dv["rate, so games don't count"]['overlap']}.
-- **What's left is team success.** The AP players we miss played for teams ranked a median {prof['miss'][2]:.0f}th, and the players we pick that AP doesn't were on teams ranked {prof['ours'][2]:.0f}th. Their usage and scoring are close ({prof['miss'][0]} and {prof['ours'][0]} usage, {prof['miss'][1]} and {prof['ours'][1]} points per 70). That fits voters rewarding winning, which Savant value doesn't: it rates the player, and the schedule adjustment is its only team context. This is a comparison of medians, not a test of cause.
+- **What's left is team success.** The AP players we miss played for teams ranked a median {ordinal(prof['miss'][2])}, and the players we pick that AP doesn't were on teams ranked {ordinal(prof['ours'][2])}. Their usage and scoring are close ({prof['miss'][0]} and {prof['ours'][0]} usage, {prof['miss'][1]} and {prof['ours'][1]} points per 70). That fits voters rewarding winning, which Savant value doesn't: it rates the player, and the schedule adjustment is its only team context. This is a comparison of medians, not a test of cause.
 
 ## 2025-26 next to the AP teams
 

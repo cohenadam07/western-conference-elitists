@@ -464,8 +464,38 @@ def nba_staff(seasons):
     return out
 
 
-def build_staff(coaches, nba, seasons):
-    """Per team-season: the staff from both sources, merged by name."""
+def same_coach(a, b):
+    """Two spellings of one coach: the same normalized name, or the same surname and first initial (the
+    NBA's "David Joerger", "Ty Corbin", "T.J. DiLeo" for Dave Joerger, Tyrone Corbin, Tony DiLeo)."""
+    a, b = norm(a).split(), norm(b).split()
+    return a == b or (bool(a) and bool(b) and a[-1] == b[-1] and a[0][0] == b[0][0])
+
+
+def staff_mismatches(nba, coaches, tenures):
+    """{(season, franchise)} whose NBA staff table names a head coach who did not coach that team that
+    season. The NBA's CommonTeamRoster gives a past season the staff of the day it was fetched: 1999-00 came
+    back as every team's 2010-11 staff (Larry Drew's Hawks, Doc Rivers's Celtics), and a team that changed
+    coaches after a season shows the new man and his staff (2012-13 Hawks: Budenholzer). Until Dec 2026
+    those staffs were merged as the season's own: James Borrego "on Charlotte's 1999-00 staff" (B29)."""
+    heads = defaultdict(set)
+    for t in tenures:
+        heads[(t["season"], t["team"])].add(coaches[t["coach"]]["name"])
+    for slug, c in coaches.items():
+        for r in c["hc"]:
+            if r.get("franchise"):
+                heads[(r["season"], r["franchise"])].add(c["name"])
+    bad = set()
+    for s, teams_ in nba.items():
+        for fr, rows in teams_.items():
+            named = [r["name"] for r in rows if r["head"]]
+            if named and not any(same_coach(n, h) for n in named for h in heads.get((s, fr), ())):
+                bad.add((s, fr))
+    return bad
+
+
+def build_staff(coaches, nba, seasons, skip=()):
+    """Per team-season: the staff from both sources, merged by name. An NBA table in `skip` (one whose head
+    coach is not of record, staff_mismatches) is left out."""
     by_name = defaultdict(list)
     for slug, c in coaches.items():
         by_name[norm(c["name"])].append(slug)
@@ -478,6 +508,8 @@ def build_staff(coaches, nba, seasons):
             staff[r["season"]][r["franchise"]][norm(c["name"])] = dict(name=c["name"], id=slug, role=r["role"], src=["br"])
     for s, teams_ in nba.items():
         for fr, rows in teams_.items():
+            if (s, fr) in skip:
+                continue
             d = staff[s].setdefault(fr, {})
             for r in rows:
                 if r["head"]:
@@ -500,7 +532,10 @@ def main(log=print):
     assign, tenures, issues = assign_head_coaches(coaches, logs)
     seasons = sorted(logs)
     nba = nba_staff(seasons)
-    staff = build_staff(coaches, nba, seasons)
+    skip = staff_mismatches(nba, coaches, tenures)
+    log(f"NBA staff tables left out, head coach not of record: {len(skip)} of {sum(len(t) for t in nba.values())} "
+        f"({', '.join(f'{s} {fr}' for s, fr in sorted(skip)[:8])}{', ...' if len(skip) > 8 else ''})")
+    staff = build_staff(coaches, nba, seasons, skip)
     # head coach per team-season from the NBA table, as a cross-check on the BR assignment
     cross = []
     for s, teams_ in nba.items():
@@ -516,7 +551,7 @@ def main(log=print):
     out = dict(generated=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                coaches=coaches, assign={s: dict(v) for s, v in assign.items()}, tenures=tenures, staff=staff,
                issues=issues, cross=cross, fixes=[dict(zip(("season", "team", "first", "last", "acting", "credited", "note", "source"), f[:8]), confirmed=(f[8] if len(f) > 8 else True)) for f in HC_FIXES],
-               unconfirmed=HC_UNCONFIRMED, nba_staff_seasons=sorted(nba))
+               unconfirmed=HC_UNCONFIRMED, nba_staff_seasons=sorted(nba), nba_staff_skipped=sorted([s, fr] for s, fr in skip))
     os.makedirs(OUT, exist_ok=True)
     json.dump(out, open(os.path.join(OUT, "registry.json"), "w"))
     log(f"wrote {OUT}/registry.json")

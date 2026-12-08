@@ -1096,7 +1096,7 @@ def did_more_with_less(careers, eligible, coaches, bundles):
     rows.sort(key=lambda r: (-r[1], r[0]))
     return dict(id="more_with_less", title="Did more with less", pool=f"ranked careers whose programs averaged below the D1 median in spending ({len(rows)})", kind="coach", unit="sgn1", season=None,
                 note="Wins per 30 above the roster model, among programs in the lower half of D1 men's basketball spending (EADA). From 2021-22 NIL money is not in EADA.",
-                rows=[dict(id=c, name=coaches[c]["name"], value=v, display=f"{v:+.1f} · spend {m:.0f}th pct", team=None, season=None) for c, v, m in rows[:25]])
+                rows=[dict(id=c, name=coaches[c]["name"], value=v, display=f"{v:+.1f} · spend {MD.ordinal(m)} pct", team=None, season=None) for c, v, m in rows[:25]])
 
 
 def fmtv(unit, v, u=""):

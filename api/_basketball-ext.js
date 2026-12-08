@@ -20,7 +20,7 @@
 //
 // Not a function itself: Vercel skips api files that start with an underscore.
 
-import { makeLoader, miss } from './_core.js'
+import { makeLoader, miss, ordinal } from './_core.js'
 
 const files = makeLoader('savant-ext', {
   what: 'NBA Savant',
@@ -204,7 +204,7 @@ export function describePanel(key, d) {
     }
     case 'dpt': {
       const rows = Object.entries(d).map(([k, v]) => ({ type: PT[k] || k, share: v[0], points_allowed_per_possession: v[1], percentile: v[2] ?? null, possessions: v[3] })).sort((a, b) => b.share - a.share)
-      return { data: rows, lines: rows.map((r) => `- ${r.type}: ${p1(r.share)} of his defensive possessions (${r.possessions}), ${r.points_allowed_per_possession.toFixed(2)} points allowed per possession${r.percentile == null ? '' : ` (${r.percentile}th percentile; higher = fewer allowed)`}`).concat('Synergy charges the defender on the final action of a possession only.') }
+      return { data: rows, lines: rows.map((r) => `- ${r.type}: ${p1(r.share)} of his defensive possessions (${r.possessions}), ${r.points_allowed_per_possession.toFixed(2)} points allowed per possession${r.percentile == null ? '' : ` (${ordinal(r.percentile)} percentile; higher = fewer allowed)`}`).concat('Synergy charges the defender on the final action of a possession only.') }
     }
     case 'cl': return { data: d, lines: [`${d.gp} games, ${f1(d.min)} clutch minutes: ${d.pts} points, ${d.fgm}/${d.fga} FG, ${d.fg3m}/${d.fg3a} 3P, ${d.ftm}/${d.fta} FT, TS ${p1(d.ts)}, ${d.ast} assists, ${d.tov} turnovers, ${sg1(d.pm).replace('.0', '')} plus-minus${d.usg != null ? `, usage ${p1(d.usg)}` : ''}${d.net != null ? `, net rating ${sg1(d.net)}` : ''}.`, 'Clutch time: the last five minutes of the fourth quarter or overtime with the score within five. Samples are tiny; read it as what happened.'] }
     case 'sp': {
