@@ -63,8 +63,8 @@ export function careerPool(idx, s, v) {
 
 /** Tempo control over his seasons: Σxy ÷ Σx² where each season keeps its sums (B25, Dec 2026: a mean of
  * per-game ratios read 197.2% for Bill Cartwright); seasons from older files carry only the mean. */
-export function tempoControl(seasons) {
-  const tc = seasons.filter((s) => s.splits?.tempo?.toward_own != null)
+export function tempoControl(seasons, first = '') {
+  const tc = seasons.filter((s) => s.splits?.tempo?.toward_own != null && (!first || s.season >= first))   // the stat's window, as the card (F2)
   if (!tc.length) return null
   if (tc.every((s) => s.splits.tempo.sxx != null)) {
     const sxx = tc.reduce((a, s) => a + s.splits.tempo.sxx, 0)
@@ -287,9 +287,10 @@ export function contextBlock(idx, p) {
     out[split] = Object.fromEntries(Object.entries(buckets).map(([b, x]) => [b, { games: x.g, record: record(x.w, x.g - x.w), net_gap: +(x.gap / x.g).toFixed(2), league_typical_gap: +(x.lg / x.g).toFixed(2) }]))
     L.push(`- ${split}: ${Object.entries(out[split]).map(([b, v]) => `${b} ${v.record}, ${display('sgn1', v.net_gap)} (league ${display('sgn1', v.league_typical_gap)})`).join('; ')}`)
   }
-  const tempo = tempoControl(S)
+  const tempo = tempoControl(S, idx.stats.find((s) => s.key === 'tempo_ctl')?.first || '')
   // under the stat's settle point (41 games) a slope over a few games is noise: Pat Delany's one game in 2021-22 reads −1500%
-  const tn = S.reduce((a, s) => a + (s.splits?.tempo?.toward_own != null ? s.splits.tempo.n || 0 : 0), 0), thr = idx.stats.find((s) => s.key === 'tempo_ctl')?.thr ?? 41
+  const tfirst = idx.stats.find((s) => s.key === 'tempo_ctl')?.first || ''
+  const tn = S.reduce((a, s) => a + (s.splits?.tempo?.toward_own != null && (!tfirst || s.season >= tfirst) ? s.splits.tempo.n || 0 : 0), 0), thr = idx.stats.find((s) => s.key === 'tempo_ctl')?.thr ?? 41
   if (tempo != null) L.push(`Tempo control: the game's pace sat ${(100 * tempo).toFixed(0)}% of the way from the opponent's usual pace to his${tn < thr ? ` (${plural(tn, 'game')}, under its settle point of ${thr}: small sample)` : ''}.`)
   return { structured: { splits: out, tempo_control: tempo, tempo_games: tn, tempo_small_sample: tn < thr }, lines: L }
 }
@@ -332,7 +333,7 @@ export async function coachProfile({ coach, group = 'all', season }) {
   const b = p.bio
   const bio = [b.born ? `born ${b.born}${b.birthplace ? ' in ' + b.birthplace : ''}` : null, b.college ? `college ${b.college}` : null, b.played ? `played ${b.player_games ? b.player_games + ' NBA games' : 'in the NBA'}` : 'did not play in the NBA', b.age_first_hc ? `first head job at ${b.age_first_hc}` : null, b.assistant_seasons_before ? `${b.assistant_seasons_before} assistant seasons before it` : null].filter(Boolean)
   L.push(bio.join('; ') + '.')
-  L.push(`All-time (Basketball-Reference): ${record(at.w, at.l)} over ${plural(at.seasons, 'season')} ${at.first}–${at.last}, ${plural(at.po_seasons, 'playoff season')}, ${plural(at.titles, 'title')}${at.coy.length ? `, Coach of the Year ${at.coy.join(', ')}` : ''}. Since 1996-97 (the games here): ${record(p.career.w, p.career.l)}, playoffs ${record(p.career.pw, p.career.pl)}${p.career.eligible ? `, ${display('sgn1', p.career.w_talent_sum_raw)} wins above talent and ${display('sgn1', p.career.w_market_sum_raw)} above the market, added up` : ''}.`)
+  L.push(`All-time, as the record books keep it (the games from 1996-97 with an acting coach's games credited to the man he stood in for, Basketball-Reference's season records before): ${record(at.w, at.l)} over ${plural(at.seasons, 'season')} ${at.first}–${at.last}, ${plural(at.po_seasons, 'playoff season')}${at.pw != null ? ` (${record(at.pw, at.pl)} in the playoffs)` : ''}, ${plural(at.titles, 'title')}${at.coy.length ? `, Coach of the Year ${at.coy.join(', ')}` : ''}. Since 1996-97 (the games here): ${record(p.career.w, p.career.l)}, playoffs ${record(p.career.pw, p.career.pl)}${p.career.eligible ? `, ${display('sgn1', p.career.w_talent_sum_raw)} wins above talent (from ${p.career.w_talent_since || '2003-04'}) and ${display('sgn1', p.career.w_market_sum_raw)} above the market, added up` : ''}.`)
   if (p.stints.some((s) => s.acting_for)) for (const s of p.stints.filter((s) => s.acting_for)) say(notes, L, `Acting coach, ${s.first_season} ${s.team} (${s.first} to ${s.last}): ${s.note} Source: ${s.source}`)
   const structured = { coach: { id: p.id, name: p.name, url: coachUrl(p.id) }, group, bio: p.bio, all_time: at, since_1996: { games: p.career.g, wins: p.career.w, losses: p.career.l, playoff_wins: p.career.pw, playoff_losses: p.career.pl, playoff_seasons: p.career.po_seasons, titles: p.career.titles, wins_above_talent: p.career.w_talent_sum_raw, wins_above_market: p.career.w_market_sum_raw, ranked_career: p.career.eligible }, stints: p.stints, awards: p.awards, notes, url: coachUrl(p.id), data_as_of: asOf(idx), source: SOURCE }
   if (p.seasons.some((s) => s.in_progress)) say(notes, L, `${idx.meta.current} is in progress and counts as it stands.`)

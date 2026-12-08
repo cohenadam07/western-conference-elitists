@@ -360,17 +360,18 @@ class Gate(unittest.TestCase):
     """refresh_live.pages_check, the nightly red light for B22, B02/B23 and B01/B08: quiet on a sound build,
     a problem for each planted fault."""
 
-    def public(self, spread=4.5, at=(113, 70), pct=74, order=(75, 25)):
+    def public(self, spread=4.5, at=(113, 70), pct=74, order=(75, 25), gseason="2025-26"):
         import gzip
         d = tempfile.mkdtemp()
         os.makedirs(os.path.join(d, "bcs", "c")); os.makedirs(os.path.join(d, "bcs", "data", "games"))
         rows = [["RS", spread if i % 10 else spread, f"g{i}"] for i in range(40)] + [["PO", None if spread is None else 2.5, "p1"]]
         if spread == "few":
             rows = [["RS", 4.5 if i < 30 else None, f"g{i}"] for i in range(40)]
-        gzip.open(os.path.join(d, "bcs", "data", "games", "2025-26.json.gz"), "wt").write(json.dumps({"columns": ["type", "spread", "gid"], "rows": rows}))
+        gzip.open(os.path.join(d, "bcs", "data", "games", f"{gseason}.json.gz"), "wt").write(json.dumps({"columns": ["type", "spread", "gid"], "rows": rows}))
         json.dump({"coaches": [{"id": "johnsmi99c"}], "leaders": [{"id": "pace", "rows": [{"name": "A", "pct": order[0]}, {"name": "B", "pct": order[1]}]}]},   # a pool of 2: 75 and 25
                   open(os.path.join(d, "bcs", "index.json"), "w"))
-        json.dump({"career": {"w": 113, "l": 70, "all_time": {"w": at[0], "l": at[1]}, "stats": {"pace": {"v": 100.5, "pct": pct, "pool": 116}}}},
+        json.dump({"seasons": [{"season": "2024-25", "team": "SAS", "g": 77}, {"season": "2025-26", "team": "SAS", "g": 82}, {"season": "2026-27", "team": "SAS", "g": 24}],
+                   "career": {"w": 113, "l": 70, "pw": 0, "pl": 0, "all_time": {"w": at[0], "l": at[1], "pw": 0, "pl": 0}, "stats": {"pace": {"v": 100.5, "pct": pct, "pool": 116}}}},
                   open(os.path.join(d, "bcs", "c", "johnsmi99c.json"), "w"))
         return d
 
@@ -382,26 +383,205 @@ class Gate(unittest.TestCase):
         import refresh_live as RL
         got = RL.pages_check(self.public(spread="few"), "2025-26")
         self.assertEqual(len(got), 1)
-        self.assertIn("lines on 30 of 40 team-games", got[0])
-        self.assertEqual(RL.pages_check(self.public(spread="few"), "2014-15"), [])     # no line before 2015-16
+        self.assertIn("2025-26: lines on 30 of 40 team-games", got[0])
+        self.assertEqual(RL.pages_check(self.public(spread="few", gseason="2014-15"), "2026-27"), [])     # no line before 2015-16
+        # every season in the build, whatever the refresh season (F5: a full build without the odds fetch)
+        self.assertIn("2025-26: lines on 30 of 40", RL.pages_check(self.public(spread="few"), "2026-27")[0])
+
+    def test_a_season_s_first_nights_may_miss_a_few(self):
+        import gzip
+        import refresh_live as RL
+        d = self.public()
+        rows = [["RS", 4.5, f"g{i}"] for i in range(16)] + [["RS", None, "g16"], ["RS", None, "g17"]]
+        gzip.open(os.path.join(d, "bcs", "data", "games", "2026-27.json.gz"), "wt").write(json.dumps({"columns": ["type", "spread", "gid"], "rows": rows}))
+        self.assertEqual(RL.pages_check(d, "2026-27"), [])       # 2 of 18 unlined: under the slack of 4
 
     def test_no_spread_column_at_all(self):
         """2023-24 before B22: the table writer drops a column that is empty all season."""
         import gzip
         import refresh_live as RL
         d = self.public()
-        gzip.open(os.path.join(d, "bcs", "data", "games", "2025-26.json.gz"), "wt").write(json.dumps({"columns": ["type", "gid"], "rows": [["RS", "g1"], ["RS", "g2"]]}))
-        self.assertEqual(RL.pages_check(d, "2025-26"), ["lines on 0 of 2 team-games (0.0%; espn_games.py odds 2025-26)"])
+        gzip.open(os.path.join(d, "bcs", "data", "games", "2025-26.json.gz"), "wt").write(json.dumps({"columns": ["type", "gid"], "rows": [["RS", f"g{i}"] for i in range(10)]}))
+        self.assertEqual(RL.pages_check(d, "2025-26"), ["2025-26: lines on 0 of 10 team-games (0.0%; espn_games.py odds 2025-26)"])
 
     def test_record_behind_the_games(self):
         import refresh_live as RL
         got = RL.pages_check(self.public(at=(95, 67)), "2025-26")
-        self.assertEqual(got, ["johnsmi99c: all-time 95-67 behind the games since 1996-97 113-70"])
+        self.assertEqual(len(got), 1)
+        self.assertTrue(got[0].startswith("johnsmi99c: all-time 95-67 is not the books' record (w should be 113"), got)
 
     def test_percentile_out_of_range_and_board_out_of_order(self):
         import refresh_live as RL
         self.assertEqual(len(RL.pages_check(self.public(pct=0), "2025-26")), 1)
         self.assertIn("board pace: row 2", RL.pages_check(self.public(order=(25, 75)), "2025-26")[0])
+
+
+class Review(unittest.TestCase):
+    """The independent review of wave 3 (F1-F6) and the plants it got past every check with."""
+
+    def kerr(self):
+        """GSW 2015-16 and 2016-17 in miniature: Walton acting for Kerr (39-4), Brown acting through three rounds
+        of 2016-17 (10-0, credited to Kerr), Kerr back for the Finals."""
+        S = lambda opp, w, l: dict(opp=opp, w=w, l=l)   # noqa: E731
+        R = {("2015-16", "GSW", "walton"): dict(g=43, w=39, l=4, pg=0, pw=0, pl=0, series=[]),
+             ("2015-16", "GSW", "kerr"): dict(g=39, w=34, l=5, pg=24, pw=15, pl=9, series=[S("HOU", 4, 1), S("POR", 4, 1), S("OKC", 4, 3), S("CLE", 3, 4)]),
+             ("2016-17", "GSW", "kerr"): dict(g=82, w=67, l=15, pg=6, pw=6, pl=0, series=[S("POR", 2, 0), S("CLE", 4, 1)]),
+             ("2016-17", "GSW", "brown"): dict(g=0, w=0, l=0, pg=10, pw=10, pl=0, series=[S("POR", 2, 0), S("UTA", 4, 0), S("SAS", 4, 0)])}
+        last = {("2015-16", "GSW", "walton"): "2016-01-20", ("2015-16", "GSW", "kerr"): "2016-06-19",
+                ("2016-17", "GSW", "kerr"): "2017-06-12", ("2016-17", "GSW", "brown"): "2017-05-22"}
+        acting = {("2015-16", "GSW", "walton"): "kerr", ("2016-17", "GSW", "brown"): "kerr"}
+        cred = [dict(season="2015-16", team="GSW", coach="walton", g=43, w=39, l=4, pg=0, pw=0, pl=0),
+                dict(season="2016-17", team="GSW", coach="brown", g=0, w=0, l=0, pg=10, pw=10, pl=0)]
+        return R, last, acting, cred
+
+    def test_f1_a_split_title_run_is_a_title_and_goes_to_the_coach_of_record(self):
+        import modules as MD
+        R, last, acting, _ = self.kerr()
+        tk = {}
+        for k in R:
+            tk.setdefault((k[0], k[1]), []).append(k)
+        ch = MD.champions(tk, R.get, last.get)
+        self.assertEqual(ch, {("2016-17", "GSW"): ("2016-17", "GSW", "kerr")})       # 2015-16 lost the Finals
+        self.assertFalse(R[("2016-17", "GSW", "kerr")]["series"].__len__() >= 4)      # what "rounds >= 4" read
+
+    def test_f1_the_books_record(self):
+        import modules as MD
+        R, last, acting, cred = self.kerr()
+        kerr = MD.book_record([k for k in R if k[2] == "kerr"], R.get, acting.get, cred, [], 1, None)
+        self.assertEqual((kerr["w"], kerr["l"], kerr["seasons"], kerr["titles"]), (34 + 67 + 39, 5 + 15 + 4, 2, 1))
+        self.assertEqual((kerr["pw"], kerr["pl"]), (15 + 6 + 10, 9 + 0 + 0))                   # Brown's 10-0 is Kerr's in the books
+        self.assertEqual([x["acting"] for x in kerr["acting_in"]], ["walton", "brown"])
+        walton = MD.book_record([("2015-16", "GSW", "walton")], R.get, acting.get, [], [], 0, None)
+        self.assertEqual((walton["w"], walton["l"], walton["seasons"]), (0, 0, 0))
+        self.assertEqual(walton["acting_out"][0]["credited"], "kerr")
+        pre = [dict(season="1990-91", g=82, w=50, l=32, pg=17, pw=15, pl=2, remarks="NBA Champions")]
+        old = MD.book_record([("2015-16", "GSW", "walton")], R.get, acting.get, [], pre, 0, None)
+        self.assertEqual((old["w"], old["titles"], old["before"]), (50, 1, ["1990-91"]))
+
+    def test_f6_playoff_seasons_count_a_finished_season_once_its_finals_are_over(self):
+        import modules as MD
+        R = {("2024-25", "SAS", "j"): dict(pg=0), ("2025-26", "SAS", "j"): dict(pg=0), ("2026-27", "SAS", "j"): dict(pg=12)}
+        keys = list(R)
+        made, done = MD.playoff_seasons(keys, R.get, lambda k: None, [], "2026-27", "1996-97")
+        self.assertEqual((len(made), len(done)), (0, 2))          # in progress: neither
+        made, done = MD.playoff_seasons(keys, R.get, lambda k: None, [], None, "1996-97")
+        self.assertEqual((len(made), len(done)), (1, 3))          # its Finals over: finished
+        made, done = MD.playoff_seasons(keys, R.get, lambda k: "x" if k[0] == "2024-25" else None, [], None, "1996-97")
+        self.assertEqual(len(done), 2)                            # an acting stint is the other man's
+
+    def test_f2_f3_career_over_the_window_and_tempo_as_one_slope(self):
+        import modules as MD
+        values = {("2001-02", "A", "c"): {"winpct": (50.0, 82), "w_talent": (10.0, 82), "tempo_ctl": (90.0, 82)},
+                  ("2003-04", "A", "c"): {"winpct": (50.0, 82), "w_talent": (2.0, 82), "tempo_ctl": (40.0, 82)},
+                  ("2004-05", "A", "c"): {"winpct": (50.0, 82), "w_talent": (4.0, 82), "tempo_ctl": (20.0, 82)}}
+        first = lambda key: {"w_talent": "2003-04", "tempo_ctl": "2002-03"}.get(key, "1996-97")   # noqa: E731
+        sxx = {("2003-04", "A", "c"): 300.0, ("2004-05", "A", "c"): 100.0, ("2001-02", "A", "c"): 900.0}
+        cv = MD.career([(k, None) for k in values], values, first, lambda k, key: sxx[k] if key == "tempo_ctl" else None)
+        self.assertEqual(cv["w_talent"], (3.0, 164, 2))                       # 2001-02 is outside its window
+        self.assertEqual(cv["tempo_ctl"], ((40.0 * 300 + 20.0 * 100) / 400, 164, 2))   # Σxy ÷ Σx², games as the sample
+        self.assertEqual(MD.career([(k, None) for k in values], values)["w_talent"], (round(16.0 / 3, 4), 246, 3))   # what F3 found
+
+    def test_f4_a_season_of_mostly_wrong_tables_is_dropped_whole(self):
+        import registry as RG
+        coaches = {"jackson": {"name": "Phil Jackson", "hc": []}, "drew": {"name": "Larry Drew", "hc": []}, "rivers": {"name": "Doc Rivers", "hc": []},
+                   "pop": {"name": "Gregg Popovich", "hc": []}, "cleamons": {"name": "Jim Cleamons", "hc": []}, "carlesimo": {"name": "P.J. Carlesimo", "hc": []},
+                   "pop2": {"name": "Gregg Popovich", "hc": []}}
+        ten = [dict(season="1999-00", team=t, coach=c) for t, c in (("LAL", "jackson"), ("ATL", "carlesimo"), ("BOS", "cleamons"), ("SAS", "pop"))]
+        head = lambda n: [dict(name=n, head=True), dict(name="Someone Else", head=False)]   # noqa: E731
+        coaches["riley"] = {"name": "Pat Riley", "hc": []}
+        ten.append(dict(season="1999-00", team="MIA", coach="riley"))
+        nba = {"1999-00": {"LAL": head("Phil Jackson"), "ATL": head("Larry Drew"), "BOS": head("Doc Rivers"), "SAS": head("Gregg Popovich"), "MIA": head("Erik Spoelstra")},
+               "2005-06": {"LAL": head("Phil Jackson"), "ATL": head("Larry Drew"), "BOS": head("Doc Rivers"), "SAS": head("Gregg Popovich")}}
+        ten += [dict(season="2005-06", team=t, coach=c) for t, c in (("LAL", "jackson"), ("ATL", "drew"), ("BOS", "rivers"), ("SAS", "pop"))]
+        bad = RG.staff_mismatches(nba, coaches, ten)
+        self.assertEqual({x for x in bad if x[0] == "1999-00"}, {("1999-00", t) for t in ("LAL", "ATL", "BOS", "SAS", "MIA")})   # 3 of 5 wrong
+        self.assertEqual({x for x in bad if x[0] == "2005-06"}, set())
+
+    def test_same_coach_needs_the_first_initial(self):
+        import registry as RG
+        self.assertTrue(RG.same_coach("David Joerger", "Dave Joerger"))
+        self.assertFalse(RG.same_coach("Brett Brown", "Mike Brown"))
+        self.assertFalse(RG.same_coach("Jeff Van Gundy", "Stan Van Gundy"))
+
+    def test_f5_core_odds_fill_and_the_warning(self):
+        import process as PR
+        games = [dict(gid="1", odds=None, stype=2), dict(gid="2", odds={"provider": "ESPN BET", "home_spread": -3.0, "ou": 220.0}, stype=2), dict(gid="3", odds=None, stype=2)]
+        core = {"1": [{"provider": "ESPN BET", "spread": -5.5, "ou": 231.5}]}
+        self.assertEqual(PR.fill_core_odds(games, core), 1)
+        self.assertEqual(games[0]["odds"]["home_spread"], -5.5)
+        self.assertEqual(games[1]["odds"]["home_spread"], -3.0)                 # the game page's own line stays
+        self.assertIsNone(PR.unlined_warning("2023-24", games, 1))
+        w = PR.unlined_warning("2023-24", [dict(gid=str(i), odds=None, stype=2) for i in range(20)], 0)
+        self.assertIn("espn_games.py odds 2023-24", w)
+        self.assertIsNone(PR.unlined_warning("2014-15", [dict(gid="1", odds=None, stype=2)], 0))
+        src = open(os.path.join(HERE, "coaching", "process.py")).read()
+        self.assertIn("filled = fill_core_odds(games, core)", src)
+
+    def test_placements_flip_lower_is_better_and_hold_the_settle_sample(self):
+        import modules as MD
+        values, games = {}, {}
+        for i, d in enumerate([100.0, 104.0, 108.0, 112.0]):
+            k = ("2010-11", f"T{i}", f"c{i}"); values[k] = {"drtg": (d, 82)}; games[k] = 82
+        k = ("2010-11", "T9", "few"); values[k] = {"drtg": (95.0, 30)}; games[k] = 30
+        pl = MD.season_placements(values, games)
+        self.assertGreater(pl[("2010-11", "T0", "c0")]["drtg"], pl[("2010-11", "T3", "c3")]["drtg"])   # fewer points allowed is better
+        self.assertEqual(pl[("2010-11", "T9", "few")]["drtg"], 99)               # placed against the pool
+        self.assertEqual(pl[("2010-11", "T0", "c0")]["drtg"], 88)                # but not in it: 4 coaches, not 5
+        # the season in progress: 10+ games and a quarter of the settle sample
+        live = {("2026-27", f"T{i}", f"c{i}"): {"drtg": (100.0 + i, 12)} for i in range(4)}
+        live[("2026-27", "T9", "early")] = {"drtg": (90.0, 5)}
+        lg = {k: v["drtg"][1] for k, v in live.items()}
+        pl = MD.season_placements(live, lg, "2026-27")
+        self.assertEqual(pl[("2026-27", "T0", "c0")]["drtg"], 88)
+
+
+class GateReview(unittest.TestCase):
+    """pages_check against the plants the wave 3 review found no check for, one at a time on a sound build."""
+
+    def plant(self, fn):
+        d = Gate().public()
+        ip, pp = os.path.join(d, "bcs", "index.json"), os.path.join(d, "bcs", "c", "johnsmi99c.json")
+        idx, page = json.load(open(ip)), json.load(open(pp))
+        page["bio"] = {"birthplace": "Seattle, Washington", "college": None}
+        page["scouting"] = [{"text": "Pace: among the most in the pool (92nd percentile of 116 coaches), over 3 seasons."}]
+        page["arrivals"] = [{"team": "SAS", "first_season": "2024-25", "last_season": "2026-27", "seasons": ["2024-25", "2025-26", "2026-27"],
+                             "rows": {"net": {"v": [1, 2, 3, 4, 5], "p": [1, 2, 3, 4, 5]}}}]
+        page["seasons"][-1]["in_progress"] = True
+        page["career"]["stats"]["w_spread"] = {"v": 3.9, "n": 183, "pct": 75, "pool": 2}
+        idx["coaches"][0].update(all_w=113, all_l=70)
+        idx["leaders"] += [{"id": "winpct", "rows": [{"id": "johnsmi99c", "name": "Mitch Johnson", "w": 113, "l": 70}]},
+                           {"id": "playoff_rate", "rows": [{"id": "johnsmi99c", "name": "Mitch Johnson", "made": 0, "seasons": 2, "display": "0.0% · 0 of 2"}]}]
+        idx["meta"] = {"rules": {"min_career_seasons": 3, "min_career_games": 150}, "fixes": []}
+        fn(idx, page)
+        json.dump(idx, open(ip, "w")); json.dump(page, open(pp, "w"))
+        import refresh_live as RL
+        return RL.pages_check(d, "2025-26")
+
+    def test_sound(self):
+        self.assertEqual(self.plant(lambda idx, page: None), [])
+
+    def test_each_plant_is_caught(self):
+        def set_(path, v):
+            def f(idx, page):
+                o = {"idx": idx, "page": page}
+                for k in path[:-1]:
+                    o = o[k]
+                o[path[-1]] = v
+            return f
+        plants = {
+            "an acting stint not moved": (lambda idx, page: idx["meta"].update(fixes=[{"season": "2025-26", "team": "SAS", "acting": "johnsmi99c", "credited": "popovgr99c"}]), "acting stint"),
+            "the Win % board behind the page": (lambda idx, page: idx["leaders"][1]["rows"][0].update(w=95, l=67), "board winpct"),
+            "the index behind the page": (lambda idx, page: idx["coaches"][0].update(all_w=95), "index's all_w"),
+            "script text in a bio": (lambda idx, page: page["bio"].update(birthplace="Seattle, Washington More coach info // see sr.menus.js"), "bio birthplace"),
+            "a bad ordinal": (lambda idx, page: page["scouting"][0].update(text="Pace: 13rd percentile"), "'13rd'"),
+            "an arrival on its first season only": (lambda idx, page: page["arrivals"][0].update(seasons=["2024-25"]), "arrival SAS"),
+            "a playoff rate counting the season in progress": (lambda idx, page: idx["leaders"][2]["rows"][0].update(made=1, seasons=3), "board playoff_rate"),
+            "a market stat ranked on few lines": (lambda idx, page: page["career"]["stats"]["w_spread"].update(n=60), "w_spread: ranked on lines"),
+            "a stat ranked outside the B18 window": (lambda idx, page: page["career"]["stats"]["pace"].update(first="2025-26"), "inside its window"),
+        }
+        for name, (fn, want) in plants.items():
+            got = self.plant(fn)
+            self.assertTrue(any(want in x for x in got), (name, got))
 
 
 STATS10 = ("pace", "fg3r", "o_fg3r", "ortg", "drtg", "ftr", "mid", "stability", "ato", "halftime")
@@ -528,7 +708,7 @@ class GateRanked(unittest.TestCase):
             sl = f"c{i}"
             coaches.append({"id": sl})
             seasons = [{"season": f"{start[i] + t}-{(start[i] + t + 1) % 100:02d}", "g": 82} for t in range(3)]
-            json.dump({"seasons": seasons, "career": {"w": 100, "l": 100, "all_time": {"w": 100, "l": 100}, "stats": stats[sl]}},
+            json.dump({"seasons": seasons, "career": {"w": 100, "l": 100, "pw": 0, "pl": 0, "all_time": {"w": 100, "l": 100, "pw": 0, "pl": 0}, "stats": stats[sl]}},
                       open(os.path.join(d, "bcs", "c", f"{sl}.json"), "w"))
         json.dump({"coaches": coaches, "leaders": leaders}, open(os.path.join(d, "bcs", "index.json"), "w"))
         return d

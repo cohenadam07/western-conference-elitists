@@ -36,7 +36,7 @@ function renderSplits(sr){
     return `<div class="split"><h4>${SPLIT_LABELS[split] || split}</h4>${rows}</div>`;
   }).join('');
   // Σxy ÷ Σx² over his seasons when the files keep the sums (B25); a mean of season figures for older files
-  const tc = S.filter(s => s.splits.tempo?.toward_own != null);
+  const tc = S.filter(s => s.splits.tempo?.toward_own != null && s.season >= (STATS.tempo_ctl?.first || ''));   // the stat's window, as the card's career value (wave 3 review F2)
   const sxx = tc.reduce((a, s) => a + (s.splits.tempo.sxx ?? NaN), 0);
   const tempo = !tc.length ? null : Number.isFinite(sxx) ? (sxx > 0 ? tc.reduce((a, s) => a + s.splits.tempo.sxy, 0) / sxx : null) : tc.reduce((a, s) => a + s.splits.tempo.toward_own * s.splits.tempo.n, 0) / tc.reduce((a, s) => a + s.splits.tempo.n, 0);
   const tn = tc.reduce((a, s) => a + (s.splits.tempo.n || 0), 0), tthr = STATS.tempo_ctl?.thr ?? 41;   // a slope over a few games is noise: hatched like the stat

@@ -212,20 +212,89 @@ EVENT_WEIGHTED = ("hot_hand", "closes_best", "sit_q1", "ato", "ato_vs", "ato_lat
                   "eoq", "chase", "clutch_net", "aging", "aging_young", "to_run", "unused")
 
 
-def career(coach_cts, values):
-    """Games-weighted career values over a coach's coach-team-seasons: {key: (value, games, seasons)}."""
-    acc = defaultdict(lambda: [0.0, 0.0, set()])
+def career(coach_cts, values, first_of=None, weight=None):
+    """Career values over a coach's coach-team-seasons: {key: (value, sample, seasons)}, weighted by games
+    (by the events themselves for event stats), the sample in the same units.
+
+    first_of(key): only seasons inside the stat's window count, so a value, its sample, its seasons and its
+    percentile all cover the same seasons (wave 3 review, F3: Wins above talent read +92.7 over Popovich's 29
+    seasons beside a percentile and a board over 2003-04 on). weight(k, key): a season's weight in the
+    average other than its sample, or None. Tempo control is weighted by its Σx², which makes the career
+    Σxy ÷ Σx² over his seasons, the figure the Splits tile and the connector give (F2: a games-weighted mean
+    of season slopes read 41.7% for Mitch Johnson beside a pooled 36%)."""
+    acc = defaultdict(lambda: [0.0, 0.0, set(), 0.0])
     for (season, team, slug), vals in coach_cts:
-        g = max(1, values.get((season, team, slug), {}).get("winpct", (None, 0))[1])
-        for key, (val, n) in values.get((season, team, slug), {}).items():
+        k = (season, team, slug)
+        g = max(1, values.get(k, {}).get("winpct", (None, 0))[1])
+        for key, (val, n) in values.get(k, {}).items():
             s = CF.BY_KEY.get(key)
-            if not s:
+            if not s or (first_of and season < first_of(key)):
                 continue
             w = n if key in EVENT_WEIGHTED else g
             if w <= 0:
                 continue
-            acc[key][0] += val * w; acc[key][1] += w; acc[key][2].add(season)
-    return {k: (round(v[0] / v[1], 4), int(v[1]), len(v[2])) for k, v in acc.items() if v[1] > 0}
+            aw = weight(k, key) if weight else None
+            aw = w if aw is None else aw
+            if aw <= 0:
+                continue
+            acc[key][0] += val * aw; acc[key][1] += aw; acc[key][2].add(season); acc[key][3] += w
+    return {k: (round(v[0] / v[1], 4), int(v[3]), len(v[2])) for k, v in acc.items() if v[1] > 0}
+
+
+def champions(team_keys, results_of, last_of):
+    """{(season, team): the coach-team-season key that coached the clinching game} for every team-season
+    that won four playoff series. A series is counted once by its opponent across the team-season's keys,
+    because a key's own rounds and won_last see only his games: Steve Kerr's 2016-17 key has two series
+    (Mike Brown coached three rounds while he was out), and "won_last and rounds >= 4" took the 2017 title
+    off Kerr's record (wave 3 review, F1). last_of(key): the date of the key's last game."""
+    out = {}
+    for ts, ks in team_keys.items():
+        opp = defaultdict(lambda: [0, 0])
+        for k in ks:
+            for sr in results_of(k).get("series") or []:
+                opp[sr["opp"]][0] += sr["w"]; opp[sr["opp"]][1] += sr["l"]
+        if len(opp) >= 4 and all(w > l for w, l in opp.values()):
+            out[ts] = max(ks, key=lambda k: (last_of(k) or "", k[2]))
+    return out
+
+
+def book_record(keys, results_of, acting_of, credited_in, pre, titles, live):
+    """A coach's all-time record as the record books keep it (B02, B19, B23; F1 of the wave 3 review):
+    Basketball-Reference's season rows (NBA and BAA) for the seasons before the game-level data, and the
+    games from 1996-97 with an acting coach's games credited to the man he stood in for (registry.HC_FIXES:
+    Luke Walton's 39-4 in 2015-16 is Steve Kerr's). Until the review the games went to whoever coached them:
+    Kerr read 576-359 with 3 titles against the books' 605-356 and 4, and a one-night acting coach got a
+    season (Kenny Atkinson 245-251 in 8, against 244-251 in 7).
+
+    keys: his coach-team-seasons in the data; acting_of(k): the coach the books credit for k, when k is an
+    acting stint, else None; credited_in: the acting stints credited to him (registry tenures); pre: his
+    rows before the data; titles: his titles in the data (champions() credited); live: the season in
+    progress, or None once its Finals are over. -> the all_time dict, with the acting stints both ways."""
+    own = [k for k in keys if not acting_of(k)]
+    res = [results_of(k) for k in own]
+    tot = lambda f: sum(r[f] or 0 for r in pre) + sum(R[f] for R in res) + sum(t[f] for t in credited_in)   # noqa: E731
+    seasons = {r["season"] for r in pre} | {k[0] for k in own} | {t["season"] for t in credited_in}
+    po = {r["season"] for r in pre if r["pg"]} | {k[0] for k, R in zip(own, res) if R["pg"]} | {t["season"] for t in credited_in if t["pg"]}
+    out_ = []
+    for k in keys:
+        if acting_of(k):
+            R = results_of(k)
+            out_.append(dict(season=k[0], team=k[1], credited=acting_of(k), g=R["g"], w=R["w"], l=R["l"], pg=R["pg"], pw=R["pw"], pl=R["pl"]))
+    return dict(g=tot("g"), w=tot("w"), l=tot("l"), pw=tot("pw"), pl=tot("pl"), seasons=len(seasons), finished=len({x for x in seasons if x != live}),
+                first=min(seasons, default=None), last=max(seasons, default=None), po_seasons=len(po),
+                titles=sum(1 for r in pre if (r["remarks"] or "").startswith(("NBA Champions", "BAA Champions"))) + titles,
+                before=sorted({r["season"] for r in pre}), acting_out=out_,
+                acting_in=[dict(season=t["season"], team=t["team"], acting=t["coach"], g=t["g"], w=t["w"], l=t["l"], pg=t["pg"], pw=t["pw"], pl=t["pl"]) for t in credited_in])
+
+
+def playoff_seasons(keys, results_of, acting_of, credited_in, live, since):
+    """(playoff seasons, finished seasons) since `since` as the books credit them (book_record's rule), for
+    the playoff-rate board (B21). The season in progress is neither; once its Finals are over it is
+    finished (F6 of the wave 3 review: the season was "in progress" from June to September)."""
+    own = [k for k in keys if not acting_of(k)]
+    done = {k[0] for k in own if k[0] != live and k[0] >= since} | {t["season"] for t in credited_in if t["season"] != live and t["season"] >= since}
+    made = {k[0] for k in own if k[0] in done and results_of(k)["pg"]} | {t["season"] for t in credited_in if t["season"] in done and t["pg"]}
+    return made, done
 
 
 def place(pool_sorted, v):

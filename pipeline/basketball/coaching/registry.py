@@ -486,10 +486,19 @@ def staff_mismatches(nba, coaches, tenures):
                 heads[(r["season"], r["franchise"])].add(c["name"])
     bad = set()
     for s, teams_ in nba.items():
+        named_n = wrong = 0
         for fr, rows in teams_.items():
             named = [r["name"] for r in rows if r["head"]]
-            if named and not any(same_coach(n, h) for n in named for h in heads.get((s, fr), ())):
-                bad.add((s, fr))
+            if named:
+                named_n += 1
+                if not any(same_coach(n, h) for n in named for h in heads.get((s, fr), ())):
+                    bad.add((s, fr)); wrong += 1
+        # A season where most tables are another season's is that season's throughout: 1999-00 came back as
+        # 2010-11 for 26 of 30 teams, and the four whose 2010-11 coach also coached them in 1999-00 (Jackson's
+        # Lakers, Popovich's Spurs, Sloan's Jazz, Hollins's Grizzlies) slipped through, putting Brian Shaw and
+        # Jacque Vaughn on 1999-00 staffs as they played (wave 3 review, F4).
+        if named_n and wrong > named_n / 2:
+            bad |= {(s, fr) for fr in teams_}
     return bad
 
 

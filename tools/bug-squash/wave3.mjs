@@ -38,6 +38,11 @@ test('B25: tempo control over seasons is Σxy ÷ Σx², bounded where a mean of 
   // files from before the fix keep their old mean
   assert.equal(tempoControl([{ splits: { tempo: { toward_own: 0.5, n: 10 } } }]), 0.5)
   assert.equal(tempoControl([{ splits: {} }]), null)
+  // the stat's window, as the card's career value (review F2): a 2001-02 season is outside tempo control's
+  const W = [{ season: '2001-02', splits: { tempo: { toward_own: 0.9, n: 82, sxx: 900, sxy: 810 } } }, { season: '2003-04', splits: { tempo: { toward_own: 0.4, n: 82, sxx: 300, sxy: 120 } } }, { season: '2004-05', splits: { tempo: { toward_own: 0.2, n: 82, sxx: 100, sxy: 20 } } }]
+  assert.equal(tempoControl(W, '2002-03'), 140 / 400)
+  assert.equal(tempoControl(W), 950 / 1300)
+  assert.match(PAGE('05-sections.js'), /s\.season >= \(STATS\.tempo_ctl\?\.first/)
   // the page uses the same sums
   assert.match(PAGE('05-sections.js'), /s\.splits\.tempo\.sxx/)
 })
