@@ -57,15 +57,116 @@ def maybe_same(a, b):
     return len(a) > 1 and len(b) > 1 and a[1:] == b[1:] and a[0] != b[0] and (a[0].startswith(b[0][:3]) or b[0].startswith(a[0][:3]))
 
 
+DATED_START = ('day', 'before coverage', 'estimated')     # 'estimated': set by the handover rule below, flagged
+DATED_END = ('day', 'last seen', 'assumed', 'successor', 'announced')  # 'successor': the day before his successor's dated start;
+# 'announced': the day a departure announced earlier took effect
+
+
 def lo_of(t):
-    return t['start'] if t['start_precision'] in ('day', 'before coverage') else t.get('start_window', [t['start']])[0]
+    return t['start'] if t['start_precision'] in DATED_START else t.get('start_window', [t['start']])[0]
 
 
 def hi_of(t):
     if t['end'] is None:
         return TODAY
-    return t['end'] if t['end_precision'] in ('day', 'last seen', 'assumed') else t.get('end_window', [t['end'], t['end']])[1]
+    return t['end'] if t['end_precision'] in DATED_END else t.get('end_window', [t['end'], t['end']])[1]
 
+
+def date_handovers(T, others=()):
+    """Credit by date at every change of head (B30-B32, Dec 2026; decided by Claude (chat) on Adam's behalf, for review).
+    Between the outgoing heads' last known day (A) and the incoming head's first (B) the old rule let the two windows overlap
+    and split the days 50/50, even when one date was exact; where Basketball-Reference's counts left a run of games to
+    nobody, nobody had them, so a season's shares fell short of 1 (the 1994 Rockets' title was 45% credited).
+      - B's start is dated, A's end is not: A is in charge until the day before B starts (an executive leaves on positive
+        evidence: a dated departure or a named successor). If that runs past what BR's counts allow A, flagged.
+      - A's end is dated, B's start is not: B from the day after A left; if B's first known day was later, the days
+        between are 'handover date estimated'.
+      - neither dated: the incoming head has the days between A's last known day and his own first, 'handover date
+        estimated' (offseason decisions go to the man who made the next season).
+      - both dated, days between: a vacancy. The successor is credited with it (a season's shares add to 1), flagged.
+      - nobody before B (the first head listed in 1979-80, an expansion team's first): B from the start of his window
+        (1979-07-01 at the earliest), flagged.
+    Someone else still in charge through B's arrival (an overlap, co-leads) is left to the hierarchy rule (resolve). A
+    vacancy that a co-decision-maker or a sourced extra tenure (others) starts inside is his from its first day instead.
+    Returns the changes, one line each."""
+    out = []
+    by = collections.defaultdict(list)
+    for t in T:
+        if t.get('kind', 'br') == 'br':
+            by[t['team']].append(t)
+    dated_s = ('day', 'before coverage')
+    dated_e = ('day', 'last seen', 'assumed', 'announced', 'successor')
+    for f, ts in by.items():
+        ts.sort(key=lambda t: (t['start'], t['end'] or '9999'))
+        for b in ts:
+            near = shift(b['start'], 7)
+            earlier = [t for t in ts if t is not b and t['start'] < b['start']]
+            b_dated = b['start_precision'] in dated_s
+            for t in earlier:
+                if t['end_precision'] == 'announced' and b_dated and t['end'] >= b['start'] > t.get('announced', t['end']):
+                    # announced departure, successor named before it took effect: the successor is in charge from his start
+                    t['end'], t['end_precision'] = shift(b['start'], -1), 'successor'
+                    t.setdefault('notes', []).append(f"announced his departure on {t['announced']}; {b['person']} in charge from {b['start']}")
+                    out.append((f, t['person'], f"to {t['end']}, the day before {b['person']} ({b['start']}); departure announced {t['announced']}"))
+            if any(t['end'] is None or t['end'] > near for t in earlier):
+                continue                                   # someone still in charge when B arrives: not a handover
+            if not earlier:
+                lo = '1979-07-01' if b['first_season'] == '1979-80' else max((b.get('start_window') or [b['start']])[0], '1979-07-01')
+                if not b_dated and lo < b['start']:
+                    # the first head listed (1979-80, or an expansion team's first): from the start of his window
+                    b['start_window'] = [lo, b['start']]
+                    b['start'], b['start_precision'], b['handover'] = lo, 'estimated', 'estimated'
+                    b.setdefault('notes', []).append('nobody listed before him: credited from the start of his window (estimated)')
+                    out.append((f, b['person'], f'from {lo}, nobody listed before him'))
+                continue
+            last = max(t['end'] for t in earlier)
+            lo_b = b['start'] if b_dated else (b.get('start_window') or [b['start']])[0]
+            outgoing = [t for t in earlier if t['end'] == last or (t['end_precision'] not in dated_e and (t.get('end_window') or [t['end']] * 2)[1] >= lo_b)]
+            a_dated = all(t['end_precision'] in dated_e for t in outgoing if t['end'] == last)
+            if b_dated and a_dated:
+                if last >= b['start'] or shift(last, 1) == b['start']:
+                    continue                               # a sourced overlap, or a clean handover
+                if any(x['team'] == f and lo_of(x) <= shift(last, 1) and shift(b['start'], -1) <= hi_of(x) for x in others):
+                    continue                               # a co-decision-maker already in charge over the days between
+                fill = sorted((x for x in others if x['team'] == f and shift(last, 1) <= x['start'] < b['start'] and x['start_precision'] == 'day'),
+                              key=lambda x: x['start'])
+                if fill:
+                    x = fill[0]
+                    if x['start'] > shift(last, 1):
+                        x['start_window'] = [shift(last, 1), x['start']]
+                        x['start'], x['start_precision'], x['handover'] = shift(last, 1), 'estimated', 'vacancy'
+                        out.append((f, x['person'], f"from {x['start']} (vacancy)"))
+                    continue
+                b['start_window'] = [shift(last, 1), b['start']]
+                b['start'], b['start_precision'], b['handover'] = shift(last, 1), 'estimated', 'vacancy'
+                b.setdefault('notes', []).append(f"vacancy: nobody named between {' and '.join(t['person'] for t in outgoing if t['end'] == last)} and him; credited to him")
+                out.append((f, b['person'], f"from {b['start']} (vacancy)"))
+            elif b_dated:
+                for a in outgoing:
+                    if a['end_precision'] in dated_e:
+                        continue
+                    was, allowed = a['end'], (a.get('end_window') or [a['end']] * 2)[1]
+                    a['end'], a['end_precision'] = shift(b['start'], -1), 'successor'
+                    a.pop('end_window', None)
+                    if a['end'] > allowed:
+                        a['gap_filled'] = [shift(allowed, 1), a['end']]
+                        a.setdefault('notes', []).append(f"in charge until his successor's dated start ({b['start']}): Basketball-Reference's count ends {was} and lists nobody between")
+                    out.append((f, a['person'], f"to {a['end']}, the day before {b['person']} ({b['start']})"))
+            else:
+                first = b['start']                           # B's first known day (his first game in charge)
+                for a in outgoing:
+                    if a['end_precision'] not in dated_e:
+                        a['end'] = min(a['end'], shift(first, -1))
+                        a['end_window'] = [a['end'], a['end']]
+                cut = shift(min(last, shift(first, -1)), 1)
+                b['start_window'] = [cut, first]
+                if cut < first:
+                    b['start'], b['start_precision'], b['handover'] = cut, 'estimated', 'estimated'
+                    b.setdefault('notes', []).append('handover date estimated: credited from the day after ' + ' and '.join(t['person'] for t in outgoing if t['end'] == last or t['end'] == shift(first, -1)) + "'s last known day")
+                    out.append((f, b['person'], f"from {cut} (estimated)"))
+                else:
+                    b['start_window'] = [first, first]
+    return out
 
 def co_decision_makers(T, E):
     by_team = collections.defaultdict(list)
@@ -174,12 +275,16 @@ def segments_for(f, T):
         w = round(1.0 / len(on), 6)
         ppl = [{'tenure_id': t['tenure_id'], 'person': t['person'], 'weight': w} for t in on]
         ppl[-1]['weight'] = round(1.0 - w * (len(on) - 1), 6)
-        segs.append({'team': f, 'from': a, 'to': last, 'people': ppl,
-                     'date_unknown': bool(unsure), 'split': 'equal', 'source': None})
+        est = [t for t in on if (t['start_precision'] == 'estimated' and a <= (t.get('start_window') or [t['start']] * 2)[1])
+               or (t.get('gap_filled') and t['gap_filled'][0] <= last and a <= t['gap_filled'][1])]
+        seg = {'team': f, 'from': a, 'to': last, 'people': ppl, 'date_unknown': bool(unsure), 'split': 'equal', 'source': None}
+        if est:
+            seg['flag'] = '; '.join(sorted({('vacancy: credited to the successor' if t.get('handover') == 'vacancy' else 'handover date estimated') for t in est}))
+        segs.append(seg)
     # merge neighbours with the same people
     out = []
     for s in segs:
-        if out and out[-1]['to'] == shift(s['from'], -1) and [p['tenure_id'] for p in out[-1]['people']] == [p['tenure_id'] for p in s['people']] and out[-1]['date_unknown'] == s['date_unknown'] and not s.get('vacancy'):
+        if out and out[-1]['to'] == shift(s['from'], -1) and [p['tenure_id'] for p in out[-1]['people']] == [p['tenure_id'] for p in s['people']] and out[-1]['date_unknown'] == s['date_unknown'] and not s.get('vacancy') and out[-1].get('flag') == s.get('flag'):
             out[-1]['to'] = s['to']
         else:
             out.append(s)
@@ -285,7 +390,7 @@ def confidence(t, flagged):
     ends = [t['start_precision'], t['end_precision']]
     if t.get('kind') == 'co':
         return 'clear' if t['end_precision'] == 'day' else 'likely'     # a dated end of either kind; assumed ends stay likely
-    if all(p in ('day', 'game', 'active', 'before coverage') for p in ends):
+    if all(p in ('day', 'game', 'active', 'before coverage', 'successor', 'announced') for p in ends):
         return 'clear'
     return 'likely'
 
@@ -367,6 +472,60 @@ def cap_two_jobs(T):
     return fixed
 
 
+def gate(credit, allt, games, today=None):
+    """The night's check on the credit table (B30-B32, Dec 2026). Returns (problems, report).
+      1. Every game of every team-season from 1979-80 is credited to someone, the weights adding to 1, so each team's
+         season shares add to 1 (B32).
+      2. Today every team has exactly one person in charge, or co-leads a source names (B30).
+      3. Nobody is credited with a day outside his tenure's dates unless the day is flagged (handover date estimated,
+         vacancy) (B31). A window the sources leave open no longer excuses it: that was the 50/50 split. Flagged days
+         are counted."""
+    today = today or TODAY
+    byid = {t['tenure_id']: t for t in allt}
+    problems, short = [], collections.Counter()
+    for s, teams in games.items():
+        if s < '1979-80':
+            continue
+        for tm, ds in teams.items():
+            f = franchise(tm, ds[0]) if ds else tm
+            for d in ds:
+                sg = credit_on(credit, f, d)
+                if not sg or not sg['people'] or abs(sum(p['weight'] for p in sg['people']) - 1) > 1e-4:
+                    short[(f, s)] += 1
+    for (f, s), n in sorted(short.items()):
+        problems.append(f'{f} {s}: {n} game(s) credited to nobody, so the season\'s shares add to less than 1')
+    cur = max(s for s in games if games[s])
+    teams = sorted({franchise(tm, ds[0]) for tm, ds in games[cur].items() if ds})
+    co_today = []
+    for f in teams:
+        sg = credit_on(credit, f, today)
+        if not sg or not sg['people']:
+            problems.append(f'{f}: nobody in charge on {today}')
+        elif len(sg['people']) > 1:
+            if sg.get('split') == 'co-leads' and sg.get('source'):
+                co_today.append(f"{f}: {' and '.join(p['person'] for p in sg['people'])} (co-leads, {sg['source']})")
+            else:
+                problems.append(f"{f}: {len(sg['people'])} people in charge on {today} ({sg.get('split')})")
+    flagged = outside = 0
+    for f, segs in credit.items():
+        for sg in segs:
+            days = (dt.date.fromisoformat(sg['to'] or today) - dt.date.fromisoformat(sg['from'])).days + 1
+            for p in sg['people']:
+                t = byid[p['tenure_id']]
+                if sg['from'] >= t['start'] and (sg['to'] or today) <= (t['end'] or today):
+                    continue
+                if sg.get('flag'):
+                    flagged += days
+                else:
+                    outside += 1
+                    problems.append(f"{f} {sg['from']}..{sg['to']}: {p['person']} credited outside his dates ({t['start']} to {t['end'] or 'now'}), unflagged")
+    est = sum((dt.date.fromisoformat(sg['to'] or today) - dt.date.fromisoformat(sg['from'])).days + 1 for segs in credit.values() for sg in segs if sg.get('flag'))
+    report = {'team_seasons_short': len(short), 'in_charge_today': f"{len(teams) - sum(1 for x in problems if 'on ' + today in x)} of {len(teams)}",
+              'co_leads_today': co_today, 'days_outside_dates_flagged': flagged, 'segments_outside_dates_unflagged': outside,
+              'flagged_segments': sum(1 for segs in credit.values() for sg in segs if sg.get('flag')), 'flagged_days': est}
+    return problems, report
+
+
 def main():
     T, seg, ts = build()
     for x in repair_inverted(T):
@@ -404,6 +563,8 @@ def main():
                 if t['team'] == r['team'] and same_person(t['person'], r['person']) and t['end'] is None:
                     t['end'], t['end_precision'], t['end_line'], t['status'] = shift(r['date'], -1), 'day', r['line'], r['status']
                     t['sources'] = sorted(set(t['sources'] + [r['source']] + r['confirmations']))
+    for x in date_handovers(T, co):
+        print('handover', x)
     allt = T + co
     byid = {t['tenure_id']: t for t in allt}
     credit = {f: resolve(segments_for(f, allt), byid) for f in sorted({t['team'] for t in allt})}
@@ -442,6 +603,10 @@ def main():
     json.dump(allt, open(os.path.join(OUT, 'gm_tenures.json'), 'w'), indent=0)
     json.dump(credit, open(os.path.join(OUT, 'gm_credit.json'), 'w'), indent=0)
     json.dump(edges, open(os.path.join(OUT, 'gm_tree.json'), 'w'), indent=0)
+    problems, report = gate(credit, allt, json.load(open(os.path.join(OUT, 'games.json'))))
+    json.dump(report, open(os.path.join(OUT, 'credit_gate.json'), 'w'), indent=1)
+    if problems:
+        raise SystemExit('credit gate failed:\n  ' + '\n  '.join(problems[:40]))
     return allt, credit, edges, seg
 
 
@@ -456,3 +621,4 @@ if __name__ == '__main__':
     print('vacancies (a dated departure and a dated hire with nobody between)', sum(1 for s in segs if s.get('vacancy')))
     print('credit segments', len(segs), 'weights not adding to 1:', len(bad), 'date-unknown segments', sum(s['date_unknown'] for s in segs))
     print('tree edges', len(edges), 'people linked to Coaching Savant', sum(1 for t in allt if t['coach_id']))
+    print('gate', json.load(open(os.path.join(OUT, 'credit_gate.json'))))

@@ -1,0 +1,183 @@
+"""Checks for the Dec 8 2026 bug squash, wave 4 (GM Savant). Offline and synthetic: each fails on the code before the fix.
+
+    python3 -W ignore pipeline/basketball/gm/tests_bug_squash_4.py
+
+The checks on a built out/ (hand-checked values, the credit gate on real data) are checks_bug_squash_4.py.
+"""
+import copy
+import os
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+os.environ.setdefault('GM_ASOF', '2026-12-08')
+
+import tenures as T          # noqa: E402
+import credit as CR          # noqa: E402
+
+DAYS = [f'2026-10-{d:02d}' for d in range(21, 32)] + [f'2026-11-{d:02d}' for d in range(1, 31)]   # 41 game days
+
+
+def tenure(person, team, start, sp, end, ep, sw=None, ew=None, kind='br', first='2020-21'):
+    t = {'tenure_id': f'{person}:{team}:{start[:4]}', 'person_id': person, 'person': person, 'team': team, 'kind': kind,
+         'start': start, 'start_precision': sp, 'end': end, 'end_precision': ep, 'first_season': first, 'sources': ['x'], 'notes': []}
+    if sw:
+        t['start_window'] = sw
+    if ew:
+        t['end_window'] = ew
+    return t
+
+
+class B30(unittest.TestCase):
+    """Active GMs stored as finished: Basketball-Reference's counts stopped at 15-17 games on Nov 22 while the games ran on."""
+
+    def test_the_season_follows_the_build_day(self):
+        keep = os.environ.get('GM_ASOF')
+        try:
+            os.environ['GM_ASOF'] = '2026-02-05'
+            self.assertEqual(T.current_season_year(), 2025)
+            os.environ['GM_ASOF'] = '2026-12-08'
+            self.assertEqual(T.current_season_year(), 2026)
+        finally:
+            os.environ['GM_ASOF'] = keep
+
+    def test_a_lone_head_with_a_stale_count_runs_every_game(self):
+        ts = {('OKC', '2026-27'): [{'id': 'presti', 'name': 'Sam Presti', 'g': 16}],
+              ('OKC', '2025-26'): [{'id': 'presti', 'name': 'Sam Presti', 'g': 82}]}
+        seg = T.segments(ts, {'2026-27': {'OKC': DAYS}, '2025-26': {'OKC': DAYS}})
+        q = seg[('OKC', '2026-27')]['people'][0]
+        self.assertEqual((q['a'], q['b']), (0, len(DAYS)))          # old code: (0, 16), 25 games to nobody
+
+    def test_the_newcomer_runs_to_today_and_the_incumbent_to_his_arrival(self):
+        ts = {('DAL', '2026-27'): [{'id': 'old', 'name': 'Old Hand', 'g': 10}, {'id': 'new', 'name': 'New Man', 'g': 6}],
+              ('DAL', '2025-26'): [{'id': 'old', 'name': 'Old Hand', 'g': 82}]}
+        seg = T.segments(ts, {'2026-27': {'DAL': DAYS}, '2025-26': {'DAL': DAYS}})
+        p = {q['name']: (q['a'], q['b']) for q in seg[('DAL', '2026-27')]['people']}
+        self.assertEqual(p['Old Hand'], (0, 10))
+        self.assertEqual(p['New Man'], (10, len(DAYS)))
+
+    def test_an_active_head_ends_only_on_a_dated_departure_line(self):
+        ch = [('2026-27', {'a': 0, 'b': len(DAYS), 'name': 'Sam Presti'}, {'dates': DAYS})]
+        t = {'person': 'Sam Presti', 'start': '2007-06-07', 'sources': ['x']}
+        kept = T.place_end(copy.deepcopy(t), 'presti', 'OKC', ch, {}, [])
+        self.assertIsNone(kept['end'])
+        self.assertEqual(kept['end_precision'], 'active')
+        line = {'team': 'OKC', 'date': '2026-11-25', 'action': 'fired', 'level': 'lead', 'source': 'y',
+                'text': 'Fired president of basketball operations Sam Presti.'}
+        gone = T.place_end(copy.deepcopy(t), 'presti', 'OKC', ch, {}, [line])
+        self.assertEqual((gone['end'], gone['end_precision']), ('2026-11-25', 'day'))
+
+    def test_the_staleness_light(self):
+        execs = [{'id': 'p', 'seasons': [{'season': '2026-27', 'team': 'OKC', 'lg': 'NBA', 'g': 16}]}]
+        lag, through, worst = T.br_lag(execs, {'2026-27': {'OKC': DAYS}}, '2026-12-08')
+        self.assertEqual(through, DAYS[15])
+        self.assertGreater(lag, T.STALE_DAYS)
+        lag, _, _ = T.br_lag(execs, {'2026-27': {'OKC': DAYS[:17]}}, DAYS[16])
+        self.assertLessEqual(lag, T.STALE_DAYS)
+
+
+class B31(unittest.TestCase):
+    """Offseason handovers were split 50/50 even when one date was exact."""
+
+    def one_lead(self, ts, day):
+        segs = CR.segments_for(ts[0]['team'], ts)
+        s = next(s for s in segs if s['from'] <= day <= s['to'])
+        return [p['person'] for p in s['people']], s
+
+    def test_a_dated_successor_ends_the_undated_predecessor(self):
+        a = tenure('Masai Ujiri', 'TOR', '2013-05-31', 'day', '2025-04-13', 'offseason', ew=['2025-04-13', '2025-10-22'])
+        b = tenure('Bobby Webster', 'TOR', '2025-08-18', 'day', None, 'active')
+        ts = [a, b]
+        self.assertEqual(sorted(self.one_lead(copy.deepcopy(ts), '2025-09-01')[0]), ['Bobby Webster', 'Masai Ujiri'])   # the old split
+        CR.date_handovers(ts)
+        self.assertEqual((a['end'], a['end_precision']), ('2025-08-17', 'successor'))
+        self.assertEqual(self.one_lead(ts, '2025-06-25')[0], ['Masai Ujiri'])
+        self.assertEqual(self.one_lead(ts, '2025-09-01')[0], ['Bobby Webster'])
+
+    def test_a_dated_departure_hands_the_window_to_the_successor_flagged(self):
+        a = tenure('Old', 'ATL', '2010-01-01', 'day', '2017-05-05', 'day')
+        b = tenure('New', 'ATL', '2017-10-18', 'offseason', None, 'active', sw=['2017-04-20', '2017-10-18'])
+        ts = [a, b]
+        CR.date_handovers(ts)
+        self.assertEqual((b['start'], b['start_precision']), ('2017-05-06', 'estimated'))
+        who, s = self.one_lead(ts, '2017-06-22')
+        self.assertEqual(who, ['New'])
+        self.assertEqual(s.get('flag'), 'handover date estimated')
+
+    def test_neither_dated_the_incoming_head_has_the_summer_flagged(self):
+        a = tenure('Old', 'CLE', '2010-07-01', 'day', '2017-06-18', 'offseason', ew=['2017-06-18', '2017-10-16'])
+        b = tenure('New', 'CLE', '2017-10-17', 'offseason', None, 'active', sw=['2017-06-18', '2017-10-17'])
+        ts = [a, b]
+        CR.date_handovers(ts)
+        who, s = self.one_lead(ts, '2017-08-22')             # the Kyrie Irving trade
+        self.assertEqual(who, ['New'])
+        self.assertEqual(s.get('flag'), 'handover date estimated')
+        self.assertEqual(self.one_lead(ts, '2017-06-17')[0], ['Old'])
+
+    def test_a_vacancy_goes_to_the_successor_unless_someone_already_covers_it(self):
+        a = tenure('Gone', 'MEM', '2002-10-31', 'day', '2007-04-17', 'day')
+        b = tenure('Next', 'MEM', '2007-06-18', 'day', None, 'active')
+        ts = [a, b]
+        CR.date_handovers(ts)
+        self.assertEqual((b['start'], b.get('handover')), ('2007-04-18', 'vacancy'))
+        a2 = tenure('Gone', 'TOR', '2013-05-31', 'day', '2025-06-27', 'day')
+        b2 = tenure('Head', 'TOR', '2025-08-18', 'day', None, 'active')
+        gm = tenure('Head', 'TOR', '2017-06-28', 'day', '2025-08-17', 'day', kind='co')
+        CR.date_handovers([a2, b2], [gm])
+        self.assertEqual(b2['start'], '2025-08-18')            # his GM tenure already covers the summer
+
+    def test_an_announced_departure_takes_effect_on_its_day_or_at_the_successor(self):
+        e = {'date': '2007-04-17', 'text': 'President of basketball operations Jerry West announced he will step down, effective July 1.'}
+        self.assertEqual(T.effective(e), '2007-07-01')
+        self.assertEqual(T.effective({'date': '2011-09-09', 'text': 'Announced the resignation of Rick Welts, effective Sept. 15.'}), '2011-09-15')
+        self.assertIsNone(T.effective({'date': '2008-03-24', 'text': 'Announced the resignation of Donnie Walsh, effective at the end of the season.'}))
+        a = tenure('Jerry West', 'MEM', '2002-10-31', 'day', '2007-07-01', 'announced')
+        a['announced'] = '2007-04-17'
+        b = tenure('Chris Wallace', 'MEM', '2007-06-18', 'day', None, 'active')
+        CR.date_handovers([a, b])
+        self.assertEqual((a['end'], a['end_precision']), ('2007-06-17', 'successor'))
+
+
+class B32(unittest.TestCase):
+    """Holes: the 1994 Rockets' title only 45% credited (nobody in charge Jan 20-Apr 29, 1994)."""
+
+    def test_a_hole_goes_to_the_incumbent_until_his_dated_successor(self):
+        a = tenure('Tod Leiweke', 'HOU', '1993-11-05', 'offseason', '1994-01-20', 'game', ew=['1994-01-20', '1994-01-21'])
+        b = tenure('Bob Weinhauer', 'HOU', '1994-04-29', 'day', '1996-04-21', 'offseason', ew=['1996-04-21', '1996-11-01'])
+        ts = [a, b]
+        old = CR.segments_for('HOU', copy.deepcopy(ts))
+        self.assertFalse(any(s['from'] <= '1994-03-01' <= s['to'] for s in old))   # old: nobody in charge on Mar 1, 1994
+        CR.date_handovers(ts)
+        self.assertEqual(a['end'], '1994-04-28')
+        self.assertEqual(a['gap_filled'], ['1994-01-22', '1994-04-28'])
+        segs = CR.segments_for('HOU', ts)
+        for x, y in zip(segs, segs[1:]):
+            self.assertEqual(y['from'], T.shift(x['to'], 1))
+
+    def test_the_gate(self):
+        games = {'1993-94': {'HOU': ['1994-01-25', '1994-02-01']}, '2026-27': {'HOU': ['2026-11-01']}}
+        t1 = tenure('A', 'HOU', '1990-01-01', 'day', '1994-01-28', 'day')
+        t2 = tenure('B', 'HOU', '1994-01-29', 'day', None, 'active')
+        good = {'HOU': [{'team': 'HOU', 'from': '1990-01-01', 'to': '1994-01-28', 'people': [{'tenure_id': t1['tenure_id'], 'person': 'A', 'weight': 1.0}]},
+                        {'team': 'HOU', 'from': '1994-01-29', 'to': '2026-12-08', 'people': [{'tenure_id': t2['tenure_id'], 'person': 'B', 'weight': 1.0}]}]}
+        problems, rep = CR.gate(good, [t1, t2], games, '2026-12-08')
+        self.assertEqual(problems, [])
+        self.assertEqual(rep['in_charge_today'], '1 of 1')
+        hole = copy.deepcopy(good)
+        hole['HOU'][0]['to'] = '1994-01-20'
+        problems, _ = CR.gate(hole, [t1, t2], games, '2026-12-08')
+        self.assertTrue(any('credited to nobody' in p for p in problems), problems)
+        stale = copy.deepcopy(good)
+        stale['HOU'][1]['to'] = '2026-11-21'
+        problems, _ = CR.gate(stale, [t1, t2], games, '2026-12-08')
+        self.assertTrue(any('nobody in charge on 2026-12-08' in p for p in problems), problems)
+        split = copy.deepcopy(good)
+        split['HOU'][0]['people'] = [{'tenure_id': t1['tenure_id'], 'person': 'A', 'weight': 0.5}, {'tenure_id': t2['tenure_id'], 'person': 'B', 'weight': 0.5}]
+        split['HOU'][0]['date_unknown'] = True
+        problems, _ = CR.gate(split, [t1, t2], games, '2026-12-08')
+        self.assertTrue(any('credited outside his dates' in p for p in problems), problems)   # the old 50/50 window
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=1)
