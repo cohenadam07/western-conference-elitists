@@ -300,6 +300,11 @@ def build(season, games, who, impact=None, kind="RS", log=print):
                                   margin=final_margin, share=round(share, 4), causes=[int(cnt[k]) for k in causes], scripted=scripted,
                                   garbage=garbage is not None, ot=g["periods"] > 4,
                                   iv={pid: g["players"][pid]["iv"] for pid in row if pid in usual},
+                                  # B15 (Dec 2026): everyone else who played, for the Data Room's table (not the
+                                  # page's map, whose rows are the usual-window men): until then a man under
+                                  # MAP_MIN_MINUTES for the coach was missing from every game (OKC's opener: 9
+                                  # of 13, no Holmgren); his off-script columns stay null (no usual windows)
+                                  iv_other={pid: g["players"][pid]["iv"] for pid in row if pid not in usual and g["players"][pid].get("iv")},
                                   pc={pid: v for pid, v in pcnt.items() if v[4]}))
         for row in rows:
             v = ptot.get(row["id"])

@@ -20,6 +20,7 @@
   'use strict';
 
   var POSS = 'possessions', FGA = 'field-goal attempts';
+  var MIN_SEC = 60;   // a side with less time on the floor than this has no rates (B47)
   // key, label, group, format, lower is better, hatch under, unit, value(a)
   function rate(n, d, x) { return d > 0 ? (x || 1) * n / d : null; }
   function per75(k) { return function (a) { return rate(a[k], a.poss, 75); }; }
@@ -145,7 +146,9 @@
     var rows = STATS.map(function (s) {
       var size = s[8] || function (a) { return a.poss; };
       var under = typeof s[5] === 'number' ? s[5] : on(s[5]);
-      var x = s[7](w), y = s[7](wo), nx = size(w), ny = size(wo);
+      // B47 (Dec 2026): a side under a minute on the floor has no rates. Wembanyama with Kornet, 2026-27, was 4
+      // seconds and one possession: pace 720, rebounds per 75 150, DRB% 100, shown as "0 minutes".
+      var x = w.sec >= MIN_SEC ? s[7](w) : null, y = wo.sec >= MIN_SEC ? s[7](wo) : null, nx = size(w), ny = size(wo);
       return {
         key: s[0], label: s[1], group: s[2], fmt: s[3], lower: !!s[4], unit: s[6], settles_at: under,
         with: x, without: y, diff: x == null || y == null ? null : y - x,
@@ -153,7 +156,8 @@
       };
     });
     function side(a) {
-      return { minutes: Math.round(a.sec / 6) / 10, possessions: Math.round(a.poss), games: a.games, sec: a.sec, totals: doc.box.reduce(function (o, k) { o[k] = a[k]; return o; }, {}) };
+      return { minutes: Math.round(a.sec / 6) / 10, possessions: Math.round(a.poss), games: a.games, sec: a.sec, never: a.sec < MIN_SEC,
+        totals: doc.box.reduce(function (o, k) { o[k] = a[k]; return o; }, {}) };
     }
     return { mode: mode, with: side(w), without: side(wo), rows: rows, not_splittable: NOT_SPLITTABLE };
   }

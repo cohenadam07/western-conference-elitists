@@ -38,9 +38,13 @@ def results(rows):
     po = [r for r in rows if r["type"] == "PO"]
     w, l = sum(r["w"] for r in rs), sum(1 - r["w"] for r in rs)
     pts = sum(r["pts"] for r in rs); opts = sum(r["opp_pts"] or 0 for r in rs)
-    poss = sum(r["poss"] or 0 for r in rs if r.get("poss")); oposs = sum(r["opp_poss"] or 0 for r in rs if r.get("poss"))
-    luck = sum(r.get("luck") or 0 for r in rs)
-    net = _div(pts - opts, (poss + oposs) / 2.0) if poss else None
+    # Ratings over the games that have possessions, points over the same games (B17, Dec 2026: points over
+    # every game and possessions over some made 2002-03's nets 23-32% too big, DAL +10.4 against +8.2).
+    wp = [r for r in rs if r.get("poss") and r.get("opp_poss")]
+    ppts = sum(r["pts"] for r in wp); popts = sum(r["opp_pts"] or 0 for r in wp)
+    poss = sum(r["poss"] for r in wp); oposs = sum(r["opp_poss"] for r in wp)
+    luck = sum(r.get("luck") or 0 for r in wp)
+    net = _div(ppts - popts, (poss + oposs) / 2.0) if poss else None
     close = [r for r in rs if r["margin"] is not None and abs(r["margin"]) <= 5]
     # playoff rounds: distinct opponents in order; a series is won if the team won 4 (or more games than it lost)
     series = []
@@ -51,10 +55,10 @@ def results(rows):
     rounds = len(series)
     won_last = bool(series) and series[-1]["w"] > series[-1]["l"]
     return dict(g=len(rs), w=w, l=l, pct=round(w / len(rs), 3) if rs else None, pts=pts, opp_pts=opts, poss_avg=round((poss + oposs) / 2.0, 1) if poss else None,
-                margin=_div(pts - opts, len(rs), 1.0), net=net, adj_net=_div(pts - opts + luck, (poss + oposs) / 2.0) if poss else None,
+                margin=_div(pts - opts, len(rs), 1.0), net=net, adj_net=_div(ppts - popts + luck, (poss + oposs) / 2.0) if poss else None,
                 pg=len(po), pw=sum(r["w"] for r in po), pl=sum(1 - r["w"] for r in po), rounds=rounds, won_last=won_last, series=series,
                 close_g=len(close), close_w=sum(r["w"] for r in close), home_w=sum(r["w"] for r in rs if r["home"]), home_g=sum(1 for r in rs if r["home"]),
-                ortg=_div(pts, poss) if poss else None, drtg=_div(opts, oposs) if oposs else None, pace=_mean([r.get("pace") for r in rs], 1))
+                ortg=_div(ppts, poss) if poss else None, drtg=_div(popts, oposs) if oposs else None, pace=_mean([r.get("pace") for r in rs], 1))
 
 
 def game_management(gs, team, rows_by_gid, year):
@@ -133,7 +137,7 @@ def game_management(gs, team, rows_by_gid, year):
         to_g=round(to_n / n, 2), to_run_share=_div(to_run, to_n, 1.0, 3), unused_close=_div(unused, close_finishes, 1.0, 2), close_finishes=close_finishes, adv_to=adv,
         ato_own=_div(ato["own"][0], ato["own"][1], 1.0, 3), ato_own_n=ato["own"][1], ato_opp=_div(ato["opp"][0], ato["opp"][1], 1.0, 3), ato_opp_n=ato["opp"][1],
         ato_late=_div(ato["own_late"][0], ato["own_late"][1], 1.0, 3), ato_late_n=ato["own_late"][1], hc_ppp=_div(hc[0], hc[1], 1.0, 3),
-        runs=run_out, challenges=dict(ch), ch_g=round(ch["n"] / n, 3), ch_success=_div(ch["overturned"], ch["n"], 1.0, 3) if ch["n"] else None,
+        runs=run_out, challenges=dict(ch), ch_g=round(ch["n"] / n, 3), ch_success=_div(ch["overturned"], ch["n"] - ch["unknown"], 1.0, 3) if ch["n"] - ch["unknown"] else None,
         halftime=_mean(q3), foul_up3=_div(fu3[0], fu3[1], 1.0, 3), foul_up3_n=fu3[1], two41=_div(two41[0], two41[1], 1.0, 3), two41_n=two41[1], two41_g=round(two41[1] / n, 2),
         eoq_ppp=_div(eoq[0], eoq[1], 1.0, 3), eoq_n=eoq[1], chase=_div(chase[0], chase[1], 1.0, 3), chase_n=chase[1], take_g=round(tf / n, 2),
         clutch_net=(round(100.0 * clutch[0] / clutch[1] - 100.0 * clutch[2] / clutch[3], 1) if clutch[1] and clutch[3] else None), clutch_poss=clutch[1],

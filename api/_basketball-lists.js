@@ -515,11 +515,13 @@ export async function playerSplits({ player, season, view = 'play_types', teamma
     const unit = (x) => ({ stat: x.key, label: x.label, group: x.group, lower_is_better: x.lower, with: x.with, without: x.without, difference: x.diff,
       with_display: SavantWW.fmt(x.with, x.fmt), without_display: SavantWW.fmt(x.without, x.fmt), sample_unit: x.unit, with_sample: x.with_n, without_sample: x.without_n,
       settles_at: x.settles_at, with_low_sample: x.with_low, without_low_sample: x.without_low })
-    const side = (a) => ({ minutes: a.minutes, possessions: a.possessions, ...(mode === 'games' ? { games: a.games } : {}) })
+    const side = (a) => ({ minutes: a.minutes, possessions: a.possessions, ...(mode === 'games' ? { games: a.games } : {}), ...(mode === 'floor' && a.never ? { under_a_minute: true } : {}) })
     const notes = [
       mode === 'floor' ? `Split by the minutes he played with and without ${names} on the floor.` : `Split by the games ${names} played and missed; a game counts as with if any of them played. All of his minutes in those games count.`,
       'With and Without add up to his season with the team. Without means none of the teammates named; With means at least one.',
       'A side marked low sample is under that stat\'s settle point, so more of it is noise than him.',
+      // B47 (Dec 2026): measured over 2025-26 and 2026-27, 500+ minutes: these possessions are 0.980 and 0.983 of the card's (median)
+      'Per-75 rates here count the team\'s possessions while he was on the floor, which With and Without split exactly; his card counts a possession if he was on the floor for any part of it, about 2% more, so his rates here run about 2% above the card\'s.',
     ]
     if (teams.length > 1) notes.push(`He played for ${teams.map((t) => t[0]).join(' and ')} in ${s}. This is ${team}, his longest stay; teammates are that team's.`)
     const have = sp.with.minutes + sp.without.minutes
@@ -527,7 +529,9 @@ export async function playerSplits({ player, season, view = 'play_types', teamma
     const old = (r.ww || []).map((x) => ({ teammate: x.name, teammate_id: String(x.id), games_with: x.gw, games_without: x.gwo, with: x.w, without: x.wo, change: x.d ?? null }))
     const rows = sp.rows.map(unit)
     const text = [`${who.name}, ${s}, with and without ${names} (${mode === 'floor' ? 'minutes on the floor' : 'games they missed'})`,
-      `With: ${have ? sp.with.minutes : 0} minutes, ${sp.with.possessions} possessions. Without: ${sp.without.minutes} minutes, ${sp.without.possessions} possessions.`,
+      mode === 'floor' && sp.with.never
+        ? `With: he and ${names} have been on the floor together for under a minute in ${s} (${Math.round(sp.with.sec)} seconds), too little to rate, so the with side is blank. Without: ${sp.without.minutes} minutes, ${sp.without.possessions} possessions.`
+        : `With: ${have ? sp.with.minutes : 0} minutes, ${sp.with.possessions} possessions. Without: ${sp.without.minutes} minutes, ${sp.without.possessions} possessions.`,
       ...rows.map((x) => `- ${x.label}: ${x.with_display}${x.with_low_sample ? ' (low sample)' : ''} with, ${x.without_display}${x.without_low_sample ? ' (low sample)' : ''} without`),
       '', ...notes, `Not splittable: ${sp.not_splittable.map((n) => `${n[0]} (${n[1]})`).join('; ')}.`, '', `Card: ${base.url}`, `Source: ${SOURCE}.`]
     return {

@@ -107,6 +107,24 @@ def _remap(x, idmap):
     return x
 
 
+def parser_version():
+    """A fingerprint of the code that turns an ESPN game into a season file's game. A season file from
+    other code is re-read (B17, Dec 2026: 2002-03's file was built Oct 27, before the parser read threes
+    from the play text on Oct 30, and stayed "up to date" on its game count, every three a zero)."""
+    import hashlib
+    h = hashlib.sha1()
+    here = os.path.dirname(os.path.abspath(__file__))
+    for f in ("gamefile.py", os.path.join("..", "espn_tables.py"), os.path.join("..", "ext_pbp.py")):
+        with open(os.path.join(here, f), "rb") as fh:
+            h.update(fh.read())
+    return h.hexdigest()[:12]
+
+
+def stale(old, n_games):
+    """Must a season file be read again? When ESPN has games it lacks, or other parsing code made it."""
+    return old.get("n_games") != n_games or old.get("parser") != parser_version()
+
+
 def process(season, workers=6, force=False, log=print):
     os.makedirs(os.path.join(OUT, "games"), exist_ok=True)
     dst = os.path.join(OUT, "games", f"{season}.json.gz")
@@ -118,9 +136,11 @@ def process(season, workers=6, force=False, log=print):
         try:
             with gzip.open(dst, "rt") as fh:
                 old = json.load(fh)
-            if old.get("n_games") == len(idx):
+            if not stale(old, len(idx)):
                 log(f"{season}: up to date ({len(idx)} games)")
                 return dst
+            if old.get("parser") != parser_version():
+                log(f"{season}: made by other parsing code ({old.get('parser')}), read again")
         except Exception:  # noqa
             pass
     t0 = time.time()
@@ -158,7 +178,7 @@ def process(season, workers=6, force=False, log=print):
             if nid is not None:
                 idmap[str(e)] = int(nid) if str(nid).isdigit() else nid
             else:
-                unmapped[str(e)] = pl["name"]
+                unmapped[str(e)] = pl["name"] or f"ESPN {e}"
     names = {}
     for x in games:
         for e, pl in x["players"].items():
@@ -177,7 +197,7 @@ def process(season, workers=6, force=False, log=print):
         x["nba_gid"] = hit[0] if hit else None
         joined += bool(hit)
     out = {"season": season, "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-           "n_games": len(idx), "players": {str(k): v for k, v in names.items()}, "idmap": idmap,
+           "n_games": len(idx), "parser": parser_version(), "players": {str(k): v for k, v in names.items()}, "idmap": idmap,
            "unmapped": sorted(set(unmapped.values())), "errors": errors, "games": games}
     with gzip.open(dst + ".tmp", "wt") as fh:
         json.dump(out, fh, separators=(",", ":"))

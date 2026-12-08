@@ -48,6 +48,10 @@ OREB_ID, DREB_ID = 156, 155
 OFFENSIVE_FOUL_IDS = {42, 24}   # "Offensive Foul", "Offensive Charge" (the turnover is logged separately)
 SUB_ID = 584
 JUMPBALL_ID = 615
+# Plays that can name a man on the bench: a technical foul, a double technical, an ejection. They do not put him
+# on the floor (B15, Dec 2026: Robert Williams III's technical from POR's bench at 11:04 of the 4th, Mar 23 2026,
+# 401810900, made him a starter of the quarter, 12 minutes he never played, and kept out Yang Hansen's 9).
+BENCH_IDS = {35, 30, 517}
 END_PERIOD_IDS = {412, 402}
 
 
@@ -112,7 +116,7 @@ def _starters_for_period(plays, period, team_of, prev_end, box_starters):
     """The five each team started the period with."""
     first = {}  # espn id -> "in" | "other"
     for p in plays:
-        if p["period"] != period:
+        if p["period"] != period or int(p["tid"] or 0) in BENCH_IDS:
             continue
         ids = [a for a in p["ath"] if a in team_of]
         if int(p["tid"] or 0) == SUB_ID and len(ids) >= 2:
@@ -146,6 +150,113 @@ def _starters_for_period(plays, period, team_of, prev_end, box_starters):
     return out
 
 
+def _who_came_in(rest, team, on, tout, team_of):
+    """For a substitution whose incoming man is already on: what the period's later plays (`rest`) say
+    happened. ("in", a): a teammate acts while not on, before a substitution brings him in, so he is the
+    one who came in. ("phantom", None): the man said to go out acts or is taken out again first, so he
+    never left. None: the plays don't say."""
+    seen_in = set()
+    for p in rest:
+        if int(p.get("tid") or 0) in BENCH_IDS:
+            continue
+        ids = [a for a in (p.get("ath") or []) if team_of.get(a) == team]
+        if int(p.get("tid") or 0) == SUB_ID:
+            if len(ids) >= 2 and ids[1] == tout:
+                return ("phantom", None)
+            if ids:
+                seen_in.add(ids[0])
+            continue
+        for a in ids:
+            if a == tout:
+                return ("phantom", None)
+            if a not in on and a not in seen_in:
+                return ("in", a)
+    return None
+
+
+def _shot_value(p):
+    """2 or 3 for a field goal the feed gives no value (ESPN's 2021-22 season: pointsAttempted = 0 on every
+    shot). The text first ("three point"); a made shot's points; for a miss, where it was taken, from the
+    coordinates (beyond 23.75 ft, or 22 ft in a corner). Until Dec 2026 only the text was read, and a
+    three it didn't name ("27-foot running pullup jump shot") counted as a two: 2021-22's threes were 9%
+    short of ESPN's own box (B17). Over 60 games of 2021-22: 4,365 threes against the box's 4,359; the
+    text alone gave 3,974."""
+    if "three point" in (p.get("text") or "").lower():
+        return 3
+    if p.get("scoring") and p.get("value") in (2, 3):
+        return int(p["value"])
+    xy = shot_xy(p)
+    if xy:
+        lx, ly = xy
+        if (abs(lx) >= 220 and ly <= 92.5) or (lx * lx + ly * ly) ** 0.5 >= 237.5:
+            return 3
+    return 2
+
+
+def _one_sub(on_t, tin, tout, rest, team, team_of):
+    """One substitution applied to a team's five (a set), as the feed says it, with one repair (B13, Dec
+    2026): when the man said to come in is already on (DAL at SAS, Oct 24 2026: "Daniel Gafford enters
+    the game for Naji Marshall", Gafford having jumped the tip), the period's later plays decide, by
+    _who_came_in: the teammate who then acts while not on came in instead, or the substitution never
+    happened (Marshall played on until he was taken out at 3:09)."""
+    if tin in on_t and tout in on_t:
+        said = _who_came_in(rest, team, on_t, tout, team_of)
+        if said and said[0] == "phantom":
+            return on_t
+        if said:
+            tin = said[1]
+    if tout in on_t or tin not in on_t:
+        on_t = (on_t - {tout}) | {tin}
+        if len(on_t) > 5:
+            # keep the man coming in and drop by id, not by the set's hash order (which changes run to run:
+            # see _starters_for_period)
+            on_t = {tin} | set(sorted(on_t - {tin})[:4])
+    return on_t
+
+
+def chronological(g):
+    """The game's plays in time order, without the scoring plays ESPN logged twice.
+
+    Time order: ESPN's sequence numbers are mostly in order, but late corrections (often
+    substitutions) are appended with a higher sequence number and an earlier clock. Sort by period
+    and clock; the sort is stable, so events at the same clock keep their logged order (a
+    substitution between two free throws stays between them).
+
+    Logged twice (B48, Dec 2026): a scoring play repeating an earlier one by the same team in the
+    same period at the same running score, and either
+      * a field goal by the same shooter within 5 seconds (ESPN re-logs a basket with a corrected
+        distance: Edwards' "10-foot" then "8-foot" floater, MIN-DEN Nov 15 2025, 401810087), or
+      * a numbered free throw ("1 of 2") with the same text, play type and clock.
+    The running score alone is not enough: old feeds update it after a pair of free throws, so
+    "1 of 2" and "2 of 2" share it, and two technical free throws can too. Measured over eight
+    seasons (2002-03 to 2026-27) against each game's final score: the rule fires in 13 games, and
+    every game it changes whose play-by-play is otherwise whole then adds up to the final; looser
+    keys (text alone, or shooter and score without the clock) dropped real free throws in 2016-17
+    and 2021-22. 401810087's stints had given both teams four points over the final.
+    """
+    seen_ft, seen_fg, keep = set(), [], []
+    for p in g["plays"]:
+        if not p["period"]:
+            continue
+        if p.get("scoring") and p.get("score_home") is not None and p.get("score_away") is not None:
+            score = (p["score_home"], p["score_away"])
+            if is_ft(p):
+                text = (p.get("text") or "").strip().lower()
+                if " of " in text:
+                    k = (p.get("team"), p["period"], score, p["clock"], p.get("tid"), text)
+                    if k in seen_ft:
+                        continue
+                    seen_ft.add(k)
+            elif is_fg(p):
+                shooter = (p.get("ath") or [None])[0]
+                k = (p.get("team"), p["period"], score, shooter)
+                if any(k == q[0] and abs(p["clock"] - q[1]) <= 5 for q in seen_fg):
+                    continue
+                seen_fg.append((k, p["clock"]))
+        keep.append(p)
+    return sorted(keep, key=lambda p: (p["period"], -p["clock"]))
+
+
 def parse_game(g):
     """Stints, per-player seconds and possessions, and shots for one normalized ESPN game.
 
@@ -164,17 +275,22 @@ def parse_game(g):
     # The text still says what it was.
     for p in g["plays"]:
         if not p["pts_att"] and is_fg(p):
-            p["pts_att"] = 3 if "three point" in (p["text"] or "").lower() else 2
+            p["pts_att"] = _shot_value(p)
     team_of = {p["eid"]: p["team"] for p in g["players"]}
+    # B13 (Dec 2026): ESPN's box score sometimes leaves out a man who played (22 games of 2025-26: Lachlan
+    # Olbrich, CHI, Jan 7 2026, 16 minutes). His substitutions were then dropped as incomplete, the man he
+    # replaced stayed "on", and when that man really came back the lineup fell to four. A substitution
+    # names the team making it, so both of its players are that team's.
+    for p in g["plays"]:
+        if int(p.get("tid") or 0) == SUB_ID and p.get("team") in (g["home"], g["away"]):
+            for a in (p.get("ath") or [])[:2]:
+                if a and a not in team_of:
+                    team_of[a] = p["team"]
     box_starters = defaultdict(list)
     for p in g["players"]:
         if p["starter"]:
             box_starters[p["team"]].append(p["eid"])
-    # Chronological order. ESPN's sequence numbers are mostly in order, but late corrections
-    # (often substitutions) are appended with a higher sequence number and an earlier clock.
-    # Sort by period and clock; the sort is stable, so events at the same clock keep their
-    # logged order (a substitution between two free throws stays between them).
-    plays = sorted((p for p in g["plays"] if p["period"]), key=lambda p: (p["period"], -p["clock"]))
+    plays = chronological(g)
     periods = sorted({p["period"] for p in plays})
 
     stints, shots = [], []
@@ -282,25 +398,50 @@ def parse_game(g):
             snap["k"] = len(stints) - 1
             snap["base"] = {t: _copy(stints[-1].t[t]) for t in teams}
 
-        for p in (x for x in plays if x["period"] == period):
+        pplays = [x for x in plays if x["period"] == period]
+        batched = set()                 # substitution plays already applied as part of a batch
+        for pi, p in enumerate(pplays):
             tid = int(p["tid"] or 0)
             clock = p["clock"]
             team = p["team"]
             if tid == SUB_ID:
-                ids = [a for a in p["ath"] if a in team_of]
-                if len(ids) >= 2 and team in on:
-                    tin, tout = ids[0], ids[1]
-                    if tout in on[team] or tin not in on[team]:
-                        on = {t: set(v) for t, v in on.items()}
-                        on[team].discard(tout)
-                        on[team].add(tin)
-                        if len(on[team]) > 5:
-                            # keep the man coming in and drop by id, not by the set's hash order (which
-                            # changes run to run: see _starters_for_period)
-                            on[team] = {tin} | set(sorted(on[team] - {tin})[:4])
-                        cur.end = clock
-                        cur = Stint(period, clock, on)
-                        stints.append(cur)
+                if pi in batched:
+                    continue
+                # B13 (Dec 2026): substitutions back to back at one clock are one change. Each player's last
+                # mention decides (in or out), so a run ESPN corrects as it goes ("Tate for Durant", "Durant
+                # for Sengun", "Durant for Tate": HOU, Jan 26 2026, 0:15 of the 4th) nets to what happened.
+                # Only a team whose batch doesn't come out at five is taken one substitution at a time,
+                # with the repair in _one_sub.
+                k = pi
+                while k < len(pplays) and int(pplays[k]["tid"] or 0) == SUB_ID and pplays[k]["clock"] == clock:
+                    batched.add(k)
+                    k += 1
+                new = {t: set(v) for t, v in on.items()}
+                for t in sorted(on):
+                    subs = []
+                    for q in pplays[pi:k]:
+                        ids = [a for a in q["ath"] if a in team_of]
+                        if q["team"] == t and len(ids) >= 2:
+                            subs.append((ids[0], ids[1]))
+                    if not subs:
+                        continue
+                    last = {}
+                    for tin, tout in subs:
+                        last[tout] = "out"
+                        last[tin] = "in"
+                    net = (on[t] - {a for a, v in last.items() if v == "out"}) | {a for a, v in last.items() if v == "in"}
+                    if len(net) == 5:
+                        new[t] = net
+                        continue
+                    cur_t = set(on[t])
+                    for tin, tout in subs:
+                        cur_t = _one_sub(cur_t, tin, tout, pplays[k:], t, team_of)
+                    new[t] = cur_t
+                if any(new[t] != on[t] for t in on):
+                    on = new
+                    cur.end = clock
+                    cur = Stint(period, clock, on)
+                    stints.append(cur)
                 continue
             cur.end = clock
             if tid not in END_PERIOD_IDS and team in teams:

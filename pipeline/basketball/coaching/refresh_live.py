@@ -117,6 +117,20 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant games {season}: {p}")
         return 4
     print(f"  Data Room games {season}: every game id on two rows, one per team, one date; regular season = the ESPN finals read")
+    problems = stints_check(os.path.join(public, "bcs", "data", "stints", f"{season}.json.gz"),
+                            os.path.join(public, "bcs", "data", "games", f"{season}.json.gz"))
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant stints {season}: {p}")
+        return 4
+    print(f"  Data Room stints {season}: every stints_ok game's stints add up to its final score, five a side")
+    problems = rotation_check(os.path.join(public, "bcs", "data", "rotation", f"{season}.json.gz"),
+                              os.path.join(public, "bcs", "data", "stints", f"{season}.json.gz"))
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant rotation {season}: {p}")
+        return 4
+    print(f"  Data Room rotation {season}: every team-game's minutes are five men for the length of the game")
     return 0
 
 
@@ -150,6 +164,79 @@ def game_ids_check(path, proc):
         out.append(f"regular-season final {g} has no row")
     for g in sorted(have - want):
         out.append(f"regular-season row {g} is not a final the refresh read")
+    return out
+
+
+def stints_check(stints_path, games_path):
+    """B48 (Dec 2026): the stints against the final score. In every game the build says adds up (the
+    games table's stints_ok), each side's stint points are its final score (the NBA's), and every stint
+    with time on it has five named men a side. Those two together are what make the
+    Data Room's nba.player_game_onoff add up: a team's on-court plus-minus is five times its margin.
+    -> a list of problems, empty when it holds.
+
+    Before Dec 2026 the stints left out the ones that took no time (a free throw after a dead-ball
+    change) and lost a man ESPN's box score left out, and on/off missed the box score's plus-minus in
+    627 of 2,472 team-games of 2025-26 (B12, B13). A games table built before stints_ok existed is not
+    checked (it has no way to tell a whole game from a broken one): the season in progress is rebuilt
+    every night."""
+    import gzip
+    import json
+    from collections import defaultdict
+    st = json.loads(gzip.decompress(open(stints_path, "rb").read()))
+    gm = json.loads(gzip.decompress(open(games_path, "rb").read()))
+    gi = {c: i for i, c in enumerate(gm["columns"])}
+    if "stints_ok" not in gi:
+        return []
+    si = {c: i for i, c in enumerate(st["columns"])}
+    final = {}
+    for r in gm["rows"]:
+        if r[gi["gid"]] and r[gi["stints_ok"]]:
+            final[(str(r[gi["gid"]]), r[gi["team"]])] = r[gi["pts"]]
+    got = defaultdict(int)
+    short = defaultdict(int)
+    for r in st["rows"]:
+        g = str(r[si["gid"]])
+        got[(g, r[si["home"]])] += r[si["pts_home"]] or 0
+        got[(g, r[si["away"]])] += r[si["pts_away"]] or 0
+        if (r[si["seconds"]] or 0) > 0:
+            for k in ("home5", "away5"):
+                five = r[si[k]] if isinstance(r[si[k]], list) else json.loads(r[si[k]] or "[]")
+                if len([x for x in five if x is not None]) != 5:
+                    short[g] += 1
+    out = []
+    for (g, team), pts in sorted(final.items()):
+        if got.get((g, team), 0) != pts:
+            out.append(f"game {g} {team}: stints {got.get((g, team), 0)} points, final {pts}")
+    whole = {g for g, _ in final}
+    for g, n in sorted(short.items()):
+        if g in whole:
+            out.append(f"game {g}: {n} stint(s) without five named men a side")
+    return out
+
+
+def rotation_check(rotation_path, stints_path, tolerance=60.0):
+    """B15 (Dec 2026): the rotation table against the stints. Every man who played is in it, so each team-game's
+    intervals add up to five men for the length of the game (the stints' seconds), within a minute (a stint
+    ESPN leaves a man short in). Until Dec 2026 a man under 100 minutes for his coach was left out of every
+    game: OKC's 2026-27 opener listed 9 of the 13 who played. -> a list of problems, empty when it holds."""
+    import gzip
+    import json
+    from collections import defaultdict
+    rot = json.loads(gzip.decompress(open(rotation_path, "rb").read()))
+    st = json.loads(gzip.decompress(open(stints_path, "rb").read()))
+    ri = {c: i for i, c in enumerate(rot["columns"])}
+    si = {c: i for i, c in enumerate(st["columns"])}
+    length = defaultdict(float)
+    for r in st["rows"]:
+        length[str(r[si["gid"]])] += r[si["seconds"]] or 0
+    have = defaultdict(float)
+    for r in rot["rows"]:
+        if r[ri["kind"]] == "RS":
+            have[(str(r[ri["gid"]]), r[ri["team"]])] += sum(b - a for a, b in (r[ri["intervals"]] or []))
+    out = []
+    for (g, team), sec in sorted(have.items()):
+        if g in length and abs(sec - 5 * length[g]) > tolerance:
+            out.append(f"game {g} {team}: {sec / 60:.1f} minutes on the floor, {5 * length[g] / 60:.1f} in the game (five men)")
     return out
 
 
