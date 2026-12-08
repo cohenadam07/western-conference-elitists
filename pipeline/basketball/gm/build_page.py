@@ -970,6 +970,9 @@ def dataroom(dec_by):
         table_file('gm_seasons', s, c, rows)
     dic = {'tables': {t: {'row': row, 'columns': {k: {'unit': u, 'what': w, 'source': src} for k, (u, w, src) in cols.items()}} for t, (row, cols) in DICT.items()},
            'notes': NOTES, 'version': VERSION, 'lambda_points_per_title': LAM, 'team_codes': TEAM_CODES_NOTE, 'team_aliases': TCODE.ALIASES,
+           'tax_paid': ('tax_paid is the league\'s published bill where there is one, else the bill computed from the CBA at the share the '
+                        'league charged (December 2026; it was always the computed bill). nba.team_payroll.tax_bill_basis says which: '
+                        'reported, reported (estimate) or computed.'),
            'moved_ids': {'about': 'decision ids that no longer exist (gm_decisions.decision_id): old id -> the id now holding the same move', 'ids': MOVED}}
     dump(dic, os.path.join(PUB, 'data', 'dictionary.json'))
     print('data room written', flush=True)

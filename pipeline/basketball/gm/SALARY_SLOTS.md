@@ -33,7 +33,7 @@ Everything goes through this module; nothing else opens a contract file. It read
 | `dead_money` (decision) | `team_payroll_history.json` | `dead_money_rows` | what is still owed to a player the decision waived or stretched |
 | `years_of_control` (decision) | `years_of_control.json.gz` | `br_id, team, date, season, seasons_left_with_salary` | seasons under contract on the decision's date. Options are marked only for current contracts; before 2026-27 the page says "option history not available". |
 | `payroll` (season) | `team_payroll_history.json` `teams["YYYY-YY|TEAM"]` | `team_salary` | × the GM's share of that season |
-| `tax_paid` (season) | same | `tax_owed` | × share |
+| `tax_paid` (season) | same | `tax_bill` (B40, Dec 2026), `tax_owed` where the payroll file predates it | × share. `tax_bill` is the published bill where `reported_taxpayers.json` has one, else `tax_owed` at the share the league charged (2019-20: 85.4%); `tax_bill_basis` says `reported`, `reported (estimate)` or `computed`. `tax_owed` stays the CBA computation. |
 | `apron_status` (season) | same | `line` (`under the cap`, `over the cap`, `taxpayer`, `apron`) | mapped to `salary_slots.APRON_STATUS`. Second-apron seasons need Module 6 to split `apron`. |
 | `dead_money` (season) | same | `dead_money_rows` | summed, × share |
 | `value_per_dollar` (season) | derived | — | `produced_margin` ÷ (`payroll` / $1M) |
