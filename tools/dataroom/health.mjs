@@ -72,22 +72,32 @@ for (const season of pick('nba')) {
     const off = Math.abs(shots - fga)
     add('nba', season, 'shots add up to box-score attempts', 'hard', live ? off <= Math.max(25, 0.001 * fga) : off === 0, `${shots} shots, ${fga} attempts`, live ? 'within 0.1%' : 'equal')
     add('nba', season, 'shot locations filled', 'soft', nullXy <= 0.001 * shots, `${pct(shots - nullXy, shots)}%`, '99.9%')
-    // B51 (Dec 2026): assisted comes from ESPN's play-by-play (pipeline/dataroom/nba_assisted.py, 2002-03 on). Where a
-    // season has been built with it, the flags must cover the made shots and add up to the box score's assists.
-    if (season >= '2002-03' && made - nullAst > 0) {
+    // B51 (Dec 2026): assisted comes from ESPN's play-by-play (pipeline/dataroom/nba_assisted.py, 2003-04 on), and from
+    // ESPN directly in the season in progress. Where a season has been built with it (and always in the season in
+    // progress), the flags must cover the made shots and add up to the box score's assists. A finished season
+    // with none is only flagged soft: it has not been rebuilt yet, and nba_assisted.py refuses to build one
+    // without them (no ESPN copy, or under 98% matched), so a rebuild can't drop them silently.
+    if (season >= '2003-04' && (live || made - nullAst > 0)) {
       const [ast] = await one(`SELECT sum(ast) FROM ${q(pg)}`)
       add('nba', season, 'assisted flag on made shots', 'hard', made - nullAst >= 0.98 * made, `${pct(made - nullAst, made)}%`, '98%')
       add('nba', season, 'assisted flags add up to the box score\'s assists', 'hard', Math.abs(flagged - ast) <= 0.02 * ast, `${flagged} flags, ${ast} assists`, 'within 2%')
-    } else add('nba', season, 'assisted flag on made shots', 'soft', nullAst === 0, `${pct(made - nullAst, made)}%`, '100%', season < '2002-03' ? 'no play-by-play kept before 2002-03' : 'not rebuilt with the play-by-play join yet')
-    add('nba', season, 'shot area and range filled', 'soft', nullArea <= 0.001 * shots, `${pct(shots - nullArea, shots)}%`, '99.9%')
+    } else add('nba', season, 'assisted flag on made shots', 'soft', nullAst === 0, `${pct(made - nullAst, made)}%`, '100%', season < '2003-04' ? 'none before 2003-04 (ESPN\'s 2002-03 play-by-play is incomplete)' : 'not rebuilt with the play-by-play join yet')
+    // Hard (reviewer, Dec 8 2026): the NBA labels its own seasons (finished seasons at most 0.09% unlabelled, 2016-17),
+    // and the season in progress is placed from ESPN's x, y by shot_areas.py.
+    add('nba', season, 'shot area and range filled', 'hard', nullArea <= 0.001 * shots, `${pct(shots - nullArea, shots)}%`, '99.9%')
   } else add('nba', season, 'shots file', 'hard', false, 'missing', 'present')
   // B10 (Dec 2026): two games between the same teams on consecutive nights were joined to one ESPN id, so one
   // game id stood for both and nba.games lost a game. Every regular-season game id once, on one date, and the
   // same set of games as the box scores.
   if (gm) {
-    const [gGames, dupIds, onlyG, onlyP] = await one(`WITH g AS (SELECT CAST(game_id AS VARCHAR) id, count(*) n, count(DISTINCT date) d FROM ${q(gm)} WHERE type = 'RS' GROUP BY 1),
-      p AS (SELECT DISTINCT CAST(game_id AS VARCHAR) id FROM ${q(pg)})
-      SELECT (SELECT count(*) FROM g), (SELECT count(*) FROM g WHERE n > 1 OR d > 1), (SELECT count(*) FROM g WHERE id NOT IN (SELECT id FROM p)), (SELECT count(*) FROM p WHERE id NOT IN (SELECT id FROM g))`)
+    // Anti-joins, not NOT IN: one NULL id in a NOT IN list makes every comparison unknown and hides every
+    // missing game (reviewer, Dec 8 2026). A game with no id is its own failure.
+    const [gGames, dupIds, onlyG, onlyP, noId] = await one(`WITH g AS (SELECT CAST(game_id AS VARCHAR) id, count(*) n, count(DISTINCT date) d FROM ${q(gm)} WHERE type = 'RS' AND game_id IS NOT NULL GROUP BY 1),
+      p AS (SELECT DISTINCT CAST(game_id AS VARCHAR) id FROM ${q(pg)} WHERE game_id IS NOT NULL)
+      SELECT (SELECT count(*) FROM g), (SELECT count(*) FROM g WHERE n > 1 OR d > 1),
+        (SELECT count(*) FROM g WHERE NOT EXISTS (SELECT 1 FROM p WHERE p.id = g.id)), (SELECT count(*) FROM p WHERE NOT EXISTS (SELECT 1 FROM g WHERE g.id = p.id)),
+        (SELECT count(*) FROM ${q(gm)} WHERE type = 'RS' AND game_id IS NULL)`)
+    add('nba', season, 'every game has an id', 'hard', noId === 0, noId, 0)
     add('nba', season, 'every game id once, on one date', 'hard', dupIds === 0, dupIds, 0)
     add('nba', season, 'games equal the box scores\' games', 'hard', onlyG === 0 && onlyP === 0, `${gGames} games; ${onlyG} with no box score, ${onlyP} box-score games missing`, 'equal')
   } else add('nba', season, 'games file', 'hard', false, 'missing', 'present')

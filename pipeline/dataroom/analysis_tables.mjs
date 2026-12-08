@@ -286,7 +286,7 @@ export const MORE = (start) => ({
     dictionary: {
       player_id: def('ESPN athlete id, the id every cbb table uses.', 'id', 'CBB Savant', '2009-10'),
       pos: def('Guard, Wing or Big, as the page assigns it.', 'text', 'CBB Savant', '2009-10'),
-      age: def('Age on the season\'s reference date.', 'years', 'CBB Savant', '2009-10', 'Null where no birthdate is known.'),
+      age: def('Age on the season\'s reference date.', 'years', 'CBB Savant', '2009-10', 'Null where no birthdate is known. Birthdates come from Bart Torvik\'s T-Rank player file (ESPN and CBBD carry none); a returning player carries his age from his last season with one. Since Nov 16 2026 T-Rank\'s 2026-27 file has no birthdates, so 2026-27 players new to D1 have none: 850 qualified on Dec 8 (351 freshmen), of whom about 106 recover theirs from an earlier season at the next rebuild.'),
       poss: def('Possessions he was on the floor for (the sample behind per-70 rates).', 'possessions', 'CBB Savant', '2009-10'),
       qualified: def('The page\'s qualified flag (in the percentile pools).', 'flag', 'CBB Savant', '2009-10'),
       adj_confidence: def('How sure his opponent adjustment is, 0-100.', 'score', 'CBB Savant', '2009-10'),

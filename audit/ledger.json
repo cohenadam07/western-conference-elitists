@@ -56,9 +56,9 @@
     {
       "id": "nba.shots.assisted",
       "definition": "1 when a teammate is credited with the assist on a made shot, 0 when not, null for a missed shot.",
-      "covers": "2002-03 on; null before (no play-by-play kept)",
+      "covers": "2003-04 on; null before (no play-by-play kept before 2002-03, and ESPN's 2002-03 play-by-play matches only 79.8% of made shots)",
       "inputs": "ESPN play-by-play, matched to the NBA's shot chart by date, team, period and second (made shots only); ESPN alone in the season in progress",
-      "second_calc": "Assisted flags per team-game against the NBA box score's assists: 2025-26 98.5% equal, 99.8% within one, -0.05% for the season; 2004-05 96.0% / 98.0% / -0.9%; 2026-27 17,908 flags, 17,909 assists",
+      "second_calc": "Assisted flags per team-game against the NBA box score's assists: 2025-26 98.5% equal, 99.8% within one, -0.05% for the season; 2004-05 96.0% / 98.0% / -0.9%; 2003-04 -1.55% (98.4% of made shots matched); 2026-27 17,908 flags, 17,909 assists. Independent reviewer re-ran the join on published shots (Dec 8 2026) and got the same figures",
       "totals": "Flags on at least 98% of made shots and within 2% of the box score's assists, per season",
       "cases": "pipeline/basketball/tests_bug_squash.py B51 test_assisted_join",
       "outside": "NBA box-score assists (above)",

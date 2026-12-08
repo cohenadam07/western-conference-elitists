@@ -87,6 +87,22 @@ const CA_BUNDLES = ['/etc/ssl/certs/ca-certificates.crt', '/etc/pki/ca-trust/ext
 const sqlStr = (s) => `'${String(s).replace(/'/g, "''")}'`
 const ident = (s) => `"${String(s).replace(/"/g, '""')}"`
 
+// The settings every engine runs before its lock, in order. Exported so the B06 regression test
+// (tools/analysis/season_filter.mjs) applies the planner settings from this very list, not its own copy.
+export const engineSettings = ({ profile, urls = [], ca = null }) => [
+  'SET enable_http_metadata_cache = true',
+  'SET parquet_metadata_cache = true',
+  'SET http_timeout = 15000',
+  'SET http_retries = 2',
+  "SET enable_profiling = 'json'",
+  `SET profiling_output = ${sqlStr(profile)}`,
+  'SET preserve_insertion_order = false',
+  `SET disabled_optimizers = ${sqlStr(DISABLED_OPTIMIZERS)}`,
+  `SET allowed_paths = [${[...urls, profile, ...(ca ? [ca] : [])].map(sqlStr).join(', ')}]`,
+  'SET enable_external_access = false',
+  'SET lock_configuration = true',
+]
+
 async function setup() {
   const t0 = Date.now()
   const { DuckDBInstance } = await import('@duckdb/node-api')
@@ -130,19 +146,7 @@ async function setup() {
   // the one file outside the Data Room the engine may read (public certificates, nothing of WCE's).
   const ca = CA_BUNDLES.find((f) => existsSync(f))
   if (ca) await con.run(`SET ca_cert_file = ${sqlStr(ca)}`)
-  for (const s of [
-    'SET enable_http_metadata_cache = true',
-    'SET parquet_metadata_cache = true',
-    'SET http_timeout = 15000',
-    'SET http_retries = 2',
-    "SET enable_profiling = 'json'",
-    `SET profiling_output = ${sqlStr(profile)}`,
-    'SET preserve_insertion_order = false',
-    `SET disabled_optimizers = ${sqlStr(DISABLED_OPTIMIZERS)}`,
-    `SET allowed_paths = [${[...urls, profile, ...(ca ? [ca] : [])].map(sqlStr).join(', ')}]`,
-    'SET enable_external_access = false',
-    'SET lock_configuration = true',
-  ]) await con.run(s)
+  for (const s of engineSettings({ profile, urls, ca })) await con.run(s)
   stats.engines++
   stats.lastSetupMs = Date.now() - t0
   return { at: Date.now(), db, con, profile, tables, setupMs: Date.now() - t0 }

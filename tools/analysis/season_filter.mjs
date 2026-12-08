@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { DuckDBInstance } from '@duckdb/node-api'
-import { DISABLED_OPTIMIZERS, viewSql } from '../../api/_sql.js'
+import { engineSettings, viewSql } from '../../api/_sql.js'
 import { ROOT, hasParquet, start } from './serve.mjs'
 
 const num = (v) => (typeof v === 'bigint' ? Number(v) : v)
@@ -77,7 +77,14 @@ async function offline(withSetting) {
           CASE WHEN r % 4 >= 2 THEN 3 ELSE 2 END AS value, CASE r % 5 WHEN 0 THEN 'Pullup Jump Shot' ELSE 'Jump Shot' END AS action
         FROM range(${3000 + 1000 * i}) t(r)) TO '${f}' (FORMAT parquet, ROW_GROUP_SIZE 500)`)
     }
-    if (withSetting) await con.run(`SET disabled_optimizers = '${DISABLED_OPTIMIZERS}'`)
+    // The engine's own planner settings, from the list api/_sql.js runs (not a copy): the ones that
+    // need neither the network nor the lock. Deleting the setting there fails this test (reviewer, Dec 8).
+    if (withSetting) {
+      for (const st of engineSettings({ profile: path.join(dir, 'profile.json') })) {
+        if (/http|profiling|allowed_paths|external_access|lock_configuration/.test(st)) continue
+        await con.run(st)
+      }
+    }
     await con.run('CREATE SCHEMA nba')
     await con.run(viewSql('nba', 'shots', files.slice().reverse(), false))
     const rows = async (q) => (await con.runAndReadAll(q)).getRows().map((r) => r.map(num))
@@ -101,7 +108,7 @@ test('B06 offline, planted: without the setting DuckDB still loses the filter (o
   const r = await offline(false)
   const [nr, ne] = r.report[8].split('/').map(Number)
   if (nr + ne === r.brooks && r.nSeasons === 1) {
-    t.diagnostic('this DuckDB no longer drops the season filter: DISABLED_OPTIMIZERS in api/_sql.js can be retired')
+    t.diagnostic('this DuckDB no longer drops the season filter: the disabled_optimizers setting in api/_sql.js can be retired')
     return
   }
   // The check above would have caught it: the same assertions fail on the engine as it was.

@@ -2,10 +2,14 @@
 nba_assisted.py — nba.shots.assisted for finished seasons (B51, Dec 2026).
 
 The NBA's shot chart does not say whether a made shot was assisted; its play-by-play does, and so does
-ESPN's, which the pipeline already keeps for every season from 2002-03 (~/Basketball-Savant/espn-cache,
-or $ESPN_CACHE). Each made NBA shot is matched to ESPN's record of it by date, team, period and second
+ESPN's, which the pipeline keeps for every season from 2002-03 (~/Basketball-Savant/espn-cache, or
+$ESPN_CACHE). Each made NBA shot is matched to ESPN's record of it by date, team, period and second
 (see flags()); a made shot then takes ESPN's word: an assist from a teammate on the play is 1, none is 0.
 Missed shots are null (no assist to have), and so are made shots with no one-to-one match.
+
+Flags start in 2003-04. ESPN's 2002-03 play-by-play is missing about half of January 2003's made shots
+and a third of February's, so only 79.8% of that season's made shots match, and the flags undercount the
+box score's assists by 20%. From 2003-04 on, 98.4% and more match (independent review, Dec 8 2026).
 """
 import gzip
 import json
@@ -17,7 +21,8 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASK = os.path.join(HERE, "..", "basketball")
-FIRST = "2002-03"
+FIRST = "2003-04"          # see above: 2002-03 matches 79.8%
+MIN_MATCH = 0.98          # a season from FIRST that matches fewer of its made shots stops the build
 CACHE = os.environ.get("ESPN_CACHE") or os.path.expanduser("~/Basketball-Savant/espn-cache")
 
 
@@ -63,17 +68,23 @@ def _aliases(nb, es):
     return out
 
 
-def flags(season, shots, es=None, log=print):
+def flags(season, shots, es=None, log=print, min_match=MIN_MATCH):
     """`shots`: nba.shots rows (date, team, period, seconds_left, made). Returns a list, one per row: 1 / 0
-    for a matched made shot, None otherwise. Seasons before 2002-03 (no ESPN play-by-play): all None.
+    for a matched made shot, None otherwise. Seasons before FIRST: all None.
 
-    Only made shots are matched, and by team rather than shooter: one team cannot make two field goals within
-    a few seconds of each other (the other team has the ball in between), so (date, team, period, second)
-    names one made shot, and no player id is needed (the saved ESPN-to-NBA ids cover recent players only).
-    Pass 1: the same second (ESPN's clock floored), unique on both sides; pass 2: what is left, the nearest
-    ESPN made shot within 3 seconds."""
-    if season < FIRST or (es is None and not os.path.isdir(os.path.join(CACHE, season))):
+    Only made shots are matched, and by team rather than shooter, because the saved ESPN-to-NBA ids cover
+    recent players only. A team can make two field goals within a few seconds (a putback, a tip-in after a
+    goaltend: 25 pairs within 3 seconds in 2025-26, one in the same second), so a (date, team, period,
+    second) key is not always one shot; pass 1 therefore takes only keys unique on both sides, and pass 2
+    the nearest ESPN made shot within 3 seconds that no other shot claims. Over 2025-26, 99.98% of made
+    shots match and the flags come within 0.05% of the box score's assists.
+
+    A season from FIRST on with no ESPN copy, or matching under MIN_MATCH of its made shots, raises: the
+    build stops rather than publish a season with its flags missing or partial (review, Dec 8 2026)."""
+    if season < FIRST:
         return [None] * len(shots)
+    if es is None and not os.path.isdir(os.path.join(CACHE, season)):
+        raise RuntimeError(f"assisted {season}: no ESPN play-by-play at {CACHE}/{season} (set ESPN_CACHE); not built")
     es = espn_shots(season, log) if es is None else es
     es = es[es.made == 1].copy()
     es["date"] = es.date.astype(str)
@@ -99,6 +110,9 @@ def flags(season, shots, es=None, log=print):
     for i, v in ast.items():
         if v is not None:
             out[i] = 1 if v else 0
-    log(f"  assisted {season}: {sum(v is not None for v in out):,} of {len(nm):,} made shots matched to ESPN's play-by-play"
+    hit = sum(v is not None for v in out)
+    log(f"  assisted {season}: {hit:,} of {len(nm):,} made shots matched to ESPN's play-by-play"
         + (f" (team codes {alias})" if alias else ""))
+    if len(nm) and hit < min_match * len(nm):
+        raise RuntimeError(f"assisted {season}: only {hit / len(nm):.1%} of made shots matched (needs {min_match:.0%}); not built")
     return out

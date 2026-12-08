@@ -47,6 +47,21 @@ class B10(unittest.TestCase):
         self.assertEqual(got[("2026-11-11", "OKC")], "401909975")
         self.assertEqual(len({r["gid"] for r in rows}), 2)
 
+    def test_a_game_espn_lacks_is_left_unjoined_not_given_the_nights_before(self):
+        """The feed has Nov 10 but not yet Nov 11: the second night's rows stay without an id (the
+        refresh's game_ids_check then refuses to publish), never Nov 10's id (reviewer, Dec 8)."""
+        import context as X
+        from collections import defaultdict
+        g = dict(gid="401909965", date="2026-11-10", home="POR", away="OKC", stype=2)
+        by_day = defaultdict(list)
+        by_day[(g["date"], frozenset(("POR", "OKC")))].append(g)
+        rows = X.join_espn(self.rows(), {}, by_day)
+        got = {(r["date"], r["team"]): r.get("gid") for r in rows}
+        self.assertEqual(got[("2026-11-10", "POR")], "401909965")
+        self.assertEqual(got[("2026-11-10", "OKC")], "401909965")
+        self.assertIsNone(got.get(("2026-11-11", "POR")))
+        self.assertIsNone(got.get(("2026-11-11", "OKC")))
+
     def test_a_date_off_by_one_still_finds_its_own_game(self):
         import context as X
         from collections import defaultdict
@@ -81,6 +96,33 @@ class B11(unittest.TestCase):
         self.assertTrue(CR.is_standin(-4684682))
         self.assertFalse(CR.is_standin(1643265))
 
+    def test_idmap_keeps_an_unmatched_player_under_a_stand_in(self):
+        """build_idmap itself: a player who has played with no NBA id gets minus his ESPN id (so his
+        points stay in the box); a DNP gets nothing; a stand-in is never saved; a name matched only
+        to a player off this season's index is used but not saved."""
+        import json, tempfile
+        import cloud_refresh as CR
+        games = [dict(players=[dict(eid="11", name="Known Guy", team="UTA", dnp=False),
+                               dict(eid="22", name="Nobody Here", team="UTA", dnp=False),
+                               dict(eid="33", name="Bench Guy", team="UTA", dnp=True),
+                               dict(eid="44", name="Back Again", team="UTA", dnp=False)])]
+        known = {1643265: dict(name="Known Guy", team="UTA", src="mac", current=True),
+                 1629651: dict(name="Back Again", team="BKN", src="index", current=False)}
+        with tempfile.TemporaryDirectory() as d:
+            old_ids, old_seed = CR.IDS, CR.SEED
+            CR.IDS, CR.SEED = os.path.join(d, "espn_ids.json"), d
+            try:
+                idmap, unmatched, miss = CR.build_idmap(games, {}, known, log=lambda *a: None)
+                saved = json.load(open(CR.IDS))
+            finally:
+                CR.IDS, CR.SEED = old_ids, old_seed
+        self.assertEqual(idmap["11"], 1643265)
+        self.assertEqual(idmap["22"], -22)
+        self.assertNotIn("33", idmap)
+        self.assertEqual(idmap["44"], 1629651)
+        self.assertEqual([m[0] for m in miss], ["22"])
+        self.assertEqual(sorted(saved), ["11"])
+
     def test_box_gate(self):
         import pandas as pd
         import cloud_refresh as CR
@@ -98,6 +140,8 @@ class B11(unittest.TestCase):
         self.assertEqual([b["team"] for b in CR.box_gate(g, short)], ["UTA"])
         nofinal = [dict(g[0], final={})]
         self.assertEqual(len(CR.box_gate(nofinal, full)), 2)
+        # no allow-list in the repo: every mismatch stops the publish until a person accepts it by name
+        self.assertEqual(CR.box_allow(), {})
 
 
 def stamp_rebounds(g, after):
@@ -160,6 +204,12 @@ class B51(unittest.TestCase):
             (("Above the Break 3", -225, 92), ("Left Side Center(LC)", "24+ ft.")),
             (("Above the Break 3", -81, 243), ("Left Side Center(LC)", "24+ ft.")),
             (("Above the Break 3", 30, 250), ("Center(C)", "24+ ft.")),
+            # both sides of the 18-degree split (reviewer, Dec 8): in 2025-26 every above-the-break three
+            # at 15-17 degrees is Center (1,842) and every one at 19-21 degrees a side (2,314)
+            (("Above the Break 3", -72, 262), ("Center(C)", "24+ ft.")),        # -15.4 degrees
+            (("Above the Break 3", 76, 262), ("Center(C)", "24+ ft.")),         # 16.2
+            (("Above the Break 3", -81, 234), ("Left Side Center(LC)", "24+ ft.")),   # -19.1
+            (("Above the Break 3", 99, 278), ("Right Side Center(RC)", "24+ ft.")),   # 19.6
             (("Right Corner 3", 228, 30), ("Right Side(R)", "24+ ft.")),
             (("Mid-Range", 0, 170), ("Center(C)", "16-24 ft.")),
             (("Mid-Range", -170, 20), ("Left Side(L)", "16-24 ft.")),
@@ -182,9 +232,21 @@ class B51(unittest.TestCase):
             ("2004-11-03", "BOS", -1, 2, 300.9, 1, True),
             ("2004-11-03", "BOS", -1, 2, 90.0, 1, True)],      # ten seconds off: not the same shot
             columns=["date", "team", "player_id", "period", "clock", "made", "ast"])
-        got = NA.flags("2004-05", shots, es=es, log=lambda *a: None)
+        got = NA.flags("2004-05", shots, es=es, log=lambda *a: None, min_match=0)
         self.assertEqual(got, [1, 0, None, 1, None])
-        self.assertEqual(NA.flags("2001-02", shots, es=es, log=lambda *a: None), [None] * 5)
+        # before 2003-04: none (2002-03's ESPN play-by-play matches only 79.8% of made shots)
+        self.assertEqual(NA.flags("2002-03", shots, es=es, log=lambda *a: None), [None] * 5)
+        # 3 of 4 made shots is under the 98% a season needs: the build stops instead of publishing partial flags
+        with self.assertRaises(RuntimeError):
+            NA.flags("2004-05", shots, es=es, log=lambda *a: None)
+        # and a season with no ESPN copy where the build runs stops too, rather than publishing all-null flags
+        old = NA.CACHE
+        NA.CACHE = "/nonexistent-espn-cache"
+        try:
+            with self.assertRaises(RuntimeError):
+                NA.flags("2004-05", shots, log=lambda *a: None)
+        finally:
+            NA.CACHE = old
 
 
 if __name__ == "__main__":

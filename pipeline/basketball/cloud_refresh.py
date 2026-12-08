@@ -120,8 +120,11 @@ def known_players(season, public_dir, tracking=None):
         if idx is None:
             continue
         for r in idx.itertuples(index=False):
+            # `current`: on this season's index (has played, or his last season is this one). A name
+            # matched only to a recent row (RECENT_YEARS) is used but not saved (build_idmap)
+            cur = getattr(r, "STATS_TIMEFRAME", None) == "Season" or int(pd.to_numeric(getattr(r, "TO_YEAR", 0), errors="coerce") or 0) >= year
             known.setdefault(int(r.PERSON_ID), dict(name=f"{r.PLAYER_FIRST_NAME} {r.PLAYER_LAST_NAME}".strip(),
-                                                    team=r.TEAM_ABBREVIATION, src=src))
+                                                    team=r.TEAM_ABBREVIATION, src=src, current=bool(cur)))
     for fn in ("savant-current.json",):
         p = os.path.join(public_dir, fn)
         if os.path.exists(p):
@@ -161,14 +164,14 @@ def build_idmap(games, rosters, known, log=print):
     saved = json.load(open(IDS)) if os.path.exists(IDS) else {}
     by_name = {}
     for pid, k in known.items():
-        by_name.setdefault(norm(k["name"]), []).append((pid, k.get("team"), k.get("src")))
+        by_name.setdefault(norm(k["name"]), []).append((pid, k.get("team"), k.get("src"), k.get("current", True)))
     espn = {}
     for g in games:
         for b in g["players"]:
             espn[b["eid"]] = (b["name"], b["team"])
     for eid, r in rosters.items():
         espn.setdefault(eid, (r["name"], r["team"]))
-    idmap, unmatched, new = {}, [], []
+    idmap, unmatched, new, unsaved = {}, [], [], set()
     for eid, (name, team) in espn.items():
         if eid in saved:
             idmap[eid] = int(saved[eid])
@@ -179,14 +182,21 @@ def build_idmap(games, rosters, known, log=print):
             cands = same if len(same) == 1 else cands
         if len(cands) == 1:
             idmap[eid] = int(cands[0][0])
-            new.append(f"{name} ({team}) -> {cands[0][0]} [{cands[0][2]}{'' if cands[0][1] in (team, None) else ', last listed ' + str(cands[0][1])}]")
+            if not cands[0][3]:
+                # matched only to a player not on this season's index (last played in the last
+                # RECENT_YEARS): right for a veteran back from a gap (Cam Thomas), wrong for a rookie
+                # who shares a retired player's name while the index is stale. Used, not saved, so
+                # the next run with a fresher index matches again (reviewer, Dec 8 2026)
+                unsaved.add(eid)
+            new.append(f"{name} ({team}) -> {cands[0][0]} [{cands[0][2]}{'' if cands[0][1] in (team, None) else ', last listed ' + str(cands[0][1])}"
+                       f"{'' if cands[0][3] else ', not on this season index: not saved'}]")
         else:
             unmatched.append((eid, name, team, len(cands)))
     if new:
         log(f"  {len(new)} new ESPN id match(es), saved to seed/espn_ids.json: " + "; ".join(new[:20]))
     # persist what was matched (never overwrite a saved match; never save a stand-in)
     merged = dict(saved)
-    merged.update({k: v for k, v in idmap.items() if k not in saved})
+    merged.update({k: v for k, v in idmap.items() if k not in saved and k not in unsaved})
     os.makedirs(SEED, exist_ok=True)
     json.dump(dict(sorted(merged.items())), open(IDS, "w"), indent=0)
     played = {b["eid"] for g in games for b in g["players"] if not b["dnp"]}
@@ -327,6 +337,19 @@ def install_player_info(shim, rosters, idmap, season):
 
 
 # ----------------------------------------------------------------------------- the gates
+BOX_ALLOW = os.path.join(SEED, "box_gate_allow.json")
+
+
+def box_allow():
+    """{ESPN gid: why}: games a person has looked at and accepted although their box score and ESPN's
+    final disagree (ESPN's own box wrong, say). Each one still alarms on every run, so the light stays
+    red until it is removed; it only lets the rest of the season publish (review, Dec 8 2026)."""
+    try:
+        return {str(k): str(v) for k, v in json.load(open(BOX_ALLOW)).items()}
+    except FileNotFoundError:
+        return {}
+
+
 def box_gate(games, tables):
     """Every team-game: the players' points in the box score the site is built from (tables.player_games,
     stand-ins included) against ESPN's own final score (normalize's "final"). -> the mismatches.
@@ -410,6 +433,11 @@ def main():
     if not games:
         print("  no regular-season games yet")
     bad = box_gate(games, tables)
+    allow = box_allow()
+    for b in [b for b in bad if b["gid"] in allow]:
+        alarm(f"box score {b['team']} in ESPN game {b['gid']} ({b['date']}): players' points {b['box']}, final score "
+              f"{b['final']}; published anyway, accepted in seed/box_gate_allow.json: {allow[b['gid']]}")
+    bad = [b for b in bad if b["gid"] not in allow]
     if bad:
         for b in bad[:20]:
             print(f"::error::box score {b['team']} in ESPN game {b['gid']} ({b['date']}): players' points {b['box']}, final score {b['final']}")
