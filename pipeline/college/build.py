@@ -767,7 +767,7 @@ def main():
             continue
         rows = team_rows(s, G, T, ids, rat, mk, bpi, net_table(s))
         json.dump({r["id"]: r for r in rows}, open(os.path.join(HOME, "tmp-teams", f"{s}.json"), "w"))
-        jdump(os.path.join(public, "cbb", "teams", f"{s}.json"), dict(season=s, generated=gen, teams=rows, lg=rat.get("lg"), tempo=rat.get("lt"), market_home=(mk or {}).get("home")))
+        jdump(os.path.join(public, "cbb", "teams", f"{s}.json"), dict(season=s, generated=gen, teams=rows, lg=rat.get("lg"), tempo=rat.get("lt"), market_home=(mk or {}).get("home"), market_lines=(mk or {}).get("lines")))
         ctx = player_season(s, gen, public, None, log)
         team_files(s, gen, ctx, public, log)
         try:                                     # play context (context.py); a failure leaves the rest

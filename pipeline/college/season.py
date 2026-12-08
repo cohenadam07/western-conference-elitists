@@ -261,7 +261,15 @@ def gates(season, G, PG, TG):
     ts = tg_ok.groupby("team").agg(p=("poss", "sum"), fga=("b_fga", "sum"), o=("b_oreb", "sum"), t=("b_tov", "sum"), f=("b_fta", "sum"), n=("gid", "count"))
     ts = ts[ts.n >= 10]
     dev = ts.p / (ts.fga - ts.o + ts.t + 0.475 * ts.f) - 1
-    return dict(season=season, d1_games=len(d1), box_gate_raw=round(float(d1.box_raw.mean()), 4), box_gate=round(float(d1.box_ok.mean()), 4), filled_lines=int(d1.filled.sum()), pbp_games=len(with_pbp), pbp_rate=round(len(with_pbp) / max(1, len(d1)), 4),
+    # B54 (Dec 2026): box minutes are ESPN's as listed, and a few team-games don't add to 200 (+25 an overtime),
+    # almost all by 1 or 2 (ESPN's own box). A team-game off by 4 or more has the shape of a parsing fault (a lost
+    # line, an overtime not counted): warned, not blocked (Adam's call, Dec 8 2026).
+    bm = PG[PG.gid.isin(set(d1.gid))].groupby(["gid", "team"])["min"].sum().reset_index().merge(d1[["gid", "ot"]], on="gid")
+    bm["off"] = (bm["min"].round() - 200 - 25 * bm.ot).astype(int)
+    far = sorted(f"{g}:{t}:{o:+d}" for g, t, o in bm.loc[bm.off.abs() >= 4, ["gid", "team", "off"]].itertuples(index=False))
+    if far:
+        print(f"::warning::CBB box minutes {season}: {len(far)} team-game(s) off by 4+ minutes (a parsing fault?): {', '.join(far[:8])}")
+    return dict(season=season, d1_games=len(d1), box_minutes_off=int((bm.off != 0).sum()), box_minutes_sides=len(bm), box_minutes_far=far, box_gate_raw=round(float(d1.box_raw.mean()), 4), box_gate=round(float(d1.box_ok.mean()), 4), filled_lines=int(d1.filled.sum()), pbp_games=len(with_pbp), pbp_rate=round(len(with_pbp) / max(1, len(d1)), 4),
                 score_rate=round(float(with_pbp.score_ok.mean()), 4) if len(with_pbp) else None,
                 pbp_ok_games=len(ok), pbp_ok_rate=round(len(ok) / max(1, len(with_pbp)), 4),
                 coord_rate=round(float(ok["loc"].sum() / max(1, ok.fga.sum())), 4),
