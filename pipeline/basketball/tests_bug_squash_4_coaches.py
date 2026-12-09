@@ -10,6 +10,11 @@ B27: a one-night fill-in was the head coach of the game (Kenny Atkinson, Golden 
 B34: firings came from the coach pages alone, through a pattern that missed "(Parties mutually agreed to part ways.)",
      and those pages list almost nothing after 2021 (Nash 2022, Jenkins and Malone 2025 missing).
 B35: a hire was dated on his first game (Mike Brown's Knicks hire on Oct 22, 2025) and a fill-in was graded as a hire.
+
+The review of Dec 8 2026 (class Review): the GM grades read acting stints as the head coach's whichever Coaching Savant
+build is published; a hand-entered, sourced table dates the moves since 2019-20 no feed dates; "released" is not a
+firing on any feed, and any source calling a parting mutual makes it mutual; an owner's decision is read from every
+source's lines for the team that day. Those checks fail on the code before the review (382c18fdd2).
 """
 import ast
 import json
@@ -247,14 +252,14 @@ class Gate(unittest.TestCase):
         self.assertEqual(sorted(g.split(":")[0] for g in got), ["atkinke01c", "kerrst01c"], got)
 
 
-def grade_functions(names, here):
+def grade_functions(names, here, **extra):
     """grade.py's own functions `names`, without importing grade.py (it reads the whole built out/ on import)."""
     tree = ast.parse(open(os.path.join(HERE, "gm", "grade.py")).read())
     fns = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
     missing = set(names) - {f.name for f in fns}
     if missing:
         raise AssertionError(f"grade.py has no {sorted(missing)}")
-    ns = {"json": json, "os": os, "HERE": here}
+    ns = dict({"json": json, "os": os, "HERE": here}, **extra)
     exec(compile(ast.Module(body=fns, type_ignores=[]), "grade.py", "exec"), ns)
     return ns
 
@@ -273,18 +278,144 @@ class FrozenGradesCarry(unittest.TestCase):
         self.assertEqual(F["new2"]["at_time"], 2.0)                 # an id already graded keeps its own
         self.assertNotIn("new3", F)
 
-    def test_the_moved_hires_are_listed_and_the_merged_ones_regraded(self):
+    def test_the_moved_hires_are_listed_and_carried_unchanged(self):
+        """Review of Dec 8 2026: with acting stints read as the head coach's, the three hires the B35 batch re-graded
+        (Drew, Vaughn, Prunty) come back to their stored grade, so no batch: every moved grade is carried as stored."""
         moved = json.load(open(os.path.join(HERE, "gm", "decision_ids_moved.json")))["moved"]
         mine = {k: v for k, v in moved.items() if v.get("since") == "2026-12-08" and " hiring " in v["why"]}
-        self.assertEqual(len(mine), 240)
+        self.assertEqual(len(mine), MOVED_HIRES)
         self.assertFalse(set(v["to"] for v in moved.values()) & set(moved))          # no chains
-        b = json.load(open(os.path.join(HERE, "gm", "at_time_regrade.json")))["batches"]["B35"]
-        self.assertEqual(len(b["ids"]), 3)
-        self.assertTrue(set(b["ids"]) <= {v["to"] for v in mine.values()})
+        self.assertNotIn("B35", json.load(open(os.path.join(HERE, "gm", "at_time_regrade.json")))["batches"])
 
     def test_titles_dec_carries_them_too(self):
         src = open(os.path.join(HERE, "gm", "titles_dec.py")).read()
         self.assertTrue("carry_moved(" in src, "titles_dec.py does not carry a stored at-the-time titles grade to a moved id")
+
+
+MOVED_HIRES = 266          # 240 redated from a feed or merged (B35) and 26 from the hand-entered table (review)
+
+
+def page(cid, *rows):
+    return {"id": cid, "name": cid, "seasons": [dict(season=se, team=t, g=g, w=w, exp=dict(w_talent=wt)) for se, t, g, w, wt in rows]}
+
+
+def golden_state(build):
+    """Golden State 2015-16 in miniature, as each Coaching Savant build publishes it. Before Dec 2026: Luke Walton's 43
+    acting games (39-4) are a season on his page and an acting_for tenure; Kerr has his own 39 (34-5). From Dec 2026:
+    Kerr's season holds all 82 (73-9), at his roster's expected 60.0 wins per 82, and Walton has no 2015-16 season."""
+    kerr_exp82 = 60.0
+    walton_lal = ("2017-18", "LAL", 82, 35, -4.0)
+    if build == "old":
+        tenures = [dict(season="2015-16", team="GSW", coach="kerrst01c", g=39, w=34),
+                   dict(season="2015-16", team="GSW", coach="waltolu01c", acting_for="kerrst01c", g=43, w=39)]
+        pages = [page("kerrst01c", ("2015-16", "GSW", 39, 34, round(82 * 34 / 39 - kerr_exp82, 2))),
+                 page("waltolu01c", ("2015-16", "GSW", 43, 39, round(82 * 39 / 43 - 55.0, 2)), walton_lal)]
+    else:
+        tenures = [dict(season="2015-16", team="GSW", coach="kerrst01c", g=82, w=73)]
+        pages = [page("kerrst01c", ("2015-16", "GSW", 82, 73, round(73 - kerr_exp82, 2))), page("waltolu01c", walton_lal)]
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, "public", "bcs", "c"))
+    os.makedirs(os.path.join(d, "public", "bcs", "data"))
+    json.dump({"tenures": tenures, "coaches": {}}, open(os.path.join(d, "public", "bcs", "data", "coaches.json"), "w"))
+    for p in pages:
+        json.dump(p, open(os.path.join(d, "public", "bcs", "c", p["id"] + ".json"), "w"))
+    return d
+
+
+class Review(unittest.TestCase):
+    """The review of Dec 8 2026 (items 1-4). Each fails on 382c18fdd2."""
+
+    def pages(self, build):
+        import collections
+        from functools import lru_cache
+        names = ("coach_pages", "acting_games", "season_values")
+        tree = ast.parse(open(os.path.join(HERE, "gm", "grade.py")).read())
+        have = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
+        ns = grade_functions([n for n in names if n in have], HERE, REPO=golden_state(build), lru_cache=lru_cache, collections=collections,
+                             franchise=lambda team, date: team)
+        # (to a hundredth of a win: the pages give w_talent to two decimals, so the expected wins backed out of one carry that)
+        return {k: {t: (round(v, 2), round(g, 4)) for t, (v, g) in seas.items()} for k, (c, seas) in ns["coach_pages"]().items()}
+
+    def test_1_acting_games_are_the_head_coachs_whichever_build_is_published(self):
+        """Walton's Lakers firing (2019) was graded with his 39-4 for Kerr counted as his record on the old pages."""
+        old, new = self.pages("old"), self.pages("new")
+        self.assertNotIn(("GSW", 2016), old["waltolu01c"])
+        self.assertEqual(old, new)
+        self.assertEqual(old["kerrst01c"][("GSW", 2016)], (13.0, 1.0))          # 73 wins against 60.0 expected, 82 games
+
+    def test_2_the_hand_entered_table(self):
+        import coach_moves as CM
+        kinds = set(CM.HIRE_KINDS) | set(CM.DEPART_KINDS)
+        for d, t, c, k, src, what in CM.MOVES:
+            self.assertRegex(d, r"^20(19|2\d)-\d\d-\d\d$")
+            self.assertIn(k, kinds)
+            self.assertTrue(src.startswith("https://") and "basketball-reference" not in src, src)
+            self.assertTrue(0 < len(what) <= 160 and '"' not in what, what)          # our words, short, no quotation
+        self.assertEqual(len({(d, t, c, k in CM.HIRE_KINDS) for d, t, c, k, *_ in CM.MOVES}), len(CM.MOVES))
+
+    def test_2_named_repro_cases(self):
+        """B34: Mike Brown (Sacramento, Dec 2024), Budenholzer (Phoenix, Apr 2025), Willie Green (New Orleans, Nov 2025)
+        were "not sourced"; B35: Brown's Knicks hire (July 2025) was dated on his first game."""
+        import coach_moves as CM
+        tenures = [ten("2024-25", "SAC", "brownmi99c", "2024-10-24", "2024-12-26", g=31),
+                   ten("2024-25", "SAC", "chrisdo01c", "2024-12-28", "2025-04-13", g=51),
+                   ten("2024-25", "PHO", "budenmi99c", "2024-10-23", "2025-04-13"),
+                   ten("2025-26", "PHO", "ottjo99c", "2025-10-22", "2026-04-12"),
+                   ten("2025-26", "NOP", "greenwi01c", "2025-10-22", "2025-11-14", g=12),
+                   ten("2025-26", "NOP", "borreja99c", "2025-11-16", "2026-04-12", g=70),
+                   ten("2024-25", "NYK", "thiboto99c", "2024-10-22", "2025-05-31"),
+                   ten("2025-26", "NYK", "brownmi99c", "2025-10-22", "2026-04-12")]
+        mv = CM.moves(CM.spells(tenures, FR), CM.table_events(), lambda s: NAMES.get(s, s), "2026-12-08")
+        by = {(m["team"], m["coach"]): m for m in mv}
+        got = {k: (m["departure"]["date"], m["departure"]["kind"], m["departure"]["hand"]) for k, m in by.items() if m["departure"]}
+        self.assertEqual(got[("SAC", "brownmi99c")], ("2024-12-27", "fired", True))
+        self.assertEqual(got[("PHO", "budenmi99c")], ("2025-04-14", "fired", True))
+        self.assertEqual(got[("NOP", "greenwi01c")], ("2025-11-15", "fired", True))
+        h = by[("NYK", "brownmi99c")]["hire"]
+        self.assertEqual((h["date"], h["estimated"], h["hand"]), ("2025-07-07", False, True))
+        self.assertEqual((by[("SAC", "chrisdo01c")]["hire"]["date"], by[("SAC", "chrisdo01c")]["hire"]["kind"]), ("2024-12-27", "interim"))
+
+    def test_2_a_table_row_outranks_a_feed(self):
+        """A feed refreshed later must not redate a hand-entered move (its id holds the date)."""
+        import coach_moves as CM
+        tenures = [ten("2024-25", "PHO", "budenmi99c", "2024-10-23", "2025-04-13"), ten("2025-26", "PHO", "ottjo99c", "2025-10-22", "2026-04-12")]
+        ev = CM.table_events() + CM.espn_events([espn("2025-04-13", "PHO", "Fired head coach Mike Budenholzer.")], FR)
+        mv = CM.moves(CM.spells(tenures, FR), ev, lambda s: {"budenmi99c": "Mike Budenholzer"}.get(s, s), "2026-12-08")
+        self.assertEqual((mv[0]["departure"]["date"], mv[0]["departure"]["feed"]), ("2025-04-14", "table"))
+
+    def test_3_released_is_not_a_firing_on_any_feed(self):
+        import coach_moves as CM
+        self.assertEqual(CM.espn_kind("Released head coach Wes Unseld Jr."), "released")
+        self.assertNotIn("released", CM.FIRING_KINDS)
+        self.assertEqual(CM.espn_kind("Relieved head coach Mike Brown of his duties."), "fired")
+
+    def test_3_mutual_if_any_source_says_so(self):
+        """Atlanta, Apr 25 2018: the coach page says fired, ESPN says mutually agreed."""
+        import coach_moves as CM
+        coaches = {"budenmi99c": {"transactions": [["2018-04-25", "Fired as Head Coach by the Atlanta Hawks."]]}}
+        tenures = [ten("2017-18", "ATL", "budenmi99c", "2017-10-18", "2018-04-11"), ten("2018-19", "ATL", "piercll01c", "2018-10-17", "2019-04-10")]
+        ev = CM.br_coach_events(coaches, lambda n, d: "ATL") + CM.espn_events(
+            [espn("2018-04-25", "ATL", "Mutually agreed to part ways with head coach Mike Budenholzer.")], FR)
+        mv = CM.moves(CM.spells(tenures, FR), ev, lambda s: {"budenmi99c": "Mike Budenholzer"}.get(s, s), "2026-12-08")
+        dp = mv[0]["departure"]
+        self.assertEqual((dp["date"], dp["kind"], dp["feed"]), ("2018-04-25", "mutual", "br_coach"))
+
+    def test_4_every_sources_lines_every_sentence(self):
+        import coach_moves as CM
+        bkn = "Fired coach Lionel Hollins. Reassigned general manager Billy King. Named assistant coach Tony Brown interim head coach."
+        self.assertTrue(CM.owner_line({"line": bkn}))
+        page_line = {"date": "2016-01-10", "text": "Fired as Head Coach by the Brooklyn Nets."}           # the coach page's line, chosen to date it
+        self.assertFalse(CM.owner_line(page_line, "BRK", {}))
+        self.assertTrue(CM.owner_line(page_line, "BRK", {("BRK", "2016-01-10"): [bkn]}))
+        self.assertTrue(CM.owner_line(page_line, "BRK", {("BRK", "2016-01-10"): ["The Brooklyn Nets reassigned General Manager Billy King."]}))
+        den = {"date": "2025-04-08", "text": "Fired as Head Coach by the Denver Nuggets."}
+        self.assertTrue(CM.owner_line(den, "DEN", {("DEN", "2025-04-08"): [
+            "Fired head coach Michael Malone and general manager Calvin Booth. Named David Adelman interim head coach."]}))
+        self.assertFalse(CM.owner_line(den, "DEN", {("DEN", "2025-04-09"): ["Fired general manager Calvin Booth."]}))   # another day
+        self.assertFalse(CM.owner_line(den, "DEN", {("DEN", "2025-04-08"): ["Named Jim Smith general manager."]}))
+        idx = CM.line_index([espn("2016-01-10", "BRK", bkn)], [dict(date="2016-01-10", text="The Brooklyn Nets reassigned General Manager Billy King.")],
+                            FR, BY_NAME)
+        self.assertEqual(len(idx[("BRK", "2016-01-10")]), 2)
 
 
 if __name__ == "__main__":

@@ -1078,22 +1078,61 @@ def coach_moves_loaded():
     return _CM
 
 
+def acting_games(tenures):
+    """The acting stints a Coaching Savant build from before Dec 2026 still gives the fill-in (coaches.json tenures with
+    `acting_for`: Luke Walton's 43 games of 2015-16 for Steve Kerr) -> ({(acting coach, season, team): [g, w]},
+    {(head coach of record, season, team): [g, w]}). A build from Dec 2026 on has none: those games are already the head
+    coach's on both pages (B27)."""
+    acting, held = collections.defaultdict(lambda: [0, 0]), collections.defaultdict(lambda: [0, 0])
+    for t in tenures:
+        if t.get('acting_for'):
+            for k, into in (((t['coach'], t['season'], t['team']), acting), ((t['acting_for'], t['season'], t['team']), held)):
+                into[k][0] += t.get('g') or 0
+                into[k][1] += t.get('w') or 0
+    return acting, held
+
+
+def season_values(c, acting, held):
+    """One coach page's seasons, 2002-03 on -> {(franchise, season end-year): (wins above talent over his games, his
+    games / 82)}. The team is the franchise of its day: Charlotte's coaches of 1996-2002 are on New Orleans' line here, as
+    the GM tables keep them (until Dec 2026 they were on the 2004 Charlotte club's).
+    Acting stints are the head coach of record's whichever Coaching Savant build is published (B27, option C; review of
+    Dec 8 2026): a fill-in's games come off his season and go onto the head coach's, at the head coach's expected wins
+    per 82 for that season. Until then the at-the-time grade of a firing counted the fill-in's games as the fired man's
+    record (Luke Walton's 39-4 for Kerr in his Lakers firing of 2019), and which pages were live at the first frozen run
+    decided it for good."""
+    seas = {}
+    for s_ in c.get('seasons', []):
+        wt = (s_.get('exp') or {}).get('w_talent')          # wins above roster talent, per 82 games
+        if wt is None or s_['season'] < '2002-03':
+            continue
+        g, wins = s_.get('g') or 0, s_.get('w') or 0
+        ag, aw = acting.get((c['id'], s_['season'], s_['team']), (0, 0))
+        hg, hw = held.get((c['id'], s_['season'], s_['team']), (0, 0))
+        if ag or hg:
+            g2 = g - ag + hg
+            if g2 <= 0 or not g:
+                continue                                  # a season of acting games only: not his
+            exp82 = 82.0 * wins / g - wt                  # what his roster's talent gave him, per 82
+            v = (wins - aw + hw) - exp82 * g2 / 82
+        else:
+            g2, v = g, wt * g / 82                        # (as before: the same floating-point value)
+        t = franchise(s_['team'], f"{s_['season'][:4]}-10-01") or s_['team']
+        seas[(t, int(s_['season'][:4]) + 1)] = (v, g2 / 82)          # the season's actual games
+    return seas
+
+
 @lru_cache(maxsize=1)
 def coach_pages():
     """{coach id: (page, {(franchise, season end-year): (wins above talent over his games, his games / 82)})} from the
-    Coaching Savant's pages, 2002-03 on. The team is the franchise of its day: Charlotte's coaches of 1996-2002 are on
-    New Orleans' line here, as the GM tables keep them (until Dec 2026 they were on the 2004 Charlotte club's)."""
+    Coaching Savant's pages (season_values)."""
     import glob
+    C = json.load(open(os.path.join(REPO, 'public', 'bcs', 'data', 'coaches.json')))
+    acting, held = acting_games(C.get('tenures') or [])
     out = {}
     for f in sorted(glob.glob(os.path.join(REPO, 'public', 'bcs', 'c', '*.json'))):   # sorted: directory order differs by machine and checkout
         c = json.load(open(f))
-        seas = {}
-        for s_ in c.get('seasons', []):
-            wt = (s_.get('exp') or {}).get('w_talent')          # wins above roster talent, per 82 games
-            if wt is not None and s_['season'] >= '2002-03':
-                t = franchise(s_['team'], f"{s_['season'][:4]}-10-01") or s_['team']
-                seas[(t, int(s_['season'][:4]) + 1)] = (wt * (s_.get('g') or 0) / 82, (s_.get('g') or 0) / 82)    # the season's actual games
-        out[c['id']] = (c, seas)
+        out[c['id']] = (c, season_values(c, acting, held))
     return out
 
 
@@ -1134,10 +1173,11 @@ def coaches():
             n = sum(g for v, g in prior)
             at = (sum(v for v, g in prior) / (n + 3)) * POINTS_PER_WIN * 3 if n else 0.0   # prior wins above talent per 82, shrunk by three seasons of zero, over three seasons
             note = None if n else 'first head-coaching job: neutral at the time'
-        lc = ['date estimated: no hire or appointment date on file, dated on his first game'] if h['estimated'] else []
+        lc = ['date estimated: no hire or appointment date on file, dated on his first game'] if h['estimated'] else \
+            [CM.HAND_NOTE] if h.get('hand') else []
         cr = credit(team, hire)
         pm = before.get((team, m['first']))
-        if CM.owner_line(h):
+        if CM.owner_line(h, team):
             cr = {'people': [], 'note': CM.OWNER_NOTE}
         elif pm and pm['departure'] and pm['departure']['kind'] in CM.FIRING_KINDS and any(p['person'] == pm['name'] for p in cr['people']):
             # the man he replaced ran basketball operations too and was fired from both (Thibodeau, Minnesota, Jan 6 2019):
@@ -1191,9 +1231,9 @@ def coach_firings():
         cr = credit(team, d) if team else {'people': [], 'note': 'team not matched'}
         if any(p['person'] == c['name'] for p in cr['people']):
             cr = {'people': [], 'note': "the fired coach was also the head of basketball operations: an owner's decision, credited to no GM"}
-        elif CM.owner_line(dp):
+        elif CM.owner_line(dp, team):
             cr = {'people': [], 'note': CM.OWNER_NOTE}
-        lc = ['announced as a mutual parting'] if dp['kind'] == 'mutual' else []
+        lc = (['announced as a mutual parting'] if dp['kind'] == 'mutual' else []) + ([CM.HAND_NOTE] if dp.get('hand') else [])
         rec = {'type': 'coach firing', 'team': team, 'date': d, 'agreed': d, 'coach': c['name'], 'coach_id': cid, 'models': ['coaching-savant w_talent'],
                'low_confidence': lc, 'credit': cr,
                'source': dp.get('source') or f"https://wcehoops.com/basketball-coaching-savant.html#{cid}"}
