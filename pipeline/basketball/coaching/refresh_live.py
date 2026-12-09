@@ -111,7 +111,46 @@ def check_data_room(public, season):
     if bad:
         print(f"::error::NBA Coaching Savant Data Room {season} is behind the ESPN games it read (through {want}): {', '.join(bad)}")
         return 4
+    problems = game_ids_check(os.path.join(public, "bcs", "data", "games", f"{season}.json.gz"), proc)
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant games {season}: {p}")
+        return 4
+    print(f"  Data Room games {season}: every game id on two rows, one per team, one date; regular season = the ESPN finals read")
     return 0
+
+
+def game_ids_check(path, proc):
+    """The games table against the ESPN games the refresh read: every ESPN id on exactly two rows
+    (one per team, one date), and its regular-season ids exactly the regular-season finals read
+    (which are NBA Savant's box scores: the same ESPN finals, the same rule for what counts).
+    -> a list of problems, empty when it holds.
+
+    Before Dec 2026 the second of two meetings on consecutive days took the first one's id (B10:
+    POR-OKC Nov 10/11, MIN-POR Nov 16/17, 2026), and the Data Room's nba.games dropped all four."""
+    import gzip
+    import json
+    from collections import defaultdict
+    d = json.loads(gzip.decompress(open(path, "rb").read()))
+    ix = {c: i for i, c in enumerate(d["columns"])}
+    rows = defaultdict(list)
+    for r in d["rows"]:
+        if r[ix["gid"]]:
+            rows[str(r[ix["gid"]])].append(r)
+    out = []
+    for gid, rs in rows.items():
+        teams = {r[ix["team"]] for r in rs}
+        dates = {r[ix["date"]] for r in rs}
+        if len(rs) != 2 or len(teams) != 2 or len(dates) != 1:
+            where = ", ".join(sorted("%s %s" % (r[ix["team"]], r[ix["date"]]) for r in rs))
+            out.append(f"ESPN id {gid} on {len(rs)} rows ({where})")
+    have = {g for g, rs in rows.items() if any(r[ix["type"]] == "RS" for r in rs)}
+    want = {str(g["gid"]) for g in (proc or {}).get("games", []) if g.get("stype") == 2}
+    for g in sorted(want - have):
+        out.append(f"regular-season final {g} has no row")
+    for g in sorted(have - want):
+        out.append(f"regular-season row {g} is not a final the refresh read")
+    return out
 
 
 if __name__ == "__main__":

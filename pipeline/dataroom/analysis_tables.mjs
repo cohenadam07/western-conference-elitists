@@ -55,6 +55,9 @@ function readGames(season) {
   const columns = ['game_id', 'gid', 'nba_gid', 'date', 'type', 'phase', 'home', 'away', 'home_pts', 'away_pts', 'home_poss', 'away_poss', 'ot', 'neutral', 'home_coach', 'away_coach', 'home_spread', 'total', 'attendance', 'has_stints']
   const rows = []
   for (const [k, pair] of by) {
+    // An id on more than two rows is two games under one id: stop, don't drop them. Until Dec 2026 they were
+    // skipped without a word, and nba.games lost both meetings of two back-to-backs in 2026-27 (B10).
+    if (pair.length > 2) throw new Error(`nba.games ${season}: id ${k} is on ${pair.length} team-game rows (${pair.map((r) => `${g.at(r, 'team')} ${g.at(r, 'date')}`).join(', ')})`)
     if (pair.length !== 2) continue                       // a game with one side on file is not a game row
     if (!pair.some((r) => num(g.at(r, 'pts')) > 0)) continue   // on the schedule, never played (2012-13 Celtics-Pacers)
     let h = pair.find((r) => g.at(r, 'home') === true)
@@ -259,7 +262,7 @@ export const MORE = (start) => ({
   },
   'nba.player_stats': {
     row: 'player-season-stat (every NBA Savant card stat)',
-    note: 'One row per player, season and stat: every stat on an NBA Savant card (box, tracking, play-finishing, hustle, shot zones, impact and the Oct 2026 additions) with its value, the page\'s league and position percentiles and its low-sample flag, exactly as savant_query returns them. A stat with no row for a player-season was not tracked then or has no value for him: it is not zero. Percentiles are the page\'s (midrank among that season\'s qualified players, flipped for lower-is-better stats, so higher is always better); never average percentiles as if they were values. To put two stats side by side, join the table to itself on season and player_id, or use PIVOT. stat keys: SELECT DISTINCT stat, label, stat_group, unit FROM nba.player_stats WHERE season = \'2025-26\'.',
+    note: 'One row per player, season and stat: every stat on an NBA Savant card (box, tracking, play-finishing, hustle, shot zones, impact and the Oct 2026 additions) with its value, the page\'s league and position percentiles and its low-sample flag, exactly as savant_query returns them. A stat with no row for a player-season was not tracked then or has no value for him: it is not zero. Percentiles are the page\'s (midrank among that season\'s qualified players, flipped for lower-is-better stats, so higher is always better); never average percentiles as if they were values. Rebound chance % (rebconv, rebadj) is the NBA\'s own, and the NBA changed how it counts rebound chances in 2024-25 and again in 2025-26: compare it within a season (the percentiles), not across those seasons. To put two stats side by side, join the table to itself on season and player_id, or use PIVOT. stat keys: SELECT DISTINCT stat, label, stat_group, unit FROM nba.player_stats WHERE season = \'2025-26\'.',
     sort: ['stat', 'team', 'player_id'],
     seasons: async () => { const { meta } = await nbaDataset(start); return [...meta.seasons].sort() },
     read: async (season) => readNbaStats(season, start),
@@ -283,7 +286,7 @@ export const MORE = (start) => ({
     dictionary: {
       player_id: def('ESPN athlete id, the id every cbb table uses.', 'id', 'CBB Savant', '2009-10'),
       pos: def('Guard, Wing or Big, as the page assigns it.', 'text', 'CBB Savant', '2009-10'),
-      age: def('Age on the season\'s reference date.', 'years', 'CBB Savant', '2009-10', 'Null where no birthdate is known.'),
+      age: def('Age on the season\'s reference date.', 'years', 'CBB Savant', '2009-10', 'Null where no birthdate is known. Birthdates come from Bart Torvik\'s T-Rank player file (ESPN and CBBD carry none); a returning player carries his age from his last season with one. Since Nov 16 2026 T-Rank\'s 2026-27 file has no birthdates, so 2026-27 players new to D1 have none: 850 qualified on Dec 8 (351 freshmen), of whom about 106 recover theirs from an earlier season at the next rebuild.'),
       poss: def('Possessions he was on the floor for (the sample behind per-70 rates).', 'possessions', 'CBB Savant', '2009-10'),
       qualified: def('The page\'s qualified flag (in the percentile pools).', 'flag', 'CBB Savant', '2009-10'),
       adj_confidence: def('How sure his opponent adjustment is, 0-100.', 'score', 'CBB Savant', '2009-10'),

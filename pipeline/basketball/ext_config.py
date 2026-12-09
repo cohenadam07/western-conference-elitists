@@ -71,6 +71,11 @@ def M(key, label, group, sub, unit, thr, lower, fam, win, first, what, formula, 
                 beside=beside, lead=lead, parts=list(parts) if parts else None, neutral=bool(neutral))
 
 
+REB_NOTE = ("The NBA changed how it counts rebound chances twice: deferred chances nearly doubled in 2024-25 "
+            "(13,904 to 24,914 league-wide), and in 2025-26 chances fell by a sixth (182,682 to 154,901) with rebounds level. "
+            "The percentiles compare players within one season and hold; the raw percentage does not compare across "
+            "those seasons (B44, checked against stats.nba.com Dec 2026).")
+
 EXT_METRICS = [
     # ===================================================== OFFENSE: shot profile (shot charts)
     M("rimfreq", "Rim frequency", "off", "Shot profile", "pct1", 150, False, "shots", False, "1996-97",
@@ -339,8 +344,8 @@ EXT_METRICS = [
       "Share of his points from mid-range twos.", "% points mid-range (PCT_PTS_2PT_MR)", f"{NBA} scoring splits, 1996-97 on. {CLOUD_NOTE}",
       "Hatched under 200 points."),
     M("trfreq", "Transition shot share", "off", "Transition & sources", "pct1", 150, False, "pbp", False, "2002-03",
-      "Share of his shots that came within 7 seconds of his team winning the ball on a steal or a defensive rebound. Who pushes and finishes the break.",
-      "Transition share = 100 × FGA within 7 s of a steal or defensive rebound ÷ FGA", f"{ESP}, 2002-03 on. {CLOUD_NOTE}",
+      "Share of his shots that came within 10 seconds of the opponent's miss (a shot his team rebounded), or 7 seconds of a steal. Who pushes and finishes the break.",
+      "Transition share = 100 × FGA within 10 s of the opponent's rebounded miss or 7 s of a steal ÷ FGA", f"{ESP}, 2002-03 on. {CLOUD_NOTE}",
       "Hatched under 150 attempts."),
     M("trefg", "Transition eFG%", "off", "Transition & sources", "pct1", 40, False, "pbp", False, "2002-03",
       "Effective field goal % on those transition shots.", "Transition eFG% = 100 × (FGM + 0.5 × 3PM) ÷ FGA, transition shots",
@@ -395,10 +400,10 @@ EXT_METRICS = [
       f"{TRK} (rebounding), 2013-14 on. {NBA_NOTE}", "Hatched under 300 possessions."),
     M("rebconv", "Rebound chance %", "def", "Rebounding", "pct1", 150, False, "track", True, "2013-14",
       "Share of his rebound chances he converted.", "Rebound chance % = 100 × rebounds ÷ rebound chances (REB_CHANCE_PCT)",
-      f"{TRK} (rebounding), 2013-14 on. {NBA_NOTE}", "Hatched under 150 chances.", "output"),
+      f"{TRK} (rebounding), 2013-14 on. {REB_NOTE} {NBA_NOTE}", "Hatched under 150 chances.", "output"),
     M("rebadj", "Adjusted rebound chance %", "def", "Rebounding", "pct1", 150, False, "track", True, "2013-14",
       "The same, after taking out the chances he deferred to a teammate. Credits the big who boxes out and lets the guard grab it.",
-      "Adjusted % = 100 × rebounds ÷ (chances − deferred chances) (REB_CHANCE_PCT_ADJ)", f"{TRK} (rebounding), 2013-14 on. {NBA_NOTE}",
+      "Adjusted % = 100 × rebounds ÷ (chances − deferred chances) (REB_CHANCE_PCT_ADJ)", f"{TRK} (rebounding), 2013-14 on. {REB_NOTE} {NBA_NOTE}",
       "Hatched under 150 chances.", "output"),
     M("rebdef75", "Deferred rebound chances / 75", "def", "Rebounding", "num2", 300, False, "track", True, "2013-14",
       "Rebound chances he left for a teammate per 75: the selfless side of rebounding.", P75("Deferred rebound chances"),

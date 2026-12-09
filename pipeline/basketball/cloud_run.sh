@@ -20,6 +20,9 @@ BB=pipeline/basketball
 git config user.name "basketball-savant-bot"      # commits and rebases both need it
 git config user.email "bot@wcehoops.com"
 . pipeline/dataroom/push.sh                       # dr_sync, dr_begin, dr_finish: the publish order (Dec 4 2026)
+# Things a run publishes but Adam must hear about (cloud_refresh.alarm: a player kept under a
+# stand-in id). The workflow's "Alarms" step fails the job on any line here, after the publish.
+export SAVANT_ALARMS="$RUNNER_TEMP/savant-alarms.txt"
 
 run_once() {
   dr_sync                                         # build on main as it is now, not as it was when the run was queued
@@ -47,6 +50,12 @@ run_once() {
   (cd "$RUN" && python3 -W ignore "$GITHUB_WORKSPACE/$BB/cloud_refresh.py" \
       --cache "$GITHUB_WORKSPACE/.espn-cache" --public "$GITHUB_WORKSPACE/public" --tracking "$TR") \
     || { echo "::error::the rebuild failed"; return 1; }
+  # The first pass that raises an alarm turns the Control Room light red at once (the job's own
+  # check-in at the end is red too); later passes don't report it again.
+  if [ -s "$SAVANT_ALARMS" ] && [ ! -e "$SAVANT_ALARMS.reported" ]; then
+    bash .github/scripts/control-room.sh basketball-savant failure "$(head -1 "$SAVANT_ALARMS" | cut -c1-280)" || true
+    touch "$SAVANT_ALARMS.reported"
+  fi
 
   python3 $BB/cloud_publish.py stage . "$RUN" || return 1
   # Basketball Coaching Savant, the season in progress: ESPN games -> game files -> a merge-mode

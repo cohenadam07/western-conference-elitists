@@ -64,6 +64,17 @@ CHALLENGE_RESULT = {214: "supported", 215: "overturned", 216: "stands", 277: "re
 REVIEW_IDS = {278, 279, 280}
 SUB_ID, OREB_ID, DREB_ID, JUMP_ID, JUMP_OLD = 584, 156, 155, 615, 11
 END_PERIOD = {412, 402}
+# Transition: a field-goal attempt within TRANS_STEAL_SEC of a steal, or within TRANS_MISS_SEC of the
+# opponent's missed shot that this team rebounded. The window for a rebound runs from the miss, not from
+# the rebound, because the rebound's timestamp is not the same thing in every season: the NBA's feed (and
+# ESPN's, which copies it) put it about 1 s after the miss through 2016-17, about 3 s after from 2017-18,
+# and at the miss itself in 2026-27 (2,721 of 2,722 misses-then-rebounds in 40 games share one clock).
+# Counted from the rebound, the league's transition share stepped 0.12 -> 0.166 in 2017-18 and 0.169 ->
+# 0.096 in 2026-27 with nothing changing on the floor (B09, B24). The miss is stamped the same way in
+# every season.
+# The three settings are NBA Savant's (ext_pbp.py), so the two Savants count the same shots.
+from ext_pbp import TRANSITION_SECONDS as TRANS_STEAL_SEC, TRANSITION_MISS_SECONDS as TRANS_MISS_SEC, MISS_TO_REBOUND_MAX  # noqa: E402
+
 FT_IDS = T.FT_IDS
 FT_LAST = {97: True, 99: True, 102: True}
 FT_KEEP = T.FT_KEEP_BALL
@@ -176,8 +187,10 @@ def game(g, cfg=CFG):
     challenge_open = None
     team_box = {t: defaultdict(float) for t in (home_e, away_e)}
     diet = {t: {z: [0, 0] for z in (ZONE_RA, ZONE_PAINT, ZONE_MID, ZONE_C3, ZONE_AB3)} for t in (home_e, away_e)}
-    trans = {t: [0, 0] for t in (home_e, away_e)}     # transition FGA/FGM (within 7s of a steal or defensive rebound)
+    trans = {t: [0, 0] for t in (home_e, away_e)}     # transition FGA/FGM: see TRANS_STEAL_SEC, TRANS_MISS_SEC
     last_gain = {home_e: None, away_e: None}
+    trans_from = {home_e: None, away_e: None}       # (kind, abs second the window opens, period)
+    last_miss = {home_e: None, away_e: None}        # (abs second, period) of each team's last missed shot
     lead = {t: [0, 0, 0.0] for t in (home_e, away_e)}  # max lead, max deficit, seconds leading
     last_margin_abs = 0.0
     wp = dict(g.get("wp") or [])
@@ -362,10 +375,12 @@ def game(g, cfg=CFG):
             if z:
                 diet[team][z][0] += 1
                 diet[team][z][1] += made
-            lg = last_gain.get(team)
-            if lg and lg[0] in ("stl", "dreb") and lg[2] == per and (sec - lg[1]) <= 7.0:
+            tf = trans_from.get(team)
+            if tf and tf[2] == per and (sec - tf[1]) <= (TRANS_STEAL_SEC if tf[0] == "stl" else TRANS_MISS_SEC):
                 trans[team][0] += 1
                 trans[team][1] += made
+            if not made:
+                last_miss[team] = (sec, per)
             if made:
                 if actor:
                     pq[actor][per] += int(p["value"] or (3 if three else 2))
@@ -376,6 +391,7 @@ def game(g, cfg=CFG):
                 offense = other
                 last_change = "make"
                 last_gain[other] = ("make", sec, per)
+                trans_from[other] = None
                 pending_and1 = (team, clock)
             else:
                 blocker = next((a for a in ath[1:] if team_of.get(a) == other), None)
@@ -399,12 +415,15 @@ def game(g, cfg=CFG):
                 ft_nonfinal_miss = False
             elif FT_LAST.get(tid, False):
                 ft_nonfinal_miss = False
+                if not made:
+                    last_miss[team] = (sec, per)
                 if made:
                     last_ended = end_poss(sec, "ft")
                     start_poss(other, per, sec, "make")
                     offense = other
                     last_change = "make"
                     last_gain[other] = ("make", sec, per)
+                    trans_from[other] = None
             else:
                 ft_nonfinal_miss = not made
         elif tid == OREB_ID:
@@ -424,6 +443,8 @@ def game(g, cfg=CFG):
                 change(team, per, sec, "miss", "dreb")
             last_change = "dreb"
             last_gain[team] = ("dreb", sec, per)
+            lm = last_miss.get(other)
+            trans_from[team] = ("dreb", lm[0] if lm and lm[1] == per and 0 <= sec - lm[0] <= MISS_TO_REBOUND_MAX else sec, per)
             pending_and1 = None
         elif _turnover(tid):
             team_box[team]["tov"] += 1
@@ -438,6 +459,7 @@ def game(g, cfg=CFG):
             start_poss(other, per, sec, last_change)
             offense = other
             last_gain[other] = (last_change, sec, per)
+            trans_from[other] = (last_change, sec, per) if stealer else None
             pending_and1 = None
         elif tid in (JUMP_ID, JUMP_OLD):
             if cur is None:

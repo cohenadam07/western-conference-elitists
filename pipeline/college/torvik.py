@@ -40,8 +40,10 @@ def path(season):
 
 
 def due(season):
+    # a refused pull (below) waits its week too, from the try, not from the last good copy
     p = path(season)
-    return not os.path.exists(p) or time.time() - os.path.getmtime(p) >= WEEK
+    t = max([os.path.getmtime(x) for x in (p, p + ".tried") if os.path.exists(x)] or [0])
+    return time.time() - t >= WEEK
 
 
 def parse(text):
@@ -85,6 +87,13 @@ def fetch(seasons, log=print):
             log(f"torvik {s}: last column shapes {shapes.most_common(4)}, {len(next(csv.reader(io.StringIO(text))))} columns")
         if not rows:
             log(f"torvik {s}: no rows; keeping the last copy")
+            continue
+        if not any(r_[2] for r_ in rows):
+            # B53 (Dec 2026): from Nov 16 2026 T-Rank's file for the season in progress came without its
+            # birthdate column, and this wrote it over the copy that had them: 0 ages, pushed, and green.
+            # Never replace a copy with one that holds no birthdate; say so in words the Mac job turns red on.
+            open(path(s) + ".tried", "w").close()
+            log(f"torvik {s}: birthdate pull failed: {len(rows)} rows, none with a birthdate; keeping the last copy")
             continue
         tmp = path(s) + ".tmp"
         json.dump(rows, open(tmp, "w"), separators=(",", ":"))

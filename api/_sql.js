@@ -40,6 +40,25 @@ export const LIMITS = {
   scanBytes: Number(process.env.SQL_SCAN_BYTES) || 25e6,  // compressed column bytes a scan may plan to read: SELECT * over every season of NFL plays (39 MB), CFB plays (40), NFL player-games (28) or NBA shots (57) is past it; a handful of columns league-wide is well inside
   engineTtlMs: 10 * 60 * 1000,                            // a fresh engine every 10 minutes: replaced files, new seasons
 }
+// B06 (Dec 2026): DuckDB drops a season filter. Season pruning works by handing `WHERE season = ...` to the
+// hive scan, which keeps that season's file and takes the filter out of the plan. When the optimizer then
+// inlines a CTE built on that scan (a CTE read from with ORDER BY ... LIMIT while scalar subqueries read
+// another CTE over it: the commonest shape of a "compare two stretches" question), the inlined copy reads
+// every season's file with no filter left. The answer comes back silently wrong (one player's 201 shots
+// counted as 7,333 across 30 seasons), and the scan budget doesn't catch it because the plan was costed as
+// pruned. Reproduced on DuckDB 1.4 (node-api 2.0.0-r.1) and 2.0.1 with three small files
+// (tools/analysis/season_filter.mjs). Switching off CTE inlining is the one setting that fixes it (filter
+// pushdown is the other, and it is what prunes seasons); every bench query gave the same answer with the
+// same row groups and about the same time without it. CTEs are then materialized, filters inside them still
+// prune, and the setting is locked with the rest, so a query cannot switch it back.
+export const DISABLED_OPTIMIZERS = 'cte_inlining'
+// One view per table over all its seasons (the hive trick: see THE ENGINE above).
+export const viewSql = (sport, table, list, ownSeason) => {
+  // A table that carries its own season column (coaching_programs: one file, every season) is read as it is.
+  // Said outright: left to itself the engine sees season=all in the URL and puts "all" over the table's own seasons.
+  const hive = ownSeason ? ', hive_partitioning = false' : ", hive_partitioning = true, hive_types = {'season': VARCHAR}"
+  return `CREATE VIEW ${sport}.${ident(table)} AS SELECT * FROM read_parquet([${list.map(sqlStr).join(', ')}]${hive})`
+}
 const TABLE_FUNCTIONS = new Set(['range', 'generate_series', 'unnest'])
 // Functions refused by name, whatever the engine would make of them: files, URLs, settings, the
 // catalog, SQL-in-a-string, extensions, secrets.
@@ -67,6 +86,22 @@ export const stats = { engines: 0, lastSetupMs: null }
 const CA_BUNDLES = ['/etc/ssl/certs/ca-certificates.crt', '/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem', '/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/ca-bundle.pem', '/etc/ssl/cert.pem']
 const sqlStr = (s) => `'${String(s).replace(/'/g, "''")}'`
 const ident = (s) => `"${String(s).replace(/"/g, '""')}"`
+
+// The settings every engine runs before its lock, in order. Exported so the B06 regression test
+// (tools/analysis/season_filter.mjs) applies the planner settings from this very list, not its own copy.
+export const engineSettings = ({ profile, urls = [], ca = null }) => [
+  'SET enable_http_metadata_cache = true',
+  'SET parquet_metadata_cache = true',
+  'SET http_timeout = 15000',
+  'SET http_retries = 2',
+  "SET enable_profiling = 'json'",
+  `SET profiling_output = ${sqlStr(profile)}`,
+  'SET preserve_insertion_order = false',
+  `SET disabled_optimizers = ${sqlStr(DISABLED_OPTIMIZERS)}`,
+  `SET allowed_paths = [${[...urls, profile, ...(ca ? [ca] : [])].map(sqlStr).join(', ')}]`,
+  'SET enable_external_access = false',
+  'SET lock_configuration = true',
+]
 
 async function setup() {
   const t0 = Date.now()
@@ -101,12 +136,9 @@ async function setup() {
     // season in progress (the commonest) opens one file, and any other season opens two footers at most.
     const list = seasons.slice().reverse().map((s) => parquetUrl(sport, table, s, t.seasons[s].release, t.seasons[s].asset))
     urls.push(...list)
-    // A table that carries its own season column (coaching_programs: one file, every season) is read as it is.
-    // Said outright: left to itself the engine sees season=all in the URL and puts "all" over the table's own seasons.
-    const hive = t.own_season ? ', hive_partitioning = false' : ", hive_partitioning = true, hive_types = {'season': VARCHAR}"
     // The view is made the first time a query names the table (ensureViews): making it reads a footer
     // over HTTP, and 26 of them up front cost 3 to 8 seconds of every new copy's first call.
-    tables[key] = { sport, table, seasons, view: `CREATE VIEW ${sport}.${ident(table)} AS SELECT * FROM read_parquet([${list.map(sqlStr).join(', ')}]${hive})`, made: false, columns: t.columns.map(([c, k]) => [c, k === 'JSON' || !k ? 'VARCHAR' : k]), through: Object.fromEntries(seasons.map((s) => [s, t.seasons[s].through || null])), rows: Object.fromEntries(seasons.map((s) => [s, t.seasons[s].rows])), bytes: Object.fromEntries(seasons.map((s) => [s, t.seasons[s].bytes])), colBytes: Object.fromEntries(seasons.map((s) => [s, t.seasons[s].col_bytes || null])) }
+    tables[key] = { sport, table, seasons, view: viewSql(sport, table, list, t.own_season), made: false, columns: t.columns.map(([c, k]) => [c, k === 'JSON' || !k ? 'VARCHAR' : k]), through: Object.fromEntries(seasons.map((s) => [s, t.seasons[s].through || null])), rows: Object.fromEntries(seasons.map((s) => [s, t.seasons[s].rows])), bytes: Object.fromEntries(seasons.map((s) => [s, t.seasons[s].bytes])), colBytes: Object.fromEntries(seasons.map((s) => [s, t.seasons[s].col_bytes || null])) }
   }
   // httpfs sets up its secret storage on first use; do it now, before the lock, since views are made later.
   await con.run('SELECT count(*) FROM duckdb_secrets()')
@@ -114,18 +146,7 @@ async function setup() {
   // the one file outside the Data Room the engine may read (public certificates, nothing of WCE's).
   const ca = CA_BUNDLES.find((f) => existsSync(f))
   if (ca) await con.run(`SET ca_cert_file = ${sqlStr(ca)}`)
-  for (const s of [
-    'SET enable_http_metadata_cache = true',
-    'SET parquet_metadata_cache = true',
-    'SET http_timeout = 15000',
-    'SET http_retries = 2',
-    "SET enable_profiling = 'json'",
-    `SET profiling_output = ${sqlStr(profile)}`,
-    'SET preserve_insertion_order = false',
-    `SET allowed_paths = [${[...urls, profile, ...(ca ? [ca] : [])].map(sqlStr).join(', ')}]`,
-    'SET enable_external_access = false',
-    'SET lock_configuration = true',
-  ]) await con.run(s)
+  for (const s of engineSettings({ profile, urls, ca })) await con.run(s)
   stats.engines++
   stats.lastSetupMs = Date.now() - t0
   return { at: Date.now(), db, con, profile, tables, setupMs: Date.now() - t0 }

@@ -363,3 +363,21 @@ test('1.5.0: CBB Coaching Savant shows the surname, never Jr. or II', () => {
   assert.equal(last('Ellis Robinson IV'), 'Robinson')
   assert.equal(last('John Blackwell'), 'Blackwell')
 })
+
+// ---- bug squash wave 1 (Dec 8 2026) ----
+test('B51: the page names no market rating where there is no line', () => {
+  const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
+  assert.ok(html.includes("r.market!=null?' The market has them at '"), 'the team sentence says the market only where there is one')
+  assert.ok(!html.includes("on a neutral floor. The market has them at '+sg(r.market)"), 'the bare sentence printed "The market has them at — points"')
+  assert.ok(html.includes("c[0]==='market'?'no line'"), 'the teams table says "no line"')
+})
+
+test('B53: no qualified player lacks an age an earlier season gives him', () => {
+  const last = new Map(), miss = []
+  for (const s of idx.seasons.map((x) => x.season).sort()) {
+    const d = read(`s/${s}.json`), C = Object.fromEntries(d.cols.map((c, i) => [c, i])), y = +s.slice(0, 4)
+    for (const p of d.players) { const l = last.get(p[C.id]); if (p[C.qual] && p[C.age] == null && l && l[1] + y - l[0] <= 27) miss.push(`${s} ${p[C.name]}`) }
+    for (const p of d.players) if (p[C.age] != null) last.set(p[C.id], [y, p[C.age]])
+  }
+  assert.equal(miss.length, 0, `${miss.length}: ${miss.slice(0, 4).join('; ')}`)
+})

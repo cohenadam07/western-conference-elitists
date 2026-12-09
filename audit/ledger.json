@@ -1,0 +1,109 @@
+{
+  "about": "The Stat Ledger (claude/data-audit-plan.md section 0): one row per number the site, the connector or the Data Room shows, with its exact definition, what it covers, its raw inputs, and the checks that hold it. Started Dec 8 2026 with the numbers wave 1 of the bug squash touched; every later fix and build adds its rows. tools/audit/ledger.mjs (npm run check:ledger) checks each row is complete and that every check it names exists.",
+  "fields": {
+    "id": "product.table.column, or product.stat",
+    "definition": "exactly what is counted, in words a reader can check",
+    "covers": "seasons, games and pools",
+    "inputs": "the raw data it is computed from",
+    "second_calc": "a second calculation by different code, and the tolerance",
+    "totals": "the totals and range checks that apply",
+    "cases": "where the hand-checked cases are saved as fixed expected values",
+    "outside": "the outside source it was compared with, and the result",
+    "gate": "what blocks publishing (or fails the nightly health) when it breaks",
+    "checks": "files that hold the checks (each must exist)",
+    "bugs": "bug numbers it closed"
+  },
+  "rows": [
+    {
+      "id": "nba.games.game_id",
+      "definition": "One row per NBA game. The id is ESPN's game id from 2026-27 (the NBA's before); each id is one game between two teams on one date.",
+      "covers": "1996-97 on, regular season, play-in and playoffs",
+      "inputs": "NBA Coaching Savant's games table (coaching/context.py joins the NBA game log to ESPN's games by NBA id, then date and the two teams)",
+      "second_calc": "The regular-season game ids against the box scores' (nba.player_games): the same set exactly, every season",
+      "totals": "Each id on two team rows, one per team, one date; regular-season ids equal the ESPN finals the refresh read",
+      "cases": "pipeline/basketball/tests_bug_squash.py B10: POR-OKC Nov 10 (401909965) and Nov 11 (401909975) 2026; MIN-POR Nov 16 (401909999), the NBA log a day later",
+      "outside": "ESPN's scoreboard: 340 regular-season finals through Dec 7 2026, 340 ids",
+      "gate": "coaching/refresh_live.py game_ids_check: the refresh exits 4 (job red, nothing published); tools/dataroom/health.mjs hard checks; analysis_tables.mjs refuses an id on more than two rows",
+      "checks": ["pipeline/basketball/coaching/refresh_live.py", "tools/dataroom/health.mjs", "pipeline/dataroom/analysis_tables.mjs", "pipeline/basketball/tests_bug_squash.py"],
+      "bugs": ["B10"]
+    },
+    {
+      "id": "nba.player_games (season in progress): every player in the box score",
+      "definition": "Every player who played, under his NBA person id; a player the cloud cannot match to an NBA id keeps his box line under a stand-in id (minus his ESPN id) with no player card, and the job turns red.",
+      "covers": "2026-27 (the cloud's ESPN-built season)",
+      "inputs": "ESPN's box scores; ids from seed/espn_ids.json, the Mac's NBA player index (tracking upload), the NBA's static list",
+      "second_calc": "The players' points per team-game against ESPN's own final score (a different field of ESPN's feed)",
+      "totals": "Box points = final score in every team-game (680 of 680 on Dec 7 2026)",
+      "cases": "pipeline/basketball/tests_bug_squash.py B11: UTA at POR Dec 3 2026, 92 + 17 = 109",
+      "outside": "ESPN final scores; Cam Thomas (UTA), Aidoo (1643265, UTA) and Austin (1643113, CLE) against NBA.com's player pages",
+      "gate": "cloud_refresh.py box_gate: exits 5 (nothing published); stand-ins write to $SAVANT_ALARMS, which fails the workflow's Alarms step and lights /control red",
+      "checks": ["pipeline/basketball/cloud_refresh.py", ".github/workflows/basketball-savant-cloud.yml", "pipeline/basketball/tests_bug_squash.py"],
+      "bugs": ["B11"]
+    },
+    {
+      "id": "transition shot share (NBA Savant trfreq and tr_fga; NBA Coaching Savant transition)",
+      "definition": "A field-goal attempt within 7 seconds of a steal, or within 10 seconds (TRANSITION_MISS_SECONDS, decided Dec 8 2026) of the opponent's missed shot that the team rebounded. The rebound's window runs from the miss, because the feed stamps rebounds about 1 s after the miss through 2016-17, about 3 s after from 2017-18, and at the miss in 2026-27.",
+      "covers": "2002-03 on (play-by-play)",
+      "inputs": "ESPN play-by-play (clock, type, team, participants)",
+      "second_calc": "NBA Savant's ext_pbp.py and Coaching Savant's gamefile.py count it with separate code: within 0.3% in 2004-05, 2016-17, 2017-18, 2025-26 and 2026-27 (150 games each)",
+      "totals": "Steal and rebound parts each move smoothly across 2016-17/2017-18 and 2025-26/2026-27 (the breaks were 0.12 -> 0.166 and 0.169 -> 0.096)",
+      "cases": "pipeline/basketball/tests_bug_squash.py B09: one 2025-26 game re-stamped at the miss and 3 s after it counts 30 and 30 (the old rule: 18 and 33)",
+      "outside": "None published play by play; Synergy's transition frequency is the candidate (not compared)",
+      "gate": "Not a refresh gate yet: the per-season league share belongs in the coaching build's season checks once the window is chosen",
+      "checks": ["pipeline/basketball/tests_bug_squash.py"],
+      "bugs": ["B09", "B24", "B43"]
+    },
+    {
+      "id": "nba.shots.assisted",
+      "definition": "1 when a teammate is credited with the assist on a made shot, 0 when not, null for a missed shot.",
+      "covers": "2003-04 on; null before (no play-by-play kept before 2002-03, and ESPN's 2002-03 play-by-play matches only 79.8% of made shots)",
+      "inputs": "ESPN play-by-play, matched to the NBA's shot chart by date, team, period and second (made shots only); ESPN alone in the season in progress",
+      "second_calc": "Assisted flags per team-game against the NBA box score's assists: 2025-26 98.5% equal, 99.8% within one, -0.05% for the season; 2004-05 96.0% / 98.0% / -0.9%; 2003-04 -1.55% (98.4% of made shots matched); 2026-27 17,908 flags, 17,909 assists. Independent reviewer re-ran the join on published shots (Dec 8 2026) and got the same figures",
+      "totals": "Flags on at least 98% of made shots and within 2% of the box score's assists, per season",
+      "cases": "pipeline/basketball/tests_bug_squash.py B51 test_assisted_join",
+      "outside": "NBA box-score assists (above)",
+      "gate": "tools/dataroom/health.mjs hard checks, once a season is built with the join",
+      "checks": ["pipeline/dataroom/nba_assisted.py", "tools/dataroom/health.mjs", "pipeline/basketball/tests_bug_squash.py"],
+      "bugs": ["B51"]
+    },
+    {
+      "id": "nba.shots.area and nba.shots.range",
+      "definition": "The NBA's shot-chart area (side of the floor) and distance band. The NBA's own labels for finished seasons; in the season in progress, placed from ESPN's x, y by the NBA's own regions (pipeline/basketball/shot_areas.py).",
+      "covers": "1996-97 on",
+      "inputs": "The NBA's shot chart; ESPN's shot coordinates in the season in progress",
+      "second_calc": "The placement rule run on 2025-26's shots with ESPN's coordinates against the NBA's labels for the same shots: area 98.8%, range 99.1%; on NBA coordinates for a held-out season (2023-24): 99.4%, 99.97%",
+      "totals": "Every shot has both (health: 99.9%)",
+      "cases": "pipeline/basketball/tests_bug_squash.py B51 test_area_and_range_hand_checked (8 spots, each unanimous among the NBA's 2025-26 shots there)",
+      "outside": "The NBA's shot chart (above)",
+      "gate": "tools/dataroom/health.mjs (warning)",
+      "checks": ["pipeline/basketball/shot_areas.py", "tools/dataroom/health.mjs", "pipeline/basketball/tests_bug_squash.py"],
+      "bugs": ["B51"]
+    },
+    {
+      "id": "nba.player_games.blka and nba.player_games.pfd",
+      "definition": "His shots blocked; fouls drawn. The NBA's box score for finished seasons. In the season in progress blka is counted from ESPN's play-by-play (a missed shot with a blocker from the other team) and pfd is null: ESPN names only the player who fouled.",
+      "covers": "1996-97 on; pfd null in the season in progress",
+      "inputs": "NBA box scores; ESPN play-by-play",
+      "second_calc": "League blka against league blocks: 2026-27 3,330 against 3,325",
+      "totals": "blka summed over the league = blocks summed over the league",
+      "cases": "End to end only (the 2026-27 build of Dec 8 2026)",
+      "outside": "NBA box scores at season end",
+      "gate": "tools/dataroom/health.mjs (warnings)",
+      "checks": ["tools/dataroom/health.mjs"],
+      "bugs": ["B51"]
+    },
+    {
+      "id": "savant_sql: a season filter",
+      "definition": "WHERE season = ... reads that season's file and only its rows, whatever the shape of the query.",
+      "covers": "Every Data Room table, every sport",
+      "inputs": "The Parquet copies on the release (api/_sql.js)",
+      "second_calc": "The B06 report's query and a generic shape on every multi-season table (newest and oldest season) against the catalog's row counts: 80 of 80; the old engine failed all 80",
+      "totals": "COUNT(DISTINCT season) = 1 and the row count = the catalog's",
+      "cases": "tools/analysis/season_filter.mjs: three made-up seasons, Brooks's 2026-27 shots",
+      "outside": "None (engine behaviour)",
+      "gate": "npm run check:savant (offline); npm run check:sql-season-filter (live)",
+      "checks": ["tools/analysis/season_filter.mjs", "api/_sql.js"],
+      "bugs": ["B06"]
+    }
+  ]
+}

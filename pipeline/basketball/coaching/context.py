@@ -55,19 +55,55 @@ def _by_seconds(item):
     sec, pid = item
     return (sec, isinstance(pid, str), pid)
 
+def join_espn(rows, by_nba, by_day):
+    """Give each schedule row (one per team-game) its ESPN game: by the NBA's game id; failing
+    that, the same two teams on the same date; failing that, a day either side (a game abroad,
+    where the NBA and ESPN can disagree on the date). Each pass takes only games no row of that
+    team has yet, and a later pass never takes a game an earlier one placed, so two meetings on
+    consecutive days each keep their own game.
+
+    Until Dec 2026 each ESPN game claimed its own date and the days either side, first come first
+    served, so the first of two meetings on consecutive days also took the second one's date, and
+    both rows of the second game got the first game's id (B10: POR-OKC Nov 10 and 11, MIN-POR
+    Nov 16 and 17, 2026; the Data Room's nba.games then dropped all four)."""
+    taken = set()                       # (ESPN gid, team) already given to a row
+
+    def give(row, g):
+        taken.add((g["gid"], row["team"]))
+        row["_g"] = g
+        row["gid"] = g["gid"]
+        row["type"] = {2: "RS", 3: "PO", 5: "PI"}.get(g.get("stype"), row["type"])
+
+    for row in rows:
+        row["_g"] = None
+        g = by_nba.get(row["nba_gid"]) if row.get("nba_gid") else None
+        if g is not None and (g["gid"], row["team"]) not in taken:
+            give(row, g)
+    for days in ((0,), (-1, 1)):
+        for row in rows:
+            if row["_g"] is not None:
+                continue
+            pair = frozenset((row["team"], row["opp"]))
+            for d in days:
+                day = (_date(row["date"]) + dt.timedelta(days=d)).isoformat()
+                g = next((g for g in by_day.get((day, pair), ()) if (g["gid"], row["team"]) not in taken), None)
+                if g is not None:
+                    give(row, g)
+                    break
+    return rows
+
+
 def build(season, logs, processed, who, impact, archive, prev_min=None, log=print):
     """logs: registry game_logs()[season] rows. processed: process.load(season) or None.
     impact: {pid: bpm}. archive: archive.players(season). prev_min: {pid: minutes last season for the team} by team."""
     year = int(season[:4])
     by_nba = {}
-    by_date_pair = {}
+    by_day = defaultdict(list)          # (date, the two teams) -> the ESPN games that day
     if processed:
         for g in processed["games"]:
             if g.get("nba_gid"):
                 by_nba[g["nba_gid"]] = g
-            for d in (-1, 0, 1):
-                day = (_date(g["date"]) + dt.timedelta(days=d)).isoformat()
-                by_date_pair.setdefault((day, frozenset((g["home"], g["away"]))), g)
+            by_day[(g["date"], frozenset((g["home"], g["away"])))].append(g)
     # league shooting for luck
     fg3m = fg3a = ftm = fta = 0.0
     for g in (processed or {}).get("games", []):
@@ -86,13 +122,7 @@ def build(season, logs, processed, who, impact, archive, prev_min=None, log=prin
     for r in logs:
         rows.append(dict(season=season, nba_gid=r["gid"], date=r["date"], type=r["type"], team=r["team"], opp=r["opp"], home=r["home"],
                          w=1 if r["wl"] == "W" else 0, pts=r["pts"], opp_pts=r["pts"] - r["pm"] if r["pm"] is not None else None, margin=r["pm"]))
-    # join ESPN
-    for row in rows:
-        g = by_nba.get(row["nba_gid"]) or by_date_pair.get((row["date"], frozenset((row["team"], row["opp"]))))
-        row["_g"] = g
-        if g:
-            row["gid"] = g["gid"]
-            row["type"] = {2: "RS", 3: "PO", 5: "PI"}.get(g.get("stype"), row["type"])
+    join_espn(rows, by_nba, by_day)
     # play-in games are not in the NBA game log's two season types: add them from ESPN
     seen = {(r["date"], r["team"]) for r in rows}
     for g in (processed or {}).get("games", []):
