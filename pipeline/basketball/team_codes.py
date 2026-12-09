@@ -7,6 +7,7 @@ CANON; tools still accept the old codes as input (canon()). Era codes, for displ
 
     from team_codes import canon, era, era_span, check
 """
+import re
 
 CANON = ('ATL', 'BKN', 'BOS', 'CHA', 'CHI', 'CLE', 'DAL', 'DEN', 'DET', 'GSW', 'HOU', 'IND', 'LAC', 'LAL', 'MEM', 'MIA',
          'MIL', 'MIN', 'NOP', 'NYK', 'OKC', 'ORL', 'PHI', 'PHX', 'POR', 'SAC', 'SAS', 'TOR', 'UTA', 'WAS')
@@ -60,6 +61,23 @@ def era_span(code, start, end):
         if start < d <= (end or '9999-12-31') and e not in codes:
             codes.append(e)
     return '/'.join(codes)
+
+
+# Basketball-Reference's own spellings of three current teams. They never meant anything else (BRK is only Brooklyn,
+# CHO only the Hornets from 2014, PHO only Phoenix), so in text a reader sees they always become the NBA's code. An id
+# keeps them: a code after a colon (pick:2017:2:CHO, kerrst01x:PHO:2007) is part of a key, not a label (B41, Dec 2026).
+BR_ONLY = {'BRK': 'BKN', 'CHO': 'CHA', 'PHO': 'PHX'}
+_BR_ONLY_RE = re.compile(r'(?<![:\w])(BRK|CHO|PHO)(?![\w:])')
+
+
+def text(s):
+    """A display string with Basketball-Reference's BRK, CHO and PHO in the NBA's codes; ids inside it are left alone."""
+    return _BR_ONLY_RE.sub(lambda m: BR_ONLY[m.group(1)], s) if isinstance(s, str) else s
+
+
+def stray(s):
+    """The BRK, CHO or PHO a display string still carries (for the gate and the checks)."""
+    return _BR_ONLY_RE.findall(s) if isinstance(s, str) else []
 
 
 def pick_code(code, year):

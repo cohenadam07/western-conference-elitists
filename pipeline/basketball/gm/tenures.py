@@ -391,6 +391,12 @@ def place_end(t, pid, f, ch, games, events):
             e = gone[-1]
             t['end'], t['end_precision'], t['end_line'] = e['date'], 'day', e['text']
             t['sources'].append(e['source'])
+            eff = effective(e)
+            if eff and eff > today():
+                # announced, not yet in effect: still in office today (review of B31, Dec 2026)
+                t['end'], t['end_precision'], t['announced_end'] = None, 'active', {'effective': eff, 'announced': e['date']}
+            elif eff:
+                t['end'], t['end_precision'], t['announced'] = eff, 'announced', e['date']
     else:
         if q1['a'] is None or not d:
             lo, hi, prec = f'{s1[:4]}-07-01', f'{int(s1[:4]) + 1}-06-30', 'season'

@@ -133,10 +133,13 @@ def date_handovers(T, others=()):
                 if fill:
                     x = fill[0]
                     if x['start'] > shift(last, 1):
+                        x.setdefault('start_sourced', {'start': x['start'], 'precision': x['start_precision']})
                         x['start_window'] = [shift(last, 1), x['start']]
                         x['start'], x['start_precision'], x['handover'] = shift(last, 1), 'estimated', 'vacancy'
                         out.append((f, x['person'], f"from {x['start']} (vacancy)"))
                     continue
+                # his own start stays what the source says (published as such); only his credit begins with the vacancy
+                b.setdefault('start_sourced', {'start': b['start'], 'precision': b['start_precision']})
                 b['start_window'] = [shift(last, 1), b['start']]
                 b['start'], b['start_precision'], b['handover'] = shift(last, 1), 'estimated', 'vacancy'
                 b.setdefault('notes', []).append(f"vacancy: nobody named between {' and '.join(t['person'] for t in outgoing if t['end'] == last)} and him; credited to him")
@@ -159,6 +162,19 @@ def date_handovers(T, others=()):
                         a['end'] = min(a['end'], shift(first, -1))
                         a['end_window'] = [a['end'], a['end']]
                 cut = shift(min(last, shift(first, -1)), 1)
+                # Not while he still held a job elsewhere (review, Dec 2026: Olshey was credited at LAC and POR at once, Scheer
+                # at DEN and LAC): the outgoing head whose end is undated keeps those days instead, flagged as estimated.
+                busy = [o['end'] for o in T if o is not b and o['team'] != f and same_person(o['person'], b['person'])
+                        and o['start'] < first and o['end'] and o['end'] >= cut]
+                free = min(shift(max(busy), 1), first) if busy else cut
+                keep = [a for a in outgoing if a['end_precision'] not in dated_e and a['end'] == shift(cut, -1)]
+                if free > cut and keep:
+                    for a in keep:
+                        a['gap_filled'] = [cut, shift(free, -1)]
+                        a['end'], a['end_window'] = shift(free, -1), [shift(free, -1)] * 2
+                        a.setdefault('notes', []).append(f"kept until {a['end']}: {b['person']} was still in another job (handover date estimated)")
+                        out.append((f, a['person'], f"to {a['end']}, {b['person']} still in another job"))
+                    cut = free
                 b['start_window'] = [cut, first]
                 if cut < first:
                     b['start'], b['start_precision'], b['handover'] = cut, 'estimated', 'estimated'
@@ -483,22 +499,40 @@ def gate(credit, allt, games, today=None):
     today = today or TODAY
     byid = {t['tenure_id']: t for t in allt}
     problems, short = [], collections.Counter()
-    for s, teams in games.items():
+    cur = max(s for s in games if games[s])
+    teams = sorted({franchise(tm, ds[0]) for tm, ds in games[cur].items() if ds})
+    # An open vacancy: a dated departure and nobody named since. That is the league's state, not a fault in the data, so
+    # it must not stop every GM file for the night: its games go to nobody until a successor is named (who then takes
+    # them, flagged 'vacancy'), and the night ends with a warning (Dec 2026, review of B30-B32).
+    open_vac, vacant = {}, collections.Counter()
+    for f in teams:
+        sg = credit_on(credit, f, today)
+        if sg and sg['people']:
+            continue
+        mine = [t for t in allt if t['team'] == f and t.get('role') != 'under only']
+        if mine and all(t['end'] and t['end'] < today for t in mine):
+            last = max(mine, key=lambda t: t['end'])
+            if last['end_precision'] in ('day', 'announced', 'successor'):
+                open_vac[f] = (shift(last['end'], 1), last['person'])
+    for s, tms in games.items():
         if s < '1979-80':
             continue
-        for tm, ds in teams.items():
+        for tm, ds in tms.items():
             f = franchise(tm, ds[0]) if ds else tm
             for d in ds:
                 sg = credit_on(credit, f, d)
                 if not sg or not sg['people'] or abs(sum(p['weight'] for p in sg['people']) - 1) > 1e-4:
-                    short[(f, s)] += 1
+                    if s == cur and f in open_vac and d >= open_vac[f][0]:
+                        vacant[f] += 1
+                    else:
+                        short[(f, s)] += 1
     for (f, s), n in sorted(short.items()):
         problems.append(f'{f} {s}: {n} game(s) credited to nobody, so the season\'s shares add to less than 1')
-    cur = max(s for s in games if games[s])
-    teams = sorted({franchise(tm, ds[0]) for tm, ds in games[cur].items() if ds})
     co_today = []
     for f in teams:
         sg = credit_on(credit, f, today)
+        if f in open_vac:
+            continue
         if not sg or not sg['people']:
             problems.append(f'{f}: nobody in charge on {today}')
         elif len(sg['people']) > 1:
@@ -522,7 +556,9 @@ def gate(credit, allt, games, today=None):
     est = sum((dt.date.fromisoformat(sg['to'] or today) - dt.date.fromisoformat(sg['from'])).days + 1 for segs in credit.values() for sg in segs if sg.get('flag'))
     report = {'team_seasons_short': len(short), 'in_charge_today': f"{len(teams) - sum(1 for x in problems if 'on ' + today in x)} of {len(teams)}",
               'co_leads_today': co_today, 'days_outside_dates_flagged': flagged, 'segments_outside_dates_unflagged': outside,
-              'flagged_segments': sum(1 for segs in credit.values() for sg in segs if sg.get('flag')), 'flagged_days': est}
+              'flagged_segments': sum(1 for segs in credit.values() for sg in segs if sg.get('flag')), 'flagged_days': est,
+              'open_vacancies': [f'{f}: vacant since {d} ({who} left); {vacant[f]} game(s) credited to nobody until a successor is named'
+                                 for f, (d, who) in sorted(open_vac.items())]}
     return problems, report
 
 
@@ -607,6 +643,8 @@ def main():
     json.dump(report, open(os.path.join(OUT, 'credit_gate.json'), 'w'), indent=1)
     if problems:
         raise SystemExit('credit gate failed:\n  ' + '\n  '.join(problems[:40]))
+    for x in report['open_vacancies']:
+        print('::warning::open vacancy: ' + x)          # gm_update.py turns it into the night's warning
     return allt, credit, edges, seg
 
 

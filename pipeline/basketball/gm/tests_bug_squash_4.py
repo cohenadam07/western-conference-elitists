@@ -180,6 +180,41 @@ class B32(unittest.TestCase):
 
 
 
+class Review(unittest.TestCase):
+    """The independent review of B30-B32 (Dec 8 2026): three things the first fix got wrong."""
+
+    def test_an_open_vacancy_warns_and_does_not_stop_the_night(self):
+        # a dated departure, nobody named since: the league's state, not a fault in the data
+        games = {'2026-27': {'DEN': ['2026-11-01', '2026-11-20']}}
+        t1 = tenure('A', 'DEN', '2020-01-01', 'day', '2026-11-15', 'day')
+        cr = {'DEN': [{'team': 'DEN', 'from': '2020-01-01', 'to': '2026-11-15', 'people': [{'tenure_id': t1['tenure_id'], 'person': 'A', 'weight': 1.0}]}]}
+        problems, rep = CR.gate(cr, [t1], games, '2026-12-08')
+        self.assertEqual(problems, [])
+        self.assertEqual(len(rep['open_vacancies']), 1)
+        self.assertIn('DEN: vacant since 2026-11-16 (A left); 1 game(s)', rep['open_vacancies'][0])
+        # an undated end is not a vacancy: still a problem
+        t2 = tenure('A', 'DEN', '2020-01-01', 'day', '2026-11-15', 'game', ew=['2026-11-15', '2026-11-16'])
+        problems, _ = CR.gate(cr, [t2], games, '2026-12-08')
+        self.assertTrue(any('nobody in charge' in p for p in problems), problems)
+
+    def test_a_vacancy_widens_the_successors_credit_not_his_start(self):
+        a = tenure('Booth', 'DEN', '2022-06-01', 'day', '2025-04-08', 'day')
+        b = tenure('Tenzer', 'DEN', '2025-06-23', 'day', None, 'active')
+        CR.date_handovers([a, b])
+        self.assertEqual(b['start'], '2025-04-09')                   # credited from the vacancy ...
+        self.assertEqual(b['start_sourced'], {'start': '2025-06-23', 'precision': 'day'})   # ... his start as sourced
+
+    def test_nobody_is_credited_at_a_new_team_while_still_in_another_job(self):
+        a = tenure('Buchanan', 'POR', '2011-05-25', 'day', '2012-04-26', 'game', ew=['2012-04-26', '2012-04-26'])
+        b = tenure('Olshey', 'POR', '2012-06-05', 'offseason', None, 'active', sw=['2012-04-27', '2012-06-05'])
+        lac = tenure('Olshey', 'LAC', '2010-03-09', 'day', '2012-06-04', 'day')
+        CR.date_handovers([a, b, lac])
+        self.assertEqual(CR.lo_of(b), '2012-06-05')                  # not from Apr 27, while he ran the Clippers
+        self.assertEqual((a['end'], a['gap_filled']), ('2012-06-04', ['2012-04-27', '2012-06-04']))
+        segs = CR.segments_for('POR', [a, b])
+        self.assertEqual(next(s for s in segs if s['from'] <= '2012-05-15' <= s['to']).get('flag'), 'handover date estimated')
+
+
 class B39_B41(unittest.TestCase):
     """GM tables in BRK/CHO/PHO beside the coaching, salary and payroll tables in BKN/CHA/PHX; Whitsitt shown as "OKC" 1986-94."""
 

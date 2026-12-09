@@ -519,7 +519,9 @@ def main():
                      'valued_on': {'inherited': [[d if active else t, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d if active else t, round(w, 4)] for d, w, t in LEFT[n_]]},
                      'valued_on_at_time': {'inherited': [[d, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d, round(w, 4)] for d, w, t in LEFT[n_]]},
                      'ranked': counted >= MIN_SEASONS, 'seasons_counted': counted,
-                     'rank_note': None if counted >= MIN_SEASONS else 'too early to rank',
+                     # B38: under two counted seasons, shown unranked. Still in office: 'too early'; a spell that ended short of
+                     # two will never be ranked, so 'too short' (the wording is ours, Dec 2026; reply 07 named the active case)
+                     'rank_note': None if counted >= MIN_SEASONS else 'too early to rank' if active else 'too short to rank',
                      'gm_value_added_per_season': round((pm + hl[0.05] - hi[0.05]) / max(seasons, 0.25), 1),
                      'produced_above_average': round(prod_above, 1),
                      'produced_from_margin_raw': round(produced_margin(team, segs, adjusted=False), 1), 'early_era': e0 or e1 or start < '1985-07-01',

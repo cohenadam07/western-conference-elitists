@@ -376,6 +376,10 @@ def main():
         warn.append(f'{len(old)} transaction(s) and {len(old_fo)} front-office change(s) unconfirmed for more than {WARN_H} hours')
     if stale:
         warn.append(f"Basketball-Reference's executive pages {lag} days behind the games (through {br_through}): incumbents kept")
+    try:
+        warn += [f'open vacancy, {x}' for x in json.load(open(os.path.join(OUT, 'credit_gate.json'))).get('open_vacancies', [])]
+    except (OSError, ValueError):
+        pass
     if warn:
         print('::warning::' + '; '.join(warn))
         sys.exit(2)                                  # the workflow reports exit 2 to the Control Room as a warning

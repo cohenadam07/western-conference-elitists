@@ -68,11 +68,47 @@ check('B31 Ujiri credited with Toronto\'s 2025 draft', bool(tor) and all(p['pers
       '; '.join(f"{d.get('player')}: {[p['person'] for p in d['credit']['people']]}" for d in tor))
 pr = next((t for t in ten if t['person'] == 'Sam Presti' and t['team'] == 'OKC'), {})
 check('B31 Presti\'s start is June 7, 2007', pr.get('start') == '2007-06-07', pr.get('start'))
+
+
+def sourced_start(t):
+    # the start the sources give: the one a handover rule moved is kept in start_sourced, or is the window's last day
+    if t.get('start_sourced'):
+        return t['start_sourced']['start']
+    if t.get('start_precision') == 'estimated' and t.get('start_window'):
+        return t['start_window'][1]
+    return t['start']
+
+
+byid = {t['tenure_id']: t for t in ten}
 outside = [d for d in dec for p in d['credit']['people']
-           if not any(t['person'] == p['person'] and t['team'] == d['team'] and t['start'] <= d['agreed'] <= (t['end'] or TODAY)
-                      for t in ten)]
-flagged = [d for d in outside if re.search(r'handover date estimated|vacancy: credited', d['credit'].get('flag') or '')]
-check('B31 no decision credited outside its tenure unless flagged', len(outside) == len(flagged), f'{len(outside)} outside, {len(flagged)} of them flagged')
+           if not (sourced_start(byid[p['tenure_id']]) <= d['agreed'] <= (byid[p['tenure_id']]['end'] or TODAY))]
+flagged = [d for d in outside if d['credit'].get('flag')]
+check('B31 every decision credited outside the sourced dates is flagged', len(outside) == len(flagged) and len(outside) > 0,
+      f'{len(outside)} outside the sourced dates, {len(flagged)} of them flagged')
+dr = [r for f in glob.glob(os.path.join(PUB, 'data', 'gm_decisions', '*.json.gz')) for o in [load(f)] for r in o['rows']]
+cols = load(glob.glob(os.path.join(PUB, 'data', 'gm_decisions', '*.json.gz'))[0])['columns']
+lc = cols.index('low_confidence')
+n_flag = sum(1 for d in dec if d['credit'].get('flag'))
+n_shown = sum(1 for r in dr if 'credit: ' in (r[lc] or ''))
+check('B31 every credit flag reaches the Data Room (low_confidence "credit: ...")', n_flag > 0 and n_shown == n_flag, f'{n_shown} of {n_flag}')
+pg_flag = sum(1 for f in glob.glob(os.path.join(PUB, 'g', '*.json.gz')) for x in load(f).get('decisions', []) if any(str(y).startswith('credit: ') for y in x.get('low_confidence') or []))
+check('B31 credit flags reach the page files', pg_flag > 0, f'{pg_flag} page rows')
+vt = [t for t in ten if t.get('handover') == 'vacancy']
+tt = load(os.path.join(PUB, 'data', 'gm_tenures', 'all.json.gz'))
+tstart = {r[tt['columns'].index('tenure_id')]: (r[tt['columns'].index('start')], r[tt['columns'].index('start_precision')]) for r in tt['rows']}
+moved = [(t['person'], tstart.get(t['tenure_id'])) for t in vt if tstart.get(t['tenure_id'], (None,))[0] != sourced_start(t)]
+check('B31 a vacancy credited to the successor leaves his published start as sourced', bool(vt) and not moved, f'{len(vt)} vacancies; moved: {moved[:3]}')
+two = []
+for f, segs in credit.items():
+    for sg in segs:
+        for p in sg['people']:
+            two.append((p['tenure_id'], byid[p['tenure_id']]['person'], f, sg['from'], sg['to'] or TODAY))
+bypers = {}
+for x in two:
+    bypers.setdefault(x[1], []).append(x)
+dbl = sorted({(n, a[2], b[2], max(a[3], b[3])) for n, xs in bypers.items() for a in xs for b in xs
+              if a[2] != b[2] and a[3] <= b[4] and b[3] <= a[4]})
+check('B31 nobody credited at two teams on the same day', not dbl, '; '.join(f'{n} {a}+{b} from {d}' for n, a, b, d in dbl[:4]))
 est = [d for d in dec if re.search(r'handover date estimated', d['credit'].get('flag') or '')]
 vac = [d for d in dec if re.search(r'vacancy: credited', d['credit'].get('flag') or '')]
 print(f"      decisions in an estimated handover window: {len(est)}; credited to a successor over a vacancy: {len(vac)}")
@@ -116,7 +152,18 @@ check('B38 nobody ranked on under two finished seasons', not early and all('seas
 aa = [c for c in person('Austin Ainge')['spells'] if c['active']] if any(p['name'] == 'Austin Ainge' for p in idx['people']) else []
 check('B38 Austin Ainge: too early to rank', bool(aa) and not aa[0]['ranked'] and aa[0].get('rank_note') == 'too early to rank')
 act = {r['name'] for r in idx['boards']['active']} if 'active' in idx['boards'] else set()
-check('B38 the active board leaves out Ainge and Wallace', not ({'Austin Ainge', 'Jonathan Wallace'} & act), sorted({'Austin Ainge', 'Jonathan Wallace'} & act))
+un = idx['boards'].get('unranked') or []
+unn = {r['name'] for r in un if r['active']}
+check('B38 Ainge and Wallace listed as "too early to rank", not on the ranked active board',
+      {'Austin Ainge', 'Jonathan Wallace'} <= unn and not ({'Austin Ainge', 'Jonathan Wallace'} & act)
+      and all(r['rank_note'] == 'too early to rank' for r in un if r['active']), sorted(unn & {'Austin Ainge', 'Jonathan Wallace'}))
+spells = [(p['name'], s) for p in idx['people'] for s in p['spells']]
+miss = [(n, s['team'], s['start']) for n, s in spells if not s['ranked'] and not any(r['name'] == n and r['team'] == s['team'] and r['start'] == s['start'] for r in un)]
+on_ranked = [r['name'] for b in ('all', 'active', 'at_time') for r in idx['boards'][b] if (r['name'], r['team'], r['start']) in {(n, s['team'], s['start']) for n, s in spells if not s['ranked']}]
+check('B38 every spell under two counted seasons is listed unranked, none on a ranked board', bool(un) and not miss and not on_ranked,
+      f'{len(un)} listed; missing {miss[:3]}; on a ranked board {on_ranked[:3]}')
+act_all = {n for n, s in spells if s['active']}
+check('B38 every active GM appears on the active board or the unranked list', act_all <= (act | unn), sorted(act_all - act - unn)[:5])
 
 # B39: the code the team played under
 rows = idx['boards']['all']
@@ -153,8 +200,52 @@ def walk(o, f):
 for f in [os.path.join(PUB, 'index.json.gz')] + glob.glob(os.path.join(PUB, 'g', '*.json.gz')):
     walk(load(f), f)
 check('B41 page files: the thirty only', not stray, '; '.join(map(str, sorted(stray)[:6])))
+KEEP = {'source_text', 'text', 'says', 'source', 'sources', 'url', 'team_codes', 'team_aliases'}
+loose = {}
+
+
+def words(o, f, key=None):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k not in KEEP:
+                words(v, f, k)
+    elif isinstance(o, list):
+        for v in o:
+            words(v, f, key)
+    elif TC.stray(o):
+        loose.setdefault((os.path.basename(os.path.dirname(f)), key), o[:90])
+
+
+for f in [os.path.join(PUB, 'index.json.gz')] + glob.glob(os.path.join(PUB, 'g', '*.json.gz')):
+    words(load(f), f)
+for f in glob.glob(os.path.join(PUB, 'data', '*', '*.json.gz')):
+    o = load(f)
+    if 'columns' not in o:
+        continue
+    for i, c in enumerate(o['columns']):
+        if c.endswith('_id') or c in ('id', 'asset', 'source', 'sources', 'text'):
+            continue
+        for r in o['rows']:
+            if TC.stray(r[i]):
+                loose.setdefault((o['table'], c), r[i][:90])
+check('B41 no BRK, CHO or PHO in text a reader sees (ids and source lines aside)', not loose, '; '.join(f'{k}: {v}' for k, v in list(loose.items())[:4]))
 dic = load(os.path.join(PUB, 'data', 'dictionary.json.gz'))
 check('B41 the dictionary notes the change', 'BRK, CHO and PHO' in (dic.get('team_codes') or ''))
+
+# B40: tax_paid says which bill it is, in this build
+pay = load(os.path.join(ROOT, 'pipeline', 'basketball', 'contracts', 'data', 'team_payroll_history.json'))
+bill = any('tax_bill' in r for r in pay['teams'].values())
+note = dic.get('tax_paid') or ''
+check('B40 the dictionary says which tax bill GM Savant uses in this build', bool(note) and (('still the bill computed' in note) != bill),
+      ('payroll history has published bills; ' if bill else 'payroll history not rebuilt; ') + note[:70])
+
+# B37: the report's other figures round as the page does
+badi = []
+for n, c in cards:
+    m = re.search(r'what he inherited: (-?[\d,]+)\)', c['report'])
+    if m and int(m.group(1).replace(',', '')) != js_round(c['inherited']['0.05']):
+        badi.append(f"{n}: {m.group(1)} vs {c['inherited']['0.05']}")
+check('B37 "what he inherited" in the report rounds as the card does', not badi, '; '.join(badi[:3]))
 
 print(f'\n{len(FAIL)} failed' if FAIL else '\nall passed')
 sys.exit(1 if FAIL else 0)
