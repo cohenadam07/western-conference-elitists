@@ -170,7 +170,7 @@ function leaders(which) {
 }
 // B38: spells under two finished seasons in charge are listed under the ranked ones, with their number and no percentile
 function unrankedRows(which) {
-  const un = (IDX.boards.unranked || []).filter((r) => which !== 'active' || r.active);
+  const un = (IDX.unranked || []).filter((r) => which !== 'active' || r.active);
   if (!un.length) return '';
   return `<tr><td colspan="10" class="group-h">Not ranked: under two finished seasons in charge (${un.length})</td></tr>` +
     un.map((r) => `<tr class="link" data-g="${esc(r.file)}"><td>${gmLink(r.file, r.name)}</td><td colspan="9">${esc(r.rank_note)} · ${sgn(r.gva)} points, not ranked · ${esc(r.team_name || r.team)} ${span(r)}</td></tr>`).join('');

@@ -34,8 +34,8 @@ test('B36: a pick past the board reads "not on the board", never "No. null"', ()
 
 test('B38: the leaders table lists spells under two finished seasons apart, with no percentile', () => {
   const rows = pageFn('unrankedRows', {
-    IDX: { boards: { unranked: [{ file: 'a', name: 'Austin Ainge', team: 'UTA', team_name: 'Utah Jazz', start: '2025-06-01', end: null, active: true, rank_note: 'too early to rank', gva: 12.4 },
-      { file: 'b', name: 'Old Hand', team: 'SAC', team_name: 'Kings', start: '1990-07-01', end: '1991-03-01', active: false, rank_note: 'too short to rank', gva: -3 }] } },
+    IDX: { unranked: [{ file: 'a', name: 'Austin Ainge', team: 'UTA', team_name: 'Utah Jazz', start: '2025-06-01', end: null, active: true, rank_note: 'too early to rank', gva: 12.4 },
+      { file: 'b', name: 'Old Hand', team: 'SAC', team_name: 'Kings', start: '1990-07-01', end: '1991-03-01', active: false, rank_note: 'too short to rank', gva: -3 }] },
     esc, gmLink: (f, n) => n, sgn: (v) => (v >= 0 ? '+' : '') + v, span: (r) => r.start.slice(0, 4),
   })
   assert.match(rows('active'), /Austin Ainge/)

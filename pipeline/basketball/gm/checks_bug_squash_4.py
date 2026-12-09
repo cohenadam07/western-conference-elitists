@@ -152,7 +152,7 @@ check('B38 nobody ranked on under two finished seasons', not early and all('seas
 aa = [c for c in person('Austin Ainge')['spells'] if c['active']] if any(p['name'] == 'Austin Ainge' for p in idx['people']) else []
 check('B38 Austin Ainge: too early to rank', bool(aa) and not aa[0]['ranked'] and aa[0].get('rank_note') == 'too early to rank')
 act = {r['name'] for r in idx['boards']['active']} if 'active' in idx['boards'] else set()
-un = idx['boards'].get('unranked') or []
+un = idx.get('unranked') or []
 unn = {r['name'] for r in un if r['active']}
 check('B38 Ainge and Wallace listed as "too early to rank", not on the ranked active board',
       {'Austin Ainge', 'Jonathan Wallace'} <= unn and not ({'Austin Ainge', 'Jonathan Wallace'} & act)

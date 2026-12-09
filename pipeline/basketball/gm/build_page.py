@@ -687,8 +687,9 @@ def main():
                                'rule': TMETA['rule'], 'top_heavy_used': TODDS['top_heavy_used'], 'brier_skill_vs_best_record': _skill(), 'calibration': _calib(),
                                'seasons': f"{min(TODDS['seasons'])} to {max(TODDS['seasons'])}"}},
            'people': people, 'boards': {'all': board(ranked), 'active': board([r for r in ranked if r['active']]),
-                                        'at_time': board(ranked, key='gm_value_added_at_time', vals=vals_at),
-                                        'unranked': unranked_board([r for r in SP if not r['ranked']])}, 'skills': skills,
+                                        'at_time': board(ranked, key='gm_value_added_at_time', vals=vals_at)},
+           # B38: apart from `boards`, which hold ranked spells only (the page, the connector and check:savant-gm rank them)
+           'unranked': unranked_board([r for r in SP if not r['ranked']]), 'skills': skills,
            'repeatability': {k: {kk: vv for kk, vv in v.items()} for k, v in REP['results'].items()}, 'tree': TREE}
     # `generated` is when this content was made: a rebuild that changes nothing else keeps the old stamp, so the file
     # stays byte-identical and a refresh with no news commits nothing (Nov 25, 2026)
