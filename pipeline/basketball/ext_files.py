@@ -136,6 +136,46 @@ def withheld(doc):
     return out
 
 
+def keep_published(doc, old):
+    """Keep what the published season file has for every stat this build could not make at all (no player has a
+    value or a note for it), and that stat's own withheld reason. In place; -> the keys kept.
+
+    Matchup difficulty (mtchc and its parts) and isolation targeting (mhunt and its parts) are made only on the Mac,
+    by inject_mtchc.py and inject_mhunt.py from the engine's matchup cache, which the cloud cannot reach. The history
+    run of Dec 9 2026 (basketball-savant-ext.yml, seasons=all) rebuilt every finished season without them and
+    blanked both for 2017-18 to 2025-26, and the site said the NBA had published no values (B84). A stat this build
+    does make is never touched: its new values stand, even where they differ from the old."""
+    if not old or not old.get("players") or old.get("season") != doc["season"]:
+        return []
+    keys, okeys = doc["keys"], old["keys"]
+    made = set()
+    for w in doc["players"].values():
+        for win in doc["windows"]:
+            row = w.get(win)
+            if row:
+                made.update(i for i, c in enumerate(row) if c is not None)
+    oidx = {k: i for i, k in enumerate(okeys)}
+    kept = []
+    for i, k in enumerate(keys):
+        j = oidx.get(k)
+        if i in made or j is None:
+            continue
+        cells = {pid: {win: w[win][j] for win in doc["windows"] if w.get(win) and w[win][j] is not None}
+                 for pid, w in old["players"].items()}
+        cells = {pid: c for pid, c in cells.items() if c}
+        why = (old.get("why") or {}).get(k)
+        if not cells and not why:
+            continue
+        for pid, by_win in cells.items():
+            w = doc["players"].setdefault(pid, {})
+            for win, c in by_win.items():
+                w.setdefault(win, [None] * len(keys))[i] = c
+        if why:
+            doc.setdefault("why", {})[k] = why
+        kept.append(k)
+    return kept
+
+
 def _is_season_doc(obj):
     return isinstance(obj, dict) and "season" in obj and "keys" in obj and "players" in obj and "windows" in obj
 

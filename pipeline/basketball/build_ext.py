@@ -87,6 +87,8 @@ def build_season(season, archive_players, seed, public, log=print):
                        log=lambda *_: None)
     vals, panels = XFL.split(players)
     doc = XFL.season_doc(season, vals, ["season"])
+    # stats only the Mac makes (mtchc, mhunt) keep their published values; B84
+    kept = XFL.keep_published(doc, _load_json(XFL.season_path(public, season)))
     XFL.write(XFL.season_path(public, season), doc)
     XFL.write(XFL.panels_path(public, season), XFL.panels_doc(season, panels))
     filled = defaultdict(int)
@@ -99,6 +101,9 @@ def build_season(season, archive_players, seed, public, log=print):
             "sources": {k: v for k, v in got.items()}}
     log(f"  {season}: {len(doc['players'])} players, {len(filled)}/{len(XFL.KEYS)} stats, "
         f"panels {info['panels']}  {got}")
+    if kept:
+        info["kept"] = kept
+        log(f"  {season}: kept from the published file (this build cannot make them): {', '.join(kept)}")
     return info
 
 
