@@ -34,6 +34,7 @@ jobs:
         timeout-minutes: 1
         run: bash .github/scripts/control-room.sh gm-savant-freshness start
       - name: Check the refresh has landed
+        id: landed
         run: |
           python3 - <<'PY'
           import datetime as dt, json, os, sys
@@ -43,15 +44,21 @@ jobs:
           b = json.load(open(p))
           age = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(b['last_ok'])).total_seconds() / 3600
           print(f"last refresh {b['last_ok']} ({age:.0f}h ago), games through {b.get('games_through')}, {b['held']} held, {len(b['unconfirmed_over_48h'])} unconfirmed over 48h")
-          bad = []
+          # failures (red): the refresh has stopped, or its games fall behind NBA Savant's. Warnings (amber): something
+          # waiting on a second source; the refresh itself is fine.
+          bad, warn = [], []
           if age > 30: bad.append(f'the NBA GM Savant refresh last ran {age:.0f} hours ago')
-          if b['unconfirmed_over_48h']: bad.append(f"{len(b['unconfirmed_over_48h'])} transaction(s) unconfirmed for over 48 hours")
-          if b.get('front_office_over_48h'): bad.append(f"{b['front_office_over_48h']} front-office change(s) unconfirmed for over 48 hours")
+          if b['unconfirmed_over_48h']: warn.append(f"{len(b['unconfirmed_over_48h'])} transaction(s) waiting on a second source for over 48 hours")
+          if b.get('front_office_over_48h'): warn.append(f"{b['front_office_over_48h']} front-office change(s) waiting on a second source for over 48 hours")
           if os.path.exists('data/savant-refresh.json') and b.get('games_through'):
               bs = json.load(open('data/savant-refresh.json')).get('through')
               if bs and (dt.date.fromisoformat(bs) - dt.date.fromisoformat(b['games_through'])).days > 1:
                   bad.append(f"NBA GM Savant's games end {b['games_through']}, NBA Savant's {bs}")
           for x in bad: print(f'::error::{x}')
+          for x in warn: print(f'::warning::{x}')
+          if warn and not bad and os.environ.get('GITHUB_OUTPUT'):
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+                  f.write(f"warning={'; '.join(warn)[:280]}\n")
           sys.exit(1 if bad else 0)
           PY
       - name: Check the connector's GM tools and tables
@@ -64,4 +71,8 @@ jobs:
         timeout-minutes: 2
         env:
           WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
-        run: bash .github/scripts/control-room.sh gm-savant-freshness "${{ job.status }}"
+          WARN: ${{ steps.landed.outputs.warning }}
+        run: |
+          STATE="${{ job.status }}"; DETAIL=""
+          if [ "$STATE" = success ] && [ -n "$WARN" ]; then STATE=warning; DETAIL="$WARN"; fi
+          bash .github/scripts/control-room.sh gm-savant-freshness "$STATE" "$DETAIL"

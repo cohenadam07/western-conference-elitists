@@ -190,10 +190,10 @@ def bundle(out):
 
 def ages_failure(season, matched, players):
     """The red line for a refused ages push, in words that say which case it is. When T-Rank simply has no
-    birthdates yet for the season, the job would ideally pass with a warning, but the Control Room has no warning
-    state (control-room.sh: start, success, failure, cancelled), so it stays red and says what it is waiting for
-    (decided Dec 8 2026 by Claude (chat) on Adam's behalf). Either way nothing is pushed: cbb-bundles keeps the
-    ages it has, so no published age is blanked, and players without one stay blank and labelled."""
+    birthdates yet for the season, the line says "waiting on", and mac_pull.sh reports it to the Control Room as a
+    warning (amber, Dec 2026, Adam's approval in reply 18); any other refusal stays red. Either way nothing is
+    pushed: cbb-bundles keeps the ages it has, so no published age is blanked, and players without one stay blank
+    and labelled."""
     p = os.path.join(CC.HOME, "torvik", f"{season}.json")
     rows = json.load(open(p)) if os.path.exists(p) else []
     with_dob = sum(1 for r in rows if len(r) > 2 and r[-1])
