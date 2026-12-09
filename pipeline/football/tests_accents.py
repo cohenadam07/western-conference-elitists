@@ -14,7 +14,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build  # noqa: E402
 
-ESTIME = '00-0039353'
+ESTIME = '00-0039373'
 
 
 def season(name):
@@ -30,7 +30,8 @@ class CompNames(unittest.TestCase):
     def test_comps_take_the_archive_spelling(self):
         with tempfile.TemporaryDirectory() as d:
             arch = os.path.join(d, 'football-savant-data.json')
-            json.dump({'data': {'2025': season('Audric Estimé')}}, open(arch, 'w'))
+            with open(arch, 'w') as f:
+                json.dump({'data': {'2025': season('Audric Estimé')}}, f)
             out = {'data': {'2026': season('Audric Estime')}}
             n, nc = build.keep_accented_names(out, arch)
         ps = out['data']['2026']['players']
@@ -51,6 +52,20 @@ class CompNames(unittest.TestCase):
         before = json.dumps(out, sort_keys=True)
         self.assertEqual(build.keep_accented_names(out, None), (0, 0))
         self.assertEqual(json.dumps(out, sort_keys=True), before)
+
+
+class ArchiveChoice(unittest.TestCase):
+    """Which file main() trusts for spellings, in the two real setups (pipeline/football/refresh_current.sh and the
+    archive rebuild)."""
+    def test_in_season_refresh_uses_the_archive(self):
+        out = '/x/public/football-savant-current.json'
+        self.assertEqual(build.accent_archive(out, {'NFL_ARCHIVE': '/x/public/football-savant-data.json'}), '/x/public/football-savant-data.json')
+        self.assertEqual(build.accent_archive(out, {}), '/x/public/football-savant-data.json')
+
+    def test_an_archive_rebuild_never_reads_its_own_output(self):
+        out = '/x/public/football-savant-data.json'
+        self.assertIsNone(build.accent_archive(out, {}))
+        self.assertIsNone(build.accent_archive(out, {'NFL_ARCHIVE': out}))
 
 
 if __name__ == '__main__':

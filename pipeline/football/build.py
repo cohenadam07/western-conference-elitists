@@ -1770,6 +1770,15 @@ def team_block(S):
 
 # ---------------------------------------------------------------- main
 
+def accent_archive(out_path, env=os.environ):
+    """The file whose spellings keep_accented_names() trusts: NFL_ARCHIVE, else football-savant-data.json beside the
+    output; never the output itself (an archive rebuild writes football-savant-data.json, and reading the stale copy
+    would keep every accent it ever published). None when there is no such other file."""
+    arch = env.get('NFL_ARCHIVE') or os.path.join(os.path.dirname(os.path.abspath(out_path)), 'football-savant-data.json')
+    if os.path.abspath(arch) == os.path.abspath(out_path):
+        return None
+    return arch
+
 def keep_accented_names(out, archive_path=None):
     """Put back the accents the in-season rosters drop, on every player-season of `out` and on every
     name his comps and weakness comps (comps, wcomps) carry, by id, against the archive at
@@ -2069,8 +2078,7 @@ def main():
     # A name the archive spells with accents stays accented (pipeline/accents.py): the in-season
     # rosters drop diacritics the archive's sources keep ("Audric Estime" for "Audric Estimé").
     try:
-        arch = os.environ.get('NFL_ARCHIVE') or os.path.join(os.path.dirname(os.path.abspath(OUT)), 'football-savant-data.json')
-        n, nc = keep_accented_names(out, arch if os.path.abspath(arch) != os.path.abspath(OUT) else None)
+        n, nc = keep_accented_names(out, accent_archive(OUT))
         print('names kept with their accents:', n, '| in comps:', nc, flush=True)
     except Exception as e:  # noqa: never block a refresh over a spelling
         print('names: accent check skipped', repr(e)[:80], flush=True)
