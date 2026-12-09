@@ -65,6 +65,21 @@ def problems(public, allow=(), head=at_head, live=None, listing=at_head_listing)
         for k in sorted(valued(before) - valued(now)):
             if f"{season}:{k}" not in allow:
                 out.append(f"{season}: {k} had values for {sum(1 for w in before['players'].values() if w.get('season') and k in before['keys'] and (w['season'][before['keys'].index(k)] or [None])[0] is not None)} players and now has none")
+    pdir = os.path.join(public, "savant-ext", "panels")
+    prel = os.path.relpath(pdir)
+    for fn in sorted(set(listing(prel)) | set(os.listdir(pdir) if os.path.isdir(pdir) else [])):
+        season = fn[:-5]
+        if not fn.endswith(".json") or season == live:
+            continue
+        before = head(os.path.join(prel, fn))
+        path = os.path.join(pdir, fn)
+        if before is None or not os.path.exists(path):
+            continue
+        fields = lambda d: {k for pan in d.get("players", {}).values() for k in pan}
+        for k in sorted(fields(before) - fields(json.load(open(path)))):
+            if f"{season}:{k}" not in allow:
+                n = sum(1 for pan in before["players"].values() if k in pan)
+                out.append(f"{season} panels: {k} was set for {n} players and now for none")
     apath = os.path.join(public, "savant-ext", "age", "index.json")
     before = head(os.path.relpath(apath))
     if before and os.path.exists(apath):

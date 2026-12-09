@@ -90,7 +90,9 @@ def build_season(season, archive_players, seed, public, log=print):
     # stats only the Mac makes (mtchc, mhunt) keep their published values; B84
     kept = XFL.keep_published(doc, _load_json(XFL.season_path(public, season)))
     XFL.write(XFL.season_path(public, season), doc)
-    XFL.write(XFL.panels_path(public, season), XFL.panels_doc(season, panels))
+    pdoc = XFL.panels_doc(season, panels)
+    kept += XFL.keep_published_panels(pdoc, _load_json(XFL.panels_path(public, season)))
+    XFL.write(XFL.panels_path(public, season), pdoc)
     filled = defaultdict(int)
     for w in doc["players"].values():
         for i, c in enumerate(w["season"]):

@@ -70,6 +70,19 @@ class KeepPublished(unittest.TestCase):
         self.assertEqual(new['players']['7']['season'][I['mtchc']], [0.5, 700])
 
 
+class KeepPanels(unittest.TestCase):
+    def test_a_panel_field_the_build_cannot_make_is_kept(self):
+        new = {'season': '2018-19', 'players': {'1': {'pt': [1]}, '2': {'pt': [2]}}}
+        old = {'season': '2018-19', 'players': {'1': {'pt': [9]}, '1626224': {'nis': 1}}}
+        self.assertEqual(XFL.keep_published_panels(new, old), ['nis'])
+        self.assertEqual(new['players']['1626224'], {'nis': 1})
+        self.assertEqual(new['players']['1'], {'pt': [1]})                  # what it made stands
+
+    def test_not_from_another_season(self):
+        new = {'season': '2018-19', 'players': {}}
+        self.assertEqual(XFL.keep_published_panels(new, {'season': '2017-18', 'players': {'5': {'nis': 1}}}), [])
+
+
 class BuildSeason(unittest.TestCase):
     """build_ext.build_season with no seed at all (no NBA tables): every stat the published file has is still there."""
     def test_a_seedless_build_blanks_nothing(self):
@@ -88,12 +101,17 @@ class BuildSeason(unittest.TestCase):
             pid = next(iter(planted['players']))
             planted['players'][pid]['season'][planted['keys'].index('mtchc')] = [0.123, 456]
             json.dump(planted, open(os.path.join(pub, 'savant-ext', 's', f'{S}.json'), 'w'))
+            os.makedirs(os.path.join(pub, 'savant-ext', 'panels'))
+            json.dump({'schema': XFL.SCHEMA, 'season': S, 'generated': 'x', 'players': {'1626224': {'nis': 1}}},
+                      open(os.path.join(pub, 'savant-ext', 'panels', f'{S}.json'), 'w'))
             info = B.build_season(S, arch['data'][S]['players'], None, pub, log=lambda *_: None)
             after = json.load(open(os.path.join(pub, 'savant-ext', 's', f'{S}.json')))
             import ext_guard as G
             self.assertEqual(G.valued(planted) - G.valued(after), set())
             self.assertEqual(after['players'][pid]['season'][after['keys'].index('mtchc')], [0.123, 456])
             self.assertIn('mtchc', info['kept'])
+            panels = json.load(open(os.path.join(pub, 'savant-ext', 'panels', f'{S}.json')))['players']
+            self.assertEqual(panels['1626224'].get('nis'), 1)
         finally:
             shutil.rmtree(pub)
 
@@ -130,6 +148,12 @@ class Guard(unittest.TestCase):
         self.put('2026-27', doc('2026-27', {}), doc('2026-27', {'1': row(mhunt=[0.2, 300])}))
         self.assertEqual(self.problems(allow=['2023-24:mhunt'], live='2026-27'), [])
         self.assertEqual(len(self.problems(live='2026-27')), 1)
+
+    def test_a_panel_field_dropped_for_everyone_stops_it(self):
+        os.makedirs(os.path.join(self.pub, 'savant-ext', 'panels'))
+        json.dump({'season': '2018-19', 'players': {'1': {'pt': [1]}}}, open(os.path.join(self.pub, 'savant-ext', 'panels', '2018-19.json'), 'w'))
+        self.head['2018-19.json'] = {'season': '2018-19', 'players': {'1': {'pt': [1]}, '1626224': {'nis': 1}}}
+        self.assertIn('2018-19 panels: nis was set for 1 players and now for none', self.problems())
 
     def test_a_season_file_gone(self):
         self.head['2019-20.json'] = doc('2019-20', {'1': row(mtchc=[0.4, 800])})

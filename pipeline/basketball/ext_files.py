@@ -176,6 +176,22 @@ def keep_published(doc, old):
     return kept
 
 
+def keep_published_panels(doc, old):
+    """The same for a season's panels file: a panel field the build made for no one (the "nis" flag, which only
+    inject_synergy_ids.py stamps: the Dec 9 2026 history run dropped it for 34 players) keeps the published file's.
+    In place; -> the fields kept."""
+    if not old or not old.get("players") or old.get("season") != doc.get("season"):
+        return []
+    made = {k for pan in doc["players"].values() for k in pan}
+    kept = set()
+    for pid, pan in old["players"].items():
+        for k, v in pan.items():
+            if k not in made:
+                doc["players"].setdefault(pid, {})[k] = v
+                kept.add(k)
+    return sorted(kept)
+
+
 def _is_season_doc(obj):
     return isinstance(obj, dict) and "season" in obj and "keys" in obj and "players" in obj and "windows" in obj
 
