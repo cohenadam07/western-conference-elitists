@@ -215,6 +215,13 @@ class Review(unittest.TestCase):
         self.assertEqual(next(s for s in segs if s['from'] <= '2012-05-15' <= s['to']).get('flag'), 'handover date estimated')
 
 
+    def test_a_start_known_to_the_month_waits_for_his_dated_end_elsewhere(self):
+        lac = tenure('Olshey', 'LAC', '2010-03-09', 'day', '2012-06-04', 'day')
+        por = tenure('Olshey', 'POR', '2012-06-01', 'month', None, 'active', sw=['2012-06-01', '2012-06-01'])
+        CR.cap_two_jobs([lac, por])
+        self.assertEqual((por['start'], CR.lo_of(por)), ('2012-06-05', '2012-06-05'))
+
+
 class B39_B41(unittest.TestCase):
     """GM tables in BRK/CHO/PHO beside the coaching, salary and payroll tables in BKN/CHA/PHX; Whitsitt shown as "OKC" 1986-94."""
 

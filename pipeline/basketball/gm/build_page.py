@@ -38,7 +38,7 @@ PLACES = {'POOL', 'DRAFT', 'OPENING', 'RETIRED'}       # asset_events holders th
 CODE_KEYS = ('team', 'original_owner', 'from', 'to')
 # keys whose strings are not display text: verbatim source lines, the code notes themselves, and a table's positional
 # rows (table_file rewrites those column by column, keeping its id and source columns)
-KEEP_TEXT = {'source_text', 'text', 'says', 'source', 'sources', 'url', 'team_codes', 'team_aliases', 'rows', 'columns'}
+KEEP_TEXT = {'source_text', 'text', 'says', 'source', 'sources', 'url', 'team_codes', 'team_aliases'}
 KEEP_COLS = {'decision_id', 'tenure_id', 'person_id', 'asset_id', 'asset', 'id', 'source', 'sources', 'text'}
 
 
@@ -48,8 +48,11 @@ def nba_codes(obj, where):
     thirty stops the build. Returns a copy: the build's own records keep the sources' codes, which its joins use."""
     if isinstance(obj, dict):
         out = {}
+        table = 'columns' in obj and 'rows' in obj            # a Data Room table: table_file did its rows column by column
         for k, v in obj.items():
-            if k in CODE_KEYS and isinstance(v, str) and re.fullmatch(r'[A-Z]{2,4}', v):
+            if table and k in ('rows', 'columns'):
+                out[k] = v
+            elif k in CODE_KEYS and isinstance(v, str) and re.fullmatch(r'[A-Z]{2,4}', v):
                 v = TCODE.canon(v)
                 if v not in TCODE.CANON and v not in PLACES:
                     raise SystemExit(f'team code gate: {k}={obj[k]!r} in {where} is not one of the thirty')

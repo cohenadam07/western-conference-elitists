@@ -485,6 +485,18 @@ def cap_two_jobs(T):
                 t['end_line'] = f"the day before his {o['team']} start ({o['start']})"
                 t.pop('end_window', None)
                 fixed.append((t['person'], t['team'], t['end'], o['team']))
+    # the other way round (review, Dec 2026): a start known only to the month (stored as the 1st) cannot fall before the
+    # same person's dated end elsewhere: Olshey's Portland "June 2012" against his Clippers end, June 4, 2012
+    for o in T:
+        if o['start_precision'] != 'month':
+            continue
+        for t in T:
+            if t is o or t['team'] == o['team'] or not same_person(o['person'], t['person']) or t['end_precision'] != 'day' or not t['end']:
+                continue
+            if o['start'] <= t['end'] < shift(o['start'], 31) and t['start'] < o['start']:
+                o['start'] = shift(t['end'], 1)
+                o['start_window'] = [o['start'], max(o['start'], (o.get('start_window') or [o['start']] * 2)[1])]
+                fixed.append((o['person'], o['team'], 'from ' + o['start'], t['team']))
     return fixed
 
 
