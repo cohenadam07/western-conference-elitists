@@ -1,6 +1,6 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-07",
+ "as_of": "2026-12-08",
  "cap": {
   "salary_cap": 164961000,
   "tax_level": 200428000,
@@ -54,5 +54,5 @@
   "2005": "https://atlhawksfanatic.github.io/research/CBA/2005-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
  },
  "thresholds": "/contracts/thresholds.json",
- "players": 3250
+ "players": 3251
 }
