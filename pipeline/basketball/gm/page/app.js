@@ -25,7 +25,9 @@ const tw = (v) => {
   return tip(`Shared credit: ${v.toFixed(2)} titles. At least one of his title seasons was shared (a co-lead, or a season he took over or left midway), and each GM gets his share of that title, the same split as the points.`, `${v.toFixed(1)}<sup class="shm" aria-hidden="true">*</sup>`, 'sh');
 };
 const span = (s) => `${yr(s.start)}–${s.end ? yr(s.end) : 'today'}`;
-const TEAM = { ATL: 'Atlanta', BOS: 'Boston', BRK: 'Brooklyn', CHI: 'Chicago', CHO: 'Charlotte', CLE: 'Cleveland', DAL: 'Dallas', DEN: 'Denver', DET: 'Detroit', GSW: 'Golden State',
+const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+// (the NBA's codes since Dec 2026, B41; the old BRK CHO PHO kept for a cached file)
+const TEAM = { ATL: 'Atlanta', BOS: 'Boston', BKN: 'Brooklyn', BRK: 'Brooklyn', CHI: 'Chicago', CHA: 'Charlotte', CHO: 'Charlotte', PHX: 'Phoenix', CLE: 'Cleveland', DAL: 'Dallas', DEN: 'Denver', DET: 'Detroit', GSW: 'Golden State',
   HOU: 'Houston', IND: 'Indiana', LAC: 'LA Clippers', LAL: 'LA Lakers', MEM: 'Memphis', MIA: 'Miami', MIL: 'Milwaukee', MIN: 'Minnesota', NOP: 'New Orleans', NYK: 'New York',
   OKC: 'Oklahoma City', ORL: 'Orlando', PHI: 'Philadelphia', PHO: 'Phoenix', POR: 'Portland', SAC: 'Sacramento', SAS: 'San Antonio', TOR: 'Toronto', UTA: 'Utah', WAS: 'Washington' };
 const team = (t) => TEAM[t] || t;
@@ -157,7 +159,7 @@ function leaders(which) {
   const st = STATE.lb, { rows, pool } = ranked(which, st);
   blendNote('lb');
   $('lbPool').textContent = `Two or more seasons in charge. ${poolLine(which, st)}`;
-  $('lb').innerHTML = boardTable(rows, 0, which, st, pool);
+  $('lb').innerHTML = boardTable(rows, 0, which, st, pool) + unrankedRows(which);
   const sel = $('skillSel');
   if (!sel.options.length) sel.innerHTML = Object.entries(IDX.skills).map(([k, s]) => `<option value="${esc(k)}">${esc(s.label)}</option>`).join('');
   const s0 = IDX.skills[sel.value], s = { ...s0, rows: which === 'active' ? s0.rows.filter((r) => r.active) : s0.rows };
@@ -165,6 +167,13 @@ function leaders(which) {
   const max = Math.max(...s.rows.map((r) => Math.abs(r.value)), 1);
   const part = (rows) => rows.map((r) => vbar(`${r.name}, ${r.team_name || r.team} ${span(r)}`, r.value, max, 'what happened')).join('');
   $('skillBoard').innerHTML = `<div class="group-h">Most</div>${part(s.rows.slice(0, 12))}<div class="group-h">Least</div>${part(s.rows.slice(-8).reverse())}`;
+}
+// B38: spells under two finished seasons in charge are listed under the ranked ones, with their number and no percentile
+function unrankedRows(which) {
+  const un = (IDX.unranked || []).filter((r) => which !== 'active' || r.active);
+  if (!un.length) return '';
+  return `<tr><td colspan="10" class="group-h">Not ranked: under two finished seasons in charge (${un.length})</td></tr>` +
+    un.map((r) => `<tr class="link" data-g="${esc(r.file)}"><td>${gmLink(r.file, r.name)}</td><td colspan="9">${esc(r.rank_note)} · ${sgn(r.gva)} points, not ranked · ${esc(r.team_name || r.team)} ${span(r)}</td></tr>`).join('');
 }
 function controls(k, redraw) {
   $(k + 'Metric').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $(k + 'Metric').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); STATE[k].metric = b.dataset.v; redraw(); });
@@ -191,8 +200,8 @@ function card() {
   $('spellChips').innerHTML = g.spells.length > 1 ? g.spells.map((x, i) => `<button class="chip" aria-pressed="${i === SPELL}" data-i="${i}">${esc(x.team_name || x.team)} ${span(x)}</button>`).join('') : '';
   $('report').textContent = s.report;
   $('gvaSince').textContent = `${span(s)}${s.early_era ? ' · early era' : ''}`;
-  const pool = s.pct_all == null ? 'under two seasons: not ranked' : `${s.active ? 'on projection (still in office)' : 'as it turned out'} · vs ${IDX.meta.pool_all}`;
-  $('gva').innerHTML = (s.pct_all == null ? `<p class="cap">Under two seasons in charge, so GM Value Added (${sgn(s.gm_value_added['0.05'])}) is shown but not ranked.</p>` :
+  const pool = s.pct_all == null ? `${s.rank_note || 'too early to rank'}: under two finished seasons in charge` : `${s.active ? 'on projection (still in office)' : 'as it turned out'} · vs ${IDX.meta.pool_all}`;
+  $('gva').innerHTML = (s.pct_all == null ? `<p class="cap">${cap1(s.rank_note || 'too early to rank')}: under two finished seasons in charge, so GM Value Added (${sgn(s.gm_value_added['0.05'])}) is shown but not ranked.</p>` :
     pbar(s.pct_all, 'GM Value Added', sgn(s.gm_value_added['0.05']), pool, 'gva') + (s.pct_active != null ? pbar(s.pct_active, 'Among active GMs', sgn(s.gm_value_added['0.05']), `vs ${IDX.meta.pool_active}`, 'pct') : ''));
   const t = (l, v, sub, k, cls = '') => `<div class="tile${cls}"><div class="tl">${l} ${info(k)}</div><div class="tv">${v}</div><div class="ts">${sub}</div></div>`;
   $('inhNote').innerHTML = s.inherited_note ? `${esc(s.inherited_note)} ${info('inherited')}` : '';
@@ -212,7 +221,7 @@ function card() {
   $('splits').innerHTML = sp + over + und;
   // titles: the blend's percentile and expected titles added, each with its pool
   const basis = s.active ? 'on projection (still in office)' : 'as it turned out';
-  $('tbars').innerHTML = s.pct_blended == null ? `<p class="cap">Under two seasons in charge: blended ${sgn(s.blended)}, expected titles added ${tt(s.titles_added)}, not ranked.</p>` :
+  $('tbars').innerHTML = s.pct_blended == null ? `<p class="cap">Too early to rank (under two finished seasons in charge): blended ${sgn(s.blended)}, expected titles added ${tt(s.titles_added)}, not ranked.</p>` :
     pbar(s.pct_blended, 'Blended', sgn(s.blended), `${basis} · one title = ${Math.round(IDX.meta.titles.lambda).toLocaleString('en-US')} points · vs ${IDX.meta.pool_all}`, 'blended') +
     pbar(s.pct_titles, 'Expected titles added', tt(s.titles_added), `${basis} · vs ${IDX.meta.pool_all}`, 'titles_added');
   $('titleTiles').innerHTML = t('Expected titles added', tt(s.titles_added), 'above an average GM, plus left minus inherited', 'titles_added') +
@@ -345,13 +354,14 @@ function node(a) {
 }
 function moves(s) {
   $('moves').innerHTML = s.big_moves.length ? s.big_moves.map((m) => `<div class="move"><div class="mh"><span class="md">${esc(m.date)}</span> ${esc(m.label)}</div>
-    <div class="mg">At the time <b>${m.at_time == null ? 'not graded' : sgn(m.at_time)}</b> · how it turned out <b>${sgn(m.turned_out)}</b> · expected titles <b>${td3(m.titles_turned_out)}</b> ${info('dec_titles')} · blended <b>${sgn(m.blended)}</b>${m.weight < 1 ? ` · his share ${Math.round(m.weight * 100)}%` : ''}</div>
+    <div class="mg">At the time <b>${m.at_time == null ? 'not graded' : sgn(m.at_time)}</b> · how it turned out <b>${m.turned_out == null ? (m.turned_out_note ? 'too early' : 'not graded') : sgn(m.turned_out)}</b> · expected titles <b>${td3(m.titles_turned_out)}</b> ${info('dec_titles')} · blended <b>${sgn(m.blended)}</b>${m.weight < 1 ? ` · his share ${Math.round(m.weight * 100)}%` : ''}</div>
     ${m.tree ? `<div class="tree">${m.tree.gave.length ? `<div class="gave">Gave: ${m.tree.gave.map((a) => (a.player_id ? pl(a.player_id, a.label) : esc(a.label))).join(', ')}</div>` : ''}<ul>${m.tree.got.map((a) => `<li>${node(a)}</li>`).join('')}</ul></div>` : ''}</div>`).join('') : '<p class="cap">No trades or drafts credited to him.</p>';
 }
 function boardNote(d) {
   if (d.best_available == null) return `${esc(d.grade_label || '')} ${info('board')}`;
-  return d.easy_pick ? `took the consensus best available (No. ${d.consensus_rank} on the board) ${info('easy_picks')}`
-    : `consensus No. ${d.consensus_rank}; the best available was ${esc(d.best_available)} (No. ${d.best_available_rank}) ${info('board')}`;
+  const rk = (x) => (x == null ? 'not on the board' : `No. ${x}`);     // B36: a pick past the board has no rank
+  return d.easy_pick ? `took the consensus best available (${rk(d.consensus_rank)}${d.consensus_rank == null ? '' : ' on the board'}) ${info('easy_picks')}`
+    : `consensus ${rk(d.consensus_rank)}; the best available was ${esc(d.best_available)} (${rk(d.best_available_rank)}) ${info('board')}`;
 }
 function log() {
   const D = CUR.decisions, types = ['all', ...new Set(D.map((d) => d.type))];
@@ -363,7 +373,7 @@ function log() {
   $('logNote').hidden = !$('logNote').innerHTML;
   $('log').innerHTML = `<tr><th>Date</th><th>Team</th><th>Decision</th><th>At the time ${info('at_time')}</th><th>How it turned out ${info('turned_out')}</th><th>Titles, at the time ${info('dec_titles')}</th><th>Titles, turned out ${info('dec_titles')}</th><th>Blended ${info('dec_blended')}</th>${sal ? `<th>Cost</th><th>Cap hit</th><th>Value per $1M</th><th>Dead money</th><th>Years under contract</th><th>Against cost, at signing ${info('cost_fa')}</th><th>Against cost, turned out ${info('cost_fa')}</th>` : ''}<th>His share ${info('share')}</th><th>Graded by ${info('graded_by')}</th></tr>` + rows.slice(0, 400).map((d) => `<tr>
     <td>${esc(d.date)}</td><td>${esc(d.team_name || d.team)}</td><td class="dl">${d.player_id && !d.label.includes(' traded ') ? pl(d.player_id, d.label) : esc(d.label.length > 140 ? d.label.slice(0, 137) + '…' : d.label)}${d.coach_id ? ` <a href="${COACH}${encodeURIComponent(d.coach_id)}">coach</a>` : ''}${d.type === 'left in free agency' ? ` ${info('left_fa')}` : ''}${d.type === 'draft' ? ` <span class="ts">${boardNote(d)}</span>` : ''}${d.low_confidence.length ? ` ${tip(d.low_confidence.join('; '), 'low confidence', 'lc')}${info('low_conf')}` : ''}</td>
-    <td>${tip(d.at_time_note || (d.models || []).join(', '), d.at_time == null ? '<span class="na">—</span>' : sgn(d.at_time))}</td><td>${sgn(d.turned_out)}</td><td class="tn">${td3(d.titles_at_time)}</td><td class="tn">${td3(d.titles_turned_out)}</td><td>${sgn(d.blended_turned_out)}</td>${sal ? `<td>${money(d.salary_cost)}</td><td>${money(d.cap_hit)}</td><td>${vpd(d.value_per_dollar)}</td><td>${money(d.dead_money)}</td><td>${d.years_of_control ?? '—'}</td><td>${d.cost_grade == null ? '—' : sgn(d.cost_grade)}</td><td>${d.cost_grade_turned_out == null ? '—' : sgn(d.cost_grade_turned_out)}</td>` : ''}<td>${d.weight < 1 ? Math.round(d.weight * 100) + '%' : ''}</td><td class="gb">${tip(`Graded by ${(d.models || []).join(', ') || 'no model'}; grade version ${d.grade_version || ''}${d.frozen_on ? `; frozen ${d.frozen_on}` : ''}`, esc((d.models || []).join(', ') || '—') + (d.frozen_on ? ` · frozen ${esc(d.frozen_on)}` : ''))}</td></tr>`).join('');
+    <td>${tip(d.at_time_note || (d.models || []).join(', '), d.at_time == null ? '<span class="na">—</span>' : sgn(d.at_time))}</td><td>${d.turned_out == null && d.turned_out_note ? `<span class="na">too early</span>` : sgn(d.turned_out)}</td><td class="tn">${td3(d.titles_at_time)}</td><td class="tn">${td3(d.titles_turned_out)}</td><td>${sgn(d.blended_turned_out)}</td>${sal ? `<td>${money(d.salary_cost)}</td><td>${money(d.cap_hit)}</td><td>${vpd(d.value_per_dollar)}</td><td>${money(d.dead_money)}</td><td>${d.years_of_control ?? '—'}</td><td>${d.cost_grade == null ? '—' : sgn(d.cost_grade)}</td><td>${d.cost_grade_turned_out == null ? '—' : sgn(d.cost_grade_turned_out)}</td>` : ''}<td>${d.weight < 1 ? Math.round(d.weight * 100) + '%' : ''}</td><td class="gb">${tip(`Graded by ${(d.models || []).join(', ') || 'no model'}; grade version ${d.grade_version || ''}${d.frozen_on ? `; frozen ${d.frozen_on}` : ''}`, esc((d.models || []).join(', ') || '—') + (d.frozen_on ? ` · frozen ${esc(d.frozen_on)}` : ''))}</td></tr>`).join('');
   $('logMore').textContent = rows.length > 400 ? `Showing the latest 400 of ${rows.length}. Every one is in the Data Room (nba gm_decisions).` : `Grades by ${CUR.decisions[0] ? CUR.decisions[0].grade_version : ''}; tap an at-the-time grade for the model that made it.`;
 }
 

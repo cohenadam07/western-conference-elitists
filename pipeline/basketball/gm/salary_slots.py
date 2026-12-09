@@ -196,7 +196,7 @@ def cap_management(team, seasons, decs):
             rows.append((y, w, prod, p, (C['apron'].get(k) or {}).get('apron_status')))
     if not rows:
         return None
-    tax = sum(w * (p.get('tax_owed') or 0) for _, w, _, p, _ in rows)
+    tax = sum(w * (p['tax_bill'] if p.get('tax_bill') is not None else (p.get('tax_owed') or 0)) for _, w, _, p, _ in rows)     # B40: the published bill where there is one
     prod = sum(x for _, _, x, _, _ in rows)
     over = lambda sts: round(sum(w for _, w, _, _, s in rows if s in sts), 2)
     unused = [(w, max(0, (C['th'].get(_label(y)) or 0) - (p.get('team_salary') or 0))) for y, w, _, p, _ in rows]
@@ -267,7 +267,7 @@ def season(team, y, produced=None):
     if k not in C['cov'] or k not in C['pay']:
         return out
     p = C['pay'][k]
-    out.update(payroll=p.get('team_salary'), tax_paid=p.get('tax_owed') or 0, apron_status=(C['apron'].get(k) or {}).get('apron_status'),
+    out.update(payroll=p.get('team_salary'), tax_paid=(p['tax_bill'] if p.get('tax_bill') is not None else (p.get('tax_owed') or 0)), apron_status=(C['apron'].get(k) or {}).get('apron_status'),
                dead_money=C['dead_ts'].get((_label(y), _team(team, y)), 0))
     if produced is not None and out['payroll']:
         out['value_per_dollar'] = round(produced / (out['payroll'] / 1e6), 2)

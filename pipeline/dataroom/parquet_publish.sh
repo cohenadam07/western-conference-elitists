@@ -173,7 +173,7 @@ while read -r t seasons; do
   if ! node pipeline/dataroom/parquet.mjs "$SPORT" "$t" $seasons --widen --out "$OUT" >"$OUT/said" 2>"$OUT/err"; then
     warn "Parquet: $SPORT $t was not rewritten in full: $(grep -E '::warning::|Error' "$OUT/err" | tail -1 | cut -c1-300)"
   fi
-  grep 'every season is written again' "$OUT/said" | sed 's/^/Parquet: /'
+  grep -E 'every season is written again|the schema change adds hold' "$OUT/said" | sed 's/^/Parquet: /'
   bad=""
   for f in "$OUT/$SPORT-$t-"*.parquet; do                     # the names sort oldest season first
     [ -f "$f" ] || continue

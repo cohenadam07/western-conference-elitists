@@ -47,7 +47,7 @@ def decisions_of(sp):
 # the draft board as it turned out: realized ten-season value by year and slot
 REAL = collections.defaultdict(dict)
 for d in D:
-    if d['type'] == 'draft':
+    if d['type'] == 'draft' and d['outcome'] is not None:          # (a class too early to grade has no outcome yet)
         REAL[int(d['date'][:4])][d['slot']] = (d['outcome'], d['player'])
 
 
@@ -112,13 +112,14 @@ def draft_style(dr):
     def cls(name):
         xs = [(d, w) for d, w in b if d['style']['fit_class'] == name]
         played = [d['style']['minutes_for_team'] / d['style']['minutes_seasons'] for d, w in xs if d['style']['minutes_seasons']]
-        return {'n': len(xs), 'value_vs_best_available': round(sum(d['turned_out'] * w for d, w in xs), 1),
-                'value_over_slot': round(float(np.mean([d['turned_out_slot'] for d, w in xs])), 1) if xs else None,
+        done = [d['turned_out_slot'] for d, w in xs if d['turned_out_slot'] is not None]
+        return {'n': len(xs), 'value_vs_best_available': round(sum((d['turned_out'] or 0) * w for d, w in xs), 1),
+                'value_over_slot': round(float(np.mean(done)), 1) if done else None,
                 'minutes_per_season_for_team': round(float(np.mean(played))) if played else None}
     return {'board_picks': len(b), 'deviations': len(dev), 'deviation_rate': round(len(dev) / len(b), 3),
             'mean_reach': round(float(np.mean([d['style']['reach'] for d, w in dev])), 1) if dev else None,
-            'hit_rate': round(float(np.mean([d['style']['hit'] for d, w in dev])), 3) if dev else None,
-            'deviation_value': round(sum(d['turned_out'] * w for d, w in dev), 1),
+            'hit_rate': round(float(np.mean([d['style']['hit'] for d, w in dev if d['style']['hit'] is not None])), 3) if any(d['style']['hit'] is not None for d, w in dev) else None,
+            'deviation_value': round(sum((d['turned_out'] or 0) * w for d, w in dev), 1),
             'deviation_value_at_time': round(sum((d['at_time'] or 0) * w for d, w in dev), 1),
             'talent': cls('talent'), 'fit': cls('fit'), 'other': cls('other'), 'fit_label': 'inferred from roster needs'}
 
@@ -222,10 +223,13 @@ def trade_window(date):
 def detail(sp):
     decs = decisions_of(sp)
     dr = [(d, w) for d, w in decs if d['type'] == 'draft']
+    drg = [(d, w) for d, w in dr if d['turned_out'] is not None]    # graded as they turned out (B36: not a class too early)
     tr = [(d, w) for d, w in decs if d['type'] == 'trade']
     sg = [(d, w) for d, w in decs if d['type'] == 'signing']
     passed = []
     for d, w in dr:
+        if d['outcome'] is None:
+            continue                                  # too early to say who he passed on
         y = int(d['date'][:4]); mine = d['outcome']
         later = [(v, nm, s) for s, (v, nm) in REAL[y].items() if d['slot'] < s <= d['slot'] + 10]
         if later:
@@ -254,11 +258,12 @@ def detail(sp):
     picks_held = []
     return {
         'person_id': sp['person_id'], 'person': sp['person'], 'team': sp['team'], 'start': sp['start'], 'end': sp['end'],
-        'drafting': {'picks': len(dr), 'board_picks': sum(1 for d, w in dr if d.get('grade_basis') == 'consensus'), 'over_slot': round(sum(d['turned_out'] * w for d, w in dr), 1),
-                     'over_slot_only': round(sum(d['turned_out_slot'] * w for d, w in dr), 1),
-                     'hit_rate': round(np.mean([d['turned_out'] > 0 for d, w in dr]), 3) if dr else None,
-                     'bust_rate': round(np.mean([d['outcome'] < 0.25 * d['slot_expected'] for d, w in dr if d['round'] == 1]), 3) if any(d['round'] == 1 for d, w in dr) else None,
-                     'second_round_finds': round(sum(max(0, d['turned_out']) * w for d, w in dr if d['round'] == 2), 1),
+        'drafting': {'picks': len(dr), 'board_picks': sum(1 for d, w in dr if d.get('grade_basis') == 'consensus'), 'over_slot': round(sum(d['turned_out'] * w for d, w in drg), 1),
+                     'too_early': len(dr) - len(drg),
+                     'over_slot_only': round(sum(d['turned_out_slot'] * w for d, w in drg), 1),
+                     'hit_rate': round(np.mean([d['turned_out'] > 0 for d, w in drg]), 3) if drg else None,
+                     'bust_rate': round(np.mean([d['outcome'] < 0.25 * d['slot_expected'] for d, w in drg if d['round'] == 1]), 3) if any(d['round'] == 1 for d, w in drg) else None,
+                     'second_round_finds': round(sum(max(0, d['turned_out']) * w for d, w in drg if d['round'] == 2), 1),
                      'passed_on': sorted(passed, key=lambda x: -x['by'])[:3]},
         'holding': holding(sp), 'cost': costs_of(sp),
         'draft_style': draft_style(dr),
@@ -271,7 +276,7 @@ def detail(sp):
         'free_agency': {'stars': round(sum(d['turned_out'] * w for d, w in sg if (d['at_time'] or 0) >= 300), 1),
                         'role': round(sum(d['turned_out'] * w for d, w in sg if (d['at_time'] or 0) < 300), 1), 'value_per_dollar': 'pending the Contract tab'},
         'role_players': round(sum(d['turned_out'] * w for d, w in sg if d.get('contract') in ('two-way', '10-day', 'exhibit 10'))
-                              + sum(d['turned_out'] * w for d, w in dr if d['round'] == 2), 1),
+                              + sum(d['turned_out'] * w for d, w in drg if d['round'] == 2), 1),
         're_signing': round(sum(d['turned_out'] * w for d, w in decs if d['type'] in ('re-signing', 'extension')), 1),
         'development': {'value_over_projection': dev, 'player_seasons': dev_n, 'note': 'shared with the coach'},
         'coach_hiring': round(sum((d['turned_out'] or 0) * w for d, w in decs if d['type'] in ('coach hire', 'coach firing')), 1),

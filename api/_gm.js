@@ -60,7 +60,8 @@ export async function searchGms({ query, limit = 10 }) {
 }
 
 function spellCard(s) {
-  return { team: s.team, team_name: s.team_name || s.team, start: s.start, end: s.end, active: !!s.active, seasons: s.seasons, ranked: !!s.ranked, early_era: !!s.early_era,
+  return { team: s.team, team_name: s.team_name || s.team, team_era: s.team_era || s.team, start: s.start, end: s.end, active: !!s.active, seasons: s.seasons, ranked: !!s.ranked,
+    seasons_counted: s.seasons_counted ?? null, rank_note: s.rank_note || null, titles_team_won: s.titles_team_won ?? null, early_era: !!s.early_era,
     gm_value_added: s.gm_value_added, per_season: s.gm_value_added_per_season, percentile_all: s.pct_all, percentile_active: s.pct_active,
     player_value_line: s.gm_value_added_player[K], produced: s.produced_margin_adj, inherited: s.inherited[K], left: s.left[K],
     // finished tenures: what he inherited and left at what it went on to produce (the headline values them as projected)
@@ -87,7 +88,7 @@ export async function gmProfile({ gm }) {
     pool_all: idx.meta.pool_all, pool_active: idx.meta.pool_active, salaries: idx.meta.salaries || null, notes: idx.meta.notes.map(([k, v]) => `${k}: ${v}`), data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
   const L = [`${g.name}, NBA GM Savant (${gmUrl(r.file)}). GM Value Added = production above an average GM (margin, 30% of opponents' shooting luck out) + what he left - what he inherited, in ${POINTS}; finished tenures as they turned out, active ones on projection.`]
   for (const s of spells) {
-    L.push(`${s.team_name} ${span(s)}: ${sgn(s.gm_value_added[K])} (${sgn(s.per_season)} a season; ${s.ranked ? `${ordinal(s.percentile_all)} percentile vs ${idx.meta.pool_all}` : 'under two seasons, not ranked'}); produced ${sgn(s.produced)}, left ${sgn(s.left)}, inherited ${sgn(s.inherited)}; player-value line ${sgn(s.player_value_line)}; at 0/10/20%: ${['0.0', '0.1', '0.2'].map((k) => sgn(s.gm_value_added[k])).join(' / ')}.`)
+    L.push(`${s.team_name} ${span(s)}: ${sgn(s.gm_value_added[K])} (${sgn(s.per_season)} a season; ${s.ranked ? `${ordinal(s.percentile_all)} percentile vs ${idx.meta.pool_all}` : `${s.rank_note || 'too early to rank'} (under two finished seasons in charge)`}); produced ${sgn(s.produced)}, left ${sgn(s.left)}, inherited ${sgn(s.inherited)}; player-value line ${sgn(s.player_value_line)}; at 0/10/20%: ${['0.0', '0.1', '0.2'].map((k) => sgn(s.gm_value_added[k])).join(' / ')}.`)
     L.push(s.at_the_time ? `  That headline is as it turned out (what he inherited and left at what it went on to produce). At the time, on projection: ${sgn(s.at_the_time.gm_value_added)}; inherited ${sgn(s.at_the_time.inherited)}, left ${sgn(s.at_the_time.left)}.`
       : '  Still in office: the headline values what he inherited and leaves on projection.')
     if (s.skills) L.push(`  What happened (no percentile: ${(idx.meta.repeat_sentence || 'no skill repeats').replace(/^Only/, 'only')}): drafting ${sgn(s.skills.drafting_over_slot)} over the slot (${s.skills.picks} picks); trades ${sgn(s.skills.trades_turned_out)} as they turned out, ${sgn(s.skills.trades_at_time)} at the time (${s.skills.trades}); free agency ${sgn(s.skills.free_agency)}; re-signing ${sgn(s.skills.re_signing)} (may reflect the stars he had); development ${sgn(s.skills.development)} (shared with the coach).`)
@@ -107,32 +108,38 @@ export async function gmLeaders({ board = 'all', limit = 10 }) {
   const by = { all: 'blended', active: 'blended', points: 'gva', titles: 'titles_added' }[board]
   if (by) {
     const rows = idx.boards[board === 'active' ? 'active' : 'all'].slice().sort((a, b) => b[by] - a[by])
-    const pick = (xs) => xs.map((x) => ({ id: x.file, name: x.name, team: x.team, start: x.start, end: x.end, blended: x.blended, gm_value_added: x.gva, per_season: x.per_season, percentile: x.pct_all,
+    const pick = (xs) => xs.map((x) => ({ id: x.file, name: x.name, team: x.team, team_era: x.team_era || x.team, start: x.start, end: x.end, blended: x.blended, gm_value_added: x.gva, per_season: x.per_season, percentile: x.pct_all,
       expected_titles_added: x.titles_added, titles_won: x.titles_won, expected_titles: x.titles_expected, playoff_luck: x.playoff_luck }))
     const structured = { board, ranked_by: by === 'gva' ? 'GM Value Added' : by === 'blended' ? 'blended at the default' : 'expected titles added', pool: board === 'active' ? idx.meta.pool_active : idx.meta.pool_all,
-      top: pick(rows.slice(0, limit)), bottom: pick(rows.slice(-limit).reverse()), url: `${PAGE}#leaders`, data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
-    const fmt = (xs) => xs.map((x, i) => `${i + 1}. ${x.name} ${x.team} ${span(x)} blended ${sgn(x.blended)}, points ${sgn(x.gm_value_added)}, expected titles added ${tt(x.expected_titles_added)}, won ${x.titles_won.toFixed(1)} v ${x.expected_titles.toFixed(2)} expected`).join('\n')
-    return { structured, text: `NBA GM Savant, ranked by ${structured.ranked_by}, ${structured.pool}; points in ${POINTS}; ${TITLES(idx.meta)} (GM Value Added percentile is the points').\nTop:\n${fmt(structured.top)}\nBottom:\n${fmt(structured.bottom)}\n${VIEW}` }
+      top: pick(rows.slice(0, limit)), bottom: pick(rows.slice(-limit).reverse()), url: `${PAGE}#leaders`, data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE,
+      // B38: under two finished seasons in charge, listed apart and not ranked (still in office first)
+      not_ranked: (idx.unranked || []).filter((x) => board !== 'active' || x.active).map((x) => ({ id: x.file, name: x.name, team: x.team, team_era: x.team_era || x.team, start: x.start, end: x.end,
+        active: !!x.active, seasons_counted: x.seasons_counted, gm_value_added: x.gva, note: x.rank_note })) }
+    const fmt = (xs) => xs.map((x, i) => `${i + 1}. ${x.name} ${x.team_era} ${span(x)} blended ${sgn(x.blended)}, points ${sgn(x.gm_value_added)}, expected titles added ${tt(x.expected_titles_added)}, won ${x.titles_won.toFixed(1)} v ${x.expected_titles.toFixed(2)} expected`).join('\n')
+    return { structured, text: `NBA GM Savant, ranked by ${structured.ranked_by}, ${structured.pool}; points in ${POINTS}; ${TITLES(idx.meta)} (GM Value Added percentile is the points').\nTop:\n${fmt(structured.top)}\nBottom:\n${fmt(structured.bottom)}\n${structured.not_ranked.length ? `Not ranked (under two finished seasons in charge): ${structured.not_ranked.slice(0, 15).map((x) => `${x.name} ${x.team_era} (${x.note})`).join('; ')}${structured.not_ranked.length > 15 ? ` and ${structured.not_ranked.length - 15} more` : ''}.\n` : ''}${VIEW}` }
   }
   const s = idx.skills[board]
   if (!s) throw new SavantError(`Pick a board: all, active, points, titles, or a skill (${Object.keys(idx.skills).join(', ')}).`)
-  const pick = (xs) => xs.map((x) => ({ id: x.file, name: x.name, team: x.team, start: x.start, end: x.end, value: x.value }))
-  const structured = { board, pool: 'spells of two or more seasons', verdict: s.verdict, top: pick(s.rows.slice(0, limit)), bottom: pick(s.rows.slice(-limit).reverse()), url: `${PAGE}#leaders`, data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
-  return { structured, text: `${s.label}: ${s.verdict}, so no percentiles. Savant points, how it turned out.\nMost: ${structured.top.map((x) => `${x.name} ${x.team} ${sgn(x.value)}`).join('; ')}\nLeast: ${structured.bottom.map((x) => `${x.name} ${x.team} ${sgn(x.value)}`).join('; ')}` }
+  const pick = (xs) => xs.map((x) => ({ id: x.file, name: x.name, team: x.team, team_era: x.team_era || x.team, start: x.start, end: x.end, value: x.value }))
+  const structured = { board, pool: 'spells of two or more finished seasons', verdict: s.verdict, top: pick(s.rows.slice(0, limit)), bottom: pick(s.rows.slice(-limit).reverse()), url: `${PAGE}#leaders`, data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
+  return { structured, text: `${s.label}: ${s.verdict}, so no percentiles. Savant points, how it turned out.\nMost: ${structured.top.map((x) => `${x.name} ${x.team_era} ${sgn(x.value)}`).join('; ')}\nLeast: ${structured.bottom.map((x) => `${x.name} ${x.team_era} ${sgn(x.value)}`).join('; ')}` }
 }
 
 const TYPES = ['trade', 'draft', 'signing', 're-signing', 'extension', 'left in free agency', 'waiver', 'release', 'waiver claim', 'sign-and-trade', 'coach hire', 'coach firing']
 export async function gmDecisions({ gm, type, team, limit = 25 }) {
   const idx = await loadIndex()
+  // B41: the NBA's codes (BKN CHA PHX) since Dec 2026; the old ones (BRK CHO PHO, and old cities) still work, by the
+  // build's own mapping (team_codes.py, written into the index as meta.team_aliases)
+  if (team) { const u = team.toUpperCase(); team = (idx.meta.team_aliases || {})[u] || u }
   const r = await find(gm)
   const g = await loadGm(r.file)
   const rows = g.decisions.filter((d) => (!type || d.type === type) && (!team || d.team === team))
   const by = rows.slice().sort((a, b) => Math.abs((b.turned_out || 0) * b.weight) - Math.abs((a.turned_out || 0) * a.weight)).slice(0, limit)
   const decisions = by.map((d) => ({ decision_id: d.id, date: d.date, official: d.official, type: d.type, team: d.team, what: d.label, at_time: d.at_time, turned_out: d.turned_out, weight: d.weight,
     titles_at_time: d.titles_at_time ?? null, titles_turned_out: d.titles_turned_out ?? null, blended_turned_out: d.blended_turned_out ?? null,
-    at_time_note: d.at_time_note || null, low_confidence: d.low_confidence, models: d.models || [], grade_version: d.grade_version, ...pickNull(d, SAL_DEC) }))
+    at_time_note: d.at_time_note || null, turned_out_note: d.turned_out_note || null, low_confidence: d.low_confidence, models: d.models || [], grade_version: d.grade_version, ...pickNull(d, SAL_DEC) }))
   const structured = { gm: { id: r.file, name: g.name, url: gmUrl(r.file) }, total: rows.length, count: decisions.length, decisions, data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
-  return { structured, text: `${g.name}: ${rows.length} decisions${type ? ` (${type})` : ''}, the ${decisions.length} biggest by how they turned out (${POINTS}; at the time | turned out | expected titles, turned out | blended):\n${decisions.map((d) => `${d.date} ${d.team} ${d.type}: ${d.what.slice(0, 160)} | ${d.at_time == null ? 'not graded at the time' : sgn(d.at_time)} | ${sgn(d.turned_out)} | ${tt(d.titles_turned_out)} | ${sgn(d.blended_turned_out)}${d.weight < 1 ? ` (his share ${Math.round(d.weight * 100)}%)` : ''}${d.low_confidence.length ? ' (low confidence)' : ''}`).join('\n')}\nEvery decision: savant_data nba gm_decisions.${SALNOTE(idx.meta) ? ` ${SALNOTE(idx.meta)}` : ''} ${VIEW}` }
+  return { structured, text: `${g.name}: ${rows.length} decisions${type ? ` (${type})` : ''}, the ${decisions.length} biggest by how they turned out (${POINTS}; at the time | turned out | expected titles, turned out | blended):\n${decisions.map((d) => `${d.date} ${d.team} ${d.type}: ${d.what.slice(0, 160)} | ${d.at_time == null ? 'not graded at the time' : sgn(d.at_time)} | ${d.turned_out == null && d.turned_out_note ? 'too early' : sgn(d.turned_out)} | ${tt(d.titles_turned_out)} | ${sgn(d.blended_turned_out)}${d.weight < 1 ? ` (his share ${Math.round(d.weight * 100)}%)` : ''}${d.low_confidence.length ? ' (low confidence)' : ''}`).join('\n')}\nEvery decision: savant_data nba gm_decisions.${SALNOTE(idx.meta) ? ` ${SALNOTE(idx.meta)}` : ''} ${VIEW}` }
 }
 
 function flat(a, depth = 0, out = []) {
@@ -175,7 +182,7 @@ export const tools = [
   { name: 'nba_gm_leaders', config: { title: 'Get NBA GM Savant leaders',
     description: 'NBA GM Savant boards: blended points and titles top and bottom (all-time or active, two-season minimum), by points or titles, or one skill board.',
     inputSchema: { board: z.string().default('all').describe('all, active, points, titles, or a skill.'), limit: z.number().int().min(1).max(50).default(10).describe('Rows per end.') },
-    outputSchema: { board: z.string(), ranked_by: z.string().optional(), pool: z.string(), verdict: z.string().optional(), top: z.array(z.object({}).passthrough()), bottom: z.array(z.object({}).passthrough()), url: z.string(), ...anyOut },
+    outputSchema: { board: z.string(), ranked_by: z.string().optional(), pool: z.string(), verdict: z.string().optional(), top: z.array(z.object({}).passthrough()), bottom: z.array(z.object({}).passthrough()), not_ranked: z.array(z.object({}).passthrough()).optional(), url: z.string(), ...anyOut },
     annotations: { title: 'Get NBA GM Savant leaders', ...READ_ONLY } }, run: ({ board, limit }) => gmLeaders({ board, limit }) },
   { name: 'nba_gm_decisions', config: { title: "Get a GM's decision log",
     description: "A GM's decisions, biggest first, each graded at the time and as it turned out, with his credit share and model version.",

@@ -100,6 +100,38 @@ def team_seasons(execs, games):
     return ts
 
 
+STALE_DAYS = 14      # Basketball-Reference's executive pages this far behind the games: the staleness light (B30)
+
+
+def br_lag(execs=None, games=None, day=None):
+    """How far Basketball-Reference's executive counts for the season in progress lag the games: (days, through, worst
+    teams). 'through' is the earliest date the counts reach (the date of each team's game number BR has). Incumbents are
+    kept regardless (segments); this only turns the light on."""
+    if execs is None:
+        execs, games, _ = load()
+    day = day or today()
+    s = season_label(current_season_year())
+    cnt = collections.defaultdict(int)
+    for e in execs:
+        for r in e['seasons']:
+            if r['season'] == s and r.get('lg', 'NBA') == 'NBA':
+                f = franchise(r['team'])
+                cnt[f] = max(cnt[f], r.get('g') or 0)
+    lag = []
+    for f, dates in games.get(s, {}).items():
+        played = [d for d in dates if d <= day]
+        if not played:
+            continue
+        g = cnt.get(f, 0)
+        upto = played[g - 1] if 0 < g <= len(played) else (None if g == 0 else played[-1])
+        lag.append(((dt.date.fromisoformat(day) - dt.date.fromisoformat(upto or played[0])).days if g < len(played) else 0, f, g, len(played), upto))
+    if not lag:
+        return 0, None, []
+    lag.sort(reverse=True)
+    through = min((x[4] for x in lag if x[4]), default=None)
+    return lag[0][0], through, [x for x in lag if x[0] > STALE_DAYS][:5]
+
+
 def segments(ts, games):
     """Place each person on the season's game line. Returns {(f, s): {'n': N, 'people': [...], 'flags': [...]}}
     with each person's [a, b) game interval and whether he arrived/left in the off-season before or after."""
@@ -110,12 +142,17 @@ def segments(ts, games):
         prev = {p['id'] for p in ts.get((f, season_label(start_year(s) - 1)), [])}
         nxt = {p['id'] for p in ts.get((f, season_label(start_year(s) + 1)), [])}
         flags, placed = [], []
+        # The season in progress: Basketball-Reference's counts are as of the day its executive pages were read
+        # (the Mac reads them rarely; on Nov 22 2026 they stopped at 15-17 games while the games ran on), so a
+        # count short of today's games is not a departure. An executive leaves only on positive evidence: a dated
+        # departure line (place_end) or someone else Basketball-Reference lists after him (B30, Dec 2026).
+        live = start_year(s) >= current_season_year()
         for p in people:
             q = dict(p, prev=p['id'] in prev, next=p['id'] in nxt)
             if n == 0:
                 flags.append('no games for this team-season')
                 q['a'] = q['b'] = 0
-            elif p['g'] >= n or (len(people) == 1 and p['g'] >= n - 3):
+            elif p['g'] >= n or (len(people) == 1 and (p['g'] >= n - 3 or live)):
                 q['a'], q['b'] = 0, n                       # a lone executive 1-3 games short is the whole season (BR's count)
             elif p['g'] == 0:
                 # in charge for none of the games: left before opening night, or arrived after the last game
@@ -150,6 +187,13 @@ def segments(ts, games):
                 else:
                     q['a'], q['b'] = 0, 0
                     flags.append(f"{q['name']}: interim spell with no gap to sit in")
+        if live and n:
+            # whoever Basketball-Reference lists last this season holds the job through today's games
+            ends = [q['b'] for q in placed if q['a'] is not None and q['b'] > q['a']]
+            for q in placed:
+                if ends and q['a'] is not None and q['b'] > q['a'] and q['b'] == max(ends) and q['b'] < n:
+                    q['b'] = n
+                    flags.append(f"{q['name']}: Basketball-Reference's count ({q['g']}) is behind the season's {n} games; in charge through today")
         cover = [0] * n
         for q in placed:
             for i in range(q['a'], q['b']):
@@ -230,7 +274,7 @@ def off_window(games, f, s, where):
         pd = games.get(season_label(start_year(s) - 1), {}).get(f, [])
         return (pd[-1] if pd else f'{start_year(s)}-05-01'), (d[0] if d else f'{start_year(s)}-11-01')
     nd = games.get(season_label(start_year(s) + 1), {}).get(f, [])
-    return (d[-1] if d else f'{start_year(s) + 1}-04-01'), (nd[0] if nd else dt.date.today().isoformat())
+    return (d[-1] if d else f'{start_year(s) + 1}-04-01'), (nd[0] if nd else today())
 
 
 def build():
@@ -328,6 +372,11 @@ def apply_dates(t):
             elif kind == 'end' and d and (near_end or (t['end'] is None and d >= t['start'])):
                 t['end'], t['end_precision'], t['end_line'] = d, 'day', says
                 t.pop('end_window', None); t['sources'].append(src)
+            elif kind == 'announced' and d and near_end and t['start'] < d <= t['end']:
+                # the day his exit was announced, when it took effect later (put after his 'end' row): a successor named that
+                # day takes the credit from it (credit.named_the_same_day, Dec 9 2026); his last day stays as sourced
+                t['announced'] = d
+                t['sources'].append(src)
     t['sources'] = sorted(set(t['sources']))
     return t
 
@@ -340,6 +389,19 @@ def place_end(t, pid, f, ch, games, events):
     active = start_year(s1) >= current_season_year() and q1['b'] == len(d)
     if active:
         t['end'], t['end_precision'] = None, 'active'
+        # still in charge unless a dated line says he left this season (B30): positive evidence, not a stale count
+        lo = max(t['start'], f'{start_year(s1)}-07-01')
+        gone = [e for e in events_for(events, f, name, lo, today(), {'fired', 'resigned', 'reassigned'}) if e.get('level') == 'lead']
+        if gone:
+            e = gone[-1]
+            t['end'], t['end_precision'], t['end_line'] = e['date'], 'day', e['text']
+            t['sources'].append(e['source'])
+            eff = effective(e)
+            if eff and eff > today():
+                # announced, not yet in effect: still in office today (review of B31, Dec 2026)
+                t['end'], t['end_precision'], t['announced_end'] = None, 'active', {'effective': eff, 'announced': e['date']}
+            elif eff:
+                t['end'], t['end_precision'], t['announced'] = eff, 'announced', e['date']
     else:
         if q1['a'] is None or not d:
             lo, hi, prec = f'{s1[:4]}-07-01', f'{int(s1[:4]) + 1}-06-30', 'season'
@@ -357,6 +419,11 @@ def place_end(t, pid, f, ch, games, events):
             e = hits[-1]
             t['end'], t['end_precision'], t['end_line'] = e['date'], 'day', e['text']
             t['sources'].append(e['source'])
+            eff = effective(e)
+            if eff:
+                # "announced he will step down, effective July 1" (B31): in office to that day, or until a named successor
+                # starts sooner (credit.date_handovers)
+                t['end'], t['end_precision'], t['announced'] = eff, 'announced', e['date']
         else:
             w = wiki_hits(name, f, lo, hi, 'end') if prec in ('offseason', 'season', 'games') else []
             if w:
@@ -369,6 +436,19 @@ def place_end(t, pid, f, ch, games, events):
                 t['end'], t['end_precision'], t['end_window'] = lo, prec, [lo, shift(hi, -1) if prec in ('game', 'games') else hi]
     t['sources'] = sorted(set(t['sources']))
     return t
+
+
+MONTHS = {m: i + 1 for i, m in enumerate(('jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'))}
+
+
+def effective(e):
+    """The day a departure takes effect when the line names one ("effective July 1", "effective Sept. 15"), else None."""
+    m = re.search(r'effective\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})\b', e['text'])
+    if not m or m.group(1).lower() not in MONTHS:
+        return None
+    y = int(e['date'][:4])
+    d = dt.date(y, MONTHS[m.group(1).lower()], int(m.group(2))).isoformat()
+    return d if d > e['date'] else dt.date(y + 1, MONTHS[m.group(1).lower()], int(m.group(2))).isoformat()
 
 
 WIKI = None
@@ -402,8 +482,13 @@ def shift(d, days):
     return (dt.date.fromisoformat(d) + dt.timedelta(days=days)).isoformat()
 
 
+def today():
+    """The build's day: an as-of build (the replay, GM_ASOF) is as of its day, not the clock's."""
+    return os.environ.get('GM_ASOF') or dt.date.today().isoformat()
+
+
 def current_season_year():
-    t = dt.date.today()
+    t = dt.date.fromisoformat(today())
     return t.year if t.month >= 9 else t.year - 1
 
 

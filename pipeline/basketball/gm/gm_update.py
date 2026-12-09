@@ -356,13 +356,32 @@ def main():
             'front_office_over_48h': len(old_fo), 'window': windows(today)}
     detail = f"{len(held)} transaction(s) waiting for a second source, {len(fo)} front-office change(s) pending confirmation" + (
         '; pending: ' + '; '.join(f"{r['person']} ({r['team']}, {r['kind']})" for r in fo[:3]) if fo else '')
+    # B30 (Dec 2026): when Basketball-Reference's executive counts fall behind the games, the incumbents are kept (an
+    # executive leaves only on positive evidence) and this light goes on until the Mac reads the pages again
+    import tenures
+    os.environ.setdefault('GM_ASOF', today)
+    lag, br_through, worst = tenures.br_lag(day=today)
+    beat['br_execs_through'], beat['br_execs_lag_days'] = br_through, lag
+    stale = lag > tenures.STALE_DAYS
+    if stale:
+        detail = (f"Basketball-Reference's executive pages are {lag} days behind the games (counts through {br_through}); "
+                  f"incumbents kept, re-read them on the Mac (br_execs.py fetch, parse). " + detail)
     open(os.path.join(OUT, 'control_detail.txt'), 'w').write(detail)
+    warn = []
     if not a.asof:
         os.makedirs(os.path.dirname(BEAT), exist_ok=True)
         json.dump(beat, open(BEAT, 'w'), indent=1)
     print(json.dumps({k: beat[k] for k in ('asof', 'through', 'held', 'front_office_over_48h')}))
     if old or old_fo:
-        print(f'::warning::{len(old)} transaction(s) and {len(old_fo)} front-office change(s) unconfirmed for more than {WARN_H} hours')
+        warn.append(f'{len(old)} transaction(s) and {len(old_fo)} front-office change(s) unconfirmed for more than {WARN_H} hours')
+    if stale:
+        warn.append(f"Basketball-Reference's executive pages {lag} days behind the games (through {br_through}): incumbents kept")
+    try:
+        warn += [f'open vacancy, {x}' for x in json.load(open(os.path.join(OUT, 'credit_gate.json'))).get('open_vacancies', [])]
+    except (OSError, ValueError):
+        pass
+    if warn:
+        print('::warning::' + '; '.join(warn))
         sys.exit(2)                                  # the workflow reports exit 2 to the Control Room as a warning
 
 

@@ -4,6 +4,8 @@
 """
 import collections, json, os, sys
 from tenures import OUT
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import team_codes as TCODE  # noqa: E402  (B39/B41: a pick's team as its draft knew it)
 
 A = json.load(open(os.path.join(OUT, 'ledger_assets.json')))
 E = json.load(open(os.path.join(OUT, 'ledger_events.json')))
@@ -23,16 +25,16 @@ def label(aid):
     if a.get('kind') == 'pick':
         s = f"{a['year'] or 'year unknown'} round-{a['round']} pick"
         if a.get('original_owner'):
-            s += f" ({a['original_owner']} own)"
+            s += f" ({TCODE.pick_code(a['original_owner'], a['year'])} own)"
         if a.get('became_name'):
-            s += f" -> {a['became_name']} (#{a.get('overall')}, {a.get('selected_by')})"
+            s += f" -> {a['became_name']} (#{a.get('overall')}, {TCODE.pick_code(a.get('selected_by'), a['year'])})"
         elif (a['year'] or 0) > 2026:
             s += ' (not yet conveyed)'
         if a.get('notes'):
             s += ' [' + '; '.join(a['notes'])[:80] + ']'
         return s
     if a.get('kind') == 'swap':
-        return f"right to swap {a.get('year')} round-{a.get('round')} picks ({' / '.join(a.get('teams') or [])}): {a.get('resolved') or 'pending'}"
+        return f"right to swap {a.get('year')} round-{a.get('round')} picks ({' / '.join(TCODE.pick_code(t, a.get('year')) for t in a.get('teams') or [])}): {a.get('resolved') or 'pending'}"
     return f"{a.get('kind')} {a.get('amount') or a.get('what') or ''}".strip()
 
 
