@@ -1,0 +1,31 @@
+# Every workflow that checks out only some files holds every repo module its scripts import
+# (tools/audit/sparse_checkout_test.py). Dec 2026: the College Basketball freshness alarm's list lacked
+# pipeline/college/copies.py once espn_cbb.py imported it, and both its checks died on the import for
+# five days, a red light that said nothing about the data. Runs on any change to a workflow or a Python
+# module, on pull requests (so it shows before a merge) and on main. Reads files only; takes seconds.
+name: Sparse checkouts hold what they import
+
+on:
+  pull_request:
+    paths: ['.github/workflows/**', '**/*.py', '**/*.mjs', 'tools/audit/sparse_checkout_test.py']
+  push:
+    branches: [main]
+    paths: ['.github/workflows/**', '**/*.py', '**/*.mjs', 'tools/audit/sparse_checkout_test.py']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install --quiet pyyaml
+      - run: python3 -W ignore tools/audit/sparse_checkout_test.py

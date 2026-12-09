@@ -26,12 +26,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # every repo module the scripts below import (tools/audit/sparse_checkout_test.py checks it). copies.py was left
+          # out when espn_cbb.py began importing it (CBB 1.6.1), and both ESPN checks died on the import Dec 5-9 2026.
           sparse-checkout: |
             data/cbb-refresh.json
             .github/scripts/control-room.sh
             tools/savant-cbb/freshness.py
             pipeline/college/config.py
             pipeline/college/espn_cbb.py
+            pipeline/college/copies.py
           sparse-checkout-cone-mode: false
       - name: Control Room check-in (start)
         continue-on-error: true
