@@ -178,9 +178,34 @@ def parser_version():
     return h.hexdigest()[:12]
 
 
-def stale(old, n_games):
-    """Must a season file be read again? When ESPN has games it lacks, or other parsing code made it."""
-    return old.get("n_games") != n_games or old.get("parser") != parser_version()
+def fill_core_odds(games, core):
+    """The line from ESPN's core odds feed where the game page has none (B22: 2023-24, 2024-25, 256 games of
+    2025-26), in place. -> how many games it filled."""
+    filled = 0
+    for x in games:
+        if x.get("odds") is None and core.get(x["gid"]):
+            x["odds"] = GF.pick_core_odds(core[x["gid"]])
+            filled += x["odds"] is not None
+    return filled
+
+
+def unlined_warning(season, games, n_core):
+    """A season from 2015-16 whose finals mostly lack a line and that has no core odds file: the build would
+    publish it without lines (wave 3 review, F5). -> the warning, or None."""
+    if season < "2015-16" or n_core:
+        return None
+    fin = [x for x in games if x.get("stype") in (2, 3)]
+    miss = sum(1 for x in fin if x.get("odds") is None)
+    if fin and miss > 0.05 * len(fin):
+        return (f"{season}: {miss} of {len(fin)} games have no line and there is no core odds file; "
+                f"run `python3 espn_games.py odds {season}` and process again before building")
+    return None
+
+
+def stale(old, n_games, n_core=0):
+    """Must a season file be read again? When ESPN has games it lacks, other parsing code made it, or the core
+    odds feed has answered for games it had not (B22)."""
+    return old.get("n_games") != n_games or old.get("parser") != parser_version() or old.get("core_odds", 0) != n_core
 
 
 def process(season, workers=6, force=False, log=print):
@@ -190,11 +215,12 @@ def process(season, workers=6, force=False, log=print):
     if not idx:
         log(f"{season}: no ESPN games cached")
         return None
+    core = G.load_core_odds(season)
     if os.path.exists(dst) and not force:
         try:
             with gzip.open(dst, "rt") as fh:
                 old = json.load(fh)
-            if not stale(old, len(idx)):
+            if not stale(old, len(idx), len(core)):
                 log(f"{season}: up to date ({len(idx)} games)")
                 return dst
             if old.get("parser") != parser_version():
@@ -211,6 +237,10 @@ def process(season, workers=6, force=False, log=print):
                 continue
             x["stype"] = idx[gid][1]
             games.append(x)
+    filled = fill_core_odds(games, core)
+    warn = unlined_warning(season, games, len(core))
+    if warn:
+        log("WARNING " + warn)
     # ids
     year = int(season[:4])
     players = archive_players(season)
@@ -247,13 +277,13 @@ def process(season, workers=6, force=False, log=print):
     for k, v in sorted(shared_nba_ids(games).items()):
         log(f"{season}: NBA game {k} is on {len(v)} ESPN games ({', '.join(v)})")
     out = {"season": season, "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-           "n_games": len(idx), "parser": parser_version(), "players": {str(k): v for k, v in names.items()}, "idmap": idmap,
+           "n_games": len(idx), "parser": parser_version(), "core_odds": len(core), "core_odds_filled": filled, "players": {str(k): v for k, v in names.items()}, "idmap": idmap,
            "unmapped": sorted(set(unmapped.values())), "errors": errors, "games": games}
     with gzip.open(dst + ".tmp", "wt") as fh:
         json.dump(out, fh, separators=(",", ":"))
     os.replace(dst + ".tmp", dst)
     log(f"{season}: {len(games)} games ({sum(1 for x in games if x['stype'] == 3)} playoff), {len(idmap)} players mapped, "
-        f"{len(unmapped)} not, {joined} joined to NBA ids, {len(errors)} errors ({time.time() - t0:.0f}s, {os.path.getsize(dst) // 1024} KB)")
+        f"{len(unmapped)} not, {joined} joined to NBA ids, {filled} lines from the core odds feed, {len(errors)} errors ({time.time() - t0:.0f}s, {os.path.getsize(dst) // 1024} KB)")
     return dst
 
 

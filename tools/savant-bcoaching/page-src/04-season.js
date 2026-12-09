@@ -64,12 +64,18 @@ function renderRotation(srow){
   const rot = srow.rotation;
   const bc = rot.by_cause || {};
   const P = seasonPct(srow), pools = seasonPools(srow);
+  // after a loss vs a win, worded by its sign: a negative number under "more off-script" read backwards (B16)
+  const afterLossTile = (r) => {
+    if (miss(r.after_loss) || miss(r.after_win)) return tile(null, 'After a loss vs a win', '—', 'off-script after a loss against after a win')
+    const d = 100 * (r.after_loss - r.after_win), amt = Math.abs(d).toFixed(1)
+    return tile(null, 'After a loss vs a win', amt, amt === '0.0' ? 'as close to script after a loss as after a win' : `points ${d > 0 ? 'more' : 'less'} off-script after a loss than after a win`)
+  };
   const tile = (key, label, value, sub, extraTip) => `<div class="tile"${tipAttr((key && STATS[key] ? statTip(key, {v: srow.values?.[key]?.[0], pct: P[key], pool: pools[key], n: srow.values?.[key]?.[1], season: srow.season}) : `<b>${esc(label)}</b><br>${esc(sub)}`) + (extraTip || ''))}><div class="tl">${label}</div><div class="tv">${value}${key && !miss(P[key]) ? `<span class="pb" style="background:${STATS[key]?.kind === 'good' ? gradeColor(P[key]) : '#C2A263'}">${P[key]}</span>` : ''}</div><div class="ts">${sub}</div></div>`;
   rb.innerHTML = seasonTabs(`<span style="flex:1"></span><button class="tab${state.base === 'played' ? ' on' : ''}" data-base="played">games he played</button><button class="tab${state.base === 'all' ? ' on' : ''}" data-base="all">all games</button>${t.playoffs ? `<button class="tab${state.kind === 'PO' ? ' on' : ''}" data-kind="${state.kind === 'PO' ? 'RS' : 'PO'}">${state.kind === 'PO' ? 'back to the regular season' : 'playoffs'}</button>` : ''}`) +
     `<div class="tiles" style="margin-bottom:12px">
       ${tile('stability', 'On script', miss(rot.off_script) ? '—' : (100 * (1 - rot.off_script)).toFixed(1) + '%', 'share of scripted minutes that went as usual')}
       ${tile('chosen_dev', 'Chosen deviation', pc1(bc.choice), 'off-script with no absence, blowout or foul trouble')}
-      ${tile(null, 'After a loss vs a win', miss(rot.after_loss) || miss(rot.after_win) ? '—' : signed(100 * (rot.after_loss - rot.after_win)), 'points more off-script after a loss than after a win')}
+      ${afterLossTile(rot)}
       ${tile('hot_hand', 'Rides the hot hand', miss(rot.hot?.extra_q4) ? '—' : signed(rot.hot.extra_q4), `extra Q4 minutes on ${rot.hot?.n ?? 0} hot nights · a tendency`)}
       ${tile('depth10', 'Depth', rot.shape?.depth10 ?? '—', 'men at 10+ minutes a game')}
       ${tile('first_sub', 'First substitution', miss(rot.shape?.first_sub) ? '—' : (rot.shape.first_sub / 60).toFixed(1), 'minutes into the game')}

@@ -11,6 +11,11 @@ from collections import defaultdict
 
 import config as CF
 
+import os as _os
+import sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", ".."))
+from ordinal import ordinal as _ordinal  # noqa: E402  (pipeline/ordinal.py, B04)
+
 # stats whose career value is weighted by their own sample, not by games
 SAMPLE_WEIGHTED = {"close_pct", "closes_best", "closes_near", "sit_h1", "to_media", "to_run", "unused", "run_stop", "ato", "ato_vs", "ato_late",
                    "ato_d", "ch_success", "foul_up3", "eoh", "chase", "clutch_net", "dev", "dev_young", "dev_hs", "dev_tr", "ppp_stl", "ppp_dreb",
@@ -168,8 +173,8 @@ def suggest_mentors(stints_by_coach, head_of, first_hc):
 
 
 def ordinal(n):
-    n = int(n)
-    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+    """pipeline/ordinal.py's rule (one rule for every Savant, B04)."""
+    return _ordinal(n)
 
 
 def _line(s, p, how_word, tail):

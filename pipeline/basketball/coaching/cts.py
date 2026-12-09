@@ -33,6 +33,21 @@ def _mean(xs, nd=2):
     return round(sum(xs) / len(xs), nd) if xs else None
 
 
+def tempo_control(rows):
+    """Where his games' pace landed between the two teams' usual paces: the slope through the origin of
+    (game pace - opponent's usual) on (his team's usual - opponent's usual), Σxy ÷ Σx², with the sums kept
+    so a career adds seasons exactly. 1 is his pace, 0 the opponent's.
+
+    Until Dec 2026 it was the mean of each game's ratio y ÷ x, kept when |x| >= 1 possession, and a ratio
+    with x near 1 runs to ±87 on its own: Bill Cartwright's career read 197.2% (B25). The slope weighs a
+    game by how far apart the two usual paces were, which is where a game can say whose pace won."""
+    xs = [(r["own_pace_prior"] - r["opp_pace_prior"], r["pace"] - r["opp_pace_prior"]) for r in rows
+          if r.get("pace") and r.get("own_pace_prior") is not None and r.get("opp_pace_prior") is not None]
+    sxx = sum(x * x for x, _ in xs); sxy = sum(x * y for x, y in xs)
+    return dict(toward_own=round(sxy / sxx, 3) if sxx > 0 else None, n=len(xs), sxx=round(sxx, 2), sxy=round(sxy, 2),
+                vs_expected=_mean([r.get("tempo_vs_expected") for r in rows], 2))
+
+
 def covered(g):
     """A game whose play-by-play covers it (gamefile's pbp_ok). Everything counted from the plays (identity,
     game management, the Rotation Map) is over these games only. Until Dec 2026 it was over every game, so a
@@ -234,8 +249,7 @@ def splits(rows):
         out[key] = {b: dict(g=x["g"], w=x["w"], l=x["g"] - x["w"], net=_div(x["ppts"] - x["popts"], x["poss"]) if x["poss"] else None,
                             margin=_div(x["pts"] - x["opts"], x["g"], 1.0, 1), pace=_mean(x["pace"], 1)) for b, x in buckets.items()}
     # tempo control and the market, as numbers
-    tc = [r.get("tempo_toward_own") for r in rs if r.get("tempo_toward_own") is not None]
-    out["tempo"] = dict(toward_own=_mean(tc, 3), n=len(tc), vs_expected=_mean([r.get("tempo_vs_expected") for r in rs], 2))
+    out["tempo"] = tempo_control(rs)
     sp = [r for r in rs if r.get("spread") is not None]
     out["market_n"] = dict(games=len(sp), cover=_div(sum(1 for r in sp if r.get("cover") == 1), sum(1 for r in sp if r.get("cover") is not None), 1.0, 3),
                            avg_spread=_mean([r["spread"] for r in sp], 2), margin_vs_spread=_mean([r["margin"] + r["spread"] for r in sp if r.get("margin") is not None], 2),

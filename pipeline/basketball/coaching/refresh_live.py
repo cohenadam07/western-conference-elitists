@@ -57,6 +57,10 @@ def main():
         return 0
     print(f"=== coaching refresh {a.season} ({dt.datetime.now():%Y-%m-%d %H:%M})", flush=True)
     G.fetch(a.season)
+    try:                                          # the line where the game page has none (B22); a failure costs the line, not the refresh
+        G.fetch_core_odds(a.season)
+    except Exception as e:  # noqa
+        print(f"core odds: failed ({repr(e)[:120]})")
     P.process(a.season, force=True)
     # With/Without for the season in progress: failing costs that panel a night, never the refresh.
     try:
@@ -131,7 +135,214 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant rotation {season}: {p}")
         return 4
     print(f"  Data Room rotation {season}: every team-game's minutes are five men for the length of the game")
+    problems = pages_check(public, season)
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant pages {season}: {p}")
+        return 4
+    print(f"  pages {season}: lines on the season's finals, every record up with the games, career percentiles 1-99 in board order")
     return 0
+
+
+def _ordinal_ok(n, suffix):
+    """The ordinal rule written out again, apart from pipeline/ordinal.py, so a fault there is seen here."""
+    return suffix == ("th" if 11 <= n % 100 <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
+
+
+def _strings(x):
+    if isinstance(x, str):
+        yield x
+    elif isinstance(x, dict):
+        for v in x.values():
+            yield from _strings(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from _strings(v)
+
+
+def pages_check(public, season, min_lines=0.95, slack=4):
+    """Wave 3 of the Dec 2026 bug squash, held every night. -> a list of problems, empty when it holds.
+      * B22: a line (spread) on 95%+ of the finals of every season from 2015-16 on in the build (not only the
+        refresh season: a full build without espn_games.py odds would put 2023-24 back at none, wave 3
+        review F5), allowing 4 unlined team-games so a season's first nights do not stop the refresh. ESPN's
+        game page had none for 2023-24, 2024-25 and 256 games of 2025-26; espn_games.fetch_core_odds fills
+        them from ESPN's core odds feed. A market stat is ranked only on lines for half his games.
+      * B02/B23/B19, F1 of the review: the all-time record is the books' record, exactly: Basketball-
+        Reference's rows before 1996-97, plus the games, less his acting stints, plus the acting stints the
+        books credit to him; every hand-entered acting stint (meta.fixes) moved both ways; the index, the
+        search and the Win % board say the same. The header once read Basketball-Reference's record line, a
+        refresh or more behind (Mitch Johnson 95-67 against 113-70); the review found Kerr 576-359.
+      * B21: each playoff-rate row is his finished seasons since 1996-97, recounted from his page.
+      * B03, B04, B05, B18: no menu script or label in a bio; every ordinal on a page or board by the rule;
+        each arrival carrying his seasons with the team, its rows as long as those plus the two around them; a ranked
+        career stat has 3+ seasons and 150+ games coached inside its window.
+      * B01/B08: every career percentile in 1..99 with a pool, every career board in percentile order, and
+        the career percentile the ranked average of his season percentiles (A-prime, modules.career_season_ranks):
+        - about a tenth of career percentiles at 90+ (5-15%; showing the averages unranked put 1.2% there);
+        - each career board led by the top place of its pool (99th for 34+ coaches; the averages led at 78-95);
+        - no era in it: across ranked coaches, the rank correlation of a trending stat's career percentile
+          with the middle year of his career under 0.5 (ranking raw career values: 0.78-0.97 on these seven);
+        - in each stat, a higher average season percentile ("avg" on the page) never a lower career percentile."""
+    import glob
+    import gzip
+    import json
+    import re
+    out = []
+    for gp in sorted(glob.glob(os.path.join(public, "bcs", "data", "games", "*.json.gz"))):
+        s_ = os.path.basename(gp)[:7]
+        if s_ < "2015-16":
+            continue
+        d = json.loads(gzip.decompress(open(gp, "rb").read()))
+        ix = {c: i for i, c in enumerate(d["columns"])}
+        rows = [r for r in d["rows"] if r[ix["type"]] in ("RS", "PO", "PI")]
+        si = ix.get("spread")                       # a season with no line at all has no spread column (2023-24 before B22)
+        lined = 0 if si is None else sum(1 for r in rows if r[si] is not None)
+        if rows and lined < min_lines * len(rows) and len(rows) - lined > slack:
+            out.append(f"{s_}: lines on {lined} of {len(rows)} team-games ({100 * lined / len(rows):.1f}%; espn_games.py odds {s_})")
+    ip = os.path.join(public, "bcs", "index.json")
+    if not os.path.exists(ip):
+        return out + ["no index.json"]
+    idx = json.load(open(ip))
+    thr = {s["key"]: s.get("thr") for s in idx.get("stats") or [] if isinstance(s, dict) and s.get("key")}
+    meta = idx.get("meta") or {}
+    rules = meta.get("rules") or {}
+    pcts, by_stat, pages = [], {}, {}
+    ords = re.compile(r"\b(\d+)(st|nd|rd|th)\b")
+    for c in idx["coaches"]:
+        p = os.path.join(public, "bcs", "c", f"{c['id']}.json")
+        if not os.path.exists(p):
+            continue
+        page = pages[c["id"]] = json.load(open(p))
+        car, at = page["career"], page["career"].get("all_time") or {}
+        acting_out, acting_in = at.get("acting_out") or [], at.get("acting_in") or []
+        before = set(at.get("before") or [])
+        for f in ("w", "l", "pw", "pl"):
+            want = (sum(r.get(f) or 0 for r in page.get("records") or [] if r["season"] in before and r.get("lg") in ("NBA", "BAA"))
+                    + (car.get(f) or 0) - sum(x[f] for x in acting_out) + sum(x[f] for x in acting_in))
+            if at.get(f) != want:
+                out.append(f"{c['id']}: all-time {at.get('w')}-{at.get('l')} is not the books' record ({f} should be {want}: "
+                           f"seasons before 1996-97, the games {car.get('w')}-{car.get('l')}, acting stints out {len(acting_out)} and in {len(acting_in)})")
+                break
+        # titles against Basketball-Reference's own remarks, over the seasons it has rows for (a title newer than its
+        # scrape is left out of both counts), and the all-time count against the page's rows
+        champ = lambda r: (r.get("remarks") or "").startswith(("NBA Champions", "BAA Champions"))   # noqa: E731
+        gone = {(x["season"], x["team"]) for x in acting_out}
+        rec = {r["season"] for r in page.get("records") or []}
+        won = [r["season"] for r in page.get("seasons") or [] if r.get("title") and (r["season"], r["team"]) not in gone]
+        pre_t = sum(1 for r in page.get("records") or [] if r["season"] in before and champ(r))
+        if pre_t + len(won) != (at.get("titles") or 0):
+            out.append(f"{c['id']}: {at.get('titles')} titles against {pre_t + len(won)} on his season rows")
+        if sum(1 for r in page.get("records") or [] if champ(r)) != pre_t + sum(1 for s_ in won if s_ in rec):
+            out.append(f"{c['id']}: titles on his season rows differ from Basketball-Reference's remarks")
+        for f, cf in (("all_w", "w"), ("all_l", "l"), ("titles", "titles")):
+            if f in c and c[f] != at.get(cf):
+                out.append(f"{c['id']}: the index's {f} {c[f]} against the page's {at.get(cf)}")
+        for k2 in ("birthplace", "college", "high_school"):
+            v2 = (page.get("bio") or {}).get(k2) or ""
+            if re.search(r"sr_menus|More coach info|function\s*\(|Relatives|High Schools?\s*:|College\s*:", v2):
+                out.append(f"{c['id']}: bio {k2} carries page text: {v2[:60]!r}")
+        for t in _strings([page.get("scouting"), page.get("scouting_season")]):
+            for m in ords.finditer(t):
+                if not _ordinal_ok(int(m.group(1)), m.group(2)):
+                    out.append(f"{c['id']}: '{m.group(0)}' in {t[:60]!r}"); break
+        for a in page.get("arrivals") or []:
+            his = sorted({r["season"] for r in page.get("seasons") or [] if r["team"] == a["team"] and a["first_season"] <= r["season"] <= (a.get("last_season") or "")})
+            if a.get("seasons") is None or a["seasons"] != his:
+                out.append(f"{c['id']}: arrival {a['team']} {a['first_season']} carries seasons {a.get('seasons')} against his {his}")
+                continue
+            for k2, r in (a.get("rows") or {}).items():
+                if len(r["v"]) != len(a["seasons"]) + 2:
+                    out.append(f"{c['id']}: arrival {a['team']} {k2} has {len(r['v'])} points for {len(a['seasons'])} seasons and the two around them"); break
+        lined_g = sum(r.get("g") or 0 for r in page.get("seasons") or [] if r["season"] >= "2015-16")
+        for k, v in car["stats"].items():
+            if v.get("pct") is None:
+                continue
+            if not (1 <= v["pct"] <= 99 and (v.get("pool") or 0) >= 2):
+                out.append(f"{c['id']} {k}: career percentile {v['pct']} of pool {v.get('pool')}")
+            win = [r for r in page.get("seasons") or [] if r["season"] >= (v.get("first") or "1996-97")]
+            ns, ng = len({r["season"] for r in win}), sum(r.get("g") or 0 for r in win)
+            if ns < (rules.get("min_career_seasons") or 3) or ng < (rules.get("min_career_games") or 150):
+                out.append(f"{c['id']} {k}: ranked on {ns} seasons and {ng} games inside its window, from {v.get('first')}")
+            if thr.get(k) and (v.get("n") or 0) < thr[k]:
+                out.append(f"{c['id']} {k}: ranked on a sample of {v.get('n')}, under its settle point of {thr[k]}")
+            if k in ("w_spread", "ats") and (v.get("n") or 0) < 0.5 * lined_g:      # n: his games with a line
+                out.append(f"{c['id']} {k}: ranked on lines for {v.get('n')} of {lined_g} games since 2015-16")
+            pcts.append(v["pct"])
+            ss = [(int(r["season"][:4]), r.get("g") or 0) for r in page.get("seasons") or [] if r["season"] >= (v.get("first") or "1996-97")]
+            g = sum(w for _, w in ss)
+            by_stat.setdefault(k, []).append((c["id"], v["pct"], v.get("avg"), sum(y * w for y, w in ss) / g if g else None))
+    if len(pcts) >= 500:
+        hi = sum(1 for x in pcts if x >= 90) / len(pcts)
+        if not 0.05 <= hi <= 0.15:
+            out.append(f"career percentiles: {100 * hi:.1f}% at 90+ of {len(pcts)} (a ranked pool puts about 10% there)")
+
+    def ranks(xs):
+        order = sorted(range(len(xs)), key=lambda i: xs[i])
+        r, i = [0.0] * len(xs), 0
+        while i < len(order):
+            j = i
+            while j + 1 < len(order) and xs[order[j + 1]] == xs[order[i]]:
+                j += 1
+            for t in range(i, j + 1):
+                r[order[t]] = (i + j) / 2.0
+            i = j + 1
+        return r
+    for k in ("pace", "fg3r", "o_fg3r", "ortg", "drtg", "ftr", "mid"):
+        rows = [(pct, mid) for _, pct, _, mid in by_stat.get(k, []) if mid is not None]
+        if len(rows) >= 30:
+            a, b = ranks([x[0] for x in rows]), ranks([x[1] for x in rows])
+            ma, mb = sum(a) / len(a), sum(b) / len(b)
+            den = (sum((x - ma) ** 2 for x in a) * sum((y - mb) ** 2 for y in b)) ** 0.5
+            r = sum((x - ma) * (y - mb) for x, y in zip(a, b)) / den if den else 0.0
+            if abs(r) >= 0.5:
+                out.append(f"career {k}: rank correlation {r:+.2f} with the middle year of the career over {len(rows)} coaches (a league trend read as style)")
+    for k, rows in by_stat.items():
+        rows = sorted((x for x in rows if x[2] is not None), key=lambda x: (x[2], x[1]))
+        for i in range(1, len(rows)):
+            if rows[i][2] > rows[i - 1][2] and rows[i][1] < rows[i - 1][1]:
+                out.append(f"career {k}: {rows[i][0]} averages {rows[i][2]} in his seasons and ranks {rows[i][1]}, below {rows[i - 1][0]} ({rows[i - 1][2]}, {rows[i - 1][1]})")
+                break
+    for fx in meta.get("fixes") or []:
+        for who, side, other in ((fx["acting"], "acting_out", "credited"), (fx["credited"], "acting_in", "acting")):
+            pg = pages.get(who)
+            if pg and fx["season"] in {r["season"] for r in pg.get("seasons") or []} | {r["season"] for r in pg.get("records") or []}:
+                got = [x for x in (pg["career"].get("all_time") or {}).get(side) or [] if x["season"] == fx["season"] and x[other] == fx[other]]
+                if not got:
+                    out.append(f"{who}: the {fx['season']} acting stint ({fx['acting']} for {fx['credited']}) is not in his all-time record's {side}")
+    for b in idx["leaders"]:
+        rows = b["rows"]
+        if b["id"] == "winpct":
+            for r in rows:
+                at = ((pages.get(r["id"]) or {}).get("career") or {}).get("all_time") or {}
+                if at and (r.get("w"), r.get("l")) != (at.get("w"), at.get("l")):
+                    out.append(f"board winpct: {r['name']} {r.get('w')}-{r.get('l')} against his page's {at.get('w')}-{at.get('l')}"); break
+        if b["id"] == "playoff_rate":
+            for r in rows:
+                pg = pages.get(r["id"])
+                if not pg:
+                    continue
+                at = pg["career"].get("all_time") or {}
+                gone = {(x["season"], x["team"]) for x in at.get("acting_out") or []}
+                live = {x["season"] for x in pg.get("seasons") or [] if x.get("in_progress")}
+                own = [x for x in pg.get("seasons") or [] if (x["season"], x["team"]) not in gone and x["season"] not in live]
+                done = {x["season"] for x in own} | {x["season"] for x in at.get("acting_in") or [] if x["season"] not in live}
+                made = {x["season"] for x in own if x.get("pg")} | {x["season"] for x in at.get("acting_in") or [] if x["season"] in done and x.get("pg")}
+                if (r.get("made"), r.get("seasons")) != (len(made), len(done)):
+                    out.append(f"board playoff_rate: {r['name']} {r.get('made')} of {r.get('seasons')} against {len(made)} of {len(done)} finished seasons on his page"); break
+        for r in rows:
+            for m in ords.finditer(r.get("display") or ""):
+                if not _ordinal_ok(int(m.group(1)), m.group(2)):
+                    out.append(f"board {b['id']}: '{m.group(0)}' in {r['name']}'s row"); break
+        if rows and all(r.get("pct") is not None for r in rows):
+            for i in range(1, len(rows)):
+                if rows[i]["pct"] > rows[i - 1]["pct"]:
+                    out.append(f"board {b['id']}: row {i + 1} ({rows[i]['name']}, {rows[i]['pct']}) above row {i} ({rows[i - 1]['pct']})")
+                    break
+            n = len(rows)
+            top = int(min(99, max(1, round(100.0 * (n - 0.5) / n))))
+            if n >= 2 and rows[0]["pct"] != top and rows[1]["pct"] != rows[0]["pct"]:
+                out.append(f"board {b['id']}: led at the {rows[0]['pct']} percentile by {rows[0]['name']}; the top of a pool of {n} is {top}")
+    return out
 
 
 def game_ids_check(path, proc):

@@ -134,6 +134,32 @@ def zone(p):
     return ZONE_MID
 
 
+def pick_odds(odds):
+    """The line a game is read against: the first of ESPN's providers, in ESPN's order, that has a spread
+    (ESPN's spread is the home side's). Used for the game page's lines and for the core odds feed's (B22)."""
+    for o in odds or []:
+        if o.get("spread") is not None:
+            return {"provider": o.get("provider"), "home_spread": o["spread"], "ou": o.get("ou")}
+    return None
+
+
+def pick_core_odds(odds):
+    """The line from ESPN's core odds feed (B22): the median of its books' spreads and totals. The game page
+    reads ESPN's consensus 2015-16 to 2022-23; on 200 games of 2022-23 that have both, the median of the core
+    feed's books equals the consensus spread in 90% and is within half a point in 99% (mean gap 0.05), where
+    ESPN BET alone matches 44% and the first book listed 67%; signs agree in all 200 (Dec 8 2026). 2024-25 and
+    2025-26 list ESPN BET alone, so the median is ESPN BET."""
+    import statistics
+    books = [o for o in odds or [] if o.get("spread") is not None]
+    if not books:
+        return None
+    if len(books) == 1:
+        return pick_odds(books)
+    ous = [o["ou"] for o in books if o.get("ou") is not None]
+    return {"provider": f"median of {len(books)} books", "home_spread": statistics.median(o["spread"] for o in books),
+            "ou": statistics.median(ous) if ous else None}
+
+
 def game(g, cfg=CFG):
     home_e, away_e = g["home"], g["away"]
     home, away = TM.franchise(home_e), TM.franchise(away_e)
@@ -691,11 +717,7 @@ def game(g, cfg=CFG):
             "starters": sorted(starters[t]),
         }
     ext = g.get("extra") or {}
-    odds = None
-    for o in ext.get("odds") or []:
-        if o.get("spread") is not None:
-            odds = {"provider": o.get("provider"), "home_spread": o["spread"], "ou": o.get("ou")}
-            break
+    odds = pick_odds(ext.get("odds"))
     wp_home = [w for _, w in wp_line]
     # B17 (Dec 2026): does the play-by-play cover the game? ESPN's is missing whole periods, shots or the end of
     # the game in some (287 of 2002-03's 1,278; 27 games of all seasons have none). pbp_ok: the stints cover

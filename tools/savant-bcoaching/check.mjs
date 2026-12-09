@@ -3,6 +3,7 @@
 // that quotes them.
 //
 //   node --test tools/savant-bcoaching/check.mjs        (npm run check:savant-bcoaching)
+//   BCS_CHECK_PUBLIC=<dir> node --test tools/savant-bcoaching/check.mjs   (a scratch build's public/)
 //
 // What it holds:
 //   1. the files are whole: the index, a page for every coach it lists, a team-season file for
@@ -30,7 +31,9 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const BCS = path.join(ROOT, 'public', 'bcs')
+// BCS_CHECK_PUBLIC: run the same checks on a scratch build's public/ (the bcs/ files and the assembled page)
+const PUB = process.env.BCS_CHECK_PUBLIC || path.join(ROOT, 'public')
+const BCS = path.join(PUB, 'bcs')
 const readJson = (p) => JSON.parse(p.endsWith('.gz') ? gunzipSync(readFileSync(p)).toString('utf8') : readFileSync(p, 'utf8'))
 const gz = (p) => (existsSync(p) ? p : existsSync(p + '.gz') ? p + '.gz' : null)
 
@@ -76,7 +79,13 @@ test('every Leaders row points at a coach with a page, and every board names its
     const vals = b.rows.map((r) => r.value)
     const s = stats.get(b.id)
     const lower = s ? s.lower : false
-    for (let i = 1; i < vals.length; i++) assert.ok(lower ? vals[i] >= vals[i - 1] : vals[i] <= vals[i - 1], `${b.id}: not in the page's order at row ${i}`)
+    const byValue = (i) => (lower ? vals[i] >= vals[i - 1] : vals[i] <= vals[i - 1])
+    // a career board ranks by the career percentile (season by season, B01/B08), the value breaking a tie
+    if (b.rows.every((r) => r.pct != null)) {
+      for (let i = 1; i < vals.length; i++) assert.ok(b.rows[i].pct < b.rows[i - 1].pct || (b.rows[i].pct === b.rows[i - 1].pct && byValue(i)), `${b.id}: not in the page's order at row ${i}`)
+    } else {
+      for (let i = 1; i < vals.length; i++) assert.ok(byValue(i), `${b.id}: not in the page's order at row ${i}`)
+    }
   }
 })
 
@@ -134,7 +143,7 @@ test('the Data Room has every table for every season it claims, with its columns
 })
 
 test('the page script parses and still ends by starting itself', async () => {
-  const html = readFileSync(path.join(ROOT, 'public', 'basketball-coaching-savant.html'), 'utf8')
+  const html = readFileSync(path.join(PUB, 'basketball-coaching-savant.html'), 'utf8')
   const src = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'))
   assert.ok(/\binit\(\);\s*$/.test(src))
   assert.doesNotThrow(() => new Function(src))
@@ -147,7 +156,7 @@ before(async () => {
   // serve public/ over HTTP the way the live site does, .json.gz answering for .json
   server = http.createServer((req, res) => {
     const url = decodeURIComponent(req.url.split('?')[0])
-    const f = gz(path.join(ROOT, 'public', url))
+    const f = gz(path.join(PUB, url))
     if (!f) { res.statusCode = 404; return res.end('not found') }
     const body = f.endsWith('.gz') ? gunzipSync(readFileSync(f)) : readFileSync(f)
     res.setHeader('content-type', 'application/json'); res.end(body)
@@ -290,7 +299,7 @@ test('the comparison behind the range ops orders numbers as numbers and ISO date
 })
 
 test('1.0.1: a chart names the surname, never Jr. or II', () => {
-  const html = readFileSync(path.join(ROOT, 'public', 'basketball-coaching-savant.html'), 'utf8')
+  const html = readFileSync(path.join(PUB, 'basketball-coaching-savant.html'), 'utf8')
   const src = html.slice(html.indexOf('const LAST_SUFFIX'), html.indexOf('\n', html.indexOf('const last =')))
   const last = new Function(`${src}; return last`)()
   assert.equal(last('Jaren Jackson Jr.'), 'Jackson')
