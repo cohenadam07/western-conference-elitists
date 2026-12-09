@@ -285,7 +285,9 @@ PRESS_TRADES = [
     # Dec 3 to Dec 9, 2026 (B71). Sources read Dec 9, 2026 (reply 18). The team releases give no years; AP and Hoops
     # Rumors do. One outlet (ClutchPoints) has the cash going to Phoenix; AP, Fox 8 (citing ESPN), Hoops Rumors and
     # the Pelicans' own release ("cash considerations from the Phoenix Suns") have it going to New Orleans.
-    {'agreed': '2026-12-02', 'official': '2026-12-03', 'completes_br': '2026-12-03',
+    # agreed Dec 3: every report came after midnight Eastern (AP 12:56 am ET; Fox 8 11:50 pm CST Dec 2), after that
+    # night's games, and an at-the-time grade uses data as of `agreed`
+    {'agreed': '2026-12-03', 'official': '2026-12-03', 'completes_br': '2026-12-03',
      'legs': [('NOP', 'PHO', [('player', 'Dejounte Murray', None), ('pick', 2033, 2, 'NOP', None), ('swap', 2032, 2, ('NOP', 'PHO'))]),
               ('PHO', 'NOP', [('player', 'Jalen Green', None), ('cash',)])],
      'sources': ['https://www.actionnewsjax.com/sports/suns-acquire-veteran/UFHNVE6OXY5U5K7T7JCLBU6L6I/',

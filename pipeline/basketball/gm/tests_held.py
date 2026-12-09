@@ -68,7 +68,12 @@ class BlankLine(unittest.TestCase):
 class SecondSource(unittest.TestCase):
     def test_blank_line_waits_for_a_hand_entry(self):
         self.assertIsNone(second_source(TRADE, [], [], [], [], []))
-        self.assertIsNone(second_source(TRADE, [], [], [], [{**PRESS[0], 'completes_br': '2026-12-04'}], []))
+        # only an entry completing this very line: not a later one, an earlier one, or one that completes nothing
+        # (most press entries have no completes_br)
+        for other in ('2026-12-04', '2026-12-02', '2026-08-29'):
+            self.assertIsNone(second_source(TRADE, [], [], [], [{**PRESS[0], 'completes_br': other}], []), other)
+        no_br = {k: v for k, v in PRESS[0].items() if k != 'completes_br'}
+        self.assertIsNone(second_source(TRADE, [], [], [], [no_br], []))
 
     def test_blank_line_completed_by_press_trades(self):
         self.assertEqual(second_source(TRADE, [], [], [], PRESS, []), 'press (facts.PRESS_TRADES)')
@@ -110,11 +115,20 @@ class RealTables(unittest.TestCase):
         self.assertEqual(len(t), 1)
         self.assertGreaterEqual(len(t[0]['sources']), 2)
         self.assertEqual(second_source(TRADE, [], [], [], facts.PRESS_TRADES, []), 'press (facts.PRESS_TRADES)')
+        # and it is this entry that does it: without it, the real table confirms nothing
+        rest = [x for x in facts.PRESS_TRADES if x is not t[0]]
+        self.assertIsNone(second_source(TRADE, [], [], [], rest, []))
+        # nor does the real table confirm a blank line on any other day
+        self.assertIsNone(second_source({**TRADE, 'date': '2026-12-20'}, [], [], [], facts.PRESS_TRADES, []))
 
     def test_washington_is_in_the_table(self):
         import coach_moves
         for p in (FIRED, HIRED):
             self.assertEqual(second_source(p, [], [], [], [], coach_moves.MOVES), 'hand-entered source (coach_moves.MOVES)')
+        # and only at Washington: the same coach named by another team's line is not confirmed by these rows
+        chi = {**FIRED, 'date': '2026-11-30', 'text': 'The Chicago Bulls hired Brian Keefe as Head Coach.',
+               'html': 'The <a href="/teams/CHI/2027.html">Chicago Bulls</a> hired <a href="/coaches/keefebr01c.html">Brian Keefe</a> as Head Coach.'}
+        self.assertIsNone(second_source(chi, [], [], [], [], coach_moves.MOVES))
 
 
 if __name__ == '__main__':
