@@ -61,6 +61,11 @@ jobs:
           rc=0; bash pipeline/basketball/gm/gm_cloud_run.sh $MODE || rc=$?
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           [ $rc -eq 0 ] || [ $rc -eq 2 ]
+      - name: Bug-squash checks on what was built
+        # Report only: the refresh has already published. A failure turns the light red with this step's log. About 3
+        # seconds. Reads the as-of the build wrote (data/gm-refresh.json), never a typed day (Dec 2026).
+        if: always() && (steps.refresh.outputs.rc == '0' || steps.refresh.outputs.rc == '2')
+        run: python3 -W ignore pipeline/basketball/gm/checks_bug_squash_4.py
       - name: Control Room check-in
         if: always()
         continue-on-error: true

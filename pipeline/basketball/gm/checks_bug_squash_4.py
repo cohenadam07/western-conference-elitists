@@ -23,7 +23,22 @@ import team_codes as TC      # noqa: E402
 ROOT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 OUT = os.path.join(ROOT, 'pipeline', 'basketball', 'gm', 'out')
 PUB = os.path.join(ROOT, 'public', 'gms')
-TODAY = os.environ.get('GM_ASOF', '2026-12-08')
+
+
+def build_asof(root, env=os.environ):
+    """The day the checked build is as of: GM_ASOF when set (an as-of rebuild), else the as-of the build itself wrote
+    in data/gm-refresh.json (gm_update.py's heartbeat). Never the clock and never a typed day: until Dec 9 2026 this
+    defaulted to 2026-12-08, so the credit gate failed on any later build (31 'credited outside his dates')."""
+    if env.get('GM_ASOF'):
+        return env['GM_ASOF'], 'GM_ASOF'
+    beat = os.path.join(root, 'data', 'gm-refresh.json')
+    if not os.path.exists(beat):
+        raise SystemExit(f'no as-of date: set GM_ASOF or build first ({beat} is missing)')
+    return json.load(open(beat))['asof'], 'data/gm-refresh.json'
+
+
+TODAY, TODAY_FROM = build_asof(ROOT)
+print(f'as of {TODAY} ({TODAY_FROM})')
 PLACES = {'POOL', 'DRAFT', 'OPENING', 'RETIRED'}
 FAIL = []
 
