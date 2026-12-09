@@ -74,5 +74,6 @@ jobs:
           # exit 2: a warning (unconfirmed over 48 hours, or Basketball-Reference's executive pages behind); the detail says
           # which. Amber, not red (until Dec 2026 it was sent as a failure: 49 red runs in a row from Dec 3 for three
           # transactions waiting on a second source).
-          if [ "${{ steps.refresh.outputs.rc }}" = "2" ]; then STATE=warning; fi
+          # only a run that otherwise succeeded: a later step that failed stays red
+          if [ "$STATE" = success ] && [ "${{ steps.refresh.outputs.rc }}" = "2" ]; then STATE=warning; fi
           bash .github/scripts/control-room.sh gm-savant "$STATE" "${DETAIL:-}"

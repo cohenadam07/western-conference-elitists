@@ -56,6 +56,10 @@ class GMRefresh(unittest.TestCase):
         self.assertEqual(run_checkin(self.script, {'job.status': 'success', 'steps.refresh.outputs.rc': '0'})[0], 'success')
         self.assertEqual(run_checkin(self.script, {'job.status': 'failure', 'steps.refresh.outputs.rc': '1'})[0], 'failure')
 
+    def test_exit_2_never_hides_a_later_failure(self):
+        # the refresh exited 2 (and passed), but a later step failed: red, not amber
+        self.assertEqual(run_checkin(self.script, {'job.status': 'failure', 'steps.refresh.outputs.rc': '2'})[0], 'failure')
+
     def test_the_refresh_step_passes_on_exit_2(self):
         run = step('gm-savant-cloud.yml', 'Refresh')['run']
         self.assertIn('[ $rc -eq 0 ] || [ $rc -eq 2 ]', run)
