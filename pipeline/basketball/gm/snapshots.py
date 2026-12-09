@@ -77,11 +77,22 @@ PGD = None
 SEASON_START = {y: min(d for v in G[f'{y - 1}-{str(y)[2:]}'].values() for d in v) for y in SEASON_END}   # first game
 
 
+def _end(y):
+    """Where season y's regular season ends, for in_season(). A finished season: its last game. The season in progress
+    (past proj.LAST_COMPLETE): not its last game so far, which is only where the data stops, but the end of its regular
+    season (lottery.SEASON_END, May 1 unless it ran later). Until Dec 2026 it was the data's last game, so a decision
+    dated on or after it (one graded the night it appeared) counted as out of season and was graded, and frozen, with
+    the season-start projection instead of the season so far: the Dec 3 2026 PHX-NOP trade (B90)."""
+    if y <= proj.LAST_COMPLETE:
+        return SEASON_END[y]
+    return max(SEASON_END[y], lottery.SEASON_END.get(y, f'{y}-05-01'))
+
+
 def in_season(as_of):
-    """The season being played on as_of, if any (first game on or before it, last regular-season game after it).
+    """The season being played on as_of, if any (first game on or before it, its regular season's end after it).
     (The first-game dates are computed once: scanning every game on each of 60,000 calls cost 11 minutes a run.)"""
-    for y, end in SEASON_END.items():
-        if SEASON_START[y] <= as_of < end:
+    for y in SEASON_END:
+        if SEASON_START[y] <= as_of < _end(y):
             return y
     return None
 
