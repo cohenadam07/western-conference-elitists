@@ -188,7 +188,8 @@ test('by hand: Tatum, Siakam, Edwards, Jalen Green, Flagg', () => {
   d = at(1630224)
   assert.deepEqual([d.extension.signed_deemed, d.extension.window.opens], ['2024-10-01', '2026-10-01'])
   // Traded to New Orleans on December 3, 2026, $8,990,552 under the first apron, where the expanded exception stops:
-  // 36,251,166 + 8,990,552 = 45,241,718 (less than 125% + $250,000 = 45,563,958). Pins today's payroll, as Tatum's does.
+  // 36,251,166 + 8,990,552 = 45,241,718 (less than 125% + $250,000 = 45,563,957 as the engine truncates it). Pins today's
+  // payroll, as Tatum's does.
   assert.deepEqual([d.extension.first_year.limit_140, d.extension.first_year.max_105, d.extension.first_year.tier], [50400000, 37800000, '30%'])
   assert.equal(209015000 - d.team_line.team_salary, 8990552); takes(d, '$45,241,718')
   // Flagg: drafted 2025, so the summer before his fourth season: noon ET, July 6, 2028. Dallas can take back the lesser of
