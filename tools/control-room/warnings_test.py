@@ -47,18 +47,39 @@ class GMRefresh(unittest.TestCase):
     def setUp(self):
         self.script = step('gm-savant-cloud.yml', 'Control Room check-in')['run']
 
+    def checkin(self, status, rc, warned):
+        with tempfile.TemporaryDirectory() as t:
+            if warned:
+                open(os.path.join(t, 'gm-warning.txt'), 'w').write('3 transaction(s) unconfirmed for more than 48 hours')
+            return run_checkin(self.script, {'job.status': status, 'steps.refresh.outputs.rc': rc}, env={'RUNNER_TEMP': t})
+
     def test_exit_2_is_a_warning(self):                       # old: failure
-        state, detail = run_checkin(self.script, {'job.status': 'success', 'steps.refresh.outputs.rc': '2'})
+        state, detail = self.checkin('success', '2', warned=True)
         self.assertEqual(state, 'warning')
         self.assertIn('waiting for a second source', detail)
 
+    def test_an_exit_2_gm_update_did_not_write_is_a_failure(self):
+        # python3 with a missing script, argparse with a bad flag, a bash syntax error: all exit 2
+        state, detail = self.checkin('success', '2', warned=False)
+        self.assertEqual(state, 'failure')
+        self.assertIn("without gm_update.py's warning", detail)
+
     def test_a_clean_run_and_a_broken_run_are_unchanged(self):
-        self.assertEqual(run_checkin(self.script, {'job.status': 'success', 'steps.refresh.outputs.rc': '0'})[0], 'success')
-        self.assertEqual(run_checkin(self.script, {'job.status': 'failure', 'steps.refresh.outputs.rc': '1'})[0], 'failure')
+        self.assertEqual(self.checkin('success', '0', warned=False)[0], 'success')
+        self.assertEqual(self.checkin('failure', '1', warned=False)[0], 'failure')
+        self.assertEqual(self.checkin('failure', '', warned=False)[0], 'failure')         # the refresh never ran
+        self.assertEqual(self.checkin('cancelled', '', warned=False)[0], 'cancelled')
 
     def test_exit_2_never_hides_a_later_failure(self):
         # the refresh exited 2 (and passed), but a later step failed: red, not amber
-        self.assertEqual(run_checkin(self.script, {'job.status': 'failure', 'steps.refresh.outputs.rc': '2'})[0], 'failure')
+        self.assertEqual(self.checkin('failure', '2', warned=True)[0], 'failure')
+
+    def test_gm_update_writes_its_warning_where_the_workflow_looks(self):
+        run = step('gm-savant-cloud.yml', 'Refresh')['run']
+        self.assertIn('export GM_WARNING_FILE="$RUNNER_TEMP/gm-warning.txt"; rm -f "$GM_WARNING_FILE"', run)
+        src = open(os.path.join(ROOT, 'pipeline', 'basketball', 'gm', 'gm_update.py')).read()
+        i = src.index("os.environ.get('GM_WARNING_FILE')")
+        self.assertLess(i, src.index('sys.exit(2)', i))
 
     def test_the_refresh_step_passes_on_exit_2(self):
         run = step('gm-savant-cloud.yml', 'Refresh')['run']

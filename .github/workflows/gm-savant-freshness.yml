@@ -3,8 +3,9 @@ name: NBA GM Savant freshness
 # The alarm for NBA GM Savant's refresh (gm-savant-cloud.yml), like Basketball Savant's: once a day it reads the heartbeat,
 # data/gm-refresh.json, and fails (GitHub emails the failure; the Control Room light goes red) when
 #   - no refresh has landed for 30 hours, or
-#   - the page's games lag Basketball Savant's newest game by more than a day (the nightly re-mark missed), or
-#   - a transaction or front-office change has waited more than 48 hours for a second source.
+#   - the page's games lag Basketball Savant's newest game by more than a day (the nightly re-mark missed).
+# A transaction or front-office change waiting more than 48 hours for a second source is a warning: the light goes
+# amber and the run passes (Dec 2026; until then it failed).
 # Then the connector check: tools/savant-mcp/freshness.mjs --only gm against the live site (the GM tools and the five
 # Data Room tables). Quiet in the offseason weeks with no games, but transactions are still checked.
 on:

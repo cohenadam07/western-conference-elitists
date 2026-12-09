@@ -382,7 +382,12 @@ def main():
         pass
     if warn:
         print('::warning::' + '; '.join(warn))
-        sys.exit(2)                                  # the workflow reports exit 2 to the Control Room as a warning
+        # The workflow reports exit 2 to the Control Room as a warning, but only with this file: Python, argparse and
+        # bash also exit 2 (a missing script, a bad flag, a syntax error), and those must stay red (Dec 2026 review).
+        if os.environ.get('GM_WARNING_FILE'):
+            with open(os.environ['GM_WARNING_FILE'], 'w') as f:
+                f.write('; '.join(warn))
+        sys.exit(2)
 
 
 if __name__ == '__main__':
