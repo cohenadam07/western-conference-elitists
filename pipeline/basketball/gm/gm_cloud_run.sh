@@ -35,11 +35,11 @@ python3 $GM/gm_update.py ${1:-}
 rc=$?                                                       # 0 clean, 2 warning (unconfirmed over 48h), else failed
 if [ $rc -ne 0 ] && [ $rc -ne 2 ]; then exit $rc; fi
 if [ -n "$DRY" ]; then
-  echo "dry run: gm_update.py rc=$rc; would commit:"; git status --short public/gms public/gm-savant.html public/dataroom/catalog.json.gz data/gm-refresh.json | head -20
+  echo "dry run: gm_update.py rc=$rc; would commit:"; git status --short public/gms public/gm-savant.html pipeline/basketball/gm/page/EXPLAINERS.md public/dataroom/catalog.json.gz data/gm-refresh.json | head -20
   echo "dry run: would upload gm-state.enc ($(python3 $GM/state_bundle.py pack "$RUNNER_TEMP/gm-state.enc" | tail -1))"
   exit $rc
 fi
-git add public/gms public/gm-savant.html public/dataroom/catalog.json.gz data/gm-refresh.json
+git add public/gms public/gm-savant.html pipeline/basketball/gm/page/EXPLAINERS.md public/dataroom/catalog.json.gz data/gm-refresh.json   # EXPLAINERS.md: the review copy assemble.py writes beside the page (stale for a week before Dec 9)
 # A run that found nothing new changes only the heartbeat's time (last_ok). That alone is not worth a commit, unless
 # main's heartbeat is getting old: the freshness alarm (gm-savant-freshness.yml) goes off at 30 hours, so after 20 the
 # heartbeat is committed on its own. (Nov 25, 2026: three runs with no news committed 32 files each.)

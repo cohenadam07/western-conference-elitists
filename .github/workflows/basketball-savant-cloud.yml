@@ -36,6 +36,7 @@ on:
     paths:
       - 'pipeline/basketball/**'
       - '!pipeline/basketball/seed/espn_ids.json'
+      - '!pipeline/basketball/gm/page/EXPLAINERS.md'   # the nightly GM job commits it; a review copy, not code
       - '.github/workflows/basketball-savant-cloud.yml'
   # The Mac starts a run right after it uploads tracking tables (mode once, force false);
   # a watcher at the end of its 5 hours starts the next one (mode watch).
