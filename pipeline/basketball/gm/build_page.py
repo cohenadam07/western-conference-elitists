@@ -1028,7 +1028,8 @@ def dataroom(dec_by):
            'tax_paid': TAX_NOTE if has_bill() else ('tax_paid is still the bill computed from the CBA: the payroll history has not been '
                                                    'rebuilt with the published bills yet (contracts/build_history.py). ' + TAX_NOTE),
            'credit_flags': ('low_confidence carries "credit: …" when who is credited with a decision is uncertain: a handover date '
-                            'estimated, a vacancy credited to the successor, or sources that conflict (December 2026).'),
+                            'estimated, a vacancy credited to the successor, a successor named the day his predecessor\'s exit was '
+                            'announced (credited to the successor from that day), or sources that conflict (December 2026).'),
            'moved_ids': {'about': 'decision ids that no longer exist (gm_decisions.decision_id): old id -> the id now holding the same move', 'ids': MOVED}}
     dump(dic, os.path.join(PUB, 'data', 'dictionary.json'))
     print('data room written', flush=True)

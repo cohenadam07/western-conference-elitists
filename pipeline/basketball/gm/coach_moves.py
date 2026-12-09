@@ -23,8 +23,10 @@ successor's first (to today for the last spell at a team: the coaching registry 
 one from his first game, as a departure can be announced before the season ends). Kinds: fired, mutual (a parting
 announced as mutual), reassigned, released, resigned, retired, suspended, leave, transition (a move to another job at
 the club), not retained. With no source: an interim's run ends when his successor is hired ("interim ended"), and
-anyone else's is "not sourced", dated the day after his last game. Only fired, mutual and reassigned are GM
-decisions ("coach firing"); an unsourced departure is not graded, because the registry's games cannot tell a firing
+anyone else's is "not sourced", dated the day after his last game. Only fired, mutual, reassigned and not retained
+are GM decisions ("coach firing"; not retained since Dec 9 2026, reply 08: the team chose to move on, the same decision
+as a firing or a mutual parting, flagged with what the source says, "contract not renewed" or "option declined"); an
+unsourced departure is not graded, because the registry's games cannot tell a firing
 from a resignation, an illness (Gregg Popovich, Nov 2024) or a leave (Chauncey Billups, Oct 2025). Since 2019-20 the
 moves no feed dates are dated by hand from a report (MOVES, review of Dec 8 2026), flagged "dated from a
 hand-entered source".
@@ -60,7 +62,7 @@ BR = 'https://www.basketball-reference.com'
 FEEDS = ('table', 'br_coach', 'br_season', 'espn')     # priority when two sources date one move
 HIRE_KINDS = ('hired', 'interim')
 DEPART_KINDS = ('fired', 'mutual', 'reassigned', 'released', 'resigned', 'retired', 'suspended', 'leave', 'transition', 'not retained')
-FIRING_KINDS = ('fired', 'mutual', 'reassigned')   # a GM decision: graded as a "coach firing"
+FIRING_KINDS = ('fired', 'mutual', 'reassigned', 'not retained')   # a GM decision: graded as a "coach firing"
 HIRE_BEFORE = 30                                   # a hire can be dated this many days before the predecessor's last game
 OPENING_OFFSEASON = 200                            # days before an opening-season spell's first game a predecessor's exit counts
 SUFFIX = {'jr', 'sr', 'ii', 'iii', 'iv'}
@@ -74,7 +76,8 @@ NBA = 'https://www.nba.com'
 # release or an AP, ESPN, NBA.com or Sports Illustrated report on Dec 8 2026; where a deal was reported earlier, the
 # announcement is the date. A row ranks above every feed, so a later refresh of a feed cannot redate the move (its id
 # carries the date). Kinds as in DEPART_KINDS and HIRE_KINDS; "not retained" (an option declined, a contract left to run
-# out) is a departure, not graded (REVIEW: the cautious choice; it could be read as a firing). Not here, because no
+# out) is graded as a firing, flagged with NOT_RETAINED's words for it (reply 08, Dec 9 2026; until then a departure,
+# not graded). Not here, because no
 # report dates them: James Borrego's exit from New Orleans (May 2026) and Tiago Splitter's from Portland (June 2026),
 # interims whose runs ended with no announcement; each is "interim ended", dated on his successor's hire.
 MOVES = [
@@ -134,7 +137,15 @@ MOVES = [
     ('2026-06-01', 'ORL', 'sweense01c', 'hired', f'{NBA}/magic/news/orlando-magic-name-sean-sweeney-head-coach-20260601', 'Orlando hired the San Antonio associate head coach Sweeney.'),
     ('2026-06-16', 'CHI', 'splitti01c', 'hired', f'{NBA}/bulls/news/chicago-bulls-name-tiago-splitter-head-coach', "Chicago named Portland's interim coach Splitter head coach."),
     ('2026-06-23', 'DAL', 'maydu99c', 'hired', f'{NBA}/mavs/news/dallas-mavericks-name-dusty-may-head-coach', 'Dallas hired May from the University of Michigan.'),
+    ('2026-12-03', 'SAC', 'woodsmi01c', 'interim', f'{NBA}/news/kings-fire-coach-doug-christie-after-2-plus-years-in-sacramento',
+     'Sacramento named Woodson interim coach the day it relieved Christie (read Dec 9 2026; reply 08).'),
 ]
+
+# What the source says a "not retained" was, shown as the firing's flag (reply 08, Dec 9 2026): (date, franchise, coach)
+NOT_RETAINED = {
+    ('2021-06-16', 'WAS', 'brooksc01c'): 'contract not renewed',    # NBA.com: "will not extend the contract of Head Coach Scott Brooks"
+    ('2023-04-10', 'HOU', 'silasst01c'): 'option declined',         # NBA.com: "decided not to pick up his option for the 2023-24 season"
+}
 
 
 OWNER_NOTE = "the same announcement let the head of basketball operations go: an owner's decision, credited to no GM"
@@ -320,7 +331,8 @@ def espn_events(rows, fr):
 
 def table_events(rows=None):
     """The hand-entered moves (MOVES) as events."""
-    return [{'feed': 'table', 'date': d, 'team': t, 'kind': k, 'coach': c, 'text': what, 'source': src}
+    return [dict({'feed': 'table', 'date': d, 'team': t, 'kind': k, 'coach': c, 'text': what, 'source': src},
+                 **({'why': NOT_RETAINED.get((d, t, c), 'not retained')} if k == 'not retained' else {}))
             for d, t, c, k, src, what in (MOVES if rows is None else rows)]
 
 
@@ -403,6 +415,8 @@ def moves(sp, events, name_of, today):
         if d:
             dep = {'date': d['date'], 'kind': d['kind'], 'estimated': False, 'feed': d['feed'], 'text': d['text'], 'line': d.get('line'), 'source': d['source'],
                    'hand': d['feed'] == 'table'}
+            if d.get('why'):
+                dep['why'] = d['why']
             mu = next((e for e in cands if e['kind'] == 'mutual'), None)
             if mu and d['feed'] != 'table' and d['kind'] in ('fired', 'released', 'resigned'):
                 dep['kind'] = 'mutual'                 # any source calling it a mutual parting makes it one (a hand-entered kind stands)

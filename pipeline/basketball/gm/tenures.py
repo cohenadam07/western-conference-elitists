@@ -372,6 +372,11 @@ def apply_dates(t):
             elif kind == 'end' and d and (near_end or (t['end'] is None and d >= t['start'])):
                 t['end'], t['end_precision'], t['end_line'] = d, 'day', says
                 t.pop('end_window', None); t['sources'].append(src)
+            elif kind == 'announced' and d and near_end and t['start'] < d <= t['end']:
+                # the day his exit was announced, when it took effect later (put after his 'end' row): a successor named that
+                # day takes the credit from it (credit.named_the_same_day, Dec 9 2026); his last day stays as sourced
+                t['announced'] = d
+                t['sources'].append(src)
     t['sources'] = sorted(set(t['sources']))
     return t
 

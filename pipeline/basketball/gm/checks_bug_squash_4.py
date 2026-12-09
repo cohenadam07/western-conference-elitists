@@ -247,5 +247,22 @@ for n, c in cards:
         badi.append(f"{n}: {m.group(1)} vs {c['inherited']['0.05']}")
 check('B37 "what he inherited" in the report rounds as the card does', not badi, '; '.join(badi[:3]))
 
+# Reply 08 (Dec 9 2026): a successor named the day the outgoing head's exit was announced has those days in full, flagged
+sil = [d for d in dec if d['type'] == 'coach hire' and d.get('coach_id') == 'silasst01c' and d['team'] == 'HOU']
+check("R08 Silas's Houston hire (2020) is Stone's in full, still flagged",
+      len(sil) == 1 and [(p['person'], p['weight']) for p in sil[0]['credit']['people']] == [('Rafael Stone', 1.0)]
+      and 'successor named the same day' in (sil[0]['credit'].get('flag') or ''), sil[0]['credit'] if sil else 'missing')
+byid = {t['tenure_id']: t for t in ten}
+split = [f"{f} {s['from']}..{s['to']}" for f, segs in credit.items() for s in segs if len(s['people']) > 1 and CR.named_the_same_day(s, s['people'], byid)]
+moved = [f"{f} {s['from']}" for f, segs in credit.items() for s in segs if s.get('named_same_day')]
+check('R08 no day split between a head whose exit was announced and the successor named that day', not split and bool(moved),
+      f"{len(moved)} handovers to the successor; still split: {split[:4]}")
+# Reply 08: "not retained" is a firing, flagged with what the source says
+nr = {d['coach_id']: d for d in dec if d['type'] == 'coach firing' and (d.get('coach_id'), d['date']) in (('brooksc01c', '2021-06-16'), ('silasst01c', '2023-04-10'))}
+check('R08 "not retained" graded as a firing, flagged as the source says (Brooks 2021, Silas 2023)',
+      set(nr) == {'brooksc01c', 'silasst01c'} and 'contract not renewed' in nr['brooksc01c']['low_confidence']
+      and 'option declined' in nr['silasst01c']['low_confidence'] and all(d['at_time'] is not None for d in nr.values()),
+      '; '.join(f"{k} {d['date']} {d['low_confidence']} at the time {d['at_time']}" for k, d in nr.items()) or 'missing')
+
 print(f'\n{len(FAIL)} failed' if FAIL else '\nall passed')
 sys.exit(1 if FAIL else 0)

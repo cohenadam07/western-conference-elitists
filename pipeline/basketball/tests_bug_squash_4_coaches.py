@@ -418,5 +418,57 @@ class Review(unittest.TestCase):
         self.assertEqual(len(idx[("BRK", "2016-01-10")]), 2)
 
 
+
+class Reply08(unittest.TestCase):
+    """Reply 08 (Dec 9 2026). Each fails on 55ff528aaf.
+    2. "Not retained" is graded as a firing, flagged with what the source says (Brooks 2021, Silas 2023).
+    3. Sacramento named Mike Woodson interim the day it fired Doug Christie (Dec 3 2026)."""
+
+    def moves(self, tenures, extra=()):
+        import coach_moves as CM
+        ev = CM.table_events() + CM.espn_events(list(extra), lambda team, date: team)
+        names = {"brooksc01c": "Scott Brooks", "unselwe02c": "Wes Unseld Jr.", "silasst01c": "Stephen Silas", "udokaim01c": "Ime Udoka",
+                 "chrisdo01c": "Doug Christie", "woodsmi01c": "Mike Woodson"}
+        return CM.moves(CM.spells(tenures, FR), ev, lambda c: names.get(c, c), "2026-12-08"), ev, CM
+
+    def not_retained(self):
+        return self.moves([ten("2020-21", "WAS", "brooksc01c", "2020-12-23", "2021-06-02", g=77),
+                           ten("2021-22", "WAS", "unselwe02c", "2021-10-20", "2022-04-10"),
+                           ten("2022-23", "HOU", "silasst01c", "2022-10-19", "2023-04-09"),
+                           ten("2023-24", "HOU", "udokaim01c", "2023-10-25", "2024-04-14")])
+
+    def test_2_not_retained_is_a_firing(self):
+        mv, ev, CM = self.not_retained()
+        self.assertIn("not retained", CM.FIRING_KINDS)
+        got = {m["coach"]: (m["departure"]["date"], m["departure"]["kind"], m["departure"].get("why")) for m in mv if m["departure"]}
+        self.assertEqual(got["brooksc01c"], ("2021-06-16", "not retained", "contract not renewed"))   # "will not extend the contract"
+        self.assertEqual(got["silasst01c"], ("2023-04-10", "not retained", "option declined"))        # "not to pick up his option"
+
+    def test_2_graded_and_flagged(self):
+        import collections
+        mv, ev, CM = self.not_retained()
+        pages = {c: ({"name": c}, {(t, y): (v, 82.0) for t, y, v in rows}) for c, rows in {
+            "brooksc01c": [("WAS", 2020, 1.0), ("WAS", 2021, 0.5)], "unselwe02c": [("WAS", 2022, -2.0)],
+            "silasst01c": [("HOU", 2021, -3.0), ("HOU", 2022, -2.0), ("HOU", 2023, -1.0)], "udokaim01c": [("HOU", 2024, 2.0)]}.items()}
+        ns = grade_functions(("coach_firings", "season_of", "w", "_season", "stable_id"), HERE, collections=collections,
+                             coach_moves_loaded=lambda: (mv, ev, CM), coach_pages=lambda: pages, np=__import__("numpy"),
+                             credit=lambda team, d: {"people": [{"person": "GM " + team, "weight": 1.0}]}, TODAY="2026-12-08",
+                             POINTS_PER_WIN=31.7, HORIZON=10, DISCOUNT=0.0, KEPT={})
+        out = {d["coach_id"]: d for d in ns["coach_firings"]()}
+        self.assertEqual(out["brooksc01c"]["low_confidence"], ["contract not renewed", CM.HAND_NOTE])
+        self.assertEqual(out["silasst01c"]["low_confidence"], ["option declined", CM.HAND_NOTE])
+        self.assertEqual((out["silasst01c"]["date"], out["silasst01c"]["credit"]["people"][0]["person"]), ("2023-04-10", "GM HOU"))
+        self.assertIsNotNone(out["silasst01c"]["at_time"])
+
+    def test_3_woodson_interim_the_day_christie_was_fired(self):
+        mv, ev, CM = self.moves([ten("2026-27", "SAC", "chrisdo01c", "2026-10-21", "2026-12-02", g=21),
+                                 ten("2026-27", "SAC", "woodsmi01c", "2026-12-04", "2026-12-07", g=3)],
+                                [espn("2026-12-03", "SAC", "Fired head coach Doug Christie.")])
+        h = next(m for m in mv if m["coach"] == "woodsmi01c")["hire"]
+        self.assertEqual((h["date"], h["kind"], h["estimated"], h["hand"]), ("2026-12-03", "interim", False, True))
+        self.assertTrue(h["source"].startswith("https://www.nba.com/news/kings-fire-coach-doug-christie"))
+        dp = next(m for m in mv if m["coach"] == "chrisdo01c")["departure"]
+        self.assertEqual((dp["date"], dp["kind"]), ("2026-12-03", "fired"))
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

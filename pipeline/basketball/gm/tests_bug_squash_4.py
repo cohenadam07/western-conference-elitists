@@ -256,5 +256,45 @@ class B39_B41(unittest.TestCase):
         self.assertEqual(TC.pick_code('PHO', None), 'PHX')
 
 
+class Reply08(unittest.TestCase):
+    """Reply 08 (Dec 9 2026): a successor named the day the outgoing head's exit was announced is credited from that day,
+    and the outgoing head's credit ends there (before, the days both were listed were split 50/50). Fails on 55ff528aaf."""
+
+    def seg(self, team, allt, day):
+        segs = CR.resolve(CR.segments_for(team, allt), {t['tenure_id']: t for t in allt})
+        return next(s for s in segs if s['from'] <= day <= s['to'])
+
+    def test_houston_2020_stone_has_the_silas_hire_in_full(self):
+        morey = tenure('Morey', 'ZZH', '2007-05-10', 'day', '2020-11-01', 'day')
+        morey['announced'] = '2020-10-15'                        # announced Oct 15, left Nov 1
+        stone = tenure('Stone', 'ZZH', '2020-10-15', 'day', None, 'active')
+        s = self.seg('ZZH', [morey, stone], '2020-10-30')        # Silas hired Oct 30
+        self.assertEqual([(p['person'], p['weight']) for p in s['people']], [('Stone', 1.0)])
+        self.assertEqual((s['from'], s['to']), ('2020-10-15', '2020-11-01'))
+        self.assertIn('exit announced and successor named the same day: credited to Stone from 2020-10-15', s['flag'])   # the flag stays
+        self.assertEqual(self.seg('ZZH', [morey, stone], '2020-10-14')['people'][0]['person'], 'Morey')
+
+    def test_a_same_day_handovers_day_goes_to_the_successor(self):
+        kup = tenure('Kupchak', 'ZZL', '2000-04-20', 'day', '2017-02-21', 'day')
+        magic = tenure('Johnson', 'ZZL', '2017-02-21', 'day', '2019-04-10', 'day')
+        s = self.seg('ZZL', [kup, magic], '2017-02-21')
+        self.assertEqual([(p['person'], p['weight']) for p in s['people']], [('Johnson', 1.0)])
+        self.assertTrue(s.get('flag'))
+        self.assertEqual(kup['end'], '2017-02-21')               # his last day stays as sourced
+
+    def test_a_successor_named_before_the_exit_is_not_this(self):
+        # Detroit 2018: Stefanski named May 24, Bower fired June 1: the hierarchy rule decides, as before
+        bower = tenure('Bower', 'ZZD', '2018-05-08', 'day', '2018-06-01', 'day')
+        stef = tenure('Stefanski', 'ZZD', '2018-05-24', 'day', None, 'active')
+        s = self.seg('ZZD', [bower, stef], '2018-05-28')
+        self.assertEqual(sorted(p['person'] for p in s['people']), ['Bower', 'Stefanski'])
+        self.assertEqual(s['split'], 'hierarchy not sourced')
+
+    def test_morey_announced_on_oct_15_left_on_nov_1(self):
+        t = tenure('Daryl Morey', 'HOU', '2007-05-10', 'day', '2020-06-30', 'offseason', ew=['2020-06-30', '2020-12-21'])
+        T.apply_dates(t)
+        self.assertEqual((t['end'], t['end_precision'], t.get('announced')), ('2020-11-01', 'day', '2020-10-15'))
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=1)

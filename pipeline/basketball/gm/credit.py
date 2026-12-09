@@ -340,12 +340,52 @@ def who(seg_people, name, allt):
     return next((p for p in seg_people if same_person(p['person'], name) or (facts.SAME_PERSON.get(name) and allt[p['tenure_id']]['person_id'] == facts.SAME_PERSON[name][0])), None)
 
 
+def exit_named(t):
+    """The day a listed head's exit was announced, when a source dates it: his dated last day (fired or resigned that
+    day), or the announcement of a departure that took effect later (tenures.py, facts.DATES 'announced')."""
+    if t.get('kind', 'br') != 'br' or not t['end']:
+        return None
+    return t.get('announced') or (t['end'] if t['end_precision'] == 'day' else None)
+
+
+def named_the_same_day(s, ppl, allt):
+    """[(outgoing, successor)] in a segment: a listed head whose exit was announced the day a successor with a dated
+    start was named (reply 08, Dec 9 2026; REVIEW: decided by Claude (chat) on Adam's behalf). The successor is in charge
+    from that day and the outgoing head's credit ends there. Until then both were credited half of every day they were
+    both listed: a same-day handover's one day, and Houston's Oct 15 to Nov 1, 2020 (Morey announced his exit on Oct 15,
+    the day Stone was named GM, and left on Nov 1), when Silas's hire was half each. A successor named before the exit
+    was announced (Stefanski at Detroit, May 24, 2018, a week before Bower's firing) is not this, and keeps the rule
+    below."""
+    new = [allt[p['tenure_id']] for p in ppl if allt[p['tenure_id']].get('kind', 'br') in ('br', 'fact') and allt[p['tenure_id']]['start_precision'] == 'day']
+    out = []
+    for p in ppl:
+        a = allt[p['tenure_id']]
+        day = exit_named(a)
+        b = next((b for b in new if day and b is not a and b['start'] == day and a['start'] < day <= s['from']
+                  and not same_person(a['person'], b['person'])), None)
+        if b:
+            out.append((p, b))
+    return out
+
+
 def resolve(segs, allt):
     """The hierarchy rule (Nov 22): a clear lead takes the credit; a No. 2 is recorded under him;
-    equal split only for real co-leads, undated handovers and same-day handovers."""
+    equal split only for real co-leads, undated handovers and same-day handovers the rule below does not take. A successor
+    named the day his predecessor's exit was announced takes the days both are listed, flagged (Dec 9 2026)."""
     for s in segs:
         ppl = s['people']
         s['under'] = []
+        gone = named_the_same_day(s, ppl, allt) if len(ppl) > 1 else []
+        if gone and len(gone) < len(ppl):
+            out_ids = {p['tenure_id'] for p, b in gone}
+            ppl = [p for p in ppl if p['tenure_id'] not in out_ids]
+            w = round(1.0 / len(ppl), 6)
+            ppl = [dict(p, weight=w) for p in ppl]
+            ppl[-1]['weight'] = round(1.0 - w * (len(ppl) - 1), 6)
+            s['people'] = ppl
+            note = '; '.join(sorted({f"exit announced and successor named the same day: credited to {b['person']} from {b['start']}" for p, b in gone}))
+            s['flag'] = '; '.join(x for x in (s.get('flag'), note) if x)
+            s['named_same_day'] = sorted({(p['person'], b['person'], b['start']) for p, b in gone})
         if len(ppl) < 2:
             s['split'] = 'one person' if ppl else s.get('split')
             continue

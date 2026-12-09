@@ -60,8 +60,10 @@ Outputs in `out/`: `gm_tenures.json` (nba.gm_tenures), `gm_credit.json` (the cre
   No. 2, written to `out/gm_under.json` ("under [lead]"), shown on his page and never counted. The lead is
   decided by a sourced reporting line or final-say statement (`facts.HIERARCHY`), else by a clearly higher
   sourced title (president > executive VP > senior VP > GM or VP of basketball operations). Equal credit
-  only for real co-leads (a source names them as joint heads, or equal titles), undated handovers and
-  same-day handovers. Where no title or line is sourced the segment is split equally and flagged.
+  only for real co-leads (a source names them as joint heads, or equal titles) and undated handovers. Where
+  no title or line is sourced the segment is split equally and flagged. A successor named the day the
+  outgoing head's exit was announced is credited from that day, flagged (Dec 9 2026: before, a same-day
+  handover's day and Houston's Oct 15-Nov 1, 2020 were split equally).
 - **One team at a time:** `checks1.py` fails if anyone (head or No. 2) holds jobs at two franchises on the
   same day; a same-day move (left one, joined the other on that dated day) is allowed.
 - **Names:** same first name and a near-identical surname is one person (ESPN's "D'Allesandro"). A shared

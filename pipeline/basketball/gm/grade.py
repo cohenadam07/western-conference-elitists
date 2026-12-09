@@ -1192,8 +1192,9 @@ def coaches():
 
 
 def coach_firings():
-    """A firing (B34, Dec 2026): a departure coach_moves.py dates from a source as fired, a mutual parting or a
-    reassignment, plus a firing a coach page dates that no spell took (before 1996-97, when the games begin). 2002-03 on,
+    """A firing (B34, Dec 2026): a departure coach_moves.py dates from a source as fired, a mutual parting, a
+    reassignment or not retained (a contract not renewed or an option declined, flagged so; Dec 9 2026), plus a firing
+    a coach page dates that no spell took (before 1996-97, when the games begin). 2002-03 on,
     graded: the fired coach's projected wins above talent (his games-weighted record before the firing, shrunk by three
     seasons of zero) against what the replacement actually delivered over the same games, at 31.7 points a win. At the
     time: the average replacement's rate (measured) against that projection, over three seasons. A resignation, a
@@ -1233,7 +1234,8 @@ def coach_firings():
             cr = {'people': [], 'note': "the fired coach was also the head of basketball operations: an owner's decision, credited to no GM"}
         elif CM.owner_line(dp, team):
             cr = {'people': [], 'note': CM.OWNER_NOTE}
-        lc = (['announced as a mutual parting'] if dp['kind'] == 'mutual' else []) + ([CM.HAND_NOTE] if dp.get('hand') else [])
+        lc = (['announced as a mutual parting'] if dp['kind'] == 'mutual' else []) + \
+             ([dp.get('why') or 'not retained'] if dp['kind'] == 'not retained' else []) + ([CM.HAND_NOTE] if dp.get('hand') else [])
         rec = {'type': 'coach firing', 'team': team, 'date': d, 'agreed': d, 'coach': c['name'], 'coach_id': cid, 'models': ['coaching-savant w_talent'],
                'low_confidence': lc, 'credit': cr,
                'source': dp.get('source') or f"https://wcehoops.com/basketball-coaching-savant.html#{cid}"}
