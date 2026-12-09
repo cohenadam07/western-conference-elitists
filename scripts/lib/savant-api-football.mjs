@@ -449,6 +449,15 @@ export function buildFootballApi({ data, current = null, html, through = null, c
     const e = regressed(p, m, season)
     return e ? e.v : null
   }
+  // ep for the "likely to settle" board. The page's estOf() takes a low-sample man's estimate,
+  // or his own number when there is none (regressed() is null when too few qualified players
+  // at his position have the stat to make a prior), and ranks it among everyone's estimates.
+  // Until Dec 2026 that second case wrote nothing, and the connector gave a null percentile
+  // where the page drew one (2026 RB RACR: Kyren Williams, Jadarian Price).
+  function setEp(ep, mt, v, pos, season) {
+    const pe = percentile(v, estPool(mt.key, pos, season), mt.lower)
+    if (pe != null) ep[mt.key] = pe
+  }
   const estPools = new Map()
   function estPool(key, pos, season) {
     const ck = `${key}|${pos}|${season}`
@@ -943,6 +952,7 @@ export function buildFootballApi({ data, current = null, html, through = null, c
               xlow.push(mt.key)
               const e = regressed(p, mt, season)
               if (e) xsettle[mt.key] = [e.v, percentile(e.v, estPool(mt.key, pos, season), mt.lower)]
+              else if (live) setEp(ep, mt, v, pos, season)   // no estimate: the page ranks his own number
             } else if (live) {
               const pe = percentile(v, estPool(mt.key, pos, season), mt.lower)
               if (pe != null) ep[mt.key] = pe
@@ -963,6 +973,7 @@ export function buildFootballApi({ data, current = null, html, through = null, c
             // half and print a digit off from the page (.065 as "0.07" where the page,
             // holding .06499999, prints "0.06").
             if (e) settle[mt.key] = [e.v, percentile(e.v, estPool(mt.key, pos, season), mt.lower)]
+            else if (live) setEp(ep, mt, v, pos, season)     // no estimate: the page ranks his own number
           } else if (live) {
             const pe = percentile(v, estPool(mt.key, pos, season), mt.lower)
             if (pe != null) ep[mt.key] = pe
@@ -1137,7 +1148,7 @@ export function buildFootballApi({ data, current = null, html, through = null, c
       low: 'Keys of stats whose denominator is under the stabilization threshold (metrics[].lowSampleBelow of metrics[].den, or his position\'s line in lowSampleBelowByPosition). Quote them with that caveat.',
       est: 'Keys of stats that are estimates for now: they are worked out from snap counts until the season\'s play-by-play lineups are published, which is after the Super Bowl (the season file\'s own `est` is true until then). The page tags these rows "est.".',
       xm: 'Stats from panels the card drops for a thin sample (see off), in the same shape as m. The page\'s Leaderboard Builder still ranks them. xlow and xsettle are low and settle for these.',
-      ep: 'Season in progress only: for each settled stat (in m or xm), its percentile among every qualified player\'s "likely to settle" estimate at his position. The Leaderboard Builder colours a settled number this way when it ranks on where numbers are likely to settle.',
+      ep: 'Season in progress only: for each settled stat (in m or xm), and each low-sample one with no estimate to give (ranked on his own number, as the page does), its percentile among every qualified player\'s "likely to settle" estimate at his position. The Leaderboard Builder colours a settled number this way when it ranks on where numbers are likely to settle.',
       settle: 'Season in progress only, for the stats in low: [where the number is likely to settle, its percentile among the same estimate for every qualified player at his position]. The estimate is his number so far blended with what is normal at his position and with his own last season, weighted by how little there is so far. It is the diamond on a hollow bar.',
       role: 'The page\'s depth-chart badge, 2025 on, or absent where the page shows none: {spot, listed, at}. spot is the named spot where it says more than his position does (a left tackle, a nickel back), else null; listed is his best place in the chart\'s order when that is behind the starters (2 = listed second), else null; at is the spot or position in words. It is the order a depth chart lists a position in, not where he lined up on each play or how much he played.',
       st: 'Season in progress only: his roster status in the latest week on file when he is not on the active roster (injured reserve, practice squad and so on).',
