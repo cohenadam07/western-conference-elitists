@@ -511,7 +511,8 @@ test('a game log is the page\'s weekly chart: every game\'s number, its level, t
         const plot = drawn && { pts: JSON.parse(JSON.stringify(drawn.pts || null)) }   // out of the sandbox's realm
         assert.ok(plot && plot.pts, `${season} ${r.name} ${st.key}: the page drew nothing`)
         const want = plot.pts.map((p) => (p.kind === 'val' ? [p.w, p.v, p.pct] : [p.w, null, null]))
-        const mine = got.structured.games.map((g) => (g.status === 'played' && g.stats[st.key] ? [g.week, g.stats[st.key].value, g.stats[st.key].level] : [g.week, null, null]))
+        // through JSON, as a client gets it and as the page's side is above: a -0.0 in a weekly file is a 0 (Dec 2026)
+        const mine = JSON.parse(JSON.stringify(got.structured.games.map((g) => (g.status === 'played' && g.stats[st.key] ? [g.week, g.stats[st.key].value, g.stats[st.key].level] : [g.week, null, null]))))
         assert.deepEqual(mine, want, `${season} ${r.name} ${st.key}: game by game`)
         nGames += want.length
       }
