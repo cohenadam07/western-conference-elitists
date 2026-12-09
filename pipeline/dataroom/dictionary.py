@@ -258,10 +258,13 @@ NBA_SHOTS = {
     'distance': C('Shot distance', 'feet', NBA, '1996-97'),
     'x': C('Court x: tenths of a foot from the hoop, sideline to sideline (the NBA\'s LOC_X)', 'tenths of a foot', NBA, '1996-97'),
     'y': C('Court y: tenths of a foot from the hoop toward half court (LOC_Y)', 'tenths of a foot', NBA, '1996-97'),
+    # Which seasons hold it (bug squash reply 10, Dec 2026): the season in progress, from ESPN. A finished season gets it
+    # only when it is rebuilt with nba_assisted.py on the Mac, a step of its own; say so here when that is done.
     'assisted': flag('Assisted: 1 when a teammate is credited with the assist on this made shot, 0 when not; null for a missed shot',
-                     'ESPN play-by-play, matched to the NBA\'s made shots by date, team, period and second (pipeline/dataroom/nba_assisted.py); ESPN alone for the season in progress', '2003-04',
-                     'Null before 2003-04 (ESPN\'s 2002-03 play-by-play misses much of January and February 2003, so only 80% of that season\'s made shots match) and for the ~0.1% of shots that could not be matched one to one. '
-                     'Checked against the NBA\'s box score: 2025-26, the flags equal its assists in 98.5% of team-games (within one in 99.8%), -0.05% over the season; 2004-05, 96.0% (98.0%), -0.9%'),
+                     'ESPN\'s own record of the assist in the season in progress; for a finished season, ESPN play-by-play matched to the NBA\'s made shots by date, team, period and second (pipeline/dataroom/nba_assisted.py)', '2026-27',
+                     'Filled from 2026-27 (the season in progress) on. 2003-04 to 2025-26 are null until each is rebuilt with the play-by-play join, which has not been published yet (Dec 2026); '
+                     'before 2003-04 there is none (ESPN\'s 2002-03 play-by-play misses much of January and February 2003, so only 80% of that season\'s made shots match). '
+                     'The join, measured against the NBA\'s box score when it was built: 2025-26, the flags equal its assists in 98.5% of team-games (within one in 99.8%), -0.05% over the season; 2004-05, 96.0% (98.0%), -0.9%'),
 }
 
 # ---------------------------------------------------------------- CFB

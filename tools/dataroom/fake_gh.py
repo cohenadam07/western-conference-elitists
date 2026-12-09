@@ -5,6 +5,7 @@ Only the calls pipeline/dataroom/push.sh and live.py make. The commits and conte
 ($FAKE_GH_ORIGIN). `-q` is handed to jq, as gh does. FAKE_GH_FAIL_UPLOAD=N fails the first N uploads (after the
 bytes have landed, the way a dropped connection can)."""
 import datetime as dt
+import fnmatch
 import hashlib
 import json
 import os
@@ -154,6 +155,25 @@ def release(args):
         save(s)
         if s['uploads'] <= int(os.environ.get('FAKE_GH_FAIL_UPLOAD', '0')):
             fail('connection reset by peer')
+        return 0
+    if sub == 'download':
+        # gh release download <tag> -p <name> -D <dir> [--clobber]: the asset's bytes as the release holds them
+        # (pipeline/dataroom/fetch.py; FAKE_GH_DOWNLOADS counts the calls, for the tests)
+        r = s['releases'].get(tag)
+        if not r:
+            fail('release not found')
+        pat = rest[rest.index('-p') + 1]
+        dest = rest[rest.index('-D') + 1] if '-D' in rest else '.'
+        hits = [a for a in r['assets'] if fnmatch.fnmatchcase(a['name'], pat)]
+        if not hits:
+            fail(f'no assets match the file pattern {pat}')
+        os.makedirs(dest, exist_ok=True)
+        for a in hits:
+            shutil.copyfile(os.path.join(FILES, str(a['id'])), os.path.join(dest, a['name']))
+        n = os.environ.get('FAKE_GH_DOWNLOADS')
+        if n:
+            with open(n, 'a') as f:
+                f.write(f'{tag} {pat}\n')
         return 0
     fail(f'fake gh: no such call: release {sub}', 2)
 
