@@ -6851,7 +6851,7 @@ function renderWW(){
   const sel=WWS.sel[sk], names=mates.filter(function(m){return sel.indexOf(m.id)>=0;}).map(function(m){return m.name;});
   const r=SavantWW.split(doc,cur.id,sel,WWS.mode);
   const games=WWS.mode==='games';
-  const sample=function(s){return (games?s.games+' g · ':'')+Math.round(s.minutes).toLocaleString()+' min · '+s.possessions.toLocaleString()+' poss';};
+  const sample=function(s,none){return s.never&&!games?none:(games?s.games+' g · ':'')+Math.round(s.minutes).toLocaleString()+' min · '+s.possessions.toLocaleString()+' poss';};
   const many=names.length>1;
   const wl=many?'With any of them':'With '+(names[0]||''), ol=many?'Without '+(names.length===2?'both':'all '+names.length):'Without '+(names[0]||'');
   const seg=function(v,l){return '<button type="button" data-ww="mode" data-v="'+v+'" aria-pressed="'+(WWS.mode===v)+'">'+l+'</button>';};
@@ -6879,7 +6879,7 @@ function renderWW(){
   el.innerHTML='<h2 class="col-h panel-h" data-k="ww" title="Click for what this is and how it’s calculated">With / without</h2>'
     +'<div class="ww-ctl"><div class="seg" role="group" aria-label="Split by">'+seg('floor','Minutes on the floor')+seg('games','Games he missed')+'</div>'+teamSel+'</div>'
     +'<div class="ww-chips" role="group" aria-label="Teammates">'+chips+'</div>'
-    +'<div class="ww-sides"><div><b>'+wl+'</b>'+sample(r.with)+'</div><div><b>'+ol+'</b>'+sample(r.without)+'</div></div>'
+    +'<div class="ww-sides"><div><b>'+wl+'</b>'+sample(r.with,'under a minute on the floor together')+'</div><div><b>'+ol+'</b>'+sample(r.without,'under a minute on the floor without '+(many?'them':'him'))+'</div></div>'
     +'<div class="ww-scroll"><table class="ww-table"><tr><th>'+curSeason+'</th><th>With</th><th>Without</th><th>Diff</th></tr>'+body+'</table></div>'
     +short
     +'<div class="pt-note">Diff is without minus with; red is better for him. Hatched: under that stat’s settle point. Not splittable, because the data has no record of who was on the floor: '

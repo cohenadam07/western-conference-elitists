@@ -51,7 +51,7 @@
     "check:dataroom-health": "node tools/dataroom/health.mjs",
     "check:sql-season-filter": "SQL_LIVE=1 node --test tools/analysis/season_filter.mjs",
     "check:ledger": "node tools/audit/ledger.mjs",
-    "check:bug-squash": "python3 -W ignore pipeline/basketball/tests_bug_squash.py && python3 -W ignore pipeline/college/test_bug_squash.py",
+    "check:bug-squash": "python3 -W ignore pipeline/basketball/tests_bug_squash.py && python3 -W ignore pipeline/college/test_bug_squash.py && python3 -W ignore pipeline/basketball/tests_bug_squash_2.py && node --test tools/bug-squash/wave2.mjs",
     "check:dataroom-publish": "bash tools/dataroom/publish_order.test.sh",
     "check:dataroom-reconcile": "python3 tools/dataroom/reconcile.py",
     "check:audit-cbb-onoff": "python3 -W ignore pipeline/college/audit_onoff.py",

@@ -65,7 +65,7 @@ def season_values(c, lg):
     sp = _g(c, "splits", "market_n") or {}
     if sp.get("cover") is not None:
         v["ats"] = (100.0 * sp["cover"], sp["games"])
-    if RO:
+    if RO and RO.get("games") is not None:      # a Rotation Map, not a stray number (see pass_two, Dec 2026)
         sc = RO.get("off_script")
         v["stability"] = (100.0 * (1 - sc) if sc is not None else None, RO["games"])
         v["chosen_dev"] = (100.0 * RO["by_cause"]["choice"] if RO["by_cause"].get("choice") is not None else None, RO["games"])
@@ -86,7 +86,12 @@ def season_values(c, lg):
         v["youth_share"] = (100.0 * MV["young_min_share"], g); v["rookie_share"] = (100.0 * MV["rookie_min_share"], g)
     if U and U.get("stagger", {}).get("2"):
         v["stagger2"] = (100.0 * U["stagger"]["2"]["apart"], g)
+    # the games the play-by-play covers: what management and identity are computed over (cts.covered), so
+    # their weight in a career (Dec 2026; before, a 2002-03 season weighed in at 82 games for 51 counted)
+    gp = (I or {}).get("games", g)
+    g_all = g
     if M:
+        g = gp
         v["to_g"] = (M["to_g"], g); v["to_run"] = (100.0 * M["to_run_share"] if M["to_run_share"] is not None else None, int(round(M["to_g"] * g)))
         v["unused"] = (M["unused_close"], M["close_finishes"])
         v["ato"] = (M["ato_own"], M["ato_own_n"]); v["ato_vs"] = (M["ato_own"] - M["hc_ppp"] if M["ato_own"] is not None and M["hc_ppp"] is not None else None, M["ato_own_n"])
@@ -106,7 +111,9 @@ def season_values(c, lg):
         v["foul_up3"] = (100.0 * M["foul_up3"] if M["foul_up3"] is not None else None, M["foul_up3_n"])
         v["two41"] = (M["two41_g"], g); v["eoq"] = (M["eoq_ppp"], M["eoq_n"]); v["chase"] = (100.0 * M["chase"] if M["chase"] is not None else None, M["chase_n"])
         v["adv_to"] = (M["adv_to"] / g if g else None, g); v["clutch_net"] = (M["clutch_net"], M["clutch_poss"])
+        g = g_all
     if I:
+        g = gp
         v["pace"] = (I["pace"], g); v["sec_poss"] = (I["sec_poss"], g); v["early"] = (100.0 * I["early_share"] if I["early_share"] is not None else None, g)
         v["trans"] = (100.0 * I["trans_share"] if I["trans_share"] is not None else None, g); v["fg3r"] = (100.0 * I["fg3r"] if I["fg3r"] is not None else None, g)
         d = I["diet"]
@@ -120,6 +127,7 @@ def season_values(c, lg):
         v["o_mid"] = (100.0 * od["mid"][0] if od.get("mid") and od["mid"][0] is not None else None, g); v["o_ftr"] = (100.0 * I["o_ftr"] if I["o_ftr"] is not None else None, g)
         v["o_tov"] = (I["o_tov_pct"], g); v["stl100"] = (I["stl100"], g); v["drb_pct"] = (100.0 * I["drb_pct"] if I["drb_pct"] is not None else None, g)
         v["o_trans"] = (100.0 * I["o_trans_share"] if I["o_trans_share"] is not None else None, g); v["pf100"] = (I["pf100"], g); v["o_efg"] = (100.0 * I["o_efg"] if I["o_efg"] is not None else None, g)
+        g = g_all
     elif NB and NB.get("stats"):
         s = NB["stats"]
         v["pace"] = (s["pace"], g); v["fg3r"] = (100.0 * s["fg3r"], g); v["ftr"] = (100.0 * s["ftr"] if s["ftr"] is not None else None, g); v["ast_pct"] = (100.0 * s["ast_pct"] if s["ast_pct"] is not None else None, g)

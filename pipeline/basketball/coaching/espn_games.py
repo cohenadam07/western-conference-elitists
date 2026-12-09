@@ -197,6 +197,11 @@ def fetch(season, workers=8, log=print):
     log(f"{season}: {len(index)} games ({sum(1 for v in index.values() if v[1] == 2)} regular season, "
         f"{sum(1 for v in index.values() if v[1] == 3)} playoffs, {sum(1 for v in index.values() if v[1] == PLAY_IN_TYPE)} play-in); "
         f"{len(todo)} newly fetched, {len(failed)} failed ({time.time() - t0:.0f}s)")
+    if failed:
+        # Dec 2026: four 2025-26 playoff games failed on Oct 27 and were left out of the index with only a count
+        # here; a finished season is not fetched again by itself, so they stayed out (build.py now stops on it)
+        log(f"::warning::{season}: {len(failed)} ESPN game(s) not fetched, run fetch {season} again: "
+            + ", ".join(f"{g} ({err})" for g, err in failed[:10]))
     return index, failed
 
 

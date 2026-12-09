@@ -178,6 +178,40 @@ def load_bundle(out, season):
         return pickle.load(fh)
 
 
+def coach_on(ts, date, latest=False):
+    """The coach of a team's game on `date`, from its season's tenures (first and last game dates): the
+    tenure whose span holds the date; failing that, with `latest`, the tenure that ran latest before it.
+
+    `latest` is for two kinds of game no tenure spans. The season in progress: registry.py (a Mac step)
+    last saw the schedule some days ago, so a game after its last look goes to the coach of record; a
+    coach change since then shows once the Mac runs the registry again. And a play-in game (B26, Dec
+    2026): the registry reads the regular season and the playoffs only, so a team knocked out in the
+    play-in had no coach for those games (37 team-games, 2019-20 to 2025-26); it is the coach of its
+    last regular-season game, the rule registry.py uses for the playoffs."""
+    for t in ts:
+        if t["first"] and t["last"] and t["first"] <= date <= t["last"]:
+            return t["coach"]
+    if latest:
+        prior = [t for t in ts if t["first"] and t["first"] <= date]
+        if prior:
+            return max(prior, key=lambda t: t["last"] or t["first"])["coach"]
+    return None
+
+
+def takes_latest(season, kind, live):
+    """Does a game with no tenure spanning its date go to the team's latest coach (coach_on's `latest`)? In a
+    live season, and for a play-in game ("PI" in the games table, stype 5 in a game file) in any season (B26)."""
+    return season in live or kind in ("PI", 5)
+
+
+def game_coach(season, team, date, kind, nba_gid, amap, ten_by, live):
+    """The head coach of one team-game: the registry's assignment by NBA game id, else by date (coach_on), with
+    the latest coach in a live season and in the play-in (takes_latest). `kind` is the games table's type
+    ("RS", "PO", "PI") or a game file's stype (2, 3, 5)."""
+    c = amap.get(nba_gid, {}).get(team) if nba_gid else None
+    return c or coach_on(ten_by.get((season, team), []), date, latest=takes_latest(season, kind, live))
+
+
 def pass_one(seasons, reg, public, out, refresh=None):
     """refresh: None rebuilds every season; a list rebuilds only those and reloads the others'
     saved bundles (merge mode: the season in progress after a slate), so pass two sees the whole
@@ -189,20 +223,6 @@ def pass_one(seasons, reg, public, out, refresh=None):
         ten_by[(t["season"], t["team"])].append(t)
 
     live = set(refresh or []) | {current_season()}
-
-    def who_date(season, team, date):
-        ts = ten_by.get((season, team), [])
-        for t in ts:
-            if t["first"] and t["last"] and t["first"] <= date <= t["last"]:
-                return t["coach"]
-        # The season in progress: registry.py (a Mac step) last saw the schedule some days ago, so a
-        # game after its last look goes to the coach of record, the tenure that ran latest. A coach
-        # change since then shows once the Mac runs the registry again.
-        if season in live:
-            prior = [t for t in ts if t["first"] and t["first"] <= date]
-            if prior:
-                return max(prior, key=lambda t: t["last"] or t["first"])["coach"]
-        return None
 
     bundles = {}
     prev_min = None
@@ -245,13 +265,12 @@ def pass_one(seasons, reg, public, out, refresh=None):
         amap = {s: assign.get(season, {}) for s in (season,)}[season]
 
         def who_row(r):
-            c = amap.get(r.get("nba_gid"), {}).get(r["team"]) if r.get("nba_gid") else None
-            return c or who_date(season, r["team"], r["date"])
+            return game_coach(season, r["team"], r["date"], r.get("type"), r.get("nba_gid"), amap, ten_by, live)
 
         def who_g(g, team):
-            c = amap.get(g.get("nba_gid"), {}).get(team) if g.get("nba_gid") else None
-            return c or who_date(season, team, g["date"])
+            return game_coach(season, team, g["date"], g.get("stype"), g.get("nba_gid"), amap, ten_by, live)
         rows = CX.build(season, logs, proc, who_row, impact, arch, prev_min=prev_min)
+        check_gids(season, year, rows, finished=season != current_season())
         # league shooting for luck
         fg3m = fg3a = ftm = fta = 0.0
         for g in games:
@@ -315,6 +334,22 @@ def pass_one(seasons, reg, public, out, refresh=None):
         if proc:
             del proc, games
     return bundles
+
+
+def check_gids(season, year, rows, finished, log=log):
+    """Every game played from 2002-03 has an ESPN game. Dec 2026: four 2025-26 playoff games whose ESPN fetch
+    failed on Oct 27 vanished from the index, and their rows went out with no gid. A finished season with one
+    stops the build (fetch the season again: espn_games.py fetch <season>); the season in progress warns, as
+    tonight's games may not be fetched yet."""
+    nogid = [r for r in rows if not r.get("gid")]
+    if not nogid or year < 2002:
+        return
+    if finished:
+        raise SystemExit(f"{season}: {len(nogid)} team-game(s) with no ESPN game, e.g. "
+                         + ", ".join(f"{r['date']} {r['team']} v {r['opp']} ({r.get('nba_gid')})" for r in nogid[:6])
+                         + f"; run espn_games.py fetch {season}, then process.py {season}")
+    log(f"::warning::{season}: {len(nogid)} team-game(s) with no ESPN game yet: "
+        + ", ".join(f"{r['date']} {r['team']}" for r in nogid[:6]))
 
 
 def _through(dates):
@@ -384,6 +419,8 @@ def write_rotation_table(out, season, rot_rs, rot_po, names):
                 for pid, iv in gr["iv"].items():
                     pc = gr["pc"].get(pid) or [0, 0, 0, 0, 0]
                     data.append([gr["gid"], gr["date"], team, coach, kind, pid, names.get(pid), iv] + pc)
+                for pid, iv in (gr.get("iv_other") or {}).items():
+                    data.append([gr["gid"], gr["date"], team, coach, kind, pid, names.get(pid), iv] + [None] * 5)
     dump(os.path.join(out, "data", "rotation", f"{season}.json.gz"), dict(table="rotation", season=season, through=_through(x[1] for x in data), columns=cols, rows=data), gz=True)
 
 
@@ -449,11 +486,14 @@ def pass_two(bundles, reg, odds, public, out, seasons):
                 if sp:
                     E.update(w_spread=round(sum(r["w"] - pwin(r["spread"]) for r in sp), 2), spread_g=len(sp))
             u = b["units"].get((team, coach))
+            # "left on the table" sits in the Rotation Map, so only a coach-team-season with one gets it: since
+            # Dec 2026 a stint whose games all have partial play-by-play has no Rotation Map (Kevin McHale's 11
+            # games of 2015-16), and a rotation made here holding only this number broke season_values
             if u and parts:
                 for x in u["units5"]:
                     x["proj"] = MD.project(parts, x)
                 used = [x for x in u["units5"] if x.get("proj") is not None]
-                if used:
+                if used and c.get("rotation"):
                     best = max(x["proj"] for x in used)
                     mins = sum(x["min"] for x in used) or 1.0
                     c.setdefault("rotation", {})["left_table"] = round(sum(x["min"] * (best - x["proj"]) for x in used) / mins, 2)
@@ -681,9 +721,9 @@ def pass_two(bundles, reg, odds, public, out, seasons):
                 out_entries.append(dict(
                     coach=coach, coach_name=coaches[coach]["name"], first=r["game_rows"][0]["date"] if r["game_rows"] else None, last=r["game_rows"][-1]["date"] if r["game_rows"] else None,
                     rotation=dict(rows=r["rows"], games=r["games"], off_script=r["off_script"], by_cause=r["by_cause"], months=r["months"], closing=r["closing"], shape=r["shape"],
-                                  game_rows=[{k: v for k, v in gr.items() if k != "pc"} for gr in r["game_rows"]]),
+                                  game_rows=[{k: v for k, v in gr.items() if k not in ("pc", "iv_other")} for gr in r["game_rows"]]),
                     playoffs=dict(rows=po["rows"], games=po["games"], off_script=po["off_script"], by_cause=po["by_cause"], closing=po["closing"],
-                                  game_rows=[{k: v for k, v in gr.items() if k != "pc"} for gr in po["game_rows"]]) if po else None,
+                                  game_rows=[{k: v for k, v in gr.items() if k not in ("pc", "iv_other")} for gr in po["game_rows"]]) if po else None,
                     units5=u.get("units5", []), units2=u.get("units2", [])[:60], matrix=u.get("matrix", []), men=u.get("men", []), stagger=u.get("stagger"), onoff=u.get("onoff"),
                     team_rates=u.get("team_rates"), mvi=cts_index[(season, team, coach)].get("mvi")))
             tfile = dict(season=season, team=team, names=file_names, fair=b.get("fair_line"), parts=dict(a=parts["a"], b=parts["b"], pairs=parts["pairs"], pairings={}) if parts else None,
@@ -732,7 +772,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
     league = {}
     for season, b in sorted(bundles.items()):
         cl = list(b["cts"].values())
-        gw = lambda f: (lambda xs: round(sum(a * g for a, g in xs) / sum(g for _, g in xs), 4) if xs else None)([(f(c), c["results"]["g"]) for c in cl if f(c) is not None and c["results"]["g"]])  # noqa: E731
+        gw = lambda f: (lambda xs: round(sum(a * g for a, g in xs) / sum(g for _, g in xs), 4) if xs else None)([(f(c), (c.get("identity") or {}).get("games") or c["results"]["g"]) for c in cl if f(c) is not None and c["results"]["g"]])  # noqa: E731
         diet = {z: gw(lambda c, z=z: ((c.get("identity") or {}).get("diet") or {}).get(z, [None])[0]) for z in ("ra", "paint", "mid", "c3", "ab3")}
         odiet = {z: gw(lambda c, z=z: ((c.get("identity") or {}).get("o_diet") or {}).get(z, [None])[0]) for z in ("ra", "paint", "mid", "c3", "ab3")}
         syn = {}
@@ -806,13 +846,15 @@ def fmtv(unit, v):
 TABLE_DICT = {
     "games": "One row per team-game, 1996-97 on. Columns: season, nba_gid, gid (ESPN), date, type (RS/PO/PI), team, opp, home, w, pts, opp_pts, margin, coach, opp_coach; "
              "neutral, city, alt (m), travel_miles (from the previous game's place), tz_shift, tz_from_home, rest_days, b2b, three_in_four, trip_game, phase (first10/pre_asb/post_asb/last10), game_no; "
+             "pbp_ok (ESPN's play-by-play covers the game; where false, every column counted from it is null: possessions, pace, ratings, rates, luck, fouls, diet, transition, leads and quarter margins, clutch); "
+             "stints_ok (the game's stints add up to this final score with five named men a side, so on/off and plus-minus from nba.coaching_stints add up; false where ESPN's play-by-play drops a basket); "
              "poss, opp_poss, pace, ortg, drtg, efg, tov_pct, orb_pct, ftr, fg3r, ast_pct and the o_ versions allowed; luck (opp 3P/FT points above league rate); pf, o_pf, take_fouls; diet/o_diet (zone -> [share of FGA, FG%]); "
              "trans_share, o_trans_share; lead_max, deficit_max, sec_leading, h1_margin, q3_margin, q4_margin, ot, comeback, blown, clutch, garbage, officials, attendance; spread (team view), ou, provider, cover, over; "
              "wp_min, wp_max, wp_q4 (ESPN win probability, team view); missing (regular ids out), missing_impact (their BPM), starters, starters_same; opp_net_prior, opp_rank_prior, opp_tier_prior, own_net_prior (prior games only), "
              "opp_pace_prior, own_pace_prior, tempo_vs_expected, tempo_toward_own; opp_net_final, opp_playoff; returning_min_share, avg_age, avg_exp.",
     "stints": "One row per stint (a stretch with the same ten men), 2002-03 on: both fives (NBA player ids), period, clock at start and end, seconds, possessions, points, the home margin at the start, and each side's 3PM/3PA/FTM/FTA, FGA/FGM, OREB, DREB, TOV.",
     "units": "Five- and two-man units per coach-team-season, 2002-03 on: minutes, possessions, games, ratings, net, luck-adjusted net (adj), sample-adjusted net (est, k possessions toward the team), the projection from parts (proj, five-man, from Σ BPM alone; pair_adj is always empty: no lineup pairing met the bar), Σ BPM, the quality of opposing fives faced (oppq, Σ BPM), eFG, opponent eFG, ORB%, TOV%.",
-    "rotation": "One row per player-game for players on the coach's Rotation Map, 2002-03 on: intervals on the floor (seconds from tip-off), off-script minutes by cause (absence, blowout, foul trouble, choice) and scripted minutes.",
+    "rotation": "One row per player-game for every player who played, 2002-03 on, in games whose play-by-play covers the game (coaching_games.pbp_ok; an incomplete game has only part of its minutes and has no rows): intervals on the floor (seconds from tip-off), and for the players on the coach\'s Rotation Map (100+ minutes under him) off-script minutes by cause (absence, blowout, foul trouble, choice) and scripted minutes; those columns are null for the others, who have no usual windows to be off.",
     "decisions": "One row per event, 2002-03 on: timeouts, challenges, opponent runs (and whether a timeout answered them), fouling up three, two-for-ones, end-of-period possessions, foul-trouble spells. The legend in each file says what a-e hold for each kind.",
     "coaches": "Every coach Basketball-Reference lists, 1946-47 on: bio, head-coaching records by season and team, assistant stints, awards, Coach of the Year voting, transactions; the game-level tenures 1996-97 on; staffs by team-season; the acting-coach fixes; the tree.",
 }

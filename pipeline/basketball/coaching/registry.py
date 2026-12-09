@@ -272,9 +272,35 @@ def game_logs():
         if rows:
             # the NBA logs a few All-Star-week exhibition rows in old seasons with non-team ids; keep real franchises
             rows = [r for r in rows if r["team"] and r["opp"]]
+            rows = played(rows)
             rows.sort(key=lambda r: (r["date"], r["gid"]))
             out[s] = rows
     return out
+
+
+def playin_scores(season):
+    """{(date, franchise): points} from the NBA's play-in game log in the engine's cache (2019-20 on), {} where it
+    isn't there (the cloud, or a play-in not yet played). The play-in is not in the regular-season or playoff
+    logs, so its rows took ESPN's running score, which ends a basket off in some games (found by the wave 2
+    review, Dec 2026)."""
+    import pandas as pd
+    import savant_engine as E
+    key = E._key("LeagueGameLog", dict(season=season, season_type_all_star="PlayIn", player_or_team_abbreviation="T"), 0)
+    p = os.path.join(SAVANT, "cache", key + ".json")
+    if not os.path.exists(p):
+        return {}
+    out = {}
+    for r in pd.read_json(p).itertuples(index=False):
+        fr = TM.FRANCHISES.get(int(r.TEAM_ID)) or TM.franchise(r.TEAM_ABBREVIATION)
+        if fr:
+            out[(str(r.GAME_DATE)[:10], fr)] = int(r.PTS)
+    return out
+
+
+def played(rows):
+    """Game-log rows of games that were played. BOS at IND, Apr 16 2013 (0021201214), cancelled after the
+    Boston Marathon bombing and never made up, sits in the NBA's log at 0-0 as a loss for both (Dec 2026)."""
+    return [r for r in rows if not (r["pts"] == 0 and (r["pm"] or 0) == 0)]
 
 
 def assign_head_coaches(coaches, logs, log=print):

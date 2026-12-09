@@ -82,7 +82,10 @@ def game_counts(g, parsed):
     home, away = g["home"], g["away"]
     opp = {home: away, away: home}
     c = defaultdict(_blank)
-    plays = sorted((p for p in g["plays"] if p["period"]), key=lambda p: (p["period"], -p["clock"]))
+    # the parser's own play order: time order, plays ESPN logged twice dropped, each man under one id (Dec 2026,
+    # found by the wave 2 review: these counts had kept the baskets the stints drop, 401810087)
+    from espn_tables import chronological
+    plays = chronological(g)
     wp = dict(g.get("wp") or [])          # play id -> home win probability (recent seasons)
 
     # --- on the floor at a moment: from parse_game's stints

@@ -14,9 +14,10 @@
 //   hard  must hold, or the job fails (GitHub emails it): shots add up to the box score's attempts,
 //         no player-game twice, two teams a game, every game id once and the same games as the box
 //         scores (B10), assisted flags where built cover the made shots and add up to the assists (B51),
-//         college box points add up to the score
+//         stints add up to the final score with five a side wherever the build says so (B48), college box
+//         points add up to the score
 //   soft  a ::warning:: with the number: known gaps we want to watch (blank columns in the season in
-//         progress, games without stints, stint points short of the final score, college lineups)
+//         progress, games without stints, stint points in seasons built before stints_ok, college lineups)
 //
 // The files are the Parquet copies savant_sql reads (the "dataroom" release); the seasons come from
 // public/dataroom/parquet.json.gz in the checkout. DuckDB only reads local files here.
@@ -104,8 +105,34 @@ for (const season of pick('nba')) {
   if (st && cg) {
     const [rs, withStints] = await one(`SELECT count(DISTINCT g.gid), count(DISTINCT s.gid) FROM (SELECT DISTINCT gid FROM ${q(cg)} WHERE type = 'RS' AND gid IS NOT NULL AND pts > 0) g LEFT JOIN (SELECT DISTINCT gid FROM ${q(st)}) s USING (gid)`)
     add('nba', season, 'regular-season games with stints', 'soft', withStints >= 0.97 * rs, `${withStints} of ${rs}`, '97%')
-    const [teamGames, exact, worst] = await one(`WITH s AS (SELECT gid, home AS team, sum(pts_home) pts FROM ${q(st)} GROUP BY 1, 2 UNION ALL SELECT gid, away, sum(pts_away) FROM ${q(st)} GROUP BY 1, 2) SELECT count(*), sum((s.pts = g.pts)::INT), max(abs(g.pts - s.pts)) FROM s JOIN ${q(cg)} g ON g.gid = s.gid AND g.team = s.team`)
-    add('nba', season, 'stint points equal the final score', 'soft', exact >= 0.8 * teamGames, `${pct(exact, teamGames)}% of ${teamGames} team-games (worst miss ${worst})`, '80%', 'the rest are short, usually by one point')
+    // B48 (Dec 2026): a team's on-court plus-minus (nba.player_game_onoff) is five times its margin only if its stints
+    // add up to the final score with five named men a side. The build says which games do (coaching_games.stints_ok,
+    // from Dec 2026): here, from the published files, every one of them must, and the season must not lose many
+    // games to the flag.
+    // A season built before stints_ok existed keeps the old soft count until it is rebuilt. That is decided by the
+    // values, not the column: the Parquet writer keeps one schema per table, so once any season has stints_ok every
+    // season has the column, all null where its build predates it (found by the wave 2 review: the check read
+    // "null of 0" and "0 of 2634" on a season not yet rebuilt, which would have failed every day until a full rebuild).
+    const [hasCol] = await one(`SELECT count(*) FROM (DESCRIBE SELECT * FROM ${q(cg)}) WHERE column_name = 'stints_ok'`)
+    const [hasOk] = hasCol ? await one(`SELECT count(stints_ok) FROM ${q(cg)}`) : [0]
+    if (hasOk) {
+      const [whole, miss, worst, notFive, withStints] = await one(`WITH s AS (SELECT gid, home AS team, sum(pts_home) pts FROM ${q(st)} GROUP BY 1, 2 UNION ALL SELECT gid, away, sum(pts_away) FROM ${q(st)} GROUP BY 1, 2),
+        g AS (SELECT gid, team, pts FROM ${q(cg)} WHERE stints_ok AND gid IS NOT NULL)
+        SELECT count(*), coalesce(sum((coalesce(s.pts, 0) <> g.pts)::INT), 0), max(abs(g.pts - coalesce(s.pts, 0))),
+          (SELECT count(DISTINCT st.gid) FROM ${q(st)} st WHERE st.seconds > 0 AND st.gid IN (SELECT gid FROM g)
+             AND (coalesce(list_aggregate(from_json(CAST(st.home5 AS VARCHAR), '["VARCHAR"]'), 'count'), 0) <> 5
+               OR coalesce(list_aggregate(from_json(CAST(st.away5 AS VARCHAR), '["VARCHAR"]'), 'count'), 0) <> 5)),
+          (SELECT count(*) FROM ${q(cg)} WHERE gid IN (SELECT DISTINCT gid FROM ${q(st)}))
+        FROM g LEFT JOIN s USING (gid, team)`)
+      add('nba', season, 'stint points equal the final score where stints_ok', 'hard', miss === 0, `${miss} of ${whole} team-games off (worst ${worst ?? 0})`, '0')
+      add('nba', season, 'five named men a side where stints_ok', 'hard', notFive === 0, `${notFive} games`, '0')
+      // measured Dec 2026: 98.9% of 2026-27's first games, 99.8% of 2025-26, 98.6% of 2016-17, 85.4% of 2004-05 (ESPN's
+      // older play-by-play drops baskets); hard where ESPN's feed is good enough that a low share means our parser broke
+      add('nba', season, 'team-games with stints that add up (stints_ok)', season >= '2016-17' ? 'hard' : 'soft', whole >= 0.95 * withStints, `${whole} of ${withStints}`, '95%', 'the rest have play-by-play ESPN left incomplete; they are labelled, not counted')
+    } else {
+      const [teamGames, exact, worst] = await one(`WITH s AS (SELECT gid, home AS team, sum(pts_home) pts FROM ${q(st)} GROUP BY 1, 2 UNION ALL SELECT gid, away, sum(pts_away) FROM ${q(st)} GROUP BY 1, 2) SELECT count(*), sum((s.pts = g.pts)::INT), max(abs(g.pts - s.pts)) FROM s JOIN ${q(cg)} g ON g.gid = s.gid AND g.team = s.team`)
+      add('nba', season, 'stint points equal the final score', 'soft', exact >= 0.8 * teamGames, `${pct(exact, teamGames)}% of ${teamGames} team-games (worst miss ${worst})`, '80%', 'built before stints_ok (Dec 2026); the rest are short, usually by one point')
+    }
   }
 }
 
