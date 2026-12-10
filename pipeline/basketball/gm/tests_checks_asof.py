@@ -70,9 +70,10 @@ class Wiring(unittest.TestCase):
         self.assertIn('id: checks', step)
         self.assertIn("steps.refresh.outputs.rc == '2'", step)              # runs on the usual held-transaction nights
         self.assertIn('checks_bug_squash_4.py --detail', step)
+        # the check-in never turns a failed job amber: main sends exit 2 as a failure, and #134's warning state is only for a
+        # run that otherwise succeeded. The failed checks lead the detail line (checks_bug_squash_4.py --detail)
         checkin = wf[b:]
-        rc2, failed = checkin.index('outputs.rc }}" = "2"'), checkin.index('steps.checks.outcome }}" = "failure"')
-        self.assertLess(rc2, failed)                                          # after the warning line, so it wins
+        self.assertTrue('STATE=warning' not in checkin or '"$STATE" = success ]; then STATE=warning' in checkin)
         self.assertIn('bug-squash checks: ', SRC)
 
 

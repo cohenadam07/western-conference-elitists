@@ -79,6 +79,4 @@ jobs:
           DETAIL="$(cat pipeline/basketball/gm/out/control_detail.txt 2>/dev/null)"
           # exit 2: a warning (unconfirmed over 48 hours, or Basketball-Reference's executive pages behind); the detail says which
           if [ "${{ steps.refresh.outputs.rc }}" = "2" ]; then STATE=failure; DETAIL="warning: $DETAIL"; fi
-          # a failed check is a failure, never the usual exit-2 warning (its line leads the detail: checks_bug_squash_4.py)
-          if [ "${{ steps.checks.outcome }}" = "failure" ]; then STATE=failure; DETAIL="${DETAIL#warning: }"; fi
           bash .github/scripts/control-room.sh gm-savant "$STATE" "${DETAIL:-}"
