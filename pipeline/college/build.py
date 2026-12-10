@@ -38,6 +38,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import adjust as AJ  # noqa: E402
+from pctile import pct  # noqa: E402  (careers' percentiles as the card prints them, B49)
 import aggregate as A  # noqa: E402
 import allsavant as AS  # noqa: E402
 import cbbd_client as CC  # noqa: E402
@@ -567,18 +568,6 @@ def team_files(season, gen, ctx, public, log):
 
 # ---------------------------------------------------------------- careers and comps
 CAREER_STATS = ("value", "pts", "ts", "fg3", "ast_pct", "tov_pct", "orb_pct", "drb_pct", "stl_pct", "blk_pct", "usg", "rapm", "bi")
-
-
-def pct(values, v, lower=False):
-    if v is None:
-        return None
-    a = np.array([x for x in values if x is not None], float)
-    if not len(a):
-        return None
-    less = (a < v).sum()
-    eq = (a == v).sum()
-    p = 100 * (less + 0.5 * eq) / len(a)
-    return int(round(100 - p if lower else p))
 
 
 def careers(contexts, public, log):

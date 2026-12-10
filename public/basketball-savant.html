@@ -5231,6 +5231,9 @@ function pctOf(v,pool,lower){           // what the bars display: clamped to 1..
   const pct=pctRaw(v,pool,lower);
   return pct==null?null:Math.max(1,Math.min(99,Math.round(pct)));
 }
+function pctShown(p){             // a trend percentile in words, as the bars print it: 1st..99th (B49)
+  return ordinal(Math.max(1,Math.min(99,Math.round(p))));
+}
 /* ---- Likely to settle -------------------------------------------------------------------
    While a season is being played, a rate on a small sample is mostly noise. The estimate of
    where it will settle blends what he has done (weight n, his sample) with a prior (weight k,
@@ -6020,7 +6023,7 @@ function renderPeak(){
     const bg=isPk?'var(--gold)':(p.ok?goldAt(100*p.h):'var(--track)');
     const acc=accolades(curId,p.s).map(function(c){return accLabel(c,curId,p.s,false);});
     const t=(p.ok?(p.s+' · '+(p.b>0?'+':'')+p.b.toFixed(1)+' BPM'
-                  +(p.pct!=null?' · '+Math.round(p.pct)+'th at his position':'')
+                  +(p.pct!=null?' · '+pctShown(p.pct)+' at his position':'')
                   +(isPk?' · career best':'')+(p.gp!=null?' · '+p.gp+' games':''))
                 :(p.s+' · not in the running: '+p.why))
             +(acc.length?'\n'+acc.join(' · '):'')
@@ -6704,7 +6707,7 @@ function renderTrendChart(){
     const used=p.ok&&p.y>=fy0&&p.y<=fy1;
     g+='<circle class="tc-dot'+(p.ok?'':' thin')+'" cx="'+X(p.y)+'" cy="'+Y(p.v)+'" r="'+(used?5.5:4)+'"'
       +' fill="'+(p.ok?'var(--navy)':'var(--surface)')+'" stroke="'+(p.ok?'var(--surface)':'var(--muted)')+'">'
-      +'<title>'+p.season+' — '+Math.round(p.v)+'th percentile'
+      +'<title>'+p.season+' — '+pctShown(p.v)+' percentile'
       +(p.ok?'':' (under '+TREND_MIN_MINUTES+' min, not in the fit)')+'</title></circle>';
   });
 

@@ -1,4 +1,4 @@
-"""Checks for the Dec 8 2026 bug squash, wave 1, CBB side (B53). Offline.
+"""Checks for the Dec 8 2026 bug squash, CBB side: wave 1 (B53) and wave 5 (B49). Offline.
 
     python3 -W ignore pipeline/college/test_bug_squash.py
 """
@@ -78,6 +78,20 @@ class B53(unittest.TestCase):
         for line in (waiting, short):          # mac_pull.sh's trap reads "(pull|pack|push|verify) failed" as red
             self.assertRegex(line, r"push failed")
 
+
+
+class B49(unittest.TestCase):
+    def test_career_percentiles_print_as_the_cards_do(self):
+        """The career file's percentiles hold to the page's 1..99 (public/savant-cbb.js pct). Lendeborg's
+        2025-26 value, rapm and bi printed "100th" in cbb_player_career while his card read 99th."""
+        import pctile as B                                         # build.py's pct, without its scipy
+        self.assertEqual(B.pct([1, 2, 3, 4], 9), 99)              # above the whole pool: 100 before
+        self.assertEqual(B.pct([1, 2, 3, 4], 0), 1)               # below it: 0 before
+        self.assertEqual(B.pct([1, 2, 3, 4], 9, lower=True), 1)   # lower is better, worst of all
+        self.assertEqual(B.pct([1, 2, 3, 4], 0, lower=True), 99)
+        self.assertEqual(B.pct([1, 2, 3, 4], 3), 63)              # 62.5 rounds up, as Math.round does on the card (62 before)
+        self.assertEqual(B.pct([1, 2, 3, 4, 5, 6, 7, 8], 3), 31)   # 31.25: the middle is untouched
+        self.assertIsNone(B.pct([1, 2], None))
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
