@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # control-room.sh — a job checking in with the WCE Control Room (wcehoops.com/api/status).
 #
-#   bash .github/scripts/control-room.sh <job id> <start|success|failure|cancelled> [detail]
+#   bash .github/scripts/control-room.sh <job id> <start|success|warning|waiting|failure|cancelled> [detail]
+#
+# warning: it ran and something it watches needs a look, such as a transaction waiting on a second source
+# or a season waiting on a data source. Amber in the Control Room; it never pushes to the phone and it
+# clears a red. failure stays red and pushes once per streak. (api/_status.js, STATES.)
 #
 # Called at the start and the end of every GitHub workflow (the end step runs `if: always()`
 # with the job's status) and by the Mac's launchd jobs (pipeline/news/run.sh,
@@ -71,6 +75,7 @@ if [ -z "$detail" ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
         [ -n "$steps" ] && detail="Failed at: $steps"
       fi
       [ -n "$detail" ] || detail="The run failed" ;;
+    warning) detail="Ran; something it watches needs a look" ;;
     cancelled) detail="Cancelled (stopped by hand, or it hit its time limit)" ;;
   esac
 fi
