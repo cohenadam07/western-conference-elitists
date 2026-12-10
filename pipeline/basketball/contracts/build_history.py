@@ -644,12 +644,11 @@ _TW = None
 
 
 def minimum_amounts(season):
-    """Every minimum-scale salary of a season: by years of service, and each year of a multi-year minimum (B66)."""
+    """A season's first-year minimum salaries, one by years of service (B66). A converted two-way player signs a new
+    deal, so the later years of a multi-year minimum cannot be his: with them, nearly any figure matched "a minimum for
+    the days" (Garrison Mathews, HOU 2021-22, read as a 10-YOS minimum's 4th year; review of #145)."""
     m = TH.get(season, {}).get('minimum_scale') or {}
-    vals = set((m.get('yos') or {}).values())
-    for v in (m.get('contract_years') or {}).values():
-        vals |= set(v)
-    return tuple(sorted(x for x in vals if x))
+    return tuple(sorted(x for x in set((m.get('yos') or {}).values()) if x))
 
 
 def two_way_set():

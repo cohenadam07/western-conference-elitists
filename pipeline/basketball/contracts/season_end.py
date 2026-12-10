@@ -96,35 +96,57 @@ def guarantee_day(season):
     return f'{int(season[:4]) + 1}-01-10'
 
 
+BELOW_MIN_BOUND = 2      # x the largest minimum for the days: above it, a figure below every minimum is a full season's
+                         # (REVIEW Q13.6: 1 would also prorate six figures of $2.9M-$5.5M a season, Goodwin and Watkins)
+
+
 def converted_amount(amount, conv, season, waived=None, next_salary=None, scale=()):
     """What a converted two-way player's standard deal counts in Team Salary (B66), and why.
 
     The deal counts from the conversion (opening night if earlier) to the season's end, as a deal signed after the season
-    starts is prorated (minimum_prorated); waived before the guarantee date (Jan 10), only to two days after the waiver
-    (waivers clear in 48 hours). Waived after it, the rest of the season stays on the books: Joshua Primo, LAC 2023-24,
-    waived Apr 13, his whole prorated minimum counted, and LAC's computed bill then matches the published $142.4M.
-    The figure on file is sometimes that part already (ESPN's and Basketball-Reference's cap hit for the days: Primo,
-    $1,764,341 = the 3-YOS minimum x 152/174; Mike James, PHX 2017-18, $87,552 for his 18 days) and sometimes the full
-    season's (Jeff Dowtin Jr., PHI 2023-24, $2,324,653 for ten days). It is taken as already prorated when it is below
-    the season's lowest full-season minimum (no full season pays that: Jordan Goodwin's $900,000, WAS 2022-23), or a
-    minimum-scale salary for those days (to two days' pay either way), or no more than 1.1 x that share of his next
-    season's salary (Danuel House Jr.); otherwise it is prorated here."""
+    starts is prorated (minimum_prorated). Waived by Jan 7 (so he clears waivers before the Jan 10 guarantee date), only
+    to two days after the waiver (waivers clear in 48 hours); waived later, the rest of the season stays on the books:
+    Joshua Primo, LAC 2023-24, waived Apr 13, his whole prorated minimum counted, and LAC's computed bill then matches the
+    published $142.4M. `scale`: the season's first-year minimum salaries, one by years of service (a converted player
+    signs a new deal, so a later year of a multi-year minimum cannot be his).
+
+    The figure on file is sometimes the days already (ESPN's and Basketball-Reference's cap hit: Primo, $1,764,341 = the
+    3-YOS minimum x 152/174), sometimes prorated to the season's end though he was waived first (Skylar Mays, POR 2023-24,
+    $1,799,163 = the 2-YOS minimum x 155/174, waived Jan 6), and sometimes the full season's (Jeff Dowtin Jr., PHI 2023-24,
+    $2,324,653 for ten days). It is the days already when it is a first-year minimum for them (to two days' pay either
+    way), or below the season's lowest full-season minimum and no more than twice what the largest minimum pays for those
+    days (no full season pays that little: Jordan Goodwin's $900,000, WAS 2022-23; but $1,000,000 for Kenneth Lofton Jr.'s
+    last two days of 2022-23 would be $87M a season, so it is a full season's figure), or no more than 1.1 x that share of his next
+    season's salary. Prorated to the season's end but waived first, it is cut to the waiver. Otherwise it is a full
+    season's and is prorated here. Never prorated twice (review of #145)."""
     import datetime as dt
+    first, last = season_span(season)
+    days = (dt.date.fromisoformat(last) - dt.date.fromisoformat(first)).days + 1 if first else 170
+    f_end = share_of_season(conv, '9999-12-31', season)
+    if f_end <= 0:
+        if season in SCHEDULED_END:
+            # converted after the scheduled end: 2019-20's restart, whose days are not on this calendar. The figure on
+            # file counts as it is (Luguentz Dort, OKC; REVIEW Q13.5)
+            return amount, 'on file (converted after the scheduled end of the season)'
+        return 0, 'converted after the season'
     end = '9999-12-31'
-    if waived and waived < guarantee_day(season):
+    if waived and dt.date.fromisoformat(waived) + dt.timedelta(days=2) < dt.date.fromisoformat(guarantee_day(season)):
         end = (dt.date.fromisoformat(waived) + dt.timedelta(days=2)).isoformat()
     f = share_of_season(conv, end, season)
     if f >= 1:
         return amount, 'whole season'
-    first, last = season_span(season)
-    days = (dt.date.fromisoformat(last) - dt.date.fromisoformat(first)).days + 1 if first else 170
-    if scale and amount < min(scale):
-        return amount, 'on file, already prorated (below any full-season minimum)'
-    if any(abs(amount - m * f) <= 2 * m / days + 5 for m in scale):
+    cut = ' (to his waiver)' if end != '9999-12-31' else ''
+    tol = lambda m: 2 * m / days + 5
+    days_min = lambda share: any(abs(amount - m * share) <= tol(m) for m in scale)
+    if days_min(f):
         return amount, 'on file, already prorated (a minimum for the days)'
+    if cut and days_min(f_end):
+        return round(amount * f / f_end), f'on file prorated to the season\'s end, cut to his waiver: {f / f_end:.3f} of it'
+    if scale and amount < min(scale) and amount <= BELOW_MIN_BOUND * max(scale) * f + tol(max(scale)):
+        return amount, 'on file, already prorated (below any full-season minimum)'
     if next_salary and amount <= 1.1 * f * next_salary:
         return amount, "on file, already prorated (next season's salary for the days)"
-    return round(amount * f), f'prorated here: {f:.3f} of the season' + (' (to his waiver)' if end != '9999-12-31' else '')
+    return round(amount * f), f'prorated here: {f:.3f} of the season' + cut
 
 
 def last_games():

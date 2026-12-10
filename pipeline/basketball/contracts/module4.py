@@ -380,7 +380,12 @@ def main():
     tb = fill_tax_bills.off_rule(taxcheck.T, taxcheck.R)      # [{'row': 'season|team', 'problem': ...}]
     # B66: every team-season's season-end tax fields are what season_end.py computes from the rows on file (a salary row,
     # a ledger correction or a code change with no fill_season_end.py run shows here, a finding a row in the nightly refresh)
-    se = [{'row': k, 'fields': f} for k, f in sorted(fill_season_end.differences(taxcheck.T, fill_season_end.computed()).items())]
+    try:
+        se = [{'row': k, 'fields': f} for k, f in sorted(fill_season_end.differences(taxcheck.T, fill_season_end.computed()).items())]
+    except SystemExit as e:
+        # GM Savant's ledger or transaction pages missing or cut short: one finding, and the rest of the night's run goes
+        # on (review of #145); the rows on file are left as they are
+        se = [{'row': 'all', 'fields': [f'cannot check: {e}']}]
     hc = hard_cases()
     au = audit_list()
     p = audit_html(au)

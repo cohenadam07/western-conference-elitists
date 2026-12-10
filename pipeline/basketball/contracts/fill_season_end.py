@@ -48,6 +48,11 @@ def fill(teams, new):
     missing = set(teams) ^ set(new)
     if missing:
         raise SystemExit(f'{len(missing)} team-season(s) in one and not the other ({sorted(missing)[:5]}): nothing written')
+    gap = sorted((key, f) for key, row in teams.items() for f in FIELDS if f not in row and f not in AFTER)
+    if gap:
+        # only a field this change adds has a known place to go; any other missing one means the rows are not what a
+        # rebuild writes (review of #145)
+        raise SystemExit(f'{len(gap)} season-end field(s) missing from the rows on file ({gap[:3]}): nothing written')
     out = {}
     for key, row in teams.items():
         r = {}
@@ -61,8 +66,13 @@ def fill(teams, new):
 
 
 def differences(teams, new):
-    return {k: [f for f in FIELDS if teams[k].get(f) != new[k][f] or f not in teams[k]] for k in teams if k in new
-            and any(teams[k].get(f) != new[k][f] or f not in teams[k] for f in FIELDS)}
+    """{team-season: [fields the rows on file do not have as the code computes them]}; a team-season in only one of the
+    two is a difference too ('not in the code' / 'not on file')."""
+    out = {k: [f for f in FIELDS if teams[k].get(f) != new[k][f] or f not in teams[k]] for k in teams if k in new
+           and any(teams[k].get(f) != new[k][f] or f not in teams[k] for f in FIELDS)}
+    out.update({k: ['not in the code'] for k in set(teams) - set(new)})
+    out.update({k: ['not on file'] for k in set(new) - set(teams)})
+    return out
 
 
 def main(argv=None):

@@ -144,29 +144,47 @@ class ConvertedAmount(unittest.TestCase):
 
     @unittest.skipUnless(HAVE_GM, "GM Savant's working files are not on this machine")
     def test_the_rule(self):
+        """Every case with the scale production passes (build_history.minimum_amounts: first-year minimums by YOS)."""
         import season_end as SE
-        mins = (2_019_706, 2_092_354)
-        self.assertEqual(SE.converted_amount(2_019_706, '2023-10-21', '2023-24', scale=mins), (2_019_706, 'whole season'))
-        a, why = SE.converted_amount(1_764_341, '2023-11-15', '2023-24', scale=(2_019_706,))
-        self.assertEqual((a, why.split(' (')[0]), (1_764_341, 'on file, already prorated'))
-        a, why = SE.converted_amount(2_324_653, '2024-04-04', '2023-24', scale=mins)
-        self.assertEqual(a, round(2_324_653 * 11 / 174))
-        a, why = SE.converted_amount(341_830, '2019-03-13', '2018-19', next_salary=3_540_000)
-        self.assertEqual(a, 341_830)                                              # no more than 1.1 x his next salary's share
-        a, why = SE.converted_amount(2_019_706, '2023-10-21', '2023-24', waived='2023-12-13', scale=mins)
-        self.assertEqual(a, round(2_019_706 * 53 / 174))
-        self.assertEqual(SE.converted_amount(500_000, '2024-04-20', '2023-24')[0], 0)   # after the season
-        # waived after the guarantee date (Jan 10): the rest of the season stays on the books
+        from build_history import minimum_amounts as M
+        rule = lambda amount, conv, s, **k: SE.converted_amount(amount, conv, s, scale=M(s), **k)
+        self.assertEqual(rule(2_019_706, '2023-10-21', '2023-24'), (2_019_706, 'whole season'))
+        # the days already: Primo's 3-YOS minimum x 152/174
+        a, why = rule(1_764_341, '2023-11-15', '2023-24')
+        self.assertEqual((a, why), (1_764_341, 'on file, already prorated (a minimum for the days)'))
+        # a full season's figure for ten days (Dowtin)
+        self.assertEqual(rule(2_324_653, '2024-04-04', '2023-24')[0], round(2_324_653 * 11 / 174))
+        # waived by Jan 7: to two days after the waiver; waived Jan 8, he clears after the guarantee and the rest stays
         self.assertEqual(SE.guarantee_day('2023-24'), '2024-01-10')
-        self.assertEqual(SE.converted_amount(1_764_341, '2023-11-15', '2023-24', waived='2024-04-13', scale=mins)[0], 1_764_341)
-        self.assertEqual(SE.converted_amount(2_019_706, '2023-10-21', '2023-24', waived='2024-03-06', scale=mins)[0], 2_019_706)
-        # below the season's lowest full-season minimum: no full season pays that, so it is the days already
-        a, why = SE.converted_amount(900_000, '2023-02-10', '2022-23', scale=(1_017_781, 1_637_966))
-        self.assertEqual((a, 'below any full-season minimum' in why), (900_000, True))
-        # a minimum for the days, to two days' pay (Mike James, PHX 2017-18: 18 days of the 0-YOS minimum)
-        a, why = SE.converted_amount(87_552, '2017-12-07', '2017-18', waived='2017-12-22', scale=(815_615, 1_312_611))
-        self.assertEqual(a, 87_552)
+        self.assertEqual(rule(2_019_706, '2023-10-21', '2023-24', waived='2023-12-13')[0], round(2_019_706 * 53 / 174))
+        self.assertEqual(rule(2_019_706, '2023-10-21', '2023-24', waived='2024-01-07')[0], round(2_019_706 * 78 / 174))
+        self.assertEqual(rule(2_019_706, '2023-10-21', '2023-24', waived='2024-01-08')[0], 2_019_706)
+        self.assertEqual(rule(1_764_341, '2023-11-15', '2023-24', waived='2024-04-13')[0], 1_764_341)
+        # prorated to the season's end on file, waived Jan 6: cut to the waiver, never prorated twice (Skylar Mays)
+        a, why = rule(1_799_163, '2023-11-12', '2023-24', waived='2024-01-06')
+        self.assertEqual(a, 673_235)
+        self.assertIn('cut to his waiver', why)
+        # a later year of a multi-year minimum is not his: a full-season $2M is prorated (Garrison Mathews, 2 YOS)
+        self.assertEqual(rule(2_000_000, '2021-12-18', '2021-22')[0], 1_310_345)
+        # below every minimum and plausible for the days: the days already (a 0-YOS minimum's $1,017,781 is the least a
+        # full season pays in 2022-23)
+        a, why = rule(500_000, '2023-01-20', '2022-23')
+        self.assertEqual((a, why), (500_000, 'on file, already prorated (below any full-season minimum)'))
+        # below every minimum but $87M a season for his two days: a full season's figure (Kenneth Lofton Jr.)
+        self.assertEqual(rule(1_000_000, '2023-04-08', '2022-23')[0], round(1_000_000 * 2 / 174))
+        # no more than 1.1 x his next season's salary for the days (reached only above the minimums)
+        self.assertEqual(rule(1_400_000, '2019-03-13', '2018-19', next_salary=8_000_000)[0], 1_400_000)
+        self.assertLess(rule(1_400_000, '2019-03-13', '2018-19', next_salary=4_000_000)[0], 1_400_000)
+        # converted after the season: nothing; after 2019-20's scheduled end (its restart): the figure on file
+        self.assertEqual(rule(500_000, '2024-04-20', '2023-24'), (0, 'converted after the season'))
+        self.assertEqual(rule(500_000, '2020-07-15', '2019-20')[0], 500_000)
+        # a minimum for the days, to two days' pay (Mike James, PHX 2017-18, waived after 18 days)
+        self.assertEqual(rule(87_552, '2017-12-07', '2017-18', waived='2017-12-22')[0], 87_552)
 
+    def test_the_scale_is_first_year_minimums(self):
+        from build_history import minimum_amounts as M
+        self.assertEqual(len(M('2023-24')), len(set(TH['2023-24']['minimum_scale']['yos'].values())))
+        self.assertNotIn(3_037_946, M('2021-22'))            # the 10-YOS minimum's 4th year
 
 class TaxcheckThreshold(unittest.TestCase):
     def test_a_gap_over_the_larger_of_one_percent_and_half_a_million_is_flagged(self):
@@ -295,7 +313,19 @@ class SeasonEndFill(unittest.TestCase):
         cls.new = F.computed()
 
     def test_the_rows_on_file_are_what_the_code_computes(self):
-        self.assertEqual(self.F.differences(payroll(), self.new), {})
+        # the committed file, not a computation in memory (review of #145: that could not fail)
+        on_file = json.load(open(os.path.join(HERE, 'data', 'team_payroll_history.json')))['teams']
+        self.assertEqual(self.F.differences(on_file, self.new), {})
+        mem = on_file['2022-23|MEM']['two_way_converted']
+        self.assertEqual([c['counted'] for c in mem if c['player'] == 'Kenneth Lofton Jr.'], [11_494])
+
+    def test_a_missing_row_or_field_is_a_difference_and_stops_the_fill(self):
+        t = copy.deepcopy(payroll())
+        gone = t.pop('2023-24|LAC')
+        self.assertEqual(self.F.differences(t, self.new)['2023-24|LAC'], ['not on file'])
+        t['2023-24|LAC'] = {k: v for k, v in gone.items() if k != 'tax_owed'}
+        with self.assertRaises(SystemExit):
+            self.F.fill(t, self.new)
 
     def test_a_changed_field_is_found_and_the_fill_touches_nothing_else(self):
         t = copy.deepcopy(payroll())
