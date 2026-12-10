@@ -232,6 +232,15 @@ export const JOBS = [
     cadence: 'After every UFC Savant refresh. Red the first time a Data Room table or its Parquet copy fails to upload (the refresh itself stays green), with the reason.',
   },
   {
+    id: 'ufc-upcoming', name: 'UFC upcoming cards', lane: 'github', product: 'ufc', workflow: 'ufc-savant-refresh.yml', maxAgeH: 132, tz: 'UTC', cron: [],
+    cadence: 'After every UFC Savant refresh. Red when ESPN\'s cards could not be read and the last good list was kept, marked stale (the refresh itself stays green), with the reason.',
+  },
+  {
+    id: 'ufc-savant-freshness', name: 'UFC freshness alarm', lane: 'github', product: 'ufc',
+    workflow: 'ufc-savant-freshness.yml', maxAgeH: 30, tz: 'UTC', cron: ['47 14 * * *'],
+    cadence: 'Daily. Fails if a card ESPN dates more than four days ago is not in UFC Savant\'s fights, or ESPN has not been read for eight days.',
+  },
+  {
     id: 'dataroom-live', name: 'Data Room matches main', lane: 'github', product: 'connector',
     workflow: 'dataroom-live-check.yml', maxAgeH: 30, tz: 'UTC', cron: ['41 9 * * *'],
     cadence: 'Nightly. Red when a file main\'s Data Room index (or the live deployment\'s) names is missing from its release or holds other bytes, or a release is nearly full; names which.',
@@ -240,15 +249,6 @@ export const JOBS = [
     id: 'bug-checks', name: 'Bug checks', lane: 'github', product: 'site',
     workflow: 'bug-checks.yml', maxAgeH: null, tz: 'UTC', cron: [],
     cadence: 'Whenever code changes on main: every test written in the Dec 2026 bug squash. Red the first time one fails. (Pull requests show it on themselves.)',
-  },
-  {
-    id: 'ufc-upcoming', name: 'UFC upcoming cards', lane: 'github', product: 'ufc', workflow: 'ufc-savant-refresh.yml', maxAgeH: 132, tz: 'UTC', cron: [],
-    cadence: 'After every UFC Savant refresh. Red when ESPN\'s cards could not be read and the last good list was kept, marked stale (the refresh itself stays green), with the reason.',
-  },
-  {
-    id: 'ufc-savant-freshness', name: 'UFC freshness alarm', lane: 'github', product: 'ufc',
-    workflow: 'ufc-savant-freshness.yml', maxAgeH: 30, tz: 'UTC', cron: ['47 14 * * *'],
-    cadence: 'Daily. Fails if a card ESPN dates more than four days ago is not in UFC Savant\'s fights, or ESPN has not been read for eight days.',
   },
   {
     id: 'connector-coverage', name: 'Connector coverage test', lane: 'github', product: 'connector',

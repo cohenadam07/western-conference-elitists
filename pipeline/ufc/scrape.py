@@ -10,7 +10,7 @@ data, and — unlike stats.nba.com — it answers cloud IPs, so this runs from G
 Since Dec 1 2026 the site answers with a bot check (a JavaScript proof-of-work page, "Checking your browser…").
 WCE never answers or gets around a site's bot check, and never presents itself as a browser (Adam, Dec 10 2026):
 this asks with a User-Agent that says who we are, and when the check shows, it stops. It touches nothing, writes
-$UFC_SOURCE_STATUS {blocked, source, reason, at} (never under raw/, so it is never committed), and the
+$UFC_SOURCE_STATUS {blocked, sources: [{source, reason, at}]} (never under raw/, so it is never committed), and the
 workflow turns the UFC light amber, "source blocked".
 Until 2026-12-10 this file solved the check; that code is gone, and so is #111's newer solver.
 The upcoming cards come from ESPN instead (espn.py), which answers our own name.
@@ -349,12 +349,16 @@ def status_path():
     return os.environ.get('UFC_SOURCE_STATUS') or os.path.join(tempfile.gettempdir(), 'ufc-source-status.json')
 
 
-def blocked(reason):
-    """Record that the source said no, for the workflow's amber light. Nothing else is touched."""
-    with open(status_path(), 'w') as fh:
-        json.dump({'blocked': True, 'source': 'ufcstats.com', 'reason': reason,
-                   'at': datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ')}, fh)
-    print(f'source blocked: {reason}\n  stopped; nothing written to the store (we never answer a bot check)')
+def blocked(reason, source='ufcstats.com'):
+    """Record that a source said no, for the workflow's amber light (headshots.py adds its own). Each refusal is
+    kept: {blocked: true, sources: [{source, reason, at}]}."""
+    p = status_path()
+    st = json.load(open(p)) if os.path.exists(p) else {'blocked': True, 'sources': []}
+    st['sources'].append({'source': source, 'reason': reason, 'at': datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ')})
+    with open(p, 'w') as fh:
+        json.dump(st, fh)
+    print(f'source blocked ({source}): {reason}\n  stopped; what was saved before it stands, the rest is asked again '
+          f'next run (we never answer a bot check)')
 
 
 def clear_blocked():
@@ -398,11 +402,13 @@ def store(a):
     for eid, ev in got.items():
         ev.pop('bouts', None)
         events[eid] = ev
-    save('events', events)
+    # events are saved with their fights, below: a block while the fights are read leaves neither half on file
 
     fids = []
     for eid in got:
         fids += [f for f in events[eid]['fights'] if a.full or f not in fights or not fights[f].get('stats')]
+    for eid, ev in events.items():                       # any card on file whose fights never came in
+        fids += [f for f in ev.get('fights', []) if f not in fights]
     fids = list(dict.fromkeys(fids))
     print(f'fights to pull: {len(fids)}')
     gotf = pmap(fight_page, fids, 'fights')
@@ -413,6 +419,7 @@ def store(a):
     for f in fights.values():
         if not f.get('date') and f.get('event') in events:
             f['date'] = events[f['event']]['date']
+    save('events', events)
     save('fights', fights)
 
     pids = set()

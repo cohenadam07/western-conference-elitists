@@ -2,11 +2,15 @@
 """
 UFC Savant's freshness alarm: are the fights on file as new as the cards ESPN says have happened?
 
-Reads two committed files (no network): raw/events.jsonl.gz (the fights on file, newest event date) and
+Reads two committed files (no network): raw/fights.jsonl.gz (the newest fight on file with its stats: a card
+whose fights never came in does not count) and
 raw/upcoming.json (written by espn.py on every refresh: espn_last_event, the newest card ESPN dates in the past,
 and `confirmed`, when ESPN was last read). Exit 1, with a ::error:: line, when
   - a card ESPN dated more than DAYS days ago is not on file (the fights stopped updating), or
-  - ESPN has not been read for STALE_H hours (the refresh stopped running, or its reads keep failing).
+  - ESPN has not been read for STALE_H hours (the refresh stopped running, or its reads keep failing), or
+  - ESPN lists no finished card at all in the 45 days it is asked about.
+ESPN's dates are UTC and ufcstats' are local, so a late American card can be a day apart: one day of slack.
+On a runner the reason also goes to $RUNNER_TEMP/control-room-detail, which the Control Room shows.
 The refresh's own light turns amber when ufcstats.com answers with a bot check, and an amber run still counts
 as a run, so only this alarm says how far behind the fights are.
 
@@ -23,8 +27,9 @@ STALE_H = 8 * 24  # the refresh runs Monday and Wednesday: five days is the long
 def newest_on_file(path):
     best = None
     for line in gzip.open(path, 'rt'):
-        d = json.loads(line).get('date')
-        if d and (best is None or d > best):
+        f = json.loads(line)
+        d = f.get('date')
+        if d and f.get('stats') and (best is None or d > best):
             best = d
     return best
 
@@ -39,7 +44,9 @@ def judge(on_file, upcoming, now):
         return False, f'ESPN last read {age_h / 24:.0f} days ago ({conf}): the refresh has stopped, or every read failed'
     last = upcoming.get('espn_last_event') or {}
     happened = last.get('date')
-    if happened and on_file and happened > on_file:
+    if not happened:
+        return False, 'ESPN listed no finished UFC card in the last 45 days: its feed or our reading of it has changed'
+    if on_file and (date.fromisoformat(happened) - date.fromisoformat(on_file)).days > 1:
         behind = (now.date() - date.fromisoformat(happened)).days
         if behind > DAYS:
             return False, (f'{last.get("name")} ({happened}) is not on file: the newest fights are from {on_file}. '
@@ -48,10 +55,13 @@ def judge(on_file, upcoming, now):
 
 
 def main():
-    on_file = newest_on_file(os.path.join(HERE, 'raw', 'events.jsonl.gz'))
+    on_file = newest_on_file(os.path.join(HERE, 'raw', 'fights.jsonl.gz'))
     up = json.load(open(os.path.join(HERE, 'raw', 'upcoming.json')))
     ok, msg = judge(on_file, up, datetime.now(timezone.utc))
     print(msg if ok else f'::error::{msg}')
+    if not ok and os.environ.get('RUNNER_TEMP'):
+        with open(os.path.join(os.environ['RUNNER_TEMP'], 'control-room-detail'), 'w') as fh:
+            fh.write(msg[:300])
     return 0 if ok else 1
 
 

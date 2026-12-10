@@ -90,6 +90,59 @@ class Cards(unittest.TestCase):
             self.assertEqual(kept['confirmed'], good['confirmed'])
             self.assertEqual(kept['reason'], 'source blocked: HTTP 403')
 
+    def test_an_empty_listing_is_not_a_good_read(self):
+        with self.assertRaises(espn.EmptyRead):
+            espn.cards(now=NOW, fetch=fake_espn([], ATHLETES), names=NAMES)
+
+    def test_no_next_card_while_the_last_list_had_some_keeps_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'upcoming.json')
+            future = (datetime.now(timezone.utc) + timedelta(days=3)).strftime('%Y-%m-%d')
+            json.dump({'cards': [{'id': 'espn:2', 'name': 'UFC 335', 'date': future, 'bouts': []}], 'confirmed': '2026-12-08T13:00Z'}, open(p, 'w'))
+            with mock.patch.object(espn, 'cards', return_value=([], {'id': 'espn:1', 'name': 'x', 'date': '2026-12-05'})):
+                espn.main(['cards', '--out', p])
+            out = json.load(open(p))
+            self.assertTrue(out['stale'])
+            self.assertEqual(len(out['cards']), 1)
+            self.assertIn('no next card', out['reason'])
+
+    def test_a_missing_or_unreadable_fighter_is_tba_not_a_stale_list(self):
+        ev = dict(EVENTS[1], competitions=[bout('21', 1, 'Lightweight', 'a5', 'gone')])
+        del ev['competitions'][0]['competitors'][1]['athlete']                 # ESPN's TBA: no athlete yet
+        ev2 = dict(EVENTS[1], id='3', date='2026-12-19T22:00Z', name='UFC Fight Night: X vs. Y',
+                   competitions=[bout('31', 1, 'Flyweight', 'a3', 'broken')])
+        base = fake_espn([EVENTS[0], ev, ev2], ATHLETES)
+
+        def fetch(url):
+            if 'athletes/broken' in url:
+                raise RuntimeError('HTTP 500')
+            return base(url)
+        cs, _ = espn.cards(now=NOW, fetch=fetch, names=NAMES)
+        self.assertEqual([f['name'] for f in cs[0]['bouts'][0]['f']], ['Charles Oliveira', 'TBA'])
+        self.assertEqual([f['name'] for f in cs[1]['bouts'][0]['f']], ['Alex Pereira', 'TBA'])
+
+    def test_a_block_on_a_fighter_still_stops(self):
+        def fetch(url):
+            if '/athletes/' in url:
+                raise espn.SourceBlocked('HTTP 403')
+            return fake_espn(EVENTS, ATHLETES)(url)
+        with self.assertRaises(espn.SourceBlocked):
+            espn.cards(now=NOW, fetch=fetch, names=NAMES)
+
+    def test_only_ufc_cards_that_will_happen_and_have_bouts(self):
+        extra = [dict(EVENTS[1], id='4', name="Dana White's Contender Series 2027: Week 1"),
+                 dict(EVENTS[1], id='5', name='UFC Fight Night: Off vs. Card', status={'type': {'name': 'STATUS_CANCELED', 'state': 'post'}}),
+                 dict(EVENTS[1], id='6', name='UFC Fight Night: Empty vs. Card', competitions=[])]
+        cs, last = espn.cards(now=NOW, fetch=fake_espn(EVENTS + extra, ATHLETES), names=NAMES)
+        self.assertEqual([c['id'] for c in cs], ['espn:2'])
+        self.assertEqual(last['id'], 'espn:1')
+
+    def test_status_decides_past_and_next(self):
+        live = dict(EVENTS[1], id='7', date='2026-12-10T01:00Z', status={'type': {'name': 'STATUS_IN_PROGRESS', 'state': 'in'}})
+        cs, last = espn.cards(now=NOW, fetch=fake_espn([EVENTS[0], live], ATHLETES), names=NAMES)
+        self.assertEqual(cs[0]['id'], 'espn:7')                               # under way: still the next card
+        self.assertEqual(last['id'], 'espn:1')
+
     def test_the_accents_and_punctuation_do_not_matter(self):
         self.assertEqual(espn.norm('Jiří Procházka'), espn.norm('Jiri Prochazka'))
         self.assertEqual(espn.norm("Ma'Ra-Kai"), espn.norm('Ma Ra Kai'))
@@ -147,8 +200,35 @@ class NeverAnswerABotCheck(unittest.TestCase):
             scrape.main()
             st = json.load(open(os.path.join(d, 's.json')))
             self.assertTrue(st['blocked'])
-            self.assertIn('bot check', st['reason'])
+            self.assertEqual(st['sources'][0]['source'], 'ufcstats.com')
+            self.assertIn('bot check', st['sources'][0]['reason'])
             cards.assert_called_once_with(['cards'])
+
+    def test_a_block_while_fights_are_read_saves_neither_half(self):
+        saved = []
+        with mock.patch.object(scrape, 'load', return_value={}), mock.patch.object(scrape, 'save', side_effect=lambda n, r: saved.append(n)), \
+             mock.patch.object(scrape, 'event_list', return_value=[{'id': 'e1', 'name': 'UFC', 'date': '2026-12-05', 'location': ''}]), \
+             mock.patch.object(scrape, 'event_page', return_value={'id': 'e1', 'name': 'UFC', 'date': '2026-12-05', 'location': '', 'fights': ['f1'], 'bouts': []}), \
+             mock.patch.object(scrape, 'fight_page', side_effect=scrape.SourceBlocked('HTTP 429')):
+            with self.assertRaises(scrape.SourceBlocked):
+                scrape.store(mock.Mock(full=False, recent=3, refighters=False))
+        self.assertEqual(saved, [])
+
+    def test_a_card_whose_fights_never_came_in_is_asked_again(self):
+        asked = []
+        store = {'events': {'e0': {'id': 'e0', 'date': '2026-11-21', 'fights': ['f0', 'f9']}}, 'fights': {'f0': {'id': 'f0', 'stats': True, 'f': []}}, 'fighters': {}}
+        with mock.patch.object(scrape, 'load', side_effect=lambda n: store[n]), mock.patch.object(scrape, 'save'), \
+             mock.patch.object(scrape, 'event_list', return_value=[]), \
+             mock.patch.object(scrape, 'pmap', side_effect=lambda fn, keys, label: asked.append((label, list(keys))) or {}):
+            scrape.store(mock.Mock(full=False, recent=3, refighters=False))
+        self.assertIn(('fights', ['f9']), asked)
+
+    def test_every_refusal_is_recorded(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {'UFC_SOURCE_STATUS': os.path.join(d, 's.json')}):
+            scrape.blocked('a bot check')
+            scrape.blocked('HTTP 403', source='ESPN search (headshots)')
+            st = json.load(open(os.path.join(d, 's.json')))
+        self.assertEqual([x['source'] for x in st['sources']], ['ufcstats.com', 'ESPN search (headshots)'])
 
     def test_no_code_path_posts_or_solves(self):
         """No POST, no proof-of-work hashing, no challenge endpoint, in any UFC source file."""
@@ -189,9 +269,12 @@ class Headshots(unittest.TestCase):
                 headshots.main()
             return json.load(open(path))
 
-    def test_a_refusal_stops_and_records_nothing(self):
-        got = self.run_with(Response(403, '<HTML>Access Denied</HTML>'), {'old': '123'})
+    def test_a_refusal_stops_records_nothing_and_turns_the_light_amber(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {'UFC_SOURCE_STATUS': os.path.join(d, 's.json')}):
+            got = self.run_with(Response(403, '<HTML>Access Denied</HTML>'), {'old': '123'})
+            st = json.load(open(os.path.join(d, 's.json')))
         self.assertEqual(got, {'old': '123'})          # not six fighters marked "no headshot"
+        self.assertEqual(st['sources'][0]['source'], 'ESPN search (headshots)')
 
     def test_a_server_error_is_asked_again_next_run(self):
         self.assertEqual(self.run_with(Response(500, ''), {}), {})
@@ -217,11 +300,26 @@ class Freshness(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn('ESPN last read', msg)
 
+    def test_utc_dates_get_a_day_of_slack(self):
+        late = dict(self.up, espn_last_event={'name': 'UFC 335', 'date': '2026-12-13'})
+        self.assertTrue(freshness.judge('2026-12-12', late, datetime(2026, 12, 18, tzinfo=timezone.utc))[0])
+
+    def test_no_finished_card_listed_is_red(self):
+        self.assertFalse(freshness.judge('2026-12-05', dict(self.up, espn_last_event=None), NOW)[0])
+
+    def test_a_card_without_its_fights_does_not_count(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'fights.jsonl.gz')
+            with gzip.open(p, 'wt') as fh:
+                fh.write(json.dumps({'id': 'a', 'date': '2026-11-21', 'stats': True}) + '\n')
+                fh.write(json.dumps({'id': 'b', 'date': '2026-12-05', 'stats': False}) + '\n')
+            self.assertEqual(freshness.newest_on_file(p), '2026-11-21')
+
     def test_never_read_is_red(self):
         self.assertFalse(freshness.judge('2026-12-05', {'cards': []}, NOW)[0])
 
     def test_the_committed_files_parse(self):
-        on_file = freshness.newest_on_file(os.path.join(HERE, 'raw', 'events.jsonl.gz'))
+        on_file = freshness.newest_on_file(os.path.join(HERE, 'raw', 'fights.jsonl.gz'))
         self.assertRegex(on_file, r'^\d{4}-\d\d-\d\d$')
 
 

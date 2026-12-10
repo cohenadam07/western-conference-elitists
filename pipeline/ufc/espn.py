@@ -77,12 +77,35 @@ def when(s):
     return datetime.fromisoformat(s.replace('Z', '+00:00')) if s else None
 
 
+class EmptyRead(RuntimeError):
+    """ESPN answered, but with nothing a good list could be made of: keep the last good one."""
+
+
+def status_of(e):
+    return ((e.get('status') or {}).get('type') or {})
+
+
 def schedule(now, fetch=get_json, back=45, ahead=120):
-    """ESPN's UFC events from `back` days ago to `ahead` days on, each with its bouts, sorted by date."""
+    """ESPN's numbered and Fight Night UFC cards from `back` days ago to `ahead` days on, with bouts, by date.
+    Left out: other events in ESPN's UFC league (Contender Series, Road to UFC: ufcstats never carries them, so
+    the freshness alarm would wait for them for ever), cancelled or postponed cards, and cards with no bouts yet."""
     lo, hi = (now - timedelta(days=back)).strftime('%Y%m%d'), (now + timedelta(days=ahead)).strftime('%Y%m%d')
     listed = fetch(f'{CORE}/events?dates={lo}-{hi}&limit=100&lang=en&region=us')
-    events = [fetch(i['$ref']) for i in listed.get('items', [])]
-    return sorted((e for e in events if e.get('date')), key=lambda e: e['date'])
+    items = listed.get('items') or []
+    if not items:
+        raise EmptyRead(f'ESPN listed no UFC events from {lo} to {hi}')
+    events = [fetch(i['$ref']) for i in items]
+    keep = [e for e in events if e.get('date') and re.match(r'UFC\b', e.get('name') or '')
+            and not re.search(r'CANCEL|POSTPONE', status_of(e).get('name') or '')
+            and e.get('competitions')]
+    return sorted(keep, key=lambda e: e['date'])
+
+
+def happened(e, now):
+    st = status_of(e)
+    if st.get('state') in ('pre', 'in', 'post'):
+        return st['state'] == 'post'
+    return when(e['date']) < now - timedelta(hours=12)      # no status: by date
 
 
 def card(e, names, fetch=get_json):
@@ -92,10 +115,19 @@ def card(e, names, fetch=get_json):
         location = location or ', '.join(x for x in (v.get('city'), v.get('state') or v.get('country')) if x)
         f = []
         for comp in sorted(c.get('competitors', []), key=lambda x: x.get('order') or 9):
-            a = fetch(comp['athlete']['$ref'])
+            ref = (comp.get('athlete') or {}).get('$ref')
+            try:
+                a = fetch(ref) if ref else {}
+            except SourceBlocked:
+                raise
+            except Exception as ex:  # noqa: BLE001 — one fighter's record failing must not stale three cards
+                print(f'  {e.get("name")}: a fighter could not be read ({ex}); listed as TBA')
+                a = {}
             nm = a.get('fullName') or a.get('displayName') or 'TBA'
-            ids = names.get(norm(nm), [])
-            f.append({'id': ids[0] if len(ids) == 1 else None, 'name': nm, 'espn': str(a.get('id') or comp.get('id'))})
+            ids = names.get(norm(nm), []) if nm != 'TBA' else []
+            f.append({'id': ids[0] if len(ids) == 1 else None, 'name': nm, 'espn': str(a['id']) if a.get('id') else None})
+        while len(f) < 2:
+            f.append({'id': None, 'name': 'TBA', 'espn': None})
         bouts.append({'id': f'espn:{c["id"]}', 'wc': (c.get('type') or {}).get('text') or '', 'f': f})
     return {'id': f'espn:{e["id"]}', 'name': e.get('name', ''), 'date': e['date'][:10], 'location': location, 'bouts': bouts}
 
@@ -105,8 +137,8 @@ def cards(now=None, fetch=get_json, names=None, n=CARDS):
     now = now or datetime.now(timezone.utc)
     names = name_index() if names is None else names
     evs = schedule(now, fetch)
-    past = [e for e in evs if when(e['date']) < now - timedelta(hours=12)]
-    nxt = [e for e in evs if when(e['date']) >= now - timedelta(hours=12)][:n]
+    past = [e for e in evs if happened(e, now)]
+    nxt = [e for e in evs if not happened(e, now)][:n]
     last = {'id': f'espn:{past[-1]["id"]}', 'name': past[-1].get('name', ''), 'date': past[-1]['date'][:10]} if past else None
     return [card(e, names, fetch) for e in nxt], last
 
@@ -135,7 +167,12 @@ def main(argv=None):
     ap.add_argument('--out', default=os.path.join(RAW, 'upcoming.json'))
     a = ap.parse_args(argv)
     try:
-        out = write_upcoming(a.out, got=cards())
+        got = cards()
+        had = [c for c in ((json.load(open(a.out)) if os.path.exists(a.out) else {}).get('cards') or [])
+               if (c.get('date') or '') >= datetime.now(timezone.utc).strftime('%Y-%m-%d')]
+        if not got[0] and had:
+            raise EmptyRead(f'ESPN lists no next card, while the last good list had {len(had)} still to come')
+        out = write_upcoming(a.out, got=got)
     except SourceBlocked as e:
         out = write_upcoming(a.out, error=f'source blocked: {e}')
     except Exception as e:  # noqa: BLE001 — any failure keeps the last good list

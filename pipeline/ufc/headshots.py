@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, 'raw')
 PATH = os.path.join(RAW, 'headshots.json')
 sys.path.insert(0, HERE)
-from scrape import UA, SourceBlocked, load  # noqa: E402
+from scrape import UA, SourceBlocked, blocked, load  # noqa: E402
 
 S = requests.Session()
 S.headers['User-Agent'] = UA
@@ -92,6 +92,7 @@ def main():
                     f.cancel()
                 json.dump(have, open(PATH, 'w'), separators=(',', ':'))
                 print(f'headshots: source blocked ({e}); stopped, kept {len(have)}, recorded nothing for the rest')
+                blocked(str(e), source='ESPN search (headshots)')
                 return
             except Exception:  # noqa
                 pass                                     # left unresolved: the next run asks again

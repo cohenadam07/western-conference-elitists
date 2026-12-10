@@ -22,7 +22,7 @@ jobs:
         with:
           sparse-checkout: |
             pipeline/ufc/freshness.py
-            pipeline/ufc/raw/events.jsonl.gz
+            pipeline/ufc/raw/fights.jsonl.gz
             pipeline/ufc/raw/upcoming.json
             .github/scripts/control-room.sh
           sparse-checkout-cone-mode: false

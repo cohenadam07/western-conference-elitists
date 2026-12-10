@@ -121,6 +121,6 @@ jobs:
           f="$RUNNER_TEMP/ufc-source.json"
           if [ "$STATE" = success ] && [ -s "$f" ]; then
             STATE=warning
-            DETAIL="source blocked: $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["reason"])' "$f"). Fights not updated; we never answer a bot check. Cards from ESPN."
+            DETAIL="source blocked: $(python3 -c 'import json,sys; print("; ".join(x["source"] for x in json.load(open(sys.argv[1]))["sources"]))' "$f"). We never answer a bot check; what it blocked was not updated. Cards from ESPN."
           fi
           bash .github/scripts/control-room.sh ufc-savant "$STATE" "$DETAIL"

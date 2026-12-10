@@ -516,7 +516,7 @@ export const TIMELINE_ORDER = [
   'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'international-savant-freshness', 'college-football-savant-freshness',
   'dataroom-nba', 'dataroom-cbb', 'dataroom-nfl', 'dataroom-cfb', 'dataroom-ufc', 'dataroom-live',
   'connector-freshness-nba', 'connector-freshness-cbb', 'connector-freshness-intl', 'connector-freshness-nfl', 'connector-freshness-cfb', 'connector-freshness-ufc',
-    'ufc-savant-freshness', 'ufc-upcoming',
+  'ufc-savant-freshness', 'ufc-upcoming',
   'connector-coverage', 'bug-checks', 'deploy-batch', 'site-watch',
   'muse-instagram', 'muse-threads', 'muse-facebook',
 ]
