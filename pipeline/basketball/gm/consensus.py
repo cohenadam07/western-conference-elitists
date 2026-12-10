@@ -50,7 +50,7 @@ class Grader:
         """Ten seasons from the season after the draft, 5% a year, any team (as the drafting grade always has)."""
         G = self.G
         aid = f'player:{br}'
-        return G.career_total(G.vid_of(aid), Y + 1, proj_id=G.pid_of(aid))
+        return G.career_total(G.vid_of(aid), Y + 1, proj_id=G.pid_of(aid), draft=G.draft_of(aid))
 
     def known_value(self, br, Y_then, day):
         """An earlier draftee's ten-season value as it could be known on `day`: seasons played before it, plus the
