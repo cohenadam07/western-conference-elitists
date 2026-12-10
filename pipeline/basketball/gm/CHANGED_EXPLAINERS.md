@@ -1,6 +1,6 @@
 # GM Savant 1.2.0: the explainers changed this round
 
-As the page will show them (the version, the change log and the release itself wait for Adam). New entries are marked (new). Round 2 (Dec 1, evening) changed the two against-cost entries again; their round-1 text is under "Round 1" and the live text under "Was".
+As the page will show them (the version, the change log and the release itself wait for Adam). New entries are marked (new). Round 2 (Dec 1, evening) changed the two against-cost entries again; their round-1 text is under "Round 1" and the live text under "Was". B33 (Dec 9) added the sign-and-trade exclusion and "before he has played a season" to Value of players kept, At the time and Re-signing and extensions against cost.
 
 ## Left behind
 
@@ -32,7 +32,7 @@ As the page will show them (the version, the change log and the release itself w
 
 > Was: The value of the players he kept.
 
-**How it's calculated.** Each re-signed or extended player's value over the next ten seasons at 5%. It is shown, not added: no player moves, so the move that brought him in already holds that value. A team's own draft pick signing his first contract is not counted.
+**How it's calculated.** Each re-signed or extended player's value over the next ten seasons at 5%. It is shown, not added: no player moves, so the move that brought him in already holds that value. Two contracts are not counted: a team's own draft pick signing his first contract, before he has played a season (the draft counts him), and the signing half of a sign-and-trade (the trade counts him).
 
 > Was: Each re-signed or extended player's value over the next ten seasons at 5%: the value kept by not letting him go. It is shown, not added: no player moves, so the move that brought him in already holds that value. A signing counts as a re-signing when his team held his rights just before (his previous contract or draft rights).
 
@@ -52,7 +52,7 @@ As the page will show them (the version, the change log and the release itself w
 
 **The data.** Point-in-time snapshots stored for every decision.
 
-**Limits.** Blank before 1985 (not enough earlier seasons), for drafts without a consensus board, and for a drafted player's first contract (the draft grade counts him). A signing with no contract on file is judged without salaries.
+**Limits.** Blank before 1985 (not enough earlier seasons), for drafts without a consensus board, for a drafted player's first contract (the draft grade counts him), and for the signing half of a sign-and-trade (the trade counts him). A signing with no contract on file is judged without salaries.
 
 > Was: Blank before 1985 (not enough earlier seasons) and for drafts without a consensus board.
 
@@ -92,7 +92,7 @@ As the page will show them (the version, the change log and the release itself w
 
 **What it is.** How much more the players he kept were worth than what keeping them cost, in Savant points.
 
-**How it's calculated.** As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract. An extension's seasons start after the contract it extends. A team's own draft pick signing his first contract is not a re-signing: the draft grade already counts him.
+**How it's calculated.** As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract. An extension's seasons start after the contract it extends. A team's own draft pick signing his first contract, before he has played a season, is not a re-signing: the draft grade already counts him. Nor is the signing half of a sign-and-trade: the trade does.
 
 > Was: As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract.
 

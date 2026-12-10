@@ -14,13 +14,13 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Percentile
 
-**What it is.** Where his GM Value Added ranks among every GM spell of two or more seasons since 1979-80 (or among active GMs, on the second bar).
+**What it is.** Where his GM Value Added ranks among every GM spell of two or more finished seasons since 1979-80, counting a season only when he ran at least half its games (or among active GMs, on the second bar).
 
 **How it's calculated.** The share of spells with a lower number. 50th is the middle; 90th means he beat nine in ten.
 
 **The data.** Every ranked spell in NBA GM Savant; the pool is named on the bar.
 
-**Limits.** A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; free agency against cost and holding pass some tests but not both splits (see How it works).
+**Limits.** A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding passes some tests but not both splits (see How it works).
 
 ## Per season
 
@@ -196,7 +196,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** The value of the players he re-signed or extended. Not a grade: it ignores what they were paid and for how long.
 
-**How it's calculated.** Each re-signed or extended player's value over the next ten seasons at 5%. It is shown, not added: no player moves, so the move that brought him in already holds that value. A team's own draft pick signing his first contract is not counted.
+**How it's calculated.** Each re-signed or extended player's value over the next ten seasons at 5%. It is shown, not added: no player moves, so the move that brought him in already holds that value. Two contracts are not counted: a team's own draft pick signing his first contract, before he has played a season (the draft counts him), and the signing half of a sign-and-trade (the trade counts him).
 
 **The data.** The transaction ledger, Savant value.
 
@@ -310,7 +310,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **The data.** Point-in-time snapshots stored for every decision.
 
-**Limits.** Blank before 1985 (not enough earlier seasons), for drafts without a consensus board, and for a drafted player's first contract (the draft grade counts him). A signing with no contract on file is judged without salaries.
+**Limits.** Blank before 1985 (not enough earlier seasons), for drafts without a consensus board, for a drafted player's first contract (the draft grade counts him), and for the signing half of a sign-and-trade (the trade counts him). A signing with no contract on file is judged without salaries.
 
 ## How it turned out
 
@@ -350,7 +350,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **The data.** Every graded decision, each against the league average for that kind of decision that season (a draft pick against picks in the same range, since bad teams keep picking high). Holding counts each young player kept once, not each window he was kept through.
 
-**Limits.** No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; free agency against cost and holding pass some tests but not both splits, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect.
+**Limits.** No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding passes some tests but not both splits, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect.
 
 ## The executive tree
 
@@ -436,7 +436,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** One number for a GM that counts both the good teams he built and the titles those teams were in position to win.
 
-**How it's calculated.** GM Value Added in points, plus expected titles added times 4,827 points. At that rate the two halves spread GMs out equally across every GM spell since 1979-80, so neither drowns out the other. The slider changes the rate, from wins only to titles only.
+**How it's calculated.** GM Value Added in points, plus expected titles added times 4,823 points. At that rate the two halves spread GMs out equally across every GM spell since 1979-80, so neither drowns out the other. The slider changes the rate, from wins only to titles only.
 
 **The data.** GM Value Added and expected titles added, both from the same luck-adjusted team strength.
 
@@ -446,7 +446,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How many points one expected title is worth in the blend.
 
-**How it's calculated.** The default, 4,827 points a title (about 152 wins), is set so that points and titles each account for half of the spread across every GM spell. The slider runs from wins only (points alone) through the default in the middle to titles only (expected titles added alone). Each position in between is a different rate, shown beside it.
+**How it's calculated.** The default, 4,823 points a title (about 152 wins), is set so that points and titles each account for half of the spread across every GM spell. The slider runs from wins only (points alone) through the default in the middle to titles only (expected titles added alone). Each position in between is a different rate, shown beside it.
 
 **The data.** Every GM spell in NBA GM Savant, finished and active.
 
@@ -536,7 +536,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** The decision's points plus its expected titles at the default rate.
 
-**How it's calculated.** How it turned out, in points, plus expected titles as it turned out times 4,827.
+**How it's calculated.** How it turned out, in points, plus expected titles as it turned out times 4,823.
 
 **The data.** The two grades beside it.
 
@@ -566,7 +566,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How much more the players he kept were worth than what keeping them cost, in Savant points.
 
-**How it's calculated.** As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract. An extension's seasons start after the contract it extends. A team's own draft pick signing his first contract is not a re-signing: the draft grade already counts him.
+**How it's calculated.** As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract. An extension's seasons start after the contract it extends. A team's own draft pick signing his first contract, before he has played a season, is not a re-signing: the draft grade already counts him. Nor is the signing half of a sign-and-trade: the trade does.
 
 **The data.** As Free agency against cost; extensions from GM Savant's record.
 

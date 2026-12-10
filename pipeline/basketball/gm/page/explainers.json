@@ -135,7 +135,7 @@
  "resign": {
   "title": "Value of players kept",
   "what": "The value of the players he re-signed or extended. Not a grade: it ignores what they were paid and for how long.",
-  "how": "Each re-signed or extended player's value over the next ten seasons at 5%. It is shown, not added: no player moves, so the move that brought him in already holds that value. A team's own draft pick signing his first contract is not counted.",
+  "how": "Each re-signed or extended player's value over the next ten seasons at 5%. It is shown, not added: no player moves, so the move that brought him in already holds that value. Two contracts are not counted: a team's own draft pick signing his first contract, before he has played a season (the draft counts him), and the signing half of a sign-and-trade (the trade counts him).",
   "data": "The transaction ledger, Savant value.",
   "limits": "It rewards having stars to re-sign, so it is on its own scale and gets no percentile. The grade is Re-signing and extensions against cost."
  },
@@ -214,7 +214,7 @@
   "what": "The decision's grade with only what was known that day.",
   "how": "Projected value gained minus projected value given up, from models fit only on seasons before the decision. For a signing, re-signing or extension with its contract on file (2005-06 on): value over what he was paid, over the contract. Tap the number for the model version.",
   "data": "Point-in-time snapshots stored for every decision.",
-  "limits": "Blank before 1985 (not enough earlier seasons), for drafts without a consensus board, and for a drafted player's first contract (the draft grade counts him). A signing with no contract on file is judged without salaries."
+  "limits": "Blank before 1985 (not enough earlier seasons), for drafts without a consensus board, for a drafted player's first contract (the draft grade counts him), and for the signing half of a sign-and-trade (the trade counts him). A signing with no contract on file is judged without salaries."
  },
  "turned_out": {
   "title": "How it turned out",
@@ -394,7 +394,7 @@
  "cost_resign": {
   "title": "Re-signing and extensions against cost",
   "what": "How much more the players he kept were worth than what keeping them cost, in Savant points.",
-  "how": "As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract. An extension's seasons start after the contract it extends. A team's own draft pick signing his first contract is not a re-signing: the draft grade already counts him.",
+  "how": "As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract. An extension's seasons start after the contract it extends. A team's own draft pick signing his first contract, before he has played a season, is not a re-signing: the draft grade already counts him. Nor is the signing half of a sign-and-trade: the trade does.",
   "data": "As Free agency against cost; extensions from GM Savant's record.",
   "limits": "From 2005-06. A contract still running is marked in progress. A young player's max or near-max extension on his rookie deal reads low, and is marked: the projection underrates young stars. Extensions before 2020 are mostly not on file."
  },
