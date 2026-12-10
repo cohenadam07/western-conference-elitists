@@ -1,0 +1,42 @@
+name: UFC Savant freshness
+
+# The alarm: once a day it compares the fights on file with the cards ESPN says have happened
+# (pipeline/ufc/freshness.py, from the committed files only; no network) and fails, which checks in with the
+# Control Room as a failure, when a card from more than four days ago is not on file, or when ESPN has not been
+# read for eight days. The refresh's own light only says the source is blocked; this says how far behind we are.
+on:
+  schedule:
+    - cron: '47 14 * * *'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            pipeline/ufc/freshness.py
+            pipeline/ufc/raw/events.jsonl.gz
+            pipeline/ufc/raw/upcoming.json
+            .github/scripts/control-room.sh
+          sparse-checkout-cone-mode: false
+      - name: Control Room check-in (start)
+        continue-on-error: true
+        timeout-minutes: 1
+        run: bash .github/scripts/control-room.sh ufc-savant-freshness start
+      - name: Check the fights are up to date
+        run: python3 pipeline/ufc/freshness.py
+      - name: Control Room check-in
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/control-room.sh ufc-savant-freshness "${{ job.status }}"

@@ -45,7 +45,14 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r pipeline/ufc/requirements.txt
+      - name: Test the sources (offline; nothing fetched)
+        run: python3 -W ignore pipeline/ufc/test_source.py
+      # Plain GETs with a User-Agent that says who we are. ufcstats.com has answered with a bot check since
+      # Dec 1 2026: scrape.py stops at it, touches nothing, and leaves $UFC_SOURCE_STATUS for the amber light
+      # below. We never answer a bot check (Adam, Dec 10 2026). The upcoming cards come from ESPN (espn.py).
       - name: Scrape ufcstats
+        env:
+          UFC_SOURCE_STATUS: ${{ runner.temp }}/ufc-source.json
         run: |
           cd pipeline/ufc
           ARGS=""
@@ -54,6 +61,25 @@ jobs:
           python3 scrape.py $ARGS
           python3 headshots.py
           python3 rankings.py
+      # espn.py never lets a failed read replace the upcoming cards: it keeps the last good list, marked stale
+      # with the reason. This light says so; the refresh itself stays green.
+      - name: Control Room check-in (upcoming cards)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
+        run: |
+          read -r state detail < <(python3 - <<'PY'
+          import json
+          d = json.load(open('pipeline/ufc/raw/upcoming.json'))
+          n = len(d.get('cards', []))
+          if d.get('stale'):
+              print('failure', f"Kept the last good list ({n} cards, confirmed {(d.get('confirmed') or 'never')[:10]}), marked stale: {d.get('reason')}")
+          else:
+              print('success', f"{n} upcoming cards from {d.get('source')}, next: {d['cards'][0]['name'] if n else 'none listed'}")
+          PY
+          )
+          bash .github/scripts/control-room.sh ufc-upcoming "$state" "$detail"
       - name: Build
         run: cd pipeline/ufc && python3 build.py
       # The connector's Data Room: fights and rounds, every year, from the fights file just built
@@ -90,4 +116,11 @@ jobs:
         env:
           WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/control-room.sh ufc-savant "${{ job.status }}"
+        run: |
+          STATE="${{ job.status }}"; DETAIL=""
+          f="$RUNNER_TEMP/ufc-source.json"
+          if [ "$STATE" = success ] && [ -s "$f" ]; then
+            STATE=warning
+            DETAIL="source blocked: $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["reason"])' "$f"). Fights not updated; we never answer a bot check. Cards from ESPN."
+          fi
+          bash .github/scripts/control-room.sh ufc-savant "$STATE" "$DETAIL"

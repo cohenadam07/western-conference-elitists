@@ -242,6 +242,15 @@ export const JOBS = [
     cadence: 'Whenever code changes on main: every test written in the Dec 2026 bug squash. Red the first time one fails. (Pull requests show it on themselves.)',
   },
   {
+    id: 'ufc-upcoming', name: 'UFC upcoming cards', lane: 'github', product: 'ufc', workflow: 'ufc-savant-refresh.yml', maxAgeH: 132, tz: 'UTC', cron: [],
+    cadence: 'After every UFC Savant refresh. Red when ESPN\'s cards could not be read and the last good list was kept, marked stale (the refresh itself stays green), with the reason.',
+  },
+  {
+    id: 'ufc-savant-freshness', name: 'UFC freshness alarm', lane: 'github', product: 'ufc',
+    workflow: 'ufc-savant-freshness.yml', maxAgeH: 30, tz: 'UTC', cron: ['47 14 * * *'],
+    cadence: 'Daily. Fails if a card ESPN dates more than four days ago is not in UFC Savant\'s fights, or ESPN has not been read for eight days.',
+  },
+  {
     id: 'connector-coverage', name: 'Connector coverage test', lane: 'github', product: 'connector',
     workflow: 'connector-coverage.yml', maxAgeH: 180, tz: 'UTC', cron: ['23 12 * * 0'],
     cadence: 'Sunday morning. Checks the AI connector covers every feature of the site.',

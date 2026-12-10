@@ -976,7 +976,8 @@ export async function upcomingCards() {
 
   const built = day(file.generated)
   const notes = [
-    `These are the cards ufcstats.com listed as upcoming when the data was built on ${built}. A card dated before today has already happened, and a card can change after that date.`,
+    `These are the cards ${file.source || 'ufcstats.com'} listed as upcoming when the data was built on ${built}. A card dated before today has already happened, and a card can change after that date.`,
+    ...(file.stale ? [`The last read of the cards failed, so this is the last good list, confirmed ${day(file.confirmed) || 'on an earlier day'}.`] : []),
     'A fighter with no UFC fights in the data has no UFC Savant page yet and is listed by name only.',
     'The UFC Savant home screen shows the first of these cards as "Next card".',
   ]

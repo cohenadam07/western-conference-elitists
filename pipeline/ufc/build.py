@@ -569,7 +569,8 @@ def main():
                 bouts.append(dict(id=b['id'], wc=b.get('wc', ''), div=division_of(b.get('wc')),
                                   f=[dict(id=x['id'], name=x['name'], known=x['id'] in out_f) for x in b['f']]))
             cards.append(dict(id=c['id'], name=c['name'], date=c.get('date'), location=c.get('location'), bouts=bouts))
-        up = dict(generated=raw_up.get('generated'), cards=cards)
+        up = dict(generated=raw_up.get('generated'), cards=cards, source=raw_up.get('source') or 'ufcstats.com',
+                  stale=bool(raw_up.get('stale')), confirmed=raw_up.get('confirmed'))
 
     cfg = dict(metrics=METRICS, panels=PANELS, groupLabel=GROUP_LABEL, headline=HEADLINE,
                weakDims=WEAK_DIMS, qualify={k: list(v) for k, v in QUALIFY.items()},

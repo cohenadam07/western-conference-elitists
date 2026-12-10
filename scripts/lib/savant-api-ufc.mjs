@@ -604,7 +604,11 @@ export function buildUfcApi({ data, html }) {
   return {
     meta,
     fighters: { schema: SCHEMA, generated: data.generated || null, count: index.length, fighters: index },
-    upcoming: { schema: SCHEMA, generated: (data.upcoming && data.upcoming.generated) || data.generated || null, cards },
+    upcoming: {
+      schema: SCHEMA, generated: (data.upcoming && data.upcoming.generated) || data.generated || null, cards,
+      source: (data.upcoming && data.upcoming.source) || 'ufcstats.com',
+      stale: !!(data.upcoming && data.upcoming.stale), confirmed: (data.upcoming && data.upcoming.confirmed) || null,
+    },
     shards,
   }
 }
