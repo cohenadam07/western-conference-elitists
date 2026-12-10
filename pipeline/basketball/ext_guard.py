@@ -15,7 +15,9 @@ finished season with a build that does not make matchup difficulty or isolation 
 published nine seasons with both blank (B84). build_ext.py now keeps what it cannot make
 (ext_files.keep_published); this guard is the check that does not depend on that code being right.
 
-To blank a stat on purpose, name each season and key in --allow (or EXT_GUARD_ALLOW).
+To blank a stat on purpose, name each season and key in --allow (or EXT_GUARD_ALLOW): season:key for a stat or a
+panel field, age:key for a same-age pool. The build reads the same list, so an allowed stat is really dropped rather
+than kept from the published file. If git cannot be read the guard fails (exit 2): it never passes blind.
 """
 import argparse
 import json
@@ -24,9 +26,31 @@ import subprocess
 import sys
 
 
+class GitUnreadable(Exception):
+    """The guard could not read HEAD. It fails closed: no comparison, no publish (Dec 2026 review: it used to report
+    "no published stat lost its values" when run where git could not answer)."""
+
+
+def git_root_check():
+    r = subprocess.run(["git", "rev-parse", "--show-prefix"], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise GitUnreadable(f"not in a git checkout: {r.stderr.strip()[:200]}")
+    if r.stdout.strip():
+        raise GitUnreadable(f"run from the repo root, not {r.stdout.strip()}")
+
+
 def at_head(path):
+    """The file at HEAD, or None when HEAD has no such file. Any other git failure raises."""
+    r = subprocess.run(["git", "cat-file", "-e", f"HEAD:{path}"], capture_output=True, text=True)
+    if r.returncode != 0:
+        t = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], capture_output=True, text=True)
+        if t.returncode != 0:
+            raise GitUnreadable(f"no HEAD: {t.stderr.strip()[:200]}")
+        return None                                # HEAD is readable; it just has no such file
     r = subprocess.run(["git", "show", f"HEAD:{path}"], capture_output=True, text=True)
-    return json.loads(r.stdout) if r.returncode == 0 and r.stdout else None
+    if r.returncode != 0 or not r.stdout:
+        raise GitUnreadable(f"git show HEAD:{path} failed: {r.stderr.strip()[:200]}")
+    return json.loads(r.stdout)
 
 
 def valued(doc, window="season"):
@@ -41,6 +65,8 @@ def valued(doc, window="season"):
 
 def at_head_listing(rel):
     r = subprocess.run(["git", "ls-tree", "--name-only", "HEAD", rel + "/"], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise GitUnreadable(f"git ls-tree HEAD {rel} failed: {r.stderr.strip()[:200]}")
     return [os.path.basename(p) for p in r.stdout.split()]
 
 
@@ -73,7 +99,10 @@ def problems(public, allow=(), head=at_head, live=None, listing=at_head_listing)
             continue
         before = head(os.path.join(prel, fn))
         path = os.path.join(pdir, fn)
-        if before is None or not os.path.exists(path):
+        if before is None:
+            continue
+        if not os.path.exists(path):
+            out.append(f"{season}: the panels file is gone")
             continue
         fields = lambda d: {k for pan in d.get("players", {}).values() for k in pan}
         for k in sorted(fields(before) - fields(json.load(open(path)))):
@@ -101,7 +130,12 @@ def main():
     if live is None:
         cur = os.path.join(a.public, "savant-current.json")
         live = ((json.load(open(cur)).get("seasons") or [None])[0]) if os.path.exists(cur) else None
-    bad = problems(a.public, [x.strip() for x in a.allow.split(",") if x.strip()], live=live)
+    try:
+        git_root_check()
+        bad = problems(a.public, [x.strip() for x in a.allow.split(",") if x.strip()], live=live)
+    except GitUnreadable as e:
+        print(f"::error::ext_guard could not read HEAD, so nothing is published: {e}")
+        return 2
     for b in bad:
         print(f"::error::history build would blank a published stat: {b}")
     if bad:

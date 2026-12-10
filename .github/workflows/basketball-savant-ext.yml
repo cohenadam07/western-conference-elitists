@@ -67,6 +67,8 @@ jobs:
 
       - name: Build
         if: steps.seed.outputs.build == '1'
+        env:
+          EXT_GUARD_ALLOW: ${{ github.event.inputs.allow || '' }}   # the build drops these too, so they can go
         run: |
           mkdir -p "$RUNNER_TEMP/ext-seed"
           git fetch -q --depth 1 origin ext-seed

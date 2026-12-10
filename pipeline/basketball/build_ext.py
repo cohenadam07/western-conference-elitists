@@ -88,10 +88,12 @@ def build_season(season, archive_players, seed, public, log=print):
     vals, panels = XFL.split(players)
     doc = XFL.season_doc(season, vals, ["season"])
     # stats only the Mac makes (mtchc, mhunt) keep their published values; B84
-    kept = XFL.keep_published(doc, _load_json(XFL.season_path(public, season)))
+    drop = XFL.allowed_drops(season)                 # EXT_GUARD_ALLOW: blanked on purpose
+    roster = [p["id"] for p in players]
+    kept = XFL.keep_published(doc, _load_json(XFL.season_path(public, season)), drop, roster)
     XFL.write(XFL.season_path(public, season), doc)
     pdoc = XFL.panels_doc(season, panels)
-    kept += XFL.keep_published_panels(pdoc, _load_json(XFL.panels_path(public, season)))
+    kept += XFL.keep_published_panels(pdoc, _load_json(XFL.panels_path(public, season)), drop, roster)
     XFL.write(XFL.panels_path(public, season), pdoc)
     filled = defaultdict(int)
     for w in doc["players"].values():
