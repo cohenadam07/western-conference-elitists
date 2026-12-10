@@ -87,12 +87,25 @@ def load():
     return shared()
 
 
+def full_dates(n, y, n_last):
+    """How many game dates season y has in all, given the n it has in the data. A finished season (through
+    proj.LAST_COMPLETE): its n. A season still being played holds only its dates so far, so the last finished season's
+    count (n_last) stands in until it ends: 82-game seasons spanned 160, 163 and 164 dates in 2023-24 to 2025-26, so
+    about 2.5% either way. (A shortened season in progress would need its own: none is scheduled.)
+    B90, Dec 2026: the dates so far were taken as the whole season, so a date after the data's last game read as the
+    season's end (share 1.0) and a November date in a December run as half the season."""
+    if y <= proj.LAST_COMPLETE or not n_last:
+        return n
+    return max(n, n_last)
+
+
 def std(PGD, pid, y, as_of):
     if y not in PGD:
         return None
     by, dates = PGD[y]
     season_days = [d for d in dates if d < as_of]
-    share = len(season_days) / max(1, len(dates))
+    n_last = len(PGD[proj.LAST_COMPLETE][1]) if y > proj.LAST_COMPLETE and proj.LAST_COMPLETE in PGD else None
+    share = len(season_days) / max(1, full_dates(len(dates), y, n_last))
     p = by.get(pid)
     sel = [i for i, d in enumerate(p[0]) if d < as_of] if p else []
     if not sel:

@@ -88,6 +88,20 @@ def _end(y):
     return max(SEASON_END[y], lottery.SEASON_END.get(y, f'{y}-05-01'))
 
 
+GAME_DATES = {int(s[:4]) + 1: sorted({d for v in t.values() for d in v}) for s, t in G.items()}
+
+
+def elapsed(y, as_of):
+    """The share of season y's game dates before as_of: games.json, current to the last night (the player-game tables
+    behind instream.std can run weeks behind it). A season in progress is measured against a whole season
+    (instream.full_dates). grade.pv_player_seasons projects the rest of the season in progress as 1 - this (B90)."""
+    ds = GAME_DATES.get(y)
+    if not ds:
+        return None
+    full = instream.full_dates(len(ds), y, len(GAME_DATES.get(proj.LAST_COMPLETE, ())))
+    return sum(d < as_of for d in ds) / max(1, full)
+
+
 def in_season(as_of):
     """The season being played on as_of, if any (first game on or before it, its regular season's end after it).
     (The first-game dates are computed once: scanning every game on each of 60,000 calls cost 11 minutes a run.)"""

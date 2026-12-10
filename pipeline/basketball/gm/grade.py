@@ -314,7 +314,15 @@ def pv_player_seasons(pid, as_of, team_hint=None, draft=None):
         y = base + k
         f = 1.0
         if ys and y == ys:
-            f = 1 - SN.instream.std(SN.instream.shared(), pid, ys, as_of)[0] if isinstance(pid, int) and ys >= 1997 else 0.5
+            if not isinstance(pid, int) or ys < 1997:
+                f = 0.5
+            elif ys > SN.proj.LAST_COMPLETE:
+                # the season in progress: the share still to play, by the schedule results. Its points so far are in
+                # VAL; until Dec 2026 (B90) this was either the whole season again (the season so far counted twice)
+                # or none of it (a date after the player-game data read as the season's end).
+                f = 1 - SN.elapsed(ys, as_of)
+            else:
+                f = 1 - SN.instream.std(SN.instream.shared(), pid, ys, as_of)[0]
         out[y] = v * f
     return out, snap
 
