@@ -215,10 +215,14 @@ NBA_TEAMS = {"ATL", "BOS", "BKN", "CHA", "CHI", "CLE", "DAL", "DEN", "DET", "GSW
 
 def counts_in_season(g):
     """Does the NBA count this game in regular-season stats? ESPN files the All-Star Weekend
-    games and the NBA Cup Championship as regular season; the NBA counts neither."""
+    games and the NBA Cup Championship as regular season; the NBA counts neither.
+    B101: the first final, Dec 9 2023 (Lakers-Pacers, 401607495), is "NBA In-Season Tournament
+    Championship" in ESPN's note, before the event was renamed the NBA Cup; matching only "cup
+    championship" let it in, so 2023-24 counted 1,231 games and 83 for every Laker and Pacer."""
     if g["home"] not in NBA_TEAMS or g["away"] not in NBA_TEAMS:
         return False
-    if "cup championship" in (g.get("note") or "").lower():
+    note = (g.get("note") or "").lower()
+    if "cup championship" in note or "in-season tournament championship" in note:
         return False
     return True
 
