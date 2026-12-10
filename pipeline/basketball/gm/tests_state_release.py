@@ -10,6 +10,7 @@ that keeps assets in a folder and fails on request, the way GitHub did:
                  "gm-state.enc=before-delete*1"  fails without touching the old one, once
                  "gm-state-next.enc=short*3"     "succeeds" but stores a truncated file
                  "gm-state.enc=stored-502*1"     stores it whole, then answers 502 (short-502: truncated, then 502)
+                 "gm-state.enc=other-502*1"      another writer's file lands whole instead, then 502
                  "gm-state.enc=vanish*1"         a download finds it deleted (a run replacing it meanwhile)
                  "gm-state.enc=dlfail*1"         a download fails, nothing changed (garbled: arrives with a byte extra)
                  "del:gm-state.enc=fail*1"       delete-asset fails
@@ -17,7 +18,10 @@ that keeps assets in a folder and fails on request, the way GitHub did:
                  "runs=fail*1"                   `gh run list` fails (FAKE_GH_LIVE_RUNS: how many cloud runs are live)
     FAKE_GH_FROZEN=1                             the clock doesn't move: two uploads made "at the same second"
 
-Like GitHub, the fake lists each asset's label (the uploader's "sha256:<hex>") and the digest of what it stored.
+Like GitHub, the fake keeps each asset's label (the uploader's "<name> sha256:<hex>") and the digest of what it
+stored, and answers `gh release view --jq` by running the helper's own query through jq, the way gh does. It refuses
+an upload over an existing asset without --clobber, as gh does. After every call it records which copies the release
+holds whole (history.jsonl), so a test can check every moment of a night, not only its end.
 
 The specs are reset for every shell the tests start (FAKE_GH_RUN), so each night of a test fails its own way.
 """
@@ -34,10 +38,9 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HELPER = os.path.join(HERE, 'state_release.sh')
-STATE_JQ = re.search(r"^STATE_JQ='(.*)'$", open(HELPER).read(), re.M).group(1)
 
 FAKE_GH = r'''#!/usr/bin/env python3
-import hashlib, json, os, re, shutil, sys
+import atexit, hashlib, json, os, re, shutil, subprocess, sys
 D = os.environ['FAKE_GH_DIR']; A = os.path.join(D, 'assets'); S = os.path.join(D, 'state.json')
 os.makedirs(A, exist_ok=True)
 st = json.load(open(S)) if os.path.exists(S) else {'clock': 0, 'created': {}, 'state': {}, 'label': {}, 'nodigest': [],
@@ -63,18 +66,30 @@ def failing(name):
 def gone(name):
     if os.path.exists(os.path.join(A, name)): os.remove(os.path.join(A, name))
     for k in ('created', 'state', 'label'): st[k].pop(name, None)
+    if name in st['nodigest']: st['nodigest'].remove(name)     # a new upload gets a digest
+def sha(n): return hashlib.sha256(open(os.path.join(A, n), 'rb').read()).hexdigest()
+@atexit.register
+def history():                  # the copies that hold what their uploader sent, after this call: {name: first 9 bytes}
+    held = {n: open(os.path.join(A, n), 'rb').read(9).decode('latin1') for n in sorted(os.listdir(A))
+            if st['state'].get(n, 'uploaded') == 'uploaded' and st['label'].get(n, '') in ('', f'{n} sha256:{sha(n)}')}
+    open(os.path.join(D, 'history.jsonl'), 'a').write(json.dumps(held) + '\n')
 a = sys.argv[1:]
 open(os.path.join(D, 'calls.log'), 'a').write(' '.join(a) + '\n')
 if a[:2] == ['release', 'upload']:
-    src, _, label = a[3].partition('#'); name = os.path.basename(src); mode = failing(name)
+    src, _, label = a[3].partition('#'); name = os.path.basename(src)
+    if os.path.exists(os.path.join(A, name)) and '--clobber' not in a:
+        save(); print(f'asset under the same name already exists: [{name}]', file=sys.stderr); sys.exit(1)
+    mode = failing(name)
     if mode == 'after-delete': gone(name)
     if mode in ('after-delete', 'before-delete'):
         save(); print('HTTP 502: Bad Gateway', file=sys.stderr); sys.exit(1)
     data = open(src, 'rb').read()
+    if mode == 'other-502':     # another writer's upload lands whole meanwhile, and this one gets 502
+        data = b'OTHER RUN ' * 100; label = f'{name} sha256:' + hashlib.sha256(data).hexdigest()
     gone(name)
     open(os.path.join(A, name), 'wb').write(data[:-1] if mode in ('short', 'short-502') else data)
     st['created'][name] = tick(); st['state'][name] = 'uploaded'; st['label'][name] = label; save()
-    if mode in ('stored-502', 'short-502'): print('HTTP 502: Bad Gateway', file=sys.stderr); sys.exit(1)
+    if mode in ('stored-502', 'short-502', 'other-502'): print('HTTP 502: Bad Gateway', file=sys.stderr); sys.exit(1)
     sys.exit(0)
 if a[:2] == ['release', 'delete-asset']:
     name = a[3]
@@ -83,16 +98,13 @@ if a[:2] == ['release', 'delete-asset']:
 if a[:2] == ['release', 'view']:
     if failing('view'):
         save(); print('HTTP 502: Bad Gateway', file=sys.stderr); sys.exit(1)
-    q = a[a.index('--jq') + 1]
-    assert os.environ['FAKE_GH_JQ'] in q, q          # the helper's own STATE_JQ, emulated below
-    names = re.findall(r'\.name == "([^"]+)"', q)
-    for n in sorted(os.listdir(A)):
-        if n not in names or st['state'].get(n, 'uploaded') != 'uploaded': continue
-        digest = None if n in st['nodigest'] else 'sha256:' + hashlib.sha256(open(os.path.join(A, n), 'rb').read()).hexdigest()
-        label = st['label'].get(n, '')
-        whole = label == '' or digest is None or label == digest
-        print(st['created'][n], n, os.path.getsize(os.path.join(A, n)), digest or '-', 'true' if whole else 'false')
-    save(); sys.exit(0)
+    assets = [{'name': n, 'label': st['label'].get(n, ''), 'size': os.path.getsize(os.path.join(A, n)),
+               'createdAt': st['created'].get(n, '2026-12-10T00:00:00Z'), 'state': st['state'].get(n, 'uploaded'),
+               'digest': None if n in st['nodigest'] else 'sha256:' + sha(n)} for n in sorted(os.listdir(A))]
+    q = a[a.index('--jq') + 1]          # the helper's own query, through jq as gh runs it
+    out = subprocess.run(['jq', '-r', q], input=json.dumps({'assets': assets}), capture_output=True, text=True)
+    if out.returncode: print('fake gh: jq failed:', out.stderr, file=sys.stderr); sys.exit(2)
+    sys.stdout.write(out.stdout); save(); sys.exit(0)
 if a[:2] == ['release', 'download']:
     name = a[a.index('-p') + 1]; out = a[a.index('-D') + 1]; mode = failing(name)
     if mode == 'vanish': gone(name)
@@ -130,7 +142,7 @@ class Fake(unittest.TestCase):
 
     def env(self, fail='', **extra):
         self.runs = getattr(self, 'runs', 0) + 1
-        return dict(os.environ, PATH=self.bin + os.pathsep + os.environ['PATH'], FAKE_GH_DIR=self.gh, FAKE_GH_JQ=STATE_JQ,
+        return dict(os.environ, PATH=self.bin + os.pathsep + os.environ['PATH'], FAKE_GH_DIR=self.gh,
                     FAKE_GH_FAIL=fail, FAKE_GH_RUN=str(self.runs), STATE_RETRY_WAITS='0 0', **extra)
 
     def sh(self, script, fail='', **extra):
@@ -145,10 +157,15 @@ class Fake(unittest.TestCase):
         return json.load(open(os.path.join(self.gh, 'state.json')))
 
     def whole(self):
-        """The copies the release holds whole: no label, or a label matching what is stored."""
+        """The copies the release holds whole: no label, or a label naming what is stored."""
         st = self.fake_state()
         return {n: v for n, v in self.assets().items()
-                if st['label'].get(n, '') in ('', 'sha256:' + hashlib.sha256(v).hexdigest())}
+                if st['label'].get(n, '') in ('', f'{n} sha256:' + hashlib.sha256(v).hexdigest())}
+
+    def history(self, since=0):
+        p = os.path.join(self.gh, 'history.jsonl')
+        lines = open(p).read().splitlines() if os.path.exists(p) else []
+        return [json.loads(l) for l in lines[since:]], len(lines)
 
     def calls(self, verb):
         p = os.path.join(self.gh, 'calls.log')
@@ -183,7 +200,7 @@ class Uploads(Fake):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         new = self.read(self.new)
         self.assertEqual(self.assets(), {'gm-state.enc': new, 'gm-state-next.enc': new})
-        self.assertEqual(self.fake_state()['label']['gm-state.enc'], 'sha256:' + hashlib.sha256(new).hexdigest())
+        self.assertEqual(self.fake_state()['label']['gm-state.enc'], 'gm-state.enc sha256:' + hashlib.sha256(new).hexdigest())
         self.assertEqual(self.download()[1], new)
 
     def test_b95_502_after_delete_fails_red_and_the_spare_holds_it(self):
@@ -226,6 +243,26 @@ class Uploads(Fake):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(len(self.calls('release upload')), 1 + 2)          # the seed, then one try each
         self.assertEqual(self.download()[1], self.read(self.new))
+
+    def test_a_whole_copy_is_not_sent_again_when_the_list_cannot_be_read(self):
+        """Third review: the spare went up whole, then three reads of the list failed, so the next try sent it again;
+        that --clobber deleted it and failed, and tonight's state was gone. Now the list is read again first."""
+        self.night(1)
+        r, d2 = self.night(2, 'gm-state-next.enc=after-delete*2+1,view=fail*3+1')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('the list is read again before any new upload (try 1)', r.stdout)
+        self.assertEqual(self.assets(), {'gm-state.enc': d2, 'gm-state-next.enc': d2})
+        self.assertEqual(len([c for c in self.calls('release upload') if '/gm-state-next.enc#' in c]), 1 + 1)
+
+    def test_an_upload_never_writes_over_another_writers_whole_copy(self):
+        """A copy that turns up whole, made since this upload began, holding another file: never sent over again."""
+        self.night(1)
+        r, _ = self.night(2, 'gm-state-next.enc=other-502*1')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('gm-state-next.enc is whole but holds another upload', r.stdout)
+        self.assertEqual(self.assets()['gm-state-next.enc'], b'OTHER RUN ' * 100)
+        self.assertEqual(len([c for c in self.calls('release upload') if '/gm-state-next.enc#' in c]), 1 + 1)
+        self.assertEqual(self.calls('release delete-asset'), [])
 
     def test_a_short_copy_is_not_up_and_is_taken_down(self):
         self.seed_old()
@@ -344,13 +381,22 @@ class FailedNights(Fake):
         down = ['', '', 'dlfail*{}', 'garbled*{}']        # not vanish: here nobody puts a newer copy back (its own test)
         self.night(0)
         newest_before = 0
+        _, seen = self.history()
+        high = 0
         for n in range(1, 41):
             fail = [f'{name}={m.format(rng.randint(1, 3))}' for name in ('gm-state.enc', 'gm-state-next.enc')
                     for m in [rng.choice(up)] if m]
-            if rng.random() < .2: fail.append(f'del:gm-state.enc=fail*{rng.randint(1, 2)}')
+            fail += [f'del:{name}=fail*{rng.randint(1, 2)}' for name in ('gm-state.enc', 'gm-state-next.enc')
+                     if rng.random() < .15]
             if rng.random() < .15: fail.append(f'view=fail*{rng.randint(1, 3)}+{rng.randint(0, 6)}')
             fail = ','.join(fail)
             r, data = self.night(n, fail, size=rng.randint(80, 120))
+            moments, seen = self.history(seen)
+            for k, held in enumerate(moments):            # after every call of the night, not only at its end
+                self.assertTrue(held, f'night {n} ({fail}), call {k + 1}: no whole copy')
+                top = max(int(v[6:9]) for v in held.values())
+                self.assertGreaterEqual(top, high, f'night {n} ({fail}), call {k + 1}: the newest whole copy went back')
+                high = top
             whole = self.whole()
             self.assertTrue(whole, f'night {n} ({fail}): no whole copy left')
             newest = max(int(v[6:9]) for v in whole.values())
@@ -397,6 +443,25 @@ class Downloads(Fake):
         r, got = self.download('gm-state.enc=garbled*3')
         self.assertEqual((r.returncode, got), (3, None))
 
+    def test_a_labelled_copy_listed_with_no_digest_is_never_trusted(self):
+        """Third review: a labelled copy GitHub lists with no digest counted as whole and was read by size alone,
+        which a short copy passes (the size listed is the size stored). Now nothing can check it, so it isn't whole:
+        never read, never the newest, and the next upload writes over it first."""
+        r1, d1 = self.night(1)
+        sent = b'NIGHT 002 ' * 100
+        open(os.path.join(self.gh, 'assets', 'gm-state-next.enc'), 'wb').write(sent[:-1])          # stored short
+        st = self.fake_state()
+        st['label']['gm-state-next.enc'] = 'gm-state-next.enc sha256:' + hashlib.sha256(sent).hexdigest()
+        st['created']['gm-state-next.enc'] = '2026-12-11T00:00:00Z'; st['nodigest'] = ['gm-state-next.enc']
+        json.dump(st, open(os.path.join(self.gh, 'state.json'), 'w'))
+        r, got = self.download()
+        self.assertEqual((r.returncode, got), (0, d1), r.stdout)
+        r3, d3 = self.night(3)
+        self.assertEqual(r3.returncode, 0, r3.stdout + r3.stderr)
+        self.assertEqual(self.assets(), {'gm-state.enc': d3, 'gm-state-next.enc': d3})
+        first = [c for c in self.calls('release upload')][-2]
+        self.assertIn('/gm-state-next.enc#', first)                     # the unverifiable copy went first
+
     def test_a_copy_that_vanishes_mid_download_is_found_again(self):
         """The Mac's sync reading while the cloud replaces the copies."""
         self.upload(self.new)
@@ -436,6 +501,72 @@ class Downloads(Fake):
         self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
 
 
+class SecondWriter(Fake):
+    """Third review: a cloud run that started before mac_pull.sh --seed put its older state over the seed half an hour
+    later, and both runs showed green. A run now uploads with the note its download left, and nothing goes up if the
+    newest whole copy is no longer the one it started from."""
+
+    def start(self):
+        out = os.path.join(self.d, 'run'); shutil.rmtree(out, ignore_errors=True)
+        r = self.sh(f'state_download gm-state.enc "{out}"')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return out
+
+    def finish(self, out, path, fail=''):
+        return self.sh(f'state_upload "{path}" gm-state.enc "{out}/gm-state.enc.from"', fail)
+
+    def test_a_run_with_nothing_in_between_goes_up(self):
+        self.night(1)
+        r = self.finish(self.start(), self.new)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.assets(), {'gm-state.enc': self.read(self.new), 'gm-state-next.enc': self.read(self.new)})
+
+    def test_a_seed_meanwhile_is_never_written_over(self):
+        self.night(1)
+        out = self.start()
+        rs, seed = self.night(2)                          # mac_pull.sh --seed while the run works
+        self.assertEqual(rs.returncode, 0, rs.stdout)
+        before = len(self.calls('release upload'))
+        r = self.finish(out, self.new)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('::error::state_release: the state on the release changed while this run worked', r.stdout)
+        self.assertEqual(len(self.calls('release upload')), before)
+        self.assertEqual(self.assets(), {'gm-state.enc': seed, 'gm-state-next.enc': seed})
+
+    def test_after_a_failed_night_the_spare_it_started_from_still_matches(self):
+        self.night(1)
+        self.night(2, 'gm-state.enc=after-delete*3')     # only the spare holds night 2
+        r = self.finish(self.start(), self.new)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_an_old_copy_with_no_digest_is_matched_by_time_name_and_size(self):
+        self.seed_old()
+        st = self.fake_state(); st['nodigest'] = ['gm-state.enc']
+        json.dump(st, open(os.path.join(self.gh, 'state.json'), 'w'))
+        out = self.start()
+        self.assertEqual(open(os.path.join(out, 'gm-state.enc.from')).read().split()[1:], ['gm-state.enc', str(len(self.read(self.old)))])
+        r = self.finish(out, self.new)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_no_note_nothing_goes_up(self):
+        self.night(1)
+        r = self.finish(os.path.join(self.d, 'nowhere'), self.new)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("can't tell which state it started from", r.stdout)
+        self.assertEqual(len(self.calls('release upload')), 2)       # night 1's only
+
+    def test_a_release_emptied_meanwhile_gets_the_runs_state(self):
+        """Never a release with no state: if every whole copy went meanwhile, the run's state goes up."""
+        self.night(1)
+        out = self.start()
+        for n in list(self.assets()):
+            self.sh(f'gh release delete-asset gm-state {n} --yes')
+        r = self.finish(out, self.new)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('holds no whole gm-state.enc or gm-state-next.enc now', r.stdout)
+        self.assertEqual(self.download()[1], self.read(self.new))
+
+
 class Planted(Fake):
     def test_the_old_line_reports_success_with_no_state(self):
         """main's last lines (pack && gh release upload --clobber; exit $rc) on the Dec 10 failure: exit 0, no state."""
@@ -472,7 +603,8 @@ class Callers(Fake):
         self.assertNotIn('release download', s)
         self.assertIn('state_download gm-state.enc "$RUNNER_TEMP"; r=$?', s)
         tail = s.rstrip().splitlines()[-2:]
-        self.assertEqual(tail, ['state_upload "$RUNNER_TEMP/gm-state.enc" gm-state.enc || exit 1', 'exit $rc'])
+        self.assertEqual(tail, ['state_upload "$RUNNER_TEMP/gm-state.enc" gm-state.enc "$RUNNER_TEMP/gm-state.enc.from" || exit 1',
+                                'exit $rc'])
 
     def cloud_start(self, fail=''):
         rt = os.path.join(self.d, 'runner'); os.makedirs(rt, exist_ok=True)

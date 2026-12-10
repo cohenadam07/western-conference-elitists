@@ -93,5 +93,7 @@ fi
 # B95: the upload is checked. A state that could not be put up fails the run (it used to report success with the
 # release left empty), so the Control Room goes red the same night instead of the next run failing at its start.
 python3 $GM/state_bundle.py pack "$RUNNER_TEMP/gm-state.enc" || { echo "::error::the state could not be packed; nothing was uploaded"; exit 1; }
-state_upload "$RUNNER_TEMP/gm-state.enc" gm-state.enc || exit 1
+# Nothing goes up if the state on the release changed since this run downloaded it (a --seed meanwhile): the newer
+# state stays and this run fails red (third review, Dec 10).
+state_upload "$RUNNER_TEMP/gm-state.enc" gm-state.enc "$RUNNER_TEMP/gm-state.enc.from" || exit 1
 exit $rc

@@ -1,10 +1,13 @@
 # state_release.sh — GM Savant's encrypted state in and out of the gm-state pre-release, without ever leaving the
 # release with no copy of it (B95). Sourced by gm_cloud_run.sh and mac_pull.sh; needs gh.
 #
-#   state_upload <file> <asset>     put <file> up as <asset> and its spare, checked; non-zero (with ::error::) if not
-#   state_download <asset> <dir>    the newest whole copy of <asset> or its spare, as <dir>/<asset>. Returns 0; or 1 if
-#                                   the release lists no whole copy, 2 if the release could not be read, 3 if the newest
-#                                   whole copy would not download whole, 4 if <dir> could not take it
+#   state_upload <file> <asset> [<from>]  put <file> up as <asset> and its spare, checked; non-zero (with ::error::) if
+#                                   not. With <from> (the note state_download left), nothing goes up if the state on
+#                                   the release changed since that download: a newer state is never written over
+#   state_download <asset> <dir>    the newest whole copy of <asset> or its spare, as <dir>/<asset>, and a note of which
+#                                   copy it was as <dir>/<asset>.from. Returns 0; or 1 if the release lists no whole
+#                                   copy, 2 if the release could not be read, 3 if the newest whole copy would not
+#                                   download whole, 4 if <dir> could not take it
 #
 # B95 (Dec 10 2026): `gh release upload --clobber` deletes the asset and then uploads the new one. At 00:52Z the
 # upload of gm-state.enc got HTTP 502 after the delete, so the release was left with no state at all. The run still
@@ -12,23 +15,30 @@
 # "no gm-state.enc", and GM Savant stays stopped until the state is put back by hand from a saved copy.
 #
 # Now the state is kept as two copies, <asset> and its spare (<asset> with "-next" before ".enc": gm-state-next.enc).
-#   - Every copy goes up labelled with the sha256 of what was sent ("sha256:<hex>"), and GitHub lists the digest of
-#     what it stored. A copy is WHOLE when they agree (or, for a copy from before this change, when it has no label).
-#     A copy that isn't whole is never read, and never counts as the newest.
+#   - Every copy goes up labelled "<name> sha256:<hex>" (the sha256 of what was sent; GitHub's page shows the label as
+#     the file's name), and GitHub lists the digest of what it stored. A copy is WHOLE when its label is its name and
+#     that digest. A copy with no label is from before this change and counts as whole. A labelled copy GitHub lists
+#     with no digest is not whole: nothing could check it. A copy that isn't whole is never read and never the newest.
 #   - An upload writes both copies, one at a time, each checked before the next: first over the copy a download
 #     would NOT pick (the older or missing one, or one that isn't whole), then over the other. If the first fails, the
 #     newest whole copy was never written over; if the second fails, the first already holds the new state and is the
 #     newest. So no sequence of failed uploads takes away the newest whole copy before a newer one is up.
+#   - After each upload the list decides. If the list can't be read, the copy is not sent again until a read shows
+#     it missing, not whole, or still the copy from before: it may already be up whole, and a second --clobber would
+#     delete it. A copy that turns up whole holding another upload's file is never written over (a second writer).
 #   - A download reads only the newest whole copy. If that fails, it reads the list again (a run may be replacing the
 #     copies) and never falls back to an older copy while a newer one is listed: it fails instead (code 3).
+#   - A cloud run uploads with <from>. If the newest whole copy is no longer the one it started from (mac_pull.sh
+#     --seed put the Mac's state up meanwhile, or a second run finished first), it uploads nothing and fails: the
+#     newer state stays. Left open: a writer that starts in the seconds between that check and the upload.
 # Each step is tried 3 times, 20 s and 60 s apart, and so is every read of the asset list. An upload that can't read
-# the list touches nothing. Two reviews of earlier versions (Dec 10) found the cases these rules close; the tests
+# the list touches nothing. Three reviews of earlier versions (Dec 10) found the cases these rules close; the tests
 # (tests_state_release.py) replay them.
 
 STATE_RELEASE="${STATE_RELEASE:-gm-state}"
 STATE_RETRY_WAITS="${STATE_RETRY_WAITS:-20 60}"
 # one line per uploaded copy: "createdAt name size digest whole" (digest "-" if GitHub lists none)
-STATE_JQ='select(.state == "uploaded") | "\(.createdAt) \(.name) \(.size) \(.digest // "-") \((.label // "") == "" or .digest == null or .label == .digest)"'
+STATE_JQ='select(.state == "uploaded") | "\(.createdAt) \(.name) \(.size) \(.digest // "-") \((.label // "") == "" or (.digest != null and .label == "\(.name) \(.digest)"))"'
 
 state_spare() {                 # gm-state.enc -> gm-state-next.enc
   echo "${1%.enc}-next.enc"
@@ -65,31 +75,46 @@ _state_newest() {               # <listing>: the newest whole copy's name, or no
   printf '%s\n' "$1" | awk '$5 == "true" {print $2; exit}'
 }
 
-_state_is() {                   # <listing> <name> <sha> <size>: is that copy listed whole, as this file?
-  local d s
-  d=$(_state_field "$1" "$2" 4); s=$(_state_field "$1" "$2" 3)
-  [ "$(_state_field "$1" "$2" 5)" = "true" ] || return 1
-  if [ "$d" = "-" ]; then [ "$s" = "$4" ]; else [ "$d" = "sha256:$3" ]; fi
+_state_id() {                   # <listing> <name>: what that copy holds (its digest; for an old copy GitHub lists
+  [ -n "$2" ] || return 0       # no digest for, when and how big), or nothing
+  local d
+  d=$(_state_field "$1" "$2" 4)
+  if [ "$d" != "-" ]; then echo "$d"; else echo "$(_state_field "$1" "$2" 1) $2 $(_state_field "$1" "$2" 3)"; fi
+}
+
+_state_is() {                   # <listing> <name> <sha>: is that copy listed whole, as this file?
+  [ "$(_state_field "$1" "$2" 5)" = "true" ] && [ "$(_state_field "$1" "$2" 4)" = "sha256:$3" ]
 }
 
 _state_put() {                  # <file> <name> <asset> <name's createdAt before, or nothing>: upload, then check it
-  local file="$1" name="$2" asset="$3" before="$4" want sha try dir now c
-  want=$(wc -c < "$file" | tr -d ' '); sha=$(_state_sha "$file")
+  local file="$1" name="$2" asset="$3" before="$4" sha try dir now c send=1
+  sha=$(_state_sha "$file")
   dir=$(mktemp -d)
   cp "$file" "$dir/$name" || { rm -rf "$dir"; return 1; }
   for try in 1 2 3; do
     # whatever the upload says, the list decides: GitHub can store a file whole and still answer 502
-    gh release upload "$STATE_RELEASE" "$dir/$name#sha256:$sha" --clobber < /dev/null \
-      || echo "state_release: uploading $name returned an error (try $try)"
-    if now=$(_state_list "$asset") && _state_is "$now" "$name" "$sha" "$want"; then rm -rf "$dir"; return 0; fi
-    echo "state_release: the release doesn't list $name whole at sha256 ${sha:0:12}… (try $try)"
+    if [ "$send" = 1 ]; then
+      gh release upload "$STATE_RELEASE" "$dir/$name#$name sha256:$sha" --clobber < /dev/null \
+        || echo "state_release: uploading $name returned an error (try $try)"
+    fi
+    if now=$(_state_list "$asset"); then
+      _state_is "$now" "$name" "$sha" && { rm -rf "$dir"; return 0; }
+      c=$(_state_field "$now" "$name" 1)
+      # whole, made since this upload began, and not this file: a second writer's. Never sent over (see below).
+      [ -n "$c" ] && [ "$c" != "$before" ] && [ "$(_state_field "$now" "$name" 5)" = "true" ] && break
+      send=1
+      echo "state_release: the release doesn't list $name whole at sha256 ${sha:0:12}… (try $try)"
+    else
+      send=0                    # it may be up whole already: read the list again before sending it again
+      echo "state_release: could not check $name after uploading it; the list is read again before any new upload (try $try)"
+    fi
     [ "$try" -lt 3 ] && _state_wait "$try"
   done
   rm -rf "$dir"
   # The failed upload may have left a broken copy. A copy this upload made that isn't whole is taken down (it is never
   # read anyway). A whole copy of another file, or a copy the release had before this upload, is never deleted here.
   if now=$(_state_list "$asset"); then
-    _state_is "$now" "$name" "$sha" "$want" && return 0         # the last read of the list failed, but it is up
+    _state_is "$now" "$name" "$sha" && return 0                  # the last read of the list failed, but it is up
     c=$(_state_field "$now" "$name" 1)
     if [ -n "$c" ] && [ "$c" != "$before" ]; then
       if [ "$(_state_field "$now" "$name" 5)" = "true" ]; then
@@ -106,14 +131,27 @@ _state_put() {                  # <file> <name> <asset> <name's createdAt before
   return 1
 }
 
-state_upload() {                # <file> <asset>
-  local file="$1" asset="$2" spare listing newest first second
+state_upload() {                # <file> <asset> [<from>]
+  local file="$1" asset="$2" from="${3:-}" spare listing newest first second base now
   spare=$(state_spare "$asset")
   [ -s "$file" ] || { echo "::error::state_release: $file is missing or empty; nothing was uploaded"; return 1; }
+  if [ -n "$from" ]; then
+    base=$(cat "$from" 2> /dev/null)
+    [ -n "$base" ] || { echo "::error::state_release: $from is missing or empty, so this run can't tell which state it started from: nothing was uploaded"; return 1; }
+  fi
   listing=$(_state_list "$asset") || {
     echo "::error::state_release: could not read the $STATE_RELEASE release, so nothing was uploaded: the release keeps what it had, and the new state is not up"
     return 1; }
   newest=$(_state_newest "$listing")
+  if [ -n "$from" ]; then
+    now=$(_state_id "$listing" "$newest")
+    if [ -z "$newest" ]; then
+      echo "::warning::state_release: the release holds no whole $asset or $spare now (it did when this run started): putting this run's state up"
+    elif [ "$now" != "$base" ]; then
+      echo "::error::state_release: the state on the release changed while this run worked (it started from $base; $newest now holds $now), so nothing was uploaded: the newer state stays, and this run's state is not up. The next run starts from the newer one."
+      return 1
+    fi
+  fi
   if [ "$newest" = "$spare" ]; then first="$asset"; second="$spare"; else first="$spare"; second="$asset"; fi
   if ! _state_put "$file" "$first" "$asset" "$(_state_field "$listing" "$first" 1)"; then
     if [ -n "$newest" ]; then
@@ -146,7 +184,9 @@ state_download() {              # <asset> <dir>
         # after a night a copy failed, the spare is the newest; it holds something else only if the digests differ
         [ "$name" = "$asset" ] || [ "$(_state_field "$listing" "$asset" 4)" = "$digest" ] \
           || echo "::warning::starting from $spare: $asset is missing, older or not whole (a run could not replace it)"
-        if mkdir -p "$dir" && mv "$tmp/$name" "$dir/$asset"; then rm -rf "$tmp"; return 0; fi
+        if mkdir -p "$dir" && mv "$tmp/$name" "$dir/$asset" && _state_id "$listing" "$name" > "$dir/$asset.from"; then
+          rm -rf "$tmp"; return 0
+        fi
         rm -rf "$tmp"; echo "state_release: could not put $name in $dir"; return 4
       fi
     fi
