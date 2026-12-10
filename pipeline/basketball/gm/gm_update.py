@@ -365,7 +365,7 @@ def main():
     stale = lag > tenures.STALE_DAYS
     if stale:
         detail = (f"Basketball-Reference's executive pages are {lag} days behind the games (counts through {br_through}); "
-                  f"incumbents kept, re-read them on the Mac (br_execs.py fetch, parse). " + detail)
+                  f"incumbents kept, re-read them on the Mac (br_execs.py refresh --active; a plain fetch never re-reads a saved page). " + detail)
     open(os.path.join(OUT, 'control_detail.txt'), 'w').write(detail)
     warn = []
     if not a.asof:

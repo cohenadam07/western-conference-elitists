@@ -2,7 +2,10 @@
 br_coaches.py — every NBA (and BAA/ABA) coach Basketball-Reference lists, with his records,
 assistant stints, awards and bio, cached as raw HTML and parsed with the standard library.
 
-    python3 br_coaches.py fetch       # the coaches index + one page per coach (441 pages, ~30 min)
+    python3 br_coaches.py fetch       # the coaches index + one page per coach (441 pages, ~30 min); a saved coach page
+                                      # is never read again, so this only adds pages
+    python3 br_coaches.py refresh     # every coach page read again, all or nothing (page_refresh.py), then teams + parse
+    python3 br_coaches.py refresh --active   # the same for coaches of this season or last, and anyone new (~5 min)
     python3 br_coaches.py teams       # team-season pages for every season two or more men coached
     python3 br_coaches.py parse       # cache -> out/bcs/br_coaches.json (no network)
 
@@ -278,6 +281,95 @@ def parse_team_season(html):
 
 
 # ------------------------------------------------------------------ commands
+def _get_once(url):
+    """One polite request, no retries: (status, text). A 403 or 429 writes the Basketball-Reference hold that GM Savant's
+    and the Contract tab's fetches read (gm/fetch.py), and the refresh stops there: a site that refuses us is a site we
+    stop asking. (_get's retries are left as they were for the fetch and teams commands.)"""
+    import urllib.request
+    import urllib.error
+    wait = DELAY + random.uniform(0, 0.8) - (time.time() - _last[0])
+    if wait > 0:
+        time.sleep(wait)
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"})
+        with urllib.request.urlopen(req, timeout=45) as r:
+            _last[0] = time.time()
+            return r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        _last[0] = time.time()
+        if e.code in (403, 429) and "basketball-reference.com" in url:
+            _gm_fetch().hold_br(e.code, url)
+        return e.code, None
+    except Exception:  # noqa: BLE001 - a network error is a result
+        _last[0] = time.time()
+        return -1, None
+
+
+def _gm_fetch():
+    sys.path.insert(0, os.path.join(HERE, "..", "gm"))
+    import fetch
+    return fetch
+
+
+def refresh(active=False, min_bytes=5000, log=print):
+    """Read the coaches index and the coach pages again into a fresh folder; swap them in only if every one came back
+    and reads as well as the saved one (page_refresh.py: B83, the December 2026 coaching changes never arrived).
+    active: only coaches of this season or last, and anyone the saved index did not have."""
+    sys.path.insert(0, os.path.join(HERE, ".."))
+    import page_refresh as PR
+    G = _gm_fetch()
+    if G.br_hold():
+        log(f"Basketball-Reference is held ({G.br_hold()}): nothing fetched")
+        return PR.REFUSED
+    saved = lambda n: open(os.path.join(CACHE, n), encoding="utf-8").read() if os.path.exists(os.path.join(CACHE, n)) else None
+    old_idx = parse_index(saved("index.html")) if saved("index.html") else []
+    now = PR.season_end_year()
+    fresh = PR.fresh_dir(CACHE)
+    problems, names, held = [], [], False
+    c, html = _get_once(BR + "/coaches/")
+    why = PR.page_problem(html, min_bytes)
+    if why:
+        problems.append(f"the index: {why} (HTTP {c})")
+        held = c in (403, 429)
+    else:
+        new_idx = parse_index(html)
+        gone = PR.lost([x["slug"] for x in old_idx], [x["slug"] for x in new_idx])
+        if gone:                                  # a broken index: nothing to compare the pages with, so none is asked for
+            problems.append(f"the index lost {len(gone)} coach(es): {', '.join(gone[:8])}")
+        open(os.path.join(fresh, "index.html"), "w", encoding="utf-8").write(html)
+        names.append("index.html")
+        known = {x["slug"] for x in old_idx}
+        want = [] if gone else [x for x in new_idx if not active or (x["last"] or 0) >= now - 1 or x["slug"] not in known]
+        for i, x in enumerate(want, 1):
+            if held or G.br_hold() is not None or len(problems) >= PR.STOP_AFTER:
+                held = held or G.br_hold() is not None
+                problems.append("stopped early: nothing will be replaced, so no more pages are asked for")
+                break
+            n = x["slug"] + ".html"
+            c, html = _get_once(f"{BR}/coaches/{n}")
+            if c == 404 and saved(n) is None:
+                continue                                  # a page the index links that the site does not have, as fetch_all
+            why = PR.page_problem(html, min_bytes)
+            if why:
+                problems.append(f"{x['slug']}: {why} (HTTP {c})")
+                held = c in (403, 429)
+                continue
+            before = parse_coach(saved(n), x["slug"]) if saved(n) else None
+            after = parse_coach(html, x["slug"])
+            if before and len(after["rows"]) < len(before["rows"]):
+                problems.append(f"{x['slug']}: {len(after['rows'])} rows, the saved page had {len(before['rows'])}")
+                continue
+            open(os.path.join(fresh, n), "w", encoding="utf-8").write(html)
+            names.append(n)
+            if i % 50 == 0:
+                log(f"  {i}/{len(want)} coach pages")
+    rc = PR.report("coach pages", problems, len(names), held)
+    if rc != PR.OK:
+        return rc
+    PR.swap_in(CACHE, fresh, names)
+    return PR.OK
+
+
 def fetch_all(log=print):
     idx = parse_index(page("/coaches/", "index.html", max_age_days=1))
     log(f"{len(idx)} coaches in the index")
@@ -305,8 +397,12 @@ def multi_coach_seasons(coaches, first_year=1997):
 def fetch_teams(coaches, log=print):
     keys = multi_coach_seasons(coaches)
     log(f"{len(keys)} team-seasons with more than one head coach")
+    sys.path.insert(0, os.path.join(HERE, ".."))
+    from page_refresh import season_end_year
+    now = season_end_year()
     for team, y in keys:
-        page(f"/teams/{team}/{y}.html", f"team_{team}_{y}.html")
+        # the season in progress's pages are read again when a day old, as the module's notes always said (B83: they were not)
+        page(f"/teams/{team}/{y}.html", f"team_{team}_{y}.html", max_age_days=1 if y >= now else None)
     log("team pages cached")
 
 
@@ -333,7 +429,13 @@ def parse_all(log=print):
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "parse"
-    if cmd == "fetch":
+    if cmd == "refresh":
+        rc = refresh(active="--active" in sys.argv)
+        if rc:
+            sys.exit(rc)
+        fetch_teams(parse_all())                  # the season in progress's team pages (re-read when a day old), then parse
+        parse_all()
+    elif cmd == "fetch":
         fetch_all()
         fetch_teams(parse_all())
     elif cmd == "teams":
