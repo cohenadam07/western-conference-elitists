@@ -91,6 +91,13 @@ const onTeam = (r, t) => r.team === t || (r.tms && r.tms.includes(t)) || (r.team
 const cell = (r, key) => (r.m && r.m[key]) || (r.xm && r.xm[key]) || null
 const isLow = (r, key) => (r.low || []).includes(key) || (r.xlow || []).includes(key)
 const settleOf = (r, key) => (r.settle && r.settle[key]) || (r.xsettle && r.xsettle[key]) || null
+// A stat fewer than settlePool.min qualified men at the position have (B100): nobody's number
+// is estimated or ranked where it will settle. { have, min }, or null.
+const shortOf = (file, pos, key) => {
+  const sp = file && file.settlePool
+  const have = sp && sp.short && sp.short[pos] && sp.short[pos][key]
+  return have ? { have, min: sp.min } : null
+}
 
 // ---- the Leaderboard Builder -------------------------------------------------------------
 
@@ -142,6 +149,12 @@ export async function leaderboard(args) {
   const settleable = !!(thrOf(m, pos) && m.den)
   const useEst = sample === 'likely_to_settle' && !!live && !win && settleable
   const strict = !win && (sample === 'settled' || (sample === 'likely_to_settle' && !useEst))
+  // Too few have the stat to estimate anyone or rank there: each man keeps his own number, in
+  // its own order, and the null percentile says why.
+  const short = useEst ? shortOf(file, pos, m.key) : null
+  const shortWhy = short
+    ? `Only ${short.have} qualified ${short.have === 1 ? label.toLowerCase() : peers} ${short.have === 1 ? 'has' : 'have'} a number for ${m.label} in ${season}, too few to rank where it will settle (that takes ${short.min}).`
+    : null
   const thin = all.filter((r) => isLow(r, m.key))
   const pick = strict ? all.filter((r) => !isLow(r, m.key)) : all
   const estOf = (r) => { if (!isLow(r, m.key)) return cell(r, m.key)[0]; const e = settleOf(r, m.key); return e ? e[0] : cell(r, m.key)[0] }
@@ -159,6 +172,7 @@ export async function leaderboard(args) {
     if (useEst) {
       const e = isLow(r, m.key) ? settleOf(r, m.key) : null
       out.likely_to_settle = e ? { value: e[0], display: display(m.unit, e[0]), percentile: e[1] } : { value: c[0], display: display(m.unit, c[0]), percentile: (r.ep || {})[m.key] ?? null }
+      if (short && out.likely_to_settle.percentile == null) out.likely_to_settle.why = shortWhy
     }
     if (extra.length) {
       out.columns = extra.map((x) => { const xc = cell(r, x.key); return { key: x.key, label: x.label, value: xc ? xc[0] : null, display: xc ? display(x.unit, xc[0]) : null, percentile: xc ? xc[basis] ?? null : null } })
@@ -175,7 +189,8 @@ export async function leaderboard(args) {
     : win
       ? `Each player's last ${args.window} games, reaching back into last season where he has played fewer this year, against every qualified ${label.toLowerCase()}'s same stretch. A window has no settled or unsettled: everyone who qualifies is shown, and a short window is form, not who a player is.`
       : `Qualified ${peers} only. The percentile is ${basis === 2 ? 'against every qualified season at the position since the stat was first tracked' : `against qualified ${peers} in ${season}`}.`)
-  if (useEst) notes.push(`Ranked on where each number is likely to settle, not on the raw number: a man below ${thrOf(m, pos)} ${meta.denoms[m.den] || m.den} is pulled toward what is normal at his position and toward his own last season, by how far short he is. sample "everyone" gives the raw order.`)
+  if (short) notes.push(`${shortWhy} So nobody's short sample is estimated: the board is in the order of the numbers themselves, with no likely-to-settle percentile.${shown.some((r) => r.low_sample) ? ` Rows marked low sample are below ${thrOf(m, pos)} ${meta.denoms[m.den] || m.den}: the rate is real, the ranking is not yet earned.` : ''}`)
+  else if (useEst) notes.push(`Ranked on where each number is likely to settle, not on the raw number: a man below ${thrOf(m, pos)} ${meta.denoms[m.den] || m.den} is pulled toward what is normal at his position and toward his own last season, by how far short he is. sample "everyone" gives the raw order.`)
   else if (strict && thin.length) notes.push(`${thin.length} player${thin.length === 1 ? '' : 's'} hidden: fewer than ${thrOf(m, pos)} ${meta.denoms[m.den] || m.den}, the point where ${m.label.toLowerCase()} stops wobbling. sample "everyone" shows them, marked.`)
   else if (shown.some((r) => r.low_sample)) notes.push(`Rows marked low sample are below ${thrOf(m, pos)} ${meta.denoms[m.den] || m.den}: the rate is real, the ranking is not yet earned.`)
   if (m.lowerIsBetter) notes.push('Lower is better for this stat, so the board runs low to high.')
@@ -203,7 +218,8 @@ export async function leaderboard(args) {
   }
   const L = [`${m.label}${m.lowerIsBetter ? ' (lower is better)' : ''}: ${label.toLowerCase()} leaderboard ${where}`]
   for (const r of shown) {
-    const lean = r.likely_to_settle && r.low_sample ? `, likely to settle near ${r.likely_to_settle.display} (${r.likely_to_settle.percentile == null ? 'n/a' : ordinal(r.likely_to_settle.percentile)})` : ''
+    // with the stat short there is no estimate to quote: his number is already the value shown
+    const lean = r.likely_to_settle && r.low_sample && !short ? `, likely to settle near ${r.likely_to_settle.display} (${r.likely_to_settle.percentile == null ? 'n/a' : ordinal(r.likely_to_settle.percentile)})` : ''
     const thinMark = r.low_sample ? ` [low sample: ${thousands(Math.round(r.low_sample.have))} of ${r.low_sample.needed} ${r.low_sample.of}]` : ''
     const cols = (r.columns || []).map((c) => `${c.label} ${c.display ?? 'n/a'}${c.percentile == null ? '' : ` (${ordinal(c.percentile)})`}`).join('; ')
     L.push(`${r.rank}. ${r.name} (${r.team || '?'}) ${r.display}${r.percentile == null ? '' : ` (${ordinal(r.percentile)} pct)`}${lean}${thinMark}${cols ? `. ${cols}` : ''}`)
