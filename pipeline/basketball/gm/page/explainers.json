@@ -8,7 +8,7 @@
  },
  "pct": {
   "title": "Percentile",
-  "what": "Where his GM Value Added ranks among every GM spell of two or more seasons since 1979-80 (or among active GMs, on the second bar).",
+  "what": "Where his GM Value Added ranks among every GM spell of two or more finished seasons since 1979-80, counting a season only when he ran at least half its games (or among active GMs, on the second bar).",
   "how": "The share of spells with a lower number. 50th is the middle; 90th means he beat nine in ten.",
   "data": "Every ranked spell in NBA GM Savant; the pool is named on the bar.",
   "limits": "A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. {{repeat_sentence}} (see How it works)."

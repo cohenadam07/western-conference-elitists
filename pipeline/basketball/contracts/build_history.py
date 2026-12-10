@@ -652,6 +652,22 @@ def two_way_set():
     return _TW
 
 
+ESTIMATE = re.compile(r'\bestimate', re.I)
+
+
+def tax_bill(rl, team, tax_owed):
+    """A team-season's tax bill as GM Savant shows it (tax_paid; B40): the published bill where reported_taxpayers.json
+    has one ('reported', or 'reported (estimate)' where its basis says estimate: 2018-19, 2023-24), else the bill
+    computed from the CBA at the share the league charged that season (2019-20: 85.4%) ('computed'). (None, None)
+    with neither. tax_owed stays the CBA computation."""
+    bill = (rl.get('bills') or {}).get(team)
+    if bill is not None:
+        return bill, 'reported (estimate)' if ESTIMATE.search(rl.get('basis') or '') else 'reported'
+    if tax_owed is None:
+        return None, None
+    return int(round(tax_owed * rl.get('charged_share', 1))), 'computed'
+
+
 def team_seasons(rows, roster):
     by = defaultdict(list)
     any_sal = set()
@@ -697,6 +713,7 @@ def team_seasons(rows, roster):
         tax = E.luxury_tax(s, tts, prior) if TH[s]['tax_level'].get('status') != 'did_not_exist' else None
         tl = TH[s]['tax_level'].get('value')
         over_tax[f][s] = bool(tl and tts > tl)
+        bill, bill_basis = tax_bill(rl, f, tax.value if tax else None)
         ta = TEAM_AT.get(f'{s}|{f}') or {}
         out[f'{s}|{f}'] = {'season': s, 'team': f, 'team_code': ta.get('code', f), 'team_name': ta.get('name'),
                            'team_salary': ts, 'team_salary_listed': listed_ts,
@@ -714,6 +731,7 @@ def team_seasons(rows, roster):
                            'reported_taxpayer': (f in rl['teams']) if rl else None,
                            'reported_bill': (rl.get('bills') or {}).get(f) if rl else None,
                            'reported_source': (rl.get('bills_source') if f in (rl.get('bills') or {}) and rl.get('bills_source') else rl.get('source')) if rl else None,
+                           'tax_bill': bill, 'tax_bill_basis': bill_basis,
                            'dead_money_rows': sum(1 for r in rs if r['br_id'] not in rost),
                            'timing_rules': ['tax_last_game_1999' if s < '2005-06' else 'tax_last_game_2005' if s < '2011-12' else 'tax_last_game_2011' if s < '2017-18' else 'tax_last_game_2017' if s < '2023-24' else 'tax_team_salary'],
                            'note': 'Team Salary at the start of the team\'s last regular-season game: salaries on file (cap hits where ESPN has them) placed with the team holding each contract then, by GM Savant\'s transaction ledger; waived players stay as dead money. Partial seasons understate it.'}

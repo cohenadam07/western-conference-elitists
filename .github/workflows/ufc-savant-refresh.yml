@@ -21,6 +21,7 @@ on:
 permissions:
   id-token: write   # Control Room check-ins prove they come from this repo (no secret needed)
   contents: write
+  deployments: read  # the Data Room clean-up keeps every file the live deployment still names (pipeline/dataroom/live.py)
 
 concurrency:
   group: ufc-savant-refresh
@@ -32,6 +33,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # a queued run checks out the commit main had when it was queued: build on main as it is now
+      - name: Latest main
+        run: . pipeline/dataroom/push.sh && dr_sync
       - name: Control Room check-in (start)
         continue-on-error: true
         timeout-minutes: 1
@@ -53,24 +57,30 @@ jobs:
       - name: Build
         run: cd pipeline/ufc && python3 build.py
       # The connector's Data Room: fights and rounds, every year, from the fights file just built
-      # (pipeline/dataroom/ufc.py), and the catalog. continue-on-error: a Data Room failure can't
-      # block UFC Savant (research/data-room/BUILD.md).
+      # (pipeline/dataroom/ufc.py). Built here; published by the commit step, after the site's files
+      # (pipeline/dataroom/push.sh). continue-on-error: a Data Room failure can't block UFC Savant
+      # (research/data-room/BUILD.md).
       - name: Data Room
         continue-on-error: true
+        run: |
+          python3 pipeline/dataroom/ufc.py || { bash .github/scripts/control-room.sh dataroom-ufc failure "The fights and rounds tables could not be built (pipeline/dataroom/ufc.py)"; exit 1; }
+          touch "$RUNNER_TEMP/dataroom-built"
+      # The publish order (Dec 4 2026, pipeline/dataroom/push.sh): the site's files and the public Data Room
+      # tables are committed and put on the latest main; the Parquet copies then go up under new names
+      # (nothing live changes) and the catalog and manifest that name them join the same commit, which is
+      # pushed. A conflict in either is rebuilt from both sides. Not pushed: the live site and Data Room keep
+      # what main has.
+      - name: Commit if changed
         env:
           GH_TOKEN: ${{ github.token }}   # publish.sh uploads with gh, which has no login of its own on a runner
         run: |
-          python3 pipeline/dataroom/ufc.py || { bash .github/scripts/control-room.sh dataroom-ufc failure "The fights and rounds tables could not be built (pipeline/dataroom/ufc.py)"; exit 1; }
-          bash pipeline/dataroom/publish.sh ufc
-      - name: Commit if changed
-        run: |
           git config user.name "ufc-savant-bot"
           git config user.email "bot@wcehoops.com"
+          . pipeline/dataroom/push.sh
           git add pipeline/ufc/raw public/ufc-savant-data.json public/ufc-savant-fights.json
-          git add public/dataroom 2>/dev/null || true
-          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "UFC Savant: refresh $(date -u +%Y-%m-%d)"
-          git push
+          dr_begin "UFC Savant: refresh $(date -u +%Y-%m-%d)" public/dataroom/ufc || exit 1
+          if [ -f "$RUNNER_TEMP/dataroom-built" ]; then bash pipeline/dataroom/publish.sh ufc || true; fi
+          dr_finish public/dataroom
 
       # Tells the WCE Control Room (/wce) how the run went; a failure pushes to Adam's phone.
       - name: Control Room check-in

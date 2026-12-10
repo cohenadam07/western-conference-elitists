@@ -60,10 +60,25 @@ CFG = {
 
 TIMEOUT_FULL, TIMEOUT_SHORT, TIMEOUT_OFFICIAL = 16, 17, 581
 CHALLENGE_CALL = 213
-CHALLENGE_RESULT = {214: "supported", 215: "overturned", 216: "stands", 277: "replaycenter"}
+CHALLENGE_RESULT = {214: "supported", 215: "overturned", 216: "stands"}
+# 277 "COACH'S CHALLENGE (CALL REPLAYCENTER)" (from 2022-23) is not a coach's challenge: it never carries a
+# result or a timeout, and counted as one it gives 20-25 team-games a season three challenges, or a second
+# after a failed first, which the rules haven't allowed since 2023-24 (B14, Dec 2026). It is left out.
+REPLAYCENTER = 277
 REVIEW_IDS = {278, 279, 280}
 SUB_ID, OREB_ID, DREB_ID, JUMP_ID, JUMP_OLD = 584, 156, 155, 615, 11
 END_PERIOD = {412, 402}
+# Transition: a field-goal attempt within TRANS_STEAL_SEC of a steal, or within TRANS_MISS_SEC of the
+# opponent's missed shot that this team rebounded. The window for a rebound runs from the miss, not from
+# the rebound, because the rebound's timestamp is not the same thing in every season: the NBA's feed (and
+# ESPN's, which copies it) put it about 1 s after the miss through 2016-17, about 3 s after from 2017-18,
+# and at the miss itself in 2026-27 (2,721 of 2,722 misses-then-rebounds in 40 games share one clock).
+# Counted from the rebound, the league's transition share stepped 0.12 -> 0.166 in 2017-18 and 0.169 ->
+# 0.096 in 2026-27 with nothing changing on the floor (B09, B24). The miss is stamped the same way in
+# every season.
+# The three settings are NBA Savant's (ext_pbp.py), so the two Savants count the same shots.
+from ext_pbp import TRANSITION_SECONDS as TRANS_STEAL_SEC, TRANSITION_MISS_SECONDS as TRANS_MISS_SEC, MISS_TO_REBOUND_MAX  # noqa: E402
+
 FT_IDS = T.FT_IDS
 FT_LAST = {97: True, 99: True, 102: True}
 FT_KEEP = T.FT_KEEP_BALL
@@ -119,6 +134,32 @@ def zone(p):
     return ZONE_MID
 
 
+def pick_odds(odds):
+    """The line a game is read against: the first of ESPN's providers, in ESPN's order, that has a spread
+    (ESPN's spread is the home side's). Used for the game page's lines and for the core odds feed's (B22)."""
+    for o in odds or []:
+        if o.get("spread") is not None:
+            return {"provider": o.get("provider"), "home_spread": o["spread"], "ou": o.get("ou")}
+    return None
+
+
+def pick_core_odds(odds):
+    """The line from ESPN's core odds feed (B22): the median of its books' spreads and totals. The game page
+    reads ESPN's consensus 2015-16 to 2022-23; on 200 games of 2022-23 that have both, the median of the core
+    feed's books equals the consensus spread in 90% and is within half a point in 99% (mean gap 0.05), where
+    ESPN BET alone matches 44% and the first book listed 67%; signs agree in all 200 (Dec 8 2026). 2024-25 and
+    2025-26 list ESPN BET alone, so the median is ESPN BET."""
+    import statistics
+    books = [o for o in odds or [] if o.get("spread") is not None]
+    if not books:
+        return None
+    if len(books) == 1:
+        return pick_odds(books)
+    ous = [o["ou"] for o in books if o.get("ou") is not None]
+    return {"provider": f"median of {len(books)} books", "home_spread": statistics.median(o["spread"] for o in books),
+            "ou": statistics.median(ous) if ous else None}
+
+
 def game(g, cfg=CFG):
     home_e, away_e = g["home"], g["away"]
     home, away = TM.franchise(home_e), TM.franchise(away_e)
@@ -126,7 +167,7 @@ def game(g, cfg=CFG):
     opp_e = {home_e: away_e, away_e: home_e}
     team_of = {p["eid"]: p["team"] for p in g["players"]}
     parsed = T.parse_game(g)
-    plays = sorted((p for p in g["plays"] if p["period"]), key=lambda p: (p["period"], -p["clock"]))
+    plays = T.chronological(g)     # time order, twice-logged baskets dropped (B48)
     periods = max(p["period"] for p in plays) if plays else 4
     end_abs = abs_sec(periods, 0.0)
 
@@ -173,11 +214,13 @@ def game(g, cfg=CFG):
     unanswered = {home_e: 0, away_e: 0}     # points scored against each team since it last scored
     run_open = {home_e: None, away_e: None} # a run already recorded for this team at this size (avoid double counts)
     pending_to = []                         # timeouts waiting for their next possessions
-    challenge_open = None
+    calls = []                              # bare "Coach's Challenge" announcements (213), matched at the end
     team_box = {t: defaultdict(float) for t in (home_e, away_e)}
     diet = {t: {z: [0, 0] for z in (ZONE_RA, ZONE_PAINT, ZONE_MID, ZONE_C3, ZONE_AB3)} for t in (home_e, away_e)}
-    trans = {t: [0, 0] for t in (home_e, away_e)}     # transition FGA/FGM (within 7s of a steal or defensive rebound)
+    trans = {t: [0, 0] for t in (home_e, away_e)}     # transition FGA/FGM: see TRANS_STEAL_SEC, TRANS_MISS_SEC
     last_gain = {home_e: None, away_e: None}
+    trans_from = {home_e: None, away_e: None}       # (kind, abs second the window opens, period)
+    last_miss = {home_e: None, away_e: None}        # (abs second, period) of each team's last missed shot
     lead = {t: [0, 0, 0.0] for t in (home_e, away_e)}  # max lead, max deficit, seconds leading
     last_margin_abs = 0.0
     wp = dict(g.get("wp") or [])
@@ -318,30 +361,36 @@ def game(g, cfg=CFG):
             continue
         if tid == TIMEOUT_OFFICIAL:
             continue
-        if tid == CHALLENGE_CALL or tid in CHALLENGE_RESULT or tid in REVIEW_IDS:
+        if tid == CHALLENGE_CALL or tid in CHALLENGE_RESULT or tid in REVIEW_IDS or tid == REPLAYCENTER:
+            # B14 (Dec 2026): every result line (214/215/216) is one challenge, at its own time, for the team its
+            # [bracket] names. ESPN sometimes logs the bare announcement (213) after its result, or not at all,
+            # and the old state machine, which waited for a 213 and gave it the next result in the game, put
+            # results on the wrong team (59 in 2025-26) and left 113 challenges without one.
             txt = p["text"] or ""
-            who = team if team in side else None
-            if who is None:
-                for nick, key in NICKNAMES.items():
-                    if f"[{nick}]" in txt or txt.startswith(nick + " "):
-                        who = next((t for t in (home_e, away_e) if TM.franchise(t) == key), None)
-                        break
+            low = txt.lower()
+            who = None
+            for nick, key in NICKNAMES.items():
+                if f"[{nick}]" in txt or txt.startswith(nick + " "):
+                    who = next((t for t in (home_e, away_e) if TM.franchise(t) == key), None)
+                    break
+            if who is None and team in side:
+                who = team
             if tid in REVIEW_IDS:
                 reviews += 1
                 continue
-            if tid == CHALLENGE_CALL or challenge_open is None or challenge_open["result"] is not None:
-                if tid == CHALLENGE_CALL or challenge_open is None or challenge_open["result"] is not None:
-                    challenge_open = {"team": who, "per": per, "clock": clock, "sec": sec, "margin": margin_view(who) if who else None,
-                                      "result": None, "text": txt[:120], "timeout_lost": None}
-                    challenges.append(challenge_open)
-            if tid in CHALLENGE_RESULT:
-                res = CHALLENGE_RESULT[tid]
-                if challenge_open["team"] is None and who:
-                    challenge_open["team"] = who
-                    challenge_open["margin"] = margin_view(who)
-                if res != "replaycenter":
-                    challenge_open["result"] = res
-                    challenge_open["timeout_lost"] = "charged with a timeout" in txt.lower()
+            if tid == REPLAYCENTER:
+                continue
+            rec = {"team": who, "per": per, "clock": clock, "sec": sec, "margin": margin_view(who) if who else None,
+                   "result": None, "text": txt[:120], "timeout_lost": None}
+            if tid == CHALLENGE_CALL:
+                if "challenge" in low:              # one 213 is really a missed shot
+                    calls.append(rec)
+                continue
+            # the text first (a 216 whose text says CALL OVERTURNED, "retain their timeout", was overturned)
+            rec["result"] = ("overturned" if "overturn" in low else "supported" if ("support" in low or "upheld" in low)
+                             else "stands" if ("stands" in low or "unsuccessful" in low) else CHALLENGE_RESULT[tid])
+            rec["timeout_lost"] = True if "charged" in low else False if "retain" in low else None
+            challenges.append(rec)
             continue
         if team not in side:
             continue
@@ -362,10 +411,12 @@ def game(g, cfg=CFG):
             if z:
                 diet[team][z][0] += 1
                 diet[team][z][1] += made
-            lg = last_gain.get(team)
-            if lg and lg[0] in ("stl", "dreb") and lg[2] == per and (sec - lg[1]) <= 7.0:
+            tf = trans_from.get(team)
+            if tf and tf[2] == per and (sec - tf[1]) <= (TRANS_STEAL_SEC if tf[0] == "stl" else TRANS_MISS_SEC):
                 trans[team][0] += 1
                 trans[team][1] += made
+            if not made:
+                last_miss[team] = (sec, per)
             if made:
                 if actor:
                     pq[actor][per] += int(p["value"] or (3 if three else 2))
@@ -376,6 +427,7 @@ def game(g, cfg=CFG):
                 offense = other
                 last_change = "make"
                 last_gain[other] = ("make", sec, per)
+                trans_from[other] = None
                 pending_and1 = (team, clock)
             else:
                 blocker = next((a for a in ath[1:] if team_of.get(a) == other), None)
@@ -399,12 +451,15 @@ def game(g, cfg=CFG):
                 ft_nonfinal_miss = False
             elif FT_LAST.get(tid, False):
                 ft_nonfinal_miss = False
+                if not made:
+                    last_miss[team] = (sec, per)
                 if made:
                     last_ended = end_poss(sec, "ft")
                     start_poss(other, per, sec, "make")
                     offense = other
                     last_change = "make"
                     last_gain[other] = ("make", sec, per)
+                    trans_from[other] = None
             else:
                 ft_nonfinal_miss = not made
         elif tid == OREB_ID:
@@ -424,6 +479,8 @@ def game(g, cfg=CFG):
                 change(team, per, sec, "miss", "dreb")
             last_change = "dreb"
             last_gain[team] = ("dreb", sec, per)
+            lm = last_miss.get(other)
+            trans_from[team] = ("dreb", lm[0] if lm and lm[1] == per and 0 <= sec - lm[0] <= MISS_TO_REBOUND_MAX else sec, per)
             pending_and1 = None
         elif _turnover(tid):
             team_box[team]["tov"] += 1
@@ -438,6 +495,7 @@ def game(g, cfg=CFG):
             start_poss(other, per, sec, last_change)
             offense = other
             last_gain[other] = (last_change, sec, per)
+            trans_from[other] = (last_change, sec, per) if stealer else None
             pending_and1 = None
         elif tid in (JUMP_ID, JUMP_OLD):
             if cur is None:
@@ -543,8 +601,28 @@ def game(g, cfg=CFG):
     def in_trouble(per, n):
         return (per <= 1 and n >= 2) or (per <= 2 and n >= 3) or (per <= 3 and n >= 4) or n >= 5
 
+    # B15 (Dec 2026): a man who played but is missing from ESPN's box score (Olbrich, CHI, 22 games of 2025-26)
+    # gets a row from the stints (his team, his points from the plays; the name comes from the archive by id
+    # later, as everyone's does), so the rotation and every game's minutes add up to five men a side.
+    in_box = {b["eid"] for b in g["players"]}
+    unboxed = {}
+    for s in parsed["stints"]:
+        for t, five in s.on.items():
+            for e in five:
+                if e is not None and e not in in_box and t in (home_e, away_e):
+                    unboxed.setdefault(e, {"eid": e, "team": t, "name": None, "dnp": False, "pts": 0})
+        for e, bx in s.box.items():
+            if e in unboxed:
+                unboxed[e]["pts"] += bx.get("pts", 0)
+    for p in plays:              # his name, from a substitution line: "A enters the game for B"
+        txt, ath = p.get("text") or "", p.get("ath") or []
+        if " enters the game for " in txt and len(ath) >= 2:
+            a, b = txt.split(" enters the game for ", 1)
+            for e, nm in ((ath[0], a), (ath[1], b)):
+                if e in unboxed and not unboxed[e]["name"]:
+                    unboxed[e]["name"] = nm.strip() or None
     players = {}
-    for b in g["players"]:
+    for b in list(g["players"]) + list(unboxed.values()):
         e = b["eid"]
         iv = intervals.get(e, [])
         secs = sum(a1 - a0 for a0, a1 in iv)
@@ -579,12 +657,44 @@ def game(g, cfg=CFG):
                       "trouble": trouble, "exit": exit_kind, "exit_sec": round(iv[-1][1], 1) if iv and exit_kind else None,
                       "pq": [pq[e][k] for k in range(1, periods + 1)] if e in pq else None}
 
+    # ---------------------------------------------------------------- challenges: announcements with no result
+    # A result line ESPN logged twice (same team, period, clock and result: BKN, 401810458, 2:46 of the 4th) is one
+    # challenge. Each announcement (213) then takes the nearest result of the same team in the same period within
+    # 30 seconds, each result once; one left over is a challenge whose result ESPN never logged. 365 of 368
+    # announcements in 2025-26 sit on their result's clock; until the wave 2 review the match was 2 seconds, and an
+    # announcement logged after its result 7 seconds away (OKC, 401909320, 1:41 and 1:34 of the 1st) made a third.
+    seen, uniq = set(), []
+    for r in challenges:
+        k = (r["team"], r["per"], r["clock"], r["result"])
+        if k not in seen:
+            seen.add(k)
+            uniq.append(r)
+    challenges = uniq
+    used = set()
+    for c in sorted(calls, key=lambda c: (c["per"], -c["clock"])):
+        near = [(abs(r["clock"] - c["clock"]), i) for i, r in enumerate(challenges)
+                if i not in used and r["team"] == c["team"] and r["per"] == c["per"] and r["result"] is not None]
+        best = min(near) if near else None
+        if best is not None and best[0] <= 30.0:
+            used.add(best[1])
+        else:
+            challenges.append(c)
+    challenges.sort(key=lambda c: (c["per"], -c["clock"]))
+
     # ---------------------------------------------------------------- stints and units
     st_rows = []
-    for s in stints_out:
+    short_five = 0          # stints with time on them and fewer than five named men a side (B48)
+    # B12 (Dec 2026): every stint that holds anything, including the zero-second ones a substitution between
+    # two free throws makes (the free throw before the change scores inside one). Until then only stints with
+    # seconds were written, and their points fell 1-2 short of the final in 430 team-games of 2025-26.
+    for s in parsed["stints"]:
+        if s.seconds <= 0 and not any(v for tl in s.t.values() for v in tl.values()):
+            continue
         th, ta = s.t.get(home_e), s.t.get(away_e)
         if th is None or ta is None:
             continue
+        if s.seconds > 0 and any(len([x for x in s.on.get(t, ()) if x is not None]) != 5 for t in (home_e, away_e)):
+            short_five += 1
         a0 = abs_sec(s.period, s.start)
         m = next((mm for ss, mm in reversed(margin_at) if ss <= a0), 0)
         st_rows.append([s.period, round(s.start, 1), round(s.end, 1), sorted(s.on.get(home_e, ())), sorted(s.on.get(away_e, ())),
@@ -599,7 +709,7 @@ def game(g, cfg=CFG):
         o = opp_e[t]
         b = team_box[t]
         team_out[TM.franchise(t) if TM.franchise(t) else t] = {
-            "espn": t, "home": t == home_e, "pts": score[t], "opp_pts": score[o], "poss": tot_poss[t], "opp_poss": tot_poss[o],
+            "espn": t, "home": t == home_e, "pts": score[t], "opp_pts": score[o], "stint_pts": None, "poss": tot_poss[t], "opp_poss": tot_poss[o],
             "q_pts": [q_pts[t][k] for k in range(1, periods + 1)], "q_poss": [q_poss[t][k] for k in range(1, periods + 1)],
             "box": {k: int(b[k]) for k in ("fga", "fgm", "fg3a", "fg3m", "fta", "ftm", "oreb", "dreb", "tov", "ast", "stl", "blk", "pf", "take")},
             "diet": diet[t], "trans": trans[t], "lead_max": lead[t][0], "deficit_max": -lead[t][1], "sec_leading": round(lead[t][2], 1),
@@ -607,13 +717,37 @@ def game(g, cfg=CFG):
             "starters": sorted(starters[t]),
         }
     ext = g.get("extra") or {}
-    odds = None
-    for o in ext.get("odds") or []:
-        if o.get("spread") is not None:
-            odds = {"provider": o.get("provider"), "home_spread": o["spread"], "ou": o.get("ou")}
-            break
+    odds = pick_odds(ext.get("odds"))
     wp_home = [w for _, w in wp_line]
+    # B17 (Dec 2026): does the play-by-play cover the game? ESPN's is missing whole periods, shots or the end of
+    # the game in some (287 of 2002-03's 1,278; 27 games of all seasons have none). pbp_ok: the stints cover
+    # regulation and every overtime, and each team's plays (its stints) have no fewer points and made shots than
+    # ESPN's box (within 2: more is fine, the box sometimes leaves a man out, Olbrich in eight CHI games of 2025-26).
+    # context.py nulls the possessions and play-counted columns of a game that does not.
+    #
+    # B48 (Dec 2026): stints_ok, stricter, finished in context.py against the NBA's final score: the game is
+    # covered, every stint with time on it has five named men a side, and (there) each side's stint points
+    # are exactly its final score, so a team's on-court plus-minus is five times its margin. Not ESPN's
+    # running score: it ends 2-3 points off the plays, the box and the NBA in 5 of 2026-27's first 88 games
+    # (LAL-GSW, Oct 21 2026: 130 against 127). When ESPN drops a basket the stints come up short: 35
+    # team-games of 2016-17 and 244 of 2004-05 are covered without adding up (measured Dec 2026); none of
+    # 2025-26 or 2026-27 after B12, B13 and the twice-logged plays. The refresh and the Data Room's health
+    # check hold every stints_ok game to its final score.
+    box_pts, box_fgm = defaultdict(float), defaultdict(float)
+    for b in g["players"]:
+        box_pts[b["team"]] += b.get("pts") or 0
+        box_fgm[b["team"]] += b.get("fgm") or 0
+    covered = sum(s.seconds for s in stints_out)
+    # the plays' own points (the stints'), not ESPN's running score, which ends a basket off the plays, the box
+    # and the NBA both ways (LAL-GSW Oct 21 2026: 130 for 127; CLE-MIN Oct 26 2026: 124 for 127)
+    st_pts = {home_e: sum(r[7] for r in st_rows), away_e: sum(r[8] for r in st_rows)}
+    pbp_ok = bool(plays) and abs(covered - (2880.0 + 300.0 * max(0, periods - 4))) <= 1.0 and all(
+        st_pts[t] >= box_pts[t] - 2 and team_box[t]["fgm"] >= box_fgm[t] - 2 for t in (home_e, away_e))
+    stints_ok = pbp_ok and not short_five
+    for tl in team_out.values():
+        tl["stint_pts"] = st_pts[tl["espn"]]
     return {
+        "pbp_ok": pbp_ok, "stints_ok": stints_ok,
         "gid": g["gid"], "date": g["date"], "home": home, "away": away, "periods": periods,
         "venue": ext.get("venue"), "city": ext.get("city"), "neutral": bool(ext.get("neutral")), "attendance": ext.get("attendance"),
         "start": ext.get("start"), "odds": odds, "officials": g.get("officials") or [],
@@ -627,5 +761,5 @@ def game(g, cfg=CFG):
     }
 
 
-KEYS = ("gid date home away periods venue city neutral attendance start odds officials wp garbage_from team players "
+KEYS = ("gid pbp_ok stints_ok date home away periods venue city neutral attendance start odds officials wp garbage_from team players "
         "stints poss timeouts runs challenges reviews foul_up3 late_poss two_for_one").split()

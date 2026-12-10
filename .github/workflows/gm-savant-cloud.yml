@@ -71,7 +71,7 @@ jobs:
         run: |
           STATE="${{ job.status }}"
           DETAIL="$(cat pipeline/basketball/gm/out/control_detail.txt 2>/dev/null)"
-          # exit 2: something to look at (a transaction unconfirmed for 48 hours, or contract grades outside the calibration gate);
-          # gm_update.py writes which into control_detail.txt
-          if [ "${{ steps.refresh.outputs.rc }}" = "2" ]; then STATE=failure; fi
+          # exit 2: a warning (a transaction unconfirmed for 48 hours, Basketball-Reference's executive pages behind, or
+          # contract grades outside the calibration gate); gm_update.py writes which into control_detail.txt
+          if [ "${{ steps.refresh.outputs.rc }}" = "2" ]; then STATE=failure; DETAIL="warning: $DETAIL"; fi
           bash .github/scripts/control-room.sh gm-savant "$STATE" "${DETAIL:-}"

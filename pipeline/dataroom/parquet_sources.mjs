@@ -9,17 +9,62 @@
 //
 // College basketball's player_games, units and possessions are kept per team-season on the site,
 // so their Parquet season is every team's rows together, with `team_id` and `team` in front.
+//
+// A release-hosted season this run did not build (Dec 2026, bug squash reply 10): the cloud holds only the season it
+// built, but a schema change (parquet.mjs --widen) or a backfill reads every season. Such a season is downloaded under
+// the name the catalog gives it (pipeline/dataroom/fetch.py) and held to the catalog's sha256 before it is read; one
+// that cannot be fetched, or does not match, stops the read, so the build stops before anything is written or uploaded.
 
+import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import http from 'node:http'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
+import { promisify } from 'node:util'
 import { gunzipSync } from 'node:zlib'
 import { MORE, savantApiDir } from './analysis_tables.mjs'
+import { INTL } from './intl_tables.mjs'
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 const PUB = path.join(ROOT, 'public')
 const HOSTED = path.resolve(ROOT, process.env.DATAROOM_HOSTED || 'out/dataroom')
+
+// A hosted file as the connector asks for it: <sport>-<table>-<season>.json.gz, or since Dec 4 2026 with its version,
+// <sport>-<table>-<season>.<12 hex>.json.gz (the catalog's `asset`, pipeline/dataroom/push.sh). Either way this run's
+// own build of that season is the one served: the catalog names it only once this run has uploaded those bytes.
+export const HOSTED_ASSET = /^\/assets\/([a-z]+)-([a-z_]+)-([0-9-]+)(?:\.[0-9a-f]{12})?\.json\.gz$/
+
+// Published seasons fetched for this process, into a folder of its own (removed when it exits). A season is served
+// from here only after its bytes matched the catalog's sha256, here as well as in fetch.py.
+let fetchedDir = null
+const checked = new Map()   // "sport table season" -> the fetched file, once checked
+const run = promisify(execFile)
+const sha256 = (b) => createHash('sha256').update(b).digest('hex')
+const builtFile = (sport, table, season) => path.join(HOSTED, sport, table, `${season}.json.gz`)
+export async function ensurePublished(sport, table, season) {
+  if (existsSync(builtFile(sport, table, season))) return builtFile(sport, table, season)   // this run's own build
+  const key = `${sport} ${table} ${season}`
+  if (checked.has(key)) return checked.get(key)
+  const want = (((catalog().sports[sport] || {})[table] || {}).seasons || {})[season]
+  if (!want || !want.sha256) throw new Error(`${key}: not built by this run, and the catalog names no published file with a checksum to fetch`)
+  if (!fetchedDir) {
+    fetchedDir = mkdtempSync(path.join(os.tmpdir(), 'wce-dr-published-'))
+    const clean = () => rmSync(fetchedDir, { recursive: true, force: true })
+    process.on('exit', clean)
+    for (const [sig, n] of [['SIGINT', 130], ['SIGTERM', 143]]) process.once(sig, () => { clean(); process.exit(n) })   // a killed run too
+  }
+  const f = path.join(fetchedDir, `${sport}-${table}-${season}.json.gz`)
+  try {
+    await run('python3', [path.join(ROOT, 'pipeline/dataroom/fetch.py'), sport, table, fetchedDir, season], { timeout: 20 * 60 * 1000, maxBuffer: 1 << 24 })   // fetch.py: three tries of up to 5 minutes
+  } catch (e) {
+    const why = String(e.stderr || e.message || e).trim().split('\n').filter(Boolean).pop() || 'failed'
+    throw new Error(`${key}: the published file could not be fetched and checked against the catalog (${why.slice(0, 240)})`)
+  }
+  if (!existsSync(f) || sha256(readFileSync(f)) !== want.sha256) throw new Error(`${key}: the fetched file is not the one the catalog names (sha256 differs)`)
+  checked.set(key, f)
+  return f
+}
 
 let started = null
 function start() {
@@ -35,10 +80,12 @@ function start() {
       if (existsSync(f + '.gz')) return send(200, gunzipSync(readFileSync(f + '.gz')))
       return send(404, 'Not Found', 'text/plain')
     }
-    const m = url.match(/^\/assets\/([a-z]+)-([a-z_]+)-([0-9-]+)\.json\.gz$/)
+    const m = url.match(HOSTED_ASSET)
     if (m) {
-      const f = path.join(HOSTED, m[1], m[2], `${m[3]}.json.gz`)
-      return existsSync(f) ? send(200, readFileSync(f), 'application/octet-stream') : send(404, 'Not Found', 'text/plain')
+      // this run's build of the season, else the published file, fetched and checked (ensurePublished)
+      let f
+      try { f = await ensurePublished(m[1], m[2], m[3]) } catch (e) { console.error(`::warning::${e.message}`); return send(502, e.message, 'text/plain') }
+      return send(200, readFileSync(f), 'application/octet-stream')
     }
     const p = path.join(PUB, url)
     if (!p.startsWith(PUB)) return send(404, '')
@@ -80,9 +127,9 @@ const DICTIONARY = {
   mtchc_score: { definition: 'The Scoring part of mtchc: the possession-weighted average Scoring part (Points / 75 and points above league-average efficiency) of the players he guarded.', unit: 'average z-score', source: MAT, first_season: '2017-18', caveat: 'Low sample under 600 matchup possessions.' },
   mtchc_create: { definition: 'The Creation part of mtchc: the possession-weighted average Creation part (Assist %, potential assists, assist points created, time of possession) of the players he guarded.', unit: 'average z-score', source: MAT, first_season: '2017-18', caveat: 'Time of possession is left out of 2024-25, when the NBA published it broken. Low sample under 500 matchup possessions.' },
   mtchc_overall: { definition: 'The Overall part of mtchc: the possession-weighted average Overall part (Offensive BPM and on-ball gravity, net of Scoring) of the players he guarded. Here so the total can be rebuilt from its parts; it is not on the page.', unit: 'average z-score', source: `${MAT}; OBPM from Basketball Reference; gravity from NBA.com Inside the Game, 2025-26 on`, first_season: '2017-18', caveat: 'Settles slowly: low sample under 1,200 matchup possessions.' },
-  mhunt: { definition: 'Isolation targeting vs expected: Synergy isolation possessions he defended minus the isolations the players he guarded would produce (their own isolation rate across the season, pulled toward players like him, times the possessions he guarded them, scaled each season so the league adds up), per 100 matchup possessions. Positive: isolated more than his assignments explain (hunted); negative: avoided.', unit: 'isolations per 100 matchup possessions, vs expected', source: `NBA.com stats (stats.nba.com) Synergy play types (isolation, offense and defense) and ${MAT}`, first_season: '2017-18', caveat: 'A context stat, not a rating: stable season to season, but in our testing it does not predict better team defense (if anything, more-hunted defenders had slightly better on/off). Not in 2023-24 (the NBA\'s isolation-defense table is missing 35 regular defenders). mhunt_note "floor": under Synergy\'s 10-isolation floor, valued at 9 faced, so the real number is at most this; "not_tracked": left out of Synergy\'s isolation table, no value. Low sample under 1,100 matchup possessions; settles around 3,000.' },
-  mhunt_faced: { definition: 'Synergy isolation possessions he defended per 100 matchup possessions (9 for a defender under Synergy\'s 10-isolation floor).', unit: 'isolations per 100 matchup possessions', source: 'NBA.com stats (stats.nba.com) Synergy play types (isolation defense)', first_season: '2017-18', caveat: 'mhunt = mhunt_faced − mhunt_exp. Not in 2023-24. Low sample under 1,400 matchup possessions.' },
-  mhunt_exp: { definition: 'The isolations the players he guarded would produce per 100 of his matchup possessions, from how often they isolate everyone.', unit: 'isolations per 100 matchup possessions', source: `NBA.com stats (stats.nba.com) Synergy play types (isolation offense) and ${MAT}`, first_season: '2017-18', caveat: 'Not in 2023-24. Low sample under 500 matchup possessions.' },
+  mhunt: { definition: 'Isolation targeting vs expected: Synergy isolation possessions he defended minus the isolations the players he guarded would produce (their own isolation rate across the season, pulled toward players like him, times the possessions he guarded them, scaled each season so the league adds up), per 100 matchup possessions. Positive: isolated more than his assignments explain (hunted); negative: avoided.', unit: 'isolations per 100 matchup possessions, vs expected', source: `NBA.com stats (stats.nba.com) Synergy play types (isolation, offense and defense) and ${MAT}`, first_season: '2017-18', caveat: 'A context stat, not a rating: stable season to season, but in our testing it does not predict better team defense (if anything, more-hunted defenders had slightly better on/off). Not in 2023-24 (the NBA\'s isolation-defense table is missing 35 regular defenders). In a season in progress it stays empty until no more than 10% of qualified defenders are missing from that table (pipeline/basketball/hunt.py GATE). mhunt_note "floor": under Synergy\'s 10-isolation floor, valued at 9 faced, so the real number is at most this; "not_tracked": left out of Synergy\'s isolation table, no value. Low sample under 1,100 matchup possessions; settles around 3,000.' },
+  mhunt_faced: { definition: 'Synergy isolation possessions he defended per 100 matchup possessions (9 for a defender under Synergy\'s 10-isolation floor).', unit: 'isolations per 100 matchup possessions', source: 'NBA.com stats (stats.nba.com) Synergy play types (isolation defense)', first_season: '2017-18', caveat: 'mhunt = mhunt_faced − mhunt_exp. Not in 2023-24, nor in a season in progress until Synergy\'s isolation table covers 90% of qualified defenders. Low sample under 1,400 matchup possessions.' },
+  mhunt_exp: { definition: 'The isolations the players he guarded would produce per 100 of his matchup possessions, from how often they isolate everyone.', unit: 'isolations per 100 matchup possessions', source: `NBA.com stats (stats.nba.com) Synergy play types (isolation offense) and ${MAT}`, first_season: '2017-18', caveat: 'Not in 2023-24, nor in a season in progress until Synergy\'s isolation table covers 90% of qualified defenders. Low sample under 500 matchup possessions.' },
   mhunt_note: { definition: 'Why mhunt is a bound or missing for this player-season: "floor" (under Synergy\'s 10-isolation floor, valued at its bound) or "not_tracked" (not in Synergy\'s isolation table). Null otherwise.', unit: 'text', source: 'NBA Savant (pipeline/basketball/hunt.py)', first_season: '2017-18', caveat: 'Set only where it applies.' },
   matchup_poss: { definition: 'Matchup possessions: the partial possessions he spent guarding someone, the sample behind mtch and mtchc.', unit: 'possessions', source: MAT, first_season: '2017-18', caveat: 'A possession is shared among the defenders who guarded the ball handler or shooter, so the partial possessions add up to five per team possession.' },
 }
@@ -112,6 +159,8 @@ export const EXTRA = {
 }
 
 Object.assign(EXTRA, MORE(start))
+// International Savant (pipeline/dataroom/intl_tables.mjs): six intl.* tables from public/intl/, every league in one file a season.
+Object.assign(EXTRA, INTL())
 
 export const SOURCES = { ...Object.fromEntries(Object.entries(catalog().sports).flatMap(([s, tt]) => Object.keys(tt).map((t) => [`${s}.${t}`, true]))), ...Object.fromEntries(Object.keys(EXTRA).map((k) => [k, true])) }
 
@@ -127,6 +176,9 @@ export function sourceSha(sport, table, season) {
   const b = readFileSync(f)
   return createHash('sha256').update(f.endsWith('.gz') ? gunzipSync(b) : b).digest('hex')
 }
+
+// Whether a table's seasons live in the release (not on the site, not built here from other tables).
+export const releaseHosted = (sport, table) => !EXTRA[`${sport}.${table}`] && ((catalog().sports[sport] || {})[table] || {}).hosting === 'release'
 
 export function sourceFor(sport, table) {
   if (EXTRA[`${sport}.${table}`]) return EXTRA[`${sport}.${table}`]
@@ -158,6 +210,8 @@ export function sourceFor(sport, table) {
     seasons,
     async read(season) {
       const { D } = await start()
+      // fetched and checked before the read (a download is not raced against the reader's 15-second wait)
+      if (entry.hosting === 'release') await ensurePublished(sport, table, season)
       const t = await D.readTable(sport, table, season)
       return { columns: t.columns, rows: t.rows, through: t.through || null }
     },

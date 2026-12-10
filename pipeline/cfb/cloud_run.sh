@@ -11,14 +11,17 @@ export CFB_HOME="$GITHUB_WORKSPACE/.cfb-home"
 mkdir -p "$CFB_HOME"
 git config user.name "college-football-bot"
 git config user.email "bot@wcehoops.com"
+. pipeline/dataroom/push.sh
 
+# The connector's Data Room, the season being played: plays (hosted, a release file) and team-games (public/dataroom)
+# from the tables the refresh just wrote (pipeline/dataroom/cfb.py). Built here, published by publish(). Never fails.
+DR_BUILT=0
 dataroom() {
-  # The connector's Data Room, the season being played: plays and team-games from the tables the
-  # refresh just wrote (pipeline/dataroom/cfb.py), uploaded by publish.sh. Never fails the run.
   local y; y=$(python3 -c "from pipeline.cfb import config as C; print(C.CURRENT)") || return 0
+  DR_SEASON=$y
   export DATAROOM_HOSTED="${RUNNER_TEMP:-/tmp}/dataroom"
   if python3 -W ignore pipeline/dataroom/cfb.py plays "$y" && python3 -W ignore pipeline/dataroom/cfb.py games "$y"; then
-    bash pipeline/dataroom/publish.sh cfb "$y"   # checks in as dataroom-cfb on /control, red or green
+    DR_BUILT=1
   else
     echo "::warning::the Data Room's college football tables failed"
     bash .github/scripts/control-room.sh dataroom-cfb failure "The plays and games tables could not be built (pipeline/dataroom/cfb.py)" || true
@@ -26,22 +29,20 @@ dataroom() {
   return 0
 }
 
+# The publish order (Dec 4 2026, pipeline/dataroom/push.sh): the site's files (and the public Data Room tables) are
+# committed and put on the latest main first; the plays file and the Parquet copies then go up under new names
+# (nothing live changes), and the catalog and manifest that name them join the same commit, which is pushed. Not
+# pushed: the checkout goes back to main, and the live site and Data Room keep what main has.
 publish() {
   dataroom
-  git add public/dataroom 2>/dev/null
-  git add public/cfb data/cfb-refresh.json pipeline/cfb/state/heads.json
-  git diff --cached --quiet && { echo "nothing changed"; return 0; }
-  git commit -q -m "College Football Savant: refresh $(date -u +%F)"
-  for i in 1 2 3 4; do
-    git push -q origin HEAD:main && { echo pushed; return 0; }
-    git pull -q --rebase origin main || { git rebase --abort; break; }
-  done
-  git fetch -q origin main && git reset -q --hard FETCH_HEAD
-  return 1
+  dr_begin "College Football Savant: refresh $(date -u +%F)" public/cfb data/cfb-refresh.json pipeline/cfb/state/heads.json public/dataroom/cfb || return 1
+  [ $DR_BUILT = 1 ] && bash pipeline/dataroom/publish.sh cfb "$DR_SEASON"   # checks in as dataroom-cfb on /control, red or green
+  dr_finish public/dataroom
 }
 
 case "${1:-once}" in
   once)
+    dr_sync                                   # build on main as it is now, not as it was when the run was queued
     python3 -m pipeline.cfb.build active || { echo "offseason: nothing to refresh"; exit 0; }
     python3 -W ignore -m pipeline.cfb.build refresh || exit 1
     publish ;;

@@ -24,6 +24,7 @@ export const PAGES = [
   { tool: 'tools/savant-bcoaching', page: 'public/basketball-coaching-savant.html' },
   { tool: 'tools/savant-cbcoaching', page: 'public/college-basketball-coaching-savant.html' },
   { tool: 'tools/savant-cfb', page: 'public/college-football-savant.html' },
+  { tool: 'tools/savant-intl', page: 'public/international-savant.html' },
 ]
 
 function pageSrcFolders(dir, out = []) {

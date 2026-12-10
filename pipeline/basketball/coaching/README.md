@@ -22,7 +22,7 @@ decisions made)*, Oct 27, 2026, in the Claude project. Build notes and the revie
 |---|---|
 | `gamefile.py` | one game: stints with the score, possessions and what started each, timeouts and the runs around them, after-timeout possessions, challenges and their results, foul-trouble spells, fouling up three, two-for-ones, end-of-period possessions, clutch, garbage time, team box and shot diet by zone, players' intervals on the floor |
 | `process.py` | a season of games through `gamefile`, players mapped to NBA ids (the archive's own join), games joined to NBA game ids → `out/bcs/games/<season>.json.gz` |
-| `registry.py` | who the coaches are and who coached each game: Basketball-Reference records pinned to the schedule (a split season is cut where the running record equals the first man's), `HC_FIXES` for acting coaches, staffs merged from both sources |
+| `registry.py` | who the coaches are and who coached each game: Basketball-Reference records pinned to the schedule (a split season is cut where the running record equals the first man's), `HC_FIXES` for acting coaches (named beside the games, which stay the head coach of record's: the games table's `acting_coach`, B27), staffs merged from both sources |
 | `context.py` | the games table: results and every context column (opponent strength as of the date, rest, travel, time zones, altitude, missing regulars and their impact, officials, the closing line, win-probability extremes, season phase, roster age) |
 | `rotation.py` | the Rotation Map: on-floor share by minute on two bases, usual windows, off-script minutes by cause, shape, closing, foul sits, months |
 | `units.py` | five- and two-man units, pairs and With/Without from the stints, luck- and sample-adjusted the way the Lineups tab does it |

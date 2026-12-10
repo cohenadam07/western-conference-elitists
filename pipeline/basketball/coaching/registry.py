@@ -16,8 +16,11 @@ Three joins, in this order:
      falls back to the dates and is marked unconfirmed for the review list.
   3. HC_FIXES, hand-entered and sourced: acting coaches the record books credit to the man
      who was absent (Luke Walton's 39-4 in 2015-16 is Steve Kerr's on Basketball-Reference).
-     These override the split for the dated games; the absent coach keeps his own page and
-     the acting coach gets those games on his.
+     The head coach of record keeps those games, as the books do; the fill-in is named beside
+     them (registry.json "acting", the games table's acting_coach). Until Dec 2026 the games
+     were moved to the acting coach, so a one-night fill-in became a head coach of the team
+     (Kenny Atkinson, Golden State, Feb 12 2024) and the GM Savant graded him as a hire (B27;
+     option C, decided by Claude (chat) on Adam's behalf: REVIEW).
   4. The NBA's staff tables (CommonTeamRoster -> Coaches, from the engine's cache) merged
      with Basketball-Reference's assistant stints by normalized name, each row tagged with
      the source(s) that have it. Basketball-Reference warns its assistant records may be
@@ -42,14 +45,15 @@ SAVANT = os.environ.get("BCS_SAVANT") or os.path.expanduser("~/Basketball-Savant
 FIRST_GAME_SEASON = 1996
 
 # Acting coaches: (season, franchise, first date, last date, acting coach slug, credited coach slug, note, source[, confirmed])
-# Every team game in the window goes to the acting coach. The optional ninth field is False where the
+# Every team game in the window that is the credited coach's is named as the acting coach's (it stays the
+# credited coach's game: B27, option C). The optional ninth field is False where the
 # window is reported but a handover inside it is not pinned game by game (those rows are also in
 # HC_UNCONFIRMED for the review list). Game counts were checked against the schedule on 2026-10-27.
 HC_FIXES = [
     ("2015-16", "GSW", "2015-10-27", "2016-01-20", "waltolu01c", "kerrst01c",
      "Luke Walton coached the first 43 games (39-4) while Steve Kerr recovered from back surgery; the NBA credits the wins to Kerr. Kerr returned on January 22, 2016.",
      "https://www.nba.com/warriors/news/kerr-return-20160122"),
-    ("2016-17", "GSW", "2017-04-22", "2017-05-22", "brownmi99c", "kerrst01c",
+    ("2016-17", "GSW", "2017-04-22", "2017-06-01", "brownmi99c", "kerrst01c",     # through Finals Game 1 (June 1): 11-0, as the note says
      "Mike Brown coached the Warriors from Game 3 of the first round through the conference finals (11-0) while Kerr was out; Kerr returned for Game 2 of the Finals.",
      "https://www.espn.com/nba/story/_/id/19527060"),
     ("2017-18", "SAS", "2018-04-19", "2018-04-22", "messiet99c", "popovgr99c",
@@ -272,13 +276,40 @@ def game_logs():
         if rows:
             # the NBA logs a few All-Star-week exhibition rows in old seasons with non-team ids; keep real franchises
             rows = [r for r in rows if r["team"] and r["opp"]]
+            rows = played(rows)
             rows.sort(key=lambda r: (r["date"], r["gid"]))
             out[s] = rows
     return out
 
 
+def playin_scores(season):
+    """{(date, franchise): points} from the NBA's play-in game log in the engine's cache (2019-20 on), {} where it
+    isn't there (the cloud, or a play-in not yet played). The play-in is not in the regular-season or playoff
+    logs, so its rows took ESPN's running score, which ends a basket off in some games (found by the wave 2
+    review, Dec 2026)."""
+    import pandas as pd
+    import savant_engine as E
+    key = E._key("LeagueGameLog", dict(season=season, season_type_all_star="PlayIn", player_or_team_abbreviation="T"), 0)
+    p = os.path.join(SAVANT, "cache", key + ".json")
+    if not os.path.exists(p):
+        return {}
+    out = {}
+    for r in pd.read_json(p).itertuples(index=False):
+        fr = TM.FRANCHISES.get(int(r.TEAM_ID)) or TM.franchise(r.TEAM_ABBREVIATION)
+        if fr:
+            out[(str(r.GAME_DATE)[:10], fr)] = int(r.PTS)
+    return out
+
+
+def played(rows):
+    """Game-log rows of games that were played. BOS at IND, Apr 16 2013 (0021201214), cancelled after the
+    Boston Marathon bombing and never made up, sits in the NBA's log at 0-0 as a loss for both (Dec 2026)."""
+    return [r for r in rows if not (r["pts"] == 0 and (r["pm"] or 0) == 0)]
+
+
 def assign_head_coaches(coaches, logs, log=print):
-    """{season: {gid: {franchise: slug}}} plus the per-coach-team-season game lists and checks."""
+    """{season: {gid: {franchise: slug}}} plus the per-coach-team-season game lists, the checks, and the acting
+    stints (one row per HC_FIXES row: the games inside its window that are the credited coach's)."""
     by_ts = defaultdict(list)                  # (season, franchise) -> [(slug, row)]
     for slug, c in coaches.items():
         for r in c["hc"]:
@@ -287,6 +318,7 @@ def assign_head_coaches(coaches, logs, log=print):
     assign = defaultdict(lambda: defaultdict(dict))   # season -> gid -> {franchise: slug}
     tenures = []                               # one row per coach-team-season stretch of games
     issues = []
+    acting = []                                # one row per acting stint (HC_FIXES): his games, which stay the credited coach's
     br_team_orders = load_br().get("team_orders", {})
     for season, rows in logs.items():
         year = int(season[:4])
@@ -364,27 +396,36 @@ def assign_head_coaches(coaches, logs, log=print):
             for t in tenures:
                 if t["season"] == season and t["team"] == fr and t["coach"] == po_slug:
                     t["pg"] = len(po); t["pw"] = sum(1 for g in po if g["wl"] == "W"); t["pl"] = sum(1 for g in po if g["wl"] == "L")
-        # acting coaches
-        for fx in HC_FIXES:
-            fs, fr, d0, d1, acting, credited, note, src = fx[:8]
-            pinned = fx[8] if len(fx) > 8 else True
-            if fs != season:
-                continue
-            n = 0
-            for g in by_team.get(fr, []):
-                if d0 <= g["date"] <= d1 and assign[season].get(g["gid"], {}).get(fr) == credited:
-                    assign[season][g["gid"]][fr] = acting
-                    n += 1
-            tenures.append(dict(season=season, team=fr, coach=acting, first=d0, last=d1, g=n, acting_for=credited, note=note, source=src, confirmed=pinned,
-                                w=sum(1 for g in by_team.get(fr, []) if d0 <= g["date"] <= d1 and g["type"] == "RS" and g["wl"] == "W"),
-                                l=sum(1 for g in by_team.get(fr, []) if d0 <= g["date"] <= d1 and g["type"] == "RS" and g["wl"] == "L"),
-                                pg=sum(1 for g in by_team.get(fr, []) if d0 <= g["date"] <= d1 and g["type"] == "PO"), pw=0, pl=0, order=-1))
+        # acting coaches: named beside the games, which stay the head coach of record's (B27, option C)
+        acting += acting_stints(season, by_team, assign[season])
     tenures = tenures_from(assign, logs, tenures)
-    return assign, tenures, issues
+    return assign, tenures, issues, acting
+
+
+def acting_stints(season, by_team, amap, fixes=None):
+    """One row per acting stint of the season (HC_FIXES): the team's games inside its window that the
+    assignment gives the credited coach, with his record in them. The games are not reassigned: the
+    head coach of record keeps them, as the books do (B27, option C). Until Dec 2026 they were moved
+    to the acting coach, who became a head coach of the team for a night (Atkinson, Adelman) and,
+    in the GM Savant, a hire. The window (first, last) is the row's own dates, as its note gives them."""
+    out = []
+    for fx in (HC_FIXES if fixes is None else fixes):
+        fs, fr, d0, d1, acting, credited, note, src = fx[:8]
+        if fs != season:
+            continue
+        mine = [g for g in by_team.get(fr, []) if d0 <= g["date"] <= d1 and amap.get(g["gid"], {}).get(fr) == credited]
+        rs = [g for g in mine if g["type"] == "RS"]
+        po = [g for g in mine if g["type"] == "PO"]
+        out.append(dict(season=season, team=fr, coach=acting, acting_for=credited, first=d0, last=d1,
+                        g=len(rs), w=sum(1 for g in rs if g["wl"] == "W"), l=sum(1 for g in rs if g["wl"] == "L"),
+                        pg=len(po), pw=sum(1 for g in po if g["wl"] == "W"), pl=sum(1 for g in po if g["wl"] == "L"),
+                        gids=[g["gid"] for g in mine], note=note, source=src, confirmed=fx[8] if len(fx) > 8 else True))
+    return out
 
 
 def tenures_from(assign, logs, built):
-    """One row per coach-team-season stretch from the final game assignment (acting stints applied)."""
+    """One row per coach-team-season stretch from the game assignment (an acting stint is no stretch of its
+    own: its games are the head coach of record's, B27)."""
     meta = {(t["season"], t["team"], t["coach"]): t for t in built}
     acc = {}
     for season, rows in logs.items():
@@ -438,8 +479,47 @@ def nba_staff(seasons):
     return out
 
 
-def build_staff(coaches, nba, seasons):
-    """Per team-season: the staff from both sources, merged by name."""
+def same_coach(a, b):
+    """Two spellings of one coach: the same normalized name, or the same surname and first initial (the
+    NBA's "David Joerger", "Ty Corbin", "T.J. DiLeo" for Dave Joerger, Tyrone Corbin, Tony DiLeo)."""
+    a, b = norm(a).split(), norm(b).split()
+    return a == b or (bool(a) and bool(b) and a[-1] == b[-1] and a[0][0] == b[0][0])
+
+
+def staff_mismatches(nba, coaches, tenures):
+    """{(season, franchise)} whose NBA staff table names a head coach who did not coach that team that
+    season. The NBA's CommonTeamRoster gives a past season the staff of the day it was fetched: 1999-00 came
+    back as every team's 2010-11 staff (Larry Drew's Hawks, Doc Rivers's Celtics), and a team that changed
+    coaches after a season shows the new man and his staff (2012-13 Hawks: Budenholzer). Until Dec 2026
+    those staffs were merged as the season's own: James Borrego "on Charlotte's 1999-00 staff" (B29)."""
+    heads = defaultdict(set)
+    for t in tenures:
+        heads[(t["season"], t["team"])].add(coaches[t["coach"]]["name"])
+    for slug, c in coaches.items():
+        for r in c["hc"]:
+            if r.get("franchise"):
+                heads[(r["season"], r["franchise"])].add(c["name"])
+    bad = set()
+    for s, teams_ in nba.items():
+        named_n = wrong = 0
+        for fr, rows in teams_.items():
+            named = [r["name"] for r in rows if r["head"]]
+            if named:
+                named_n += 1
+                if not any(same_coach(n, h) for n in named for h in heads.get((s, fr), ())):
+                    bad.add((s, fr)); wrong += 1
+        # A season where most tables are another season's is that season's throughout: 1999-00 came back as
+        # 2010-11 for 26 of 30 teams, and the four whose 2010-11 coach also coached them in 1999-00 (Jackson's
+        # Lakers, Popovich's Spurs, Sloan's Jazz, Hollins's Grizzlies) slipped through, putting Brian Shaw and
+        # Jacque Vaughn on 1999-00 staffs as they played (wave 3 review, F4).
+        if named_n and wrong > named_n / 2:
+            bad |= {(s, fr) for fr in teams_}
+    return bad
+
+
+def build_staff(coaches, nba, seasons, skip=()):
+    """Per team-season: the staff from both sources, merged by name. An NBA table in `skip` (one whose head
+    coach is not of record, staff_mismatches) is left out."""
     by_name = defaultdict(list)
     for slug, c in coaches.items():
         by_name[norm(c["name"])].append(slug)
@@ -452,6 +532,8 @@ def build_staff(coaches, nba, seasons):
             staff[r["season"]][r["franchise"]][norm(c["name"])] = dict(name=c["name"], id=slug, role=r["role"], src=["br"])
     for s, teams_ in nba.items():
         for fr, rows in teams_.items():
+            if (s, fr) in skip:
+                continue
             d = staff[s].setdefault(fr, {})
             for r in rows:
                 if r["head"]:
@@ -471,10 +553,13 @@ def main(log=print):
     coaches = coach_rows(br)
     logs = game_logs()
     log(f"{len(coaches)} coaches on Basketball-Reference; schedule {min(logs)}..{max(logs)} ({sum(len(v) for v in logs.values())} team-games)")
-    assign, tenures, issues = assign_head_coaches(coaches, logs)
+    assign, tenures, issues, acting = assign_head_coaches(coaches, logs)
     seasons = sorted(logs)
     nba = nba_staff(seasons)
-    staff = build_staff(coaches, nba, seasons)
+    skip = staff_mismatches(nba, coaches, tenures)
+    log(f"NBA staff tables left out, head coach not of record: {len(skip)} of {sum(len(t) for t in nba.values())} "
+        f"({', '.join(f'{s} {fr}' for s, fr in sorted(skip)[:8])}{', ...' if len(skip) > 8 else ''})")
+    staff = build_staff(coaches, nba, seasons, skip)
     # head coach per team-season from the NBA table, as a cross-check on the BR assignment
     cross = []
     for s, teams_ in nba.items():
@@ -489,8 +574,8 @@ def main(log=print):
     log(f"head coach per game: {sum(len(v) for v in assign.values())} games assigned; issues {dict(kinds)}; NBA-table disagreements {len(cross)}")
     out = dict(generated=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                coaches=coaches, assign={s: dict(v) for s, v in assign.items()}, tenures=tenures, staff=staff,
-               issues=issues, cross=cross, fixes=[dict(zip(("season", "team", "first", "last", "acting", "credited", "note", "source"), f[:8]), confirmed=(f[8] if len(f) > 8 else True)) for f in HC_FIXES],
-               unconfirmed=HC_UNCONFIRMED, nba_staff_seasons=sorted(nba))
+               issues=issues, cross=cross, acting=acting, fixes=[dict(zip(("season", "team", "first", "last", "acting", "credited", "note", "source"), f[:8]), confirmed=(f[8] if len(f) > 8 else True)) for f in HC_FIXES],
+               unconfirmed=HC_UNCONFIRMED, nba_staff_seasons=sorted(nba), nba_staff_skipped=sorted([s, fr] for s, fr in skip))
     os.makedirs(OUT, exist_ok=True)
     json.dump(out, open(os.path.join(OUT, "registry.json"), "w"))
     log(f"wrote {OUT}/registry.json")

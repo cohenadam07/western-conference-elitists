@@ -55,19 +55,70 @@ def _by_seconds(item):
     sec, pid = item
     return (sec, isinstance(pid, str), pid)
 
+def join_espn(rows, by_nba, by_day):
+    """Give each schedule row (one per team-game) its ESPN game: by the NBA's game id; failing
+    that, the same two teams on the same date; failing that, a day either side (a game abroad,
+    where the NBA and ESPN can disagree on the date). Each pass takes only games no row of that
+    team has yet, and a later pass never takes a game an earlier one placed, so two meetings on
+    consecutive days each keep their own game.
+
+    Until Dec 2026 each ESPN game claimed its own date and the days either side, first come first
+    served, so the first of two meetings on consecutive days also took the second one's date, and
+    both rows of the second game got the first game's id (B10: POR-OKC Nov 10 and 11, MIN-POR
+    Nov 16 and 17, 2026; the Data Room's nba.games then dropped all four)."""
+    taken = set()                       # (ESPN gid, team) already given to a row
+
+    def give(row, g):
+        taken.add((g["gid"], row["team"]))
+        row["_g"] = g
+        row["gid"] = g["gid"]
+        row["type"] = {2: "RS", 3: "PO", 5: "PI"}.get(g.get("stype"), row["type"])
+
+    for row in rows:
+        row["_g"] = None
+        g = by_nba.get(row["nba_gid"]) if row.get("nba_gid") else None
+        # the game must be between the row's two teams: a season file whose NBA ids came from the old
+        # either-team-at-home join could point a row at another game (Dec 2026, 2019-20 ATL-MEM)
+        if g is not None and (g["gid"], row["team"]) not in taken and {row["team"], row["opp"]} <= set(g["team"]):
+            give(row, g)
+    for days in ((0,), (-1, 1)):
+        for row in rows:
+            if row["_g"] is not None:
+                continue
+            pair = frozenset((row["team"], row["opp"]))
+            for d in days:
+                day = (_date(row["date"]) + dt.timedelta(days=d)).isoformat()
+                g = next((g for g in by_day.get((day, pair), ()) if (g["gid"], row["team"]) not in taken), None)
+                if g is not None:
+                    give(row, g)
+                    break
+    return rows
+
+
+# what a game's play-by-play counts, null where it does not cover the game (B17)
+PBP_COLUMNS = ("poss opp_poss pace ortg drtg efg tov_pct orb_pct ftr fg3r ast_pct o_efg o_tov_pct o_orb_pct o_ftr o_fg3r "
+               "luck pf o_pf take_fouls diet o_diet trans_share o_trans_share lead_max deficit_max sec_leading "
+               "h1_margin q3_margin q4_margin comeback blown clutch").split()
+
+
+def index_by_nba(games):
+    """NBA game id -> its ESPN game. Two ESPN games for one NBA game (DAL-PHI, Jan 4 2003: 230104006 and
+    an empty 400222658): the one with more stints, not the last one read (B17, Dec 2026)."""
+    by_nba = {}
+    for g in games:
+        if g.get("nba_gid") and len(g.get("stints") or ()) >= len(by_nba.get(g["nba_gid"], {}).get("stints") or ()):
+            by_nba[g["nba_gid"]] = g
+    return by_nba
+
+
 def build(season, logs, processed, who, impact, archive, prev_min=None, log=print):
     """logs: registry game_logs()[season] rows. processed: process.load(season) or None.
     impact: {pid: bpm}. archive: archive.players(season). prev_min: {pid: minutes last season for the team} by team."""
     year = int(season[:4])
-    by_nba = {}
-    by_date_pair = {}
-    if processed:
-        for g in processed["games"]:
-            if g.get("nba_gid"):
-                by_nba[g["nba_gid"]] = g
-            for d in (-1, 0, 1):
-                day = (_date(g["date"]) + dt.timedelta(days=d)).isoformat()
-                by_date_pair.setdefault((day, frozenset((g["home"], g["away"]))), g)
+    by_nba = index_by_nba((processed or {}).get("games", []))
+    by_day = defaultdict(list)          # (date, the two teams) -> the ESPN games that day
+    for g in (processed or {}).get("games", []):
+        by_day[(g["date"], frozenset((g["home"], g["away"])))].append(g)
     # league shooting for luck
     fg3m = fg3a = ftm = fta = 0.0
     for g in (processed or {}).get("games", []):
@@ -86,23 +137,22 @@ def build(season, logs, processed, who, impact, archive, prev_min=None, log=prin
     for r in logs:
         rows.append(dict(season=season, nba_gid=r["gid"], date=r["date"], type=r["type"], team=r["team"], opp=r["opp"], home=r["home"],
                          w=1 if r["wl"] == "W" else 0, pts=r["pts"], opp_pts=r["pts"] - r["pm"] if r["pm"] is not None else None, margin=r["pm"]))
-    # join ESPN
-    for row in rows:
-        g = by_nba.get(row["nba_gid"]) or by_date_pair.get((row["date"], frozenset((row["team"], row["opp"]))))
-        row["_g"] = g
-        if g:
-            row["gid"] = g["gid"]
-            row["type"] = {2: "RS", 3: "PO", 5: "PI"}.get(g.get("stype"), row["type"])
+    join_espn(rows, by_nba, by_day)
     # play-in games are not in the NBA game log's two season types: add them from ESPN
     seen = {(r["date"], r["team"]) for r in rows}
-    for g in (processed or {}).get("games", []):
-        if g.get("stype") == 5:
-            for team, t in g["team"].items():
-                if (g["date"], team) in seen:
-                    continue
-                opp = next(k for k in g["team"] if k != team)
-                rows.append(dict(season=season, nba_gid=g.get("nba_gid"), gid=g["gid"], date=g["date"], type="PI", team=team, opp=opp, home=t["home"],
-                                 w=1 if t["pts"] > t["opp_pts"] else 0, pts=t["pts"], opp_pts=t["opp_pts"], margin=t["pts"] - t["opp_pts"], _g=g))
+    pi = [g for g in (processed or {}).get("games", []) if g.get("stype") == 5]
+    if pi:
+        import registry as RG
+    official = RG.playin_scores(season) if pi else {}
+    for g in pi:
+        for team, t in g["team"].items():
+            if (g["date"], team) in seen:
+                continue
+            opp = next(k for k in g["team"] if k != team)
+            # the NBA's play-in log where it has the game, else ESPN's score (Dec 2026)
+            pts, opts = official.get((g["date"], team), t["pts"]), official.get((g["date"], opp), t["opp_pts"])
+            rows.append(dict(season=season, nba_gid=g.get("nba_gid"), gid=g["gid"], date=g["date"], type="PI", team=team, opp=opp, home=t["home"],
+                             w=1 if pts > opts else 0, pts=pts, opp_pts=opts, margin=pts - opts, _g=g))
     rows.sort(key=lambda r: (r["date"], r.get("gid") or r["nba_gid"], r["team"]))
     for r in rows:
         by_team[r["team"]].append(r)
@@ -175,9 +225,13 @@ def build(season, logs, processed, who, impact, archive, prev_min=None, log=prin
                 b, ob = t["box"], o["box"]
                 poss = t["poss"] or 0
                 oposs = t["opp_poss"] or 0
+                if not poss or not oposs:
+                    poss = oposs = 0            # an empty game: null, not 0 (below)
                 secs = 2880.0 + 300.0 * (g["periods"] - 4)
-                r.update(poss=poss, opp_poss=oposs, pace=round(48.0 * (poss + oposs) / 2 / (secs / 60.0), 1) if secs else None,
-                         ortg=round(100.0 * t["pts"] / poss, 1) if poss else None, drtg=round(100.0 * t["opp_pts"] / oposs, 1) if oposs else None,
+                r.update(poss=poss or None, opp_poss=oposs or None, pace=round(48.0 * (poss + oposs) / 2 / (secs / 60.0), 1) if secs and poss else None,
+                         # the final score, not ESPN's running score, which can end a basket off (see gamefile's stints_ok)
+                         ortg=round(100.0 * r["pts"] / poss, 1) if poss and r["pts"] is not None else None,
+                         drtg=round(100.0 * r["opp_pts"] / oposs, 1) if oposs and r["opp_pts"] is not None else None,
                          efg=round((b["fgm"] + 0.5 * b["fg3m"]) / b["fga"], 3) if b["fga"] else None, tov_pct=round(100.0 * b["tov"] / poss, 1) if poss else None,
                          orb_pct=round(b["oreb"] / (b["oreb"] + ob["dreb"]), 3) if (b["oreb"] + ob["dreb"]) else None, ftr=round(b["fta"] / b["fga"], 3) if b["fga"] else None,
                          fg3r=round(b["fg3a"] / b["fga"], 3) if b["fga"] else None, ast_pct=round(b["ast"] / b["fgm"], 3) if b["fgm"] else None,
@@ -195,6 +249,15 @@ def build(season, logs, processed, who, impact, archive, prev_min=None, log=prin
                          comeback=bool(r["w"] and t["deficit_max"] >= 10), blown=bool(not r["w"] and t["lead_max"] >= 10),
                          clutch=t["clutch"], garbage=g.get("garbage_from") is not None,
                          officials=g.get("officials") or [], attendance=g.get("attendance"))
+                # Only from play-by-play that covers the game (B17, Dec 2026). A game whose plays do not
+                # (gamefile's pbp_ok) keeps its result, score, coach, line and availability, and its
+                # possessions, ratings and play-counted rates are null: until then 2002-03 averaged 75
+                # possessions a game against 91 the next season. stints_ok (B48): its stints add up to the
+                # final score, five a side, so on/off and plus-minus add up.
+                r["pbp_ok"] = g.get("pbp_ok")
+                r["stints_ok"] = (bool(g.get("stints_ok")) and t.get("stint_pts") == r["pts"] and o.get("stint_pts") == r["opp_pts"]) if "stints_ok" in g else None
+                if g.get("pbp_ok") is False:
+                    r.update({k: None for k in PBP_COLUMNS})
                 if g.get("odds"):
                     hs = g["odds"]["home_spread"]
                     sp = hs if t["home"] else -hs

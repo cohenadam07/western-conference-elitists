@@ -176,6 +176,30 @@ def _iso(text):
     return f"{int(m.group(3)):04d}-{MONTHS.get(m.group(1), 0):02d}-{int(m.group(2)):02d}" if m and m.group(1) in MONTHS else None
 
 
+def bio_fields(block):
+    """{label: text} for each "<p><strong>Label:</strong> text</p>" of a page's bio block, entities
+    decoded. One paragraph is one field, so a field ends where its paragraph does.
+
+    Until Dec 2026 each field was cut out of the block's flattened text up to the next label the regex
+    knew, which missed "Relatives" (capitalised), "High Schools" (plural) and the "More coach info"
+    button's script: 14 birthplaces ended in "More coach info // see sr.menus.js...", 38 colleges and
+    high schools in "Relatives : Son&nbsp;...", and two birthplaces ran into the high schools (B03)."""
+    import html as H
+
+    def clean(x):
+        return re.sub(r"\s+", " ", H.unescape(re.sub(r"<[^>]+>", " ", x))).strip()
+    out = {}
+    for para in re.findall(r"<p\b[^>]*>(.*?)</p>", block, re.S):
+        m = re.match(r"\s*<strong>(.*?)</strong>(.*)$", para, re.S)
+        if not m:
+            continue
+        label = clean(m.group(1)).rstrip(":").strip()
+        val = clean(m.group(2)).lstrip(":").strip()
+        if label and val:
+            out.setdefault(label, val)
+    return out
+
+
 def parse_coach(html, slug):
     rows, awards = [], []
     for r in table(html, "coach-stats"):
@@ -204,18 +228,18 @@ def parse_coach(html, slug):
     i = h.find('<div id="meta"')
     j = h.find('<div class="adblock', i + 10) if i >= 0 else -1
     block = h[i:j] if i >= 0 and j > i else ""
+    block = re.sub(r"<(script|button|style)\b.*?</\1>", " ", block, flags=re.S)   # BR's "More coach info" menu code
     txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", block))
+    f = bio_fields(block)
     meta = {}
     mm = re.search(r'data-birth="(\d{4}-\d{2}-\d{2})"', block)
     meta["born"] = mm.group(1) if mm else None
-    mm = re.search(r"Born:\s*\w+ \d+, \d{4}\s+in\s+(.+?)\s+(?:Died:|High School:|College:|Hall of Fame|As Player|As Executive|$)", txt)
+    mm = re.match(r"\w+ \d+, \d{4}\s+in\s+(.+)$", f.get("Born") or "")
     meta["birthplace"] = mm.group(1).strip(" .") if mm else None
     mm = re.search(r'data-death="(\d{4}-\d{2}-\d{2})"', block)
     meta["died"] = mm.group(1) if mm else None
-    mm = re.search(r"College:\s*(.+?)\s+(?:High School:|Hall of Fame|As Player|As Executive|More coach info|relatives|$)", txt)
-    meta["college"] = mm.group(1).strip() if mm else None
-    mm = re.search(r"High School:\s*(.+?)\s+(?:College:|Hall of Fame|As Player|As Executive|More coach info|$)", txt)
-    meta["high_school"] = mm.group(1).strip() if mm else None
+    meta["college"] = f.get("College") or f.get("Colleges") or None
+    meta["high_school"] = f.get("High School") or f.get("High Schools") or None
     mm = re.search(r'As Player:.{0,400}?href="(/players/[a-z]/[a-z0-9]+\.html)"', block, re.S)
     if not mm:
         mm = re.search(r'href="(/players/[a-z]/[a-z0-9]+\.html)"[^>]*>\s*Full Record', block)

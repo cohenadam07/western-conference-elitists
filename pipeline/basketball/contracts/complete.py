@@ -6,7 +6,8 @@ player (Basketball-Reference's team page or ESPN's roster) has a salary. For eac
   league_list    Basketball-Reference's league-wide list has him on that team (its team page lags)
   hand           Adam's answer (data/payroll_answers.json), tagged hand_checked
   carried        a source dropped a contract we already knew (same player, same team) and no dated record shows him waived,
-                 traded or signed again since: the last figure stays, with its own tag and the day it was last seen
+                 traded or signed again since: the last figure stays, with its own tag and the day it was last seen. Never a
+                 figure the CBA gave (below): once no source lists him, what he is owed is not known (Adam, Dec 1 2026)
   cba            the CBA fixes it: a 10-day (always the minimum, Art. II s.9(b)), an Exhibit 10 deal kept past opening night
                  (always a one-year minimum, Art. II s.3(s)), or a deal a source calls a minimum; tag rule_supported.
                  A rest-of-season deal is NOT enough: 36 of 52 of NBA.com's rest-of-season deals with a figure in 2025-26
@@ -317,8 +318,19 @@ def run(contracts, prev, ctx):
             continue
         mv = ctx['moves'](p)
         st = standing(mv, team)
-        if p.get('last_day'):                                # a 10-day: what it pays counts, served or not
+        if p.get('last_day'):
+            # a 10-day is paid in full whether or not a source still lists it, so it is worked out again from its signing on
+            # record (Art. II s.9), not carried; without that record it is not known
+            sg = [e for e in mv if e['kind'] == 'sign' and e['team'] == team and e['date'] >= ctx['season_days'][0].isoformat()]
+            r = cba_figure(E, st, ctx['season_days'], ctx['yos'](p), ctx['espn_exp'](p), ctx['games'](team), sg) if sg else {'why_not': 'its signing is not on record'}
+            if 'why_not' in r:
+                extra.append(entry(p, team, 'left', f"his 10-day: {r['why_not']}", None, '10-day contract, what it paid not settled yet'))
+                continue
             q = copy.deepcopy(p)
+            _set(_row(q), tag='rule_supported', cap_hit=r['cap_hit'], cash=r['cash'], basis='CBA minimum scale',
+                 sources=[{'source': '2023 CBA', 'value': r['cap_hit'], 'url': ctx['cba_url']}],
+                 detail={'rule_supported': {'evidence': r['evidence'], 'rules': r['rules'], 'filled': today}})
+            q['last_day'] = r['last_day']
             if q['last_day'] < today:
                 q['ended'] = q['last_day']
             contracts.append(q)
@@ -336,6 +348,12 @@ def run(contracts, prev, ctx):
                     rep['filled'].append({'player': p['player'], 'team': team, 'how': 'hand', 'cap_hit': a['figure']})
                 else:
                     extra.append(entry(p, team, 'left', f"waived {st['left']}, and no source says what {team} still owes him (we had counted ${_row(p)['cap_hit']:,})", st['left']))
+        elif st['status'] != 'left' and not any(x[0] == k for x in here) and _row(p).get('figure_basis') == 'CBA minimum scale':
+            # the CBA gave his figure because a roster listed him; none does now, so he has most likely been let go (Tony
+            # Bradley, UTA: waived Nov 30, on NBA.com's record the next day). A figure nobody lists is never carried.
+            extra.append(entry(p, team, 'left', f"no source lists him now and no waiver is on record yet; what {team} owes him is not known "
+                               f"(the CBA minimum, ${_row(p)['cap_hit']:,}, was counted while he was listed)", None,
+                               'no longer listed, what he is still owed not yet reported'))
         elif st['status'] == 'left' or any(x[0] == k for x in here):
             rep['left'].append({'player': p['player'], 'team': team, 'how': st.get('how') or 'listed with another team'})
         elif carryable(p, st):
@@ -349,7 +367,16 @@ def run(contracts, prev, ctx):
     for e in ctx['prev_incomplete']:
         k = (_key(e), e['team'])
         if e['kind'] == 'left' and k not in have and k not in settled and not hand(e, e['team']):
-            extra.append({x: e.get(x) for x in ('short', 'player', 'nba_id', 'br_id', 'team', 'kind', 'reason', 'event')})
+            mv = ctx['moves'](e)
+            st = standing(mv, e['team'])
+            if not (e.get('short') or '').startswith('waived') and st['status'] == 'left':     # the record has caught up
+                last = next((x for x in mv if x['date'] == st['left'] and x['team'] != e['team']), None)
+                if last and last['kind'] in ('claim', 'trade'):                   # his contract went with him: nothing is owed
+                    rep['left'].append({'player': e['player'], 'team': e['team'], 'how': st['how']})
+                    continue
+                if st['how'] == 'waived':
+                    e = {**e, **{x: v for x, v in entry(e, e['team'], 'left', f"waived {st['left']}, and no source says what {e['team']} still owes him", st['left']).items() if x in ('short', 'reason')}}
+            extra.append({x: e.get(x) for x in ('short', 'player', 'nba_id', 'br_id', 'team', 'kind', 'reason')})
 
     # waived after opening night on a standard deal, and listed nowhere: no row, no dead money, no figure we ever counted
     have = {(_key(e), e['team']) for e in list(reasons.values()) + extra}

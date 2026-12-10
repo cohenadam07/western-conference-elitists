@@ -53,8 +53,53 @@ college football's charted layer 2025 week 9 on.
   large tables, **302 MB, 129 files**, never in git (`out/dataroom/` is ignored). Cost: **nothing**.
   The connector fetches a season at run time and caches it inside a raw-JSON budget (80 MB); one call
   reads at most one season's file of one table (checked).
-- A refresh replaces a season's asset in place (`pipeline/dataroom/publish.sh`: only files whose
-  bytes changed, then the catalog).
+- **Every version is its own file (Dec 4, 2026).** A refresh never replaces a file a reader can reach: a season
+  whose bytes changed goes up as `<sport>-<table>-<season>.<first 12 hex of its sha256>.json.gz` (or `.parquet`),
+  to the first release with room (`dataroom`, `dataroom-2`, `dataroom-3`), and the catalog (`asset`, `release`)
+  and the Parquet manifest name it. Seasons last written before Dec 4 keep their old plain names until their next
+  refresh. Readers always take the file the index names (`api/_dataroom.js`, `api/_sql.js`,
+  `pipeline/dataroom/fetch.py` for GM's download).
+- **The publish order** (`pipeline/dataroom/push.sh`, every refresh that uploads): build on the latest main; commit
+  the site's files on the latest main; upload under new names; the index joins that same commit, which is pushed. A
+  conflict in the catalog or manifest is rebuilt from both sides (`merge3.py`). If the push fails, nothing live has
+  changed: main, the site and the Data Room keep the version main names. After a push, `live.py cleanup` deletes
+  the old versions of that run's tables that neither main, the live deployment (and every Production deployment of
+  the last 24 hours) nor the last 24 hours of index commits names. Before this, a refresh uploaded over the live
+  file and then pushed; a failed push left the Data Room ahead of main and the site (Dec 4: college basketball,
+  three times).
+- **The nightly check** (`dataroom-live-check.yml`, `live.py check`, 09:41 UTC): every file main's index and the
+  live deployment's index name is in its release with the bytes the index says (GitHub's sha256 digest; the size
+  where an old manifest entry has none), and no release is near GitHub's 1,000 files. Otherwise the Control Room's
+  `dataroom-live` light goes red. `npm run check:dataroom-publish` tests the order end to end against a local
+  origin, including a forced push failure.
+- **Never overwrite (Dec 4, 2026).** No upload replaces a release file: there is no `--clobber` on any Data Room
+  upload, and `dr_put` refuses a name the release already holds with other bytes. A refused upload stops the run's
+  uploads, the run is not pushed, and it fails (its Data Room light and its own check-in go red). The same bytes
+  under the name are the same version and stand; an upload GitHub never finished (state `starter`) is cleared.
+- **Stale code (Dec 4, 2026).** Each run remembers the commit its publishing code came from (`DR_START_MAIN`) and,
+  before uploading (`dr_begin`) and before pushing (`dr_finish`), compares the publishing code (`DR_CODE` in
+  `push.sh`: the publish scripts, `api/_dataroom.js`, the four `cloud_run.sh` and the six workflows) with main's.
+  If main's changed, the run stops without uploading or pushing, and fails. Why: an NBA watcher started at 11:16 on
+  the old code ran on through #123's merge. Its functions were still the old ones in memory while its pull had put
+  the new scripts on disk, and at 16:01 it wrote 64 Parquet files over their live names.
+- **`npm run check:dataroom`** also runs `tools/dataroom/publish_e2e.test.sh`: each of the six products' real publish
+  lines (taken from its script or workflow), with the Parquet rebuild, against a release of versioned names only.
+  It checks both guards, and a control: the Parquet builder's stand-in from before Dec 4's fix must fail NBA, NFL
+  and CFB. That stand-in knew only plain names, so the first CFB and NFL publishes after #123 built no Parquet.
+
+### Changing the publishing code
+
+Before merging any change to a path in `DR_CODE` (`pipeline/dataroom/push.sh`):
+
+1. List every running or queued run of the six products. They are the six workflows in `DR_CODE`:
+   `gh run list --workflow <file> --status in_progress` and `--status queued`.
+2. Cancel them all, watchers included. No handovers: a watcher that hands over starts its successor on the code it
+   pulled, and the run itself publishes on until it ends.
+3. Merge.
+4. Dispatch a fresh run of each product on main.
+
+Any run missed still stops by itself at its next upload (the stale-code guard), failed. A run started after the merge
+publishes.
 
 ## Refresh
 
@@ -213,3 +258,38 @@ games with stints), none failed.
 drawn and blocked attempts in the season in progress; a possession-level NBA table; playoffs in `nba.player_games`
 and `nba.shots`; the stint gaps above; ids beside the names in `cbb.possessions` and `cbb.units`; a college shots
 table; the college rebound split.
+
+## International Savant in savant_sql (Dec 2, 2026)
+
+Six **analysis-only** tables, schema `intl` (`pipeline/dataroom/intl_tables.mjs`), read from the page's own files under
+`public/intl/` (the contract is `pipeline/intl/README.md`). Like `cbb.player_stats` they are in the Parquet manifest, not
+the catalog, so `savant_data`, `savant_dictionary` and the public address are unchanged. In SQL: `intl.games`,
+`intl.player_games`, `intl.player_seasons`, `intl.player_stats`, `intl.units`, `intl.movers`; `dictionary: {sport: 'intl'}`
+lists them and `{sport: 'intl', table}` gives every column (what, unit, source, first season, caveat).
+
+| table | one row per | first build (2026-27, EuroLeague + EuroCup so far) |
+|---|---|---|
+| `intl.games` | game | 268 rows, 7 KB |
+| `intl.player_games` | player-game box line (min, box, possessions on, plus-minus, PIR) | 5,881 rows, 87 KB |
+| `intl.player_seasons` | player-league-season: bio (age, never a birthdate), volume, qualified, his position pool, NBA / CBB / Draft Savant ids | 748 rows, 29 KB |
+| `intl.player_stats` | player-league-season-stat: raw, adjusted, with garbage time, sample, settle point, four percentiles with the pool named | 28,727 rows, 343 KB |
+| `intl.units` | listed lineup (2 to 5 men), team-season | 6,231 rows, 196 KB |
+| `intl.movers` | player-side-season (EuroLeague, EuroCup, Next Gen, NBA, D1), one file `all` | 2,060 rows, 128 KB |
+
+- **One file a season, every league in it**, sorted by `league` first: filter `league` as well as `season`. Club codes repeat
+  across leagues, so joins go on league, season and the id. Leagues and seasons come only from `public/intl/index.json.gz`.
+- **Stated types** (`types` on each table, honoured by `parquet.mjs`): possessions are whole in a play-by-play season and
+  fractional where they are estimated from the box, and settle points arrive with a later build; inferring from the first
+  season would have fixed a type the next one could not fit.
+- **Filling in.** `bash pipeline/dataroom/parquet_publish.sh intl` builds every season the index lists that the manifest
+  lacks (about 27 seasons x 5 tables + movers, inside the backfill cap) and the season in progress; `intl.units` gains a
+  season once that season's team files carry lineups. Nothing runs it yet: the International Savant refresh should, after
+  `build.py`.
+- **Checks**: `tools/dataroom/analysis_tables.mjs` (in `check:dataroom`): every column defined; no birthdate, image or event
+  column; team points from the box lines equal the final score (536 of 536 team-games); games played equal the log rows;
+  every stat cell equals the players file's; units' ids in the players file's form (a fixture with the lineup build's bare
+  codes); movers row for row; a Parquet round trip with the stated types. `freshness.mjs` judges the copies against the
+  build's own newest game (3 days, September to May).
+- **Found by the units check**: EuroCup 2026-27 BOS has a man (`el015182`) in 17 listed units with no box line and no
+  people entry. Named in the check, left for the International Savant build.
+- **Not for betting**: every table's note says so (Sportradar holds EuroLeague betting-data rights through 2031).

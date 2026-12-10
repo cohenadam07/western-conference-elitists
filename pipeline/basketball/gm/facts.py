@@ -11,9 +11,13 @@ SAME_PERSON = {
 }
 
 # dated starts and ends that override the feeds: (person, franchise) -> [(kind, date, source, says)]
-# kind 'start' / 'end'. An end date is the last day in the job.
+# kind 'start' / 'end'. An end date is the last day in the job. 'announced': the day an exit that took effect later
+# was announced (after the 'end' row); a successor named that day is credited from it (credit.named_the_same_day).
 DATES = {
+    ('Masai Ujiri', 'TOR'): [('end', '2025-06-27', 'https://www.nba.com/news/raptors-part-ways-masai-ujiri', 'NBA.com, June 27, 2025: "Raptors part ways with Masai Ujiri" (announced by MLSE the day after the 2025 draft, which he ran); B31, Dec 2026')],
     ('Pat Riley', 'MIA'): [('start_any', '1995-09-01', 'https://www.hoopsrumors.com/2015/09/longest-tenured-primary-basketball-executives.html', 'Hoops Rumors, longest-tenured primary basketball executives (Sept 2015): "Pat Riley, Heat: September 1995" (month only)')],
+    ('Daryl Morey', 'HOU'): [('end', '2020-11-01', 'https://www.nba.com/news/daryl-morey-rockets-gm-steps-down', 'NBA.com, Oct 15, 2020: "Morey said he\'s leaving the team Nov. 1." (read Dec 9 2026)'),
+                            ('announced', '2020-10-15', 'https://www.nba.com/news/daryl-morey-rockets-gm-steps-down', 'NBA.com, Oct 15, 2020: "The Rockets announced the move Thursday night"; the team will "promote vice president of basketball operations Rafael Stone to general manager" (Stone GM from Oct 15: Basketball-Reference\'s 2020 transactions); reply 08, Dec 9 2026')],
     ('Calvin Booth', 'DEN'): [('start', '2022-05-23', 'https://www.hoopsrumors.com/2024/08/longest-tenured-nba-gms-presidents-3.html', 'Hoops Rumors (Aug 2024): Calvin Booth, Nuggets (GM): May 23, 2022')],
     ('Jeff Bower', 'DET'): [('start', '2018-05-08', 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/transactions?season=2018&limit=1000', 'in charge from the day after ESPN 2018-05-07 "Fired coach and director of basketball operations Stan Van Gundy"; general manager under Van Gundy before (see UNDER)'),
                             ('end', '2018-06-01', 'https://www.freep.com/story/sports/nba/pistons/2018/06/01/detroit-pistons-part-ways-jeff-bower/665215002/', 'Wikipedia (Jeff Bower): "on June 1, 2018, Bower was fired from his position", citing the Detroit Free Press')],
@@ -111,7 +115,7 @@ HIERARCHY = [
     {'team': 'DEN', 'from': '2017-06-15', 'to': '2020-04-12', 'lead': 'Tim Connelly', 'under': ['Arturas Karnisovas'], 'basis': 'title',
      'source': 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/transactions?season=2017&limit=1000',
      'says': '2017-06-15 "Promoted Arturas Karnisovas to general manager and Tim Connelly president of basketball operations"'},
-    {'team': 'TOR', 'from': '2017-06-28', 'to': '2025-08-17', 'lead': 'Masai Ujiri', 'under': ['Bobby Webster'], 'basis': 'title',
+    {'team': 'TOR', 'from': '2017-06-28', 'to': '2025-06-27', 'lead': 'Masai Ujiri', 'under': ['Bobby Webster'], 'basis': 'title',
      'source': 'https://thescore.com/nba/news/1091744',
      'says': 'Ujiri president (Sep 2016: "Raptors extend president Ujiri"); 2017-06-28 ESPN "Promoted Bobby Webster to general manager"'},
     {'team': 'NYK', 'from': '2017-07-14', 'to': '2020-02-03', 'lead': 'Steve Mills', 'under': ['Scott Perry'], 'basis': 'title',

@@ -59,6 +59,7 @@ permissions:
   id-token: write   # Control Room check-ins prove they come from this repo (no secret needed)
   contents: write
   actions: write     # a watcher starts its successor
+  deployments: read  # the Data Room clean-up keeps every file the live deployment still names (pipeline/dataroom/live.py)
 
 jobs:
   refresh:
@@ -114,6 +115,16 @@ jobs:
           else
             exec bash pipeline/basketball/cloud_run.sh once
           fi
+
+      # A run can publish and still need Adam: a player kept under a stand-in id because no NBA id
+      # is known for him yet (cloud_refresh.alarm). Each such line fails the job here, after the
+      # publish, so the Control Room light below is red (Adam, Dec 8 2026).
+      - name: Alarms
+        if: always()
+        run: |
+          f="$RUNNER_TEMP/savant-alarms.txt"
+          if [ -s "$f" ]; then sort -u "$f" | sed 's/^/::error::/'; exit 1; fi
+          echo "no alarms"
 
       # Tells the WCE Control Room (/wce) how the run went; a failure pushes to Adam's phone.
       - name: Control Room check-in

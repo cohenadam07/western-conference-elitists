@@ -8,7 +8,16 @@
 #
 # Dry run: `mode=dry` does a whole refresh and commits nothing.
 #
+# Determinism: `mode=determinism` with `seasons` (e.g. "2024-25 2025-26") builds each season twice under two
+# hash seeds (pipeline/college/determinism.py) and commits nothing. A finished season is pulled from ESPN into
+# the runner's temporary folder for it (2 requests at a time), outside the cache, and gone with the runner. It
+# has its own concurrency group, so it never holds up a refresh.
+#
 # T-Rank refuses GitHub's runners, so the Mac sends this season's ages (pipeline/college/mac_pull.sh).
+#
+# The raw copies: every refresh writes data/cbb-raw-manifest.json (each final's fingerprint, no raw). Each
+# morning the Mac compares its own copies with it (pipeline/college/mac_copies.py) and, where ESPN agrees
+# with the Mac and not with the cloud, starts `mode=once` with `refetch` naming those games.
 #
 # The raw archive (rung 0) is not here: it stays on Adam's Mac, private (pipeline/college/mac_pull.sh).
 name: College Basketball Savant cloud refresh
@@ -23,19 +32,33 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'once, watch or dry (a full refresh that commits nothing)'
+        description: 'once, watch, dry (a full refresh that commits nothing) or determinism (seasons built twice, nothing committed)'
         type: choice
-        options: [once, watch, dry]
+        options: [once, watch, dry, determinism]
         default: once
+      seasons:
+        description: 'determinism only: the seasons to build twice, space-separated'
+        type: string
+        default: ''
+      refetch:
+        description: 'once only: game ids to ask ESPN for again whatever the re-fetch rule says (the Mac sends these)'
+        type: string
+        default: ''
+      test_push_fail:
+        description: 'once only, a test: every push is refused, so the run must leave main, the site and the live Data Room as they were (pipeline/dataroom/push.sh)'
+        type: boolean
+        default: false
 
 concurrency:
-  group: college-basketball-savant-cloud
+  # a determinism run and a forced push failure (test_push_fail) never hold up a refresh, nor replace a queued one
+  group: college-basketball-savant-cloud${{ github.event.inputs.mode == 'determinism' && '-determinism' || github.event.inputs.test_push_fail == 'true' && '-test' || '' }}
   cancel-in-progress: false
 
 permissions:
   id-token: write
   contents: write
   actions: write
+  deployments: read  # the Data Room clean-up keeps every file the live deployment still names (pipeline/dataroom/live.py)
 
 jobs:
   refresh:
@@ -48,6 +71,7 @@ jobs:
         with:
           fetch-depth: 1
       - name: Control Room check-in (start)
+        if: github.event.inputs.mode != 'determinism' && github.event.inputs.test_push_fail != 'true'
         continue-on-error: true
         timeout-minutes: 1
         run: bash .github/scripts/control-room.sh college-savant start
@@ -59,6 +83,7 @@ jobs:
       # The season's raw finals, cached between runs. The current season can also be pulled whole
       # in about two minutes, so a lost cache costs nothing.
       - uses: actions/cache@v4
+        if: github.event.inputs.mode != 'determinism'
         with:
           path: |
             .espn-cbb-cache
@@ -72,15 +97,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           WCE_DOWNHILL_DEPLOY_KEY: ${{ secrets.WCE_DOWNHILL_DEPLOY_KEY }}
           SCOUTING_UPLOAD_TOKEN: ${{ secrets.SCOUTING_UPLOAD_TOKEN }}
+          SEASONS: ${{ github.event.inputs.seasons }}
+          CBB_REFETCH: ${{ github.event.inputs.refetch }}
+          DATAROOM_TEST_PUSH_FAIL: ${{ github.event.inputs.test_push_fail == 'true' && 'all' || '0' }}
         run: |
           EV="${{ github.event_name }}"; CRON="${{ github.event.schedule }}"; MODE="${{ github.event.inputs.mode }}"
           if [ "$MODE" = "dry" ]; then exec bash pipeline/college/cloud_run.sh dry
+          elif [ "$MODE" = "determinism" ]; then exec bash pipeline/college/cloud_run.sh determinism $SEASONS
           elif [ "$CRON" = "29 10 * * *" ]; then exec bash pipeline/college/cloud_run.sh once --force
           elif [ "$MODE" = "once" ]; then exec bash pipeline/college/cloud_run.sh once --force
           else exec bash pipeline/college/cloud_run.sh watch 5
           fi
       - name: Control Room check-in
-        if: always()
+        if: always() && github.event.inputs.mode != 'determinism' && github.event.inputs.test_push_fail != 'true'
         continue-on-error: true
         timeout-minutes: 2
         env:

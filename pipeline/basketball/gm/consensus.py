@@ -199,16 +199,20 @@ class Grader:
         out = {}
         for ov, br, r, bpa, rb, sp, team in w:
             co, bo = self.outcome(br, Y), self.outcome(bpa, Y) if bpa else 0.0
+            n_board = len(BOARDS[str(Y)]['consensus'])
+            # B36 (Dec 2026): a player off the board is unranked, not "rank 45" (the board lists 44); the math keeps the
+            # first rank past the board, and the row is flagged low-confidence (grade.drafts)
+            shown = lambda x: f'rank {x}' if x <= n_board else f'unranked (board lists {n_board})'
             if br == bpa:
                 at, to, rate, n, k = self.easy_credit(Y, day, D, ov, sp)
-                note = (f'took the consensus best available (rank {r}); credited what an average GM gave up in this spot: '
+                note = (f'took the consensus best available ({shown(r)}); credited what an average GM gave up in this spot: '
                         f'GMs deviated {rate:.0%} of the time in comparable spots ({n} earlier picks)' if n else
-                        f'took the consensus best available (rank {r}); no earlier board drafts to measure an average GM against, so zero')
+                        f'took the consensus best available ({shown(r)}); no earlier board drafts to measure an average GM against, so zero')
             else:
                 at = self.ev(Y, day, D, r) - self.ev(Y, day, D, rb)
                 to = co - bo
-                note = f'consensus rank {r}; the best available was rank {rb}'
-            out[ov] = {'grade_basis': 'consensus', 'consensus_rank': r, 'best_available': bpa, 'best_available_rank': rb,
+                note = f"consensus {shown(r)}; the best available was {shown(rb)}"
+            out[ov] = {'grade_basis': 'consensus', 'consensus_rank': r, 'best_available': bpa, 'best_available_rank': rb, 'board_size': n_board,
                        'boards_split': round(sp, 2), 'at_time': at, 'turned_out': to, 'board_note': note, 'easy': br == bpa,
                        'chosen_outcome': co, 'bpa_outcome': bo,
                        'ev_curve': 'slot curve stands in (fewer than two earlier board drafts)' if stand_in else 'consensus-rank curve, earlier board drafts'}

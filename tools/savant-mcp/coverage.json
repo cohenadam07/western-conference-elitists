@@ -827,6 +827,43 @@
         "cbb_all_savant_team"
       ]
     },
+    "data:intl": {
+      "tools": [
+        "intl_leagues",
+        "intl_search_players",
+        "intl_get_player_profile",
+        "intl_player_career",
+        "intl_player_splits",
+        "intl_leaderboard",
+        "intl_team_profile",
+        "intl_team_rankings",
+        "intl_lineups",
+        "intl_game",
+        "intl_country"
+      ],
+      "note": "International Savant's files (pipeline/intl/build.py): index, registry, people, countries, front, careers, and per league-season players, teams, games and team files. movers.json is the translation layer's training set and draft.json is Draft Savant's read; neither is a view of its own here."
+    },
+    "page:international-savant.html": {
+      "tools": [
+        "intl_leagues",
+        "intl_search_players",
+        "intl_get_player_profile",
+        "intl_leaderboard",
+        "intl_team_profile",
+        "intl_team_rankings",
+        "intl_lineups",
+        "intl_game",
+        "intl_country"
+      ],
+      "note": "The front (league picker, this week's leaders, top teams, country row), Players, Teams, team pages, Leaders and Country views."
+    },
+    "page:international-savant.html#renderPlayer": {
+      "tools": [
+        "intl_get_player_profile",
+        "intl_player_career",
+        "intl_player_splits"
+      ]
+    },
     "page:college-basketball-savant.html": {
       "tools": [
         "cbb_search_players",

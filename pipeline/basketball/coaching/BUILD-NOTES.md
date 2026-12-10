@@ -102,6 +102,8 @@ measured in this build; the numbers are also in `public/bcs/index.json` under `m
    Brooks/POR, Kevin Young/PHX, Wilks/OKC, Burke/PHI, Shaw/LAC, Ham/MIL, Sweeney/DAL, Brad Jones
    then Rajakovic/MEM, Delany then Blair/WAS, Mermuys/ORL, Jensen/UTA, Vaughn/BKN). Eleven of the
    acting coaches have no Basketball-Reference page and are stubs (`STUBS`, birth data blank).
+   Since Dec 2026 (B27, option C; REVIEW) the games stay the head coach of record's in every table
+   and record; the fill-in is the games table's `acting_coach` and an `acting` list on both pages.
    Still to confirm, flagged `confirmed: false` on the rows and listed in `HC_UNCONFIRMED`: the
    two handovers inside a window, ATL (Prunty → Jent before Jan 9) and MEM (Brad Jones →
    Rajakovic before Jan 11), which are reported but not pinned game by game. Resolved while

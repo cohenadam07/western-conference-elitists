@@ -10,12 +10,12 @@ build_page.py — Module 7: the files NBA GM Savant's page, connector and Data R
   data/<table>/<season>.json + data/dictionary.json   the Data Room: gm_tenures, assets, asset_events, gm_decisions,
                         gm_seasons ("all" for the two without a season)
 
-Percentiles: the headline only, against every ranked spell (two or more seasons in charge, 1979-80 on) and against
+Percentiles: the headline only, against every ranked spell (two or more finished seasons in charge, each at least half his, 1979-80 on) and against
 active GMs. Skills get no percentile: none repeats (repeat6.py), and re-signing waits for salaries.
 
     python3 build_page.py      # after grade.py, gm5.py, gm5_detail.py, repeat6.py
 """
-import bisect, collections, datetime as dt, gzip, hashlib, json, os, re
+import bisect, collections, datetime as dt, gzip, hashlib, json, math, os, re
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,13 +26,50 @@ import gm5  # noqa: E402
 import gm5_detail  # noqa: E402  (each season's trade deadline)
 import ledger_trees as LT  # noqa: E402
 import salary_slots as SAL  # noqa: E402  (null until 1.1.0: SALARY_SLOTS.md)
+import sys  # noqa: E402
+sys.path.insert(0, os.path.dirname(HERE))
+import team_codes as TCODE  # noqa: E402  (B41: every table and page file in the NBA's codes, BKN CHA PHX)
 from tenures import shift  # noqa: E402
 
 GR = gm5.GR
 
 
+PLACES = {'POOL', 'DRAFT', 'OPENING', 'RETIRED'}       # asset_events holders that are not teams
+CODE_KEYS = ('team', 'original_owner', 'from', 'to')
+# keys whose strings are not display text: verbatim source lines, the code notes themselves, and a table's positional
+# rows (table_file rewrites those column by column, keeping its id and source columns)
+KEEP_TEXT = {'source_text', 'text', 'says', 'source', 'sources', 'url', 'team_codes', 'team_aliases'}
+KEEP_COLS = {'decision_id', 'tenure_id', 'person_id', 'asset_id', 'asset', 'id', 'source', 'sources', 'text'}
+
+
+def nba_codes(obj, where):
+    """B41 (Dec 2026): team codes go out in the NBA's thirty (team_codes.CANON), whatever the sources wrote, so a join
+    with the coaching, salary and payroll tables keeps Brooklyn, Charlotte and Phoenix. The gate: a code outside the
+    thirty stops the build. Returns a copy: the build's own records keep the sources' codes, which its joins use."""
+    if isinstance(obj, dict):
+        out = {}
+        table = 'columns' in obj and 'rows' in obj            # a Data Room table: table_file did its rows column by column
+        for k, v in obj.items():
+            if table and k in ('rows', 'columns'):
+                out[k] = v
+            elif k in CODE_KEYS and isinstance(v, str) and re.fullmatch(r'[A-Z]{2,4}', v):
+                v = TCODE.canon(v)
+                if v not in TCODE.CANON and v not in PLACES:
+                    raise SystemExit(f'team code gate: {k}={obj[k]!r} in {where} is not one of the thirty')
+                out[k] = v
+            elif k in KEEP_TEXT:
+                out[k] = v
+            else:
+                out[k] = nba_codes(v, where)
+        return out
+    if isinstance(obj, (list, tuple)):
+        return [nba_codes(v, where) for v in obj]
+    return TCODE.text(obj)                            # display text: Basketball-Reference's BRK/CHO/PHO -> BKN/CHA/PHX
+
+
 def dump(obj, path):
     """Every file is served gzipped (vercel.json: /gms/*.json -> *.json.gz with Content-Encoding), like /cbcs/."""
+    obj = nba_codes(obj, os.path.basename(path))
     raw = json.dumps(obj, separators=(',', ':'), default=str, ensure_ascii=False, allow_nan=False).encode('utf8')   # NaN is not JSON: a browser would refuse the file
     with open(path + '.gz', 'wb') as f:
         f.write(gzip.compress(raw, 9, mtime=0))
@@ -72,6 +109,14 @@ D = gm5.D
 # query that names an old id keeps working. A target that is missing, or an old id in use again, stops the build.
 MOVED = {k: v['to'] for k, v in json.load(open(os.path.join(HERE, 'decision_ids_moved.json')))['moved'].items()}
 TID = gm5.TID
+# B31 review (Dec 2026): a vacancy credited to the successor widens his credit, not his tenure. Where the rule moved a
+# start the sources give to the day, the start shown is the sourced one; the credit's first day is 'credited_from'.
+SOURCED_START = {(t['person_id'], t['team'], t['start']): t['start_sourced'] for t in TEN if t.get('start_sourced')}
+
+
+def shown_start(r):
+    x = SOURCED_START.get((r['person_id'], r['team'], r['start']))
+    return x['start'] if x else r['start']
 # titles (titles.py, titles_dec.py, gm5.blend): each decision's expected titles both ways, and the default exchange rate
 TITLES = json.load(open(os.path.join(OUT, 'gm_decision_titles.json')))
 TMETA = json.load(open(os.path.join(OUT, 'gm_titles_meta.json')))
@@ -246,6 +291,18 @@ def pid_num(aid):
     return p if isinstance(p, int) else None
 
 
+def credit_reasons(d):
+    """Who is credited, when it is not certain (B31, Dec 2026): a handover date estimated, a vacancy credited to the
+    successor, sources that conflict. Shown with the decision's other low-confidence reasons on the page, in the Data
+    Room and in the connector; until then the flag stayed in the build's working files."""
+    f = (d.get('credit') or {}).get('flag')
+    return [f'credit: {f}'] if f else []
+
+
+for _d in D:                                          # once, so every output (page, Data Room, connector) carries it
+    _d['low_confidence'] = _d['low_confidence'] + credit_reasons(_d)
+
+
 def did(d):
     if d.get('decision_id'):
         return d['decision_id']
@@ -263,7 +320,7 @@ def short(aid):
         return a.get('name') or aid
     if a.get('kind') == 'pick':
         r = {1: '1st', 2: '2nd'}.get(a.get('round'), f"round-{a.get('round')}")
-        own = f"{a['original_owner']} " if a.get('original_owner') else ''
+        own = f"{TCODE.pick_code(a['original_owner'], a.get('year'))} " if a.get('original_owner') else ''
         s = f"{own}{a.get('year') or 'undated'} {r}"
         return s + (f" ({a['became_name']})" if a.get('became_name') else '')
     if a.get('kind') == 'swap':
@@ -271,8 +328,23 @@ def short(aid):
     return a.get('kind') or aid
 
 
+CAREER = {}
+
+
+def career_value(aid):
+    """A player's whole career in Savant value (the order a trade's assets are named in), cached."""
+    if not CAREER:
+        for (vid, y), v in GR.VAL.items():
+            CAREER[vid] = CAREER.get(vid, 0.0) + (v or 0.0)
+    return CAREER.get(GR.vid_of(aid), 0.0)
+
+
 def listing(aids, n=5):
-    xs = [short(a) for a in aids]
+    # B37 (Dec 2026): assets came in id order (picks before players), so "and 3 more" hid Shai Gilgeous-Alexander in the
+    # Paul George trade. Players first, the most valuable career first, then picks and swaps.
+    kind = lambda a: 0 if a.startswith('player:') else 1 if a.startswith('pick:') else 2
+    order = sorted(aids, key=lambda a: (kind(a), -career_value(a) if kind(a) == 0 else 0))
+    xs = [short(a) for a in order]
     return ', '.join(xs[:n]) + (f' and {len(xs) - n} more' if len(xs) > n else '') if xs else 'nothing'
 
 
@@ -491,12 +563,14 @@ def main():
             key = (r['person_id'], r['team'], r['start'])
             det = DET.get(key, {})
             ranked_ = r['ranked']
-            card = {k: r[k] for k in ('team', 'start', 'end', 'active', 'seasons', 'ranked', 'early_era', 'valued_on', 'n_decisions', 'shared', 'gm_value_added', 'gm_value_added_player',
+            card = {k: r[k] for k in ('team', 'start', 'end', 'active', 'seasons', 'ranked', 'seasons_counted', 'rank_note', 'early_era', 'valued_on', 'n_decisions', 'shared', 'gm_value_added', 'gm_value_added_player',
                                       'gm_value_added_per_season', 'produced_margin_adj', 'produced_above_average', 'inherited', 'left', 'luck_gap',
                                       'gm_value_added_turned_out', 'inherited_turned_out', 'left_turned_out', 'headline_basis',
                                       'gm_value_added_at_time', 'inherited_at_time', 'left_at_time',
-                                      'titles_added', 'titles_added_at_time', 'titles_added_turned_out', 'titles_produced_above_average', 'titles_expected', 'titles_won',
+                                      'titles_added', 'titles_added_at_time', 'titles_added_turned_out', 'titles_produced_above_average', 'titles_expected', 'titles_won', 'titles_team_won',
                                       'playoff_luck', 'titles_inherited', 'titles_left', 'titles_inherited_at_time', 'titles_left_at_time', 'blended', 'titles_by_season') if k in r}
+            if shown_start(r) != r['start']:
+                card['start'], card['credited_from'] = shown_start(r), r['start']
             card['blended_at_time'] = blend(r['gm_value_added_at_time'][K], r['titles_added_at_time'])
             card['pct_blended'] = pct(r['blended'], vals_blend) if ranked_ else None
             card['pct_titles'] = pct(r['titles_added'], vals_titles) if ranked_ else None
@@ -506,6 +580,7 @@ def main():
             # shared credit and under records inside the spell
             end = r['end'] or GR.TODAY
             card['team_name'] = spell_team_name(r['team'], r['start'], r['end'])
+            card['team_era'] = TCODE.era_span(r['team'], r['start'], r['end'])     # B39: SEA, not OKC, for the Sonics years
             card['splits'] = [{'from': s['from'], 'to': s['to'], 'people': [(p['person'], p['weight']) for p in s['people']], 'why': s.get('split'), 'source': s.get('source')}
                               for s in CRED.get(r['team'], []) if s['to'] >= r['start'] and s['from'] <= end and len(s['people']) > 1]
             card['leads_over'] = sorted({u['person'] for u in UNDER if u['team'] == r['team'] and u['under'] == name and u['to'] >= r['start'] and u['from'] <= end})
@@ -531,7 +606,7 @@ def main():
             card['inherited_note'] = inherited_note(name, card)
             decs = [(d, w) for d, w in dec_by[pid] if d['team'] == r['team'] and r['start'] <= d['agreed'] <= end]
             big = sorted([x for x in decs if x[0]['type'] in ('trade', 'sign-and-trade', 'draft')], key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:6]
-            card['big_moves'] = [{'id': did(d), 'date': d['agreed'], 'label': decision_label(d), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'weight': w,
+            card['big_moves'] = [{'id': did(d), 'date': d['agreed'], 'label': decision_label(d), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'turned_out_note': d.get('turned_out_note'), 'weight': w,
                                   'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'), 'blended': blend(d['turned_out'], d.get('titles_turned_out')),
                                   'tree': move_tree(d)} for d, w in big]
             card['marks'] = [{'date': d['agreed'], 'label': decision_label(d)[:90], 'turned_out': round((SAL.headline(d)['turned_out'] or 0) * w, 1)} for d, w in
@@ -560,9 +635,13 @@ def main():
         coach = next((t.get('coach_id') for t in TEN if t['person_id'] == pid and t.get('coach_id')), None)
         g = {'id': pid, 'name': name, 'coach_id': coach, 'spells': cards, 'decisions': log,
              'under': [dict(u, team_name=spell_team_name(u['team'], u['from'], u.get('to'))) for u in UNDER if u['person'] == name], 'tree': [e for e in TREE if name in (e['junior'], e['senior'])], 'version': VERSION}
+        early = {did(d): d['turned_out_note'] for d, w in dec_by[pid] if d.get('turned_out_note')}
+        for x in log:                                 # B36: "too early" where a draft class has not finished its first season
+            if x['id'] in early:
+                x['turned_out_note'] = early[x['id']]
         dump(g, os.path.join(PUB, 'g', f'{safe(pid)}.json'))
         people.append({'id': pid, 'file': safe(pid), 'name': name, 'active': any(c['active'] for c in cards), 'coach_id': coach, 'photo': photo(safe(pid)),
-                       'spells': [{k: c[k] for k in ('team', 'team_name', 'start', 'end', 'active', 'seasons', 'ranked', 'pct_all', 'pct_active', 'gm_value_added_per_season', 'early_era', 'shared')}
+                       'spells': [{k: c[k] for k in ('team', 'team_name', 'team_era', 'start', 'end', 'active', 'seasons', 'ranked', 'pct_all', 'pct_active', 'gm_value_added_per_season', 'early_era', 'shared')}
                                   | {'gva': c['gm_value_added'][K], 'player_line': c['gm_value_added_player'][K], 'titles_added': c['titles_added'], 'blended': c['blended'],
                                      'pct_blended': c['pct_blended']} for c in cards]})
     # boards
@@ -571,12 +650,20 @@ def main():
         bl = (lambda r: blend(r[key][K], r['titles_added_at_time'])) if at else (lambda r: r['blended'])
         rows = sorted(rows, key=lambda r: -bl(r))              # ranked by the blend at the default
         vals = vals if vals is not None else vals_all
-        return [{'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'start': r['start'], 'end': r['end'], 'seasons': r['seasons'],
+        return [{'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'seasons': r['seasons'],
                  'gva': r[key][K], 'per_season': round(r[key][K] / max(r['seasons'], 0.25), 1), 'player_line': r['gm_value_added_player'][K],
                  'at_the_time': r['gm_value_added_at_time'][K], 'headline': r['gm_value_added'][K], 'basis': r['headline_basis'], 'rates': r[key], 'pct_all': pct(r[key][K], vals),
                  'active': r['active'], 'titles_added': r['titles_added_at_time'] if at else r['titles_added'], 'titles_won': r['titles_won'], 'titles_expected': r['titles_expected'],
                  'playoff_luck': r['playoff_luck'], 'blended': bl(r)} for r in (rows[:n] if n else rows)]
     vals_at = sorted(r['gm_value_added_at_time'][K] for r in ranked)
+
+    def unranked_board(rows):
+        # B38: under two counted seasons, listed apart with no percentile, so no reader of the ranked boards (the page
+        # and the connector rank those arrays themselves) can give them one. Still in office first, then the rest.
+        return [{'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']),
+                 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'seasons': r['seasons'], 'seasons_counted': r['seasons_counted'],
+                 'rank_note': r['rank_note'], 'active': r['active'], 'gva': r['gm_value_added'][K], 'blended': r['blended']}
+                for r in sorted(rows, key=lambda r: (not r['active'], -(r['seasons_counted'] or 0), r['person']))]
     skills = {}
     for sk, label in SKILL_LABEL.items():
         rows = []
@@ -584,7 +671,7 @@ def main():
             det = DET.get((r['person_id'], r['team'], r['start']), {})
             v = skill_total(sk, det)
             if v is not None:
-                rows.append({'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'start': r['start'], 'end': r['end'], 'active': r['active'], 'value': v})
+                rows.append({'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'active': r['active'], 'value': v})
         skills[sk] = {'label': label, 'verdict': verdict(sk), 'rows': sorted(rows, key=lambda x: -x['value'])}
     passes, repeating = REPEAT_PASSES, REPEATING
     live = {did(d) for d in D}
@@ -593,11 +680,11 @@ def main():
         raise SystemExit('decision_ids_moved.json: ' + '; '.join(bad))
     through = max(d['date'] for d in D)
     games_through = max(d for v in gm5.G.values() for ds in v.values() for d in ds if d <= GR.TODAY)
-    idx = {'meta': {'version': VERSION, 'generated': dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z', 'through': through, 'games_through': games_through,
+    idx = {'meta': {'version': VERSION, 'team_aliases': TCODE.ALIASES, 'generated': dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z', 'through': through, 'games_through': games_through,
                     'grade_version': GR.VERSION, 'moved_ids': MOVED, 'known_gaps': json.load(open(os.path.join(OUT, 'conservation.json'))).get('known', []), 'value_per_margin_point': round(gm5.ADJ_TO_VALUE, 1), 'points_per_win': GR.POINTS_PER_WIN,
-                    'pool_all': f'every GM spell of two or more seasons in charge, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; finished ones as they turned out, active ones on projection)',
-                    'pool_active': f'active GMs with two or more seasons in charge ({len(vals_act)})',
-                    'pool_at_time': f'every GM spell of two or more seasons in charge, all on projection ({len(vals_at)} spells)',
+                    'pool_all': f'every GM spell of two or more finished seasons in charge, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; finished ones as they turned out, active ones on projection)',
+                    'pool_active': f'active GMs with two or more finished seasons in charge ({len(vals_act)})',
+                    'pool_at_time': f'every GM spell of two or more finished seasons in charge, all on projection ({len(vals_at)} spells)',
                     'headline_rule': 'finished tenures as they turned out; active GMs on projection',
                     'discount_implied': None if DISCOUNT_IMPLIED is None else round(DISCOUNT_IMPLIED, 3), 'discount_trades': DISCOUNT_N,
                     'repeating_skills': repeating, 'repeat_tests_passed': passes, 'repeat_sentence': repeat_sentence(), 'min_seasons': gm5.MIN_SEASONS,
@@ -608,7 +695,9 @@ def main():
                                'rule': TMETA['rule'], 'top_heavy_used': TODDS['top_heavy_used'], 'brier_skill_vs_best_record': _skill(), 'calibration': _calib(),
                                'seasons': f"{min(TODDS['seasons'])} to {max(TODDS['seasons'])}"}},
            'people': people, 'boards': {'all': board(ranked), 'active': board([r for r in ranked if r['active']]),
-                                        'at_time': board(ranked, key='gm_value_added_at_time', vals=vals_at)}, 'skills': skills,
+                                        'at_time': board(ranked, key='gm_value_added_at_time', vals=vals_at)},
+           # B38: apart from `boards`, which hold ranked spells only (the page, the connector and check:savant-gm rank them)
+           'unranked': unranked_board([r for r in SP if not r['ranked']]), 'skills': skills,
            'repeatability': {k: {kk: vv for kk, vv in v.items()} for k, v in REP['results'].items()}, 'tree': TREE}
     # `generated` is when this content was made: a rebuild that changes nothing else keeps the old stamp, so the file
     # stays byte-identical and a refresh with no news commits nothing (Nov 25, 2026)
@@ -670,8 +759,14 @@ def verdict(sk):
     return 'describes what happened (does not repeat)' if not v.startswith('skill') else v
 
 
+def rnd(v):
+    """Rounded as the page and the connector round (JavaScript's Math.round: halves up). Python's half-to-even printed
+    Presti's trades (-385.5) as -386 in this report and -385 beside it (B37, Dec 2026)."""
+    return math.floor(v + 0.5)
+
+
 def fmt(v):
-    return f'{v:+,.0f}'
+    return f'{rnd(v):+,d}'
 
 
 def spell_seasons(r):
@@ -708,22 +803,27 @@ def scouting(name, r, card, det, decs):
     s = []
     gva, ps = r['gm_value_added'][K], r['gm_value_added_per_season']
     span = f"{r['start'][:4]}–{(r['end'] or 'today')[:4] if r['end'] else 'today'}"
+    ran = TCODE.era_span(r['team'], r['start'], r['end'])             # B39: "ran SEA 1986–1994", not "ran OKC"
     if r['ranked']:
         pool = [x for x in SP if x['ranked']]
         rank = 1 + sum(1 for x in pool if x['gm_value_added'][K] > gva)
-        s.append(f"{name} ran {r['team']} {span} and added {fmt(gva)} points of value against an average GM in his seat ({fmt(ps)} a season), "
+        s.append(f"{name} ran {ran} {span} and added {fmt(gva)} points of value against an average GM in his seat ({fmt(ps)} a season), "
                  f"{ordinal(rank)} of {len(pool)} spells ({ordinal(card['pct_all'])} percentile).")
     else:
-        s.append(f"{name} ran {r['team']} {span}: under two seasons, so his number ({fmt(gva)}) is shown but not ranked.")
+        s.append(f"{name} ran {ran} {span}: {r['rank_note']} (under two finished seasons in charge), so his number ({fmt(gva)}) is shown but not ranked.")
     prod, net = r['produced_margin_adj'], r['left'][K] - r['inherited'][K]
     if abs(prod) > abs(net):
         s.append(f"Most of it is what the team did on the floor while he ran it ({fmt(prod)} on luck-adjusted margin); what he left against what he inherited adds {fmt(net)}.")
     else:
-        s.append(f"Most of it is the roster he handed on: {r['left'][K]:,.0f} left against {r['inherited'][K]:,.0f} inherited ({fmt(net)}), with {fmt(prod)} from the team's luck-adjusted margin.")
+        s.append(f"Most of it is the roster he handed on: {rnd(r['left'][K]):,d} left against {rnd(r['inherited'][K]):,d} inherited ({fmt(net)}), with {fmt(prod)} from the team's luck-adjusted margin.")
     won, exp = r.get('titles_won', 0), r.get('titles_expected', 0)
     if won >= 0.5 or exp >= 0.05:
         wn = f"{won:.0f}" if abs(won - round(won)) < 0.05 else f"{won:.1f}"
-        s.append(f"His teams won {wn} title{'s' if wn != '1' else ''} against {exp:.1f} expected (playoff luck {r['playoff_luck']:+.1f}); "
+        tw = r.get('titles_team_won') or 0
+        # B37 (Dec 2026): "His teams won 3 titles" for Popovich, whose Spurs won 5: 3 is his credited share (shared credit)
+        won_s = (f"His teams won {tw} title{'s' if tw != 1 else ''}; he is credited with {wn} of them (shared credit)" if tw > won + 0.05
+                 else f"His teams won {wn} title{'s' if wn != '1' else ''}")
+        s.append(f"{won_s}, against {exp:.1f} expected (playoff luck {r['playoff_luck']:+.1f}); "
                  f"counted in titles, he added {r['titles_added']:+.2f} expected titles against an average GM.")
     if r['ranked'] and (card['pct_all'] or 0) <= 10 and won >= 1:
         il = card.get('inherited_list', [])
@@ -731,7 +831,7 @@ def scouting(name, r, card, det, decs):
         ws = worst_stretch(spell_seasons(r))
         why = []
         if inh and r['inherited'][K] > 2000:
-            why.append(f"he inherited {' and '.join(inh)}, whose later production counts against him (what he inherited: {r['inherited'][K]:,.0f})")
+            why.append(f"he inherited {' and '.join(inh)}, whose later production counts against him (what he inherited: {rnd(r['inherited'][K]):,d})")
         if ws:
             why.append(f"his teams from {season_label(ws[0][0])} to {season_label(ws[-1][0])} played below average ({fmt(sum(p for _, p in ws))})")
         if why:
@@ -755,7 +855,11 @@ def scouting(name, r, card, det, decs):
     if worst and (worst[0]['turned_out'] or 0) < -300:
         s.append(f"Costliest ({worst[0]['agreed'][:4]}, {fmt(worst[0]['turned_out'] * worst[1])}): {decision_label(worst[0]).rstrip('.')}.")
     if card['splits']:
-        s.append('Part of the spell is shared credit; the splits are listed below.')
+        # B37: "listed below" pointed at nothing wherever the report is read without the page (the connector): name them
+        sp = card['splits']
+        s.append('Part of the spell is shared credit: ' + '; '.join(
+            f"{x['from'][:4]}–{x['to'][:4]}, " + ', '.join(f"{p} {rnd(w * 100)}%" for p, w in x['people']) for x in sp[:3])
+            + (f'; and {len(sp) - 3} more' if len(sp) > 3 else '') + '.')
     if r['early_era']:
         s.append('Early era: some decisions here have no at-the-time grade.')
     s.append("This is the model's view, not a verdict.")
@@ -773,8 +877,8 @@ DICT = {
     'gm_tenures': ('one person in charge of one team, start to end', {
         'tenure_id': ('id', 'the tenure', 'this build'), 'person_id': ('id', 'the person', 'Basketball-Reference executive id, or ESPN / fact ids'), 'person': ('text', 'name', ''),
         'team': ('code', 'franchise (Charlotte 1988-2002 on New Orleans\' line)', ''), 'title': ('text', 'title held, when a source gives it', 'press releases, ESPN, Wikipedia'),
-        'start': ('date', 'first day in charge', ''), 'start_precision': ('text', 'day, month, offseason, season or before coverage', ''),
-        'end': ('date', 'last day (empty while active)', ''), 'end_precision': ('text', 'as start_precision', ''), 'role': ('text', 'lead, shared or under only', ''),
+        'start': ('date', 'first day in charge', ''), 'start_precision': ('text', 'day, game, games, month, offseason, season or before coverage; estimated: a handover the sources do not date, credited from the day after the last head\'s last known day (B31, Dec 2026)', ''),
+        'end': ('date', 'last day (empty while active)', ''), 'end_precision': ('text', 'as start_precision; active (still in charge), successor (the day before his successor\'s dated start), announced (a departure announced earlier, on the day it took effect)', ''), 'role': ('text', 'lead, shared or under only', ''),
         'confidence': ('text', 'clear, likely or disputed', ''), 'sources': ('text', 'source links, " | " between', '')}),
     'assets': ('one asset: a player, a draft pick, a swap right, cash or an exception', {
         'asset_id': ('id', 'the asset', ''), 'kind': ('text', 'player, pick, swap, cash, exception', ''), 'name': ('text', 'player name or pick label', ''),
@@ -829,11 +933,27 @@ DICT = {
         'titles_above_average': ('titles', '(title_chance - 1/teams) x share', ''), 'expected_titles': ('titles', 'title_chance x share (played seasons)', ''),
         'titles_won': ('titles', 'won the title x share', 'the Finals'), 'playoff_luck': ('titles', 'titles_won - expected_titles', ''),
         'payroll': ('dollars', 'the team\'s Team Salary at its last regular-season game; null before 2005-06 and for a season without every salary on file', 'the Contract tab'),
-        'tax_paid': ('dollars', 'luxury tax owed that season by the CBA\'s rules; null as payroll', 'the Contract tab'),
+        'tax_paid': ('dollars', 'luxury tax for that season: the league\'s published bill where there is one, else the CBA computation (nba.team_payroll.tax_bill_basis says which); null as payroll', 'the Contract tab'),
         'apron_status': ('text', 'under the cap, over the cap, over the tax, over the first apron or over the second apron, at season end (2011-12 to 2022-23 had one apron, shown as the first); null as payroll', 'the Contract tab'),
         'dead_money': ('dollars', 'cap hits for players waived and still paid; null as payroll', 'the Contract tab'),
         'value_per_dollar': ('points per $1M', 'produced_margin per million dollars of payroll; null as payroll', 'the Contract tab')}),
 }
+
+
+TAX_NOTE = ('tax_paid is the league\'s published bill where there is one, else the bill computed from the CBA at the share the '
+            'league charged (December 2026; it was always the computed bill). nba.team_payroll.tax_bill_basis says which: '
+            'reported, reported (estimate) or computed.')
+
+
+def has_bill():
+    """B40: whether the payroll history carries the published bills yet (it does once contracts/build_history.py is rerun)."""
+    return any('tax_bill' in p for p in SAL._data()['pay'].values())
+
+
+TEAM_CODES_NOTE = ('Team codes are the NBA\'s thirty (BKN, CHA, PHX), as in the coaching, salary and payroll tables. Until December 2026 '
+                   'these tables used Basketball-Reference\'s BRK, CHO and PHO, so a join with those tables dropped three teams; the '
+                   'GM tools still accept the old codes. A franchise keeps one code through its moves (OKC for the Seattle years, '
+                   'NOP for the Charlotte Hornets\' 1988-2002 front office); team_era gives the code it played under.')
 
 
 def season_titles(team, y, share):
@@ -848,18 +968,32 @@ def season_titles(team, y, share):
     return [None] * 6
 
 
-def table_file(table, season, cols, rows):
+def table_file(table, season, cols, rows, through=None):
+    for c in CODE_KEYS:                               # B41: the NBA's codes in every team column, and the gate
+        if c in cols:
+            i = cols.index(c)
+            rows = [list(r) for r in rows]           # (a copy: callers' rows are left as they were)
+            for r in rows:
+                if r[i] is not None:
+                    r[i] = TCODE.canon(r[i])
+                    if r[i] not in TCODE.CANON and r[i] not in PLACES:
+                        raise SystemExit(f'team code gate: {table} {season} {c}={r[i]!r} is not one of the thirty')
+    txt = [i for i, c in enumerate(cols) if c not in CODE_KEYS and c not in KEEP_COLS and not c.endswith('_id')]
+    rows = [[TCODE.text(v) if i in txt else v for i, v in enumerate(r)] for r in rows]     # labels and notes, as in the page files
     d = os.path.join(PUB, 'data', table)
     os.makedirs(d, exist_ok=True)
     dates = [r[cols.index(c)] for r in rows for c in ('date', 'agreed', 'end') if c in cols and r[cols.index(c)]]
-    dump({'table': table, 'season': season, 'columns': cols, 'rows': rows, 'through': max(dates) if dates else None}, os.path.join(d, f'{season}.json'))
+    dump({'table': table, 'season': season, 'columns': cols, 'rows': rows, 'through': through or (max(dates) if dates else None)}, os.path.join(d, f'{season}.json'))
 
 
 def dataroom(dec_by):
     seasons = collections.defaultdict(dict)
     c = list(DICT['gm_tenures'][1])
-    table_file('gm_tenures', 'all', c, [[t.get('tenure_id'), t.get('person_id'), t.get('person'), t.get('team'), t.get('title'), t.get('start'), t.get('start_precision'),
-                                          t.get('end'), t.get('end_precision'), t.get('role'), t.get('confidence'), ' | '.join(t.get('sources') or [])] for t in TEN])
+    table_file('gm_tenures', 'all', c, [[t.get('tenure_id'), t.get('person_id'), t.get('person'), t.get('team'), t.get('title'), (t.get('start_sourced') or t)['start'],
+                                          (t.get('start_sourced') or {}).get('precision') or t.get('start_precision'),
+                                          t.get('end'), t.get('end_precision'), t.get('role'), t.get('confidence'), ' | '.join(t.get('sources') or [])] for t in TEN],
+               # an active tenure has no end: the table is as of the build's day (B30), not the last tenure that ended
+               through=GR.TODAY if any(t.get('end') is None for t in TEN) else None)
     c = list(DICT['assets'][1])
     rows = []
     for aid, a in GR.A.items():
@@ -913,7 +1047,12 @@ def dataroom(dec_by):
     for s, rows in by.items():
         table_file('gm_seasons', s, c, rows)
     dic = {'tables': {t: {'row': row, 'columns': {k: {'unit': u, 'what': w, 'source': src} for k, (u, w, src) in cols.items()}} for t, (row, cols) in DICT.items()},
-           'notes': NOTES, 'version': VERSION, 'lambda_points_per_title': LAM,
+           'notes': NOTES, 'version': VERSION, 'lambda_points_per_title': LAM, 'team_codes': TEAM_CODES_NOTE, 'team_aliases': TCODE.ALIASES,
+           'tax_paid': TAX_NOTE if has_bill() else ('tax_paid is still the bill computed from the CBA: the payroll history has not been '
+                                                   'rebuilt with the published bills yet (contracts/build_history.py). ' + TAX_NOTE),
+           'credit_flags': ('low_confidence carries "credit: …" when who is credited with a decision is uncertain: a handover date '
+                            'estimated, a vacancy credited to the successor, a successor named the day his predecessor\'s exit was '
+                            'announced (credited to the successor from that day), or sources that conflict (December 2026).'),
            'moved_ids': {'about': 'decision ids that no longer exist (gm_decisions.decision_id): old id -> the id now holding the same move', 'ids': MOVED}}
     dump(dic, os.path.join(PUB, 'data', 'dictionary.json'))
     print('data room written', flush=True)

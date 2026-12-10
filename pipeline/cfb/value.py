@@ -35,6 +35,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import cross_val_score
 from .paths import WORK, OUT, REPO
 from . import teamgame
+from ..ordinal import ordinal  # one rule for 1st, 2nd, 3rd (B04)
 from .player_study import tables, rosters, opp_effects, USABLE
 
 REPL_PCT = 25
@@ -404,7 +405,7 @@ def main():
                 pool = v[(v.season == y) & (v.slot == m_.slot) & v.qualified]
                 vol_pct = (pool.n < m_.n).mean() * 100
                 rate_pct = (pool.srate < m_.srate).mean() * 100
-                why = f"rate {rate_pct:.0f}th percentile, volume {vol_pct:.0f}th"
+                why = f"rate {ordinal(rate_pct)} percentile, volume {ordinal(vol_pct)}"
             rk = "unranked" if pd.isna(m_.slot_rank) else f"#{int(m_.slot_rank)} {m_.slot}"
             bits.append(f"{m_.award.split(' (')[0]}: {m_['name']} ({rk}; {why})")
         lines.append(f"| {y} | {int(r.winners)} | {int(r['first'])} | {int(r.any_team)} | " + "; ".join(bits) + " |")

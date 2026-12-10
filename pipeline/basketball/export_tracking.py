@@ -93,6 +93,18 @@ for key, rec in seen.items():
     with open(src, "rb") as f, gzip.open(os.path.join(out_dir, key + ".json.gz"), "wb") as g:
         shutil.copyfileobj(f, g)
     n += 1
+# The NBA's PlayerIndex for the season (every player with an NBA id, today's teams): the cloud
+# matches ESPN's new players against it (cloud_refresh.known_players), so a player the NBA added
+# after the seed was recorded gets his real id the next run, not a stand-in (B11, Dec 2026).
+# Its own file, not an engine cache key: the cloud's shim keeps answering PlayerIndex from ESPN.
+try:
+    from nba_api.stats.endpoints import playerindex as _PI
+    pix = E.call(_PI.PlayerIndex, dict(season=season, league_id="00", historical_nullable="1"))
+    with gzip.open(os.path.join(out_dir, "player_index.json.gz"), "wt") as g:
+        g.write(pix.to_json(orient="split", index=False))
+    print(f"  player index: {len(pix)} players ({int((pix.get('STATS_TIMEFRAME') == 'Season').sum())} this season)")
+except Exception as e:  # noqa
+    print(f"  player index: failed ({repr(e)[:100]})")
 json.dump({"season": season, "through": through,
            "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
            "stale": sorted(stale & UNAVAILABLE),

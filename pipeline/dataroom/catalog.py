@@ -8,7 +8,9 @@ savant_data reads to know which seasons exist and where each file lives.
 
 A hosted table (a GitHub release asset) only has the seasons a run built on its own disk, so a
 rescan keeps the catalog's existing entry for any season it cannot see: a refresh of 2026
-updates 2026 and leaves 1999-2025 as they were.
+updates 2026 and leaves 1999-2025 as they were. A hosted season names its file (`asset`, and `release`
+when it is not "dataroom"); a season changes only to a file this run uploaded (DATAROOM_STAGED, written by
+pipeline/dataroom/push.sh), so the catalog never names a file the release lacks.
 
 The six tables that were in the connector before the shared tool (NBA Coaching Savant's,
 CBB Savant's and CBB Coaching Savant's) are counted from their own
@@ -73,7 +75,19 @@ def _newest(doc):
     return best[:10] if best else None
 
 
-def scan_new(sport, table, spec, prev):
+def staged():
+    """What this run put up under new names (pipeline/dataroom/push.sh dr_stage): {(sport, table, season): (sha, name, release)}."""
+    out = {}
+    p = os.environ.get('DATAROOM_STAGED')
+    if p and os.path.exists(p):
+        for line in open(p):
+            f = line.rstrip('\n').split('\t')
+            if len(f) >= 7 and f[0] == 'json':
+                out[(f[1], f[2], f[3])] = (f[4], f[5], f[6])
+    return out
+
+
+def scan_new(sport, table, spec, prev, up=None):
     base = PUB if spec['hosting'] == 'public' else HOSTED
     d = os.path.join(base, sport, table)
     seasons = dict((prev or {}).get('seasons') or {})
@@ -85,8 +99,24 @@ def scan_new(sport, table, spec, prev):
             with open(p, 'rb') as f:
                 raw = f.read()
             doc = json.loads(gzip.decompress(raw))
-            seasons[doc['season']] = {'rows': len(doc['rows']), 'through': doc.get('through'), 'bytes': len(raw),
-                                      'sha256': hashlib.sha256(raw).hexdigest()}
+            s = doc['season']
+            e = {'rows': len(doc['rows']), 'through': doc.get('through'), 'bytes': len(raw),
+                 'sha256': hashlib.sha256(raw).hexdigest()}
+            if spec['hosting'] == 'release':
+                # A hosted season names its release file (Dec 4 2026: every upload is a new name, push.sh). The same
+                # bytes as before keep the name they had; new bytes take the name this run uploaded them under, and
+                # bytes this run did not upload are not claimed: the season stays as it was.
+                old = seasons.get(s)
+                if old and old.get('sha256') == e['sha256']:
+                    e.update({k: old[k] for k in ('asset', 'release') if old.get(k)})
+                elif (up or {}).get((sport, table, s), ('',))[0] == e['sha256']:
+                    _, name, rel = up[(sport, table, s)]
+                    e['asset'] = name
+                    if rel and rel != 'dataroom':
+                        e['release'] = rel
+                else:
+                    continue
+            seasons[s] = e
     return seasons
 
 
@@ -143,6 +173,7 @@ def build(only=None, current=None):
     D = _load(os.path.join(PUB, 'dictionary.json'))
     prev = _load(OUT[:-3]) or {}
     out = {'schema': 1, 'assets': ASSETS, 'sports': {}}
+    up = staged()
     for sport in ('nba', 'nfl', 'cfb', 'cbb', 'ufc'):
         old = (prev.get('sports') or {}).get(sport) or {}
         if only and sport not in only:
@@ -151,7 +182,7 @@ def build(only=None, current=None):
             continue
         tables = {}
         for t, spec in (D['sports'].get(sport) or {}).items():
-            seasons = scan_new(sport, t, spec, old.get(t))
+            seasons = scan_new(sport, t, spec, old.get(t), up)
             tables[t] = {'row': spec['row'], 'first_season': spec['first'], 'hosting': spec['hosting'], 'page': PAGES[sport],
                          'note': spec['note'], 'seasons': dict(sorted(seasons.items()))}
         for t, src, inner, row in LEGACY.get(sport, []):

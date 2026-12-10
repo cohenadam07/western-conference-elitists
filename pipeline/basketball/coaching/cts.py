@@ -33,14 +33,42 @@ def _mean(xs, nd=2):
     return round(sum(xs) / len(xs), nd) if xs else None
 
 
+def tempo_control(rows):
+    """Where his games' pace landed between the two teams' usual paces: the slope through the origin of
+    (game pace - opponent's usual) on (his team's usual - opponent's usual), Σxy ÷ Σx², with the sums kept
+    so a career adds seasons exactly. 1 is his pace, 0 the opponent's.
+
+    Until Dec 2026 it was the mean of each game's ratio y ÷ x, kept when |x| >= 1 possession, and a ratio
+    with x near 1 runs to ±87 on its own: Bill Cartwright's career read 197.2% (B25). The slope weighs a
+    game by how far apart the two usual paces were, which is where a game can say whose pace won."""
+    xs = [(r["own_pace_prior"] - r["opp_pace_prior"], r["pace"] - r["opp_pace_prior"]) for r in rows
+          if r.get("pace") and r.get("own_pace_prior") is not None and r.get("opp_pace_prior") is not None]
+    sxx = sum(x * x for x, _ in xs); sxy = sum(x * y for x, y in xs)
+    return dict(toward_own=round(sxy / sxx, 3) if sxx > 0 else None, n=len(xs), sxx=round(sxx, 2), sxy=round(sxy, 2),
+                vs_expected=_mean([r.get("tempo_vs_expected") for r in rows], 2))
+
+
+def covered(g):
+    """A game whose play-by-play covers it (gamefile's pbp_ok). Everything counted from the plays (identity,
+    game management, the Rotation Map) is over these games only. Until Dec 2026 it was over every game, so a
+    season with incomplete play-by-play read as slow and thin: 2002-03's identity pace averaged 78.6 against
+    92.8 over the covered games (B17, found by the wave 2 review). Season files built before pbp_ok existed
+    count as covered."""
+    return g.get("pbp_ok") is not False
+
+
 def results(rows):
     rs = [r for r in rows if r["type"] == "RS"]
     po = [r for r in rows if r["type"] == "PO"]
     w, l = sum(r["w"] for r in rs), sum(1 - r["w"] for r in rs)
     pts = sum(r["pts"] for r in rs); opts = sum(r["opp_pts"] or 0 for r in rs)
-    poss = sum(r["poss"] or 0 for r in rs if r.get("poss")); oposs = sum(r["opp_poss"] or 0 for r in rs if r.get("poss"))
-    luck = sum(r.get("luck") or 0 for r in rs)
-    net = _div(pts - opts, (poss + oposs) / 2.0) if poss else None
+    # Ratings over the games that have possessions, points over the same games (B17, Dec 2026: points over
+    # every game and possessions over some made 2002-03's nets 23-32% too big, DAL +10.4 against +8.2).
+    wp = [r for r in rs if r.get("poss") and r.get("opp_poss")]
+    ppts = sum(r["pts"] for r in wp); popts = sum(r["opp_pts"] or 0 for r in wp)
+    poss = sum(r["poss"] for r in wp); oposs = sum(r["opp_poss"] for r in wp)
+    luck = sum(r.get("luck") or 0 for r in wp)
+    net = _div(ppts - popts, (poss + oposs) / 2.0) if poss else None
     close = [r for r in rs if r["margin"] is not None and abs(r["margin"]) <= 5]
     # playoff rounds: distinct opponents in order; a series is won if the team won 4 (or more games than it lost)
     series = []
@@ -51,10 +79,10 @@ def results(rows):
     rounds = len(series)
     won_last = bool(series) and series[-1]["w"] > series[-1]["l"]
     return dict(g=len(rs), w=w, l=l, pct=round(w / len(rs), 3) if rs else None, pts=pts, opp_pts=opts, poss_avg=round((poss + oposs) / 2.0, 1) if poss else None,
-                margin=_div(pts - opts, len(rs), 1.0), net=net, adj_net=_div(pts - opts + luck, (poss + oposs) / 2.0) if poss else None,
+                margin=_div(pts - opts, len(rs), 1.0), net=net, adj_net=_div(ppts - popts + luck, (poss + oposs) / 2.0) if poss else None,
                 pg=len(po), pw=sum(r["w"] for r in po), pl=sum(1 - r["w"] for r in po), rounds=rounds, won_last=won_last, series=series,
                 close_g=len(close), close_w=sum(r["w"] for r in close), home_w=sum(r["w"] for r in rs if r["home"]), home_g=sum(1 for r in rs if r["home"]),
-                ortg=_div(pts, poss) if poss else None, drtg=_div(opts, oposs) if oposs else None, pace=_mean([r.get("pace") for r in rs], 1))
+                ortg=_div(ppts, poss) if poss else None, drtg=_div(popts, oposs) if oposs else None, pace=_mean([r.get("pace") for r in rs], 1))
 
 
 def game_management(gs, team, rows_by_gid, year):
@@ -133,7 +161,7 @@ def game_management(gs, team, rows_by_gid, year):
         to_g=round(to_n / n, 2), to_run_share=_div(to_run, to_n, 1.0, 3), unused_close=_div(unused, close_finishes, 1.0, 2), close_finishes=close_finishes, adv_to=adv,
         ato_own=_div(ato["own"][0], ato["own"][1], 1.0, 3), ato_own_n=ato["own"][1], ato_opp=_div(ato["opp"][0], ato["opp"][1], 1.0, 3), ato_opp_n=ato["opp"][1],
         ato_late=_div(ato["own_late"][0], ato["own_late"][1], 1.0, 3), ato_late_n=ato["own_late"][1], hc_ppp=_div(hc[0], hc[1], 1.0, 3),
-        runs=run_out, challenges=dict(ch), ch_g=round(ch["n"] / n, 3), ch_success=_div(ch["overturned"], ch["n"], 1.0, 3) if ch["n"] else None,
+        runs=run_out, challenges=dict(ch), ch_g=round(ch["n"] / n, 3), ch_success=_div(ch["overturned"], ch["n"] - ch["unknown"], 1.0, 3) if ch["n"] - ch["unknown"] else None,
         halftime=_mean(q3), foul_up3=_div(fu3[0], fu3[1], 1.0, 3), foul_up3_n=fu3[1], two41=_div(two41[0], two41[1], 1.0, 3), two41_n=two41[1], two41_g=round(two41[1] / n, 2),
         eoq_ppp=_div(eoq[0], eoq[1], 1.0, 3), eoq_n=eoq[1], chase=_div(chase[0], chase[1], 1.0, 3), chase_n=chase[1], take_g=round(tf / n, 2),
         clutch_net=(round(100.0 * clutch[0] / clutch[1] - 100.0 * clutch[2] / clutch[3], 1) if clutch[1] and clutch[3] else None), clutch_poss=clutch[1],
@@ -206,22 +234,22 @@ def splits(rows):
     rs = [r for r in rows if r["type"] == "RS"]
     out = {}
     for key, (label, fn) in SPLITS.items():
-        buckets = defaultdict(lambda: dict(g=0, w=0, pts=0, opts=0, poss=0.0, pace=[]))
+        buckets = defaultdict(lambda: dict(g=0, w=0, pts=0, opts=0, ppts=0, popts=0, poss=0.0, pace=[]))
         for r in rs:
             b = fn(r)
             if b is None:
                 continue
             x = buckets[b]
             x["g"] += 1; x["w"] += r["w"]; x["pts"] += r["pts"]; x["opts"] += r["opp_pts"] or 0
-            if r.get("poss"):
+            if r.get("poss") and r.get("opp_poss"):     # net over the games with possessions, as in results()
                 x["poss"] += (r["poss"] + r["opp_poss"]) / 2.0
+                x["ppts"] += r["pts"]; x["popts"] += r["opp_pts"] or 0
             if r.get("pace"):
                 x["pace"].append(r["pace"])
-        out[key] = {b: dict(g=x["g"], w=x["w"], l=x["g"] - x["w"], net=_div(x["pts"] - x["opts"], x["poss"]) if x["poss"] else None,
+        out[key] = {b: dict(g=x["g"], w=x["w"], l=x["g"] - x["w"], net=_div(x["ppts"] - x["popts"], x["poss"]) if x["poss"] else None,
                             margin=_div(x["pts"] - x["opts"], x["g"], 1.0, 1), pace=_mean(x["pace"], 1)) for b, x in buckets.items()}
     # tempo control and the market, as numbers
-    tc = [r.get("tempo_toward_own") for r in rs if r.get("tempo_toward_own") is not None]
-    out["tempo"] = dict(toward_own=_mean(tc, 3), n=len(tc), vs_expected=_mean([r.get("tempo_vs_expected") for r in rs], 2))
+    out["tempo"] = tempo_control(rs)
     sp = [r for r in rs if r.get("spread") is not None]
     out["market_n"] = dict(games=len(sp), cover=_div(sum(1 for r in sp if r.get("cover") == 1), sum(1 for r in sp if r.get("cover") is not None), 1.0, 3),
                            avg_spread=_mean([r["spread"] for r in sp], 2), margin_vs_spread=_mean([r["margin"] + r["spread"] for r in sp if r.get("margin") is not None], 2),
@@ -296,9 +324,11 @@ def build(season, games, rows, who, impact, archive, nba, lg, log=print):
         gs = [g for g in gs_by.get(key, []) if g.get("stype") == 2]
         po = [g for g in gs_by.get(key, []) if g.get("stype") in (3, 5)]
         cts = dict(season=season, team=team, coach=coach, results=results(rws), splits=splits(rws))
-        if gs:
-            cts["management"] = game_management(gs, team, None, year)
-            cts["identity"] = identity(gs, team, rws)
+        cov = [g for g in gs if covered(g)]
+        if cov:
+            cts["management"] = game_management(cov, team, None, year)
+            cts["identity"] = identity(cov, team, rws)
+            cts["identity"]["games"] = len(cov)
         r = rot_rs.get(key)
         if r:
             cts["rotation"] = {k: v for k, v in r.items() if k not in ("rows", "game_rows", "months")}

@@ -1,4 +1,214 @@
-# College Basketball Savant 1.4.0
+# College Basketball Savant 1.6.0
+
+## What's new in 1.6.1 (Dec 2026): ESPN's latest copy, on the Mac and in the cloud
+
+ESPN revises a final for days, sometimes weeks. On Dec 3 2026, 37 of 1,780 games of 2026-27 differed between the
+Mac's copy and the cloud's, and the site alternated between them (`pipeline/college/audit/espn-copies-2026-27.md`).
+
+- **Each copy has a fingerprint**, a hash of exactly what the pipeline reads, part by part (`copies.py`,
+  `<season>/raw-meta.json`).
+- **Both machines ask again by one rule:** every run while a final is under a week old; every 20 hours up to 45 days
+  while ESPN hasn't finished it or it failed the play-by-play gate; weekly otherwise.
+- **A copy is never replaced by one that holds less** (no longer final, or a whole part gone). On the Mac the
+  replaced copy is kept in `raw-replaced/`.
+- **The cloud publishes every final's fingerprint** (`data/cbb-raw-manifest.json`, hashes only), and **the Mac checks
+  it every morning** (7:17am ET, Control Room `cbb-copies`). It asks ESPN once about each game that differs and
+  updates whichever side is behind; a game still differing the next morning turns the job red.
+- **No publish while a re-fetch is overdue** (more than 36 hours past its interval, or asked for by name and never
+  come).
+- **Only the cloud publishes the season in progress:** a build on the Mac into the repo's `public/` leaves the
+  current season's files as published.
+
+Washington–Utah Tech and Quinnipiac–Maine leave on/off, lineups and RAPM once the cloud holds ESPN's latest copy:
+ESPN's current box disagrees with its own play-by-play in both (Adam, Dec 3). They return when ESPN fixes them.
+
+## What's new in 1.6.0 (Dec 3, 2026): lineups per side, and a repair that never decides which games count
+
+PR #61. The full review is in `pipeline/college/audit/` (`pr61-round1-review.md`, `pr61-round2-review.md`,
+`pr61-decision-a.md`, and every lineup change the repair adds in `pr61-round2-subs-added.md`).
+
+- **Lineups are judged per side.** One team's broken substitution log used to take both teams out of their Rotation
+  Maps; now each side passes or fails on its own (`season.py side_flags`), and a map names any game it leaves out.
+- **The repair, within the play-by-play.** Where a side's men end up more than a minute off the box, `_repair` may move
+  a change, but only one ESPN's play-by-play allows: never against the substitution log, and every change it makes or
+  alters in a dead ball. It walks men in a fixed order (round 1 found ties going with Python's hash seed).
+- **Determinism, every refresh.** `determinism.py` builds the season in progress twice under two hash seeds; every
+  published file must be byte-identical or nothing publishes (`cloud_run.sh`, after the on/off gate; and at the end of
+  `full_build.sh`). In the cloud it can also be run on any season (`mode=determinism`).
+- **Rotation Maps keep the credit check:** a game that fails it has no side in `side-stints.json.gz`.
+
+**In numbers** (main → 1.6.0, same ESPN copies): D1 games in on/off 4,871 → 4,871 (2024-25), 5,570 → 5,574 (2025-26),
+1,362 → 1,369 (2026-27). All 11 added games come from per-side lineups; the repair adds none. Publish gate: 0 of
+15,198, 14,958 and 15,060 published values off. Dead-ball checks identical to main. Players with 150+ possessions who
+move: 12 / 107 / 110, median 0.30 / 0.88 / 4.10 per 100; the ten biggest are 2026-27 players in three of the added
+games (Chansey Willis Jr., Kent St: +70.8 → +27.2). Flagg, Broome, Boozer, Dybantsa, Smith, Elyzee and UAB unchanged.
+
+### Decided (Adam, Dec 3)
+
+- **A.** A repaired side passes the same 90% clean-play check as every other side, on its lineups before the repair;
+  box fit can't let a game in. Every gate reads the figures from before the repair (`before_repair`, `off_before`).
+- **B.** Box fit keeps choosing among the allowed changes. Known limit, below.
+- **C.** The 11 games per-side lineups add come in. Their live-play placements are a known limit, counted league-wide.
+- **D.** The stray-play fix in the lineup engine is a later change of its own.
+
+### Known limits
+
+- **Box fit chooses among the allowed changes (B).** A move must improve the fit to the box minutes by 30 s to be
+  tried, the best wins, and a side's repair stays only if it ends with at most 1 man more than a minute off. Every
+  change is one the play-by-play allows, and none decides which games count.
+- **Lineup changes in live play (C), league-wide, in every published lineup:** 213 of 67,774 changes in 2026-27
+  (0.31%) and 721 of 256,561 in 2025-26 (0.28%); in 2024-25, 164 of 67,469 in the games with ESPN's substitution log
+  (0.24%) and 35,976 of 140,627 in the games without it, whose lineups come from CBBD's on-floor data (it names who was
+  on for each play, not when a substitution happened). In 2025-26 and 2026-27, 60–66% of the live ones are the engine
+  putting a man on at his own first act (a foul on him, his shot) when ESPN logged his entry late or not at all. Main's code gives the
+  same counts within a handful; the 11 added games contribute 5.
+- **A correction can only start at a dead ball (D),** so a stray-row error runs on until the next one
+  (A&M-Corpus Christi: Worsham wrongly on 8:48–8:14). The fix belongs in the engine.
+
+## What's new in 1.5.2 (Dec 3, 2026): lineups and With/Without on D1 games only
+
+On/off has always left out games against non-D1 teams; the Lineups tab, its pairs, With/Without, the
+connector's `cbb_lineups` and the Data Room's `cbb.units` did not (Adam, Dec 3: drop them, to match on/off).
+`build.py lineups()` now skips any game with a non-D1 team (`non_d1_games()`: the season's tables, or the
+published games file where the cloud has only the season in progress).
+
+- **Games taken out:** 197 of 5,068 lineup games in 2024-25, 515 of 6,085 in 2025-26, 347 of 1,707 in 2026-27
+  so far (non-D1 games come early in the season).
+- **With/Without now equals on/off.** A player's With/Without (him on against him off, from the team file's
+  five-man rows) against his published on/off, players with 150+ on-court possessions: a median gap of 0.04
+  and 1.21 per 100 in 2024-25 and 2025-26 before, 28% and 53% of players 1 or more apart, the worst 21.4 and
+  75.1; now under 0.05 for every player. 2026-27 was 1.45 apart (52% by 1 or more, the worst 124.2) and is
+  rebuilt by the next cloud refresh.
+- **Only the lineup fields change:** 407 team files of the finished seasons (`units`, `fives`, `team_adj`),
+  rebuilt with their published `generated` stamp; every other published file is byte-identical. The page and
+  the connector say "D1 games, as on/off". The Data Room's `cbb.units` Parquet for 2024-25 and 2025-26 is
+  rewritten from them after the merge (`parquet_publish.sh cbb <season>`).
+- **Not changed:** RAPM already left these games out (the non-D1 side has no five, and RAPM needs five a side).
+  Rotation maps still count them (they show who plays when, not how well), and now say so (Adam, Dec 3):
+  "includes non-D1 games" on the page's map and in `cbb_rotation` (its text, and `includes_non_d1` in its
+  structured answer).
+
+## What's new in 1.5.1 (Dec 3, 2026): on/off credited right, and a gate on every refresh
+
+Session 1 of the data audit, on branch `cbb-onoff-fix`. Errors below are page minus recount, per 100, players
+with 150+ on-court possessions.
+
+- **The bug.** `rebuild.py` credited a possession to every man on the floor at any of its events, but its points
+  only to the five on the floor when they were scored. On/off took off-court possessions as the team's minus that
+  inflated count, so on/off and luck-adjusted on/off ran high. Against a recount from the old stint table the page
+  was off by a median 1.93, 3.09 and 4.67 in 2024-25, 2025-26 and 2026-27 (9%, 27% and 47% of players by 5 or
+  more), mean bias +1.4 to +2.5.
+- **The rule now, one rule** (Adam, Dec 3). A possession and its points go to the ten on the floor for the
+  offense's first logged play, with substitutions made in the dead ball before it applied first; a possession
+  that starts with free throws goes to the ten at the foul; free throws inside a possession already under way
+  stay with the ten that started it. The offense's first logged play is its first shot, free throw or turnover,
+  or the defensive rebound that gave it the ball; substitutions, timeouts and fouls are not plays here. The foul
+  is looked for within `FOUL_GAP` (5 s, because ESPN's clock often runs between the whistle and the line). Player
+  rows, stints, RAPM's stints and the possession log follow the one rule, so a recount from the stint table now
+  equals the page to rounding (0.05).
+- **Whose ten, when men change in a dead ball** (Adam's check, Dec 3). A possession goes to the ten who play it,
+  with the dead ball's substitutions applied first, not the ten on the floor when the last one ended. UAB's 121
+  such possessions in 2026-27 already did. League-wide two things in `_sub_blocks`, which decides where a
+  stoppage's substitutions take effect, did not:
+  - *A block ran on.* A balanced block of one team's subs ran past the next play whenever the other team's subs
+    followed, so a later block at the same clock (after the second free throw) took effect before that free
+    throw: the shooter was taken off, then "acted", and stayed on for the rest of the half in place of a man who
+    was on. 94 men in 2026-27's possessions and 243 in 2025-26's were credited after the feed took them off, with
+    nothing to say they had come back. It also cost whole games: the benched man fell short of his box-score
+    minutes, the game failed the lineup gate, and its possessions left on/off. Fixed, the lineup tables hold 4,871,
+    5,570 and 1,360 games (4,831, 5,405 and about 1,305 before, on the same games): Braden Smith gains two of
+    Purdue's, Cameron Boozer one of Duke's.
+  - *Subs logged on the wrong side of the play.* ESPN logs a stoppage's subs before the play that caused it (the
+    and-one, an offensive foul) or after it (the rebound of the last free throw). A block now takes effect after
+    the last play at its clock by a man it takes out, or at the first by a man it brings in, never past the team's
+    next block at that clock nor before its previous one. Before, both men were credited and a third man on the
+    floor was dropped (2026-27: Byrne rebounds for Lipscomb before "Byrne in, Jack out", and Martin, on the floor,
+    lost the possession).
+  The ten changed in 889, 5,270 and 1,933 possessions (0.4%, 0.6% and 0.8%). What the feed still leaves open is
+  under Known limits below.
+- **The check.** `rebuild.conservation()`, every game: every man's offensive and defensive possessions add to five
+  times the team's, his on-court points for and against to five times the team's, and his stints to his row. A
+  game that fails loses `lineup_ok` and is listed in `gates.json` (`onoff_audit`): 2, 16 and 1 games, every one a
+  possession opening with four known men on one side. `audit_onoff.py` re-sums the tables on its own
+  (`npm run check:audit-cbb-onoff`): the same sums, the stints against the rows in garbage time and out of it,
+  and the possession log against the rows, so each possession's points sit on the ten it went to. Without that
+  last one a rebuild giving the possession to the opening ten and the points to the ten on the floor when they
+  were scored passed every sum (the review's mutant: 40 of 40 games; now it fails 40 of 40). The audit holds the
+  credit consistent, not the choice of ten: a rebuild giving free throws to the ten at the line instead of at the
+  foul would still pass, and only a recount from the raw feed sees that (the review's own tracker agreed with the
+  new code on 360 games). Its `gate` mode runs first in `cloud_run.sh`'s `publish()`: on a failure
+  nothing is staged or uploaded, `public/` and `data/` go back to the last commit, the Control Room gets a
+  failure ("Not published, last good data kept: ..."), and the job exits 3.
+- **The Mac's path is gated too.** `full_build.sh` runs the audit on the tables right after `season.py` and the
+  gate on every season's published file at the end, and stops on either (`set -e`). `cloud_cbb.py bundle` and
+  `coaching/cloud_cbcs.py bundle` run the audit first and write nothing (exit 3) when it fails, so a Mac rebuild
+  that breaks the rule has no bundle to push to `cbb-bundles` or `cbcs-bundles`. `audit_onoff.py gate` takes
+  seasons for that (`gate 2024-25 2025-26 2026-27`).
+- **Rebuilt** from the raw archive: 2024-25, 2025-26 and 2026-27 (through Dec 2), RAPM, pages, percentiles,
+  Savant value, All-Savant Teams, CBB Coaching Savant, the Data Room's tables. The value model's floor was refit
+  on the new on/off (`floor_a` 1.3874 to 1.2073, `floor_b` 0.3246 to 0.3395, `gamma` 0.126 to 0.10665, `K` still
+  3,200; its test RMSE 9.49 to 8.86). RAPM's lambda scan still picks 2,500. All-Savant Teams: 6, 5 and 6
+  national and freshman places change hands in the three seasons, Player of the Year in none.
+- **Per-70 rates move too.** They divide by a man's on-court possessions, which fell: points, assists and
+  rebounds per 70 moved a median 0.7% in 2024-25 and 1.4-1.6% in 2025-26 and 2026-27 (90th percentile 3-7%).
+- **After.** Against a recount at the start of each possession from this rebuild's possession log: median error
+  0.03 in every season, nobody off by 5, bias 0.00 (the old page: 2.39, 3.12 and 5.32; 17%, 29% and 52% off by 5
+  or more; bias +1.5 to +2.9). That recount uses this rebuild's lineups; the window checks above are what test
+  them. Against the old code's own log (its lineups, FTs at the first shot): 0.42, 0.95 and 1.48. Against the old
+  stint table: 1.98, 2.48 and 4.90, bias -0.04 to -0.68. That table gave a possession to the ten on the floor when
+  the next team first acted, so a substitution in the dead ball after a basket took the possession while the
+  points stayed with the ten that scored (UAB: 64 of 547 scoring possessions), and it carries the old lineups.
+
+### Found along the way
+- **The stint writer dropped points.** A stint of no seconds and no possessions was skipped even when it held a
+  free throw (a technical's, with no possession open), so the stints lost a point the rows kept: 7 games in three
+  seasons, caught by the new check, fixed.
+- **RAPM was losing points to the same bug.** Under the old stints 2.0% (2024-25) and 4.2% (2025-26) of points
+  sat in stint rows with no possessions, which RAPM drops; its league intercept was 103.1 against an actual
+  106.6. Now 8 to 11 points a season are dropped and the intercept is 106.7. The stint margins are much less
+  noisy: a constant's held-out RMSE went from 83.5 to 75.6.
+- **A man on the floor at a foul for no time at all** is credited with the trip but is not in `aggregate.frame()`
+  (it counts men who played). `onoff_table()` adds those possessions back (10, 9 and 5 player-games); the frame
+  is untouched, so nobody gains a game played.
+
+### Decided (Adam, Dec 3)
+- **Free throws inside a possession already open** stay with the ten that opened it, not the ten at the foul,
+  so a possession's points never split from it: about 0.9% of points (135 of 14,936 in 100 games of 2026-27).
+- **Box impact's coefficients** stay as they were. Refit on the new stints they move a little (offense R² 0.427
+  to 0.419, defense 0.107 to 0.123; `rapm.py fit 2024-25 2025-26`), but box impact is every season's card back to
+  2013-14, so the old fit stays as RAPM's prior.
+- **With/Without counts non-D1 games** (the Lineups tab, `cbb_lineups`), while on/off is D1 only (a median 1.75,
+  2.10 and 6.09 apart for players on teams with a non-D1 game). Non-D1 games leave the lineup tables next, as a
+  separate change.
+- **A stoppage inside a possession, before the offense's first logged play** (an out-of-bounds, a non-shooting
+  foul, a timeout, with substitutions): the possession goes to the ten after those substitutions, the ten on the
+  floor for that first play. 2.2% of 2026-27's possessions. Kept as it is, no rebuild.
+
+### Known limits (2026-27, as rebuilt Dec 3)
+- **37 ambiguous substitutions.** A man logged out at one clock makes the credited play a second later, so the
+  feed has him both on and off. He is credited (his own play puts him on the floor). Reaching past the clock to
+  settle these was tested and not kept: it changed 470 possessions to fix about 25, and 11 more games failed the
+  check. One more man (Feagles, 401918452) is credited until his next appearance, which is a sub-in, because no
+  other five fits the feed.
+- **3 games where the feed contradicts itself** (401920193, 401920748, 401911000): a man coming in acts before
+  the man he replaced has left. Each keeps the five the substitutions give.
+- **1 game demoted**: Tulane at Akron, Nov 14 (401919004). A Tulane possession opens with four known men, so its
+  players' offensive possessions are 343 against 5 x 345; the game fails the check and leaves the lineup tables
+  (2024-25: 2 games, 2025-26: 16, all the same kind).
+- **710 free-throw trips with no foul logged** (of 20,118 possessions that start with free throws). Without the
+  foul, the possession goes to the ten at the first free throw, so a substitution made at the foul counts before
+  it (Rhode Island at UAB, 15:36 of the second half, is one).
+
+### Not changed here
+- **A clock tick between free throws splits one possession in two** (about 0.7 extra possessions a game), which
+  moves team possession counts slightly. Not changed here.
+- **2024-25 could now have play context** (its tables carry a possession log). Not added: the site says play
+  context starts in 2025-26, and 2024-25's possession log was set aside while it built.
+- **CBB Coaching Savant's `registry.py` should not run mid-season** without refreshing its reference records:
+  run on Dec 3 against the Nov 6 snapshot it marked about 165 current coaches' records "vacated". The Nov 6
+  registry was kept; `carry_current` gives new games their coach, as the cloud does every night.
+
+## College Basketball Savant 1.4.0
 
 1.4.0 ships with College Basketball Coaching Savant (branch `college-basketball-coaching-savant`, Nov 6, 2026). The
 1.3.0 note follows it.

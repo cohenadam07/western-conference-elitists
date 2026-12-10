@@ -11,6 +11,18 @@ On disk, under ESPN_CBB_CACHE (default ~/Basketball-Savant/espn-cache/cbb):
     <season>/days.json            {"YYYY-MM-DD": [event rows]}
     <season>/conferences.json     {team id: conference id} for every D1 team, refreshed daily
     <season>/raw/<event id>.json.gz    the summary response, byte for byte
+    <season>/raw-meta.json        every copy's fingerprint and when it was fetched (copies.py)
+    <season>/raw-replaced/        on the Mac only: each copy a re-fetch replaced, for the record
+
+A final is not fixed (Dec 2026). ESPN revises finals for days, sometimes weeks: a stat moved between two
+men, a box filled in, a play-by-play attached late. So a final already on disk is asked for again (due()):
+  * every run, while the game is under a week old;
+  * daily, up to 45 days, while ESPN has not finished it (no box, no box minutes, a box not "full", no
+    play-by-play: copies.provisional) or the last build failed its play-by-play gate;
+  * weekly, every other final of the season.
+A re-fetch never replaces a copy with one that holds less (copies.less: no longer final, or a whole part
+of the game gone), and a re-fetch that fails leaves the copy and its time alone, so a missed one shows up
+as overdue (overdue(): cloud_cbb.py refuses to publish then). Both machines run the same rule.
 
 Three things the NBA module does not have to do:
   * ESPN's college JSON carries raw control characters, so every parse is strict=False
@@ -20,7 +32,7 @@ Three things the NBA module does not have to do:
   * Since Nov 2026 the scoreboard sends no team.conferenceId and sets conferenceCompetition on every
     game, so the conference comes from the core API's D1 list (conferences(), <season>/conferences.json)
     and a conference game is ESPN's flag AND the same conference (conf_game()).
-  * At most 6 requests in parallel, always (WORKERS).
+  * At most 6 requests in parallel, always (WORKERS; ESPN_CBB_WORKERS can only lower it).
 """
 import concurrent.futures as cf
 import datetime as dt
@@ -32,14 +44,26 @@ import time
 import urllib.error
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import copies as CP  # noqa: E402
+
 SITE = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball"
 CORE = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball"
 UA = {"User-Agent": "Mozilla/5.0"}
-WORKERS = 6
+WORKERS = max(1, min(6, int(os.environ.get("ESPN_CBB_WORKERS") or 6)))
 ROOT = os.environ.get("ESPN_CBB_CACHE") or os.path.expanduser("~/Basketball-Savant/espn-cache/cbb")
 LOCK = os.path.expanduser("~/Basketball-Savant/logs/.publish.lock")
 
 FINAL = "STATUS_FINAL"
+# a game in one of these states will not change; any other state on a past day keeps that day asked
+SETTLED = {FINAL, "STATUS_POSTPONED", "STATUS_CANCELED", "STATUS_SUSPENDED", "STATUS_FORFEIT", "STATUS_ABANDONED"}
+
+# The re-fetch rule (due()), in hours. A re-fetch later than its interval plus OVERDUE_H is overdue.
+RECENT_DAYS = 7               # a final this young is asked again on every run
+PROVISIONAL_DAYS = 45         # an unfinished one (copies.provisional, or failing the gate), daily, this long
+PROVISIONAL_EVERY_H = 20
+WEEKLY_H = 7 * 24             # every other final of the season
+OVERDUE_H = 36
 
 
 class Refused(RuntimeError):
@@ -170,8 +194,10 @@ def scoreboard(day):
 
 
 def sweep(season, through=None, refetch_days=3, log=print):
-    """Every event of a season, by US Eastern game date. Days older than refetch_days whose
-    every game is settled are not asked again."""
+    """Every event of a season, by US Eastern game date. A day is asked again while it is under
+    refetch_days old, or while any of its games is not settled (final, postponed, canceled...), up to
+    PROVISIONAL_DAYS: Nov 19 2026 was stored with every game SCHEDULED after two failed pulls, and the
+    Mac never asked for it again until Dec 2."""
     sdir = os.path.join(ROOT, season)
     os.makedirs(sdir, exist_ok=True)
     path = os.path.join(sdir, "days.json")
@@ -180,7 +206,9 @@ def sweep(season, through=None, refetch_days=3, log=print):
     today = through or dt.date.today()
     end = min(end, today)
     days = [start + dt.timedelta(n) for n in range((end - start).days + 1)]
-    todo = [d for d in days if d.isoformat() not in seen or (today - d).days < refetch_days]
+    open_ = {k for k, evs in seen.items() if any(e["status"] not in SETTLED for e in evs)}
+    todo = [d for d in days if d.isoformat() not in seen or (today - d).days < refetch_days
+            or (d.isoformat() in open_ and (today - d).days < PROVISIONAL_DAYS)]
 
     conf = conferences(season, seen, log)
 
@@ -215,40 +243,212 @@ def finals(seen):
     return [e for d in sorted(seen) for e in seen[d] if e["status"] == FINAL]
 
 
-def pull_summaries(season, seen, log=print):
-    """Every final not yet on disk. A final is immutable once settled; the cloud refresh re-pulls
-    the last three days for corrections by deleting those files first."""
+def season_dir(season):
+    return os.path.join(ROOT, season)
+
+
+def _t(iso):
+    return dt.datetime.fromisoformat(iso)
+
+
+def failing_games(season):
+    """Games the last build of this season failed on the play-by-play gate (its games table), if there is one."""
+    home = os.environ.get("COLLEGE_HOME") or os.path.expanduser("~/Basketball-Savant/out/cbb")
+    try:
+        import pandas as pd
+        G = pd.read_pickle(os.path.join(home, "rebuilt", season, "games.pkl"))
+        return set(G.loc[~G["pbp_ok"].astype(bool), "gid"].astype(str))
+    except Exception:  # noqa
+        return set()
+
+
+def schedule(e, m, failing, today):
+    """(why, interval in hours) of the re-fetch rule for a final held, or None past every window."""
+    age = (today - dt.date.fromisoformat(e["date"])).days
+    if age < RECENT_DAYS:
+        return "recent", 0
+    if age < PROVISIONAL_DAYS and (CP.provisional(m.get("holds") or {}) or e["id"] in failing):
+        return "unfinished", PROVISIONAL_EVERY_H
+    return "weekly", WEEKLY_H
+
+
+def due(season, seen, meta=None, now=None, failing=None, wanted=()):
+    """{gid: why} for every final held here that the rule says to ask ESPN for again now. `wanted`: ids
+    asked for by name (the Mac's check, a workflow input), always due."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    today = now.astimezone(_ET).date() if _ET else now.date()
+    meta = load_known(season) if meta is None else meta
+    failing = failing_games(season) if failing is None else failing
+    out = {}
+    for e in finals(seen):
+        p = raw_path(season, e["id"])
+        if not os.path.exists(p):
+            continue
+        if e["id"] in wanted:
+            out[e["id"]] = "asked for"
+            continue
+        m = CP.known(meta, e["id"], p)
+        why, every = schedule(e, m, failing, today)
+        if now - _t(m["fetched"]) >= dt.timedelta(hours=every):
+            out[e["id"]] = why
+    return out
+
+
+def overdue(season, seen, meta=None, now=None, failing=None):
+    """[(gid, why, hours since it was fetched or asked for)] for every final whose re-fetch is more than OVERDUE_H past its interval,
+    or that was asked for by name (raw-meta "wanted") and not fetched since."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    today = now.astimezone(_ET).date() if _ET else now.date()
+    meta = load_known(season) if meta is None else meta
+    failing = failing_games(season) if failing is None else failing
+    late = []
+    for e in finals(seen):
+        p = raw_path(season, e["id"])
+        if not os.path.exists(p):
+            continue
+        m = CP.known(meta, e["id"], p)
+        last = _t(m["fetched"])
+        if m.get("wanted") and _t(m["wanted"]) > last and now - _t(m["wanted"]) > dt.timedelta(hours=OVERDUE_H):
+            late.append((e["id"], "asked for", round((now - _t(m["wanted"])).total_seconds() / 3600, 1)))
+            continue
+        why, every = schedule(e, m, failing, today)
+        if now - last > dt.timedelta(hours=every + OVERDUE_H):
+            late.append((e["id"], why, round((now - last).total_seconds() / 3600, 1)))
+    return late
+
+
+try:
+    from zoneinfo import ZoneInfo
+    _ET = ZoneInfo("America/New_York")
+except Exception:  # noqa
+    _ET = None
+
+
+def load_known(season):
+    return CP.load_meta(season_dir(season))
+
+
+def keep(season, meta, gid, raw, log=print):
+    """ESPN's copy `raw` of a final already held: kept if it differs and does not hold less. Returns
+    "same", "changed" or "kept, held less". On the Mac the replaced copy goes to raw-replaced/."""
+    p, sd = raw_path(season, gid), season_dir(season)
+    s = loads(raw)
+    old = CP.known(meta, gid, p)
+    fp, _ = CP.fingerprint(s)
+    if fp == old["fp"]:
+        old["fetched"] = CP.now_iso()
+        old.pop("kept", None)
+        return "same"
+    why = CP.less(CP.holds(s), old["holds"])
+    if why:
+        old["fetched"] = CP.now_iso()
+        old["kept"] = why
+        log(f"{season} {gid}: ESPN's copy holds less ({why}); ours kept")
+        return "kept, held less"
+    if not os.environ.get("GITHUB_ACTIONS"):
+        os.makedirs(os.path.join(sd, "raw-replaced"), exist_ok=True)
+        os.replace(p, os.path.join(sd, "raw-replaced", f"{gid}.{old['fp']}.json.gz"))
+    _write(p, raw)
+    CP.record(meta, gid, s, p)
+    meta[gid].pop("kept", None)
+    return "changed"
+
+
+def _write(p, raw):
+    with open(p + ".tmp", "wb") as fh:
+        fh.write(gzip.compress(raw, 6, mtime=0))
+    os.replace(p + ".tmp", p)
+
+
+def summary(gid):
+    """ESPN's summary of one game, or None if it failed (Refused is raised: rung 2 watches for it)."""
+    try:
+        return fetch(f"{SITE}/summary?event={gid}")
+    except Refused:
+        raise
+    except RuntimeError:
+        return None
+
+
+def pull_summaries(season, seen, log=print, wanted=(), refetch=True):
+    """Every final not yet on disk, then every final the re-fetch rule says is due (due()), through keep().
+    A failed re-fetch keeps the copy and its time. Returns (fetched new, missing)."""
     os.makedirs(os.path.join(ROOT, season, "raw"), exist_ok=True)
-    todo = [e["id"] for e in finals(seen) if not os.path.exists(raw_path(season, e["id"]))]
-    log(f"{season}: {len(todo)} summaries to fetch")
+    sd = season_dir(season)
+    meta = CP.load_meta(sd)
+    wanted = set(map(str, wanted))
+    new = [e["id"] for e in finals(seen) if not os.path.exists(raw_path(season, e["id"]))]
+    again = due(season, seen, meta, wanted=wanted) if refetch else {}
+    asked = CP.now_iso()
+    for g in wanted & set(again):
+        meta[g]["wanted"] = asked
+    log(f"{season}: {len(new)} summaries to fetch, {len(again)} to ask again ({', '.join(f'{v} {n}' for v, n in sorted(_count(again.values()).items()))})")
     t0, done, missing = time.time(), 0, 0
-
-    def one(gid):
-        raw = fetch(f"{SITE}/summary?event={gid}")
-        if raw is None:
-            return gid, False
-        p = raw_path(season, gid)
-        with open(p + ".tmp", "wb") as fh:
-            fh.write(gzip.compress(raw, 6, mtime=0))
-        os.replace(p + ".tmp", p)
-        return gid, True
-
+    stats = {"same": 0, "changed": 0, "kept, held less": 0, "failed": 0}
+    todo = new + sorted(again)
     for i in range(0, len(todo), 300):
         while os.path.exists(LOCK):           # NBA Savant's Mac jobs come first
             log("publish lock held; waiting")
             time.sleep(60)
         with cf.ThreadPoolExecutor(WORKERS) as ex:
-            for _, ok in ex.map(one, todo[i:i + 300]):
-                done += ok
-                missing += not ok
-        log(f"{season}: {done}/{len(todo)} ({time.time() - t0:.0f}s, {missing} missing)")
+            for gid, raw in zip(todo[i:i + 300], ex.map(summary, todo[i:i + 300])):
+                if gid not in again:                       # a final not on disk yet
+                    if raw is None:
+                        missing += 1
+                        continue
+                    p = raw_path(season, gid)
+                    _write(p, raw)
+                    CP.record(meta, gid, loads(raw), p)
+                    done += 1
+                elif raw is None:
+                    stats["failed"] += 1
+                else:
+                    stats[keep(season, meta, gid, raw, log)] += 1
+        CP.save_meta(sd, meta)
+        log(f"{season}: {done}/{len(new)} new ({time.time() - t0:.0f}s, {missing} missing); asked again: "
+            + ", ".join(f"{k} {v}" for k, v in stats.items()))
+    CP.save_meta(sd, meta)
     return done, missing
+
+
+def _count(xs):
+    c = {}
+    for x in xs:
+        c[x] = c.get(x, 0) + 1
+    return c
+
+
+def manifest(season, seen=None):
+    """{gid: fingerprint} of every final held here, from raw-meta.json (filled in from the files)."""
+    sd = season_dir(season)
+    seen = seen if seen is not None else json.load(open(os.path.join(sd, "days.json")))
+    meta, out = CP.load_meta(sd), {}
+    n = len(meta)
+    for e in finals(seen):
+        p = raw_path(season, e["id"])
+        if os.path.exists(p):
+            out[e["id"]] = CP.known(meta, e["id"], p)["fp"]
+    if len(meta) != n or any(meta[g].get("mtime") is None for g in out):
+        CP.save_meta(sd, meta)
+    return out
+
+
+def write_manifest(path, season, games):
+    """One game a line, sorted, so a day's commit of it is a small diff."""
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    body = ",\n".join(f'  "{g}": "{games[g]}"' for g in sorted(games))
+    tmp = path + ".tmp"
+    with open(tmp, "w") as fh:
+        fh.write('{"season": "%s", "generated": "%s", "games": {\n%s\n}}\n' % (season, CP.now_iso(), body))
+    os.replace(tmp, path)
 
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
     logf = lambda m: print(time.strftime("%H:%M:%S"), m, flush=True)  # noqa: E731
+    # CBB_REFETCH: game ids to ask ESPN for again whatever the rule says (the Mac's check, a workflow input)
+    wanted = (os.environ.get("CBB_REFETCH") or "").replace(",", " ").split()
     for s in sys.argv[2:]:
         seen = sweep(s, log=logf)
         if cmd == "pull":
-            pull_summaries(s, seen, log=logf)
+            pull_summaries(s, seen, log=logf, wanted=wanted)

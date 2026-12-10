@@ -13,7 +13,7 @@
 // the key can never be handed a cached answer.
 //
 // WRITE  POST /api/status   Authorization: Bearer <WCE_STATUS_KEY, or a GitHub OIDC token>
-//        { job, state: start|success|warning|failure|cancelled, detail?, run?, source?, t? }
+//        { job, state: start|success|warning|waiting|failure|cancelled, detail?, run?, source?, t? }
 // The GitHub workflows prove themselves with GitHub's own signed token (githubOidcOk below), so
 // no secret lives on GitHub; the Mac and the Control Room use the key.
 // Every job checks in when it starts and when it ends (.github/scripts/control-room.sh, from the
@@ -65,7 +65,7 @@ export const JOBS = [
   {
     id: 'contracts-refresh', name: 'NBA Contract tab refresh', lane: 'mac', product: 'basketball',
     cron: ['40 22 * * *'], tz: 'America/New_York', maxAgeH: 30,
-    cadence: '10:40pm every night on the Mac, or on wake if it was asleep. Reads Basketball-Reference\'s contract pages and ESPN\'s rosters, rebuilds and re-verifies every 2026-27 contract, and pushes the Contract tab\'s files. Last checked: its last success.',
+    cadence: '10:40pm every night on the Mac, and every three hours in trade-deadline week, draft week and free agency\'s opening (pipeline/basketball/contracts/schedule.json). A run the Mac slept through runs on wake if the next is at least 12 hours off, else waits for it. Reads Basketball-Reference\'s contract pages and ESPN\'s rosters, rebuilds and re-verifies every 2026-27 contract, and pushes the Contract tab\'s files. Last checked: its last success.',
   },
   {
     id: 'contracts-complete', name: 'NBA payrolls complete', lane: 'mac', product: 'basketball',
@@ -81,6 +81,11 @@ export const JOBS = [
     id: 'cbb-mac-pull', name: 'CBB Mac pull', lane: 'mac', product: 'basketball',
     cron: ['7 5 * * *'], tz: 'America/New_York', maxAgeH: 30,
     cadence: '5:07am on the Mac. Keeps the private raw ESPN archive, sends ages on Mondays, and pushes finals only when the cloud is blocked.',
+  },
+  {
+    id: 'cbb-copies', name: 'CBB Mac and cloud copies', lane: 'mac', product: 'basketball',
+    cron: ['17 7 * * *'], tz: 'America/New_York', maxAgeH: 30,
+    cadence: '7:17am on the Mac. Compares the Mac\'s ESPN copies of this season with the cloud\'s fingerprints; red when a game differs two mornings running.',
   },
   {
     id: 'cfb-mac-archive', name: 'CFB Mac archive', lane: 'mac', product: 'football',
@@ -103,6 +108,17 @@ export const JOBS = [
     id: 'college-savant-freshness', name: 'CBB freshness alarm', lane: 'github', product: 'basketball',
     workflow: 'college-basketball-savant-freshness.yml', maxAgeH: 30, tz: 'UTC', cron: ['37 17 * * *'],
     cadence: 'Daily. Fails if CBB Savant goes 30 hours without a refresh, or the cloud is blocked from ESPN.',
+  },
+  {
+    id: 'international-savant', name: 'International Savant refresh', lane: 'github', product: 'basketball',
+    workflow: 'international-savant-cloud.yml', maxAgeH: 30, tz: 'UTC',
+    cron: ['47 17 * * *', '23 22 * * *', '19 0 * * *', '29 5 * * *'],
+    cadence: 'European game nights: watches from about 12:47pm ET until every game is final. Rebuilds daily at about 12:29am ET.',
+  },
+  {
+    id: 'international-savant-freshness', name: 'International freshness alarm', lane: 'github', product: 'basketball',
+    workflow: 'international-savant-freshness.yml', maxAgeH: 30, tz: 'UTC', cron: ['41 9 * * *'],
+    cadence: 'Daily, October to May. Fails if International Savant goes 30 hours without a refresh, or misses a final more than a day old.',
   },
   {
     id: 'college-football-savant', name: 'CFB Savant refresh', lane: 'github', product: 'football',
@@ -186,6 +202,11 @@ export const JOBS = [
     cadence: 'After every refresh and daily. Red when a college basketball Data Room table or connector tool lags its source; names which.',
   },
   {
+    id: 'connector-freshness-intl', name: 'Connector freshness — International', lane: 'github', product: 'connector',
+    workflow: 'connector-freshness.yml', maxAgeH: 30, tz: 'UTC', cron: ['47 13 * * *'],
+    cadence: 'After every refresh and daily. Red when an International Savant Data Room table or connector tool lags its source; names which.',
+  },
+  {
     id: 'connector-freshness-ufc', name: 'Connector freshness — UFC', lane: 'github', product: 'connector',
     workflow: 'connector-freshness.yml', maxAgeH: 30, tz: 'UTC', cron: ['47 13 * * *'],
     cadence: 'After every refresh and daily. Red when a UFC Data Room table or connector tool lags its source; names which.',
@@ -209,6 +230,11 @@ export const JOBS = [
   {
     id: 'dataroom-ufc', name: 'Data Room upload — UFC', lane: 'github', product: 'ufc', workflow: 'ufc-savant-refresh.yml', maxAgeH: 132, tz: 'UTC', cron: [],
     cadence: 'After every UFC Savant refresh. Red the first time a Data Room table or its Parquet copy fails to upload (the refresh itself stays green), with the reason.',
+  },
+  {
+    id: 'dataroom-live', name: 'Data Room matches main', lane: 'github', product: 'connector',
+    workflow: 'dataroom-live-check.yml', maxAgeH: 30, tz: 'UTC', cron: ['41 9 * * *'],
+    cadence: 'Nightly. Red when a file main\'s Data Room index (or the live deployment\'s) names is missing from its release or holds other bytes, or a release is nearly full; names which.',
   },
   {
     id: 'connector-coverage', name: 'Connector coverage test', lane: 'github', product: 'connector',
@@ -244,7 +270,9 @@ export const JOBS = [
 const JOB_IDS = new Set(JOBS.map((j) => j.id))
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/
 // warning: it ran, and something it watches needs a look (amber); it never pushes to the phone
-const STATES = new Set(['start', 'success', 'warning', 'failure', 'cancelled'])
+// waiting: it missed its time and chose to wait for the next (the Mac slept). It keeps the light from going late and
+// changes nothing else: the last result, and a red, stand.
+const STATES = new Set(['start', 'success', 'warning', 'waiting', 'failure', 'cancelled'])
 
 /* ------------------------------------------------------------------ *
  * Schedules: when a cron expression fires, in its own time zone
@@ -358,7 +386,7 @@ export async function checkIn(body, now = Date.now(), opts = {}) {
   const job = String(body?.job || '')
   const state = String(body?.state || '')
   if (!ID_RE.test(job)) return { status: 400, json: { error: 'job must be a short lowercase id' } }
-  if (!STATES.has(state)) return { status: 400, json: { error: 'state must be start, success, warning, failure or cancelled' } }
+  if (!STATES.has(state)) return { status: 400, json: { error: 'state must be start, success, warning, waiting, failure or cancelled' } }
   const run = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d+$/.test(body?.run || '') ? body.run : ''
   const detail = clip(body?.detail, 300)
   const source = ['github', 'mac', 'site', 'hand', 'muse'].includes(body?.source) ? body.source : 'github'
@@ -382,6 +410,8 @@ export async function checkIn(body, now = Date.now(), opts = {}) {
     next = { ...prev, lastEnd: t, lastSnap: t, backfilled: false }
     if (prev.state !== 'failure') Object.assign(next, { state, t, source, detail: detail || null, run: null, lastOk: t, streak: 0 })
     cmds.push(['HSET', K_JOBS, job, JSON.stringify(next)])
+  } else if (!backfill && state === 'waiting') {
+    if (prev.state) { next = { ...prev, lastEnd: t }; cmds.push(['HSET', K_JOBS, job, JSON.stringify(next)]) }
   } else if (!backfill) {
     next = { ...prev, state, t, source, detail: detail || null, run: run || null, backfilled: false }
     if (kind === 'post' && state === 'success' && url) next.lastPost = { t, url }

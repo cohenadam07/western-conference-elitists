@@ -6,12 +6,21 @@
 #                                  days run from about noon to 3am ET, so a watcher hands over to a
 #                                  fresh one after HOURS
 #   cloud_run.sh dry               a full refresh with no commit: the end-to-end test
+#   cloud_run.sh determinism S..   determinism.py on whole seasons, finished ones too, publishing nothing: each
+#                                  season is pulled from ESPN (2 requests at a time) into the runner's temporary
+#                                  folder, which no cache keeps, then built twice under two hash seeds
+# Before anything is staged, every final's copy must be within its re-fetch window (cloud_cbb.py overdue)
+# and the on/off credit audit (audit_onoff.py gate) must pass. If either fails,
+# nothing is published: the run's files are put back so the site keeps the last good data, the Control
+# Room hears why, and the run exits 3 (a watcher stops; the next scheduled one tries again).
 set -uo pipefail
 cd "${GITHUB_WORKSPACE:?}"
 CC=pipeline/college
 : "${RUNNER_TEMP:=/tmp}"
 # Both folders are kept by actions/cache: the CBBD ledger has to outlive a run, or the cap means nothing.
 export COLLEGE_HOME="$GITHUB_WORKSPACE/.cbb-home" ESPN_CBB_CACHE="$GITHUB_WORKSPACE/.espn-cbb-cache" CBCS_OUT="$GITHUB_WORKSPACE/.cbcs-home"
+# A determinism run keeps its raw pulls out of the cached folders: a finished season's archive stays on the Mac.
+[ "${1:-}" = determinism ] && export COLLEGE_HOME="$RUNNER_TEMP/cbb-home" ESPN_CBB_CACHE="$RUNNER_TEMP/espn-cbb-cache" CBCS_OUT="$RUNNER_TEMP/cbcs-home" ESPN_CBB_WORKERS=2
 git config user.name "college-savant-bot"
 git config user.email "bot@wcehoops.com"
 
@@ -25,8 +34,8 @@ seed() {
   if git fetch -q --depth 1 origin cbcs-bundles 2>/dev/null; then
     mkdir -p "$CBCS_OUT" && git archive FETCH_HEAD | tar -x -C "$CBCS_OUT"
   fi
-  # rung 2: the Mac's raw files, when it has pushed any
-  if git fetch -q --depth 1 origin cbb-data 2>/dev/null; then
+  # rung 2: the Mac's raw files, when it has pushed any (a refresh only: they are the season in progress)
+  if [ "${MODE:-}" != determinism ] && git fetch -q --depth 1 origin cbb-data 2>/dev/null; then
     S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
     mkdir -p "$ESPN_CBB_CACHE/$S/raw" "$ESPN_CBB_CACHE/$S/from-mac"
     git show FETCH_HEAD:cbb-data.tar.enc | openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY | tar -xz -C "$ESPN_CBB_CACHE/$S/from-mac" \
@@ -34,37 +43,79 @@ seed() {
   fi
 }
 
+# The correctness gate (Dec 2 2026): the season's tables must keep the credit rule (each possession and
+# its points to one ten; players' possessions and on-court points 5 x the team's; stints agreeing with
+# the player rows), and the published on/off must be the one those tables give. Then (Dec 3 2026) the
+# season in progress is built twice more from the same inputs under two hash seeds (determinism.py) and
+# every published file must come out byte-identical: an order that depends on the seed (a set walked
+# where a tie is decided) changes data from run to run with nothing new in the feed. On failure: the run's
+# files are put back (the site keeps serving the last good commit), nothing reaches the Data Room
+# release, the Control Room gets the reason, and the caller exits 3.
+AUDIT_FAILED=3
+audit_gate() {
+  local out rc why
+  # Dec 2026: no publishing from a copy of ESPN that should have been asked for again and was not (a
+  # failed re-fetch, or one the Mac asked for that never came): espn_cbb.overdue
+  out=$(python3 -W ignore $CC/cloud_cbb.py overdue . 2>&1); rc=$?
+  echo "$out" | tail -22
+  if [ $rc -eq 0 ]; then
+    out=$(python3 -W ignore $CC/audit_onoff.py gate --public public 2>&1); rc=$?
+    echo "$out" | tail -30
+  fi
+  if [ $rc -eq 0 ]; then
+    local S; S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
+    out=$(python3 -W ignore $CC/determinism.py "$S" --parallel --work "$RUNNER_TEMP" 2>&1); rc=$?
+    echo "$out" | tail -34
+    [ $rc -eq 0 ] && return 0
+  fi
+  why=$(echo "$out" | tail -1 | cut -c1-240)
+  echo "::error::College Basketball Savant not published: $why"
+  git checkout -q -- public data 2>/dev/null
+  git clean -fdq -- public/cbb public/cbcs public/dataroom data 2>/dev/null
+  # In a workflow the job's own check-in at the end reports the failure, with this reason (control-room.sh
+  # reads it): reporting here too counted the run twice and the last word was "Failed at: Refresh".
+  if [ -n "${RUNNER_TEMP:-}" ]; then
+    echo "Not published, last good data kept: $why" > "$RUNNER_TEMP/control-room-detail"
+  else
+    bash .github/scripts/control-room.sh college-savant failure "Not published, last good data kept: $why" || true
+  fi
+  return $AUDIT_FAILED
+}
+
+# The publish order (Dec 4 2026, pipeline/dataroom/push.sh). The site's files are committed and put on the latest main
+# before any Data Room file is built; the catalog, the college-to-NBA links and the Parquet copies are then written on
+# top of main as it is, the Parquet files go up under new names (nothing live changes), and the index that names them
+# joins the same commit, which is pushed. A conflict in the catalog or the manifest is rebuilt from both sides. Not
+# pushed: the checkout goes back to main and the live site and Data Room keep what main has (Dec 4: a queued run
+# rebased onto a GM commit, stopped on catalog.json.gz and failed after its Parquet was already live).
 publish() {
-  git add public/cbb data/cbb-refresh.json
-  [ -d public/cbcs ] && git add public/cbcs
+  audit_gate || return $?
+  local S; S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)" 2>/dev/null)
+  dr_begin "College Basketball Savant: refresh $(date -u +%F)" public/cbb data/cbb-refresh.json \
+    $([ -f data/cbb-raw-manifest.json ] && echo data/cbb-raw-manifest.json) $([ -d public/cbcs ] && echo public/cbcs) || return 1
   # The connector's Data Room catalog: this season's row counts and dates for the college tables
   # savant_data serves straight from public/cbb and public/cbcs. Never fails the run.
-  local S; S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)" 2>/dev/null) \
-    && python3 pipeline/dataroom/catalog.py cbb --current "$S" >/dev/null 2>&1 && git add public/dataroom/catalog.json.gz \
+  [ -n "${S:-}" ] && python3 pipeline/dataroom/catalog.py cbb --current "$S" >/dev/null 2>&1 \
     || echo "::warning::the Data Room catalog update for college basketball failed"
   # college player -> NBA player links for cbb.pro_links (ids only; graded against the site's own links
   # before anything is written): never fails the run
-  python3 pipeline/dataroom/pro_links.py >/dev/null 2>&1 && git add public/dataroom/pro_links.json.gz \
+  python3 pipeline/dataroom/pro_links.py >/dev/null 2>&1 \
     || echo "::warning::the college-to-NBA links (cbb.pro_links) were not rebuilt"
   # and the Parquet copies the analysis tools read (savant_sql, savant_analyze): never fails the run either
-  [ -n "${S:-}" ] && bash pipeline/dataroom/parquet_publish.sh cbb "$S" && git add public/dataroom/parquet.json.gz 2>/dev/null
-  git diff --cached --quiet && { echo "nothing changed"; return 0; }
-  git commit -q -m "College Basketball Savant: refresh $(date -u +%F)"
-  for i in 1 2 3 4; do
-    git push -q origin HEAD:main && { echo pushed; return 0; }
-    git pull -q --rebase origin main || { git rebase --abort; break; }
-  done
-  git fetch -q origin main && git reset -q --hard FETCH_HEAD
-  return 1
+  [ -n "${S:-}" ] && bash pipeline/dataroom/parquet_publish.sh cbb "$S"
+  dr_finish public/dataroom/catalog.json.gz public/dataroom/pro_links.json.gz public/dataroom/parquet.json.gz
 }
 
 once() {
+  dr_sync                                     # build on main as it is now, not as it was when the run was queued
   if [ "${1:-}" != "--force" ]; then
     python3 $CC/cloud_cbb.py check . ; [ $? -eq 10 ] || return 0
   fi
   python3 -W ignore $CC/cloud_cbb.py refresh . || return 1
   coaching
   publish; local rc=$?
+  [ $rc -eq $AUDIT_FAILED ] && { echo "private page step skipped: the audit failed"; return $rc; }
+  if [ "${DATAROOM_TEST_PUSH_FAIL:-0}" != 0 ] || dr_branch_run; then echo "private page step skipped: a test run"; return $rc; fi
   private_page
   return $rc
 }
@@ -95,14 +146,34 @@ coaching() {
   fi
 }
 
+MODE="${1:-once}"
+. pipeline/dataroom/push.sh
 seed
-case "${1:-once}" in
+case "$MODE" in
   once) once "${2:-}"; exit $? ;;
-  dry)  python3 -W ignore $CC/cloud_cbb.py refresh . ; rc=$?; coaching; git status --short public/cbb public/cbcs data | head -20; du -sh public/cbb; exit $rc ;;
+  dry)  python3 -W ignore $CC/cloud_cbb.py refresh . ; rc=$?; coaching
+        python3 -W ignore $CC/audit_onoff.py gate --public public | tail -30; [ "${PIPESTATUS[0]}" -eq 0 ] || rc=$AUDIT_FAILED
+        S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
+        python3 -W ignore $CC/determinism.py "$S" --parallel --work "$RUNNER_TEMP" | tail -34; [ "${PIPESTATUS[0]}" -eq 0 ] || rc=$AUDIT_FAILED
+        git status --short public/cbb public/cbcs data | head -20; du -sh public/cbb; exit $rc ;;
+  determinism)
+    shift; rc=0
+    [ $# -gt 0 ] || { echo "::error::determinism: no seasons given"; exit 1; }
+    for S in "$@"; do
+      [[ "$S" =~ ^20[0-9]{2}-[0-9]{2}$ ]] || { echo "::error::determinism: not a season: $S"; exit 1; }
+      echo "== $S: pulled from ESPN"
+      python3 -W ignore $CC/espn_cbb.py pull "$S" | tail -2 || { rc=1; continue; }
+      python3 -W ignore $CC/determinism.py "$S" --parallel --work "$RUNNER_TEMP" | tail -34; r=${PIPESTATUS[0]}
+      [ $r -eq 0 ] || rc=$r
+      rm -rf "$ESPN_CBB_CACHE/$S"
+    done
+    exit $rc ;;
   watch)
     end=$(( $(date +%s) + ${2:-5} * 3600 ))
     while :; do
-      once; [ $? -eq 1 ] && echo "::warning::this check failed; trying again in 5 minutes"
+      once; rc=$?
+      [ $rc -eq $AUDIT_FAILED ] && exit $rc          # a correctness failure won't mend in 5 minutes
+      [ $rc -eq 1 ] && echo "::warning::this check failed; trying again in 5 minutes"
       python3 $CC/cloud_cbb.py pending . ; [ $? -eq 10 ] || { echo "slate done"; exit 0; }
       if [ "$(date +%s)" -ge "$end" ]; then
         gh workflow run college-basketball-savant-cloud.yml --ref main -f mode=watch; exit 0

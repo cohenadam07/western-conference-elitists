@@ -55,8 +55,20 @@ def archive_players(season):
     return _archive[season]
 
 
+def espn_ids():
+    """{ESPN athlete id: NBA person id} as NBA Savant's cloud refresh has matched them
+    (pipeline/basketball/seed/espn_ids.json)."""
+    p = os.path.join(HERE, "..", "seed", "espn_ids.json")
+    try:
+        return {str(k): int(v) for k, v in json.load(open(p)).items()}
+    except (OSError, ValueError):
+        return {}
+
+
 def nba_game_index(season):
-    """{(date, home franchise): nba game id} from the engine's cached LeagueGameLog tables."""
+    """{(date, home franchise): (nba game id, season type, away franchise)} from the engine's cached
+    LeagueGameLog tables. A game is two rows there, one per team: the "vs." row is the home side and
+    the "@" row of the same game id the away side."""
     import pandas as pd
     import savant_engine as E
     out = {}
@@ -66,12 +78,57 @@ def nba_game_index(season):
         if not os.path.exists(p):
             continue
         df = pd.read_json(p)
+        home, away = {}, {}
         for r in df.itertuples(index=False):
-            if "vs." not in str(r.MATCHUP):
-                continue
+            gid = str(r.GAME_ID).zfill(10)
             fr = TM.FRANCHISES.get(int(r.TEAM_ID)) or TM.franchise(r.TEAM_ABBREVIATION)
-            out[(str(r.GAME_DATE)[:10], fr)] = (str(r.GAME_ID).zfill(10), st)
+            if "vs." in str(r.MATCHUP):
+                home[gid] = (str(r.GAME_DATE)[:10], fr)
+            else:
+                away[gid] = fr
+        for gid, (day, fr) in home.items():
+            out[(day, fr)] = (gid, st, away.get(gid))
     return out
+
+
+def join_nba_ids(games, nba):
+    """Give each ESPN game the NBA's id for the same game: the NBA game on the same date between the
+    same two teams; failing that, a day before, then a day after (ESPN carries a few games a day late,
+    with a placeholder tip-off: POR-DET, Feb 23, 2020, is Feb 24 at 12:00Z on ESPN). The pair is what
+    must match, either way round, since the NBA and ESPN can disagree on the home side abroad.
+
+    Until Dec 2026 the first NBA game with EITHER team at home on the same day, then a day after, then
+    a day before, won, and the opponent was never looked at, so a game ESPN dates a day late took its
+    home team's next game: in 2019-20 POR-DET took POR-BOS's id, LAC-DEN took LAC-PHI's, ATL-POR took
+    ATL-MEM's and PHX-GSW took PHX-ATL's, four NBA ids on two ESPN games each (no other season changes). The coaching build read the game for
+    an NBA id from that, and stopped on ATL-MEM (KeyError 'MEM') once it kept the game with more stints.
+    Returns how many games were joined."""
+    joined = 0
+    for x in games:
+        pair = {x["home"], x["away"]}
+        hit = None
+        for d in (0, -1, 1):
+            day = (dt.date.fromisoformat(x["date"]) + dt.timedelta(days=d)).isoformat()
+            for side in (x["home"], x["away"]):
+                h = nba.get((day, side))
+                if h and {side, h[2]} == pair:
+                    hit = h
+                    break
+            if hit:
+                break
+        x["nba_gid"] = hit[0] if hit else None
+        joined += bool(hit)
+    return joined
+
+
+def shared_nba_ids(games):
+    """NBA ids carried by two or more ESPN games (each is reported; one real game ESPN lists twice,
+    DAL-PHI Jan 4, 2003, is expected)."""
+    seen = {}
+    for x in games:
+        if x.get("nba_gid"):
+            seen.setdefault(x["nba_gid"], []).append(x["gid"])
+    return {k: v for k, v in seen.items() if len(v) > 1}
 
 
 def _work(args):
@@ -88,13 +145,67 @@ def _work(args):
 def _remap(x, idmap):
     """ESPN athlete ids -> NBA ids inside one game dict."""
     m = lambda e: idmap.get(str(e), f"e{e}")  # noqa: E731
-    x["players"] = {m(e): v for e, v in x["players"].items()}
+    # Two ESPN ids on one NBA id (a second id ESPN used for the same man) kept whichever came last until Dec
+    # 2026, sometimes a row of no minutes over the real one (Matt Maloney, Dec 17 2002: 0 seconds against 23
+    # box minutes). espn_tables.aliases now joins such ids first; if two still meet, the one who played more stays.
+    players = {}
+    for e, v in x["players"].items():
+        k = m(e)
+        if k not in players or (v.get("sec") or 0) > (players[k].get("sec") or 0):
+            players[k] = v
+    x["players"] = players
     for t in x["team"].values():
         t["starters"] = [m(e) for e in t["starters"]]
     for s in x["stints"]:
         s[3] = [m(e) for e in s[3]]
         s[4] = [m(e) for e in s[4]]
     return x
+
+
+def parser_version():
+    """A fingerprint of the code that turns an ESPN game into a season file's game. A season file from
+    other code is re-read (B17, Dec 2026: 2002-03's file was built Oct 27, before the parser read threes
+    from the play text on Oct 30, and stayed "up to date" on its game count, every three a zero)."""
+    import hashlib
+    h = hashlib.sha1()
+    here = os.path.dirname(os.path.abspath(__file__))
+    for f in ("gamefile.py", os.path.join("..", "espn_tables.py"), os.path.join("..", "ext_pbp.py")):
+        with open(os.path.join(here, f), "rb") as fh:
+            h.update(fh.read())
+    import inspect                      # the NBA-id join is part of what a season file holds (Dec 2026)
+    for fn in (nba_game_index, join_nba_ids):
+        h.update(inspect.getsource(fn).encode())
+    return h.hexdigest()[:12]
+
+
+def fill_core_odds(games, core):
+    """The line from ESPN's core odds feed where the game page has none (B22: 2023-24, 2024-25, 256 games of
+    2025-26), in place. -> how many games it filled."""
+    filled = 0
+    for x in games:
+        if x.get("odds") is None and core.get(x["gid"]):
+            x["odds"] = GF.pick_core_odds(core[x["gid"]])
+            filled += x["odds"] is not None
+    return filled
+
+
+def unlined_warning(season, games, n_core):
+    """A season from 2015-16 whose finals mostly lack a line and that has no core odds file: the build would
+    publish it without lines (wave 3 review, F5). -> the warning, or None."""
+    if season < "2015-16" or n_core:
+        return None
+    fin = [x for x in games if x.get("stype") in (2, 3)]
+    miss = sum(1 for x in fin if x.get("odds") is None)
+    if fin and miss > 0.05 * len(fin):
+        return (f"{season}: {miss} of {len(fin)} games have no line and there is no core odds file; "
+                f"run `python3 espn_games.py odds {season}` and process again before building")
+    return None
+
+
+def stale(old, n_games, n_core=0):
+    """Must a season file be read again? When ESPN has games it lacks, other parsing code made it, or the core
+    odds feed has answered for games it had not (B22)."""
+    return old.get("n_games") != n_games or old.get("parser") != parser_version() or old.get("core_odds", 0) != n_core
 
 
 def process(season, workers=6, force=False, log=print):
@@ -104,13 +215,16 @@ def process(season, workers=6, force=False, log=print):
     if not idx:
         log(f"{season}: no ESPN games cached")
         return None
+    core = G.load_core_odds(season)
     if os.path.exists(dst) and not force:
         try:
             with gzip.open(dst, "rt") as fh:
                 old = json.load(fh)
-            if old.get("n_games") == len(idx):
+            if not stale(old, len(idx), len(core)):
                 log(f"{season}: up to date ({len(idx)} games)")
                 return dst
+            if old.get("parser") != parser_version():
+                log(f"{season}: made by other parsing code ({old.get('parser')}), read again")
         except Exception:  # noqa
             pass
     t0 = time.time()
@@ -123,47 +237,53 @@ def process(season, workers=6, force=False, log=print):
                 continue
             x["stype"] = idx[gid][1]
             games.append(x)
+    filled = fill_core_odds(games, core)
+    warn = unlined_warning(season, games, len(core))
+    if warn:
+        log("WARNING " + warn)
     # ids
     year = int(season[:4])
     players = archive_players(season)
     matcher = Matcher(players)
+    on_cards = {str(p["id"]) for p in players}
+    saved = espn_ids()
     seen, idmap, unmapped = {}, {}, {}
     for x in games:
         for e, pl in x["players"].items():
             if e in seen:
                 continue
+            # NBA Savant's own ESPN -> NBA id map first (the cloud refresh keeps it), where the id
+            # is on one of the season's cards; the name match after that. Until Dec 2026 only the
+            # name match ran, so a player the cloud had matched but the name matcher missed stayed
+            # "e<ESPN id>" in the stints and the rotation.
+            nid = saved.get(str(e))
+            if nid is not None and str(nid) not in on_cards:
+                nid = None
             key = TM.franchise(pl["team"])
-            nid = matcher.find(pl["name"], TM.nba_abbr(key, year) if key else pl["team"])
+            if nid is None:
+                nid = matcher.find(pl["name"], TM.nba_abbr(key, year) if key else pl["team"])
             seen[e] = nid
             if nid is not None:
                 idmap[str(e)] = int(nid) if str(nid).isdigit() else nid
             else:
-                unmapped[str(e)] = pl["name"]
+                unmapped[str(e)] = pl["name"] or f"ESPN {e}"
     names = {}
     for x in games:
         for e, pl in x["players"].items():
             names[idmap.get(str(e), f"e{e}")] = {"name": pl["name"], "team": TM.franchise(pl["team"]) or pl["team"]}
         _remap(x, idmap)
     # NBA game ids
-    nba = nba_game_index(season)
-    joined = 0
-    for x in games:
-        hit = None
-        for d in (0, 1, -1):
-            day = (dt.date.fromisoformat(x["date"]) + dt.timedelta(days=d)).isoformat()
-            hit = nba.get((day, x["home"])) or nba.get((day, x["away"]))   # the NBA and ESPN can disagree on the designated home side abroad
-            if hit:
-                break
-        x["nba_gid"] = hit[0] if hit else None
-        joined += bool(hit)
+    joined = join_nba_ids(games, nba_game_index(season))
+    for k, v in sorted(shared_nba_ids(games).items()):
+        log(f"{season}: NBA game {k} is on {len(v)} ESPN games ({', '.join(v)})")
     out = {"season": season, "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-           "n_games": len(idx), "players": {str(k): v for k, v in names.items()}, "idmap": idmap,
+           "n_games": len(idx), "parser": parser_version(), "core_odds": len(core), "core_odds_filled": filled, "players": {str(k): v for k, v in names.items()}, "idmap": idmap,
            "unmapped": sorted(set(unmapped.values())), "errors": errors, "games": games}
     with gzip.open(dst + ".tmp", "wt") as fh:
         json.dump(out, fh, separators=(",", ":"))
     os.replace(dst + ".tmp", dst)
     log(f"{season}: {len(games)} games ({sum(1 for x in games if x['stype'] == 3)} playoff), {len(idmap)} players mapped, "
-        f"{len(unmapped)} not, {joined} joined to NBA ids, {len(errors)} errors ({time.time() - t0:.0f}s, {os.path.getsize(dst) // 1024} KB)")
+        f"{len(unmapped)} not, {joined} joined to NBA ids, {filled} lines from the core odds feed, {len(errors)} errors ({time.time() - t0:.0f}s, {os.path.getsize(dst) // 1024} KB)")
     return dst
 
 

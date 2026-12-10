@@ -231,6 +231,12 @@ TOT, LEAGUE, N_LEAGUE, AT_POS = ranks()
 
 
 # ------------------------------------------------------------------ sections
+def carried_note(s):
+    """A figure carried forward says so first, whatever else is known about it."""
+    cf = s['detail'].get('carried_forward')
+    return cf and f"carried forward: last listed by {cf['source']} on {cf['last_seen']}; {cf['why']}"
+
+
 def year_rows(c):
     out = []
     ext_start = (c.get('contract_check') or {}).get('starts')
@@ -268,10 +274,8 @@ def year_rows(c):
                     'option': kind, 'option_deadline': dl, 'guarantee': s.get('guarantee'),
                     'dead_money': s['dead_money'], 'two_way': s['two_way'], 'tag': s['verification'], 'marker': s.get('marker'),
                     'figure_basis': s.get('figure_basis'), 'sources': s['sources'], 'checked': s.get('as_of') or AS_OF,
-                    'note': (s['detail'].get('rule_supported') or {}).get('evidence') or (s['detail'].get('hand_checked') or {}).get('fact')
-                    or (s['detail']['note'] if s['detail'].get('espn_dead_money') else None)
-                    or (f"carried forward: last listed by {s['detail']['carried_forward']['source']} on {s['detail']['carried_forward']['last_seen']}; {s['detail']['carried_forward']['why']}"
-                        if s['detail'].get('carried_forward') else None),
+                    'note': carried_note(s) or (s['detail'].get('rule_supported') or {}).get('evidence') or (s['detail'].get('hand_checked') or {}).get('fact')
+                    or (s['detail']['note'] if s['detail'].get('espn_dead_money') else None),
                     **({'last_seen': s['detail']['carried_forward']['last_seen']} if s['detail'].get('carried_forward') else {})})
     return out
 
@@ -792,18 +796,18 @@ def dataroom():
         write('salaries', s_, sal_cols, sorted(rows, key=lambda r: (r[4] or '', -(r[7] or 0))))
     pay_cols = ['season', 'team', 'team_code', 'team_name', 'team_salary', 'tax_team_salary', 'line', 'tax_level', 'tax_owed', 'repeater',
                 'repeater_basis', 'reported_taxpayer', 'reported_bill', 'reported_source', 'hard_cap', 'coverage', 'roster_share_with_salary',
-                'players_with_salary', 'dead_money_rows', 'last_game']
+                'players_with_salary', 'dead_money_rows', 'last_game', 'tax_bill', 'tax_bill_basis']
     pby = defaultdict(list)
     for k, v in hist_teams.items():
         pby[v['season']].append([v['season'], v['team'], v.get('team_code'), v.get('team_name'), v['team_salary'], v['tax_team_salary'], v['line'],
                                  (TH.get(v['season'], {}).get('tax_level') or {}).get('value'), v['tax_owed'], v.get('repeater'), v.get('repeater_basis'),
                                  v.get('reported_taxpayer'), v.get('reported_bill'), v.get('reported_source'), None, v['coverage'],
-                                 v['roster_share_with_salary'], v['players_with_salary'], v['dead_money_rows'], v['last_game']])
+                                 v['roster_share_with_salary'], v['players_with_salary'], v['dead_money_rows'], v['last_game'], v.get('tax_bill'), v.get('tax_bill_basis')])
     for t, v in T27.items():
         hc = 'first apron' if t in STATUS['hard_capped_first_apron'] else 'second apron' if t in STATUS['hard_capped_second_apron'] else None
         cov = 'season in progress' if v.get('complete', True) else 'incomplete: ' + '; '.join(f"{x['player']}, {x.get('short') or 'salary not yet reported'}" for x in v['missing'])
         pby[SEASON].append([SEASON, t, t, LATEST_NAME.get(t), v['team_salary'], None, v['line'], TH[SEASON]['tax_level']['value'], None, None, None,
-                            None, None, None, hc, cov, None, v['players'], None, None])
+                            None, None, None, hc, cov, None, v['players'], None, None, None, None])
     for s_, rows in pby.items():
         write('team_payroll', s_, pay_cols, sorted(rows, key=lambda r: r[1]))
     th_cols = ['season', 'salary_cap', 'tax_level', 'first_apron', 'second_apron', 'minimum_team_salary', 'mle_non_taxpayer', 'mle_taxpayer',
@@ -843,6 +847,8 @@ def dataroom():
                      'repeater': C('bool', 'charged the repeater rate'), 'repeater_basis': C('text', 'reported (with source) or computed'),
                      'reported_taxpayer': C('bool', 'on the reported taxpayer list', 'Hoops Rumors and the sources it cites', '2011-12'),
                      'reported_bill': C('$', 'the reported tax bill, where published', 'Hoops Rumors and the sources it cites', '2011-12'), 'reported_source': C('url', 'where the list or bill is from'),
+                     'tax_bill': C('$', 'the bill GM Savant shows as tax_paid: reported_bill where there is one, else tax_owed at the share the league charged (2019-20: 85.4%)', 'build_history.tax_bill (B40, Dec 2026)', '2001-02'),
+                     'tax_bill_basis': C('text', 'reported, reported (estimate) or computed', 'build_history.tax_bill'),
                      'hard_cap': C('text', 'hard-capped at the first or second apron (2026-27)', 'Hoops Rumors', '2026-27'), 'coverage': C('text', 'complete: every player who played has a salary on file; partial otherwise'),
                      'roster_share_with_salary': C('share', 'share of players who played with a salary on file (two-way players with no figure left out)'),
                      'players_with_salary': C('count', 'players with a salary on the team list'), 'dead_money_rows': C('count', 'salaries for players who did not play for the team'),

@@ -178,6 +178,52 @@ def load_bundle(out, season):
         return pickle.load(fh)
 
 
+def coach_on(ts, date, latest=False):
+    """The coach of a team's game on `date`, from its season's tenures (first and last game dates): the
+    tenure whose span holds the date; failing that, with `latest`, the tenure that ran latest before it.
+
+    `latest` is for two kinds of game no tenure spans. The season in progress: registry.py (a Mac step)
+    last saw the schedule some days ago, so a game after its last look goes to the coach of record; a
+    coach change since then shows once the Mac runs the registry again. And a play-in game (B26, Dec
+    2026): the registry reads the regular season and the playoffs only, so a team knocked out in the
+    play-in had no coach for those games (37 team-games, 2019-20 to 2025-26); it is the coach of its
+    last regular-season game, the rule registry.py uses for the playoffs."""
+    for t in ts:
+        if t["first"] and t["last"] and t["first"] <= date <= t["last"]:
+            return t["coach"]
+    if latest:
+        prior = [t for t in ts if t["first"] and t["first"] <= date]
+        if prior:
+            return max(prior, key=lambda t: t["last"] or t["first"])["coach"]
+    return None
+
+
+def takes_latest(season, kind, live):
+    """Does a game with no tenure spanning its date go to the team's latest coach (coach_on's `latest`)? In a
+    live season, and for a play-in game ("PI" in the games table, stype 5 in a game file) in any season (B26)."""
+    return season in live or kind in ("PI", 5)
+
+
+def game_coach(season, team, date, kind, nba_gid, amap, ten_by, live):
+    """The head coach of one team-game: the registry's assignment by NBA game id, else by date (coach_on), with
+    the latest coach in a live season and in the play-in (takes_latest). `kind` is the games table's type
+    ("RS", "PO", "PI") or a game file's stype (2, 3, 5)."""
+    c = amap.get(nba_gid, {}).get(team) if nba_gid else None
+    return c or coach_on(ten_by.get((season, team), []), date, latest=takes_latest(season, kind, live))
+
+
+def acting_coach(acts, date, coach):
+    """The fill-in who coached a team-game that is `coach`'s on the record (registry.json "acting", one row per
+    HC_FIXES stint of the team-season), else None. The game stays the head coach of record's: coach, the
+    stints, decisions and units tables, and the pages keep it his, as the books do (B27, option C, decided
+    by Claude (chat) on Adam's behalf: REVIEW). Until Dec 2026 the game was the acting coach's, so Kenny
+    Atkinson was Golden State's head coach for Feb 12 2024 and the GM Savant graded his "hire"."""
+    for x in acts:
+        if x["first"] <= date <= x["last"] and coach == x["acting_for"]:
+            return x["coach"]
+    return None
+
+
 def pass_one(seasons, reg, public, out, refresh=None):
     """refresh: None rebuilds every season; a list rebuilds only those and reloads the others'
     saved bundles (merge mode: the season in progress after a slate), so pass two sees the whole
@@ -189,20 +235,9 @@ def pass_one(seasons, reg, public, out, refresh=None):
         ten_by[(t["season"], t["team"])].append(t)
 
     live = set(refresh or []) | {current_season()}
-
-    def who_date(season, team, date):
-        ts = ten_by.get((season, team), [])
-        for t in ts:
-            if t["first"] and t["last"] and t["first"] <= date <= t["last"]:
-                return t["coach"]
-        # The season in progress: registry.py (a Mac step) last saw the schedule some days ago, so a
-        # game after its last look goes to the coach of record, the tenure that ran latest. A coach
-        # change since then shows once the Mac runs the registry again.
-        if season in live:
-            prior = [t for t in ts if t["first"] and t["first"] <= date]
-            if prior:
-                return max(prior, key=lambda t: t["last"] or t["first"])["coach"]
-        return None
+    acts_by = defaultdict(list)
+    for x in reg.get("acting") or []:
+        acts_by[(x["season"], x["team"])].append(x)
 
     bundles = {}
     prev_min = None
@@ -245,13 +280,14 @@ def pass_one(seasons, reg, public, out, refresh=None):
         amap = {s: assign.get(season, {}) for s in (season,)}[season]
 
         def who_row(r):
-            c = amap.get(r.get("nba_gid"), {}).get(r["team"]) if r.get("nba_gid") else None
-            return c or who_date(season, r["team"], r["date"])
+            return game_coach(season, r["team"], r["date"], r.get("type"), r.get("nba_gid"), amap, ten_by, live)
 
         def who_g(g, team):
-            c = amap.get(g.get("nba_gid"), {}).get(team) if g.get("nba_gid") else None
-            return c or who_date(season, team, g["date"])
+            return game_coach(season, team, g["date"], g.get("stype"), g.get("nba_gid"), amap, ten_by, live)
         rows = CX.build(season, logs, proc, who_row, impact, arch, prev_min=prev_min)
+        for r in rows:          # on every row, so the column is there in a season with no fill-in too
+            r["acting_coach"] = acting_coach(acts_by.get((season, r["team"]), ()), r["date"], r.get("coach"))
+        check_gids(season, year, rows, finished=season != current_season())
         # league shooting for luck
         fg3m = fg3a = ftm = fta = 0.0
         for g in games:
@@ -315,6 +351,22 @@ def pass_one(seasons, reg, public, out, refresh=None):
         if proc:
             del proc, games
     return bundles
+
+
+def check_gids(season, year, rows, finished, log=log):
+    """Every game played from 2002-03 has an ESPN game. Dec 2026: four 2025-26 playoff games whose ESPN fetch
+    failed on Oct 27 vanished from the index, and their rows went out with no gid. A finished season with one
+    stops the build (fetch the season again: espn_games.py fetch <season>); the season in progress warns, as
+    tonight's games may not be fetched yet."""
+    nogid = [r for r in rows if not r.get("gid")]
+    if not nogid or year < 2002:
+        return
+    if finished:
+        raise SystemExit(f"{season}: {len(nogid)} team-game(s) with no ESPN game, e.g. "
+                         + ", ".join(f"{r['date']} {r['team']} v {r['opp']} ({r.get('nba_gid')})" for r in nogid[:6])
+                         + f"; run espn_games.py fetch {season}, then process.py {season}")
+    log(f"::warning::{season}: {len(nogid)} team-game(s) with no ESPN game yet: "
+        + ", ".join(f"{r['date']} {r['team']}" for r in nogid[:6]))
 
 
 def _through(dates):
@@ -384,6 +436,8 @@ def write_rotation_table(out, season, rot_rs, rot_po, names):
                 for pid, iv in gr["iv"].items():
                     pc = gr["pc"].get(pid) or [0, 0, 0, 0, 0]
                     data.append([gr["gid"], gr["date"], team, coach, kind, pid, names.get(pid), iv] + pc)
+                for pid, iv in (gr.get("iv_other") or {}).items():
+                    data.append([gr["gid"], gr["date"], team, coach, kind, pid, names.get(pid), iv] + [None] * 5)
     dump(os.path.join(out, "data", "rotation", f"{season}.json.gz"), dict(table="rotation", season=season, through=_through(x[1] for x in data), columns=cols, rows=data), gz=True)
 
 
@@ -449,11 +503,14 @@ def pass_two(bundles, reg, odds, public, out, seasons):
                 if sp:
                     E.update(w_spread=round(sum(r["w"] - pwin(r["spread"]) for r in sp), 2), spread_g=len(sp))
             u = b["units"].get((team, coach))
+            # "left on the table" sits in the Rotation Map, so only a coach-team-season with one gets it: since
+            # Dec 2026 a stint whose games all have partial play-by-play has no Rotation Map (Kevin McHale's 11
+            # games of 2015-16), and a rotation made here holding only this number broke season_values
             if u and parts:
                 for x in u["units5"]:
                     x["proj"] = MD.project(parts, x)
                 used = [x for x in u["units5"] if x.get("proj") is not None]
-                if used:
+                if used and c.get("rotation"):
                     best = max(x["proj"] for x in used)
                     mins = sum(x["min"] for x in used) or 1.0
                     c.setdefault("rotation", {})["left_table"] = round(sum(x["min"] * (best - x["proj"]) for x in used) / mins, 2)
@@ -482,11 +539,44 @@ def pass_two(bundles, reg, odds, public, out, seasons):
     by_coach = defaultdict(list)
     for k in values:
         by_coach[k[2]].append(k)
-    careers = {slug: MD.career([(k, None) for k in keys], values) for slug, keys in by_coach.items()}
-    hc_seasons = {slug: len({r["season"] for r in c["hc"]}) for slug, c in coaches.items()}
-    eligible = {slug for slug, keys in by_coach.items() if hc_seasons.get(slug, 0) >= CF.MIN_CAREER_SEASONS and sum(games_of[k] for k in keys) >= CF.MIN_CAREER_GAMES}
-    career_pct, pools = MD.career_percentiles(careers, eligible)
-    log(f"career pool: {len(eligible)} coaches with {CF.MIN_CAREER_SEASONS}+ seasons and {CF.MIN_CAREER_GAMES}+ games since 1996-97")
+    data_first = min(bundles)
+
+    def first_of(key):
+        """Where a stat's window starts inside the game-level data (1996-97 on)."""
+        return max(CF.BY_KEY[key]["first"], data_first)
+
+    def career_weight(k, key):
+        """Tempo control's season weight is its Σx² (MD.career): the career is Σxy ÷ Σx², as on the tile."""
+        return (((cts_index[k].get("splits") or {}).get("tempo") or {}).get("sxx") or None) if key == "tempo_ctl" else None
+    careers = {slug: MD.career([(k, None) for k in keys], values, first_of, career_weight) for slug, keys in by_coach.items()}
+
+    def in_window(slug, first):
+        ns, ng = MD.window_sample(by_coach.get(slug, []), games_of, first)
+        return ns >= CF.MIN_CAREER_SEASONS and ng >= CF.MIN_CAREER_GAMES
+    # the ranked-career flag (comps, scouting, the page): 3+ seasons and 150+ games in the game-level data.
+    # Each stat is then ranked only for coaches with 3+ seasons and 150+ games inside its own window (B18:
+    # until Dec 2026 the seasons were his whole record back to 1946-47 and the games 1996-97 on, so Don
+    # Chaney topped "Closes with his best five", a 2002-03 stat, on 121 games in two seasons there).
+    eligible = {slug for slug in by_coach if in_window(slug, data_first)}
+    stat_ok = {(slug, key) for slug in eligible for key in CF.BY_KEY if in_window(slug, first_of(key))}
+
+    def line_share(slug):
+        """Share of his regular-season games since 2015-16 that have a closing line (B22)."""
+        ks = [k for k in by_coach.get(slug, []) if k[0] >= "2015-16"]
+        g = sum(cts_index[k]["results"]["g"] for k in ks)
+        return sum((cts_index[k].get("expect") or {}).get("spread_g") or 0 for k in ks) / g if g else 0.0
+    # Career percentiles (B01, B08): each season's value placed among that season's coaches first, those
+    # placements weighted over his seasons inside the stat's window, and the averages ranked among the
+    # coaches who qualify for the stat (MD.career_season_ranks says why the averages are ranked, not shown).
+    # Until Dec 2026 raw career values were ranked across coaches back to 1996-97, so a league-wide trend
+    # read as style: Mitch Johnson's pace was 90th and his defence 12th while his Spurs ranked mid-pack in
+    # pace and 3rd in defence.
+    def qualifies(slug, key):
+        return MD.qualifies_for(key, careers[slug].get(key), (slug, key) in stat_ok, line_share(slug) if key in CF.MARKET_STATS else 1.0)
+    placements = MD.season_placements(values, games_of, cur)
+    career_pct, season_avg, pools = MD.career_season_ranks({slug: by_coach[slug] for slug in eligible}, values, placements, games_of, first_of, qualifies)
+    log(f"career pool: {len(eligible)} coaches with {CF.MIN_CAREER_SEASONS}+ seasons and {CF.MIN_CAREER_GAMES}+ games since {data_first}; "
+        f"each stat ranked inside its own window: his average season percentile, ranked among the stat's pool")
     # ---- fingerprints and comps
     fp = MD.fingerprints(season_pct, by_coach, games_of)
     comps, dist, closer = MD.comps(fp, eligible)
@@ -549,11 +639,51 @@ def pass_two(bundles, reg, odds, public, out, seasons):
         for key, pairs in d.items():
             for k, p in MD.pct_rank(pairs).items():
                 team_pct[k][key] = p
+    # ---- the all-time record (B02, B23, B19): the game-level record for every season the data holds,
+    # Basketball-Reference's rows (NBA and BAA) only for the seasons before it. Until Dec 2026 it was the
+    # B-Ref scrape alone, stale for every active coach (Johnson 95-67 against 113-70 in the games) and
+    # missing the BAA; the Win % board, "since 1946-47", read the game-level data alone (1996-97 on).
+    data_seasons = set(bundles)
+    # Acting coaches (registry.HC_FIXES): the record books credit the games to the man he stood in for, and the
+    # all-time record, Win %, titles and playoff rate follow the books (F1 of the wave 3 review). Since B27
+    # (Dec 2026, option C) the registry keeps those games the head coach of record's, so no coach-team-season
+    # is an acting stint and acting_of is None throughout; the stints are listed on both men's pages
+    # ("acting"). A registry.json from before B27 still reads right here.
+    ten_of = {(t["season"], t["team"], t["coach"]): t for t in reg["tenures"]}
+    acting_of = lambda k: (ten_of.get(k) or {}).get("acting_for")   # noqa: E731
+    credited_in = defaultdict(list)
+    for t in reg["tenures"]:
+        if t.get("acting_for"):
+            credited_in[t["acting_for"]].append(t)
+    team_keys = defaultdict(list)
+    for k in cts_index:
+        team_keys[(k[0], k[1])].append(k)
+    champ = MD.champions(team_keys, lambda k: cts_index[k]["results"], lambda k: (ten_of.get(k) or {}).get("last"))
+    champ_credit = {ts: acting_of(k) or k[2] for ts, k in champ.items()}
+    # the season in progress, until its Finals are over (F6: current_season() keeps a finished season
+    # "current" from June to September, so it was left out of every finished-season count)
+    live = cur if cur in data_seasons and not any(ts[0] == cur for ts in champ) else None
+
+    def all_time(slug):
+        c = coaches[slug]
+        pre = [r for r in c["hc"] if r["lg"] in ("NBA", "BAA") and r["season"] not in data_seasons]
+        at = MD.book_record(by_coach.get(slug, []), lambda k: cts_index[k]["results"], acting_of, credited_in.get(slug, []), pre,
+                            sum(1 for who in champ_credit.values() if who == slug), live)
+        at["coy"] = [a[0] for a in c["awards"] if a[2] == "Coach of the Year"]
+        return at
+    alltime = {slug: all_time(slug) for slug, c in coaches.items() if c["hc"] or by_coach.get(slug)}
     # ---- coach pages
     tenures = reg["tenures"]
     ten_by_coach = defaultdict(list)
     for t in tenures:
         ten_by_coach[t["coach"]].append(t)
+    acting_by = defaultdict(list)         # the acting stints on both men's pages (B27)
+    for x in reg.get("acting") or []:
+        row = dict(season=x["season"], team=x["team"], first=x["first"], last=x["last"], g=x["g"], w=x["w"], l=x["l"], pg=x["pg"], pw=x["pw"], pl=x["pl"],
+                   acting=x["coach"], acting_name=coaches.get(x["coach"], {}).get("name"), credited=x["acting_for"], credited_name=coaches.get(x["acting_for"], {}).get("name"),
+                   note=x["note"], source=x["source"], confirmed=x["confirmed"])
+        acting_by[x["coach"]].append(row)
+        acting_by[x["acting_for"]].append(row)
     index_rows = []
     staff_index = defaultdict(list)       # assistants: (season, team, head coach)
     for season, teams_ in reg["staff"].items():
@@ -573,10 +703,10 @@ def pass_two(bundles, reg, odds, public, out, seasons):
     pages = 0
     for slug, c in coaches.items():
         keys = sorted(by_coach.get(slug, []))
-        if not keys and not c["hc"] and slug not in staff_index:
+        if not keys and not c["hc"] and slug not in staff_index and slug not in acting_by:
             continue
         hc_rows = c["hc"]
-        first_hc = min((r["season"] for r in hc_rows), default=None)
+        first_hc = min([r["season"] for r in hc_rows] + [k[0] for k in keys], default=None)   # the scrape can predate a first season
         born = c.get("born")
         age_first = None
         if born and first_hc:
@@ -590,12 +720,12 @@ def pass_two(bundles, reg, odds, public, out, seasons):
             season, team, coach = k
             cc = cts_index[k]
             R, E = cc["results"], cc.get("expect") or {}
-            season_rows.append(dict(season=season, team=team, g=R["g"], w=R["w"], l=R["l"], pg=R["pg"], pw=R["pw"], pl=R["pl"], rounds=R["rounds"], title=bool(R["won_last"] and R["rounds"] >= 4),
+            season_rows.append(dict(season=season, team=team, g=R["g"], w=R["w"], l=R["l"], pg=R["pg"], pw=R["pw"], pl=R["pl"], rounds=R["rounds"], title=champ.get((season, team)) == k,
                                     net=R["net"], adj_net=R["adj_net"], exp=E, values=values[k], pct=season_pct.get(k, {}), ranked=games_of[k] >= CF.MIN_SEASON_GAMES,
                                     live_pct=live_pct.get(k) or None, live_pools=(live_pools if live_pct.get(k) else None),
                                     rotation=cc.get("rotation"), management=cc.get("management"), splits=cc.get("splits"), identity=cc.get("identity"), mvi=cc.get("mvi"),
                                     units=cc.get("units"), playoffs=cc.get("playoffs"), development=cc.get("development"), staff=cc.get("staff"), nba=cc.get("nba"),
-                                    in_progress=season == cur))
+                                    in_progress=season == live))
         # tenures with first-time / rehire
         tens = sorted(ten_by_coach.get(slug, []), key=lambda t: t["first"])
         stints = []
@@ -609,20 +739,25 @@ def pass_two(bundles, reg, odds, public, out, seasons):
                                    pg=t["pg"], pw=t["pw"], pl=t["pl"], acting_for=t.get("acting_for"), note=t.get("note"), source=t.get("source"),
                                    rehire=any(r["season"] < t["season"] for r in hc_rows)))
         # arrival effect per stint
+        # v and p run [the season before, each of his seasons there, the season after]: until Dec 2026 they
+        # held his first season only, so Johnson's Spurs read 2023-24 -> 2024-25 -> "—" with 2025-26 and
+        # 2026-27 nowhere (B05)
         arrivals = []
         for s_ in stints:
-            y0 = int(s_["first_season"][:4])
-            before, first, after = team_vals.get((season_label(y0 - 1), s_["team"])), team_vals.get((s_["first_season"], s_["team"])), None
-            y1 = int(s_["last_season"][:4])
-            after = team_vals.get((season_label(y1 + 1), s_["team"]))
-            if first and (before or after):
-                kb, kf, ka = (season_label(y0 - 1), s_["team"]), (s_["first_season"], s_["team"]), (season_label(y1 + 1), s_["team"])
-                arrivals.append(dict(team=s_["team"], before_season=season_label(y0 - 1) if before else None, first_season=s_["first_season"], last_season=s_["last_season"], after_season=season_label(y1 + 1) if after else None,
-                                     rows={key: dict(v=[before.get(key) if before else None, first.get(key), after.get(key) if after else None],
-                                                     p=[team_pct.get(kb, {}).get(key) if before else None, team_pct.get(kf, {}).get(key), team_pct.get(ka, {}).get(key) if after else None])
+            y0, y1 = int(s_["first_season"][:4]), int(s_["last_season"][:4])
+            his = [season_label(y) for y in range(y0, y1 + 1)]
+            kb, ka = (season_label(y0 - 1), s_["team"]), (season_label(y1 + 1), s_["team"])
+            before, after, first = team_vals.get(kb), team_vals.get(ka), team_vals.get((s_["first_season"], s_["team"]))
+            if first and (before or after or len(his) > 1):
+                ks = [kb] + [(x, s_["team"]) for x in his] + [ka]
+                tv = [team_vals.get(k) for k in ks]
+                arrivals.append(dict(team=s_["team"], before_season=kb[0] if before else None, first_season=s_["first_season"], last_season=s_["last_season"], after_season=ka[0] if after else None,
+                                     seasons=his, in_progress=live if live in his else None,
+                                     rows={key: dict(v=[t.get(key) if t else None for t in tv], p=[team_pct.get(k, {}).get(key) if t else None for k, t in zip(ks, tv)])
                                            for key in ARRIVAL_KEYS if first.get(key) is not None}))
         cv = careers.get(slug, {})
         cp = career_pct.get(slug, {})
+        ca = season_avg.get(slug, {})
         node = tree_nodes.get(slug, {})
         page = dict(
             id=slug, name=c["name"], version=VERSION,
@@ -632,17 +767,17 @@ def pass_two(bundles, reg, odds, public, out, seasons):
             records=[dict(season=r["season"], team=r["franchise"] or r["team"], lg=r["lg"], g=r["g"], w=r["w"], l=r["l"], pg=r["pg"], pw=r["pw"], pl=r["pl"], finish=r["finish"], remarks=r["remarks"]) for r in hc_rows],
             assistant=[dict(season=r["season"], team=r["franchise"] or r["team"], lg=r["lg"], role=r["role"], heads=sorted(h for h in heads_by_ts.get((r["season"], r["franchise"]), ()) if h != slug) if r.get("franchise") else []) for r in c["ast"]] + [dict(season=x["season"], team=x["team"], lg="NBA", role=x["role"], heads=x["heads"], src=x["src"]) for x in staff_index.get(slug, []) if not any(r["season"] == x["season"] and (r["franchise"] or r["team"]) == x["team"] for r in c["ast"])],
             stints=stints, seasons=season_rows,
-            career=dict(eligible=slug in eligible, stats={k: dict(v=v[0], n=v[1], seasons=v[2], pct=cp.get(k), pool=pools.get(k)) for k, v in cv.items()},
+            acting=sorted(acting_by.get(slug, []), key=lambda x: x["first"]),
+            career=dict(eligible=slug in eligible, stats={k: dict(v=v[0], n=v[1], seasons=v[2], pct=cp.get(k), avg=ca.get(k), pool=pools.get(k) or None, first=first_of(k)) for k, v in cv.items()},
                         g=sum(games_of[k] for k in keys), w=sum(cts_index[k]["results"]["w"] for k in keys), l=sum(cts_index[k]["results"]["l"] for k in keys),
                         pw=sum(cts_index[k]["results"]["pw"] for k in keys), pl=sum(cts_index[k]["results"]["pl"] for k in keys),
-                        po_seasons=sum(1 for k in keys if cts_index[k]["results"]["pg"]), titles=sum(1 for k in keys if cts_index[k]["results"]["won_last"] and cts_index[k]["results"]["rounds"] >= 4),
-                        w_talent_sum=round(sum(cts_index[k]["expect"]["w82"] - cts_index[k]["expect"]["exp_w82"] for k in keys if cts_index[k].get("expect", {}).get("exp_w82") is not None) if keys else 0, 2),
-                        w_talent_sum_raw=round(sum(cts_index[k]["results"]["w"] - cts_index[k]["expect"]["exp_w"] for k in keys if cts_index[k].get("expect", {}).get("exp_w") is not None), 2) if keys else 0,
+                        po_seasons=sum(1 for k in keys if cts_index[k]["results"]["pg"]), titles=sum(1 for k in keys if champ.get((k[0], k[1])) == k),
+                        w_talent_sum=round(sum(cts_index[k]["expect"]["w82"] - cts_index[k]["expect"]["exp_w82"] for k in keys if k[0] >= first_of("w_talent") and cts_index[k].get("expect", {}).get("exp_w82") is not None) if keys else 0, 2),
+                        w_talent_sum_raw=round(sum(cts_index[k]["results"]["w"] - cts_index[k]["expect"]["exp_w"] for k in keys if k[0] >= first_of("w_talent") and cts_index[k].get("expect", {}).get("exp_w") is not None), 2) if keys else 0,
+                        w_talent_since=first_of("w_talent"),
                         w_market_sum_raw=round(sum(cts_index[k]["results"]["w"] - cts_index[k]["expect"]["market_total"] * cts_index[k]["results"]["g"] / 82.0 for k in keys if cts_index[k].get("expect", {}).get("market_total") is not None), 2) if keys else 0,
-                        all_time=dict(g=sum(r["g"] or 0 for r in hc_rows if r["lg"] == "NBA"), w=sum(r["w"] or 0 for r in hc_rows if r["lg"] == "NBA"), l=sum(r["l"] or 0 for r in hc_rows if r["lg"] == "NBA"),
-                                      seasons=hc_seasons.get(slug, 0), first=first_hc, last=max((r["season"] for r in hc_rows), default=None),
-                                      po_seasons=sum(1 for r in hc_rows if r["pg"]), titles=sum(1 for r in hc_rows if (r["remarks"] or "").startswith(("NBA Champions", "BAA Champions"))),
-                                      coy=[a[0] for a in c["awards"] if a[2] == "Coach of the Year"])),
+                        all_time=alltime.get(slug) or dict(g=0, w=0, l=0, pw=0, pl=0, seasons=0, finished=0, first=None, last=None, po_seasons=0, titles=0, coy=[], before=[], acting_out=[], acting_in=[]),
+                        stats_basis="season"),
             player_names={str(r[0]): bundles[k[0]]["names"].get(r[0]) for k in keys for r in (cts_index[k].get("development") or {}).get("players", [])},
             fingerprint=fp.get(slug), comps=[[b, d, cl, coaches[b]["name"]] for b, d, cl in comps.get(slug, [])],
             lineage=dict(mentor=node.get("mentor"), mentor_name=coaches[node["mentor"]]["name"] if node.get("mentor") else None, role=node.get("role"), also=[[a, coaches[a]["name"] if a in coaches else a, r] for a, r in node.get("also", [])],
@@ -681,9 +816,9 @@ def pass_two(bundles, reg, odds, public, out, seasons):
                 out_entries.append(dict(
                     coach=coach, coach_name=coaches[coach]["name"], first=r["game_rows"][0]["date"] if r["game_rows"] else None, last=r["game_rows"][-1]["date"] if r["game_rows"] else None,
                     rotation=dict(rows=r["rows"], games=r["games"], off_script=r["off_script"], by_cause=r["by_cause"], months=r["months"], closing=r["closing"], shape=r["shape"],
-                                  game_rows=[{k: v for k, v in gr.items() if k != "pc"} for gr in r["game_rows"]]),
+                                  game_rows=[{k: v for k, v in gr.items() if k not in ("pc", "iv_other")} for gr in r["game_rows"]]),
                     playoffs=dict(rows=po["rows"], games=po["games"], off_script=po["off_script"], by_cause=po["by_cause"], closing=po["closing"],
-                                  game_rows=[{k: v for k, v in gr.items() if k != "pc"} for gr in po["game_rows"]]) if po else None,
+                                  game_rows=[{k: v for k, v in gr.items() if k not in ("pc", "iv_other")} for gr in po["game_rows"]]) if po else None,
                     units5=u.get("units5", []), units2=u.get("units2", [])[:60], matrix=u.get("matrix", []), men=u.get("men", []), stagger=u.get("stagger"), onoff=u.get("onoff"),
                     team_rates=u.get("team_rates"), mvi=cts_index[(season, team, coach)].get("mvi")))
             tfile = dict(season=season, team=team, names=file_names, fair=b.get("fair_line"), parts=dict(a=parts["a"], b=parts["b"], pairs=parts["pairs"], pairings={}) if parts else None,
@@ -708,17 +843,53 @@ def pass_two(bundles, reg, odds, public, out, seasons):
         leaders.append(dict(id=id_, title=title, pool=pool, note=note, unit=fmt, season=season, kind=kind, rows=rows))
     def crow(slug, v, display, team=None, season=None):
         return dict(id=slug, name=coaches[slug]["name"], value=v, display=display, team=team, season=season)
-    el = sorted(eligible)
-    def career_board(key, title, lower=False, fmt=None, note=None):
+    def career_board(key, title, note=None):
+        """A career board in the card's order (B01, B08): his career percentile (his average season
+        percentile, ranked among the stat's pool) first, the raw career value breaking ties and shown
+        beside it."""
         s = CF.BY_KEY[key]
-        rows = [(cv_[key][0], slug) for slug, cv_ in careers.items() if slug in eligible and key in cv_ and cv_[key][1] >= s["thr"]]
-        rows.sort(key=lambda x: x[0], reverse=not (lower or s["lower"]))
-        board(key, title, [crow(slug, v, fmtv(s["unit"], v)) for v, slug in rows], f"head coaches with {CF.MIN_CAREER_SEASONS}+ seasons and {CF.MIN_CAREER_GAMES}+ games since {s['first']}", note or s["what"], s["unit"])
-    career_board("winpct", "Win %")
+        rows = [(career_pct[slug][key], careers[slug][key][0], slug) for slug in career_pct if key in career_pct[slug]]
+        rows.sort(key=lambda x: (-x[0], x[1] if s["lower"] else -x[1], x[2]))
+        board(key, title, [dict(crow(slug, v, f"{fmtv(s['unit'], v)} · {MD.ordinal(p)}"), pct=p) for p, v, slug in rows],
+              f"head coaches with {CF.MIN_CAREER_SEASONS}+ seasons and {CF.MIN_CAREER_GAMES}+ games, {first_of(key)} on; ordered by career percentile: his percentile within each season, games-weighted, ranked among them",
+              note or s["what"], s["unit"])
+    # Win % (B19): all-time, every season since 1946-47 (the game-level record from 1996-97, Basketball-
+    # Reference's before), among coaches with 3+ seasons and 150+ games in all.
+    wp = [(at["w"] / (at["w"] + at["l"]), at, slug) for slug, at in alltime.items() if at["seasons"] >= CF.MIN_CAREER_SEASONS and at["g"] >= CF.MIN_CAREER_GAMES and at["w"] + at["l"]]
+    wp.sort(key=lambda x: (-x[0], -x[1]["w"], x[2]))
+    board("winpct", "Win %", [dict(crow(slug, round(100.0 * v, 1), f"{100.0 * v:.1f}% · {at['w']}–{at['l']}"), w=at["w"], l=at["l"]) for v, at, slug in wp],
+          f"head coaches with {CF.MIN_CAREER_SEASONS}+ seasons and {CF.MIN_CAREER_GAMES}+ games since 1946-47 (BAA and NBA)",
+          "Regular-season winning percentage over his whole NBA and BAA record as the books keep it: the games from 1996-97 (an acting coach's games credited to the man he stood in for), Basketball-Reference's season records before.", "pct1")
     board("most_wins", "Most wins since 1996-97", [crow(slug, w, str(w)) for w, slug in sorted(((sum(cts_index[k]["results"]["w"] for k in keys), slug) for slug, keys in by_coach.items()), reverse=True)], "head coaches since 1996-97", "Regular-season wins in the games he coached, 1996-97 on.", "num0")
-    board("wins_above_talent", "Wins above talent", [crow(slug, v, fmtv("sgn1", v)) for v, slug in sorted(((round(sum(cts_index[k]["results"]["w"] - cts_index[k]["expect"]["exp_w"] for k in keys if cts_index[k].get("expect", {}).get("exp_w") is not None), 1), slug) for slug, keys in by_coach.items() if slug in eligible), reverse=True)], "head coaches with 3+ seasons, 2003-04 on", "Wins beyond what his rosters' prior-season impact predicted, added up over his career (expect.py).", "sgn1")
-    board("wins_above_market", "Wins above the market", [crow(slug, v, fmtv("sgn1", v)) for v, slug in sorted(((round(sum(cts_index[k]["results"]["w"] - cts_index[k]["expect"]["market_total"] * cts_index[k]["results"]["g"] / 82.0 for k in keys if cts_index[k].get("expect", {}).get("market_total") is not None), 1), slug) for slug, keys in by_coach.items() if slug in eligible), reverse=True)], "head coaches with 3+ seasons, 1996-97 on", "Wins beyond the preseason over/under, added up over his career.", "sgn1")
-    board("playoff_rate", "Playoff rate", [crow(slug, v, fmtv("pct1", v)) for v, slug in sorted(((round(100.0 * sum(1 for k in keys if cts_index[k]["results"]["pg"]) / len({k[0] for k in keys}), 1), slug) for slug, keys in by_coach.items() if slug in eligible), reverse=True)], "head coaches with 3+ seasons since 1996-97", "Share of his seasons (1996-97 on) that reached the playoffs.", "pct1")
+    for key, id_, title, label, what in (("w_talent", "wins_above_talent", "Wins above talent", "exp_w", "Wins beyond what his rosters' prior-season impact predicted, added up over his seasons from the stat's first (expect.py)."),
+                                         ("w_market", "wins_above_market", "Wins above the market", "market_total", "Wins beyond the preseason over/under, added up over his career.")):
+        def above(k, label=label):
+            E, R = cts_index[k].get("expect") or {}, cts_index[k]["results"]
+            if E.get(label) is None:
+                return None
+            return R["w"] - (E["exp_w"] if label == "exp_w" else E["market_total"] * R["g"] / 82.0)
+        rows = []
+        for slug, keys in by_coach.items():
+            if (slug, key) not in stat_ok:      # B18: the pool of the stat's own window, not the 1996-97 one
+                continue
+            xs = [x for x in (above(k) for k in keys if k[0] >= first_of(key)) if x is not None]
+            if xs:
+                rows.append((round(sum(xs), 1), slug))
+        rows.sort(key=lambda x: (-x[0], x[1]))
+        board(id_, title, [crow(slug, v, fmtv("sgn1", v)) for v, slug in rows], f"head coaches with {CF.MIN_CAREER_SEASONS}+ seasons and {CF.MIN_CAREER_GAMES}+ games, {first_of(key)} on", what, "sgn1")
+    # Playoff rate (B21): finished seasons only; the season in progress is neither a playoff season nor a
+    # miss, and seasons are the books' (an acting coach's stint is the other man's)
+    pr = []
+    for slug, keys in by_coach.items():
+        if slug not in eligible:
+            continue
+        made, done = MD.playoff_seasons(keys, lambda k: cts_index[k]["results"], acting_of, credited_in.get(slug, []), live, data_first)
+        if len(done) < CF.MIN_CAREER_SEASONS:
+            continue
+        pr.append((round(100.0 * len(made) / len(done), 1), len(made), len(done), slug))
+    pr.sort(key=lambda x: (-x[0], -x[2], x[3]))
+    board("playoff_rate", "Playoff rate", [dict(crow(slug, v, f"{fmtv('pct1', v)} · {m} of {n}"), made=m, seasons=n) for v, m, n, slug in pr],
+          f"head coaches with {CF.MIN_CAREER_SEASONS}+ finished seasons since 1996-97", "Share of his finished seasons (1996-97 on) that reached the playoffs; the season in progress is not counted.", "pct1")
     for key, title in (("stability", "Rotation stability"), ("chosen_dev", "Chosen deviation"), ("closes_best", "Closes with his best five"), ("run_stop", "Stops runs"), ("ato_vs", "After-timeout bump"),
                        ("ch_success", "Challenge success"), ("halftime", "Halftime adjustment"), ("aging", "Beats the aging curve"), ("pace", "Pace"), ("fg3r", "3-point rate"), ("overplay", "Overplayed minutes"), ("w_spread", "Wins above the spread")):
         career_board(key, title)
@@ -732,7 +903,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
     league = {}
     for season, b in sorted(bundles.items()):
         cl = list(b["cts"].values())
-        gw = lambda f: (lambda xs: round(sum(a * g for a, g in xs) / sum(g for _, g in xs), 4) if xs else None)([(f(c), c["results"]["g"]) for c in cl if f(c) is not None and c["results"]["g"]])  # noqa: E731
+        gw = lambda f: (lambda xs: round(sum(a * g for a, g in xs) / sum(g for _, g in xs), 4) if xs else None)([(f(c), (c.get("identity") or {}).get("games") or c["results"]["g"]) for c in cl if f(c) is not None and c["results"]["g"]])  # noqa: E731
         diet = {z: gw(lambda c, z=z: ((c.get("identity") or {}).get("diet") or {}).get(z, [None])[0]) for z in ("ra", "paint", "mid", "c3", "ab3")}
         odiet = {z: gw(lambda c, z=z: ((c.get("identity") or {}).get("o_diet") or {}).get(z, [None])[0]) for z in ("ra", "paint", "mid", "c3", "ab3")}
         syn = {}
@@ -771,7 +942,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
     # generated is only when the build ran
     through = max((r["date"] for r in bundles[max(bundles)].get("rows", []) if r.get("date")), default=None) if bundles else None
     meta = dict(version=VERSION, generated=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), through=through, current=cur, seasons=seasons,
-                rules=dict(min_career_seasons=CF.MIN_CAREER_SEASONS, min_career_games=CF.MIN_CAREER_GAMES, min_season_games=CF.MIN_SEASON_GAMES, career_pool=len(eligible)),
+                rules=dict(min_career_seasons=CF.MIN_CAREER_SEASONS, min_career_games=CF.MIN_CAREER_GAMES, min_season_games=CF.MIN_SEASON_GAMES, career_pool=len(eligible), career_basis="season"),
                 fits=dict(talent=talent, parts={k: v for k, v in (parts or {}).items() if not k.startswith("_")}, spread_games=len(all_sp)),
                 pools=pools, model_note=CF.MODEL, tree_note=TREE.TREE_NOTE, fixes=reg["fixes"], unconfirmed=reg["unconfirmed"])
     dictionary = dict(stats=[{k: v for k, v in s.items()} for s in CF.STATS], groups=CF.GROUPS, group_labels=CF.GROUP_LABELS, fingerprint=CF.FINGERPRINT, tables=TABLE_DICT)
@@ -804,15 +975,19 @@ def fmtv(unit, v):
 
 
 TABLE_DICT = {
-    "games": "One row per team-game, 1996-97 on. Columns: season, nba_gid, gid (ESPN), date, type (RS/PO/PI), team, opp, home, w, pts, opp_pts, margin, coach, opp_coach; "
+    "games": "One row per team-game, 1996-97 on. Columns: season, nba_gid, gid (ESPN), date, type (RS/PO/PI), team, opp, home, w, pts, opp_pts, margin, coach, opp_coach (the head coach of record: the man the record books credit); "
+             "acting_coach (the assistant who coached the game in the head coach's absence, from the hand-entered, sourced acting stints, the first in 2015-16; null when the head coach "
+             "coached it; the game stays the head coach's in every table and record, as the books keep it); "
              "neutral, city, alt (m), travel_miles (from the previous game's place), tz_shift, tz_from_home, rest_days, b2b, three_in_four, trip_game, phase (first10/pre_asb/post_asb/last10), game_no; "
+             "pbp_ok (ESPN's play-by-play covers the game; where false, every column counted from it is null: possessions, pace, ratings, rates, luck, fouls, diet, transition, leads and quarter margins, clutch); "
+             "stints_ok (the game's stints add up to this final score with five named men a side, so on/off and plus-minus from nba.coaching_stints add up; false where ESPN's play-by-play drops a basket); "
              "poss, opp_poss, pace, ortg, drtg, efg, tov_pct, orb_pct, ftr, fg3r, ast_pct and the o_ versions allowed; luck (opp 3P/FT points above league rate); pf, o_pf, take_fouls; diet/o_diet (zone -> [share of FGA, FG%]); "
              "trans_share, o_trans_share; lead_max, deficit_max, sec_leading, h1_margin, q3_margin, q4_margin, ot, comeback, blown, clutch, garbage, officials, attendance; spread (team view), ou, provider, cover, over; "
              "wp_min, wp_max, wp_q4 (ESPN win probability, team view); missing (regular ids out), missing_impact (their BPM), starters, starters_same; opp_net_prior, opp_rank_prior, opp_tier_prior, own_net_prior (prior games only), "
              "opp_pace_prior, own_pace_prior, tempo_vs_expected, tempo_toward_own; opp_net_final, opp_playoff; returning_min_share, avg_age, avg_exp.",
     "stints": "One row per stint (a stretch with the same ten men), 2002-03 on: both fives (NBA player ids), period, clock at start and end, seconds, possessions, points, the home margin at the start, and each side's 3PM/3PA/FTM/FTA, FGA/FGM, OREB, DREB, TOV.",
     "units": "Five- and two-man units per coach-team-season, 2002-03 on: minutes, possessions, games, ratings, net, luck-adjusted net (adj), sample-adjusted net (est, k possessions toward the team), the projection from parts (proj, five-man, from Σ BPM alone; pair_adj is always empty: no lineup pairing met the bar), Σ BPM, the quality of opposing fives faced (oppq, Σ BPM), eFG, opponent eFG, ORB%, TOV%.",
-    "rotation": "One row per player-game for players on the coach's Rotation Map, 2002-03 on: intervals on the floor (seconds from tip-off), off-script minutes by cause (absence, blowout, foul trouble, choice) and scripted minutes.",
+    "rotation": "One row per player-game for every player who played, 2002-03 on, in games whose play-by-play covers the game (coaching_games.pbp_ok; an incomplete game has only part of its minutes and has no rows): intervals on the floor (seconds from tip-off), and for the players on the coach\'s Rotation Map (100+ minutes under him) off-script minutes by cause (absence, blowout, foul trouble, choice) and scripted minutes; those columns are null for the others, who have no usual windows to be off.",
     "decisions": "One row per event, 2002-03 on: timeouts, challenges, opponent runs (and whether a timeout answered them), fouling up three, two-for-ones, end-of-period possessions, foul-trouble spells. The legend in each file says what a-e hold for each kind.",
     "coaches": "Every coach Basketball-Reference lists, 1946-47 on: bio, head-coaching records by season and team, assistant stints, awards, Coach of the Year voting, transactions; the game-level tenures 1996-97 on; staffs by team-season; the acting-coach fixes; the tree.",
 }

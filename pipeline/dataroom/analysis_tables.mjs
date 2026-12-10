@@ -55,6 +55,9 @@ function readGames(season) {
   const columns = ['game_id', 'gid', 'nba_gid', 'date', 'type', 'phase', 'home', 'away', 'home_pts', 'away_pts', 'home_poss', 'away_poss', 'ot', 'neutral', 'home_coach', 'away_coach', 'home_spread', 'total', 'attendance', 'has_stints']
   const rows = []
   for (const [k, pair] of by) {
+    // An id on more than two rows is two games under one id: stop, don't drop them. Until Dec 2026 they were
+    // skipped without a word, and nba.games lost both meetings of two back-to-backs in 2026-27 (B10).
+    if (pair.length > 2) throw new Error(`nba.games ${season}: id ${k} is on ${pair.length} team-game rows (${pair.map((r) => `${g.at(r, 'team')} ${g.at(r, 'date')}`).join(', ')})`)
     if (pair.length !== 2) continue                       // a game with one side on file is not a game row
     if (!pair.some((r) => num(g.at(r, 'pts')) > 0)) continue   // on the schedule, never played (2012-13 Celtics-Pacers)
     let h = pair.find((r) => g.at(r, 'home') === true)
@@ -79,8 +82,13 @@ function readOnOff(season) {
   const st = stintsOf(season)
   if (!st) throw new Error(`nba player_game_onoff ${season}: no stints file`)
   const g = tableOf(`${BCS}/games/${season}.json.gz`)
-  const typeOf = new Map()
-  for (const r of g.rows) typeOf.set(g.at(r, 'gid') || g.at(r, 'nba_gid'), g.at(r, 'type'))
+  const typeOf = new Map(), okOf = new Map()
+  for (const r of g.rows) {
+    typeOf.set(g.at(r, 'gid') || g.at(r, 'nba_gid'), g.at(r, 'type'))
+    // B48 (Dec 2026): the build's word on whether this team-game's stints add up (null in seasons built before it)
+    const ok = g.at(r, 'stints_ok')
+    okOf.set(`${g.at(r, 'gid') || g.at(r, 'nba_gid')}|${g.at(r, 'team')}`, ok === undefined ? null : ok)
+  }
   const live = inProgress().has(season)
   const games = new Map()   // key -> { gid, nba_gid, date, home, away, tot: {home, away}, players: Map }
   for (const r of st.rows) {
@@ -102,7 +110,7 @@ function readOnOff(season) {
       }
     }
   }
-  const columns = ['game_id', 'gid', 'nba_gid', 'date', 'type', 'player_id', 'team', 'opponent', 'home', 'stints', 'sec_on', 'poss_off_on', 'poss_def_on', 'pts_for_on', 'pts_against_on', 'plus_minus_on', 'game_sec', 'team_poss_off', 'team_poss_def', 'team_pts', 'opp_pts']
+  const columns = ['game_id', 'gid', 'nba_gid', 'date', 'type', 'player_id', 'team', 'opponent', 'home', 'stints', 'sec_on', 'poss_off_on', 'poss_def_on', 'pts_for_on', 'pts_against_on', 'plus_minus_on', 'game_sec', 'team_poss_off', 'team_poss_def', 'team_pts', 'opp_pts', 'stints_ok']
   const rows = []
   let through = null
   for (const [k, G] of games) {
@@ -112,7 +120,8 @@ function readOnOff(season) {
     for (const P of G.players.values()) {
       const mine = P.side === 'h' ? G.h : G.a, theirs = P.side === 'h' ? G.a : G.h
       rows.push([gameId, G.gid, G.nba, G.date, type, Number(P.id), P.side === 'h' ? G.home : G.away, P.side === 'h' ? G.away : G.home, P.side === 'h',
-        P.n, Math.round(P.sec * 10) / 10, P.po, P.pd, P.pf, P.pa, P.pf - P.pa, Math.round(G.sec * 10) / 10, mine[0], theirs[0], mine[1], theirs[1]])
+        P.n, Math.round(P.sec * 10) / 10, P.po, P.pd, P.pf, P.pa, P.pf - P.pa, Math.round(G.sec * 10) / 10, mine[0], theirs[0], mine[1], theirs[1],
+        okOf.get(`${k}|${P.side === 'h' ? G.home : G.away}`) ?? null])
     }
   }
   return { columns, rows, through }
@@ -249,17 +258,18 @@ export const MORE = (start) => ({
       poss_def_on: def('The opponent\'s possessions while he was on the floor.', 'possessions', BCSRC, '2002-03'),
       pts_for_on: def('His team\'s points while he was on the floor.', 'points', BCSRC, '2002-03'),
       pts_against_on: def('The opponent\'s points while he was on the floor.', 'points', BCSRC, '2002-03'),
-      plus_minus_on: def('pts_for_on - pts_against_on, from the stints.', 'points', BCSRC, '2002-03', 'Rebuilt from the stints, not the official number: it equals the box score\'s plus_minus (nba.player_games) in about 40% of player-games and is within 2 points in about 93% (2024-25), because the stints credit free throws around a substitution differently and leave out a point or more in about one team-game in seven. Use nba.player_games.plus_minus for the official figure; use this for per-possession on-court rates.'),
+      plus_minus_on: def('pts_for_on - pts_against_on, from the stints.', 'points', BCSRC, '2002-03', 'Rebuilt from the stints, not the official number. A team\'s five add up to five times its final margin wherever stints_ok is true. A player\'s own can differ from the box score\'s plus_minus (nba.player_games) by a point or two, because the stints credit a free throw to the men on the floor when it is shot and the box score to those on when the foul was called; on the stints built before Dec 2026 it equalled the box score in about 40% of player-games and was within 2 points in about 93% (2024-25). Use nba.player_games.plus_minus for the official figure; use this for per-possession on-court rates.'),
       game_sec: def('Seconds of the game the stints cover.', 'seconds', BCSRC, '2002-03'),
       team_poss_off: def('His team\'s possessions in the game, summed over stints.', 'possessions', BCSRC, '2002-03'),
       team_poss_def: def('The opponent\'s possessions in the game, summed over stints.', 'possessions', BCSRC, '2002-03'),
-      team_pts: def('His team\'s points in the stints.', 'points', BCSRC, '2002-03', 'Equals the final score in about 86% of team-games (2024-25; 65% in 2010-11); otherwise it is short, usually by one point. nba.games has the final score.'),
+      team_pts: def('His team\'s points in the stints.', 'points', BCSRC, '2002-03', 'Equals the final score wherever stints_ok is true. Where it is false, ESPN\'s play-by-play left a basket out or the game uncovered, and this is short (2016-17: 35 team-games; 2004-05: 244; none in 2025-26). nba.games has the final score.'),
       opp_pts: def('The opponent\'s points in the stints.', 'points', BCSRC, '2002-03'),
+      stints_ok: def('Whether this team-game\'s stints add up to the final score with five named men a side (nba.coaching_games.stints_ok), so the team\'s on-court totals are whole.', 'flag', BCSRC, '2002-03', 'Null in seasons built before Dec 2026. Filter on it before comparing on/off with the box score.'),
     },
   },
   'nba.player_stats': {
     row: 'player-season-stat (every NBA Savant card stat)',
-    note: 'One row per player, season and stat: every stat on an NBA Savant card (box, tracking, play-finishing, hustle, shot zones, impact and the Oct 2026 additions) with its value, the page\'s league and position percentiles and its low-sample flag, exactly as savant_query returns them. A stat with no row for a player-season was not tracked then or has no value for him: it is not zero. Percentiles are the page\'s (midrank among that season\'s qualified players, flipped for lower-is-better stats, so higher is always better); never average percentiles as if they were values. To put two stats side by side, join the table to itself on season and player_id, or use PIVOT. stat keys: SELECT DISTINCT stat, label, stat_group, unit FROM nba.player_stats WHERE season = \'2025-26\'.',
+    note: 'One row per player, season and stat: every stat on an NBA Savant card (box, tracking, play-finishing, hustle, shot zones, impact and the Oct 2026 additions) with its value, the page\'s league and position percentiles and its low-sample flag, exactly as savant_query returns them. A stat with no row for a player-season was not tracked then or has no value for him: it is not zero. Percentiles are the page\'s (midrank among that season\'s qualified players, flipped for lower-is-better stats, so higher is always better); never average percentiles as if they were values. Rebound chance % (rebconv, rebadj) is the NBA\'s own, and the NBA changed how it counts rebound chances in 2024-25 and again in 2025-26: compare it within a season (the percentiles), not across those seasons. To put two stats side by side, join the table to itself on season and player_id, or use PIVOT. stat keys: SELECT DISTINCT stat, label, stat_group, unit FROM nba.player_stats WHERE season = \'2025-26\'.',
     sort: ['stat', 'team', 'player_id'],
     seasons: async () => { const { meta } = await nbaDataset(start); return [...meta.seasons].sort() },
     read: async (season) => readNbaStats(season, start),
@@ -283,7 +293,7 @@ export const MORE = (start) => ({
     dictionary: {
       player_id: def('ESPN athlete id, the id every cbb table uses.', 'id', 'CBB Savant', '2009-10'),
       pos: def('Guard, Wing or Big, as the page assigns it.', 'text', 'CBB Savant', '2009-10'),
-      age: def('Age on the season\'s reference date.', 'years', 'CBB Savant', '2009-10', 'Null where no birthdate is known.'),
+      age: def('Age on the season\'s reference date.', 'years', 'CBB Savant', '2009-10', 'Null where no birthdate is known. Birthdates come from Bart Torvik\'s T-Rank player file (ESPN and CBBD carry none); a returning player carries his age from his last season with one. Since Nov 16 2026 T-Rank\'s 2026-27 file has no birthdates, so 2026-27 players new to D1 have none: 850 qualified on Dec 8 (351 freshmen), of whom about 106 recover theirs from an earlier season at the next rebuild.'),
       poss: def('Possessions he was on the floor for (the sample behind per-70 rates).', 'possessions', 'CBB Savant', '2009-10'),
       qualified: def('The page\'s qualified flag (in the percentile pools).', 'flag', 'CBB Savant', '2009-10'),
       adj_confidence: def('How sure his opponent adjustment is, 0-100.', 'score', 'CBB Savant', '2009-10'),

@@ -25,6 +25,7 @@ const ld = (obj) => `<script type="application/ld+json">${JSON.stringify(obj).re
 export const PRODUCTS = [
   { name: 'NBA Savant', href: '/nba-savant', blurb: 'Every NBA player, every season back to 1979-80: percentile sliders, shot charts, and comps.' },
   { name: 'CBB Savant', href: '/cbb-savant', blurb: 'Every men\'s Division I player: opponent-adjusted percentiles by position, RAPM, shot zones, lineups and team ratings, refreshed after every night of games.' },
+  { name: 'International Savant', href: '/international-savant', blurb: 'EuroLeague, EuroCup and Next Gen players on percentile bars: adjusted for schedule, ranked at their position, with RAPM, shot zones, lineups and team ratings, back to 2000-01. More leagues to come.' },
   { name: 'NFL Savant', href: '/nfl-savant', blurb: 'Every NFL player back to 1999, ranked against the men who play his position, with throw maps, run-gap maps and comps.' },
   { name: 'CFB Savant', href: '/cfb-savant', blurb: 'Every FBS player and team since 2009: opponent-adjusted percentiles by position, an All-Savant team lined up at the snap, and an objective 12-team playoff field with odds.' },
   { name: 'UFC Savant', href: '/ufc-savant', blurb: 'Every UFC fighter, ranked against the weight class: strike maps, round curves, head-to-heads and comps.' },
@@ -146,6 +147,19 @@ export const TOOLS = {
       { html: 'For the NBA version, see <a href="/nba-savant">NBA Savant</a>, and for prospects, <a href="/nba-draft-savant">NBA Draft Savant</a>.' },
     ],
   },
+  'international-savant.html': {
+    name: 'International Savant',
+    title: 'International Savant: EuroLeague & EuroCup Player Percentiles | WCE',
+    description:
+      'EuroLeague, EuroCup and Next Gen players on percentile bars: schedule-adjusted, by position, per 75 possessions, with RAPM, shot zones, lineups and team ratings.',
+    look: 'dark',
+    heading: 'What is International Savant?',
+    about: [
+      'International Savant is a free profiler of international basketball from Western Conference Elitists: every EuroLeague player since 2000-01 and every EuroCup player since 2002-03, with play-by-play numbers (lineups, on/off, RAPM, shot charts) from 2007-08, and the EuroLeague\'s Next Gen under-18 tournaments. More leagues will follow.',
+      'By default each percentile is adjusted for the schedule and ranked against the same competition, season and position, per 75 possessions (or per 100, or per 40 minutes), and it can be switched to raw numbers, all positions or the same age. Percentiles stay inside one competition; comparing leagues comes later.',
+      { html: 'For the NBA, see <a href="/nba-savant">NBA Savant</a>; for college, <a href="/cbb-savant">CBB Savant</a>; for prospects, <a href="/nba-draft-savant">NBA Draft Savant</a>.' },
+    ],
+  },
   'college-football-savant.html': {
     name: 'CFB Savant',
     title: 'CFB Savant: College Football Player Percentiles & Playoff Field | WCE',
@@ -188,6 +202,7 @@ export const CLEAN = {
   'college-basketball-coaching-savant.html': { path: '/cbb-coaching-savant', was: 'College Basketball Coaching Savant' },
   'college-basketball-savant.html': { path: '/cbb-savant', was: 'College Basketball Savant' },
   'college-football-savant.html': { path: '/cfb-savant', was: 'College Football Savant' },
+  'international-savant.html': { path: '/international-savant' },
   'draft-savant.html': { path: '/nba-draft-savant', was: 'Draft Savant' },
   'gm-savant.html': { path: '/nba-gm-savant' },
 }

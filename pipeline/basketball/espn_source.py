@@ -196,8 +196,16 @@ def normalize(summary, gid, date):
           if w.get("playId") is not None and w.get("homeWinPercentage") is not None]
     officials = [o.get("displayName") for o in ((summary.get("gameInfo") or {}).get("officials") or [])
                  if o.get("displayName")]
+    # ESPN's own final score, from the header: the box-score gate (cloud_refresh.box_gate) holds
+    # each team's player points to it, so a player left out of the box can't pass unseen (B11).
+    final = {}
+    for c in comp["competitors"]:
+        try:
+            final[nba_abbr(c["team"]["abbreviation"])] = int(float(c.get("score")))
+        except (TypeError, ValueError):
+            pass
     return {"gid": gid, "date": date, "home": home, "away": away, "note": note,
-            "players": players, "plays": plays, "wp": wp, "officials": officials}
+            "players": players, "plays": plays, "wp": wp, "officials": officials, "final": final}
 
 
 NBA_TEAMS = {"ATL", "BOS", "BKN", "CHA", "CHI", "CLE", "DAL", "DEN", "DET", "GSW", "HOU", "IND",
@@ -218,7 +226,7 @@ def counts_in_season(g):
 def fetch_season(season, cache_dir, through=None, workers=8, log=print):
     """Every final regular-season game so far, normalized. Cached per game in cache_dir."""
     os.makedirs(os.path.join(cache_dir, "games"), exist_ok=True)
-    CACHE_VERSION = "3"   # bump when normalize() changes, so cached games are rebuilt (3: play ids, win probability, officials)
+    CACHE_VERSION = "4"   # bump when normalize() changes, so cached games are rebuilt (3: play ids, win probability, officials; 4: ESPN's final score)
     vfile = os.path.join(cache_dir, "games", "VERSION")
     if not os.path.exists(vfile) or open(vfile).read().strip() != CACHE_VERSION:
         for f in os.listdir(os.path.join(cache_dir, "games")):

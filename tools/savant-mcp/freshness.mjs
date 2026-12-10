@@ -15,6 +15,10 @@
 //   cbb   the college basketball build's through, or NBA Savant's newest
 //         game while the college season runs, whichever is newer                3 days
 //   ufc   the last event (the newest event date in UFC Savant's fights)         2 days after it
+//   intl  International Savant's own build: the newest game of the newest season
+//         any league lists (public/intl/index.json), Sept to May                3 days
+//         (its Parquet copies only, savant_sql intl.*: there is no schedule to judge the build itself by
+//         without asking euroleague.net, which this check never does)
 // Each sport is exempt, and says so, outside its season (offseason).
 //
 // What is checked, per sport: every Data Room table of the season in progress (its newest row),
@@ -40,7 +44,7 @@ const HOSTED = path.resolve(opt('hosted', process.env.DATAROOM_HOSTED || path.jo
 const ASSETS = (process.env.DATAROOM_ASSETS || 'https://github.com/cohenadam07/western-conference-elitists/releases/download/dataroom').replace(/\/$/, '')
 const ONLY = opt('only', '') ? opt('only', '').split(',') : null
 const LAG = opt('lag', '')
-export const TOLERANCE = { nba: 1, cbb: 3, cfb: 3, ufc: 2 }       // days; nfl: the Tuesday after its game week
+export const TOLERANCE = { nba: 1, cbb: 3, cfb: 3, ufc: 2, intl: 3 }       // days; nfl: the Tuesday after its game week
 export const BCS_TABLES = ['games', 'stints', 'rotation', 'decisions', 'units']
 
 const ymd = (d) => d.toISOString().slice(0, 10)
@@ -49,10 +53,21 @@ const addDays = (s, n) => ymd(new Date(Date.parse(`${s}T12:00:00Z`) + n * 864000
 export const lagDays = (ref, got) => (got ? Math.round((Date.parse(ref) - Date.parse(got)) / 86400000) : Infinity)
 
 // ---- reading files: the site (or public/), the release assets (or out/dataroom), the repo ----
+// The live site's bot challenge (Vercel Bot Protection) answers scripts with HTTP 429 outside the
+// firewall's bypass paths. The monitoring jobs carry the site pass, the project's Protection Bypass
+// for Automation key, as the GitHub secret WCE_SITE_PASS; see BOT-SHIELD.md.
+const PASS = process.env.WCE_SITE_PASS || ''
+export function siteError(rel, res, pass = PASS) {
+  const challenged = res.headers && typeof res.headers.get === 'function' && res.headers.get('x-vercel-mitigated')
+  if (!challenged) return `${rel}: HTTP ${res.status}`
+  return `${rel}: HTTP ${res.status}, the site's bot challenge turned the check away (${pass
+    ? 'the site pass was refused: compare the WCE_SITE_PASS secret with Vercel > Settings > Deployment Protection > Protection Bypass for Automation'
+    : 'no site pass: the WCE_SITE_PASS secret is not set, see BOT-SHIELD.md'})`
+}
 async function load(rel) {
   if (SITE) {
-    const res = await fetch(`${SITE}/${rel}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(30000) })
-    if (!res.ok) throw new Error(`${rel}: HTTP ${res.status}`)
+    const res = await fetch(`${SITE}/${rel}`, { headers: { accept: 'application/json', ...(PASS ? { 'x-vercel-protection-bypass': PASS } : {}) }, signal: AbortSignal.timeout(30000) })
+    if (!res.ok) throw new Error(siteError(rel, res))
     return JSON.parse(await res.text())
   }
   const p = path.join(PUBLIC, rel)
@@ -60,10 +75,13 @@ async function load(rel) {
   if (existsSync(p)) return JSON.parse(readFileSync(p, 'utf8'))
   throw new Error(`${rel}: not in ${PUBLIC}`)
 }
-async function loadAsset(sport, table, season) {
+// e: the catalog's entry for the season, which names its file and release (the old fixed name when it has none)
+async function loadAsset(sport, table, season, e) {
   if (SITE) {
-    const res = await fetch(`${ASSETS}/${sport}-${table}-${season}.json.gz`, { signal: AbortSignal.timeout(60000), redirect: 'follow' })
-    if (!res.ok) throw new Error(`${sport}-${table}-${season}.json.gz: HTTP ${res.status}`)
+    const name = (e && e.asset) || `${sport}-${table}-${season}.json.gz`
+    const base = e && e.release && /\/dataroom$/.test(ASSETS) ? ASSETS.replace(/dataroom$/, e.release) : ASSETS
+    const res = await fetch(`${base}/${name}`, { signal: AbortSignal.timeout(60000), redirect: 'follow' })
+    if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`)
     let b = Buffer.from(await res.arrayBuffer())
     if (b[0] === 0x1f && b[1] === 0x8b) b = gunzipSync(b)
     return JSON.parse(b.toString('utf8'))
@@ -131,6 +149,16 @@ async function cbbRef(nbaThrough) {
   const m = +TODAY.slice(5, 7)
   return { season: cs, ref, started: !!(row && row.games), inSeason: [11, 12, 1, 2, 3].includes(m) || (m === 4 && +TODAY.slice(8, 10) <= 12) }
 }
+// International Savant: the newest season any league lists, and the newest game in it (leagues and seasons come
+// only from the index). EuroLeague runs late September to the Final Four in late May.
+async function intlRef() {
+  const idx = await load('intl/index.json')
+  let season = null, ref = null
+  for (const L of idx.leagues || []) for (const s of L.seasons || []) if (!season || s.season > season) season = s.season
+  for (const L of idx.leagues || []) for (const s of L.seasons || []) if (s.season === season && s.through && (!ref || s.through > ref)) ref = dayOf(s.through)
+  const m = +TODAY.slice(5, 7)
+  return { season, ref, inSeason: m >= 9 || m <= 5 }
+}
 async function ufcRef() {
   const fights = await load('ufc-savant-fights.json')
   let last = null
@@ -164,7 +192,7 @@ async function main() {
   const roomTable = (sport, table, season, R, tol, onlyType) => check(sport, 'table', `savant_data ${sport} ${table}`, season, R, tol, async () => {
     const e = cat.sports[sport][table]
     if (!e.seasons || !e.seasons[season]) throw new Error(`no ${season} in the catalog`)
-    const doc = e.hosting === 'release' ? await loadAsset(sport, table, season) : await load(`dataroom/${sport}/${table}/${season}.json`)
+    const doc = e.hosting === 'release' ? await loadAsset(sport, table, season, e.seasons[season]) : await load(`dataroom/${sport}/${table}/${season}.json`)
     // and no stamp ahead of its data: the file's `through` is its newest row
     const rowsNewest = newest({ ...doc, through: null })
     if (doc.through && rowsNewest && doc.through !== rowsNewest) throw new Error(`stamp ${doc.through} but newest row ${rowsNewest}`)
@@ -177,11 +205,30 @@ async function main() {
   const parquetTables = async (sport, R, tol) => {
     for (const [key, v] of Object.entries((pq || {}).tables || {}).filter(([k]) => k.startsWith(`${sport}.`))) {
       await check(sport, 'table', `savant_sql ${key} (Parquet)`, R.season, R, tol, async () => {
-        const s = v.seasons[R.season] || v.seasons.all     // coaching_programs is one file of every season
+        const which = v.seasons[R.season] ? R.season : 'all'      // coaching_programs, gm_tenures: one file of every season
+        const s = v.seasons[which]
         if (!s) throw new Error(`no ${R.season} Parquet copy`)
+        const table = key.slice(sport.length + 1)
+        if (((((cat || {}).sports || {})[sport] || {})[table] || {}).source === 'gms') return gmCopy(table, which, s)
         return s.through ? dayOf(s.through) : R.ref      // a table with no dates (units) carries its build's
       })
     }
+  }
+  // GM Savant's tables are dated by front-office events (a trade, a signing, a hire), not by games: a quiet
+  // week of transactions is not a stale table, and gm_tenures' newest date is the last hire. So, like their
+  // JSON (judged by the GM build's games, below), a copy is judged against that JSON: it is the JSON's age
+  // unless its newest event trails the JSON's by more than GM_COPY_DAYS. Some trail is normal: the copies
+  // are written on each Basketball Savant refresh and GM Savant re-marks right after it, so a copy runs one
+  // refresh behind. Nov 25 to Dec 1, 2026 they didn't move at all (the release's 1,000-file limit and the
+  // new gm_decisions columns, #106), 4 days behind in gm_decisions and 171 in gm_tenures by Dec 1.
+  const GM_COPY_DAYS = 3
+  const gmCopy = async (table, which, s) => {
+    const doc = await load(`gms/data/${table}/${which}.json`)
+    const json = newest(doc), copy = s.through ? dayOf(s.through) : null
+    if (json && (!copy || lagDays(json, copy) > GM_COPY_DAYS)) {
+      throw new Error(`the copy trails its JSON: ${s.rows} rows through ${copy || 'no date'}, gms/data/${table}/${which}.json ${(doc.rows || []).length} through ${json} (allowed ${GM_COPY_DAYS} days)`)
+    }
+    const i = await load('gms/index.json'); return dayOf(i.meta.games_through || i.meta.generated)
   }
 
   const nba = await nbaRef()
@@ -256,6 +303,20 @@ async function main() {
     for (const [t] of roomTables('ufc')) await roomTable('ufc', t, R.season, R, tol)
     await parquetTables('ufc', R, tol)
     await check('ufc', 'tool', 'ufc_* (ufc-savant-data.json cfg.latest)', R.season, R, tol, async () => dayOf((await load('ufc-savant-data.json')).cfg.latest))
+  }
+
+  if (want('intl')) {
+    // Only once the Data Room holds International Savant's tables (the manifest names intl.*): before that there
+    // is nothing of it for an assistant to read stale.
+    if (!Object.keys((pq || {}).tables || {}).some((k) => k.startsWith('intl.'))) results.push({ sport: 'intl', kind: 'table', name: 'savant_sql intl.* (Parquet)', season: null, through: null, ref: null, lag: null, ok: true, note: 'not in the Data Room yet' })
+    else {
+      let R = null
+      try { R = await intlRef() } catch (e) { judge('intl', 'table', 'savant_sql intl.* (public/intl/index.json)', null, null, { ref: null, inSeason: true }, TOLERANCE.intl, e.message) }
+      if (R) {
+        console.log(`intl: International Savant ${R.season} through ${R.ref}`)
+        await parquetTables('intl', R, TOLERANCE.intl)
+      }
+    }
   }
 
   for (const r of results) {

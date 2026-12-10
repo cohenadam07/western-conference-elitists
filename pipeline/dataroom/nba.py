@@ -142,7 +142,7 @@ def shots_frame(frames, season, assisted=None, home_of=None):
         'seconds_left': mins * 60 + secs, 'event_id': pd.to_numeric(s.GAME_EVENT_ID).astype(int),
         'made': pd.to_numeric(s.SHOT_MADE_FLAG).astype(int),
         'value': np.where(s.SHOT_TYPE.astype(str).str.startswith('3'), 3, 2),
-        # area and range are the NBA's own; the ESPN-built table of the season in progress has neither
+        # area and range are the NBA's own; in the ESPN-built season in progress, from x, y (basketball/shot_areas.py)
         'action': s.ACTION_TYPE, 'zone': s.SHOT_ZONE_BASIC, 'area': s.get('SHOT_ZONE_AREA'), 'range': s.get('SHOT_ZONE_RANGE'),
         'distance': pd.to_numeric(s.SHOT_DISTANCE, errors='coerce'), 'x': pd.to_numeric(s.LOC_X, errors='coerce'),
         'y': pd.to_numeric(s.LOC_Y, errors='coerce')})
@@ -153,6 +153,9 @@ def shots_frame(frames, season, assisted=None, home_of=None):
     out['home'] = home
     if assisted is not None:
         out['assisted'] = [assisted.get((g, e)) for g, e in zip(out.game_id, out.event_id)]
+    elif 'ASSISTED' in s.columns:
+        # the ESPN-built season in progress (espn_shim.py): ESPN's own record of the assist on the play
+        out['assisted'] = [None if v is None or v != v else int(v) for v in s.ASSISTED]
     else:
         out['assisted'] = None
     out = out.sort_values(['date', 'game_id', 'period', 'seconds_left', 'event_id'], ascending=[True, True, True, False, True],
@@ -168,8 +171,12 @@ def home_map(gl):
     return {(gid(a), b): int(' vs. ' in str(c)) for a, b, c in zip(g.GAME_ID, g.TEAM_ABBREVIATION, g.MATCHUP)}
 
 
-def write_shots(season, frames, assisted=None, out=None, extra=None, home_of=None):
+def write_shots(season, frames, assisted=None, out=None, extra=None, home_of=None, log=print):
     df = shots_frame(frames, season, assisted, home_of)
+    if assisted is None and len(df) and df.assisted.isna().all():
+        # a finished season from the NBA's shot chart, which has no assists: ESPN's play-by-play joined on (B51)
+        import nba_assisted as NA
+        df['assisted'] = NA.flags(season, df, log=log)
     rows = frame_rows(df, SHOT_COLUMNS)
     through = newest(rows, SHOT_COLUMNS)
     path = os.path.join(out or OUT_HOSTED, 'nba', 'shots', f'{season}.json.gz')

@@ -64,7 +64,7 @@ def board_vs_slot(d):
         _CG = (consensus.Grader(GR), drafts())
     cg, DD = _CG
     Y = int(d['date'][:4])
-    return cg.ev(Y, d['date'], DD, d['consensus_rank']) - cg.ev(Y, d['date'], DD, d['slot'])
+    return cg.ev(Y, d['date'], DD, d.get('consensus_rank_math') or d['consensus_rank']) - cg.ev(Y, d['date'], DD, d['slot'])
 
 
 def at_stream(d, slot_basis=False):
@@ -89,7 +89,7 @@ def at_stream(d, slot_basis=False):
         Y = int(d['date'][:4])
         shape = GR.slot_seasons(Y, d['slot'], d['date'])
         tot = sum(v * GR.w(y, Y + 1) for y, v in shape)
-        target = board_vs_slot(d) if slot_basis and d.get('consensus_rank') else d['at_time']
+        target = board_vs_slot(d) if slot_basis and (d.get('consensus_rank') or d.get('consensus_rank_math')) else d['at_time']
         return ([(y, target * v / tot) for y, v in shape] if tot else []), Y + 1
     if t in ('coach hire', 'coach firing'):
         return [(y0 + k, d['at_time'] / 3) for k in range(3)], y0
@@ -151,6 +151,7 @@ def main():
     if os.environ.get('GM_FREEZE') == '1':          # at-the-time titles are written once, like the at-the-time points
         fp = os.path.join(OUT, 'frozen_titles_at_time.json')
         F = json.load(open(fp)) if os.path.exists(fp) else {}
+        GR.carry_moved(F)                           # a stored grade follows its decision to a new id (decision_ids_moved.json)
         # a one-time re-grade batch (at_time_regrade.json) re-grades the stored at-the-time titles too, once (which batches
         # this state has had: out/regrade_applied.json, 'titles')
         ap_p = os.path.join(OUT, 'regrade_applied.json')

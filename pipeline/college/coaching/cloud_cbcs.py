@@ -37,6 +37,12 @@ FILES = ["registry.json", "expect.json", "expect-fit.json", "develop.json", "fit
 
 
 def bundle(dest):
+    """Built from College Savant's tables, so only when those pass the on/off audit (audit_onoff.py):
+    otherwise nothing is written and the exit is 3."""
+    audit = os.path.join(HERE, "..", "audit_onoff.py")
+    if subprocess.run([sys.executable, "-W", "ignore", audit]).returncode != 0:
+        print("bundle not written: College Savant's tables fail the on/off audit (npm run check:audit-cbb-onoff)")
+        return 3
     os.makedirs(dest, exist_ok=True)
     for f in FILES:
         os.makedirs(os.path.dirname(os.path.join(dest, f)) or dest, exist_ok=True)
@@ -126,6 +132,6 @@ def refresh(repo):
 
 if __name__ == "__main__":
     if sys.argv[1] == "bundle":
-        bundle(sys.argv[2])
+        sys.exit(bundle(sys.argv[2]))
     elif sys.argv[1] == "refresh":
         sys.exit(refresh(sys.argv[2]))

@@ -200,6 +200,14 @@ def onoff_table(season, pg):
     tt = team_game_totals(season, set(d.gid))
     lg3 = float(d.c_fg3m.sum() / max(1, d.c_fg3a.sum()))
     lgft = float(d.c_ftm.sum() / max(1, d.c_fta.sum()))
+    # A man on the floor at a foul who left before the free throws, with no second played, is credited
+    # with the trip (rebuild.py) but is not in the frame, which counts only men who played. His on-court
+    # possessions come back here and only here, so they match the stints and no one gains a game played.
+    # In clean D1 games: 10, 9 and 5 player-games in 2024-25, 2025-26 and 2026-27 (15, 10 and 7 possessions).
+    z = pd.read_pickle(os.path.join(SZ.OUT, season, "pg.pkl"))
+    z = z[~(z["min"].gt(0) | z.sec.gt(0)) & (z.pos_o + z.pos_d).gt(0) & z.gid.isin(set(d.gid))]
+    if len(z):
+        d = pd.concat([d, z[["eid", "team", "gid", "pos_o", "pos_d", "t_pts", "o_pts", "o_fg3a", "o_fg3m", "o_fta", "o_ftm"]].fillna(0.0)], ignore_index=True)
     a = d.groupby(["eid", "team"]).agg(p=("pos_o", "sum"), q=("pos_d", "sum"), pts=("t_pts", "sum"), opts=("o_pts", "sum"), o3a=("o_fg3a", "sum"), o3m=("o_fg3m", "sum"), ofta=("o_fta", "sum"), oftm=("o_ftm", "sum")).reset_index()
     a = a.join(tt, on="team")
     def luck(o3a, o3m, ofta, oftm):
@@ -247,6 +255,18 @@ class Acc:
         return dict(min=rnd(self.sec / 60, 1), poss=int(self.p), gp=len(self.games), ortg=rnd(ortg, 1), drtg=rnd(drtg, 1), net=rnd(net, 1), adj=rnd(adj, 1), est=rnd(est, 1))
 
 
+def non_d1_games(season):
+    """The season's games with a non-D1 team, from its tables, or (the cloud keeps only the season in
+    progress) from the published games file."""
+    gp = os.path.join(SZ.OUT, season, "games.pkl")
+    if os.path.exists(gp):
+        G = pd.read_pickle(gp)
+        return set(G[G.non_d1 > 0].gid.astype(str))
+    d = json.loads(gzip.decompress(open(os.path.join(PUBLIC, "cbb", "games", f"{season}.json.gz"), "rb").read()))
+    i, k = d["cols"].index("gid"), d["cols"].index("non_d1")
+    return {str(r[i]) for r in d["rows"] if r[k]}
+
+
 def lineups(season, lg3, lgft):
     """{team: {"units": {2..5: rows}, "pairs": matrix rows, "fives": every five for With/Without}}.
     Same adjustments as the Lineups tab (teams_engine.py): luck, then a pull to the team's own net."""
@@ -255,9 +275,15 @@ def lineups(season, lg3, lgft):
         return {}
     with gzip.open(p, "rt") as fh:
         games = json.load(fh)
+    # D1 games only, as on/off (Adam, Dec 3 2026): until then a non-D1 game's stints counted here while
+    # on/off left the game out, so With/Without and on/off differed for any team with one (a median 1.75,
+    # 2.10 and 6.09 per 100 in 2024-25, 2025-26 and 2026-27)
+    non_d1 = non_d1_games(season)
     by = defaultdict(lambda: {n: defaultdict(Acc) for n in (2, 3, 4, 5)})
     total = defaultdict(Acc)
     for gid, home, away, st in games:
+        if str(gid) in non_d1:
+            continue
         for s in st:
             if s[5]:
                 continue                     # garbage time
@@ -671,6 +697,26 @@ def lite(public, season):
     return json.loads(d)
 
 
+def cloud_owns_current(public):
+    """True when this run must leave the season in progress alone: it writes the repo's own public/ from
+    outside GitHub Actions. Only the cloud publishes the season in progress (Dec 2026): the Mac's copy of
+    ESPN and the cloud's drifted apart, and every Mac build of it republished different numbers until the
+    cloud's next refresh put its own back. A build into any other folder (determinism.py's) is free, and
+    CBB_LOCAL_CURRENT=1 overrides."""
+    return (os.path.realpath(public) == os.path.realpath(PUBLIC) and not os.environ.get("GITHUB_ACTIONS")
+            and os.environ.get("CBB_LOCAL_CURRENT") != "1")
+
+
+def published_tracked(public, season):
+    """The season's tracked fields as the published index has them (the cloud's), for a local build."""
+    try:
+        idx = json.loads(gzip.decompress(open(os.path.join(public, "cbb", "index.json.gz"), "rb").read()))
+    except (OSError, ValueError):
+        return None
+    row = next((r for r in idx.get("seasons", []) if r.get("season") == season), None)
+    return {k: v for k, v in row.items() if k not in ("season", "through", "players", "qualified", "context")} if row else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--public", default=PUBLIC)
@@ -682,6 +728,10 @@ def main():
     log = lambda m: print(time.strftime("%H:%M:%S"), m, flush=True)  # noqa: E731
     gen = a.generated or dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     public = os.path.abspath(a.public)
+    local = cloud_owns_current(public) and C.CURRENT in a.seasons
+    if local and a.merge == C.CURRENT:
+        raise SystemExit(f"{C.CURRENT} is the season in progress and only the cloud publishes it; this build writes the repo's "
+                         f"public/ from outside GitHub Actions. Build it into another folder (--public), or set CBB_LOCAL_CURRENT=1.")
     registry(public, gen)
     tr = {}
     os.makedirs(os.path.join(HOME, "tmp-teams"), exist_ok=True)
@@ -695,6 +745,10 @@ def main():
     a.seasons = keep
     for s in a.seasons:
         tr[s] = tracked(s)
+        if local and s == C.CURRENT:
+            tr[s] = published_tracked(public, s) or tr[s]
+            log(f"{s}: the season in progress stays as the cloud published it (only the cloud publishes it)")
+            continue
         if a.revalue:
             d = lite(public, s)
             CV.apply_doc(d, s)
@@ -713,7 +767,7 @@ def main():
             continue
         rows = team_rows(s, G, T, ids, rat, mk, bpi, net_table(s))
         json.dump({r["id"]: r for r in rows}, open(os.path.join(HOME, "tmp-teams", f"{s}.json"), "w"))
-        jdump(os.path.join(public, "cbb", "teams", f"{s}.json"), dict(season=s, generated=gen, teams=rows, lg=rat.get("lg"), tempo=rat.get("lt"), market_home=(mk or {}).get("home")))
+        jdump(os.path.join(public, "cbb", "teams", f"{s}.json"), dict(season=s, generated=gen, teams=rows, lg=rat.get("lg"), tempo=rat.get("lt"), market_home=(mk or {}).get("home"), market_lines=(mk or {}).get("lines")))
         ctx = player_season(s, gen, public, None, log)
         team_files(s, gen, ctx, public, log)
         try:                                     # play context (context.py); a failure leaves the rest
@@ -723,8 +777,8 @@ def main():
             log(f"::warning::play context for {s} failed: {type(e).__name__}: {e}")
         games = []
         for r in G.itertuples():
-            games.append([r.gid, r.date, r.home, r.away, r.hs, r.as_, int(r.neutral), int(r.confgame), int(r.stype == 3), int(r.non_d1 > 0), int(r.ot), rnd(r.spread, 1), rnd(r.total, 1), int(r.pbp_ok), int(r.lineup_ok), int(r.box_ok), int(r.stype == 3 and "national championship" in (r.note or "").lower() and "men's basketball championship" in (r.note or "").lower())])
-        jdump(os.path.join(public, "cbb", "games", f"{s}.json"), dict(season=s, cols=["gid", "date", "home", "away", "home_pts", "away_pts", "neutral", "conf_game", "postseason", "non_d1", "ot", "home_spread", "total", "pbp_ok", "lineup_ok", "box_ok", "title_game"], rows=games))
+            games.append([r.gid, r.date, r.home, r.away, r.hs, r.as_, int(r.neutral), int(r.confgame), int(r.stype == 3), int(r.non_d1 > 0), int(r.ot), rnd(r.spread, 1), rnd(r.total, 1), int(r.pbp_ok), int(r.lineup_ok), int(r.box_ok), int(r.stype == 3 and "national championship" in (r.note or "").lower() and "men's basketball championship" in (r.note or "").lower()), int(getattr(r, "lineup_repaired", 0) or 0)])
+        jdump(os.path.join(public, "cbb", "games", f"{s}.json"), dict(season=s, cols=["gid", "date", "home", "away", "home_pts", "away_pts", "neutral", "conf_game", "postseason", "non_d1", "ot", "home_spread", "total", "pbp_ok", "lineup_ok", "box_ok", "title_game", "lineup_repaired"], rows=games))
     docs = {}
     for s in a.seasons:
         p = os.path.join(public, "cbb", "s", f"{s}.json.gz")

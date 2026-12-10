@@ -2,9 +2,10 @@
 
     python3 refresh.py            run if due (see DUE), else say why not and exit 0
     python3 refresh.py --force    run now
+    python3 refresh.py --due      say what is due and exit: 0 run, 8 missed and waiting for the next time, 9 not due
 
-Due: 20 hours since the last run (launchd starts it at 10:40 PM every night); every run inside the busy windows, the draft
-(June 20-30), free agency (June 30-July 15) and the week before the trade deadline (Feb 4-11, 2027, from data/calendar_2026_27.json). One run:
+Due: schedule.py (schedule.json): every night at 10:40 PM Eastern, and every three hours in the dated busy windows (the
+trade-deadline week, the draft, free agency's opening); a run the Mac slept through runs late or waits. One run:
   1. fetch_current.py refresh: Basketball-Reference's 30 contract pages (10 s a page; a 403 or 429 writes
      ~/.config/wce/contracts-br-hold and stops, and later runs use the cache until it is deleted), ESPN's rosters, and
      ESPN's future seasons for the players whose contract changed;
@@ -27,37 +28,13 @@ import shutil
 import subprocess
 import sys
 
+import schedule  # noqa: E402 - schedule.json's times and windows
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 STATE = os.path.join(OUT, 'refresh_last.json')
 STATUS = os.path.expanduser('~/Basketball-Savant/contracts_work/status.txt')
 PY = sys.executable
-def _windows():
-    """The busy windows: the draft (June 20-30), free agency (June 30-July 15) and the week up to the trade deadline
-    (data/calendar_2026_27.json: Feb 11, 2027, from the NBA's key dates)."""
-    w = [('06-20', '06-30', 'the draft'), ('06-30', '07-15', 'free agency')]
-    try:
-        d = dt.date.fromisoformat(json.load(open(os.path.join(HERE, 'data', 'calendar_2026_27.json')))['trade_deadline']['date'])
-        w.append(((d - dt.timedelta(days=7)).strftime('%m-%d'), d.strftime('%m-%d'), 'the week before the trade deadline'))
-    except Exception:  # noqa: BLE001 - no calendar: the deadline window is skipped, said in the reason
-        pass
-    return w
-
-
-WINDOWS = _windows()
-
-
-def due(now, last):
-    md = now.strftime('%m-%d')
-    hot = next((w for a, b, w in WINDOWS if a <= md <= b), None)
-    if not last:
-        return True, 'first run'
-    age = (now - dt.datetime.fromisoformat(last)).total_seconds() / 3600
-    if hot:
-        return True, f'{hot}: every run'
-    return (age >= 20, f'{age:.1f} hours since the last run' + ('' if age >= 20 else '; once a day outside the busy windows'))
-
-
 def run(cmd):
     r = subprocess.run([PY] + cmd, cwd=HERE, capture_output=True, text=True)
     return r.returncode, (r.stdout + r.stderr)[-2000:]
@@ -118,9 +95,12 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     last = json.load(open(STATE)) if os.path.exists(STATE) else {}
     now = dt.datetime.now()
-    ok, why = due(now, last.get('success_at'))
-    if not ok and '--force' not in sys.argv:
-        print(f'not due: {why}')
+    what, why = schedule.decide(now, last.get('success_at'))
+    if '--due' in sys.argv:
+        print(('' if what == schedule.RUN else what + ': ') + why)
+        return {schedule.RUN: 0, schedule.WAIT: 8, schedule.NOT_DUE: 9}[what]
+    if what != schedule.RUN and '--force' not in sys.argv:
+        print(f'{what}: {why}')
         return 0
     prev_c = os.path.join(OUT, 'refresh_prev_contracts.json')
     prev_m = os.path.join(OUT, 'refresh_prev_module4.json')
@@ -162,6 +142,10 @@ def main():
     g = (json.load(open(mm)).get('gate') or {}) if os.path.exists(mm) else {}
     if g and not g.get('passed'):
         line += ' | contract grades outside the calibration gate: ' + '; '.join(g.get('fails') or [])
+    ask = schedule.unset(now.date())
+    report['dates_to_set'] = ask
+    json.dump(report, open(STATE, 'w'), indent=1)
+    line += f" | schedule.json: dates still to set for {', '.join(ask)}" if ask else ''
     open(STATUS, 'a').write(line + '\n')
     print(line)
     return 0

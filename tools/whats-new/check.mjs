@@ -82,6 +82,18 @@ test('every logged update has a date, a product, words and a link', async () => 
   }
 })
 
+// Adam, Dec 9 2026: "stop updating the banner at the top of the page with bug fixes. one item that just says bug
+// fixes is enough." Fixes share one line ({ product: 'WCE', text: 'Bug fixes' }, its date moved to the latest fixes);
+// only something people can newly do or see gets its own line (PUBLISHING.md).
+test('a bug fix never gets its own banner line: fixes share the one "Bug fixes" line', async () => {
+  const { default: updates } = await import('../../src/data/updates.json', { with: { type: 'json' } })
+  const own = updates.filter((u) => /^(fix|fixes|correction)\b/i.test(u.text.trim()))
+  assert.deepEqual(own.map((u) => `${u.date} ${u.product} ${u.version || ''}`), [], 'a fix goes under the one "Bug fixes" line')
+  const shared = updates.filter((u) => u.text === 'Bug fixes')
+  assert.ok(shared.length <= 1, 'one "Bug fixes" line, its date moved, never a second one')
+  assert.equal(label({ kind: 'update', product: 'WCE', text: 'Bug fixes' }), 'WCE: Bug fixes')
+})
+
 test('the saved YouTube feed (written by the news run) is well formed', async () => {
   const fs = await import('node:fs')
   const file = new URL('../../public/youtube-feed.json', import.meta.url)

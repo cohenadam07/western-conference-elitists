@@ -1,0 +1,19 @@
+/* International Savant (Adam's Dec 2, 2026 override of the house style for this product only): the
+   reference's dark ground and light ink, Inter Tight 800 as the display face. Same token names as
+   college/tokens.css, so anything written against the tokens runs here. The page is built from these
+   bytes (tools/savant-intl/assemble.py). Every text pair below was measured (the table is in
+   tools/savant-intl/page-src/README.md): text 17.4:1, muted 9.8:1 and faint 6.6:1 on the ground,
+   and no lower than 5.4:1 on the raised and active steps. The scale was moved off the spec's
+   starting points (#3A78C9, #6B7079, #E0533F all sit at a luminance of 0.16 to 0.18, where neither
+   light nor dark ink reaches 4.5:1) to lighter stops, so dark ink on any fill measures 4.9:1 or more. */
+:root{
+  --ground:#070F17;--surface:#0C1722;--raised:#111D29;--active:#17242F;--border:rgba(245,243,238,.16);--rule:rgba(245,243,238,.09);--control:rgba(245,243,238,.30);
+  --text:#F5F3EE;--muted:#B4B9C0;--faint:#9198A2;--primary:#F4EEE2;--on-primary:#070F17;--hue:#4F86D6;--cmp:#C2A263;--sel:#F4EEE2;
+  --lo:#4F86D6;--mid:#7D838C;--hi:#E8604A;--tend:#C2A263;--track:#1C2833;--ring:#9198A2;--barbase:#26333F;--courtbg:#0B1620;--courtline:rgba(245,243,238,.34);--grid:rgba(245,243,238,.07);
+  --pill-bg:#17242F;--pill-ink:#F5F3EE;
+  --font:'IBM Plex Sans',system-ui,-apple-system,sans-serif;--fig:'IBM Plex Mono',ui-monospace,Menlo,monospace;--brand:'Inter Tight','IBM Plex Sans',system-ui,sans-serif;
+  --fs:14px;--fs-s:12px;--fs-title:22px;--fs-sec:16px;--fs-kpi:26px;--fs-lead:34px;
+  --r-card:0px;--r-ctl:0px;--gap:24px;--pad:24px;--rowh:44px;
+  --barh:24px;--barr:3px;--gridl:rgba(245,243,238,.10);--hatch:rgba(245,243,238,.34);--tick:#F5F3EE;
+  color-scheme:dark;
+}

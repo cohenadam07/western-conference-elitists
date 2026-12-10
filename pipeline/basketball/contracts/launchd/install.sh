@@ -5,7 +5,7 @@
 #   bash pipeline/basketball/contracts/launchd/install.sh --check    say what it would do, change nothing
 #
 # It installs only the plist on origin/main (a change is approved by merging it), never while the job is running, keeps
-# the one it replaces beside it, and starts nothing: the next run is at the plist's own time.
+# the one it replaces beside it, and starts nothing: it wakes at the plist's times, and schedule.json says which of those are runs.
 set -euo pipefail
 LABEL=com.wcehoops.contracts-refresh
 REPO="${WCE_REPO:-$HOME/western-conference-elitists}"
@@ -40,4 +40,4 @@ if ! launchctl bootstrap "$UI" "$DEST"; then
   if [ -f "$DEST.before" ]; then cp -p "$DEST.before" "$DEST"; launchctl bootstrap "$UI" "$DEST" && echo "the one before is back"; fi
   exit 1
 fi
-launchctl print "$UI/$LABEL" >/dev/null && echo "loaded: next run $(when "$DEST")"
+launchctl print "$UI/$LABEL" >/dev/null && echo "loaded: wakes at $(when "$DEST")"

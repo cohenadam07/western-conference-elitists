@@ -287,6 +287,28 @@ export default function Gateway() {
                 <span className="go">Enter ↗</span>
               </div>
             </a>
+            {/* International Savant — the first league in its registry; a flag-panelled ball, original, no logos */}
+            <a className="card c-coach c-intl span4 wide" href="/international-savant">
+              <Skeleton />
+              <div className="viz">
+                <svg className="board" viewBox="0 0 600 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <rect width="600" height="150" fill="#070F17" />
+                  {[[96, '#E0533F'], [81, '#B86B5E'], [52, '#6B7079'], [33, '#4F6E98'], [88, '#D2604C']].map(([p, c], i) => (
+                    <g key={i}>
+                      <rect x="40" y={17 + i * 25} width="520" height="17" fill="rgba(245,243,238,.12)" />
+                      <rect x="40" y={17 + i * 25} width={5.2 * p} height="17" fill={c} />
+                    </g>
+                  ))}
+                </svg>
+              </div>
+              <div className="meta">
+                <span className="ck">Tool · International basketball</span>
+                <h3>International Savant</h3>
+                <p>EuroLeague, EuroCup and Next Gen players on percentile bars: adjusted for schedule, ranked at their position, with RAPM, shot zones, lineups and team ratings, back to 2000-01. More leagues to come.</p>
+                <Live k="intl" />
+                <span className="go">Open ↗</span>
+              </div>
+            </a>
             {/* ── NFL ── */}
             <h2 className="gh g-nfl"><span>NFL</span><i aria-hidden="true" /></h2>
 

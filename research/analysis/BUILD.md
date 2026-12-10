@@ -183,3 +183,45 @@ next; its manifest entry names it); a failed upload holds back only that table's
 whose JSON changed is written again (source checksum; before, a GM rebuild's past seasons were never copied, which is why
 the manifest check failed); a table that gains a column is rewritten whole. A table in one file keeps its own season
 column (`hive_partitioning = false`): `cbb.coaching_programs` and `nba.cap_thresholds` read as season "all".
+
+## Dec 4, 2026: new versions under new names
+
+A refresh uploaded its Parquet (and hosted JSON) over the live file, then pushed the manifest naming it. On Dec 4 a
+college basketball run's push failed three times after its upload (another bot had rewritten `catalog.json.gz` or
+`parquet.json.gz` meanwhile, and the rebase stopped on the binary file), so the engine read rows the site and main's
+manifest did not have yet. Now every upload is a new file, `<sport>-<table>-<season>.<12 hex of its sha256>.parquet`;
+the manifest entry names it (`asset`, and `release` when not `dataroom`), the site's files and the manifest land in one
+commit, and a failed push changes nothing a reader can reach (`pipeline/dataroom/push.sh`). `api/_sql.js` builds each
+season's URL from `asset`; an entry without one is a season last written before Dec 4, under its plain name.
+Old versions are deleted after a push once nothing that can still be read names them (`pipeline/dataroom/live.py`),
+and a nightly check compares every live file with main's manifest (`dataroom-live` on the Control Room).
+
+## Dec 4, 2026, evening: the first day of versioned names, and two guards
+
+**What the first publishes found.**
+- **CFB and NFL** published their JSON under versioned names, but built no Parquet for it. The Parquet builder reads a
+  season through its own stand-in for the release (`pipeline/dataroom/parquet_sources.mjs`), and the stand-in matched
+  only plain names. The manifest kept the previous copy, so nothing named a missing file; `savant_sql` read older
+  rows for `cfb.plays` 2026 and `nfl.player_games` 2026 until the next refresh.
+- **The NBA watcher** started at 11:16 on the old code ran on through the merge. Its functions were the old ones in
+  memory, while its pull had put the new scripts on disk. At 16:01 it wrote 64 Parquet files over their live names
+  and failed to push. Its next pass, on the scripts it had pulled, republished them under versioned names (16:18,
+  a929719a12).
+
+**Fixed.**
+- The stand-in now serves a season by either name.
+- The analyst exam's live mode (`tools/savant-mcp/exam/lib.mjs`) now reads the file the catalog names.
+- A search of the repo, the Mac jobs and GM found no other reader that ignores the catalog's name.
+
+**Two guards** (`pipeline/dataroom/push.sh`):
+- **Never overwrite.** No upload replaces a release file. Other bytes under the name are refused, the run is not
+  pushed, and it fails.
+- **Stale code.** Before uploading and before pushing, a run compares the publishing code it started with
+  (`DR_CODE`) against main's, and stops if main's changed.
+
+**Merge procedure** for `DR_CODE` changes (DATA-ROOM.md, "Changing the publishing code"): cancel every running or
+queued run of the six products first. No handovers.
+
+**Tested** by `tools/dataroom/publish_e2e.test.sh`, in `check:dataroom`: the six products' real publish lines, the
+Parquet rebuild included, against a release of versioned names only, with both guards, and a control that the old
+stand-in fails NBA, NFL and CFB.

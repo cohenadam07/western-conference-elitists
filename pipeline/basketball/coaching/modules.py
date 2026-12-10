@@ -14,11 +14,16 @@ from parts and the run-stopping baseline are all fitted here from the seasons' o
 each fit is written to the build notes with its sample and its out-of-sample score.
 """
 import math
+import os
+import sys
 from collections import defaultdict
 
 import numpy as np
 
 import config as CF
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+from ordinal import ordinal  # noqa: E402  (pipeline/ordinal.py: "92nd", not "92th", B04)
 
 AGING = None   # savant_config.AGING, set by build
 
@@ -65,7 +70,7 @@ def season_values(c, lg):
     sp = _g(c, "splits", "market_n") or {}
     if sp.get("cover") is not None:
         v["ats"] = (100.0 * sp["cover"], sp["games"])
-    if RO:
+    if RO and RO.get("games") is not None:      # a Rotation Map, not a stray number (see pass_two, Dec 2026)
         sc = RO.get("off_script")
         v["stability"] = (100.0 * (1 - sc) if sc is not None else None, RO["games"])
         v["chosen_dev"] = (100.0 * RO["by_cause"]["choice"] if RO["by_cause"].get("choice") is not None else None, RO["games"])
@@ -86,7 +91,12 @@ def season_values(c, lg):
         v["youth_share"] = (100.0 * MV["young_min_share"], g); v["rookie_share"] = (100.0 * MV["rookie_min_share"], g)
     if U and U.get("stagger", {}).get("2"):
         v["stagger2"] = (100.0 * U["stagger"]["2"]["apart"], g)
+    # the games the play-by-play covers: what management and identity are computed over (cts.covered), so
+    # their weight in a career (Dec 2026; before, a 2002-03 season weighed in at 82 games for 51 counted)
+    gp = (I or {}).get("games", g)
+    g_all = g
     if M:
+        g = gp
         v["to_g"] = (M["to_g"], g); v["to_run"] = (100.0 * M["to_run_share"] if M["to_run_share"] is not None else None, int(round(M["to_g"] * g)))
         v["unused"] = (M["unused_close"], M["close_finishes"])
         v["ato"] = (M["ato_own"], M["ato_own_n"]); v["ato_vs"] = (M["ato_own"] - M["hc_ppp"] if M["ato_own"] is not None and M["hc_ppp"] is not None else None, M["ato_own_n"])
@@ -106,7 +116,9 @@ def season_values(c, lg):
         v["foul_up3"] = (100.0 * M["foul_up3"] if M["foul_up3"] is not None else None, M["foul_up3_n"])
         v["two41"] = (M["two41_g"], g); v["eoq"] = (M["eoq_ppp"], M["eoq_n"]); v["chase"] = (100.0 * M["chase"] if M["chase"] is not None else None, M["chase_n"])
         v["adv_to"] = (M["adv_to"] / g if g else None, g); v["clutch_net"] = (M["clutch_net"], M["clutch_poss"])
+        g = g_all
     if I:
+        g = gp
         v["pace"] = (I["pace"], g); v["sec_poss"] = (I["sec_poss"], g); v["early"] = (100.0 * I["early_share"] if I["early_share"] is not None else None, g)
         v["trans"] = (100.0 * I["trans_share"] if I["trans_share"] is not None else None, g); v["fg3r"] = (100.0 * I["fg3r"] if I["fg3r"] is not None else None, g)
         d = I["diet"]
@@ -120,6 +132,7 @@ def season_values(c, lg):
         v["o_mid"] = (100.0 * od["mid"][0] if od.get("mid") and od["mid"][0] is not None else None, g); v["o_ftr"] = (100.0 * I["o_ftr"] if I["o_ftr"] is not None else None, g)
         v["o_tov"] = (I["o_tov_pct"], g); v["stl100"] = (I["stl100"], g); v["drb_pct"] = (100.0 * I["drb_pct"] if I["drb_pct"] is not None else None, g)
         v["o_trans"] = (100.0 * I["o_trans_share"] if I["o_trans_share"] is not None else None, g); v["pf100"] = (I["pf100"], g); v["o_efg"] = (100.0 * I["o_efg"] if I["o_efg"] is not None else None, g)
+        g = g_all
     elif NB and NB.get("stats"):
         s = NB["stats"]
         v["pace"] = (s["pace"], g); v["fg3r"] = (100.0 * s["fg3r"], g); v["ftr"] = (100.0 * s["ftr"] if s["ftr"] is not None else None, g); v["ast_pct"] = (100.0 * s["ast_pct"] if s["ast_pct"] is not None else None, g)
@@ -195,24 +208,221 @@ def season_percentiles(cts_values, games, pools=None, min_games=None, live=False
     return out
 
 
-def career(coach_cts, values):
-    """Games-weighted career values over a coach's coach-team-seasons: {key: (value, games, seasons)}."""
-    acc = defaultdict(lambda: [0.0, 0.0, set()])
+# w_spread and ats are weighted by their lined games, so a career's sample is the games with a line, which the
+# B22 line-share rule and the card's "82 games with a line" read (second review of wave 3: they summed games)
+EVENT_WEIGHTED = ("w_spread", "ats", "hot_hand", "closes_best", "sit_q1", "ato", "ato_vs", "ato_late", "ato_d", "run_stop", "ch_success", "ch_q4", "foul_up3",
+                  "eoq", "chase", "clutch_net", "aging", "aging_young", "to_run", "unused")
+
+
+def career(coach_cts, values, first_of=None, weight=None):
+    """Career values over a coach's coach-team-seasons: {key: (value, sample, seasons)}, weighted by games
+    (by the events themselves for event stats), the sample in the same units.
+
+    first_of(key): only seasons inside the stat's window count, so a value, its sample, its seasons and its
+    percentile all cover the same seasons (wave 3 review, F3: Wins above talent read +92.7 over Popovich's 29
+    seasons beside a percentile and a board over 2003-04 on). weight(k, key): a season's weight in the
+    average other than its sample, or None. Tempo control is weighted by its Σx², which makes the career
+    Σxy ÷ Σx² over his seasons, the figure the Splits tile and the connector give (F2: a games-weighted mean
+    of season slopes read 41.7% for Mitch Johnson beside a pooled 36%)."""
+    acc = defaultdict(lambda: [0.0, 0.0, set(), 0.0])
     for (season, team, slug), vals in coach_cts:
-        g = max(1, values.get((season, team, slug), {}).get("winpct", (None, 0))[1])
-        for key, (val, n) in values.get((season, team, slug), {}).items():
+        k = (season, team, slug)
+        g = max(1, values.get(k, {}).get("winpct", (None, 0))[1])
+        for key, (val, n) in values.get(k, {}).items():
             s = CF.BY_KEY.get(key)
-            if not s:
+            if not s or (first_of and season < first_of(key)):
                 continue
-            w = n if key in ("hot_hand", "closes_best", "sit_q1", "ato", "ato_vs", "ato_late", "ato_d", "run_stop", "ch_success", "ch_q4", "foul_up3", "eoq", "chase", "clutch_net", "aging", "aging_young", "to_run", "unused") else g
+            w = n if key in EVENT_WEIGHTED else g
             if w <= 0:
                 continue
-            acc[key][0] += val * w; acc[key][1] += w; acc[key][2].add(season)
-    return {k: (round(v[0] / v[1], 4), int(v[1]), len(v[2])) for k, v in acc.items() if v[1] > 0}
+            aw = weight(k, key) if weight else None
+            aw = w if aw is None else aw
+            if aw <= 0:
+                continue
+            acc[key][0] += val * aw; acc[key][1] += aw; acc[key][2].add(season); acc[key][3] += w
+    return {k: (round(v[0] / v[1], 4), int(v[3]), len(v[2])) for k, v in acc.items() if v[1] > 0}
+
+
+def champions(team_keys, results_of, last_of):
+    """{(season, team): the coach-team-season key that coached the clinching game} for every team-season
+    that won four playoff series. A series is counted once by its opponent across the team-season's keys,
+    because a key's own rounds and won_last see only his games: Steve Kerr's 2016-17 key has two series
+    (Mike Brown coached three rounds while he was out), and "won_last and rounds >= 4" took the 2017 title
+    off Kerr's record (wave 3 review, F1). last_of(key): the date of the key's last game."""
+    out = {}
+    for ts, ks in team_keys.items():
+        opp = defaultdict(lambda: [0, 0])
+        for k in ks:
+            for sr in results_of(k).get("series") or []:
+                opp[sr["opp"]][0] += sr["w"]; opp[sr["opp"]][1] += sr["l"]
+        if len(opp) >= 4 and all(w > l for w, l in opp.values()):
+            out[ts] = max(ks, key=lambda k: (last_of(k) or "", k[2]))
+    return out
+
+
+def book_record(keys, results_of, acting_of, credited_in, pre, titles, live):
+    """A coach's all-time record as the record books keep it (B02, B19, B23; F1 of the wave 3 review):
+    Basketball-Reference's season rows (NBA and BAA) for the seasons before the game-level data, and the
+    games from 1996-97 with an acting coach's games credited to the man he stood in for (registry.HC_FIXES:
+    Luke Walton's 39-4 in 2015-16 is Steve Kerr's). Until the review the games went to whoever coached them:
+    Kerr read 576-359 with 3 titles against the books' 605-356 and 4, and a one-night acting coach got a
+    season (Kenny Atkinson 245-251 in 8, against 244-251 in 7). Since B27 (Dec 2026, option C) the registry
+    keeps an acting stint's games the head coach of record's, so acting_of is None for every key, both lists
+    are empty and this is his games; the rule stands for a registry.json written before it.
+
+    keys: his coach-team-seasons in the data; acting_of(k): the coach the books credit for k, when k is an
+    acting stint, else None; credited_in: the acting stints credited to him (registry tenures); pre: his
+    rows before the data; titles: his titles in the data (champions() credited); live: the season in
+    progress, or None once its Finals are over. -> the all_time dict, with the acting stints both ways."""
+    own = [k for k in keys if not acting_of(k)]
+    res = [results_of(k) for k in own]
+    tot = lambda f: sum(r[f] or 0 for r in pre) + sum(R[f] for R in res) + sum(t[f] for t in credited_in)   # noqa: E731
+    seasons = {r["season"] for r in pre} | {k[0] for k in own} | {t["season"] for t in credited_in}
+    po = {r["season"] for r in pre if r["pg"]} | {k[0] for k, R in zip(own, res) if R["pg"]} | {t["season"] for t in credited_in if t["pg"]}
+    out_ = []
+    for k in keys:
+        if acting_of(k):
+            R = results_of(k)
+            out_.append(dict(season=k[0], team=k[1], credited=acting_of(k), g=R["g"], w=R["w"], l=R["l"], pg=R["pg"], pw=R["pw"], pl=R["pl"]))
+    return dict(g=tot("g"), w=tot("w"), l=tot("l"), pw=tot("pw"), pl=tot("pl"), seasons=len(seasons), finished=len({x for x in seasons if x != live}),
+                first=min(seasons, default=None), last=max(seasons, default=None), po_seasons=len(po),
+                titles=sum(1 for r in pre if (r["remarks"] or "").startswith(("NBA Champions", "BAA Champions"))) + titles,
+                before=sorted({r["season"] for r in pre}), acting_out=out_,
+                acting_in=[dict(season=t["season"], team=t["team"], acting=t["coach"], g=t["g"], w=t["w"], l=t["l"], pg=t["pg"], pw=t["pw"], pl=t["pl"]) for t in credited_in])
+
+
+def playoff_seasons(keys, results_of, acting_of, credited_in, live, since):
+    """(playoff seasons, finished seasons) since `since` as the books credit them (book_record's rule), for
+    the playoff-rate board (B21). The season in progress is neither; once its Finals are over it is
+    finished (F6 of the wave 3 review: the season was "in progress" from June to September)."""
+    own = [k for k in keys if not acting_of(k)]
+    done = {k[0] for k in own if k[0] != live and k[0] >= since} | {t["season"] for t in credited_in if t["season"] != live and t["season"] >= since}
+    made = {k[0] for k in own if k[0] in done and results_of(k)["pg"]} | {t["season"] for t in credited_in if t["season"] in done and t["pg"]}
+    return made, done
+
+
+def place(pool_sorted, v):
+    """Where v falls in a season's sorted pool: the midrank percentile 1..99 pct_rank gives a member,
+    so a coach-team-season in the pool gets exactly its season percentile."""
+    import bisect
+    n = len(pool_sorted)
+    lo = bisect.bisect_left(pool_sorted, v); hi = bisect.bisect_right(pool_sorted, v)
+    return int(min(99, max(1, round(100.0 * (lo + 0.5 * (hi - lo)) / n))))
+
+
+def season_placements(values, games_of, cur=None):
+    """{(season, team, coach): {key: pct}}: every coach-team-season's value of each stat placed among
+    that season's ranked coach-team-seasons (41+ games and the stat's settle sample, the pool the
+    season pages use; the season in progress uses its provisional pool, 10+ games and a quarter of the
+    settle sample). A short stint is placed against the same pool, so a coach fired in November still
+    counts for the games he coached."""
+    by_season = defaultdict(list)
+    for k in values:
+        by_season[k[0]].append(k)
+    out = defaultdict(dict)
+    for season, keys in by_season.items():
+        live = season == cur and not any(games_of[k] >= CF.MIN_SEASON_GAMES for k in keys)
+        need_g = CF.MIN_LIVE_GAMES if live else CF.MIN_SEASON_GAMES
+        pools = defaultdict(list)
+        for k in keys:
+            if games_of[k] < need_g:
+                continue
+            for key, (val, n) in values[k].items():
+                s = CF.BY_KEY.get(key)
+                if s and val is not None and n >= (max(1, s["thr"] // 4) if live else s["thr"]):
+                    pools[key].append(-val if s["lower"] else val)
+        pools = {key: sorted(v) for key, v in pools.items() if len(v) >= 2}
+        for k in keys:
+            for key, (val, n) in values[k].items():
+                s = CF.BY_KEY.get(key)
+                if s and val is not None and n > 0 and key in pools:
+                    out[k][key] = place(pools[key], -val if s["lower"] else val)
+    return out
+
+
+def career_season_mean(coach_keys, values, placements, games_of, first_of):
+    """{key: (mean placement, seasons placed)}: each stat's season placements averaged over his
+    coach-team-seasons inside the stat's window, weighted as career() weights the values (games; the
+    events themselves for event stats). Unrounded, so the ranking in career_season_ranks does not make
+    ties the averages don't have."""
+    acc = defaultdict(lambda: [0.0, 0.0, set()])
+    for k in coach_keys:
+        g = games_of.get(k, 0)
+        for key, p in placements.get(k, {}).items():
+            if k[0] < first_of(key):
+                continue
+            n = values[k][key][1]
+            w = n if key in EVENT_WEIGHTED else g
+            if w > 0:
+                acc[key][0] += p * w; acc[key][1] += w; acc[key][2].add(k[0])
+    return {key: (a[0] / a[1], len(a[2])) for key, a in acc.items() if a[1] > 0}
+
+
+def career_season_pct(coach_keys, values, placements, games_of, first_of):
+    """{key: (average season percentile 1..99, seasons placed)}: career_season_mean rounded. The page
+    shows it beside the career percentile ("avg"); it is not itself ranked against anyone."""
+    return {key: (int(min(99, max(1, round(m)))), ns) for key, (m, ns) in career_season_mean(coach_keys, values, placements, games_of, first_of).items()}
+
+
+def qualifies_for(key, cv, in_window, line_share):
+    """May a coach be ranked on a career stat? cv: his career (value, sample, seasons) over the stat's window;
+    in_window: 3+ seasons and 150+ games inside it (B18); line_share: the share of his games since 2015-16
+    with a line. The sample must reach the stat's settle point, and a market stat needs half his games lined
+    (B22, CF.MIN_LINE_SHARE)."""
+    if not in_window or not cv or cv[1] < CF.BY_KEY[key]["thr"]:
+        return False
+    return key not in CF.MARKET_STATS or line_share >= CF.MIN_LINE_SHARE
+
+
+def career_season_ranks(by_coach, values, placements, games_of, first_of, qualifies):
+    """The career percentile (B01/B08, option A-prime, Dec 2026): ({slug: {key: pct}}, {slug: {key: avg}},
+    {key: pool size}).
+
+    Each season's value is first placed among that season's coaches (season_placements), so a
+    league-wide trend (pace, threes, efficiency since 1996-97) is not read as a coach's style. Those
+    placements are averaged over his seasons inside the stat's window (career_season_mean), and the
+    averages are then ranked among the coaches who qualify for the stat, with the page's own midrank rule
+    (pct_rank: ties share the middle of their places, 1..99). The pool is each stat's own: qualifies(slug,
+    key) says whether a coach counts (build.py: 3+ seasons and 150+ games inside the stat's window, B18;
+    the stat's settle sample over his career; for market stats, lines on half his games since 2015-16,
+    B22). A coach who does not qualify is neither ranked nor in the pool.
+
+    Ranking the averages, not showing them, is what keeps a percentile a percentile: an average of
+    percentiles is pulled toward 50 (on the Dec 2026 build only 1.2% of career percentiles shown that way
+    reached 90, each Leaders board's leader sat at 78th-95th, and the scouting report lost two lines in
+    three). Ranked, about a tenth of them reach 90 again, a board's leader is 99th, and the result sits
+    within a median of 3 points of the league-relative alternative (his value minus each season's league
+    mean, averaged by games and ranked), an independent correction for the same trend."""
+    pairs, avg = defaultdict(list), defaultdict(dict)
+    for slug, keys in by_coach.items():
+        for key, (m, _) in career_season_mean(keys, values, placements, games_of, first_of).items():
+            if qualifies(slug, key):
+                pairs[key].append((slug, m))
+                avg[slug][key] = int(min(99, max(1, round(m))))
+    pct = defaultdict(dict)
+    pools = {}
+    for key, ps in pairs.items():
+        ranked = pct_rank(ps)
+        if not ranked:
+            continue
+        pools[key] = len(ps)
+        for slug, p in ranked.items():
+            pct[slug][key] = p
+    avg = {slug: {key: a for key, a in d.items() if key in pct.get(slug, {})} for slug, d in avg.items()}
+    return pct, avg, pools
+
+
+def window_sample(coach_keys, games_of, first):
+    """(seasons, games) a coach has inside a stat's window (B18: the 3-season, 150-game rule is read
+    there, not over his whole record)."""
+    ks = [k for k in coach_keys if k[0] >= first]
+    return len({k[0] for k in ks}), sum(games_of.get(k, 0) for k in ks)
 
 
 def career_percentiles(careers, eligible):
-    """{slug: {key: pct}} among eligible coaches, per stat, requiring the stat's settle point."""
+    """{slug: {key: pct}} among eligible coaches, per stat, requiring the stat's settle point. Raw career
+    values ranked across coaches: kept for the record of what B01/B08 replaced (the build no longer
+    ranks careers this way)."""
     by_key = defaultdict(list)
     for slug, cv in careers.items():
         if slug not in eligible:
@@ -431,14 +641,23 @@ def project(model, u):
 
 # ---------------------------------------------------------------- tree
 def suggest_mentors(coaches, tenures, staff):
-    """For every coach: the head coaches he served under BEFORE his first NBA head-coaching job, by
-    seasons; the suggestion is the most seasons, ties broken by the last one. A stint after he had
+    """For every coach: the head coaches he served under up to his first NBA head-coaching job (that season
+    included: an in-season promotion), by seasons; the suggestion is the most seasons, ties going to the
+    most recent. A stint after he had
     already been a head coach (Mike Brown and Kenny Atkinson under Kerr, Nate McMillan under Redick)
     is a job, not an apprenticeship, and is listed under `later`, never as a mentor. A man who was
     never a head coach counts every stint."""
     head_by_ts = defaultdict(set)
+    began = {}                                  # (season, team, coach) -> his first game there
     for t in tenures:
         head_by_ts[(t["season"], t["team"])].add(t["coach"])
+        k = (t["season"], t["team"], t["coach"])
+        if t.get("first") and (k not in began or t["first"] < began[k]):
+            began[k] = t["first"]
+    own_first = {}                              # (season, coach) -> his first game as head coach that season
+    for t in tenures:
+        if t.get("first") and ((t["season"], t["coach"]) not in own_first or t["first"] < own_first[(t["season"], t["coach"])]):
+            own_first[(t["season"], t["coach"])] = t["first"]
     out = {}
     for slug, c in coaches.items():
         first_hc = min((r["season"] for r in c["hc"]), default=None)
@@ -454,7 +673,12 @@ def suggest_mentors(coaches, tenures, staff):
             for h in head_by_ts.get((season, fr), ()):
                 if h == slug:
                     continue
-                if first_hc is not None and season >= first_hc:
+                # the season of his first head job counts as served: a man promoted in-season served under
+                # the coach he replaced first (Borrego, Orlando 2014-15, under Jacque Vaughn; B29)
+                # only the head coaches before his own first game, though: Bob Staak (Washington 1996-97) coached
+                # one game between Jim Lynam and Bernie Bickerstaff, and served under Lynam, not Bickerstaff
+                mine, theirs = own_first.get((season, slug)), began.get((season, fr, h))
+                if first_hc is not None and (season > first_hc or (season == first_hc and mine and theirs and theirs >= mine)):
                     later[h][0] += 1; later[h][1].add(season)
                     continue
                 served[h][0] += 1; served[h][2].add(season)
@@ -463,7 +687,9 @@ def suggest_mentors(coaches, tenures, staff):
         if not served:
             out[slug] = dict(mentor=None, also=[], under=[], later=later_rows)
             continue
-        ranked = sorted(served.items(), key=lambda kv: (-kv[1][0], kv[1][1] or "", kv[0]))
+        # most seasons; a tie goes to the last of them, as TREE_NOTE says (until Dec 2026 the sort gave it to
+        # the earliest: Borrego's two seasons under Monty Williams beat two under Vaughn, B29)
+        ranked = sorted(served.items(), key=lambda kv: (-kv[1][0], -int((kv[1][1] or "0000")[:4]), kv[0]))
         mentor = ranked[0][0]
         tie = len(ranked) > 1 and ranked[1][1][0] == ranked[0][1][0]
         out[slug] = dict(mentor=mentor, seasons=ranked[0][1][0], tie=tie, also=[[h, v[0]] for h, v in ranked[1:4] if v[0] >= 2],
@@ -486,7 +712,7 @@ def scouting(career_vals, career_pct, pools, name):
         cands.sort(key=lambda x: -x[0])
         for _, s, p, val, n, ns in cands[:2]:
             how = ("among the most" if p >= 85 else "among the least") if s["kind"] == "much" else ("among the best" if p >= 85 else "among the worst")
-            lines.append(dict(group=group, key=s["key"], text=f"{s['label']}: {how} in the pool ({p}th percentile of {pools.get(s['key'], 0)} coaches), over {ns} season{'s' if ns != 1 else ''}.", pct=p))
+            lines.append(dict(group=group, key=s["key"], text=f"{s['label']}: {how} in the pool ({ordinal(p)} percentile of {pools.get(s['key'], 0)} coaches), over {ns} season{'s' if ns != 1 else ''}.", pct=p))
     return lines
 
 
@@ -516,6 +742,6 @@ def scouting_season(values, pct, pools, season, g):
             settled = n >= s["thr"]
             sample = f"{n:,} {'games' if s['thr'] in (41, 82) else 'in the sample'}" if isinstance(n, int) or float(n).is_integer() else f"{n:,.0f} in the sample"
             lines.append(dict(group=group, key=key, pct=p, value=val, n=n, settled=settled,
-                              text=f"{s['label']}: {shown}, {how} of {pools.get(key, 0)} coaches in {season} ({p}th percentile), over {sample}"
+                              text=f"{s['label']}: {shown}, {how} of {pools.get(key, 0)} coaches in {season} ({ordinal(p)} percentile), over {sample}"
                                    + ("." if settled else f"; it settles at {s['thr']:,}, so this can still move.")))
     return lines

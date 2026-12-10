@@ -4,8 +4,11 @@
 # its JSON has been published:
 #   1. each of the sport's tables (and its analysis-only tables) is written again for that season from the
 #      same JSON savant_data serves (pipeline/dataroom/parquet.mjs: read back and checksummed against it)
-#   2. every file whose bytes changed is uploaded to the "dataroom" release, beside the JSON
-#   3. public/dataroom/parquet.json.gz (the engine's manifest) is left updated for the workflow's commit
+#   2. every file whose bytes changed is uploaded under a NEW name, <sport>-<table>-<season>.<12 hex>.parquet, to the
+#      first Data Room release with room (pipeline/dataroom/push.sh): nothing a reader of the live manifest reaches
+#      changes
+#   3. public/dataroom/parquet.json.gz (the engine's manifest) is left naming the new files, for the workflow's one
+#      commit (push.sh dr_finish): they go live with it, and never if it is not pushed
 # The same rule as the JSON: a failure is a ::warning:: and the script exits 0, so it can never block a
 # Savant page. The manifest never claims rows the release does not hold: a season whose upload failed (and the
 # table's later ones, left for the next run) keeps the entry it had. Until Nov 30, 2026 one failed upload put the
@@ -29,22 +32,21 @@ BACKFILL_BYTES_PER_ROW="${PARQUET_BACKFILL_BYTES_PER_ROW:-100}"
 # files, so they are not in the cap above; at most STALE_MAX_FILES a run, changed ones first, then seasons whose
 # entry has no checksum yet.
 STALE_MAX_FILES="${PARQUET_STALE_MAX_FILES:-200}"
-# GitHub holds 1,000 files a release, and an upload past that fails. A new season goes to the first of RELEASES with
-# fewer than RELEASE_ROOM files (the rest is kept for the JSON tables, which stay on the first), and its manifest
-# entry names the release (parquet.mjs, api/_sql.js). A file already published stays where it is.
-RELEASES="${PARQUET_RELEASES:-dataroom dataroom-2}"
-RELEASE_ROOM="${PARQUET_RELEASE_ROOM:-900}"
+# GitHub holds 1,000 files a release, and an upload past that fails. Every new file (a new season, or a new version of
+# one) goes to the first Data Room release with room for this run's files (push.sh dr_pick_release: PARQUET_RELEASES,
+# default "dataroom dataroom-2 dataroom-3", and PARQUET_RELEASE_ROOM, default 900), and its manifest entry names the
+# release and the file (parquet.mjs, api/_sql.js). An unchanged file stays where it is.
 # PARQUET_DRY_RUN=1 prints the plan (each table, its seasons, the backfill's files and estimated size) and
 # stops: nothing built, uploaded, reported or changed. PARQUET_DRY_RUN=build also builds the files into a
 # temporary folder for their exact sizes, then puts the manifest back; still no upload and no report.
 DRY_RUN="${PARQUET_DRY_RUN:-}"
 TAG=dataroom
-REPO="${GITHUB_REPOSITORY:-cohenadam07/western-conference-elitists}"
 OUT=$(mktemp -d)
 MAN=public/dataroom/parquet.json.gz
 # Run on its own (college basketball's cloud_run.sh), it checks in as dataroom-<sport> itself; under
 # publish.sh (DATAROOM_PARENT set) its warnings go into publish.sh's one check-in instead.
 . pipeline/dataroom/report.sh
+. pipeline/dataroom/push.sh
 WARN=(); UP=0
 warn() { echo "::warning::$*"; WARN+=("$*"); }
 finish() {
@@ -148,18 +150,10 @@ dr_token_ok || { warn "Parquet: $DR_NO_TOKEN"; exit 0; }
 [ "${BF_OVER:-0}" = 1 ] && warn "Parquet: $SPORT backfill skipped: ${BF_FILES} missing files, about ${BF_MB} MB, over the cap of ${BACKFILL_MAX_FILES} files or ${BACKFILL_MAX_MB} MB (pipeline/dataroom/parquet_publish.sh); only the seasons in progress were written. ${BF_DETAIL}"
 [ -n "$PAIRS" ] || { echo "Parquet: no $SPORT tables"; exit 0; }
 
-# The release a new file goes to. Only asked when there is one.
-PARQUET_RELEASE=dataroom
-if [ "${FRESH:-0}" != 0 ]; then
-  for rel in $RELEASES; do
-    PARQUET_RELEASE=$rel
-    id=$(gh api "repos/$REPO/releases/tags/$rel" -q .id 2>/dev/null) || id=
-    [ -n "$id" ] || break                                     # not made yet: it is made at the first upload
-    n=$(gh api --paginate "repos/$REPO/releases/$id/assets?per_page=100" -q '.[].name' 2>/dev/null | wc -l | tr -d ' ')
-    [ "$((n + FRESH))" -le "$RELEASE_ROOM" ] && break
-  done
-  echo "Parquet: $FRESH new files go to the $PARQUET_RELEASE release"
-fi
+# The release this run's new files go to: room for every file it may write (each season it writes may be a new version)
+N=$(awk '{n += NF - 1} END {print n + 0}' <<< "$PAIRS")
+PARQUET_RELEASE=$(dr_pick_release "$N")
+echo "Parquet: up to $N new files go to the $PARQUET_RELEASE release"
 export PARQUET_RELEASE
 
 # field <manifest> <table> <season> <field>: one field of a season's entry ('' if there is none)
@@ -172,22 +166,14 @@ for (const s of ss) { if (b && b.seasons[s]) m.tables[k].seasons[s] = b.seasons[
 if (!Object.keys(m.tables[k].seasons).length) delete m.tables[k]
 writeManifest(m)" "$OUT/manifest.before" "$SPORT.$1" "${@:2}"
 }
-put() {
-  gh release view "$2" -R "$REPO" >/dev/null 2>&1 || gh release create "$2" -R "$REPO" --prerelease --title "WCE Data Room tables ($2)" \
-    --notes "Data files for the WCE connector's analysis tools. Not a software release: the refresh workflows replace these assets in place. See research/analysis/BUILD.md." >/dev/null 2>&1
-  for try in 1 2 3; do
-    gh release upload "$2" "$1" -R "$REPO" --clobber >/dev/null 2>&1 && return 0
-    [ $try = 3 ] || sleep 5
-  done
-  return 1
-}
 while read -r t seasons; do
   [ -n "$t" ] || continue
+  [ "${REFUSED:-0}" = 1 ] && break        # an upload was refused: nothing more goes up (push.sh dr_put)
   # shellcheck disable=SC2086
   if ! node pipeline/dataroom/parquet.mjs "$SPORT" "$t" $seasons --widen --out "$OUT" >"$OUT/said" 2>"$OUT/err"; then
     warn "Parquet: $SPORT $t was not rewritten in full: $(grep -E '::warning::|Error' "$OUT/err" | tail -1 | cut -c1-300)"
   fi
-  grep 'every season is written again' "$OUT/said" | sed 's/^/Parquet: /'
+  grep -E 'every season is written again|the schema change adds hold' "$OUT/said" | sed 's/^/Parquet: /'
   bad=""
   for f in "$OUT/$SPORT-$t-"*.parquet; do                     # the names sort oldest season first
     [ -f "$f" ] || continue
@@ -196,9 +182,15 @@ while read -r t seasons; do
     after=$(field "$MAN" "$t" "$s" file_sha256)
     [ -n "$after" ] || continue
     [ "$(field "$OUT/manifest.before" "$t" "$s" file_sha256)" = "$after" ] && continue
-    rel=$(field "$MAN" "$t" "$s" release)
-    if put "$f" "${rel:-$TAG}"; then echo "Parquet: uploaded $(basename "$f") ($(wc -c <"$f" | tr -d ' ') bytes)"; UP=$((UP+1))
-    else warn "Parquet: upload of $(basename "$f") to ${rel:-$TAG} failed; it and $SPORT $t's later seasons wait for the next run"; bad="$s"; fi
+    rel=$(field "$MAN" "$t" "$s" release); rel=${rel:-$TAG}
+    name=$(field "$MAN" "$t" "$s" asset); [ -n "$name" ] || name=$(dr_versioned "$SPORT" "$t" "$s" "$after" parquet)
+    dr_put "$f" "$rel" "$name"; rc=$?
+    if [ $rc = 0 ]; then
+      dr_stage parquet "$SPORT" "$t" "$s" "$after" "$name" "$rel"
+      echo "Parquet: uploaded $rel/$name ($(wc -c <"$f" | tr -d ' ') bytes)"; UP=$((UP+1))
+    elif [ $rc = 2 ]; then
+      warn "Parquet: $rel/$name is already in the release with other bytes; an upload never replaces a release file, so nothing more is uploaded and the run is not pushed"; bad="$s"; REFUSED=1
+    else warn "Parquet: upload of $(basename "$f") to $rel failed; it and $SPORT $t's later seasons wait for the next run"; bad="$s"; fi
   done
   # shellcheck disable=SC2086
   [ -n "$bad" ] && keep_before "$t" $bad

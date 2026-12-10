@@ -25,7 +25,8 @@ import salary_slots as SAL  # noqa: E402  (years of control, cost: Module 6)
 from tenures import franchise, shift  # noqa: E402
 
 RATES = (0.0, 0.05, 0.10, 0.20)
-MIN_SEASONS = 2          # ranked only with two or more seasons in charge
+MIN_SEASONS = 2          # ranked only with two or more finished seasons in charge (B38: each at least half his)
+FULL_SEASON = 82         # the season in progress counts its games so far against a full schedule, not against itself
 G = json.load(open(os.path.join(OUT, 'games.json')))
 T = json.load(open(os.path.join(OUT, 'gm_tenures.json')))
 C = GR.C
@@ -70,6 +71,11 @@ def spells():
                 res.append((pid, team, cur)); cur = [sg]
         res.append((pid, team, cur))
     return res
+
+
+def finished(y):
+    """A season (by its end year) is finished once its year's July has come: the Finals are over."""
+    return y < GR.NOW_SEASON or GR.TODAY >= f'{y}-07-01'
 
 
 def weight_on(segs, d):
@@ -359,6 +365,7 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to):
     day, share)], one for each day he took charge or gave it up (handovers)."""
     import titlecurve as TC
     above = expected = won = 0.0
+    team_won = 0
     above_by = {}
     for y in range(GR.season_of(segs[0][0]), min(GR.season_of(segs[-1][1]), GR.NOW_SEASON) + 1):
         dates = season_games(team, y)
@@ -372,6 +379,7 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to):
             above_by[y] = (r['E'] - 1 / r['n']) * share
             expected += r['E'] * share
             won += r['won'] * share
+            team_won += r['won']                       # B37: the team's titles in his spell, whole, beside his credited share
         elif y > TC.LAST_PLAYED:
             p = TC.projected(team, y, today=True)
             if p:
@@ -393,7 +401,7 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to):
                                       else TC.rate_level_projected(team, y, lv, today=True)) for y, v in by.items())
     inh_at = sum(w * proj(by, d, False) for by, d, w in inh)
     left_at = sum(w * proj(by, d, d == GR.TODAY) for by, d, w in left)
-    res = {'titles_produced_above_average': round(above, 4), 'titles_expected': round(expected, 4), 'titles_won': round(won, 4),
+    res = {'titles_produced_above_average': round(above, 4), 'titles_expected': round(expected, 4), 'titles_won': round(won, 4), 'titles_team_won': round(team_won),
            'playoff_luck': round(won - expected, 4), 'titles_inherited_at_time': round(inh_at, 4), 'titles_left_at_time': round(left_at, 4),
            'titles_added_at_time': round(above + left_at - inh_at, 4)}
     if inh_to is not None:
@@ -467,8 +475,13 @@ def main():
             inh_to, b_inh_to, _ = total(INH[n_], realized_rates, True)
             left_to, b_left_to, _ = total(LEFT[n_], realized_rates, True)
         tt = spell_titles(team, segs, active, b_inh, b_left, b_inh_to, b_left_to)
-        seasons = max(1e-9, sum(len([x for x in season_games(team, y) if weight_on(segs, x) > 0]) / max(1, len(season_games(team, y)))
+        seasons = max(1e-9, sum(len([x for x in season_games(team, y) if weight_on(segs, x) > 0]) / (max(1, len(season_games(team, y))) if finished(y) else FULL_SEASON)
                                 for y in range(GR.season_of(start), min(GR.season_of(end), GR.NOW_SEASON) + 1)))
+        # B38 (Dec 2026): Austin Ainge, in charge from June 2025, counted 2025-26 and the first 20 games of 2026-27 as two
+        # full seasons and was ranked. Ranking counts a season only once it is finished and only if he ran half its games.
+        counted = sum(1 for y in range(GR.season_of(start), min(GR.season_of(end), GR.NOW_SEASON) + 1)
+                      if finished(y) and season_games(team, y)
+                      and sum(1 for x in season_games(team, y) if weight_on(segs, x) > 0) >= len(season_games(team, y)) / 2)
         gmva = {r: prod + left[r] - inh[r] for r in RATES}
         # decisions credited to him at this team in this spell
         decs = []
@@ -505,7 +518,10 @@ def main():
                      # the days behind the headline, and behind the at-the-time version
                      'valued_on': {'inherited': [[d if active else t, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d if active else t, round(w, 4)] for d, w, t in LEFT[n_]]},
                      'valued_on_at_time': {'inherited': [[d, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d, round(w, 4)] for d, w, t in LEFT[n_]]},
-                     'ranked': seasons >= MIN_SEASONS,
+                     'ranked': counted >= MIN_SEASONS, 'seasons_counted': counted,
+                     # B38: under two counted seasons, shown unranked. Still in office: 'too early'; a spell that ended short of
+                     # two will never be ranked, so 'too short' (the wording is ours, Dec 2026; reply 07 named the active case)
+                     'rank_note': None if counted >= MIN_SEASONS else 'too early to rank' if active else 'too short to rank',
                      'gm_value_added_per_season': round((pm + hl[0.05] - hi[0.05]) / max(seasons, 0.25), 1),
                      'produced_above_average': round(prod_above, 1),
                      'produced_from_margin_raw': round(produced_margin(team, segs, adjusted=False), 1), 'early_era': e0 or e1 or start < '1985-07-01',
