@@ -147,10 +147,36 @@ class FilledBills(unittest.TestCase):
 
     def test_a_bill_the_rule_disagrees_with_is_found(self):
         t = json.loads(json.dumps(self.teams))
-        t['2023-24|LAC']['tax_bill'] = t['2023-24|LAC']['tax_owed']
-        del t['2018-19|GSW']['tax_bill_basis']
-        bad = self.F.problems(t, self.rep)
-        self.assertEqual([b.split(':')[0] for b in bad], ['2018-19|GSW', '2023-24|LAC'])
+        t['2023-24|LAC']['tax_bill'] = t['2023-24|LAC']['tax_owed']                 # the computed bill where one was published
+        del t['2018-19|GSW']['tax_bill_basis']                                       # a field missing
+        t['2018-19|LAC']['tax_bill_basis'] = 'reported'                              # the right bill, the wrong basis (an estimate)
+        none = next(k for k, r in t.items() if r['tax_bill_basis'] is None)
+        t[none]['tax_bill_basis'] = 'computed'                                       # a basis on a row with no tax
+        zero = next(k for k, r in t.items() if r['tax_bill_basis'] == 'computed' and r['tax_bill'] == 0) if any(
+            r['tax_bill_basis'] == 'computed' and r['tax_bill'] == 0 for r in t.values()) else None
+        if zero:
+            t[zero]['tax_bill'] = 0.0                                                # the same number, another type
+        moved = '2011-12|DAL'
+        r = t[moved]; t[moved] = {k: v for k, v in r.items() if k not in ('tax_bill', 'tax_bill_basis')}
+        t[moved].update(tax_bill=r['tax_bill'], tax_bill_basis=r['tax_bill_basis'])  # right values, at the end of the row
+        want = sorted(['2023-24|LAC', '2018-19|GSW', '2018-19|LAC', none, moved] + ([zero] if zero else []))
+        self.assertEqual(sorted(b['row'] for b in self.F.off_rule(t, self.rep)), want)
+        self.assertEqual(len(self.F.problems(t, self.rep)), len(want))
+
+    def test_the_nightly_refresh_reports_each_row_once_and_a_new_one_as_new(self):
+        import refresh
+        d = tempfile.mkdtemp()
+        try:
+            def findings(rows):
+                p = os.path.join(d, 'm.json')
+                json.dump({'tax_bills': [{'row': r, 'problem': 'x'} for r in rows]}, open(p, 'w'))
+                return {f for f in refresh.findings(p) if f[0] == 'tax bill'}
+            night1 = findings(['2023-24|LAC', '2023-24|GSW'])                         # two rows in one season: two findings
+            self.assertEqual(len(night1), 2)
+            night2 = findings(['2023-24|LAC', '2023-24|GSW', '2023-24|PHX'])
+            self.assertEqual({f[1] for f in night2 - night1}, {'2023-24|PHX'})       # a third row the next night is new
+        finally:
+            shutil.rmtree(d)
 
     def test_one_rule_for_the_fill_and_a_full_rebuild(self):
         src = open(os.path.join(HERE, 'build_history.py')).read()

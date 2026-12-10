@@ -52,14 +52,26 @@ def fill(teams, rep):
     return out
 
 
-def problems(teams, rep):
+def off_rule(teams, rep):
+    """Every row off the rule: [{'row': "season|team", 'problem': text}]. A row is off when either field is missing, is not
+    where a rebuild puts it (right after reported_source), or differs from the rule in value or in type (0, 0.0 and
+    False are not the same bill)."""
     bad = []
     for key, row in teams.items():
+        keys = list(row)
         if 'tax_bill' not in row or 'tax_bill_basis' not in row:
-            bad.append(f'{key}: no tax_bill')
-        elif (row['tax_bill'], row['tax_bill_basis']) != expected(row, rep):
-            bad.append(f"{key}: tax_bill {row['tax_bill']} ({row['tax_bill_basis']}), the rule gives {expected(row, rep)}")
+            bad.append({'row': key, 'problem': 'no tax_bill' if 'tax_bill' not in row else 'no tax_bill_basis'})
+            continue
+        want = expected(row, rep)
+        if json.dumps([row['tax_bill'], row['tax_bill_basis']]) != json.dumps(list(want)):
+            bad.append({'row': key, 'problem': f"tax_bill {row['tax_bill']!r} ({row['tax_bill_basis']!r}), the rule gives {want!r}"})
+        elif AFTER in row and keys[keys.index(AFTER) + 1:keys.index(AFTER) + 3] != ['tax_bill', 'tax_bill_basis']:
+            bad.append({'row': key, 'problem': f'the two fields are not right after {AFTER}'})
     return bad
+
+
+def problems(teams, rep):
+    return [f"{b['row']}: {b['problem']}" for b in off_rule(teams, rep)]
 
 
 def main():

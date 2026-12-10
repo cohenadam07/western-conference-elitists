@@ -87,8 +87,8 @@ def findings(path):
             f.add(('raise', x['player'], x['from']))
     for x in m.get('reconcile_2026_27', {}).get('mismatches', []):
         f.add(('reconciliation', x['team'], x['problem']))
-    for x in m.get('tax_bills', []):           # B40: a team-season's tax bill no longer follows the rule
-        f.add(('tax bill', x.split(':')[0], 'fill_tax_bills.py --check'))
+    for x in m.get('tax_bills', []):           # B40: a team-season's tax bill no longer follows the rule, one finding a row
+        f.add(('tax bill', x['row'], 'fill_tax_bills.py --check'))
     return f
 
 

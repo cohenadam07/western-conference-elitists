@@ -376,7 +376,7 @@ def main():
     tx = taxcheck.check()
     # B40: every team-season's tax bill follows the one rule (a published bill added to reported_taxpayers.json with no
     # fill_tax_bills.py run, or a hand edit, shows here and as a new finding in the nightly refresh)
-    tb = fill_tax_bills.problems(taxcheck.T, taxcheck.R)
+    tb = fill_tax_bills.off_rule(taxcheck.T, taxcheck.R)      # [{'row': 'season|team', 'problem': ...}]
     hc = hard_cases()
     au = audit_list()
     p = audit_html(au)
