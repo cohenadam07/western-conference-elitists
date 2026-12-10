@@ -358,7 +358,7 @@ def decision_label(d):
     if d.get('text'):
         return d['text']
     verb = {'signing': 'Signed', 're-signing': 'Re-signed', 'extension': 'Extended', 'left in free agency': 'Left in free agency:', 'waiver': 'Waived', 'release': 'Released',
-            'waiver claim': 'Claimed', 'signed draft pick': 'Signed draft pick'}.get(d['type'], d['type'])
+            'waiver claim': 'Claimed', 'signed draft pick': 'Signed draft pick', 'signed and traded': 'Signed and traded'}.get(d['type'], d['type'])
     return f"{verb} {d.get('player') or d.get('asset')}"
 
 
@@ -891,7 +891,7 @@ DICT = {
         'tx': ('id', 'the transaction', ''), 'source': ('text', 'source link or "inferred"', 'Basketball-Reference, ESPN, NBA.com, press')}),
     'gm_decisions': ('one decision by one team, with both grades', {
         'decision_id': ('id', 'the decision', ''), 'agreed': ('date', 'agreement date (the at-the-time grade uses data before it)', ''), 'official': ('date', 'official date', ''),
-        'type': ('text', 'trade, draft, signing, re-signing, extension, signed draft pick (a team\'s own draft pick, or draft rights it traded for, on his first contract: no grade of its own), left in free agency (his rights ended and he signed elsewhere: whether the team made an offer is not known), waiver, release, waiver claim, sign-and-trade, coach hire, coach firing', ''),
+        'type': ('text', 'trade, draft, signing, re-signing, extension, signed draft pick (a team\'s own draft pick, or draft rights it traded for, on his first contract, before he has played a season: no grade of its own), signed and traded (the signing half of a sign-and-trade: the trade counts him, no grade of its own), left in free agency (his rights ended and he signed elsewhere: whether the team made an offer is not known), waiver, release, waiver claim, sign-and-trade, coach hire, coach firing', ''),
         'team': ('code', 'the deciding team', ''), 'credited': ('text', 'person:weight, " | " between', 'credit table'),
         'at_time': ('points', 'the grade with only what was known that day: the value of the decision (ten seasons, 5%); for a signing, re-signing or extension with its contract on file (2005-06 on), value over what he was paid (cost_grade; see grade_basis)', 'point-in-time model, version in models'),
         'turned_out': ('points', 'the grade on what it produced and is projected to produce, following traded assets; for a signing, re-signing or extension with its contract on file, cost_grade_turned_out', 'Savant value, era footing'),

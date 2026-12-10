@@ -980,6 +980,16 @@ def drafts():
     return out
 
 
+UNGRADED = ('signed draft pick', 'signed and traded')     # contracts another decision already counts (1.2.0, B33)
+SNT_DAYS = 3          # a sign-and-trade's signing and its trade: the same window is_sign_and_trade gives ESPN's dates
+
+
+def played_before(aid, y0):
+    """Whether a player has a season in Basketball-Reference's totals (1979-80 on) before season y0 (end year)."""
+    br = aid.split(':', 1)[1]
+    return any((br, y) in BR_MIN for y in range(1980, y0))
+
+
 def roster_moves():
     """Signings, claims, waivers, releases, inferred lapses; re-signings and extensions from the transaction text."""
     out = []
@@ -997,19 +1007,34 @@ def roster_moves():
             # a team's own draft pick (or draft rights it traded for) signing his first contract is not a re-signing: his draft
             # grade, or the trade that brought the rights, already counts all of him (Adam, Dec 1 2026). The ledger's "draft
             # rights" note is not the test: it outlives the first contract (Tre Jones's July 2023 deal carries it)
+            # B33 (Dec 2026): nor is a contract after he has played. The ledger lacks some rookie deals, so "no earlier signing
+            # on file" alone tagged 102 real later contracts (a second deal read as the first); a season in Basketball-
+            # Reference's totals before this one rules it out
+            y0 = season_of(d)
             first_deal = k in ('sign', 're-sign') and any(x['kind'] == 'drafted' for _, _, x in ev[:pos]) \
-                and not any(x['kind'] in ('sign', 're-sign', 'claim') for _, _, x in ev[:pos])
+                and not any(x['kind'] in ('sign', 're-sign', 'claim') for _, _, x in ev[:pos]) \
+                and not played_before(aid, y0)
+            # B33: a contract the team trades away within three days is the signing half of a sign-and-trade. It belongs to
+            # the trade, which already moves all of him; it is not a re-signing by the team he left (Kevin Durant, GSW,
+            # Jul 7 2019). A player signed or re-signed cannot otherwise be traded for months, so the window cannot catch a
+            # real re-signing; the trade can sort before the signing on the same day, so both orders are read
+            snt_deal = k in ('sign', 're-sign') and not first_deal and any(
+                x['kind'] == 'trade' and x['from'] == e['to'] and 0 <= (dt.date.fromisoformat(dx) - dt.date.fromisoformat(d)).days <= SNT_DAYS
+                for dx, _, x in ev)
             # who held him just before this move (his first recorded move out of a team: that team, from before 1979-80)
             before = ev[pos - 1][2]['to'] if pos else (e['from'] if e['from'] not in NON_TEAM else None)
             if team in NON_TEAM:
                 continue
-            y0 = season_of(d)
             typ = {'sign': 'signing', 'claim': 'waiver claim', 're-sign': 're-signing', 'waive': 'waiver', 'release': 'release', 'lapsed (inferred)': 'left in free agency'}[k]
             sid = stable_id({'type': typ, 'team': team, 'agreed': d, 'asset': aid})
             drafted_deal = bool(first_deal and before == team)            # (the id stays the one its old label gave it)
-            at, early, model = (None, False, None) if drafted_deal else at_time_of(sid, lambda: pv_total(aid, d, y0))
+            at, early, model = (None, False, None) if drafted_deal or snt_deal else at_time_of(sid, lambda: pv_total(aid, d, y0))
             additive, retained = True, None
-            if sign > 0 and before == team:
+            if snt_deal:
+                # the trade moves him and his value; when it sorts first on the day, "before" is already the team he went to,
+                # and this signing would otherwise add his whole future to the team he left a second time
+                st, additive = (), False
+            elif sign > 0 and before == team:
                 # he was already this team's (its draft rights, a player it re-signs, a sign-and-trade's other half):
                 # no value moves, so the move is credited nothing; the value is the decision's that brought him in.
                 # A re-signing's value kept (what letting him walk would have cost) is shown, not added.
@@ -1031,7 +1056,7 @@ def roster_moves():
             if k == 'lapsed (inferred)':
                 lc.append('the departure is inferred (no transaction)')
                 lc.append('whether the team could have kept him is not known (a free agent may simply leave)')
-            if sign > 0 and before == team and k != 're-sign' and not drafted_deal:
+            if sign > 0 and before == team and k != 're-sign' and not drafted_deal and not snt_deal:
                 lc.append('already his team\'s: credited to the move that brought him (his draft, or the trade)')
             out.append({'type': typ, 'contract': e.get('contract'), 'rights': e.get('rights'), 'team': team, 'date': d, 'agreed': d, 'asset': aid, 'player': A.get(aid, {}).get('name'),
                         'additive': additive,
@@ -1041,6 +1066,10 @@ def roster_moves():
             if drafted_deal:
                 out[-1].update(type='signed draft pick', id_type=typ, additive=False, at_time=None, turned_out=None,
                                at_time_note='his draft grade (or the trade for his draft rights) already counts him: no separate grade',
+                               was={'type': typ, 'turned_out': round(to, 1)})
+            elif snt_deal:
+                out[-1].update(type='signed and traded', id_type=typ, additive=False, at_time=None, turned_out=None,
+                               at_time_note='the signing half of a sign-and-trade: the trade already counts him, no separate grade',
                                was={'type': typ, 'turned_out': round(to, 1)})
     # re-signings and extensions: no asset moves, so they come from the transaction text
     from ledger import paragraphs, parse
@@ -1339,7 +1368,7 @@ def freeze(D):
     drift = 0
     for d in D:
         f = F.get(d['decision_id'])
-        if d['type'] == 'signed draft pick':             # no grade of its own since 1.2.0; the stored one is kept beside it
+        if d['type'] in UNGRADED:                       # no grade of its own since 1.2.0 (B33); the stored one is kept beside it
             if f:
                 d['was']['at_time'] = f['at_time']
             continue

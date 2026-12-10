@@ -125,7 +125,7 @@ export async function gmLeaders({ board = 'all', limit = 10 }) {
   return { structured, text: `${s.label}: ${s.verdict}, so no percentiles. Savant points, how it turned out.\nMost: ${structured.top.map((x) => `${x.name} ${x.team_era} ${sgn(x.value)}`).join('; ')}\nLeast: ${structured.bottom.map((x) => `${x.name} ${x.team_era} ${sgn(x.value)}`).join('; ')}` }
 }
 
-const TYPES = ['trade', 'draft', 'signed draft pick', 'signing', 're-signing', 'extension', 'left in free agency', 'waiver', 'release', 'waiver claim', 'sign-and-trade', 'coach hire', 'coach firing']
+const TYPES = ['trade', 'draft', 'signed draft pick', 'signed and traded', 'signing', 're-signing', 'extension', 'left in free agency', 'waiver', 'release', 'waiver claim', 'sign-and-trade', 'coach hire', 'coach firing']
 export async function gmDecisions({ gm, type, team, limit = 25 }) {
   const idx = await loadIndex()
   // B41: the NBA's codes (BKN CHA PHX) since Dec 2026; the old ones (BRK CHO PHO, and old cities) still work, by the
