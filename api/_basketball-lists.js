@@ -159,7 +159,7 @@ export async function leaderboard(args) {
         : ai ? agePercentile(ageDocs.get(a), ageIndex, m.key, r.pos, ageMode, x.v, m.lowerIsBetter)[0] : null,
       // B89: a row names its pool only when that pool is there to rank him in; otherwise it says why not
       ...(ageMode ? { pool: ai && ageDocs.get(a) ? ai.label : null } : {}),
-      ...(ageMode && !(ai && ageDocs.get(a)) ? { pool_missing: a == null ? 'age_unknown' : !ai ? 'too_few' : 'not_loaded' } : {}),
+      ...(ageMode && !(ai && ageDocs.get(a)) ? { pool_missing: a == null ? 'age_unknown' : !ageIndex ? 'not_loaded' : !ai ? 'too_few' : 'not_loaded' } : {}),
       still_settling: est ? { actual: r.m[m.key][0], display: display(m.unit, r.m[m.key][0], null) } : null,
       ...(m.ext && xcells && (xcells.get(String(r.id)) || {})[m.key] && xcells.get(String(r.id))[m.key][4] === 'floor' ? { at_most: true } : {}),
       url: cardUrl(r.id),

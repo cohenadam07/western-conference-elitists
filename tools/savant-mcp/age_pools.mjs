@@ -125,6 +125,10 @@ test('the leaderboard: a pool that failed to load is not "too small"', async () 
   let s = (await leaderboard.run(args)).structured
   assert.ok(s.notes.some((n) => /could not be loaded/.test(n)), s.notes.join('\n'))
   assert.ok(!s.notes.some((n) => /means the pool is too small/.test(n)))
+  // with no index nothing is known to be too small: every row says not loaded (or age unknown), none "too_few"
+  // (found on the PR's preview deployment, where the pools could not be fetched)
+  assert.ok(s.players.length && s.players.every((p) => p.pool == null && ['not_loaded', 'age_unknown'].includes(p.pool_missing)),
+    JSON.stringify([...new Set(s.players.map((p) => p.pool_missing))]))
 
   FAIL.clear(); clearCache()
   s = (await leaderboard.run(args)).structured
