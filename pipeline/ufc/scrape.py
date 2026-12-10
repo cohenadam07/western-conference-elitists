@@ -7,10 +7,13 @@ with per-round significant strikes (by target and by position), knockdowns, take
 submission attempts, reversals and control time. It is the only free source with round-level
 data, and — unlike stats.nba.com — it answers cloud IPs, so this runs from GitHub Actions.
 
-Since 2026 every first request gets a JavaScript proof-of-work page ("Checking your
-browser…"): SHA-256 of `nonce:n` must start with Z zeros, then POST /__c with nonce and n.
-The server answers 204 with a 7-day `_fmc` cookie. `Session.solve()` does that in
-milliseconds; nothing else about the site is unusual.
+Since Dec 1 2026 the site answers with a bot check (a JavaScript proof-of-work page, "Checking your browser…").
+WCE never answers or gets around a site's bot check, and never presents itself as a browser (Adam, Dec 10 2026):
+this asks with a User-Agent that says who we are, and when the check shows, it stops. It touches nothing, writes
+$UFC_SOURCE_STATUS {blocked, sources: [{source, reason, at}]} (never under raw/, so it is never committed), and the
+workflow turns the UFC light amber, "source blocked".
+Until 2026-12-10 this file solved the check; that code is gone, and so is #111's newer solver.
+The upcoming cards come from ESPN instead (espn.py), which answers our own name.
 
 The store is three gzipped JSON-lines files under pipeline/ufc/raw/, keyed on ufcstats'
 16-hex ids (never on names — there are duplicate names in the fighter index):
@@ -29,7 +32,7 @@ Usage
   python3 scrape.py --refighters    re-pull every fighter page (record/reach/dob updates)
   python3 scrape.py --upcoming      write raw/upcoming.json (next cards, bout lists) only
 """
-import argparse, gzip, hashlib, json, os, re, sys, time
+import argparse, gzip, json, os, re, sys, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 
@@ -39,42 +42,39 @@ from bs4 import BeautifulSoup
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, 'raw')
 BASE = 'http://ufcstats.com'
-UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 wcehoops-ufc-savant'
+UA = 'WCE-UFC-Savant/1.0 (+https://wcehoops.com)'     # who we are; never a browser's (espn.py sends the same)
 WORKERS = int(os.environ.get('UFC_WORKERS', '6'))
 
 
-# ------------------------------------------------------------------ session + proof of work
+# ------------------------------------------------------------------ session: plain GETs, and a stop at a bot check
+class SourceBlocked(RuntimeError):
+    """The site answered with a bot check or a block. Stop: never answer it, never retry as someone else."""
+
+
+def challenged(status, text):
+    head = text[:4000]
+    return status in (401, 403, 429) or 'Checking your browser' in head or 'var nonce=' in head
+
+
 class Session:
     def __init__(self):
         self.s = requests.Session()
         self.s.headers['User-Agent'] = UA
-        self.solved = False
-
-    def solve(self, html):
-        m = re.search(r'var nonce="([0-9a-f]+)",\s*target=new Array\((\d+)\+1\)', html)
-        if not m:
-            return False
-        nonce, z = m.group(1), int(m.group(2))
-        n = 0
-        while not hashlib.sha256(f'{nonce}:{n}'.encode()).hexdigest().startswith('0' * z):
-            n += 1
-        r = self.s.post(BASE + '/__c', data={'nonce': nonce, 'n': n}, timeout=30)
-        self.solved = r.status_code in (200, 204)
-        return self.solved
 
     def get(self, url, tries=4):
         last = None
         for i in range(tries):
             try:
                 r = self.s.get(url, timeout=40)
-                if r.status_code == 200:
-                    if 'Checking your browser' in r.text[:4000] and 'var nonce=' in r.text:
-                        if self.solve(r.text):
-                            continue
-                    return r.text
-                last = f'HTTP {r.status_code}'
             except requests.RequestException as e:
                 last = str(e)
+                time.sleep(1.5 * (i + 1))
+                continue
+            if challenged(r.status_code, r.text):
+                raise SourceBlocked(f'{url}: HTTP {r.status_code}, a bot check or block instead of the page')
+            if r.status_code == 200:
+                return r.text
+            last = f'HTTP {r.status_code}'
             time.sleep(1.5 * (i + 1))
         raise RuntimeError(f'{url}: {last}')
 
@@ -323,6 +323,10 @@ def pmap(fn, keys, label):
                 r = fut.result()
                 if r is not None:
                     out[k] = r
+            except SourceBlocked:
+                for f in futs:
+                    f.cancel()                   # no more requests once the site has said no
+                raise
             except Exception as e:  # noqa
                 bad.append((k, str(e)[:120]))
             if done % 100 == 0 or done == len(keys):
@@ -335,20 +339,32 @@ def pmap(fn, keys, label):
 
 
 def upcoming():
-    evs = event_list(upcoming=True)
-    cards = []
-    for e in evs[:3]:
-        try:
-            page = event_page(e['id'])
-        except Exception as ex:  # noqa
-            print('  upcoming event failed', e['id'], ex); continue
-        cards.append({'id': e['id'], 'name': e['name'], 'date': page['date'] or e['date'],
-                      'location': page['location'] or e['location'], 'bouts': page['bouts']})
-    cards.sort(key=lambda c: c['date'] or '9999')
-    os.makedirs(RAW, exist_ok=True)
-    with open(os.path.join(RAW, 'upcoming.json'), 'w') as fh:
-        json.dump({'generated': datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), 'cards': cards}, fh, separators=(',', ':'))
-    print(f'upcoming: {len(cards)} cards, {sum(len(c["bouts"]) for c in cards)} bouts')
+    """The next cards come from ESPN (espn.py): ufcstats' own list sits behind its bot check."""
+    import espn
+    espn.main(['cards'])
+
+
+def status_path():
+    import tempfile
+    return os.environ.get('UFC_SOURCE_STATUS') or os.path.join(tempfile.gettempdir(), 'ufc-source-status.json')
+
+
+def blocked(reason, source='ufcstats.com'):
+    """Record that a source said no, for the workflow's amber light (headshots.py adds its own). Each refusal is
+    kept: {blocked: true, sources: [{source, reason, at}]}."""
+    p = status_path()
+    st = json.load(open(p)) if os.path.exists(p) else {'blocked': True, 'sources': []}
+    st['sources'].append({'source': source, 'reason': reason, 'at': datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ')})
+    with open(p, 'w') as fh:
+        json.dump(st, fh)
+    print(f'source blocked ({source}): {reason}\n  stopped; what was saved before it stands, the rest is asked again '
+          f'next run (we never answer a bot check)')
+
+
+def clear_blocked():
+    p = status_path()
+    if os.path.exists(p):
+        os.remove(p)
 
 
 def main():
@@ -361,7 +377,18 @@ def main():
 
     if a.upcoming:
         upcoming(); return
+    try:
+        clear_blocked()
+        store(a)
+    except SourceBlocked as e:
+        blocked(str(e))
+    try:
+        upcoming()
+    except Exception as e:  # noqa
+        print('upcoming failed:', e)
 
+
+def store(a):
     events, fights, fighters = load('events'), load('fights'), load('fighters')
     print(f'store: {len(events)} events, {len(fights)} fights, {len(fighters)} fighters')
 
@@ -375,11 +402,13 @@ def main():
     for eid, ev in got.items():
         ev.pop('bouts', None)
         events[eid] = ev
-    save('events', events)
+    # events are saved with their fights, below: a block while the fights are read leaves neither half on file
 
     fids = []
     for eid in got:
         fids += [f for f in events[eid]['fights'] if a.full or f not in fights or not fights[f].get('stats')]
+    for eid, ev in events.items():                       # any card on file whose fights never came in
+        fids += [f for f in ev.get('fights', []) if f not in fights]
     fids = list(dict.fromkeys(fids))
     print(f'fights to pull: {len(fids)}')
     gotf = pmap(fight_page, fids, 'fights')
@@ -390,6 +419,7 @@ def main():
     for f in fights.values():
         if not f.get('date') and f.get('event') in events:
             f['date'] = events[f['event']]['date']
+    save('events', events)
     save('fights', fights)
 
     pids = set()
@@ -413,11 +443,6 @@ def main():
     fighters.update(gotp)
     save('fighters', fighters)
     print(f'done: {len(events)} events, {len(fights)} fights, {len(fighters)} fighters')
-
-    try:
-        upcoming()
-    except Exception as e:  # noqa
-        print('upcoming failed:', e)
 
 
 if __name__ == '__main__':
