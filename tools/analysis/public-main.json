@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "International Savant's eleven intl_ tools (connector 3.11.0), on top of the Contract tab (3.10.0), as main will list it once merged",
+ "commit": "the contract grades (#109) with B33, on main 8bdbcb7474, as main will list it once merged",
  "public": {
   "tools": 96,
-  "tools_sha256": "273b33451c1a59908b1eea38d02a3add0b683236b3b65842ae4ff0039736027f",
+  "tools_sha256": "3e832dd25c210b1074025658c6369f058dfa3d77385404c189cc4251f9a6f709",
   "instructions_sha256": "e82b98665edd64b09b9af7b66e7106b91d9ed67f49960b86fbf78830c91068dc",
-  "upfront": 87536
+  "upfront": 87583
  },
  "key": {
   "tools": 97,
-  "tools_sha256": "beb014e1cdaa931fd997376736b677e0d36e6bdb84027d79f9ccc4a741555f3a",
+  "tools_sha256": "ef68ffce36207c8133cc93ea7712025e68a5b7a8150386053214b993f91b0553",
   "instructions_sha256": "89203ee754b7e90f16b5131c1988cf4310d433f10b1ba71b359ab1781a09c84d",
-  "upfront": 91522
+  "upfront": 91569
  },
  "unknown": {
   "tools": 96,
-  "tools_sha256": "273b33451c1a59908b1eea38d02a3add0b683236b3b65842ae4ff0039736027f",
+  "tools_sha256": "3e832dd25c210b1074025658c6369f058dfa3d77385404c189cc4251f9a6f709",
   "instructions_sha256": "ad8fd33766c853578d0f905094c521309e0a9b44d780bcc30e3dc3e669748d35",
-  "upfront": 87536
+  "upfront": 87583
  },
  "unchecked": {
   "tools": 96,
-  "tools_sha256": "273b33451c1a59908b1eea38d02a3add0b683236b3b65842ae4ff0039736027f",
+  "tools_sha256": "3e832dd25c210b1074025658c6369f058dfa3d77385404c189cc4251f9a6f709",
   "instructions_sha256": "14bc4b41995142c8fe0a106fe121583828afed494fac1fb69e1e256a5901ee26",
-  "upfront": 87536
+  "upfront": 87583
  }
 }
