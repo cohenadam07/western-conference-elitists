@@ -143,7 +143,7 @@ MOVES = [
     ('2026-11-28', 'WAS', 'keefebr01c', 'fired', f'{NBA}/wizards/news/wizards-relieve-brian-keefe-of-coaching-duties',
      'Washington relieved Keefe of his coaching duties on a Saturday night, hours after a loss to Orlando.'),
     ('2026-11-28', 'WAS', 'caporad99c', 'interim', f'{NBA}/wizards/news/wizards-relieve-brian-keefe-of-coaching-duties',
-     'Washington named Caporn interim head coach "for the remainder of the season" the night it relieved Keefe.'),
+     'Washington named Caporn interim head coach through the end of the season, the night it relieved Keefe.'),
     ('2026-12-03', 'SAC', 'woodsmi01c', 'interim', f'{NBA}/news/kings-fire-coach-doug-christie-after-2-plus-years-in-sacramento',
      'Sacramento named Woodson interim coach the day it relieved Christie (read Dec 9 2026; reply 08).'),
 ]
