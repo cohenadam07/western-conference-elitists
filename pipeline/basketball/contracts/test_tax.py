@@ -104,5 +104,85 @@ class GmSavantBill(unittest.TestCase):
         self.assertEqual((mil.get('tax_bill'), mil.get('tax_bill_basis')), (round(mil['tax_owed'] * 0.854), 'computed'))
 
 
+
+class FilledBills(unittest.TestCase):
+    """The published payroll rows carry the bill GM Savant shows (fill_tax_bills.py), by build_history's own rule, with
+    nothing else changed. Needs no GM Savant files."""
+
+    @classmethod
+    def setUpClass(cls):
+        import fill_tax_bills
+        cls.F = fill_tax_bills
+        cls.teams = json.load(open(fill_tax_bills.PAYROLL))['teams']
+        cls.rep = json.load(open(fill_tax_bills.REPORTED))['seasons']
+
+    def test_every_row_has_its_bill_by_the_rule(self):
+        self.assertEqual(self.F.problems(self.teams, self.rep), [])
+
+    def test_the_published_bills_and_the_2019_20_share(self):
+        t = self.teams
+        self.assertEqual((t['2023-24|LAC']['tax_bill'], t['2023-24|LAC']['tax_bill_basis']), (142_400_000, 'reported (estimate)'))
+        self.assertEqual((t['2023-24|GSW']['tax_bill'], t['2023-24|GSW']['tax_bill_basis']), (176_900_000, 'reported (estimate)'))
+        self.assertEqual((t['2019-20|MIA']['tax_bill'], t['2019-20|MIA']['tax_bill_basis']), (2_461_242, 'reported'))
+        self.assertEqual((t['2011-12|DAL']['tax_bill'], t['2011-12|DAL']['tax_bill_basis']), (2_738_843, 'reported'))
+        # a taxpayer with no published bill: the computed bill, at the league's 85.4% in 2019-20 and in full otherwise
+        comp = [r for r in t.values() if r['tax_bill_basis'] == 'computed']
+        self.assertTrue(comp)
+        for r in comp:
+            share = self.rep.get(r['season'], {}).get('charged_share', 1)
+            self.assertEqual(r['tax_bill'], int(round(r['tax_owed'] * share)), r['season'] + r['team'])
+        # no tax and no published bill: neither field has a value
+        none = [r for r in t.values() if r['tax_bill_basis'] is None]
+        self.assertTrue(none and all(r['tax_bill'] is None and not r['tax_owed'] for r in none))
+
+    def test_the_fill_changes_nothing_else(self):
+        # the rows without the two fields, refilled: the same rows, every other field and their order kept
+        bare = {k: {f: v for f, v in r.items() if f not in ('tax_bill', 'tax_bill_basis')} for k, r in self.teams.items()}
+        again = self.F.fill(bare, self.rep)
+        self.assertEqual(json.dumps(again), json.dumps(self.teams))
+        self.assertEqual(json.dumps(self.F.fill(again, self.rep)), json.dumps(again))      # a second fill changes nothing
+        for k in ('2023-24|LAC', '1990-91|BOS'):
+            keys = list(again[k])
+            self.assertEqual(keys[keys.index('reported_source') + 1:keys.index('reported_source') + 3], ['tax_bill', 'tax_bill_basis'])
+
+    def test_a_bill_the_rule_disagrees_with_is_found(self):
+        t = json.loads(json.dumps(self.teams))
+        t['2023-24|LAC']['tax_bill'] = t['2023-24|LAC']['tax_owed']                 # the computed bill where one was published
+        del t['2018-19|GSW']['tax_bill_basis']                                       # a field missing
+        t['2018-19|LAC']['tax_bill_basis'] = 'reported'                              # the right bill, the wrong basis (an estimate)
+        none = next(k for k, r in t.items() if r['tax_bill_basis'] is None)
+        t[none]['tax_bill_basis'] = 'computed'                                       # a basis on a row with no tax
+        zero = next(k for k, r in t.items() if r['tax_bill_basis'] == 'computed' and r['tax_bill'] == 0) if any(
+            r['tax_bill_basis'] == 'computed' and r['tax_bill'] == 0 for r in t.values()) else None
+        if zero:
+            t[zero]['tax_bill'] = 0.0                                                # the same number, another type
+        moved = '2011-12|DAL'
+        r = t[moved]; t[moved] = {k: v for k, v in r.items() if k not in ('tax_bill', 'tax_bill_basis')}
+        t[moved].update(tax_bill=r['tax_bill'], tax_bill_basis=r['tax_bill_basis'])  # right values, at the end of the row
+        want = sorted(['2023-24|LAC', '2018-19|GSW', '2018-19|LAC', none, moved] + ([zero] if zero else []))
+        self.assertEqual(sorted(b['row'] for b in self.F.off_rule(t, self.rep)), want)
+        self.assertEqual(len(self.F.problems(t, self.rep)), len(want))
+
+    def test_the_nightly_refresh_reports_each_row_once_and_a_new_one_as_new(self):
+        import refresh
+        d = tempfile.mkdtemp()
+        try:
+            def findings(rows):
+                p = os.path.join(d, 'm.json')
+                json.dump({'tax_bills': [{'row': r, 'problem': 'x'} for r in rows]}, open(p, 'w'))
+                return {f for f in refresh.findings(p) if f[0] == 'tax bill'}
+            night1 = findings(['2023-24|LAC', '2023-24|GSW'])                         # two rows in one season: two findings
+            self.assertEqual(len(night1), 2)
+            night2 = findings(['2023-24|LAC', '2023-24|GSW', '2023-24|PHX'])
+            self.assertEqual({f[1] for f in night2 - night1}, {'2023-24|PHX'})       # a third row the next night is new
+        finally:
+            shutil.rmtree(d)
+
+    def test_one_rule_for_the_fill_and_a_full_rebuild(self):
+        src = open(os.path.join(HERE, 'build_history.py')).read()
+        self.assertIn('from tax_bills import ESTIMATE, tax_bill', src)
+        self.assertNotIn('def tax_bill(', src)
+
+
 if __name__ == '__main__':
     unittest.main()
