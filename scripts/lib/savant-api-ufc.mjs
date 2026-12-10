@@ -89,6 +89,7 @@ export const VIEWS = [['active', 'div'], ['all', 'div'], ['active', 'all'], ['al
 
 // Fighters are split across files by the first character of their id.
 export const SHARDS = '0123456789abcdef'.split('')
+// A fighter only ESPN has given us (espn:<digits>, merge B) lands in shard e, by its first letter.
 export const shardOf = (id) => String(id)[0]
 
 // How the page prints each unit (its fmt()), in words, so a reader of the raw value knows
@@ -426,6 +427,7 @@ export function buildUfcApi({ data, html }) {
       row.sm = [...r.sm.t.flat(), ...r.sm.p.flat(), ...(r.sm.ot || [0, 0, 0]), ...(r.sm.op || [0, 0, 0])]
     }
     if (r.rc) row.rc = r.rc
+    if (r.d && r.d.rn != null && r.d.rn < r.d.n) row.rn = r.d.rn   // fights the round-by-round stats rest on
     return row
   }
 
@@ -437,8 +439,8 @@ export function buildUfcApi({ data, html }) {
   const evIndex = new Map(eventKeys.map((k, i) => [k, i]))
   const logRow = (e, f) => [
     f.date, f.res, at(f.opp, `${e.name}'s fight log`), f.method ?? null, f.rnd ?? null, f.time ?? null, f.wc ?? null,
-    f.title ? 1 : 0, f.bonus && f.bonus.length ? f.bonus : 0, evIndex.has(f.ev) ? evIndex.get(f.ev) : null,
-    f.ss ?? null, f.oss ?? null, f.kd ?? null, f.td ?? null, f.ctrl ?? null, f.oelo ?? null,
+    f.title ? 1 : 0, f.bonus == null && f.src ? null : f.bonus && f.bonus.length ? f.bonus : 0, evIndex.has(f.ev) ? evIndex.get(f.ev) : null,
+    f.ss ?? null, f.oss ?? null, f.kd ?? null, f.td ?? null, f.ctrl ?? null, f.oelo ?? null, f.src || 0,
   ]
 
   const shards = Object.fromEntries(SHARDS.map((s) => [s, { schema: SCHEMA, generated: data.generated || null, fighters: {} }]))
@@ -460,6 +462,7 @@ export function buildUfcApi({ data, html }) {
       dob: e.dob ?? null,
       age: e.age ?? null,
       rec: e.rec || null,
+      ...(e.rec_src ? { recsrc: e.rec_src } : {}),
       ufc: [count('W'), count('L'), count('D'), count('NC')],
       first: e.first ?? null,
       last: e.last ?? null,
@@ -588,8 +591,8 @@ export function buildUfcApi({ data, html }) {
       rks: 'Official UFC ranking by division key, as of meta.rankingsAt: 0 is the champion, 0.5 the interim champion.',
       p4p: 'Official pound-for-pound ranking.',
       belts: 'Title reigns, oldest first: div, start, end (null while reigning), days, defenses, how (a key of meta.beltEnd), interim.',
-      log: 'Every UFC fight, newest first: [date, result, opponent (his place in fighters.json), method, round, seconds into that round, bout, title (1/0), bonus keys (meta.bonus) or 0, event (its place in meta.events), sig. strikes landed, absorbed, knockdowns, takedowns, seconds of control, the opponent\'s Savant rating going in].',
-      w: 'One entry per window. div is his division in that window, n the fights in it, since the year of its earliest fight, dm his cage minutes in it (the leaderboard\'s floor). c holds every stat in meta.cells order as [value, ...percentiles in meta.views order], or null for a stat with no value in that window: it is not zero.',
+      log: 'Every UFC fight, newest first: [date, result, opponent (his place in fighters.json), method, round, seconds into that round, bout, title (1/0), bonus keys (meta.bonus), 0 for none or null for not tracked, event (its place in meta.events), sig. strikes landed, absorbed, knockdowns, takedowns, seconds of control, the opponent\'s Savant rating going in, source ("espn" for a fight from ESPN, whose round-by-round lines, judges\' scores and bonuses are not tracked; 0 for ufcstats.com)].',
+      w: 'One entry per window. div is his division in that window, n the fights in it, since the year of its earliest fight, dm his cage minutes in it (the leaderboard\'s floor), rn (only when fewer than n) the fights the round-by-round stats rest on. c holds every stat in meta.cells order as [value, ...percentiles in meta.views order], or null for a stat with no value in that window: it is not zero.',
       low: 'Stats whose sample is under the threshold (metrics[].lowSampleBelow), with the sample they are on, whether or not the stat has a value.',
       untracked: 'Stats the fights in the window predate (metrics[].since).',
       partial: 'Stats that cover only the fights in the window from their since year on.',

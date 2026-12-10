@@ -355,7 +355,7 @@ def ufc_stats(scope):
 
 
 UFC_FIGHTS = {
-    'fight_id': C('UFCStats fight id', 'id', UFCS, 1994), 'date': C('Event date', 'YYYY-MM-DD', UFCS, 1994), 'event': C('Event', 'text', UFCS, 1994),
+    'fight_id': C('UFCStats fight id, or espn:<id> for a fight from ESPN (see source)', 'id', UFCS, 1994), 'date': C('Event date', 'YYYY-MM-DD', UFCS, 1994), 'event': C('Event', 'text', UFCS, 1994),
     'division': C('Weight class', 'text', UFCS, 1994), 'title': flag('Title fight', UFCS, 1994),
     'fighter_id': C('This row\'s fighter (the id ufc_get_fighter_profile takes)', 'id', UFCS, 1994), 'fighter': C('Fighter', 'text', UFCS, 1994),
     'opponent_id': C('Opponent', 'id', UFCS, 1994), 'opponent': C('Opponent', 'text', UFCS, 1994),
@@ -368,6 +368,9 @@ UFC_FIGHTS = {
     'bonus': C('Bonuses (comma list: fight, perf, sub, ko)', 'text', UFCS, 1994), 'stats': flag('UFCStats has fight statistics for this fight', UFCS, 1994),
     'elo': C('This fighter\'s UFC Savant Elo going into the fight', 'rating', 'UFC Savant', 1994), 'opp_elo': C('Opponent\'s Elo going in', 'rating', 'UFC Savant', 1994),
     **ufc_stats('the fight'),
+    'source': C('Where this fight\'s numbers come from: "ufcstats", or "espn" for a card ufcstats.com would not give us '
+                '(Dec 2026 on). A fight from ESPN has the same official totals; its detail is the finish without position '
+                '(no judges\' scorecards), its bonus and its round-by-round rows are not tracked', 'text', 'UFC Savant', 1994),
 }
 UFC_ROUNDS = {
     'fight_id': C('UFCStats fight id', 'id', UFCS, 1994), 'date': C('Event date', 'YYYY-MM-DD', UFCS, 1994), 'event': C('Event', 'text', UFCS, 1994),

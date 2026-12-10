@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""UFC Savant's sources (Dec 10 2026): cards from ESPN, a stop at any bot check, the freshness alarm. Offline.
+"""UFC Savant's sources (Dec 10 2026): cards and, when ufcstats says no, fights from ESPN; a stop at any bot check;
+the freshness alarm. Offline.
 
     python3 pipeline/ufc/test_source.py        (the UFC refresh runs it before it fetches anything)
 
@@ -12,6 +13,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import espn       # noqa: E402
+import espn_fights  # noqa: E402
 import freshness  # noqa: E402
 import headshots  # noqa: E402
 import scrape     # noqa: E402
@@ -169,6 +171,194 @@ def no_post(*a, **k):
     raise AssertionError(f'a POST was made: {a}')
 
 
+A = 'https://sports.core.api.espn.com/v2/sports/mma'
+L = f'{A}/leagues/ufc'
+
+
+def stat_doc(ss, ssa, td=0, tda=0, kd=0, ctrl=0, head=None):
+    head = ss if head is None else head
+    st = {'knockDowns': kd, 'sigStrikesLanded': ss, 'sigStrikesAttempted': ssa, 'totalStrikesLanded': ss + 5,
+          'totalStrikesAttempted': ssa + 5, 'takedownsLanded': td, 'takedownsAttempted': tda, 'submissions': 0,
+          'reversals': 0, 'timeInControl': ctrl, 'sigDistanceHeadStrikesLanded': head, 'sigDistanceHeadStrikesAttempted': ssa,
+          'sigClinchBodyStrikesLanded': ss - head, 'sigClinchBodyStrikesAttempted': 0}
+    return {'splits': {'categories': [{'stats': [{'name': k, 'value': v} for k, v in st.items()]}]}}
+
+
+def espn_card(eid='9', date='2026-12-05T15:00Z', bouts=None, state='post'):
+    """A finished ESPN card: bouts = [(cid, n, a, b, winner a?/'draw', method, desc, target, types, periods)]"""
+    pages, comps = {}, []
+    for cid, n, a, b, win, method, desc, target, types, periods in bouts:
+        base = f'{L}/events/{eid}/competitions/{cid}'
+        cs = []
+        for order, aid in ((1, a), (2, b)):
+            w = None if win == 'draw' else (win == order)
+            cs.append({'id': aid, 'order': order, 'winner': w, 'athlete': {'$ref': f'{A}/athletes/{aid}?lang=en'},
+                       'statistics': {'$ref': f'{base}/competitors/{aid}/statistics?lang=en'}})
+            pages[f'{base}/competitors/{aid}/statistics'] = stat_doc(30 + order, 60)
+        pages[f'{base}/status'] = {'type': {'state': state, 'name': 'STATUS_FINAL' if state == 'post' else 'STATUS_SCHEDULED'},
+                                   'period': 3 if 'Decision' in method else 2, 'clock': 300 if 'Decision' in method else 74,
+                                   'result': {'displayName': method, 'description': desc,
+                                              'target': {'description': target} if target else None}}
+        pages[f'{base}/officials'] = {'items': [{'firstName': 'Eric', 'lastName': 'Mcmahon', 'position': {'name': 'Referee'}},
+                                                {'firstName': 'Sal', 'lastName': "D'Amato", 'position': {'name': 'Judge'}}]}
+        comps.append({'id': cid, 'matchNumber': n, 'type': {'text': 'Middleweight'}, 'types': [{'text': t} for t in types],
+                      'format': {'regulation': {'periods': periods, 'clock': 300}},
+                      'venue': {'address': {'city': 'Riyadh', 'country': 'Saudi Arabia'}},
+                      'status': {'$ref': f'{base}/status?lang=en'}, 'officials': {'$ref': f'{base}/officials?lang=en'},
+                      'competitors': cs})
+    ev = {'id': eid, 'name': 'UFC Fight Night: Adesanya vs Kopylov', 'date': date, 'competitions': comps,
+          'status': {'type': {'state': state}}}
+    return ev, pages
+
+
+ATH = {'r1': {'id': 'r1', 'fullName': 'Israel Adesanya', 'dateOfBirth': '1989-07-22T07:00Z', 'records': {'$ref': f'{A}/athletes/r1/records'}},
+       'r2': {'id': 'r2', 'fullName': 'Roman Kopylov', 'dateOfBirth': '1991-01-16T07:00Z', 'records': {'$ref': f'{A}/athletes/r2/records'}},
+       'r3': {'id': 'r3', 'fullName': 'Matthieu Letho Duclos', 'dateOfBirth': '1995-04-04T07:00Z', 'records': {'$ref': f'{A}/athletes/r3/records'}},
+       'r4': {'id': 'r4', 'fullName': 'Mehemmedeli Osmanli', 'dateOfBirth': '2004-08-05T07:00Z', 'records': {'$ref': f'{A}/athletes/r4/records'}},
+       'r5': {'id': 'r5', 'fullName': 'Akbar Abdullaev', 'dateOfBirth': '1997-09-21T07:00Z', 'height': 69.0, 'reach': 70.0,
+              'weight': 155.0, 'stance': {'text': '--'}, 'nickname': 'Bek', 'records': {'$ref': f'{A}/athletes/r5/records'}},
+       'r6': {'id': 'r6', 'fullName': 'Bruno Silva', 'dateOfBirth': '1990-03-16T07:00Z', 'records': {'$ref': f'{A}/athletes/r6/records'}},
+       'r7': {'id': 'r7', 'fullName': 'Bruno Silva', 'dateOfBirth': '1999-01-01T07:00Z', 'records': {'$ref': f'{A}/athletes/r7/records'}}}
+FIGHTERS = {'adesanya': {'id': 'adesanya', 'name': 'Israel Adesanya', 'dob': '1989-07-22', 'rec': [24, 6, 0, 0]},
+            'kopylov': {'id': 'kopylov', 'name': 'Roman Kopylov', 'dob': '1991-01-16', 'rec': [16, 5, 0, 1]},
+            'duclos': {'id': 'duclos', 'name': 'Matthieu Duclos', 'dob': '1995-04-04', 'rec': [11, 3, 0, 0]},
+            'osmanli': {'id': 'osmanli', 'name': 'Mahammadali Osmanli', 'dob': '2004-08-05', 'rec': [12, 3, 0, 0]},
+            'silva89': {'id': 'silva89', 'name': 'Bruno Silva', 'dob': '1989-07-13', 'rec': [23, 11, 0, 2]},
+            'silva90': {'id': 'silva90', 'name': 'Bruno Silva', 'dob': '1990-03-16', 'rec': [14, 5, 0, 0]}}
+HEADS = {'adesanya': 'r1', 'duclos': 'r3', 'silva89': 'r6', 'silva90': 'r6'}   # the two Silvas share one id: unusable
+
+
+def espn_fetch(events, extra=None):
+    pages = {f'{L}/events': {'items': [{'$ref': f'{L}/events/{e["id"]}?lang=en'} for e in events]}}
+    for e in events:
+        pages[f'{L}/events/{e["id"]}'] = e
+    for aid, a in ATH.items():
+        pages[f'{A}/athletes/{aid}'] = a
+        pages[f'{A}/athletes/{aid}/records'] = {'items': [{'name': 'overall', 'summary': {'r1': '24-7-0', 'r2': '17-5-0'}.get(aid, '14-1-0')}]}
+    pages.update(extra or {})
+
+    def fetch(url):
+        return pages[url.replace('http://', 'https://').split('?')[0]]
+    return fetch
+
+
+DEC5 = [('c1', 1, 'r1', 'r2', 2, 'Decision - Unanimous', None, None, [], 5),
+        ('c2', 2, 'r3', 'r4', 1, 'KO/TKO', 'Punches', 'Head', [], 3),
+        ('c3', 3, 'r5', 'r6', 2, 'Submission', 'Triangle Choke', 'Head', [], 3)]
+
+
+class FightsFromESPN(unittest.TestCase):
+    def card(self, bouts=DEC5, fighters=FIGHTERS, **kw):
+        ev, pages = espn_card(bouts=bouts, **kw)
+        return espn_fights.card(ev, espn_fetch([ev], pages), espn_fights.Bridge(fighters, HEADS, refs={'Eric McMahon', None}))
+
+    def test_a_card_comes_whole_with_its_source(self):
+        ev, fights, new, recs = self.card()
+        self.assertEqual(ev['src'], 'espn')
+        self.assertEqual(ev['location'], 'Riyadh, Saudi Arabia')
+        self.assertEqual(len(fights), 3)
+        f = fights['espn:c1']
+        self.assertEqual([x['id'] for x in f['f']], ['adesanya', 'kopylov'])
+        self.assertEqual([x['res'] for x in f['f']], ['L', 'W'])
+        self.assertEqual((f['method'], f['round'], f['time']), ('Decision - Unanimous', 3, 300))
+        self.assertEqual(f['fmt'], '5 Rnd (5-5-5-5-5)')                       # a five-round fight is read as five
+        self.assertEqual(f['ref'], 'Eric McMahon')                            # as ufcstats spells him
+        self.assertEqual((f['src'], f['stats']), ('espn', True))
+        self.assertEqual(f['f'][0]['ss'], 31)
+        self.assertEqual(f['f'][0]['head'] + f['f'][0]['body'], 31)
+
+    def test_what_espn_lacks_is_not_tracked_never_zero(self):
+        _, fights, _, _ = self.card()
+        for f in fights.values():
+            self.assertIsNone(f['bonus'])
+            for x in f['f']:
+                self.assertIsNone(x['rounds'])
+        self.assertIsNone(fights['espn:c1']['detail'])                      # judges' scores: not tracked
+        self.assertEqual(fights['espn:c2']['detail'], 'Punches to Head')       # no position
+        self.assertEqual(fights['espn:c3']['detail'], 'Triangle Choke')
+
+    def test_title_and_scheduled_rounds(self):
+        bouts = [('c1', 1, 'r1', 'r2', 1, 'KO/TKO', 'Punch', 'Head', ['UFC Interim Middleweight Title'], 5)]
+        _, fights, _, _ = self.card(bouts=bouts)
+        f = fights['espn:c1']
+        self.assertTrue(f['title'])
+        self.assertEqual(f['wc'], 'UFC Interim Middleweight Title')           # as ufcstats writes a title bout
+        self.assertEqual(f['fmt'], '5 Rnd (5-5-5-5-5)')
+
+    def test_a_draw(self):
+        bouts = [('c1', 1, 'r1', 'r2', 'draw', 'Draw', None, None, [], 3)]
+        _, fights, _, _ = self.card(bouts=bouts)
+        self.assertEqual([x['res'] for x in fights['espn:c1']['f']], ['D', 'D'])
+
+    def test_who_a_fighter_is(self):
+        ev, fights, new, recs = self.card()
+        ids = {x['name']: x['id'] for f in fights.values() for x in f['f']}
+        self.assertEqual(ids['Israel Adesanya'], 'adesanya')                  # headshots' ESPN id, same name
+        self.assertEqual(ids['Matthieu Duclos'], 'duclos')                    # headshots' id, same birth date, respelled
+        self.assertEqual(ids['Mahammadali Osmanli'], 'osmanli')               # same birth date and a name part
+        self.assertEqual(ids['Bruno Silva'], 'silva90')                       # two namesakes: the birth date settles it
+        self.assertEqual(ids['Akbar Abdullaev'], 'espn:r5')                   # nobody on file: a debutant
+        d = new['espn:r5']
+        self.assertEqual((d['rec'], d['ht'], d['reach'], d['stance'], d['dob'], d['src']),
+                         ([14, 1, 0, None], 69, 70, None, '1997-09-21', 'espn'))   # no-contests and "--": not tracked
+        self.assertEqual(d['fights'], ['espn:c3'])
+        self.assertEqual(d['rec_src'], 'espn')                                # the page marks the record "(ESPN)"
+        self.assertEqual(recs['adesanya'], [24, 7, 0])
+
+    def test_an_unsettled_name_holds_the_card(self):
+        bouts = [('c1', 1, 'r7', 'r2', 1, 'KO/TKO', 'Punch', 'Head', [], 3)]
+        fighters = dict(FIGHTERS, silva99={'id': 'silva99', 'name': 'Bruno Silva', 'dob': None})
+        with self.assertRaises(espn_fights.Unsettled):
+            self.card(bouts=bouts, fighters=fighters)                           # born 1999: one Silva with no birth date
+
+    def test_a_namesake_with_another_birth_date_is_someone_else(self):
+        bouts = [('c1', 1, 'r7', 'r2', 1, 'KO/TKO', 'Punch', 'Head', [], 3)]
+        _, fights, new, _ = self.card(bouts=bouts)
+        self.assertEqual(fights['espn:c1']['f'][0]['id'], 'espn:r7')
+
+    def test_a_bout_not_final_holds_the_whole_card(self):
+        with self.assertRaises(espn_fights.Unsettled):
+            self.card(state='in')
+
+    def test_missing_cards_skips_what_is_on_file_and_lists_what_it_held(self):
+        ev, pages = espn_card(bouts=DEC5)
+        old, opages = espn_card(eid='8', date='2026-11-21T15:00Z', bouts=[('c9', 1, 'r1', 'r2', 1, 'KO/TKO', 'Punch', 'Head', [], 3)])
+        on_file = {'u1': {'id': 'u1', 'date': '2026-11-21', 'f': [{'id': 'adesanya', 'name': 'Israel Adesanya'},
+                                                                  {'id': 'kopylov', 'name': 'Roman Kopylov'}]}}
+        added, held = espn_fights.missing_cards({}, on_file, FIGHTERS, HEADS, now=NOW, fetch=espn_fetch([ev, old], {**pages, **opages}))
+        self.assertEqual([a[0]['id'] for a in added], ['espn:9'])
+        self.assertEqual(held, [])
+
+    def test_apply_and_then_ufcstats_takes_the_card_back_whole(self):
+        events, fights, fighters = {}, {}, json.loads(json.dumps(FIGHTERS))
+        n = espn_fights.apply((events, fights, fighters), [self.card()])
+        self.assertEqual(n, 3)
+        self.assertEqual(fighters['adesanya']['rec'], [24, 7, 0, 0])            # ESPN's W-L-D, ufcstats' no-contests
+        self.assertEqual(fighters['kopylov']['rec'], [17, 5, 0, 1])
+        self.assertEqual(fighters['adesanya']['rec_src'], 'espn')
+        self.assertIn('espn:r5', fighters)
+        fights['u9'] = {'id': 'u9', 'date': '2026-12-05', 'f': [{'id': 'adesanya', 'name': 'Israel Adesanya'},
+                                                                {'id': 'kopylov', 'name': 'Roman Kopylov'}]}
+        gone = espn_fights.replaced_by_ufcstats((events, fights, fighters))
+        self.assertEqual(gone, 3)                                              # every ESPN fight of that card, not one
+        self.assertEqual(list(fights), ['u9'])
+        self.assertEqual(events, {})
+        self.assertNotIn('espn:r5', fighters)                                  # an ESPN-only fighter with no fight left
+
+    def test_a_blocked_refresh_takes_the_fights_from_espn(self):
+        with mock.patch.object(scrape, 'store', side_effect=scrape.SourceBlocked('a bot check')), \
+             mock.patch.object(scrape, 'blocked'), mock.patch.object(scrape, 'upcoming'), \
+             mock.patch.object(scrape, 'from_espn') as fe, mock.patch.object(sys, 'argv', ['scrape.py']):
+            scrape.main()
+        fe.assert_called_once()
+
+    def test_a_readable_ufcstats_never_asks_espn_for_fights(self):
+        with mock.patch.object(scrape, 'store'), mock.patch.object(scrape, 'upcoming'), \
+             mock.patch.object(scrape, 'from_espn') as fe, mock.patch.object(sys, 'argv', ['scrape.py']):
+            scrape.main()
+        fe.assert_not_called()
+
+
 class NeverAnswerABotCheck(unittest.TestCase):
     def test_ufcstats_challenge_stops_without_a_post(self):
         with mock.patch('requests.Session.get', return_value=Response(200, CHALLENGE)), \
@@ -202,12 +392,14 @@ class NeverAnswerABotCheck(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {'UFC_SOURCE_STATUS': os.path.join(d, 's.json')}), \
              mock.patch.object(scrape, 'event_list', side_effect=scrape.SourceBlocked('http://ufcstats.com/...: HTTP 200, a bot check')), \
              mock.patch.object(scrape, 'load', return_value={}), mock.patch.object(sys, 'argv', ['scrape.py']), \
-             mock.patch('espn.main') as cards:
+             mock.patch('espn.main') as cards, mock.patch.object(espn_fights, 'missing_cards', return_value=([], [])) as fights:
             scrape.main()
+            fights.assert_called_once()                                        # and the fights it missed, from ESPN
             st = json.load(open(os.path.join(d, 's.json')))
             self.assertTrue(st['blocked'])
             self.assertEqual(st['sources'][0]['source'], 'ufcstats.com')
             self.assertIn('bot check', st['sources'][0]['reason'])
+            self.assertEqual((st['espn_fights'], st['note']), (0, 'Fights from ESPN: 0 new.'))   # for the amber light
             cards.assert_called_once_with(['cards'])
 
     def test_a_block_while_fights_are_read_saves_neither_half(self):

@@ -202,7 +202,7 @@ test('the page still works the way the slicer and this test assume', () => {
   const pinned = [
     ['var r=row(e.id); if(!r){ r=e.w.career; }', 'which window render() draws'],
     ['var div=divOf(e);', 'which division render() ranks him in'],
-    ["var html=panelHTML(g,e,r,div,g==='ctx'?cohortNote(div):'');", 'how render() draws the panels'],
+    ["var html=panelHTML(g,e,r,div,g==='ctx'?cohortNote(div):g==='rounds'?roundsBasis(r).trim():'');", 'how render() draws the panels'],
     ['CFG.panels.forEach(function(g){', 'which panels render() draws'],
     ['baseline=b.dataset.v; POOL_CACHE={};', 'what the "Rank against" buttons do'],
     ['cohortMode=b.dataset.v; POOL_CACHE={};', 'what the "Cohort" buttons do'],
@@ -462,8 +462,10 @@ test('every fighter opens by the tool\'s link, and the page shows what the profi
       assert.deepEqual(cell(/<span class="opp" data-id="([^"]*)">([^<]*)<\/span>/), [x.opponent_id, x.opponent])
       assert.equal(tr.includes('<span class="title">TITLE</span>'), x.title_bout)
       const bonus = tr.match(/<span class="bonus" title="([^"]*)">/)
-      assert.deepEqual(bonus ? unesc(bonus[1]).split(', ') : [], x.bonuses, `${f.name} fight ${i + 1}: bonuses`)
-      assert.deepEqual(cell(/<td class="ev">([^<]*)<br><span[^>]*>([^<]*)<\/span><\/td>/), [x.event || '', date(x.date)])
+      // A fight from ESPN carries the page's ESPN tag, and its bonuses are not tracked (null), not none.
+      assert.equal(tr.includes('<span class="srctag"'), x.source === 'ESPN', `${f.name} fight ${i + 1}: source`)
+      assert.deepEqual(bonus ? unesc(bonus[1]).split(', ') : x.source === 'ESPN' ? null : [], x.bonuses, `${f.name} fight ${i + 1}: bonuses`)
+      assert.deepEqual(cell(/<td class="ev">([^<]*)<br><span[^>]*>([^<]*)<\/span>(?: <span class="srctag"[^>]*>ESPN<\/span>)?<\/td>/), [x.event || '', date(x.date)])
       assert.deepEqual(cell(/<td>([^<]*)<br><span[^>]*>R(\d+) ([^<]*)<\/span><\/td>/), [x.method || '', String(x.round), x.time || '—'])
       const dash = (v) => (v == null ? '—' : String(v))
       const numbers = [...tr.matchAll(/<td class="n">(.*?)<\/td>/g)].map((m) => m[1].replace(/<span[^>]*>/, '').replace('</span>', ''))
@@ -688,8 +690,9 @@ function sameFight(where, tr, x, src) {
   assert.deepEqual(cell(/<span class="opp" data-id="([^"]*)">([^<]*)<\/span>/), [x.opponent_id, x.opponent], where)
   assert.equal(tr.includes('<span class="title">TITLE</span>'), x.title_bout, where)
   const bonus = tr.match(/<span class="bonus" title="([^"]*)">/)
-  assert.deepEqual(bonus ? unesc(bonus[1]).split(', ') : [], x.bonuses, `${where}: bonuses`)
-  assert.deepEqual(cell(/<td class="ev">([^<]*)<br><span[^>]*>([^<]*)<\/span><\/td>/), [x.event || '', date(x.date)], where)
+  assert.equal(tr.includes('<span class="srctag"'), x.source === 'ESPN', `${where}: source`)
+  assert.deepEqual(bonus ? unesc(bonus[1]).split(', ') : x.source === 'ESPN' ? null : [], x.bonuses, `${where}: bonuses`)
+  assert.deepEqual(cell(/<td class="ev">([^<]*)<br><span[^>]*>([^<]*)<\/span>(?: <span class="srctag"[^>]*>ESPN<\/span>)?<\/td>/), [x.event || '', date(x.date)], where)
   assert.deepEqual(cell(/<td>([^<]*)<br><span[^>]*>R(\d+) ([^<]*)<\/span><\/td>/), [x.method || '', String(x.round), x.time || '—'], where)
   const dash = (v) => (v == null ? '—' : String(v))
   const numbers = [...tr.matchAll(/<td class="n">(.*?)<\/td>/g)].map((m) => m[1].replace(/<span[^>]*>/, '').replace('</span>', ''))

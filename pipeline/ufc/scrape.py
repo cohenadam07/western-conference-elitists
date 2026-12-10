@@ -361,6 +361,16 @@ def blocked(reason, source='ufcstats.com'):
           f'next run (we never answer a bot check)')
 
 
+def note_status(**kv):
+    """Add to the amber light's status file, when there is one (what ESPN made up for: from_espn)."""
+    p = status_path()
+    if os.path.exists(p):
+        st = json.load(open(p))
+        st.update(kv)
+        with open(p, 'w') as fh:
+            json.dump(st, fh)
+
+
 def clear_blocked():
     p = status_path()
     if os.path.exists(p):
@@ -382,10 +392,35 @@ def main():
         store(a)
     except SourceBlocked as e:
         blocked(str(e))
+        from_espn()
     try:
         upcoming()
     except Exception as e:  # noqa
         print('upcoming failed:', e)
+
+
+def from_espn():
+    """ufcstats said no: finished cards it hasn't given us come from ESPN instead, each whole (espn_fights.py)."""
+    import espn_fights
+    events, fights, fighters = load('events'), load('fights'), load('fighters')
+    hp = os.path.join(RAW, 'headshots.json')
+    heads = json.load(open(hp)) if os.path.exists(hp) else {}
+    try:
+        added, held = espn_fights.missing_cards(events, fights, fighters, heads)
+    except SourceBlocked as e:
+        blocked(str(e), source='ESPN (fights)')
+        return
+    except Exception as e:  # noqa: BLE001 — the cards and the rest of the refresh go on
+        print(f'fights from ESPN failed: {e}')
+        return
+    n = espn_fights.apply((events, fights, fighters), added)
+    for h in held:
+        print(f'fights from ESPN, held for the next run: {h}')
+    note = f'Fights from ESPN: {n} new' + (f' ({"; ".join(e["name"] for e, *_ in added)})' if n else '')
+    note_status(espn_fights=n, espn_held=len(held), note=note + (f', {len(held)} card(s) held for the next run.' if held else '.'))
+    if n:
+        save('events', events); save('fights', fights); save('fighters', fighters)
+    print(f'fights from ESPN: {n} fights on {len(added)} cards' + (f'; {len(held)} cards held' if held else ''))
 
 
 def store(a):
@@ -419,6 +454,10 @@ def store(a):
     for f in fights.values():
         if not f.get('date') and f.get('event') in events:
             f['date'] = events[f['event']]['date']
+    import espn_fights
+    gone = espn_fights.replaced_by_ufcstats((events, fights, fighters))   # ufcstats has a card ESPN supplied: its whole
+    if gone:
+        print(f'{gone} fights from ESPN replaced by ufcstats\' own')
     save('events', events)
     save('fights', fights)
 
@@ -438,8 +477,11 @@ def store(a):
             for x in f['f']:
                 if x['id'] and x['id'] not in fighters:
                     pids.add(x['id'])
+    pids = {p for p in pids if not p.startswith('espn:')}      # ESPN-only fighters have no ufcstats page
     print(f'fighters to pull: {len(pids)}')
     gotp = pmap(fighter_page, sorted(pids), 'fighters')
+    for pid in gotp:
+        fighters.get(pid, {}).pop('rec_src', None)
     fighters.update(gotp)
     save('fighters', fighters)
     print(f'done: {len(events)} events, {len(fights)} fights, {len(fighters)} fighters')
