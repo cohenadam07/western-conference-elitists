@@ -515,9 +515,34 @@ PENDING = [b for b in BATCHES if b not in (json.load(open(APPLIED)) if os.path.e
     if os.environ.get('GM_FREEZE') == '1' else []
 
 
+_AGREED = None
+
+
+def _agreed(did):
+    """A decision's date (the earlier of agreed and official), from the previous run's out/gm_decisions.json (in the
+    cloud's state bundle): what a batch with 'agreed_from' selects by. The stored grades themselves carry no date."""
+    global _AGREED
+    if _AGREED is None:
+        p = os.path.join(OUT, 'gm_decisions.json')
+        if not os.path.exists(p):
+            raise SystemExit("at_time_regrade.json: a pending batch selects by date ('agreed_from') and out/gm_decisions.json, "
+                             "the previous run's decisions, is missing: nothing would be re-graded")
+        _AGREED = {d['decision_id']: min(d['agreed'], d['date']) for d in json.load(open(p))}
+    return _AGREED.get(did)
+
+
+def batch_covers(batch, did):
+    """Whether a batch re-grades this stored grade: all of them, the ids it lists, or every decision dated on or after
+    its 'agreed_from' (a fix to how a season in progress was read covers that season's decisions, however many were
+    graded by the time it runs)."""
+    if batch.get('all') or did in batch.get('ids', ()):
+        return True
+    return bool(batch.get('agreed_from')) and (_agreed(did) or '') >= batch['agreed_from']
+
+
 def regrade_due(did):
     """The pending batch that re-grades this stored at-the-time grade, or None."""
-    return next((b for b in PENDING if BATCHES[b].get('all') or did in BATCHES[b].get('ids', ())), None)
+    return next((b for b in PENDING if batch_covers(BATCHES[b], did)), None)
 
 
 FROZ = {k: v for k, v in json.load(open(os.path.join(OUT, 'frozen_at_time.json'))).items() if not regrade_due(k)} \

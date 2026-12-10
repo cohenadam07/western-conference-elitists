@@ -158,7 +158,7 @@ def main():
         ap = json.load(open(ap_p)) if os.path.exists(ap_p) else {}
         batches = json.load(open(os.path.join(GR.HERE, 'at_time_regrade.json')))['batches']
         pending = [b for b in batches if b not in ap.get('titles', {})]
-        covered = lambda did: any(batches[b].get('all') or did in batches[b].get('ids', ()) for b in pending)
+        covered = lambda did: any(GR.batch_covers(batches[b], did) for b in pending)
         changed = []
         for did, rec in out.items():
             if did in F and covered(did):
