@@ -121,6 +121,54 @@ TEAM_WORDS = {'ATL': 'hawks', 'BOS': 'celtics', 'BRK': 'nets', 'CHI': 'bulls', '
               'POR': 'blazers', 'SAC': 'kings', 'SAS': 'spurs', 'TOR': 'raptors', 'UTA': 'jazz', 'WAS': 'wizards'}
 
 
+def _near(a, b_, n=3):
+    return abs((dt.date.fromisoformat(a) - dt.date.fromisoformat(b_)).days) <= n
+
+
+COACH_LINE = re.compile(r'^The (.+?) (?:fired|hired|appointed|reassigned|released|named|promoted) (.+?) as (?:the )?(?:Interim )?Head Coach')
+
+
+def second_source(p, espn, nba, news, press, moves):
+    """Which second source agrees with a Basketball-Reference paragraph, or None (it stays held).
+      - a player it links, named by ESPN's or NBA.com's transactions within 3 days;
+      - a line linking no player but two teams: a WCE news headline naming both teams within 3 days;
+      - a head-coach line (it links a coach, not a player, and no team pagefacts reads, so neither of the above can
+        ever match it):
+        a sourced hand entry for that coach at that team within 3 days (coach_moves.MOVES, the table the coach moves
+        already trust), or ESPN's transactions naming the coach (Dec 9 2026: Keefe and Caporn were held 11 days);
+      - a line Basketball-Reference published with every name blank (ledger.blank_line): a sourced hand entry that
+        completes it (facts.PRESS_TRADES with completes_br = its date). Nothing else can match it.
+    """
+    import ledger
+    from tenures import franchise, team_by_name
+    if ledger.blank_line(p['text']):
+        return 'press (facts.PRESS_TRADES)' if any(t.get('completes_br') == p['date'] for t in press) else None
+    names = [norm(m) for m in p['names']]       # the players and teams the paragraph links (pagefacts)
+    teams = p['teams']
+    for n in names:
+        if any(n and n in norm(e['text']) and _near(e['date'], p['date']) for e in espn):
+            return 'ESPN'
+        if any(n and n in norm(r['TRANSACTION_DESCRIPTION']) and _near(r['TRANSACTION_DATE'][:10], p['date']) for r in nba):
+            return 'NBA.com'
+    m = COACH_LINE.match(p['text'])
+    if m and 'Head Coach' in p['text']:
+        name = norm(m.group(2)).split()
+        cid = re.search(r'href="/coaches/([a-z0-9]+)\.html"', p.get('html') or '')
+        stem = cid.group(1)[:7] if cid else (name[-1][:5] + name[0][:2]) if len(name) >= 2 else None
+        # the team from the line's own words: Basketball-Reference links it with data-attr-from/to, which pagefacts
+        # does not read as a team, and the cloud's facts carry no markup (Dec 9 2026: both Washington lines had none)
+        team = team_by_name(m.group(1), p['date']) or (franchise(teams[0], p['date']) if teams else None)
+        if stem and team and any(c[:7] == stem and franchise(t, d) == team and _near(d, p['date']) for d, t, c, *_ in moves):
+            return 'hand-entered source (coach_moves.MOVES)'
+        if len(name) >= 2 and any(' '.join(name) in norm(e['text']) and _near(e['date'], p['date']) for e in espn):
+            return 'ESPN'
+    if not names and len(set(teams)) >= 2:
+        words = [TEAM_WORDS.get(t) for t in set(teams)]
+        if all(words) and any(all(w in norm(h['title']) for w in words) and _near(h['published'][:10], p['date']) for h in news):
+            return 'WCE news'
+    return None
+
+
 def confirm(asof, now):
     """Hold every new Basketball-Reference paragraph until a second source agrees. Returns (held, newly confirmed)."""
     import ledger
@@ -141,21 +189,11 @@ def confirm(asof, now):
     news = load_news(asof)
     pend = json.load(open(PENDING)) if os.path.exists(PENDING) else {}
     held, confirmed = [], []
-    near = lambda a, b_, n=3: abs((dt.date.fromisoformat(a) - dt.date.fromisoformat(b_)).days) <= n
+    import facts
+    import coach_moves
     for p in paras:
         k = ledger.para_key(p)
-        names = [norm(m) for m in p['names']]       # the players and teams the paragraph links (pagefacts)
-        teams = p['teams']
-        why = None
-        for n in names:
-            if any(n and n in norm(e['text']) and near(e['date'], p['date']) for e in espn):
-                why = 'ESPN'; break
-            if any(n and n in norm(r['TRANSACTION_DESCRIPTION']) and near(r['TRANSACTION_DATE'][:10], p['date']) for r in nba):
-                why = 'NBA.com'; break
-        if not why and not names and len(set(teams)) >= 2:
-            words = [TEAM_WORDS.get(t) for t in set(teams)]
-            if all(words) and any(all(w in norm(h['title']) for w in words) and near(h['published'][:10], p['date']) for h in news):
-                why = 'WCE news'
+        why = second_source(p, espn, nba, news, facts.PRESS_TRADES, coach_moves.MOVES)
         if why:
             if k in pend:
                 confirmed.append({**pend.pop(k), 'confirmed_by': why, 'confirmed_on': now})

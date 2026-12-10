@@ -281,6 +281,27 @@ PRESS_TRADES = [
               ('LAC', 'WAS', [('pick', 2027, 2, None, 'second-most favorable of PHI; GSW or PHO (more favorable); OKC, HOU, IND or MIA (most favorable)')])],
      'sources': [HR + '08/more-details-on-five-team-peyton-watson-trade.html', HR + '08/cavs-nuggets-clippers-hornets-wizards-finalize-watson-trade.html'],
      'says': 'the clauses Basketball-Reference renders blank in its Aug 20, 2026 five-team entry: "Nuggets to acquire ... the Cavaliers\' 2031 first-round pick (from Cavaliers), and the Kings\' 2032 second-round pick (from Cavaliers)"; "Wizards to acquire ... a 2027 second-round pick (from Clippers)". Agreed Wednesday night, Aug 19'},
+    # Basketball-Reference published this trade with every name blank (ledger.blank_line), so it was held from
+    # Dec 3 to Dec 9, 2026 (B71). Sources read Dec 9, 2026 (reply 18). The team releases give no years; AP and Hoops
+    # Rumors do. One outlet (ClutchPoints) has the cash going to Phoenix; AP, Fox 8 (citing ESPN), Hoops Rumors and
+    # the Pelicans' own release ("cash considerations from the Phoenix Suns") have it going to New Orleans.
+    # agreed Dec 3: every report came after midnight Eastern (AP 12:56 am ET; Fox 8 11:50 pm CST Dec 2), after that
+    # night's games, and an at-the-time grade uses data as of `agreed`
+    {'agreed': '2026-12-03', 'official': '2026-12-03', 'completes_br': '2026-12-03',
+     'legs': [('NOP', 'PHO', [('player', 'Dejounte Murray', None), ('pick', 2033, 2, 'NOP', None), ('swap', 2032, 2, ('NOP', 'PHO'))]),
+              ('PHO', 'NOP', [('player', 'Jalen Green', None), ('cash',)])],
+     'sources': ['https://www.actionnewsjax.com/sports/suns-acquire-veteran/UFHNVE6OXY5U5K7T7JCLBU6L6I/',
+                 'https://www.nba.com/suns/news/suns-add-guard-dejounte-murray-in-trade-with-new-orleans',
+                 'https://www.nba.com/pelicans/news/jalen-green-trade-new-orleans-pelicans-phoenix-suns-12-3-2026',
+                 'https://www.fox10phoenix.com/sports/suns-acquire-dejounte-murray-from-pelicans-exchange-jalen-green',
+                 'https://www.fox8live.com/2026/12/03/reports-pelicans-trade-dejounte-murray-phoenix-suns-jalen-green/',
+                 HR + '12/suns-trading-jalen-green-to-pelicans-for-dejounte-murray-draft-picks.html'],
+     'says': 'AP (David Brandt), Dec 3 12:56 am ET: "The Suns also received a 2032 second-round pick swap and a 2033 second-round pick." '
+             '"The Pelicans also received $3 million." Suns release, Dec 3 1:30 pm MST: "acquiring guard Dejounte Murray, a future '
+             'second-round pick and a second-round pick swap in exchange for guard Jalen Green." Pelicans release, Dec 3 2:30 pm CST: '
+             '"acquired Jalen Green and cash considerations from the Phoenix Suns". Fox 8, Dec 2 11:50 pm CST (agreed that night): '
+             '"the Pelicans will receive $3 million in cash". Hoops Rumors: "a 2033 second-round pick from the Pelicans as well as a '
+             '2032 second-round pick swap"; Phoenix swaps the less favorable of Houston\'s and its own 2032 second for New Orleans\'.'},
 ]
 
 # trades whose official date is later than the date Basketball-Reference files them under (both stored)
