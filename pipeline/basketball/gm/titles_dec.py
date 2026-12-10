@@ -159,7 +159,12 @@ def main():
         batches = json.load(open(os.path.join(GR.HERE, 'at_time_regrade.json')))['batches']
         pending = [b for b in batches if b not in ap.get('titles', {})]
         dates = {d['decision_id']: GR.decision_date(d) for d in D}       # this run's decisions: the same dates freeze() uses
-        covered = lambda did: any(GR.batch_covers(batches[b], did, dates.get(did)) for b in pending)
+        # stored titles a date-selecting batch could not date that night (their decision was not in the run): owed it,
+        # re-graded by their own date when the decision is back (grade.OWED, the points' twin; review of #142)
+        owed = {b: GR.owed_ids(v, GR.moved_ids()) for b, v in (ap.get('titles_owed') or {}).items()}
+        owed_before = {b: set(v) for b, v in owed.items()}
+        covered = lambda did: any(GR.batch_covers(batches[b], did, dates.get(did)) for b in pending) or \
+            any(did in owed[b] and b in batches and GR.batch_covers(batches[b], did, dates.get(did)) for b in owed)
         changed = []
         for did, rec in out.items():
             if did in F and covered(did):
@@ -173,9 +178,16 @@ def main():
                 rec['titles_at_time'] = F[did]
             elif rec['titles_at_time'] is not None:
                 F[did] = rec['titles_at_time']
-        if pending:
+        for o in owed.values():
+            o.difference_update(out)                # back with a date: re-graded or not covered, no longer owed
+        for b in pending:
+            if batches[b].get('agreed_from') and not batches[b].get('all'):
+                owed[b] = {k for k in F if k not in out}
+        if pending or owed != owed_before:
             ap.setdefault('titles', {}).update({b: GR.TODAY for b in pending})
+            ap['titles_owed'] = {b: sorted(v) for b, v in owed.items() if v}
             json.dump(ap, open(ap_p, 'w'), indent=1)
+        if pending or changed:
             lp = os.path.join(OUT, 'titles_at_time_regraded.json')
             json.dump((json.load(open(lp)) if os.path.exists(lp) else []) + changed, open(lp, 'w'), indent=0)
             print(f're-graded once (at_time_regrade.json): {len(changed)} stored at-the-time titles changed', flush=True)

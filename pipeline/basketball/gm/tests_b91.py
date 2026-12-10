@@ -200,6 +200,23 @@ class RegradeBatch(unittest.TestCase):
         finally:
             GR.PENDING, GR.BATCHES = keep_p, keep_b
 
+    def test_a_grade_owed_a_batch_is_regraded_when_its_decision_is_back(self):
+        """A stored grade whose decision was not in the run the batch was applied in is owed it, by its own date, on
+        the night it is back, under its id or the id it moved to (regrade_applied.json 'points_owed')."""
+        import grade as GR
+        keep = GR.PENDING, GR.BATCHES, GR.OWED, GR._OWED_ANY
+        try:
+            GR.PENDING, GR.BATCHES = [], {'t': {'agreed_from': '2026-10-20'}}
+            GR.OWED = {'t': {'gone'}}
+            GR._OWED_ANY = GR.owed_ids({'gone'}, {'gone': 'new'})
+            self.assertEqual(GR.regrade_due('gone', '2026-12-01'), 't')
+            self.assertIsNone(GR.regrade_due('gone', '2026-10-01'))           # back, but before the batch's date
+            self.assertIsNone(GR.regrade_due('other', '2026-12-01'))          # never owed: the batch is applied
+            self.assertTrue(GR.maybe_due('new'))                              # computed again, not kept from FROZ
+            self.assertEqual(GR.owed_ids({'gone'}, {'gone': 'new', 'x': 'y'}), {'gone', 'new'})
+        finally:
+            GR.PENDING, GR.BATCHES, GR.OWED, GR._OWED_ANY = keep
+
 
 class RefitGate(unittest.TestCase):
     """gm_refit.level_problems fails closed: a reading it cannot make is a problem, not a pass (review of #142)."""

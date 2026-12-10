@@ -513,6 +513,11 @@ BATCHES = json.load(open(os.path.join(HERE, 'at_time_regrade.json')))['batches']
 APPLIED = os.path.join(OUT, 'regrade_applied.json')
 PENDING = [b for b in BATCHES if b not in (json.load(open(APPLIED)) if os.path.exists(APPLIED) else {}).get('points', {})] \
     if os.environ.get('GM_FREEZE') == '1' else []
+# a date-selecting batch cannot date a stored grade whose decision is not in that night's run (held, unconfirmed, or
+# dropped by a source for a night): those are owed the batch (regrade_applied.json 'points_owed': {batch: [ids]}) and
+# are re-graded by their own date the night their decision is back, then struck off (review of #142)
+OWED = {b: set(v) for b, v in ((json.load(open(APPLIED)) if os.path.exists(APPLIED) else {}).get('points_owed') or {}).items()} \
+    if os.environ.get('GM_FREEZE') == '1' else {}
 
 
 _AGREED = None
@@ -552,14 +557,28 @@ def batch_covers(batch, did, date=None):
 
 
 def regrade_due(did, date=None):
-    """The pending batch that re-grades this stored at-the-time grade, or None."""
-    return next((b for b in PENDING if batch_covers(BATCHES[b], did, date)), None)
+    """The pending batch that re-grades this stored at-the-time grade, or one it is owed, or None."""
+    return next((b for b in PENDING if batch_covers(BATCHES[b], did, date)), None) or \
+        next((b for b in OWED if did in OWED[b] and b in BATCHES and date and batch_covers(BATCHES[b], did, date)), None)
+
+
+def moved_ids():
+    """decision_ids_moved.json: {old id: the id now holding the same move}."""
+    return {k: v['to'] for k, v in json.load(open(os.path.join(HERE, 'decision_ids_moved.json')))['moved'].items()}
+
+
+def owed_ids(owed, moved):
+    """The ids an owed list stands for: its own, and the new id of any decision whose id has moved since."""
+    return set(owed) | {new for old, new in moved.items() if old in owed}
 
 
 def maybe_due(did):
     """Before this run has its decisions: could a pending batch cover this stored grade (covered, or its date unknown)?
     Those are left out of FROZ and computed, so freeze() can re-grade them by their own dates."""
-    return any(batch_covers(BATCHES[b], did) is not False for b in PENDING)
+    return any(batch_covers(BATCHES[b], did) is not False for b in PENDING) or did in _OWED_ANY
+
+
+_OWED_ANY = set().union(*(owed_ids(v, moved_ids()) for v in OWED.values())) if OWED else set()
 
 
 FROZ = {k: v for k, v in json.load(open(os.path.join(OUT, 'frozen_at_time.json'))).items() if not maybe_due(k)} \
@@ -1347,11 +1366,6 @@ def stable_id(d):
     return hashlib.sha1(key.encode()).hexdigest()[:16]
 
 
-def moved_ids():
-    """decision_ids_moved.json: {old id: the id now holding the same move}."""
-    return {k: v['to'] for k, v in json.load(open(os.path.join(HERE, 'decision_ids_moved.json')))['moved'].items()}
-
-
 def carry_moved(F, wrap=None):
     """A stored at-the-time grade follows its decision to a new id (decision_ids_moved.json). When a move's id changes
     (B35, Dec 2026: a coach hire redated from his first game to the day he was hired), the new id takes the old id's
@@ -1376,12 +1390,16 @@ def freeze(D):
         return 0
     F = json.load(open(FROZEN)) if os.path.exists(FROZEN) else {}
     carried = carry_moved(F, lambda v, old: dict(v, carried_from=old))
+    for b in OWED:                                  # an owed grade follows its decision to a new id, as the grade does
+        OWED[b] = owed_ids(OWED[b], moved_ids())
     if carried:
         print(f'frozen: {len(carried)} stored at-the-time grades carried to the new id of their decision (decision_ids_moved.json)')
     drift = 0
     for d in D:
         f = F.get(d['decision_id'])
         b = regrade_due(d['decision_id'], decision_date(d)) if f else None
+        for o in OWED.values():                     # its decision is back with a date: re-graded or not covered, no longer owed
+            o.discard(d['decision_id'])
         if b:
             # re-graded once (at_time_regrade.json): the same point-in-time models on corrected inputs; a grade that changes
             # keeps its old value beside the new one
@@ -1401,9 +1419,14 @@ def freeze(D):
     tmp = FROZEN + '.tmp'
     json.dump(F, open(tmp, 'w'), separators=(',', ':'))
     os.replace(tmp, FROZEN)
-    if PENDING:
+    if PENDING or OWED:
         ap = json.load(open(APPLIED)) if os.path.exists(APPLIED) else {}
         ap.setdefault('points', {}).update({b: TODAY for b in PENDING})
+        here = {d['decision_id'] for d in D}
+        for b in PENDING:
+            if BATCHES[b].get('agreed_from') and not BATCHES[b].get('all'):
+                OWED[b] = {k for k in F if k not in here}
+        ap['points_owed'] = {b: sorted(v) for b, v in OWED.items() if v}
         json.dump(ap, open(APPLIED, 'w'), indent=1)
     return drift
 
