@@ -384,9 +384,11 @@ def main():
             'front_office_pending': [{k: r[k] for k in ('team', 'person', 'kind', 'date', 'line', 'first_seen')} for r in fo],
             'front_office_over_48h': len(old_fo), 'window': windows(today)}
     bad_gate = gate()
-    detail = (f'contract grades outside the calibration gate: {bad_gate}; ' if bad_gate else '') + \
-        (f'unconfirmed for {WARN_H} hours: ' if old or old_fo else '') + f"{len(held)} transaction(s) waiting for a second source, {len(fo)} front-office change(s) pending confirmation" + (
-        '; pending: ' + '; '.join(f"{r['person']} ({r['team']}, {r['kind']})" for r in fo[:3]) if fo else '')
+    # the gate goes last, and as a count: the Control Room keeps 300 characters, and the full list (27 groups on Dec 9
+    # 2026) put first had pushed the 48-hour warning out of it (review of #109). The list is in the run's log warning
+    detail = (f'unconfirmed for {WARN_H} hours: ' if old or old_fo else '') + f"{len(held)} transaction(s) waiting for a second source, {len(fo)} front-office change(s) pending confirmation" + (
+        '; pending: ' + '; '.join(f"{r['person']} ({r['team']}, {r['kind']})" for r in fo[:3]) if fo else '') + (
+        f"; contract grades outside the calibration gate: {len(bad_gate.split('; '))} group(s), listed in the run's log" if bad_gate else '')
     # B30 (Dec 2026): when Basketball-Reference's executive counts fall behind the games, the incumbents are kept (an
     # executive leaves only on positive evidence) and this light goes on until the Mac reads the pages again
     import tenures

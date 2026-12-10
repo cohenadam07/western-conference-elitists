@@ -59,8 +59,27 @@ ERA = json.load(open(os.path.join(OUT, 'era_scale.json')))
 EV = collections.defaultdict(list)
 for i, e in enumerate(E):
     EV[e['asset']].append((e['date'], i, e))
+
+
+def sign_before_its_trade(ev):
+    """A team cannot trade a player before it has signed him: on the same day, a signing by a team goes before that
+    team's trade of him, whatever order the sources listed them in (B33 review, Dec 2026). With the trade first, the
+    signing read the acquiring team as his holder and credited the team that traded him his whole future a second time.
+    No event on file was in that order on Dec 9 2026 (all 59 sign-and-trades were listed signing first)."""
+    out = list(ev)
+    for j in range(len(out)):
+        d, _, e = out[j]
+        if e['kind'] in ('sign', 're-sign'):
+            k = j
+            while k > 0 and out[k - 1][0] == d and out[k - 1][2]['kind'] == 'trade' and out[k - 1][2].get('from') == e['to']:
+                k -= 1
+            if k < j:
+                out.insert(k, out.pop(j))
+    return out
+
+
 for k in EV:
-    EV[k].sort(key=lambda x: (x[0], x[1]))
+    EV[k] = sign_before_its_trade(sorted(EV[k], key=lambda x: (x[0], x[1])))
 BYTX = collections.defaultdict(list)
 for i, e in enumerate(E):
     if e.get('tx'):
@@ -1017,10 +1036,10 @@ def roster_moves():
             # B33: a contract the team trades away within three days is the signing half of a sign-and-trade. It belongs to
             # the trade; it is not a re-signing by the team he left (Kevin Durant, GSW, Jul 7 2019: +1,091 at the time in
             # the re-signing line). A player signed or re-signed cannot otherwise be traded for months, so the window
-            # cannot catch a real re-signing; the trade can sort before the signing on the same day, so both orders are read
+            # cannot catch a real re-signing; sign_before_its_trade puts the signing first on the day, so the events from it on are read
             snt_deal = k in ('sign', 're-sign') and not first_deal and any(
                 x['kind'] == 'trade' and x['from'] == e['to'] and 0 <= (dt.date.fromisoformat(dx) - dt.date.fromisoformat(d)).days <= SNT_DAYS
-                for dx, _, x in ev)
+                for dx, _, x in ev[pos:])
             # who held him just before this move (his first recorded move out of a team: that team, from before 1979-80)
             before = ev[pos - 1][2]['to'] if pos else (e['from'] if e['from'] not in NON_TEAM else None)
             if team in NON_TEAM:
@@ -1088,11 +1107,20 @@ def roster_moves():
         kept = turned_out(sid, lambda: R(aid, p_)) if p_ is not None else ()
         KEPT[sid] = kept
         to = horizon(kept, y0) if p_ is not None else 0.0   # value kept: shown, not added
+        # B33 review: the same rule as a signing for a re-signing or extension read from the text. A team that trades him
+        # within three days signed it as part of the trade (Jimmy Butler's extension, MIA, Feb 6 2025, the day Miami
+        # traded him to Golden State: +390 at the time in Pat Riley's re-signing line)
+        snt = any(e_['kind'] == 'trade' and e_.get('from') == r['to']
+                  and 0 <= (dt.date.fromisoformat(d_) - dt.date.fromisoformat(r['date'])).days <= SNT_DAYS for d_, i_, e_ in ev)
         out.append({'type': typ, 'team': r['to'], 'date': r['date'], 'agreed': r['date'], 'asset': aid, 'additive': False,
                     'player': r['players'][0]['name'], 'at_time': None if early or at is None else round(at, 1), 'turned_out': round(to, 1),
                     'at_time_note': 'not enough earlier data' if early else None, 'models': [model] if model else [],
                     'low_confidence': [],
                     'credit': credit(r['to'], r['date']), 'source': r['source']})
+        if snt:
+            out[-1].update(type='signed and traded', id_type=typ, at_time=None, turned_out=None,
+                           at_time_note=f"{'an extension' if typ == 'extension' else 'a re-signing'} signed with the trade that sent him away: graded with the trade, no separate grade",
+                           was={'type': typ, 'at_time': None if early or at is None else round(at, 1), 'turned_out': round(to, 1)})
     return out
 
 
@@ -1370,6 +1398,9 @@ def freeze(D):
         if d['type'] in UNGRADED:                       # no grade of its own since 1.2.0 (B33); the stored one is kept beside it
             if f:
                 d['was']['at_time'] = f['at_time']
+            # and no model: a sign-and-trade half still computes its old at-the-time grade for 'was', so a full night
+            # recorded that model while a light night (frozen) recorded none, and the two builds differed (Dec 9 2026)
+            d['models'] = []
             continue
         b = regrade_due(d['decision_id']) if f else None
         if b:

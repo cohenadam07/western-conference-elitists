@@ -187,10 +187,10 @@ for d in dec:
         for a in d.get('out') or []:
             _gone.setdefault((d['team'], a), []).append(d['agreed'][:10])
 _days = lambda a, b: (int(b[:4]) - int(a[:4])) * 366 + (int(b[5:7]) - int(a[5:7])) * 31 + int(b[8:10]) - int(a[8:10])
-twice = [d for d in dec if d['type'] in ('signing', 're-signing') and (d.get('at_time') is not None or d.get('turned_out') is not None)
+twice = [d for d in dec if d['type'] in ('signing', 're-signing', 'extension') and (d.get('at_time') is not None or d.get('turned_out') is not None)
          and any(0 <= _days(d['agreed'][:10], t) <= 3 for t in _gone.get((d['team'], d.get('asset')), []))]
 snt = [d for d in dec if d['type'] == 'signed and traded']
-check('B33 no contract graded and traded away within three days (a sign-and-trade\'s signing half is the trade\'s)',
+check('B33 no contract or extension graded and traded away within three days (a sign-and-trade\'s signing half is the trade\'s)',
       not twice and len(snt) > 40 and all(d.get('at_time') is None and d.get('turned_out') is None for d in snt),
       f"{len(twice)} graded: " + '; '.join(f"{d['agreed']} {d['team']} {d.get('player')}" for d in twice[:4]) + f"; {len(snt)} signed and traded")
 
