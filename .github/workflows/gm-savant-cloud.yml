@@ -68,6 +68,23 @@ jobs:
         id: checks
         if: always() && (steps.refresh.outputs.rc == '0' || steps.refresh.outputs.rc == '2')
         run: python3 -W ignore pipeline/basketball/gm/checks_bug_squash_4.py --detail
+      # A cloud safety net for the GM state (B95): the encrypted bundle this run ends with, kept 5 days as a
+      # workflow artifact, so losing the release asset (Dec 10, a 502 during --clobber) no longer depends on the
+      # Mac's copy. Only the .enc goes up, never the unpacked state. The same file is public on the gm-state
+      # release, under the same key, so nothing new is exposed. Each run's artifact is the state the next run
+      # starts from. A failed run's file may be partly written: check it before using it.
+      # Restore: gh run download <run id> -n gm-state-<run id> -D <dir>; check it decrypts and lists (keep_state.sh
+      # does both); then put it back as the release asset (state_release.sh once #147 is merged).
+      - name: Keep the state bundle as an artifact (5 days)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: gm-state-${{ github.run_id }}
+          path: ${{ runner.temp }}/gm-state.enc
+          retention-days: 5
+          if-no-files-found: ignore
+          compression-level: 0       # encrypted: it doesn't compress
       - name: Control Room check-in
         if: always()
         continue-on-error: true
