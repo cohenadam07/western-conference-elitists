@@ -1015,9 +1015,9 @@ def roster_moves():
                 and not any(x['kind'] in ('sign', 're-sign', 'claim') for _, _, x in ev[:pos]) \
                 and not played_before(aid, y0)
             # B33: a contract the team trades away within three days is the signing half of a sign-and-trade. It belongs to
-            # the trade, which already moves all of him; it is not a re-signing by the team he left (Kevin Durant, GSW,
-            # Jul 7 2019). A player signed or re-signed cannot otherwise be traded for months, so the window cannot catch a
-            # real re-signing; the trade can sort before the signing on the same day, so both orders are read
+            # the trade; it is not a re-signing by the team he left (Kevin Durant, GSW, Jul 7 2019: +1,091 at the time in
+            # the re-signing line). A player signed or re-signed cannot otherwise be traded for months, so the window
+            # cannot catch a real re-signing; the trade can sort before the signing on the same day, so both orders are read
             snt_deal = k in ('sign', 're-sign') and not first_deal and any(
                 x['kind'] == 'trade' and x['from'] == e['to'] and 0 <= (dt.date.fromisoformat(dx) - dt.date.fromisoformat(d)).days <= SNT_DAYS
                 for dx, _, x in ev)
@@ -1028,13 +1028,9 @@ def roster_moves():
             typ = {'sign': 'signing', 'claim': 'waiver claim', 're-sign': 're-signing', 'waive': 'waiver', 'release': 'release', 'lapsed (inferred)': 'left in free agency'}[k]
             sid = stable_id({'type': typ, 'team': team, 'agreed': d, 'asset': aid})
             drafted_deal = bool(first_deal and before == team)            # (the id stays the one its old label gave it)
-            at, early, model = (None, False, None) if drafted_deal or snt_deal else at_time_of(sid, lambda: pv_total(aid, d, y0))
+            at, early, model = (None, False, None) if drafted_deal else at_time_of(sid, lambda: pv_total(aid, d, y0))
             additive, retained = True, None
-            if snt_deal:
-                # the trade moves him and his value; when it sorts first on the day, "before" is already the team he went to,
-                # and this signing would otherwise add his whole future to the team he left a second time
-                st, additive = (), False
-            elif sign > 0 and before == team:
+            if sign > 0 and before == team:
                 # he was already this team's (its draft rights, a player it re-signs, a sign-and-trade's other half):
                 # no value moves, so the move is credited nothing; the value is the decision's that brought him in.
                 # A re-signing's value kept (what letting him walk would have cost) is shown, not added.
@@ -1068,9 +1064,12 @@ def roster_moves():
                                at_time_note='his draft grade (or the trade for his draft rights) already counts him: no separate grade',
                                was={'type': typ, 'turned_out': round(to, 1)})
             elif snt_deal:
-                out[-1].update(type='signed and traded', id_type=typ, additive=False, at_time=None, turned_out=None,
-                               at_time_note='the signing half of a sign-and-trade: the trade already counts him, no separate grade',
-                               was={'type': typ, 'turned_out': round(to, 1)})
+                # no grade of its own, but its stream stays: where he was signed from the pool, it is what balances the
+                # trade's outgoing stream in the team's books (conserve.py; John Lucas, GSW, Oct 1981). GM Value Added is
+                # the team's margin and rosters, not a sum of these grades, so it does not move
+                out[-1].update(type='signed and traded', id_type=typ, at_time=None, turned_out=None,
+                               at_time_note='the signing half of a sign-and-trade: graded with the trade, no separate grade',
+                               was={'type': typ, 'at_time': None if early or at is None else round(sign * at, 1), 'turned_out': round(to, 1)})
     # re-signings and extensions: no asset moves, so they come from the transaction text
     from ledger import paragraphs, parse
     for p in paragraphs():

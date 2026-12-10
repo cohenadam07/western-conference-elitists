@@ -253,7 +253,7 @@ class ContractGrades(unittest.TestCase):
 
     def test_a_sign_and_trade_contract_is_the_trades(self):
         """B33: the signing half of a sign-and-trade is the trade's, not a re-signing by the team he left, whichever of the
-        two the ledger sorts first on the day; it adds no stream of its own."""
+        two the ledger sorts first on the day. Its stream stays (conserve.py balances with it)."""
         D = load('gm_decisions.json')
         row = lambda br, t, day: [d['type'] for d in D if d.get('asset') == f'player:{br}' and d['team'] == t and d['agreed'] == day]
         for br, t, day in (('duranke01', 'GSW', '2019-07-07'), ('balllo01', 'NOP', '2021-08-08'), ('sextoco01', 'CLE', '2022-09-03'),
@@ -261,9 +261,10 @@ class ContractGrades(unittest.TestCase):
             self.assertEqual(row(br, t, day), ['signed and traded'], (br, t, day))
         st = [d for d in D if d['type'] == 'signed and traded']
         self.assertGreater(len(st), 40)
-        self.assertTrue(all(d['at_time'] is None and d['turned_out'] is None and not d['additive'] for d in st))
-        streams = load('decision_streams.json')
-        self.assertFalse([d['decision_id'] for d in st if streams.get(d['decision_id'])])
+        self.assertTrue(all(d['at_time'] is None and d['turned_out'] is None and d['was']['type'] in ('signing', 're-signing') for d in st))
+        # none is in the re-signing line or graded against its cost (the team that signed him did not pay it)
+        import salary_slots as SAL
+        self.assertFalse([d for d in st if d['type'] in SAL.COSTED or SAL.contract_grade(d)])
         # a real re-signing is untouched (Tre Jones stays SAS's re-signing in 2023)
         self.assertEqual(row('jonestr01', 'SAS', '2023-07-18'), ['re-signing'])
 
