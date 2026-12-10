@@ -43,3 +43,26 @@ jobs:
         env:
           SEASONS: ${{ inputs.seasons }}
         run: node tools/dataroom/health.mjs ${SEASONS:+--seasons "$SEASONS"} --out "$RUNNER_TEMP/health.json"
+
+  # B06 (Dec 2026): savant_sql once ignored a season filter written outside a CTE (DuckDB's filter pushdown; the
+  # engine now turns it off, api/_sql.js engineSettings). Every Data Room table with more than one season is asked the
+  # shape that lost the filter about its newest and its oldest season, off the release, and must come back with one
+  # season and the catalog's row count for it; the B06 report's own query must give Dillon Brooks his 2026-27 shots and
+  # no others. About 30 s. Until Dec 2026 this ran only by hand (npm run check:sql-season-filter). Its own job, so the
+  # rows check above keeps its small checkout; a failure fails the run, as there.
+  season-filter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+      - run: npm ci --no-audit --no-fund
+      - name: A season filter holds on every table (B06)
+        env:
+          SQL_LIVE: '1'
+        run: node --test tools/analysis/season_filter.mjs

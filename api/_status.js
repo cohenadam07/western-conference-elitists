@@ -237,6 +237,11 @@ export const JOBS = [
     cadence: 'Nightly. Red when a file main\'s Data Room index (or the live deployment\'s) names is missing from its release or holds other bytes, or a release is nearly full; names which.',
   },
   {
+    id: 'bug-checks', name: 'Bug checks', lane: 'github', product: 'site',
+    workflow: 'bug-checks.yml', maxAgeH: null, tz: 'UTC', cron: [],
+    cadence: 'Whenever code changes on main: every test written in the Dec 2026 bug squash. Red the first time one fails. (Pull requests show it on themselves.)',
+  },
+  {
     id: 'connector-coverage', name: 'Connector coverage test', lane: 'github', product: 'connector',
     workflow: 'connector-coverage.yml', maxAgeH: 180, tz: 'UTC', cron: ['23 12 * * 0'],
     cadence: 'Sunday morning. Checks the AI connector covers every feature of the site.',

@@ -41,7 +41,17 @@ def main():
     ap.add_argument("--public", default=os.path.join(HERE, "..", "..", "..", "public"))
     ap.add_argument("--out", default=os.environ.get("BCS_OUT") or os.path.expanduser("~/Basketball-Savant/out/bcs"))
     ap.add_argument("--tracking", default=None)
+    ap.add_argument("--standing", action="store_true",
+                    help="only the standing check, strict, on --public (the Mac, before it commits past seasons' files)")
     a = ap.parse_args()
+    if a.standing:
+        r = standing_check(a.public, minimums=STANDING_MINIMUMS)
+        for line in r["notes"]:
+            print(f"note: {line}")
+        for line in r["problems"]:
+            print(f"PROBLEM: {line}")
+        print(f"standing check: {len(r['problems'])} problem(s); checked {r['covered']}")
+        return 1 if r["problems"] else 0
     os.environ["BCS_OUT"] = a.out
     if a.tracking:
         os.environ["BCS_NBA_TABLES"] = a.tracking
@@ -141,7 +151,218 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant pages {season}: {p}")
         return 4
     print(f"  pages {season}: lines on the season's finals, every record up with the games, career percentiles 1-99 in board order")
+    r = standing_check(public, live=season, minimums=STANDING_MINIMUMS)
+    for n in r["notes"]:
+        print(f"  standing check: {n}")
+    for w in r["warnings"][:20]:                # another season's files: the cloud did not write them and cannot mend them
+        print(f"::warning::NBA Coaching Savant standing check (a past season, not this refresh's): {w}")
+    if r["problems"]:
+        for p in r["problems"][:20]:
+            print(f"::error::NBA Coaching Savant standing check: {p}")
+        return 4
+    print(f"  standing check, every season ({', '.join(f'{v} {k}' for k, v in r['covered'].items())}): transition share, "
+          "threes and pace, a coach on every game, challenges, tempo control, Basketball-Reference rows (B09 B14 B17 B24 B25 B26 B28 B92 B94)")
     return 0
+
+
+# Challenge faults the published files still carry, until their season is rebuilt with gamefile's fixes (the Mac's full
+# build rewrites past seasons): B92, one announcement ESPN logged twice; B94, an announcement under the wrong team's
+# name on the instant of the other team's result. (season, gid, team, period, clock) -> bug
+KNOWN_CHALLENGE_FAULTS = {
+    ("2020-21", "401307471", "GSW", 4, 149.0): "B92",
+    ("2019-20", "401161325", "MIN", 4, 34.7): "B94",
+    ("2019-20", "401161578", "NOP", 2, 110.0): "B94",
+    ("2019-20", "401242802", "LAL", 3, 53.9): "B94",     # the other way round: the result is LAL's (gamefile)
+    ("2020-21", "401267697", "LAC", 4, 28.2): "B94",
+    ("2023-24", "401585326", "PHI", 4, 518.0): "B94",
+    ("2024-25", "401705381", "ORL", 2, 199.0): "B94",
+    ("2024-25", "401705574", "POR", 3, 163.0): "B94",
+    ("2025-26", "401810609", "PHX", 1, 123.0): "B94",
+}
+LIVE_TAIL_DAYS = 14     # how long the season in progress may run past the registry's last coached date (see B26 below)
+# What the files held on Dec 10 2026, less a margin: fewer means a column, kind or folder was renamed and a check went
+# quiet (review of Dec 10). Held every night with the check, and by tests_standing.Published.
+STANDING_MINIMUMS = {"game seasons": 31, "season averages": 24, "challenge seasons": 8, "challenges": 8000,
+                     "coach pages": 400, "ranked tempo control": 90, "pre-1996-97 head coaches": 215}
+
+
+def standing_check(public, live=None, known=KNOWN_CHALLENGE_FAULTS, in_progress=None, minimums=None):
+    """Item 2a of Phase 3 (Dec 2026): the fixed bugs whose only check was a test run by hand, held on the published
+    files of every season. Each bound was measured on the Dec 10 2026 files; the measurement and the bug's own value
+    are written beside it.
+    -> {"problems", "warnings", "notes", "covered"}. With `live` (the season the cloud refresh just rebuilt), a fault in
+    that season or in the coach pages (which every refresh rewrites) is a problem and stops the publish; a fault in
+    another season's games or decisions is a warning: the cloud did not write it (past seasons arrive from the Mac's
+    full build) and cannot mend it, so stopping would only freeze the season in progress. Without `live` (the Mac,
+    before it commits past seasons: `refresh_live.py --standing`; the tests) every fault is a problem. A known case is
+    a note, and a known case that is gone is a note saying to take it out. `covered` counts what was checked, so a
+    renamed column or kind cannot turn the check into a silent pass.
+      * B09/B24: a season's league-average transition share (trans_share; o_trans_share, its mirror) between 0.135
+        (0.12 from 2017-18) and 0.21, once it has 300 regular-season team-games. Fixed, 2002-03 to 2016-17: 0.1397 to
+        0.1586; 2017-18 to 2026-27: 0.167 to 0.180. The bugs: B09 0.096 (2026-27); B24 0.114 to 0.130 before 2017-18
+        (a bound of 0.12 missed 7 of those 15 seasons; review of Dec 10). From 2017-18 B24's values and the fixed ones
+        overlap by design, so 0.12 there only catches B09's kind.
+      * B17: no team-game with a three-point rate of exactly 0 (a blank is a game without play-by-play); a season's
+        average pace between 85 and 110 and at most 2% of its team-games under 80, once it has 300. 2002-03 to
+        2026-27: no zero; pace 91.8 to 101.1; at most 18 team-games under 80 (0.7%). The bug, 2002-03: 2,143 zeros
+        (regular season and playoffs), average pace 74.4, 528 of 2,378 under 80.
+      * B26: every regular-season, play-in and playoff team-game has a coach (1996-97 on) and a game id (2002-03 on).
+        None without. The bug: the 6 play-in losers a season from 2020-21, inside dates the other games had coaches
+        for. The season in progress (`live`, else `in_progress`, the season of today's date) may have team-games
+        without a coach only after the last date any game of it has one, for LIVE_TAIL_DAYS: a game's coach comes
+        from the tenures the Mac's registry.py reads, by hand, so a new season has none until it runs (8 team-games
+        without on Oct 28 2026, 38 by Nov 1; review of Dec 10: a count of 4 stopped every season's first nights).
+        One without inside the covered dates is B26's shape and stops, the night it appears. (The first builds of
+        2026-27 held 8 such team-games on Oct 27 and 38 on Oct 27-29, all after Oct 26, the last date with whole rows.)
+      * B14, B92, B94: at most two challenges by a team in a game; no announcement twice (two by a team in one period
+        within half a second, B92); no challenge without a result on the instant (half a second) of the other team's
+        result (B94); at most 2% of a season's challenges with no result, once it has 400. 2019-20 to 2026-27: at
+        most two; the known cases; 0.1 to 1.3% without a result. The bugs: 44 doubles in 2024-25; 3.8 to 7.7% with
+        no result (up to 124 a season). Not checked, measured and dropped (Dec 10): one challenge per team-game before
+        2023-24, when the rule allowed one (9 team-games today carry two with results in ESPN's own text, and which of
+        them is wrong cannot be told); the team named in the challenge's text against the row's team (0 mismatches
+        today and before the bug squash alike: B14's rows carried the announcing team's own text).
+      * B25: every ranked career tempo control (tempo_ctl) between 0 and 100%. 6.0 to 84.8 over 95 ranked coaches
+        (unranked small samples run to 175). The bug: Bill Cartwright 197.2, ranked.
+      * B28: every head coach whose first season is before 1996-97 has Basketball-Reference season rows before
+        1996-97. All 215 do. The bug: Season by season empty for every one of them."""
+    import collections
+    import datetime
+    import glob
+    import gzip
+    import json
+    problems, warnings, notes = [], [], []
+    covered = collections.Counter()
+    in_progress = in_progress or current_season()
+
+    def fault(season, msg):
+        (warnings if live and season and season != live else problems).append(msg)
+
+    load = lambda p: json.loads(gzip.decompress(open(p, "rb").read()))
+    for gp in sorted(glob.glob(os.path.join(public, "bcs", "data", "games", "*.json.gz"))):
+        s_ = os.path.basename(gp)[:7]
+        d = load(gp)
+        ix = {c: i for i, c in enumerate(d["columns"])}
+        need = ["type", "date", "team", "coach"] + (["gid", "fg3r", "pace", "trans_share", "o_trans_share"] if s_ >= "2002-03" else [])
+        gone = [c for c in need if c not in ix]
+        if gone:
+            fault(s_, f"{s_}: games file has no {', '.join(gone)} column (renamed?), so it cannot be checked")
+            continue
+        covered["game seasons"] += 1
+        rows = [r for r in d["rows"] if r[ix["type"]] in ("RS", "PO", "PI")]
+        covered["team-games"] += len(rows)
+        gi = ix.get("gid")                          # no game id column before 2002-03 (no play-by-play)
+        bare = [r for r in rows if not r[ix["coach"]] or (gi is not None and not r[gi])]
+        tail = []
+        if bare and s_ == (live or in_progress):
+            whole = [r[ix["date"]] for r in rows if r not in bare]
+            last = max(whole) if whole else None    # (on Nov 1 2026 the rows after it had neither coach nor game id)
+            tail = [r for r in bare if last is None or r[ix["date"]] > last]
+            span = (datetime.date.fromisoformat(max(r[ix["date"]] for r in tail)) -
+                    datetime.date.fromisoformat(min(r[ix["date"]] for r in tail))).days if tail else 0
+            if span > LIVE_TAIL_DAYS:
+                fault(s_, f"{s_}: {len(tail)} team-games without a coach over {span} days after {last or 'the opener'}: "
+                          f"has registry.py run for {s_}? (B26)")
+            elif tail:
+                notes.append(f"{s_}: {len(tail)} team-game(s) after {last or 'the opener'} without a coach or game id until "
+                             f"registry.py reads them (the season in progress may run {LIVE_TAIL_DAYS} days)")
+            bare = [r for r in bare if r not in tail]
+        if bare:
+            fault(s_, f"{s_}: {len(bare)} team-game(s) with no coach or game id, e.g. {bare[0][ix['date']]} {bare[0][ix['team']]} "
+                      f"({bare[0][ix['type']]}) (B26)")
+        if s_ < "2002-03":
+            continue                                # no box score before 2002-03
+        zero = [r for r in rows if r[ix["fg3r"]] == 0]
+        if zero:
+            fault(s_, f"{s_}: {len(zero)} team-game(s) with a three-point rate of 0, e.g. {zero[0][ix['date']]} {zero[0][ix['team']]} (B17)")
+        rs = [r for r in rows if r[ix["type"]] == "RS"]
+        if len(rs) < 300:
+            continue
+        covered["season averages"] += 1
+        floor = 0.135 if s_ < "2017-18" else 0.12
+        for k in ("trans_share", "o_trans_share"):
+            v = [r[ix[k]] for r in rs if r[ix[k]] is not None]
+            if not v or not floor <= sum(v) / len(v) <= 0.21:
+                fault(s_, f"{s_}: league-average {k} {round(sum(v) / len(v), 3) if v else None}, outside {floor}-0.21 (B09/B24)")
+        pace = [r[ix["pace"]] for r in rs if r[ix["pace"]] is not None]
+        if pace and not 85 <= sum(pace) / len(pace) <= 110:
+            fault(s_, f"{s_}: league-average pace {sum(pace) / len(pace):.1f}, outside 85-110 (B17)")
+        slow = sum(1 for p in pace if p < 80)
+        if slow > 0.02 * len(rs):
+            fault(s_, f"{s_}: {slow} of {len(rs)} team-games with pace under 80 (more than 2%) (B17)")
+    seen = set()
+
+    def known_case(k, what):
+        if k in known:
+            if k not in seen:
+                notes.append(f"known ({known[k]}): {k[0]} {k[1]} {k[2]}, period {k[3]} at {k[4]}: {what}, until {k[0]} is rebuilt")
+            seen.add(k)
+            return True
+        return False
+
+    for dp in sorted(glob.glob(os.path.join(public, "bcs", "data", "decisions", "*.json.gz"))):
+        s_ = os.path.basename(dp)[:7]
+        d = load(dp)
+        ix = {c: i for i, c in enumerate(d["columns"])}
+        gone = [c for c in ("gid", "team", "kind", "period", "clock", "a") if c not in ix]
+        if gone:
+            fault(s_, f"{s_}: decisions file has no {', '.join(gone)} column (renamed?), so it cannot be checked")
+            continue
+        ch = [r for r in d["rows"] if r[ix["kind"]] == "challenge"]
+        if not ch:
+            continue
+        covered["challenge seasons"] += 1
+        covered["challenges"] += len(ch)
+        per = collections.Counter((r[ix["gid"]], r[ix["team"]]) for r in ch)
+        many = [k for k, n in per.items() if n > 2]
+        if many:
+            fault(s_, f"{s_}: {len(many)} team-game(s) with three or more challenges, e.g. {many[0]} (B14)")
+        by = collections.defaultdict(list)
+        for r in ch:
+            if r[ix["clock"]] is not None:
+                by[(r[ix["gid"]], r[ix["period"]])].append((float(r[ix["clock"]]), r[ix["team"]], r[ix["a"]] not in (None, "")))
+        for (gid, per_), cl in sorted(by.items()):
+            for i, (a, ta, ra) in enumerate(cl):
+                for b, tb, rb in cl[i + 1:]:
+                    if abs(a - b) > 0.5:
+                        continue
+                    if ta == tb:
+                        if not known_case((s_, gid, ta, per_, a), "one challenge on file twice"):
+                            fault(s_, f"{s_}: {gid} {ta} has two challenges in period {per_} at {a} and {b}: one announcement on file twice? (B14/B92)")
+                    elif ra != rb:                  # one team's result, the other's bare announcement, one instant
+                        t, c = (tb, b) if ra else (ta, a)
+                        if not known_case((s_, gid, t, per_, c), "one challenge split between the two teams"):
+                            fault(s_, f"{s_}: {gid} {t} has a challenge with no result in period {per_} at {c}, the instant of "
+                                      f"the other team's result: one challenge split between the two teams? (B94)")
+        nores = sum(1 for r in ch if r[ix["a"]] in (None, ""))
+        if len(ch) >= 400 and nores > 0.02 * len(ch):
+            fault(s_, f"{s_}: {nores} of {len(ch)} challenges with no result (more than 2%) (B14)")
+    for k in sorted(set(known) - seen):
+        notes.append(f"{known[k]}'s known case {k} is gone: take it out of KNOWN_CHALLENGE_FAULTS")
+    ip = os.path.join(public, "bcs", "index.json")
+    if os.path.exists(ip):
+        for c in json.load(open(ip))["coaches"]:
+            p = os.path.join(public, "bcs", "c", f"{c['id']}.json")
+            if not os.path.exists(p):
+                continue
+            covered["coach pages"] += 1
+            page = json.load(open(p))
+            t = ((page.get("career") or {}).get("stats") or {}).get("tempo_ctl")
+            if isinstance(t, dict) and t.get("pct") is not None and t.get("v") is not None:
+                covered["ranked tempo control"] += 1
+                if not 0 <= t["v"] <= 100:
+                    problems.append(f"{c['id']}: ranked career tempo control {t['v']}%, outside 0-100 (B25)")
+            if c.get("hc") and (c.get("first") or "9") < "1996-97":
+                covered["pre-1996-97 head coaches"] += 1
+                if not any(r["season"] < "1996-97" and r.get("lg") in ("NBA", "BAA") for r in page.get("records") or []):
+                    problems.append(f"{c['id']}: first season {c['first']}, and no Basketball-Reference season rows before 1996-97 (B28)")
+    else:
+        problems.append("no public/bcs/index.json, so the coach pages cannot be checked (B25/B28)")
+    for k, n in (minimums or {}).items():
+        if covered.get(k, 0) < n:
+            problems.append(f"checked {covered.get(k, 0)} {k}, fewer than the {n} the files held on Dec 10 2026: a column, "
+                            f"kind or folder renamed, and a check gone quiet?")
+    return {"problems": problems, "warnings": warnings, "notes": notes, "covered": dict(covered)}
 
 
 def _ordinal_ok(n, suffix):

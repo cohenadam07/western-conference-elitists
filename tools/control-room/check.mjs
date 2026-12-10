@@ -346,3 +346,109 @@ test('a run that waits for its next time keeps the light from going late and cha
   await at('waiting', t0, 'waiting')
   assert.deepEqual([(await view(t0)).status, pushes.length], ['failed', n], 'a red stands, and waiting pushes nothing')
 })
+
+/* ---------- the built scripts are the sources' (B93) ---------- */
+
+// Every string, template text and number in a script, comments left out: a small tokenizer (regex literals skipped,
+// template literals followed into their ${...} and back). tsc keeps all three as written (it drops the types, and
+// writes 20_000 as 20000), so a faithful build has none its source lacks.
+function literals(src) {
+  const m = new Map()
+  const add = (k) => m.set(k, (m.get(k) || 0) + 1)
+  const stack = []                     // 'tmpl' or a { depth } for a ${...} inside one
+  let i = 0, prev = '('                // the last code character that decides whether a / starts a regex
+  const inTmpl = () => stack.length && stack[stack.length - 1] === 'tmpl'
+  while (i < src.length) {
+    if (inTmpl()) {
+      let t = ''
+      while (i < src.length && src[i] !== '`' && !(src[i] === '$' && src[i + 1] === '{')) {
+        if (src[i] === '\\') { t += src[i] + src[i + 1]; i += 2 } else t += src[i++]
+      }
+      if (t) add(`'${t}'`)
+      if (src[i] === '`') { stack.pop(); i++; prev = ')' } else { stack.push({ depth: 0 }); i += 2; prev = '(' }
+      continue
+    }
+    const c = src[i], n = src[i + 1]
+    if (c === '/' && n === '/') { while (i < src.length && src[i] !== '\n') i++; continue }
+    if (c === '/' && n === '*') {                                  // (an unclosed one ends the script: review of Dec 10)
+      const end = src.indexOf('*/', i + 2)
+      if (end < 0) break
+      i = end + 2
+      continue
+    }
+    if ((c === '+' || c === '-') && n === c) { prev = ')'; i += 2; continue }   // i++ / 2 is a division
+    if (c === '/' && /[(,=:[!&|?{};+\-*%<>~^]/.test(prev)) {        // a regex literal
+      i++
+      let cls = false
+      while (i < src.length && (src[i] !== '/' || cls)) { if (src[i] === '\\') i++; else if (src[i] === '[') cls = true; else if (src[i] === ']') cls = false; i++ }
+      i++
+      while (/[a-z]/.test(src[i] || '')) i++
+      prev = ')'
+      continue
+    }
+    if (c === "'" || c === '"') {
+      let t = ''
+      i++
+      while (i < src.length && src[i] !== c) { if (src[i] === '\\') { t += src[i] + src[i + 1]; i += 2 } else t += src[i++] }
+      i++
+      add(`'${t}'`)
+      prev = ')'
+      continue
+    }
+    if (c === '`') { stack.push('tmpl'); i++; continue }
+    if (/\d/.test(c) && !/[\w$.]/.test(src[i - 1] || '')) {
+      const num = src.slice(i).match(/^(?:0[xXoObB][\da-fA-F_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?)n?/)[0]
+      add(`#${num.replaceAll('_', '')}`)
+      i += num.length
+      prev = ')'
+      continue
+    }
+    if (c === '{' && stack.length) stack[stack.length - 1].depth++
+    if (c === '}' && stack.length) {
+      const top = stack[stack.length - 1]
+      if (top.depth === 0) { stack.pop(); i++; continue } else top.depth--
+    }
+    if (!/\s/.test(c)) prev = /[\w$]/.test(c) ? (/^(return|typeof|case|in|of|void|delete|throw)$/.test(src.slice(Math.max(0, i - 6), i + 1).match(/[\w$]+$/)?.[0] || '') ? '(' : ')') : c
+    i++
+  }
+  return m
+}
+
+// (built, source) -> what the built script has that its source lacks, and the job ids the source names that the build
+// lacks (a source edited and never rebuilt)
+function drift(ts, js, jobIds) {
+  const src = literals(ts), built = literals(js)
+  const extra = [...built].filter(([k, n]) => (src.get(k) || 0) < n).map(([k]) => k)
+  const stale = jobIds.filter((id) => src.has(`'${id}'`) && !built.has(`'${id}'`))
+  return { extra, stale }
+}
+
+// B93 (Dec 2026): two chips, "Mac vs cloud copies" and "Data Room = main", were added to public/control/draw.js by hand
+// (dbcdf35dc5) and never to tools/control-room/draw.ts, so the next `bash tools/control-room/build.sh` would have taken
+// both lights off the map. (#125, open, does the same with 'wce-ssd-backup'.)
+test('the built Control Room scripts are their sources: no hand edit, no unbuilt edit (B93)', async () => {
+  const { readFileSync } = await import('node:fs')
+  const ids = S.JOBS.map((j) => j.id)
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
+  for (const f of ['draw', 'page']) {
+    const d = drift(read(`./${f}.ts`), read(`../../public/control/${f}.js`), ids)
+    assert.deepEqual(d, { extra: [], stale: [] }, `public/control/${f}.js and tools/control-room/${f}.ts differ: edit the .ts and run tools/control-room/build.sh`)
+  }
+  // the detector itself, on the shapes it is for
+  const ts = read('./draw.ts'), js = read('../../public/control/draw.js')
+  const chip = "['bug-checks', 'Bug checks']"
+  assert.ok(js.includes(chip) && ts.includes(chip))
+  assert.deepEqual(drift(ts, js.replace(chip, `${chip}, ['wce-ssd-backup', 'SSD backup']`), ids).extra, ["'wce-ssd-backup'", "'SSD backup'"], 'a chip added to the build by hand')
+  assert.deepEqual(drift(ts.replace(chip, `${chip}, ['wce-ssd-backup', 'SSD backup']`), js, [...ids, 'wce-ssd-backup']).stale, ['wce-ssd-backup'], 'a chip added to the source, never built')
+  const band = "CHECKS · THEY WATCH, THEY DON'T PUBLISH"
+  assert.ok(js.includes(band))
+  assert.notDeepEqual(drift(ts, js.replace(band, 'CHECKS'), ids).extra, [], 'template text edited in the build (review of Dec 10)')
+  assert.ok(js.includes('export const MAP_H = 1026;'))
+  assert.deepEqual(drift(ts, js.replace('export const MAP_H = 1026;', 'export const MAP_H = 1026; // was 976'), ids).extra, [], 'a comment is not a literal')
+  // the tokenizer's edges (review of Dec 10): an unclosed comment ends, a division after ++ is not a regex, an
+  // exponent is part of its number
+  assert.deepEqual([...literals("const a = 'x' /* never closed").keys()], ["'x'"])
+  assert.deepEqual([...literals("i++ / 2; const s = 'kept'; j-- / 3").keys()], ['#2', "'kept'", '#3'])
+  assert.deepEqual(drift('const d = 864e5', 'const d = 864e6', ids).extra, ['#864e6'])
+  assert.deepEqual([...literals('const re = /a\\/b[/]c/g, t = `x${`y${1}`}z`').keys()], ["'x'", "'y'", '#1', "'z'"])
+})

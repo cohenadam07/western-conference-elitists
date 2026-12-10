@@ -1,0 +1,111 @@
+# Bug checks: every test written in the Dec 2026 bug squash (B01-B94), run whenever the code they test changes.
+#
+# Until Dec 2026 nothing ran them: the Phase 3 verification pass found 15 fixed bugs whose only check was a test run
+# by hand (B06, B09, B14, B16, B17, B20, B24-B26, B28, B29, B37-B39, B47), so a bug could come back and nothing would
+# notice until someone thought to run it. They read committed fixtures and the files this checkout publishes, never
+# the network, so a run takes about two minutes.
+#
+# A bug can also come back through the data, without a code change. Those halves are held every night by the
+# products' own gates: the coaching refresh's standing check (refresh_live.standing_check: B09/B24, B14/B92/B94,
+# B17, B25, B26, B28), the GM checks after every GM refresh (checks_bug_squash_4.py: B30-B41), and the Data Room's
+# nightly check (B06, against the release).
+#
+# The coaching gate blocks only what the cloud writes (the season it refreshes, and the coach pages); past seasons'
+# games and decisions arrive from the Mac's full build by hand commit, so this workflow also runs when public/bcs/data
+# changes: tests_standing.Published holds every season of the pushed files, strictly. (The bots push with the
+# workflow token, which starts no workflow, so their nightly commits don't run it.)
+#
+# No schedule: code changes only when someone pushes it. A pull request shows the result on itself; a push to main
+# checks in with the Control Room (red the first time a test fails). A run by hand on another branch does not: the
+# Control Room takes check-ins from main only, and a refused one would page the phone as if the site were down.
+#     Same check locally: npm run check:bug-squash
+name: Bug checks
+
+on:
+  pull_request:
+    paths:
+      - 'api/**'
+      - 'src/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - 'pipeline/**/*.py'
+      - 'pipeline/**/*.js'
+      - 'pipeline/**/*.mjs'
+      - 'pipeline/basketball/coaching/fixtures/**'
+      - 'public/*.html'
+      - 'public/*.js'                 # B47's public/savant-ww.js
+      - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
+      - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/bug-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - 'src/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - 'pipeline/**/*.py'
+      - 'pipeline/**/*.js'
+      - 'pipeline/**/*.mjs'
+      - 'pipeline/basketball/coaching/fixtures/**'
+      - 'public/*.html'
+      - 'public/*.js'                 # B47's public/savant-ww.js
+      - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
+      - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/bug-checks.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: bug-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  id-token: write   # Control Room check-ins prove they come from this repo (no secret needed)
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Control Room check-in (start)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 1
+        run: bash .github/scripts/control-room.sh bug-checks start
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      # what the suites import, measured (Dec 2026): numpy, pandas, pyarrow, certifi. And requests, which none of
+      # today's suites needs but the B84 tests waiting in #133 do (build_ext -> ext_fetch -> nba_extra_endpoints imports
+      # it at the top; the tests make no call): without it, merging #133 would turn this red for a missing package
+      - run: pip install --quiet "numpy>=2.0" "pandas>=2.2" pyarrow certifi requests
+
+      - name: The bug-squash tests
+        run: npm run check:bug-squash
+      # the Control Room's own tests, B93 among them: its built scripts hold nothing their sources lack
+      - name: The Control Room
+        if: always()
+        run: npm run check:control-room
+
+      - name: Control Room check-in
+        if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/control-room.sh bug-checks "${{ job.status }}"
