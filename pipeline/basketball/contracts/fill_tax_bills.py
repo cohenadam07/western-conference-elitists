@@ -1,0 +1,85 @@
+"""fill_tax_bills.py — add `tax_bill` and `tax_bill_basis` to the published team payrolls, and nothing else (B40).
+
+Wave 4 (Dec 2026) taught build_history.py to write each team-season's tax bill as GM Savant shows it: the league's
+published bill where reported_taxpayers.json has one, else the CBA computation at the share the league charged
+(tax_bills.tax_bill). The rows on file were never rebuilt with it: build_history.py rebuilds every salary field from
+two source caches (out/history_br.json, out/history_espn.json) that are on no disk (B70), so GM Savant's tax_paid has
+stayed the computed bill (LAC 2023-24 $132.3M against the reported $142.4M).
+
+This adds only those two fields to the rows already in data/team_payroll_history.json, from each row's own tax_owed
+and the reported lists, with the same rule, in the place a full rebuild writes them (after reported_source). Every
+other field is left byte-for-byte as it was. A later full rebuild writes the same two values.
+
+    python3 fill_tax_bills.py           fill, and say what was filled
+    python3 fill_tax_bills.py --check   exit 1 if any row is missing either field or disagrees with the rule
+"""
+import argparse
+import json
+import os
+import sys
+from collections import Counter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from tax_bills import tax_bill  # noqa: E402
+
+DATA = os.path.join(HERE, 'data')
+PAYROLL = os.path.join(DATA, 'team_payroll_history.json')
+REPORTED = os.path.join(DATA, 'reported_taxpayers.json')
+AFTER = 'reported_source'          # build_history.team_seasons writes tax_bill, tax_bill_basis right after this field
+
+
+def expected(row, rep):
+    return tax_bill(rep.get(row['season'], {}), row['team'], row.get('tax_owed'))
+
+
+def fill(teams, rep):
+    """teams: {"season|team": row}, rep: reported_taxpayers.json's seasons -> a new dict, the rows with the two fields
+    set (inserted after reported_source, as a rebuild orders them); every other field and its order kept."""
+    out = {}
+    for key, row in teams.items():
+        bill, basis = expected(row, rep)
+        new = {}
+        for k, v in row.items():
+            if k in ('tax_bill', 'tax_bill_basis'):
+                continue
+            new[k] = v
+            if k == AFTER:
+                new['tax_bill'], new['tax_bill_basis'] = bill, basis
+        if 'tax_bill' not in new:
+            raise SystemExit(f'{key}: no {AFTER} field, so not the file build_history.py writes; nothing written')
+        out[key] = new
+    return out
+
+
+def problems(teams, rep):
+    bad = []
+    for key, row in teams.items():
+        if 'tax_bill' not in row or 'tax_bill_basis' not in row:
+            bad.append(f'{key}: no tax_bill')
+        elif (row['tax_bill'], row['tax_bill_basis']) != expected(row, rep):
+            bad.append(f"{key}: tax_bill {row['tax_bill']} ({row['tax_bill_basis']}), the rule gives {expected(row, rep)}")
+    return bad
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--check', action='store_true')
+    a = ap.parse_args()
+    teams = json.load(open(PAYROLL))['teams']
+    rep = json.load(open(REPORTED))['seasons']
+    if a.check:
+        bad = problems(teams, rep)
+        print('\n'.join(bad[:20]) or f'tax bills: all {len(teams)} rows follow the rule')
+        return 1 if bad else 0
+    new = fill(teams, rep)
+    tmp = PAYROLL + '.tmp'
+    json.dump({'teams': new}, open(tmp, 'w'))            # json.dump's defaults, as build_history.team_seasons writes it
+    os.replace(tmp, PAYROLL)
+    c = Counter(r['tax_bill_basis'] for r in new.values())
+    print(f"filled {len(new)} rows: " + ', '.join(f'{k or "no tax"} {v}' for k, v in c.most_common()))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
