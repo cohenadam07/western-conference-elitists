@@ -79,13 +79,17 @@ SEASON_START = {y: min(d for v in G[f'{y - 1}-{str(y)[2:]}'].values() for d in v
 
 def _end(y):
     """Where season y's regular season ends, for in_season(). A finished season: its last game. The season in progress
-    (past proj.LAST_COMPLETE): not its last game so far, which is only where the data stops, but the end of its regular
-    season (lottery.SEASON_END, May 1 unless it ran later). Until Dec 2026 it was the data's last game, so a decision
-    dated on or after it (one graded the night it appeared) counted as out of season and was graded, and frozen, with
-    the season-start projection instead of the season so far: the Dec 3 2026 PHX-NOP trade (B90)."""
+    (past proj.LAST_COMPLETE): not its last game so far, which is only where the data stops. Until Dec 2026 it was the
+    data's last game, so a decision dated on or after it (one graded the night it appeared) counted as out of season and
+    was graded, and frozen, with the season-start projection instead of the season so far: the Dec 3 2026 PHX-NOP trade
+    (B90). It stays the season being played until the July refit makes it a finished season (gm_refit.py moves
+    proj.LAST_COMPLETE), or the next season starts: between its last game and the refit (the playoffs, the draft) origin()
+    is still the season before, so out of season would project the season just played from its start and ignore all of
+    it (draft-night trades). In season, the season so far is the whole of it (elapsed about 1). The B90 fix ended it on
+    May 1, which split that window in two (review of #142)."""
     if y <= proj.LAST_COMPLETE:
         return SEASON_END[y]
-    return max(SEASON_END[y], lottery.SEASON_END.get(y, f'{y}-05-01'))
+    return SEASON_START.get(y + 1, '9999-12-31')
 
 
 GAME_DATES = {int(s[:4]) + 1: sorted({d for v in t.values() for d in v}) for s, t in G.items()}
@@ -98,8 +102,8 @@ def elapsed(y, as_of):
     ds = GAME_DATES.get(y)
     if not ds:
         return None
-    full = instream.full_dates(len(ds), y, len(GAME_DATES.get(proj.LAST_COMPLETE, ())))
-    return sum(d < as_of for d in ds) / max(1, full)
+    before = sum(d < as_of for d in ds)
+    return before / max(1, instream.full_dates(len(ds), y, len(GAME_DATES.get(proj.LAST_COMPLETE, ())), before))
 
 
 def in_season(as_of):

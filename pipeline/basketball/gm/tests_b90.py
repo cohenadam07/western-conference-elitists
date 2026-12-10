@@ -35,8 +35,11 @@ class InSeason(unittest.TestCase):
         for n in (1, 2, 7):
             self.assertEqual(S.in_season(plus(self.last, n)), self.live, n)
 
-    def test_the_season_in_progress_ends_with_its_regular_season(self):
-        self.assertIsNone(S.in_season(f'{self.live}-05-01'))
+    def test_the_season_in_progress_lasts_until_the_refit(self):
+        """Its playoffs and draft are still its own: until the July refit, origin() is the season before, so out of
+        season would project the season just played from its start (review of #142)."""
+        for d in (f'{self.live}-04-30', f'{self.live}-05-01', f'{self.live}-06-25'):
+            self.assertEqual(S.in_season(d), self.live, d)
         self.assertIsNone(S.in_season(plus(S.SEASON_START[self.live], -1)))
 
     def test_finished_seasons_are_unchanged(self):
@@ -73,7 +76,8 @@ class ShareOfTheSeason(unittest.TestCase):
         n = len(S.GAME_DATES[self.live])
         e = S.elapsed(self.live, plus(S.SEASON_END[self.live], 1))
         self.assertAlmostEqual(e, n / max(n, self.n_last))
-        self.assertLess(e, 1.0)
+        if n < self.n_last:                          # (by mid-April the season in progress has as many dates as the last)
+            self.assertLess(e, 1.0)
         self.assertEqual(S.elapsed(self.live, S.SEASON_START[self.live]), 0.0)
 
     def test_finished_seasons_end_at_one(self):
@@ -89,7 +93,8 @@ class ShareOfTheSeason(unittest.TestCase):
         pid = next(iter(by))
         share = instream.std(PGD, pid, self.live, plus(dates[-1], 1))[0]
         self.assertAlmostEqual(share, len(dates) / max(len(dates), len(PGD[proj.LAST_COMPLETE][1])))
-        self.assertLess(share, 1.0)
+        if len(dates) < len(PGD[proj.LAST_COMPLETE][1]):
+            self.assertLess(share, 1.0)
 
 
 if __name__ == '__main__':

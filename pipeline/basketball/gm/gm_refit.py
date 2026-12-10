@@ -36,6 +36,19 @@ def proj_rmse():
     return round(sum(vals) / len(vals), 3)
 
 
+def level_problems(lvl, T, how):
+    """What is wrong with an in-season level reading (instream.py level): a cut outside LEVEL, or a cut that could not be
+    measured. Fails closed: a None ratio or no players means the player-game tables were missing, and a gate that cannot
+    measure must not pass (review of #142: in the refit job it always read None and so never fired)."""
+    out = []
+    for c, v in lvl['cuts'].items():
+        if v['ratio'] is None or not v['players']:
+            out.append(f"in-season level ({lvl['model']} on {T}, {how}): {c} not measured ({v['players']} players; are the player-game tables there?)")
+        elif not LEVEL[0] <= v['ratio'] <= LEVEL[1]:
+            out.append(f"in-season level ({lvl['model']} on {T}, {how}): {c} x{v['ratio']}, outside {LEVEL}")
+    return out
+
+
 def main():
     t = dt.date.today()
     T = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (t.year if t.month >= 7 else t.year - 1)
@@ -54,9 +67,7 @@ def main():
     new_picks = json.load(open(os.path.join(MODELS, f'picks_{T}.json')))['single_pick_rmse']
     worse = [n for n, a, b in (('projection', new_proj, prev['proj_rmse']), ('pick curve', new_picks, prev['picks_rmse'])) if a > b * (1 + TOL)]
     lvl = json.loads(run('instream.py', 'level', str(T), env={'GM_LAST_COMPLETE': str(T)}).strip().splitlines()[-1])
-    off = {c: v['ratio'] for c, v in lvl['cuts'].items() if v['ratio'] is not None and not LEVEL[0] <= v['ratio'] <= LEVEL[1]}
-    if off:
-        worse.append(f"in-season level ({lvl['model']} on {T}: " + ', '.join(f'{c} x{r}' for c, r in off.items()) + f', outside {LEVEL})')
+    worse += level_problems(lvl, T, 'out of sample')
     rec = {'season': T, 'proj_rmse': new_proj, 'picks_rmse': round(new_picks, 3), 'against': prev['season'], 'shipped': not worse, 'on': t.isoformat(),
            'worse': worse, 'instream_level': {c: v['ratio'] for c, v in lvl['cuts'].items()}}
     if worse:
@@ -68,6 +79,20 @@ def main():
         sys.exit(1)
     run('proj.py', 'fit', env={'GM_LAST_COMPLETE': str(T), 'GM_FIT_ONLY': str(T)})
     run('instream.py', 'fit', env={'GM_LAST_COMPLETE': str(T), 'GM_FIT_ONLY': str(T)})
+    # the new in-season model itself, in sample on the season it was fit through, before it grades a season and is frozen
+    # (the out-of-sample check above can only measure the one before it: review of #142)
+    new = json.loads(run('instream.py', 'level', str(T), '--in-sample', env={'GM_LAST_COMPLETE': str(T)}).strip().splitlines()[-1])
+    rec['instream_level_new'] = {c: v['ratio'] for c, v in new['cuts'].items()}
+    bad = level_problems(new, T, 'in sample')
+    if bad:
+        for f in (os.path.join(MODELS, f'proj_{T}.json'), os.path.join(MODELS, f'picks_{T}.json'), os.path.join(MODELS, f'instream-1.1_{T}.json')):
+            if os.path.exists(f):
+                os.remove(f)
+        rec.update(shipped=False, worse=bad)
+        log.append(rec)
+        json.dump(log, open(LOG, 'w'), indent=1)
+        print(f"::error::the {T} refit's new in-season model is off its level ({'; '.join(bad)}); nothing ships")
+        sys.exit(1)
     log.append(rec)
     json.dump(log, open(LOG, 'w'), indent=1)
     print(f'version {T} shipped: projection RMSE {new_proj} (was {prev["proj_rmse"]}), pick curve {new_picks:.1f} (was {prev["picks_rmse"]:.1f})')

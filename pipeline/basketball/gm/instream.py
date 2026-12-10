@@ -112,9 +112,10 @@ def league(PGD, y, as_of):
     """The league's totals over every player's games of season y before as_of (B91): possessions, minutes and each
     rate's count.
     Point in time (the same dates a player's own numbers use), so a decision's inputs never see later games. Summed in
-    file order, each value as given, as std() sums a player's. Kept by (the table, season, date)."""
+    file order, each value as given, as std() sums a player's. Kept by (the table, season, date); the entry holds the
+    table itself, so a freed table's id reused by another can never read its totals."""
     key = (id(PGD), y, as_of)
-    if key not in _LEAGUE:
+    if key not in _LEAGUE or _LEAGUE[key][0] is not PGD:
         by, _ = PGD[y]
         tot = dict.fromkeys(('poss', 'min') + RATES, 0)
         for ds, cols in by.values():
@@ -123,27 +124,49 @@ def league(PGD, y, as_of):
                 c = dict(zip(NUM, cols))
                 for k in tot:
                     tot[k] += sum(c[k][i] for i in sel)
-        _LEAGUE[key] = tot
-    return _LEAGUE[key]
+        _LEAGUE[key] = (PGD, tot)
+    return _LEAGUE[key][1]
 
 
-def full_dates(n, y, n_last):
+def full_dates(n, y, n_last, before=None):
     """How many game dates season y has in all, given the n it has in the data. A finished season (through
     proj.LAST_COMPLETE): its n. A season still being played holds only its dates so far, so the last finished season's
     count (n_last) stands in until it ends: 82-game seasons spanned 160, 163 and 164 dates in 2023-24 to 2025-26, so
     about 2.5% either way. (A shortened season in progress would need its own: none is scheduled.)
     B90, Dec 2026: the dates so far were taken as the whole season, so a date after the data's last game read as the
-    season's end (share 1.0) and a November date in a December run as half the season."""
+    season's end (share 1.0) and a November date in a December run as half the season.
+    before: the season's dates before the decision. Given, a season in progress is never measured against dates after
+    it (point in time, B91: a grade made the night of the decision and made again later read the same season length)."""
     if y <= proj.LAST_COMPLETE or not n_last:
         return n
-    return max(n, n_last)
+    return max(n if before is None else before, n_last)
+
+
+_N_LAST = []
+
+
+def dates_last_complete():
+    """How many game dates the last finished season had, from out/games.json (what snapshots.elapsed counts): the stand-in
+    for a season in progress when that season's player-game table is missing. Without it a missing table brought B90
+    back with no error: every date after the data's last game read as the season's end."""
+    if not _N_LAST:
+        g = json.load(open(os.path.join(OUT, 'games.json')))
+        s = f'{proj.LAST_COMPLETE - 1}-{str(proj.LAST_COMPLETE)[2:]}'
+        _N_LAST.append(len({d for v in g.get(s, {}).values() for d in v}) or None)
+    return _N_LAST[0]
 
 
 def share_of(PGD, y, as_of):
     """The share of season y played before as_of: its game dates before the date over the dates in the whole season."""
     by, dates = PGD[y]
-    n_last = len(PGD[proj.LAST_COMPLETE][1]) if y > proj.LAST_COMPLETE and proj.LAST_COMPLETE in PGD else None
-    return sum(d < as_of for d in dates) / max(1, full_dates(len(dates), y, n_last))
+    n_last = None
+    if y > proj.LAST_COMPLETE:
+        n_last = len(PGD[proj.LAST_COMPLETE][1]) if proj.LAST_COMPLETE in PGD else dates_last_complete()
+        if not n_last:
+            raise SystemExit(f'instream: season {y} is in progress and neither the {proj.LAST_COMPLETE} player-game table nor '
+                             f'out/games.json gives a whole season\'s dates; its share would read as the season\'s end (B90)')
+    before = sum(d < as_of for d in dates)
+    return before / max(1, full_dates(len(dates), y, n_last, before))
 
 
 def std(PGD, pid, y, as_of, footing=True):
@@ -229,6 +252,9 @@ def fit_all():
             if len(val) < 500:
                 continue
             ver['k'][k] = dict(proj.Model(hp['C'], hp['alpha']).fit(XB, inn, val).dump(), n=len(val))
+        if only and '1' not in {str(k) for k in ver['k']}:
+            # the refit's one season with no this-season model: the player-game tables are missing (review of #142)
+            raise SystemExit(f'instream fit {T}: no rows for k=1 (are the player-game tables in {PG}?); nothing written')
         json.dump(ver, open(model_path(T), 'w'))
     print('in-season versions written')
 
@@ -241,13 +267,15 @@ def predict(m, x):
     return p * (float(np.dot(m['ridge_coef'], z)) + m['ridge_icpt'])
 
 
-def level(y, version=VERSION, cuts=CUTS):
+def level(y, version=VERSION, cuts=CUTS, model_season=None):
     """The stored version y-1 against season y, out of sample: at each cut, the sum of its "this season" for every
     player with games so far, over what those players produced that season. B91: instream-1.0 read x1.26-1.47 on
-    2022-23 to 2025-26 (the model, not the sample: x1.37 on its own rows); 1.1 reads x1.05-1.08 at Dec 1."""
+    2022-23 to 2025-26 (the model, not the sample: x1.37 on its own rows); 1.1 reads x1.05-1.08 at Dec 1.
+    model_season=y: in sample, the model fit through season y on season y (gm_refit.py checks a new model so, before
+    it ships)."""
     rows, by = proj.table()
     PGD = load()
-    mdl = json.load(open(model_path(y - 1, version)))
+    mdl = json.load(open(model_path(y - 1 if model_season is None else model_season, version)))
     m, footing, out = mdl['k']['1'], mdl.get('footing', False), {}
     for cut in cuts:
         as_of = f'{y - 1 if cut[:2] in ("10", "11", "12") else y}-{cut}'
@@ -268,7 +296,8 @@ def level(y, version=VERSION, cuts=CUTS):
 
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'eval'
-    if cmd == 'level':                                # python3 instream.py level <season> [version] -> JSON
-        print(json.dumps(level(int(sys.argv[2]), *(sys.argv[3:4] or [VERSION]))))
+    if cmd == 'level':                                # python3 instream.py level <season> [version] [--in-sample] -> JSON
+        a = [x for x in sys.argv[2:] if not x.startswith('--')]
+        print(json.dumps(level(int(a[0]), *(a[1:2] or [VERSION]), model_season=int(a[0]) if '--in-sample' in sys.argv else None)))
     else:
         {'eval': evaluate, 'fit': fit_all}[cmd]()

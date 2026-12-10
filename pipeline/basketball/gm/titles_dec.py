@@ -158,7 +158,8 @@ def main():
         ap = json.load(open(ap_p)) if os.path.exists(ap_p) else {}
         batches = json.load(open(os.path.join(GR.HERE, 'at_time_regrade.json')))['batches']
         pending = [b for b in batches if b not in ap.get('titles', {})]
-        covered = lambda did: any(GR.batch_covers(batches[b], did) for b in pending)
+        dates = {d['decision_id']: GR.decision_date(d) for d in D}       # this run's decisions: the same dates freeze() uses
+        covered = lambda did: any(GR.batch_covers(batches[b], did, dates.get(did)) for b in pending)
         changed = []
         for did, rec in out.items():
             if did in F and covered(did):

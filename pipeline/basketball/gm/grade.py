@@ -518,34 +518,51 @@ PENDING = [b for b in BATCHES if b not in (json.load(open(APPLIED)) if os.path.e
 _AGREED = None
 
 
+def decision_date(d):
+    """The date a batch with 'agreed_from' selects a decision by: the earlier of agreed and official."""
+    return min(d['agreed'], d['date'])
+
+
 def _agreed(did):
-    """A decision's date (the earlier of agreed and official), from the previous run's out/gm_decisions.json (in the
-    cloud's state bundle): what a batch with 'agreed_from' selects by. The stored grades themselves carry no date."""
+    """A stored grade's decision date from the previous run's out/gm_decisions.json (in the cloud's state bundle), for
+    the one choice made before this run has its decisions: which stored grades to leave out of FROZ, so they are
+    computed again. The batch itself is applied in freeze() by each decision's own date (review of #142)."""
     global _AGREED
     if _AGREED is None:
         p = os.path.join(OUT, 'gm_decisions.json')
         if not os.path.exists(p):
             raise SystemExit("at_time_regrade.json: a pending batch selects by date ('agreed_from') and out/gm_decisions.json, "
                              "the previous run's decisions, is missing: nothing would be re-graded")
-        _AGREED = {d['decision_id']: min(d['agreed'], d['date']) for d in json.load(open(p))}
+        _AGREED = {d['decision_id']: decision_date(d) for d in json.load(open(p))}
     return _AGREED.get(did)
 
 
-def batch_covers(batch, did):
+def batch_covers(batch, did, date=None):
     """Whether a batch re-grades this stored grade: all of them, the ids it lists, or every decision dated on or after
     its 'agreed_from' (a fix to how a season in progress was read covers that season's decisions, however many were
-    graded by the time it runs)."""
+    graded by the time it runs). date: the decision's own (decision_date); without it, the previous run's, and a
+    decision that run did not have is None here, not 'not covered' (review of #142: an id carried to a new one, or a
+    decision missing from yesterday's run, kept its old grade while the batch was marked applied)."""
     if batch.get('all') or did in batch.get('ids', ()):
         return True
-    return bool(batch.get('agreed_from')) and (_agreed(did) or '') >= batch['agreed_from']
+    if not batch.get('agreed_from'):
+        return False
+    d = date or _agreed(did)
+    return None if d is None else d >= batch['agreed_from']
 
 
-def regrade_due(did):
+def regrade_due(did, date=None):
     """The pending batch that re-grades this stored at-the-time grade, or None."""
-    return next((b for b in PENDING if batch_covers(BATCHES[b], did)), None)
+    return next((b for b in PENDING if batch_covers(BATCHES[b], did, date)), None)
 
 
-FROZ = {k: v for k, v in json.load(open(os.path.join(OUT, 'frozen_at_time.json'))).items() if not regrade_due(k)} \
+def maybe_due(did):
+    """Before this run has its decisions: could a pending batch cover this stored grade (covered, or its date unknown)?
+    Those are left out of FROZ and computed, so freeze() can re-grade them by their own dates."""
+    return any(batch_covers(BATCHES[b], did) is not False for b in PENDING)
+
+
+FROZ = {k: v for k, v in json.load(open(os.path.join(OUT, 'frozen_at_time.json'))).items() if not maybe_due(k)} \
     if INCR and os.environ.get('GM_FREEZE') == '1' and os.path.exists(os.path.join(OUT, 'frozen_at_time.json')) else {}
 SETTLED = {}
 CARRIED = collections.Counter()
@@ -1364,7 +1381,7 @@ def freeze(D):
     drift = 0
     for d in D:
         f = F.get(d['decision_id'])
-        b = regrade_due(d['decision_id']) if f else None
+        b = regrade_due(d['decision_id'], decision_date(d)) if f else None
         if b:
             # re-graded once (at_time_regrade.json): the same point-in-time models on corrected inputs; a grade that changes
             # keeps its old value beside the new one
