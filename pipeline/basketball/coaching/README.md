@@ -40,6 +40,8 @@ decisions made)*, Oct 27, 2026, in the Claude project. Build notes and the revie
 ```
 # one time, on the Mac (the crawls are polite and slow)
 python3 br_coaches.py fetch                      # ~40 minutes
+python3 br_coaches.py refresh --active           # mid-season: read this season's coach pages again, all or nothing
+                                                 # (B83); then registry.py, which names any known move the site lacks
 python3 br_odds.py
 python3 espn_games.py fetch 2002-03 2026-27      # ~15 minutes
 cd ~/Basketball-Savant && PYTHONPATH=<repo>/pipeline/basketball python3 <repo>/pipeline/basketball/coaching/nba_pulls.py 1996-97

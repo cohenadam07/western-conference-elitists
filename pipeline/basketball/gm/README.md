@@ -26,6 +26,7 @@ modules; this folder holds what is built so far. Nothing here reads, imports or 
 
 ```
 python3 br_tx.py fetch && python3 br_execs.py fetch && python3 espn_tx.py
+python3 br_execs.py refresh --active   # the season in progress: read the executive pages again, all or nothing
 cd ~/Basketball-Savant && PYTHONPATH=<repo>/pipeline/basketball python3 <repo>/pipeline/basketball/gm/games.py
 python3 fo_events.py && python3 wiki.py && python3 tenures.py && python3 credit.py && python3 report1.py
 ```
