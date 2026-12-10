@@ -20,10 +20,11 @@ export GM_FACTS_ONLY=1
 [ -n "${GM_STATE_KEY:-}" ] || { echo "::error::no GM_STATE_KEY secret"; exit 1; }
 [ -n "$DRY" ] || { git config user.name "gm-savant-bot"; git config user.email "bot@wcehoops.com"; }
 mkdir -p "$GM_CACHE/dataroom" "$GM/out"
-gh release download gm-state -p gm-state.enc -D "$RUNNER_TEMP" --clobber || { echo "::error::no gm-state.enc: seed it from the Mac (mac_pull.sh --seed)"; exit 1; }
+. $GM/state_release.sh                              # state_download, state_upload: never a release with no state (B95)
+state_download gm-state.enc "$RUNNER_TEMP" || { echo "::error::no gm-state.enc (nor its spare): seed it from the Mac (mac_pull.sh --seed)"; exit 1; }
 [ -n "$DRY" ] || export MIN_FREE_GB=${MIN_FREE_GB:-4}   # peak.py's disk guard: GitHub runners have about 14 GB free, under the Mac's 15 GB floor
 python3 $GM/state_bundle.py unpack "$RUNNER_TEMP/gm-state.enc" || exit 1
-if gh release download gm-state -p gm-mac.enc -D "$RUNNER_TEMP" --clobber 2>/dev/null; then
+if state_download gm-mac.enc "$RUNNER_TEMP" 2>/dev/null; then
   python3 $GM/state_bundle.py unpack "$RUNNER_TEMP/gm-mac.enc"       # this season's facts and luck margins from the Mac
 fi
 # every season's player-game table from the Data Room (the in-season model reads them; Basketball Savant's refresh
@@ -78,5 +79,8 @@ if ! git diff --cached --quiet; then
   # ahead of the page: the next run redoes the day from the same start.
   [ -n "$pushed" ] || { echo "::error::the refresh commit could not be pushed to main; the state was not uploaded"; exit 1; }
 fi
-python3 $GM/state_bundle.py pack "$RUNNER_TEMP/gm-state.enc" && gh release upload gm-state "$RUNNER_TEMP/gm-state.enc" --clobber
+# B95: the upload is checked. A state that could not be put up fails the run (it used to report success with the
+# release left empty), so the Control Room goes red the same night instead of the next run failing at its start.
+python3 $GM/state_bundle.py pack "$RUNNER_TEMP/gm-state.enc" || { echo "::error::the state could not be packed; nothing was uploaded"; exit 1; }
+state_upload "$RUNNER_TEMP/gm-state.enc" gm-state.enc || exit 1
 exit $rc
