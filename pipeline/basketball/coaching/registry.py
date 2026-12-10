@@ -565,6 +565,10 @@ def br_behind(tenures, logs, moves=None):
     this says it is behind, by name, until a refresh of the coach pages (br_coaches.py refresh) brings the change.
     Sacramento, Dec 9 2026: Woodson named interim Dec 3, coached the Dec 6 game, which the site still gave Christie."""
     moves, depart, hire = moves or known_moves()
+    # a departure that can be announced before his last game, or end and be undone, is not one: Clifford's 'transition'
+    # (Apr 3 2024, said he would leave at the season's end), a leave he may come back from. Those benches are checked
+    # through the interim or the hire, who must have the games after the date.
+    depart = tuple(k for k in depart if k not in ('transition', 'leave', 'not retained'))
     if not logs:
         return []
     season = max(logs)
@@ -577,7 +581,8 @@ def br_behind(tenures, logs, moves=None):
     mine = {(t["team"], t["coach"]): t for t in tenures if t["season"] == season}
     out = []
     for m in moves:
-        day, fr, slug, kind = m[:4]
+        day, br_team, slug, kind = m[:4]
+        fr = TM.franchise(br_team) or br_team          # the moves use Basketball-Reference's codes (BRK, CHO, PHO)
         after = sorted(d for d in games.get(fr, []) if d > day)
         if day < first or not after:
             continue

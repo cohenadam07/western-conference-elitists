@@ -18,12 +18,13 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp(prefix='page-refresh-')
-_ENV = {k: os.environ.get(k) for k in ('GM_CACHE', 'GM_BR_HOLD', 'CT_BR_HOLD', 'BCS_BR_CACHE', 'BCS_OUT')}
+_ENV = {k: os.environ.get(k) for k in ('GM_CACHE', 'GM_BR_HOLD', 'CT_BR_HOLD', 'BCS_BR_CACHE', 'BCS_OUT', 'WCE_BR_LOCK')}
 os.environ['GM_CACHE'] = os.path.join(TMP, 'cache_gm')
 os.environ['GM_BR_HOLD'] = os.path.join(TMP, 'gm-br-hold')
 os.environ['CT_BR_HOLD'] = os.path.join(TMP, 'contracts-br-hold')
 os.environ['BCS_BR_CACHE'] = os.path.join(TMP, 'coaches')
 os.environ['BCS_OUT'] = os.path.join(TMP, 'bcs')
+os.environ['WCE_BR_LOCK'] = os.path.join(TMP, 'br-jobs.lock')
 for d in ('gm', 'coaching', ''):
     sys.path.insert(0, os.path.join(HERE, d))
 import fetch                       # noqa: E402  (gm/fetch.py)
@@ -99,12 +100,26 @@ def fill(cache, pages):
         open(os.path.join(cache, name), 'w', encoding='utf-8').write(body)
 
 
+def read(p):
+    with open(p, encoding='utf-8') as f:
+        return f.read()
+
+
+def write(p, text):
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
 def snapshot(d):
     return {f: open(os.path.join(d, f), 'rb').read() for f in sorted(os.listdir(d))} if os.path.isdir(d) else {}
 
 
 class Base(unittest.TestCase):
     def setUp(self):
+        # never the real caches or hold files: if fetch or br_coaches had been imported before this module set its
+        # environment, their paths would be the real ones, and these deletions must not run on them
+        for p in (fetch.CACHE, C.CACHE, *fetch.BR_HOLDS):
+            assert os.path.realpath(p).startswith(os.path.realpath(TMP)), f'{p} is not under the test folder'
         for d in (fetch.CACHE, C.CACHE, fetch.CACHE + '.before', fetch.CACHE + '.fresh', C.CACHE + '.before', C.CACHE + '.fresh'):
             shutil.rmtree(d, ignore_errors=True)
         for h in fetch.BR_HOLDS:
@@ -239,10 +254,12 @@ class Executives(Base):
 
 
 # ------------------------------------------------------------------ coaches (B83)
-OLD_C = {'keefebr01c': [('2025-26', 'WAS', 18, 64), ('2026-27', 'WAS', 3, 9)], 'oldtim01c': [('1990-91', 'BOS', 50, 32)]}
+OLD_C = {'keefebr01c': [('2025-26', 'WAS', 18, 64), ('2026-27', 'WAS', 3, 9)], 'oldtim01c': [('1990-91', 'BOS', 50, 32)],
+         'lastyr01c': [('2025-26', 'UTA', 17, 65)]}
 NEW_C = {'keefebr01c': [('2025-26', 'WAS', 18, 64), ('2026-27', 'WAS', 5, 15)], 'oldtim01c': [('1990-91', 'BOS', 50, 32)],
+         'lastyr01c': [('2025-26', 'UTA', 17, 65)],
          'caporad01c': [('2026-27', 'WAS', 1, 2)]}
-CI_OLD = [('keefebr01c', 'Brian Keefe', 2024, 2027), ('oldtim01c', 'Old Timer', 1991, 1991)]
+CI_OLD = [('keefebr01c', 'Brian Keefe', 2024, 2027), ('oldtim01c', 'Old Timer', 1991, 1991), ('lastyr01c', 'Last Year', 2020, 2026)]
 CI_NEW = CI_OLD + [('caporad01c', 'Adam Caporn', 2027, 2027)]
 
 
@@ -309,22 +326,120 @@ class Coaches(Base):
         saved_coaches()
         site = self.serve(site_coaches())
         self.assertEqual(C.refresh(active=True, log=self.log.append), 0)
-        self.assertEqual(sorted(site.asked), sorted([BR + '/coaches/', c_url('keefebr01c'), c_url('caporad01c')]))
+        self.assertEqual(sorted(site.asked), sorted([BR + '/coaches/', c_url('keefebr01c'), c_url('lastyr01c'), c_url('caporad01c')]))
 
-    def test_this_seasons_team_pages_are_read_again_after_a_day(self):
-        """B83's other half: the module said the current season's team pages were re-pulled when a day old; they were not."""
-        both = [('2026-27', 'WAS', 3, 9), ('2000-01', 'BOS', 50, 32)]
-        coaches = [dict(slug=k, rows=[dict(season=s, team=t, lg='NBA', role='Head Coach', g=w + l) for s, t, w, l in both]) for k in 'ab']
-        self.assertEqual(C.multi_coach_seasons(coaches), [('BOS', 2001), ('WAS', 2027)])
-        old = time.time() - 3 * 86400
+    def test_a_429_on_the_last_page_is_held(self):
+        """A 429 counts as a refusal wherever it lands, the last page wanted included: exit 3, the hold written."""
+        saved_coaches()
+        before = snapshot(C.CACHE)
+        self.serve(site_coaches(**{c_url('caporad01c'): (429, 'slow down')}))
+        self.assertEqual(C.refresh(log=self.log.append), 3)
+        self.assertEqual(snapshot(C.CACHE), before)
+        self.assertTrue(fetch.br_hold())
+
+    def test_the_old_fetch_asks_nothing_while_held(self):
+        saved_coaches()
+        os.remove(os.path.join(C.CACHE, 'oldtim01c.html'))
+        fetch.hold_br(429, BR + '/x')
+        site = self.serve(site_coaches())
+        with self.assertRaises(C.Held):
+            C.fetch_all(log=self.log.append)
+        self.assertEqual(site.asked, [])
+
+    def test_fetch_teams_never_rereads(self):
+        """The one-time crawl of team pages is left as it was; the season in progress's are refresh_teams'."""
         fill(C.CACHE, {'team_WAS_2027.html': 'old', 'team_BOS_2001.html': 'old'})
-        for f in ('team_WAS_2027.html', 'team_BOS_2001.html'):
-            os.utime(os.path.join(C.CACHE, f), (old, old))
-        site = self.serve({f'{BR}/teams/WAS/2027.html': (200, 'new' + PAD), f'{BR}/teams/BOS/2001.html': (200, 'new' + PAD)})
-        C.fetch_teams(coaches, log=self.log.append)
+        site = self.serve({f'{BR}/teams/WAS/2027.html': (200, team_page(('keefebr01c', 'Brian Keefe', 3, 9)))})
+        C.fetch_teams(TWO_ON_WAS, log=self.log.append)
+        self.assertEqual(site.asked, [])
+
+
+def team_page(*coaches):
+    line = ', '.join(f'<a href="/coaches/{s}.html">{n}</a> ({w}-{l})' for s, n, w, l in coaches)
+    return f'<html><body><p><strong>Coach:</strong> {line}</p>{PAD}</body></html>'
+
+
+TWO = [('2026-27', 'WAS', 3, 9), ('2000-01', 'BOS', 50, 32)]
+TWO_ON_WAS = [dict(slug=k, rows=[dict(season=s, team=t, lg='NBA', role='Head Coach', g=w + l) for s, t, w, l in TWO]) for k in 'ab']
+
+
+class TeamPages(Base):
+    """refresh_teams: the season in progress's team pages with two head coaches, all or nothing (B83's other half: the
+    module said they were re-pulled when a day old; they never were)."""
+
+    def saved(self):
+        fill(C.CACHE, {'team_WAS_2027.html': team_page(('keefebr01c', 'Brian Keefe', 3, 9)),
+                       'team_BOS_2001.html': team_page(('a', 'A', 30, 20), ('b', 'B', 20, 12))})
+
+    def test_this_seasons_pages_are_read_again_and_swapped_in(self):
+        self.saved()
+        new = team_page(('keefebr01c', 'Brian Keefe', 5, 15), ('caporad01c', 'Adam Caporn', 1, 2))
+        site = self.serve({f'{BR}/teams/WAS/2027.html': (200, new), f'{BR}/teams/BOS/2001.html': (200, 'never asked')})
+        self.assertEqual(C.refresh_teams(TWO_ON_WAS, log=self.log.append), 0)
         self.assertEqual(site.asked, [f'{BR}/teams/WAS/2027.html'])
-        with open(os.path.join(C.CACHE, 'team_WAS_2027.html')) as f:
-            self.assertTrue(f.read().startswith('new'))
+        self.assertEqual(len(C.parse_team_season(read(os.path.join(C.CACHE, 'team_WAS_2027.html')))), 2)
+
+    def test_a_failure_or_a_refusal_changes_nothing(self):
+        for why, (code, body), rc in (('short', (200, '<html></html>'), 1),
+                                      ('a coach fewer', (200, team_page()), 1),
+                                      ('refused', (429, 'no'), 3)):
+            with self.subTest(why):
+                self.setUp()
+                self.saved()
+                before = snapshot(C.CACHE)
+                self.serve({f'{BR}/teams/WAS/2027.html': (code, body)})
+                self.assertEqual(C.refresh_teams(TWO_ON_WAS, log=self.log.append), rc)
+                self.assertEqual(snapshot(C.CACHE), before)
+                self.assertEqual(bool(fetch.br_hold()), rc == 3)
+
+    def test_held_asks_nothing(self):
+        self.saved()
+        fetch.hold_br(403, BR + '/x')
+        site = self.serve({})
+        self.assertEqual(C.refresh_teams(TWO_ON_WAS, log=self.log.append), 3)
+        self.assertEqual(site.asked, [])
+
+
+class MacLock(unittest.TestCase):
+    """page_refresh.br_lock: the same lock as gm/mac_lock.sh, so a refresh never runs beside the GM pull or the
+    Contract tab's refresh."""
+
+    def setUp(self):
+        self.path = os.environ['WCE_BR_LOCK']
+        shutil.rmtree(self.path, ignore_errors=True)
+
+    def test_taken_and_released(self):
+        with page_refresh.br_lock('t') as p:
+            self.assertTrue(os.path.isdir(p))
+            self.assertEqual(int(read(os.path.join(p, 'pid')).split()[0]), os.getpid())
+        self.assertFalse(os.path.exists(self.path))
+
+    def test_a_live_holder_refuses(self):
+        os.mkdir(self.path)
+        write(os.path.join(self.path, 'pid'), f'{os.getppid()} gm-pull 2026-12-09 06:10:00\n')
+        with self.assertRaises(page_refresh.Locked):
+            with page_refresh.br_lock('t'):
+                pass
+        self.assertTrue(os.path.isdir(self.path))                   # the other job's lock is left alone
+        shutil.rmtree(self.path)
+
+    def test_a_dead_holder_is_taken_over(self):
+        import subprocess
+        p = subprocess.Popen([sys.executable, '-c', 'pass'])
+        p.wait()
+        os.mkdir(self.path)
+        write(os.path.join(self.path, 'pid'), f'{p.pid} gone 2026-12-09\n')
+        with page_refresh.br_lock('t'):
+            self.assertEqual(int(read(os.path.join(self.path, 'pid')).split()[0]), os.getpid())
+
+    def test_the_shell_lock_sees_it(self):
+        """mac_lock.sh, run while the refresh holds the lock, does not start."""
+        import subprocess
+        sh = os.path.join(HERE, 'gm', 'mac_lock.sh')
+        with page_refresh.br_lock('t'):
+            r = subprocess.run(['bash', '-c', f'source "{sh}"; mac_lock test 0'], capture_output=True, text=True,
+                               env=dict(os.environ, WCE_BR_LOCK=self.path))
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
 
 
 class BehindCheck(unittest.TestCase):
@@ -359,6 +474,26 @@ class BehindCheck(unittest.TestCase):
         logs = {'2026-27': [dict(team='SAC', date=d) for d in ('2026-10-21', '2026-12-02')]}
         t = self.ten(('SAC', 'chrisdo01c', '2026-10-21', '2026-12-02'))
         self.assertEqual(self.R.br_behind(t, logs, self.moves), [])
+
+    def test_a_game_on_the_move_date_coached_by_the_new_man_is_quiet(self):
+        logs = {'2026-27': [dict(team='SAC', date=d) for d in ('2026-10-21', '2026-12-02', '2026-12-03')]}
+        t = self.ten(('SAC', 'chrisdo01c', '2026-10-21', '2026-12-02'), ('SAC', 'woodsmi01c', '2026-12-03', '2026-12-03'))
+        self.assertEqual(self.R.br_behind(t, logs, self.moves), [])
+
+    def test_the_sites_team_codes_are_mapped(self):
+        """The moves use BRK, CHO and PHO; the registry BKN, CHA and PHX."""
+        logs = {'2026-27': [dict(team='BKN', date=d) for d in ('2026-10-21', '2026-12-06')]}
+        moves = ([('2026-12-03', 'BRK', 'newguy01c', 'interim', 'u', 'n')], ('fired',), ('hired', 'interim'))
+        t = self.ten(('BKN', 'fernajo99c', '2026-10-21', '2026-12-06'))
+        self.assertEqual([(b['team'], b['coach']) for b in self.R.br_behind(t, logs, moves)], [('BKN', 'newguy01c')])
+
+    def test_a_departure_announced_before_his_last_game_is_quiet(self):
+        """Clifford, Apr 3 2024: said he would leave at the season's end, and coached to it ('transition')."""
+        logs = {'2026-27': [dict(team='ORL', date=d) for d in ('2026-10-21', '2027-04-05', '2027-04-12')]}
+        moves = ([('2027-04-03', 'ORL', 'cliffst99c', 'transition', 'u', 'n'), ('2027-03-01', 'ORL', 'cliffst99c', 'leave', 'u', 'n')],
+                 ('transition', 'leave', 'fired'), ('hired', 'interim'))
+        t = self.ten(('ORL', 'cliffst99c', '2026-10-21', '2027-04-12'))
+        self.assertEqual(self.R.br_behind(t, logs, moves), [])
 
     def test_the_real_moves_load(self):
         moves, depart, hire = self.R.known_moves()

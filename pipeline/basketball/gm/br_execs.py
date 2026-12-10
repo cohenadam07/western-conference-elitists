@@ -126,7 +126,12 @@ def saved_page(cache, url):
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'parse'
     if cmd == 'refresh':
-        rc = refresh(active='--active' in sys.argv)
+        try:
+            with PR.br_lock('br_execs refresh'):        # never beside the GM pull or the Contract tab's refresh
+                rc = refresh(active='--active' in sys.argv)
+        except PR.Locked as e:
+            print(f'another Basketball-Reference job is running ({e}): nothing fetched')
+            sys.exit(PR.REFUSED)
         if rc != PR.OK:
             sys.exit(rc)
         cmd = 'parse'

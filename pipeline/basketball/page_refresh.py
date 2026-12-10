@@ -14,6 +14,7 @@ exactly as it was:
 Exit codes for the callers: 0 refreshed, 1 a check failed, 3 Basketball-Reference refused or is held (as the Contract
 tab's refresh: its scheduler holds the job rather than retry).
 """
+import contextlib
 import os
 import re
 import shutil
@@ -85,3 +86,50 @@ def report(label, problems, fetched, held=False):
         return REFUSED if held else FAILED
     print(f'{label} refresh: {fetched} pages read again and swapped in')
     return OK
+
+
+class Locked(Exception):
+    """Another Basketball-Reference job on this Mac holds the lock."""
+
+
+@contextlib.contextmanager
+def br_lock(name, wait_min=0):
+    """The Mac's one-Basketball-Reference-job-at-a-time lock, as gm/mac_lock.sh takes it (a folder with the holder's pid;
+    one whose process is gone is taken over), so a refresh never runs beside the GM pull or the Contract tab's refresh,
+    which together already use the site's 20 requests a minute. Raises Locked if it is still held after wait_min."""
+    path = os.environ.get('WCE_BR_LOCK') or os.path.expanduser('~/.config/wce/br-jobs.lock')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tries = int(wait_min * 2)
+    while True:
+        try:
+            os.mkdir(path)
+            break
+        except FileExistsError:
+            try:
+                pid = int(open(os.path.join(path, 'pid')).read().split()[0])
+            except (OSError, ValueError, IndexError):
+                pid = None
+            if pid and not _alive(pid):
+                shutil.rmtree(path, ignore_errors=True)
+                continue
+            if tries <= 0:
+                held = open(os.path.join(path, 'pid')).read().strip() if os.path.exists(os.path.join(path, 'pid')) else '?'
+                raise Locked(f'{held} is still running')
+            tries -= 1
+            time.sleep(30)
+    with open(os.path.join(path, 'pid'), 'w') as f:
+        f.write(f"{os.getpid()} {name} {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+    try:
+        yield path
+    finally:
+        shutil.rmtree(path, ignore_errors=True)
+
+
+def _alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True

@@ -71,12 +71,19 @@ def _get(url):
     raise RuntimeError(f"BR fetch failed {url}: {last}")
 
 
+class Held(RuntimeError):
+    """Basketball-Reference has refused us (gm/fetch.py's hold file): nothing is asked until the hold ends."""
+
+
 def page(path, name, max_age_days=None):
     """Cached HTML for a Basketball-Reference path."""
     os.makedirs(CACHE, exist_ok=True)
     p = os.path.join(CACHE, name)
     if os.path.exists(p) and (max_age_days is None or (time.time() - os.path.getmtime(p)) < 86400 * max_age_days):
         return open(p, encoding="utf-8").read()
+    held = _gm_fetch().br_hold()
+    if held:                                      # the hold GM Savant's and the Contract tab's fetches write and read
+        raise Held(f"Basketball-Reference is held ({held}): {path} not fetched")
     html = _get(BR + path)
     if html is None:
         return None
@@ -294,7 +301,8 @@ def _get_once(url):
         req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"})
         with urllib.request.urlopen(req, timeout=45) as r:
             _last[0] = time.time()
-            return r.status, r.read().decode("utf-8", "replace")
+            body = r.read().decode("utf-8", "replace")
+            return r.status, body if r.status == 200 else None
     except urllib.error.HTTPError as e:
         _last[0] = time.time()
         if e.code in (403, 429) and "basketball-reference.com" in url:
@@ -397,13 +405,48 @@ def multi_coach_seasons(coaches, first_year=1997):
 def fetch_teams(coaches, log=print):
     keys = multi_coach_seasons(coaches)
     log(f"{len(keys)} team-seasons with more than one head coach")
-    sys.path.insert(0, os.path.join(HERE, ".."))
-    from page_refresh import season_end_year
-    now = season_end_year()
     for team, y in keys:
-        # the season in progress's pages are read again when a day old, as the module's notes always said (B83: they were not)
-        page(f"/teams/{team}/{y}.html", f"team_{team}_{y}.html", max_age_days=1 if y >= now else None)
+        page(f"/teams/{team}/{y}.html", f"team_{team}_{y}.html")
     log("team pages cached")
+
+
+def refresh_teams(coaches, min_bytes=5000, log=print):
+    """The season in progress's team pages with more than one head coach (their 'Coach:' line orders the men), read
+    again into a fresh folder and swapped in all or nothing, under the same rules as refresh (B83)."""
+    sys.path.insert(0, os.path.join(HERE, ".."))
+    import page_refresh as PR
+    G = _gm_fetch()
+    if G.br_hold():
+        log(f"Basketball-Reference is held ({G.br_hold()}): no team page fetched")
+        return PR.REFUSED
+    now = PR.season_end_year()
+    keys = [(t, y) for t, y in multi_coach_seasons(coaches) if y >= now]
+    fresh = PR.fresh_dir(CACHE)
+    problems, names, held = [], [], False
+    for team, y in keys:
+        if held or G.br_hold() is not None or len(problems) >= PR.STOP_AFTER:
+            held = held or G.br_hold() is not None
+            problems.append("stopped early: nothing will be replaced, so no more pages are asked for")
+            break
+        n = f"team_{team}_{y}.html"
+        c, html = _get_once(f"{BR}/teams/{team}/{y}.html")
+        why = PR.page_problem(html, min_bytes)
+        if why:
+            problems.append(f"{team} {y}: {why} (HTTP {c})")
+            held = c in (403, 429)
+            continue
+        p = os.path.join(CACHE, n)
+        before = parse_team_season(open(p, encoding="utf-8").read()) if os.path.exists(p) else []
+        if len(parse_team_season(html)) < len(before):
+            problems.append(f"{team} {y}: {len(parse_team_season(html))} coaches on the page, the saved one had {len(before)}")
+            continue
+        open(os.path.join(fresh, n), "w", encoding="utf-8").write(html)
+        names.append(n)
+    rc = PR.report(f"team pages of {now - 1}-{str(now)[2:]}", problems, len(names), held)
+    if rc != PR.OK:
+        return rc
+    PR.swap_in(CACHE, fresh, names)
+    return PR.OK
 
 
 def parse_all(log=print):
@@ -430,16 +473,25 @@ def parse_all(log=print):
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "parse"
     if cmd == "refresh":
-        rc = refresh(active="--active" in sys.argv)
+        sys.path.insert(0, os.path.join(HERE, ".."))
+        import page_refresh as PR
+        try:
+            with PR.br_lock("br_coaches refresh"):    # never beside the GM pull or the Contract tab's refresh
+                rc = refresh(active="--active" in sys.argv) or refresh_teams(parse_all())
+        except PR.Locked as e:
+            print(f"another Basketball-Reference job is running ({e}): nothing fetched")
+            sys.exit(PR.REFUSED)
         if rc:
             sys.exit(rc)
-        fetch_teams(parse_all())                  # the season in progress's team pages (re-read when a day old), then parse
         parse_all()
-    elif cmd == "fetch":
-        fetch_all()
-        fetch_teams(parse_all())
-    elif cmd == "teams":
-        fetch_teams(parse_all())
+    elif cmd in ("fetch", "teams"):
+        try:
+            if cmd == "fetch":
+                fetch_all()
+            fetch_teams(parse_all())
+        except Held as e:
+            print(e)
+            sys.exit(3)                               # page_refresh.REFUSED
         parse_all()
     else:
         parse_all()
