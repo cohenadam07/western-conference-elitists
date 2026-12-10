@@ -247,11 +247,11 @@ def card(e, fetch, bridge):
         pair = frozenset((x.get('athlete') or {}).get('$ref') for x in c.get('competitors', []))
         if pair in seen:
             continue
-        seen.add(pair)
         try:
             st = status(c, fetch)
             if re.search(r'CANCEL|POSTPONE', ((st.get('type') or {}).get('name') or '')):
-                continue                                         # called off: not a fight
+                continue                                         # called off: not a fight, and not his pair's slot
+            seen.add(pair)                                       # (a rebooked bout lower on the card still counts)
             f = fight(e, c, fetch, bridge, new, recs, st)
         except SourceBlocked:
             raise

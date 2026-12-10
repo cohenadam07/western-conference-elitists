@@ -373,6 +373,14 @@ class FightsFromESPN(unittest.TestCase):
         _, fights, _, _ = espn_fights.card(ev, espn_fetch([ev], pages), espn_fights.Bridge(FIGHTERS, HEADS))
         self.assertEqual(sorted(fights), ['espn:c1', 'espn:c2', 'espn:c3'])
 
+    def test_a_called_off_copy_above_the_real_bout_does_not_hide_it(self):
+        bouts = [DEC5[0], ('c4', 2, 'r3', 'r4', 1, 'KO/TKO', 'Punches', 'Head', [], 3), DEC5[2],
+                 ('c5', 5, 'r3', 'r4', 1, 'KO/TKO', 'Punches', 'Head', [], 3)]       # booked twice: c4 called off
+        ev, pages = espn_card(bouts=bouts)
+        pages[f'{L}/events/9/competitions/c4/status'] = {'type': {'state': 'post', 'name': 'STATUS_CANCELED'}}
+        _, fights, _, _ = espn_fights.card(ev, espn_fetch([ev], pages), espn_fights.Bridge(FIGHTERS, HEADS))
+        self.assertEqual(sorted(fights), ['espn:c1', 'espn:c3', 'espn:c5'])
+
     def test_a_breakdown_that_does_not_add_up_holds_the_card(self):
         ev, pages = espn_card(bouts=DEC5)
         doc = pages[f'{L}/events/9/competitions/c2/competitors/r3/statistics']
