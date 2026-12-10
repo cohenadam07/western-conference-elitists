@@ -29,7 +29,7 @@ const VIEW = "Grades are the model's view, not a verdict."
 const tt = (v) => (v == null ? 'n/a' : `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v).toFixed(Math.abs(v) >= 0.1 || v === 0 ? 2 : 3)}`)
 // salaries: from 2005-06 (pipeline/basketball/gm/SALARY_SLOTS.md); null where not on file
 const SAL_SPELL = ['payroll_per_season', 'tax_paid', 'dead_money', 'value_per_dollar', 'cap_outlook', 'cap_management']
-const SAL_DEC = ['salary_cost', 'cap_hit', 'value_per_dollar', 'dead_money', 'years_of_control', 'cost_grade', 'cost_grade_turned_out', 'market_would_pay']
+const SAL_DEC = ['salary_cost', 'cap_hit', 'value_per_dollar', 'dead_money', 'years_of_control', 'cost_grade', 'cost_grade_turned_out', 'market_would_pay', 'contract_last_season', 'in_progress', 'cost_grade_1_1_0', 'cost_grade_turned_out_1_1_0', 'owed_after_waiver']
 const pickNull = (o, ks) => Object.fromEntries(ks.map((k) => [k, o[k] ?? null]))
 const SALNOTE = (m) => (m.salaries && m.salaries.available ? '' : `Salaries: not in NBA GM Savant yet (they arrive in ${(m.salaries && m.salaries.arrives) || '1.1.0'}); value is counted without what it cost, so the salary fields are null.`)
 const TITLES = (m) => `expected titles: each season simulated on its real schedule, seeding and bracket; blended = points + ${Math.round(m.titles.lambda)} x expected titles added (one title = ${Math.round(m.titles.lambda)} points, set so each is half the spread across GM spells)`
@@ -125,7 +125,8 @@ export async function gmLeaders({ board = 'all', limit = 10 }) {
   return { structured, text: `${s.label}: ${s.verdict}, so no percentiles. Savant points, how it turned out.\nMost: ${structured.top.map((x) => `${x.name} ${x.team_era} ${sgn(x.value)}`).join('; ')}\nLeast: ${structured.bottom.map((x) => `${x.name} ${x.team_era} ${sgn(x.value)}`).join('; ')}` }
 }
 
-const TYPES = ['trade', 'draft', 'signing', 're-signing', 'extension', 'left in free agency', 'waiver', 'release', 'waiver claim', 'sign-and-trade', 'coach hire', 'coach firing']
+const TYPES = ['trade', 'draft', 'signed draft pick', 'signed and traded', 'signing', 're-signing', 'extension', 'left in free agency', 'waiver', 'release', 'waiver claim', 'sign-and-trade', 'coach hire', 'coach firing']
+const NO_GRADE = new Set(['signed draft pick', 'signed and traded'])   // the draft or the trade counts him (B33)
 export async function gmDecisions({ gm, type, team, limit = 25 }) {
   const idx = await loadIndex()
   // B41: the NBA's codes (BKN CHA PHX) since Dec 2026; the old ones (BRK CHO PHO, and old cities) still work, by the
@@ -134,12 +135,14 @@ export async function gmDecisions({ gm, type, team, limit = 25 }) {
   const r = await find(gm)
   const g = await loadGm(r.file)
   const rows = g.decisions.filter((d) => (!type || d.type === type) && (!team || d.team === team))
-  const by = rows.slice().sort((a, b) => Math.abs((b.turned_out || 0) * b.weight) - Math.abs((a.turned_out || 0) * a.weight)).slice(0, limit)
+  // biggest first; a signing judged without salaries is not ranked beside the grades against pay: after them, labeled
+  const big = (a, b) => Math.abs((b.turned_out || 0) * b.weight) - Math.abs((a.turned_out || 0) * a.weight)
+  const by = [...rows.filter((d) => d.ranked !== false).sort(big), ...rows.filter((d) => d.ranked === false).sort(big)].slice(0, limit)
   const decisions = by.map((d) => ({ decision_id: d.id, date: d.date, official: d.official, type: d.type, team: d.team, what: d.label, at_time: d.at_time, turned_out: d.turned_out, weight: d.weight,
     titles_at_time: d.titles_at_time ?? null, titles_turned_out: d.titles_turned_out ?? null, blended_turned_out: d.blended_turned_out ?? null,
-    at_time_note: d.at_time_note || null, turned_out_note: d.turned_out_note || null, low_confidence: d.low_confidence, models: d.models || [], grade_version: d.grade_version, ...pickNull(d, SAL_DEC) }))
+    at_time_note: d.at_time_note || null, turned_out_note: d.turned_out_note || null, graded_on: NO_GRADE.has(d.type) ? null : d.basis ?? null, ranked: d.ranked !== false, grade_runs_low: !!d.runs_low, value_10y_at_time: d.value_at_time ?? null, value_10y_turned_out: d.value_turned_out ?? null, low_confidence: d.low_confidence, models: d.models || [], grade_version: d.grade_version, ...pickNull(d, SAL_DEC) }))
   const structured = { gm: { id: r.file, name: g.name, url: gmUrl(r.file) }, total: rows.length, count: decisions.length, decisions, data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
-  return { structured, text: `${g.name}: ${rows.length} decisions${type ? ` (${type})` : ''}, the ${decisions.length} biggest by how they turned out (${POINTS}; at the time | turned out | expected titles, turned out | blended):\n${decisions.map((d) => `${d.date} ${d.team} ${d.type}: ${d.what.slice(0, 160)} | ${d.at_time == null ? 'not graded at the time' : sgn(d.at_time)} | ${d.turned_out == null && d.turned_out_note ? 'too early' : sgn(d.turned_out)} | ${tt(d.titles_turned_out)} | ${sgn(d.blended_turned_out)}${d.weight < 1 ? ` (his share ${Math.round(d.weight * 100)}%)` : ''}${d.low_confidence.length ? ' (low confidence)' : ''}`).join('\n')}\nEvery decision: savant_data nba gm_decisions.${SALNOTE(idx.meta) ? ` ${SALNOTE(idx.meta)}` : ''} ${VIEW}` }
+  return { structured, text: `${g.name}: ${rows.length} decisions${type ? ` (${type})` : ''}, the ${decisions.length} biggest by how they turned out (${POINTS}; signings, re-signings and extensions with a contract on file: value over what he was paid; at the time | turned out | expected titles, turned out | blended):\n${decisions.map((d) => `${d.date} ${d.team} ${d.type}: ${d.what.slice(0, 160)} | ${d.at_time == null ? (NO_GRADE.has(d.type) ? 'no grade of its own' : 'not graded at the time') : sgn(d.at_time)} | ${d.turned_out == null ? (d.turned_out_note ? 'too early' : NO_GRADE.has(d.type) ? 'no grade of its own' : sgn(d.turned_out)) : sgn(d.turned_out)}${d.in_progress ? ' (contract in progress)' : ''}${d.grade_runs_low ? ' (reads low: young max deal)' : ''}${d.ranked ? '' : ' (judged without salaries: not ranked)'} | ${d.titles_turned_out == null ? '-' : tt(d.titles_turned_out)} | ${d.blended_turned_out == null ? '-' : sgn(d.blended_turned_out)}${d.weight < 1 ? ` (his share ${Math.round(d.weight * 100)}%)` : ''}${d.low_confidence.length ? ' (low confidence)' : ''}`).join('\n')}\nEvery decision: savant_data nba gm_decisions.${SALNOTE(idx.meta) ? ` ${SALNOTE(idx.meta)}` : ''} ${VIEW}` }
 }
 
 function flat(a, depth = 0, out = []) {

@@ -582,14 +582,14 @@ const EXPL = {
   "what": "The value of the roster and picks he handed to the next GM. For an active GM, who hasn't handed the team on yet, it is the projected value of his current roster, and it updates nightly.",
   "how": "Every player and pick on the books that day, ten seasons ahead (5% a year). For a finished tenure: what the team actually got, with seasons not played yet weighted by expected control. For an active GM: the projected value of the players and picks on the books today, weighted by the chance the team still controls them (his share of it where two people run the team); it is recalculated with each nightly refresh. Each later season is weighted by the chance the team still controls the player then: 1 while his contract runs (a contract follows him through trades; a sign-and-trade ends it), then the yearly rate at which teams have kept players like him (projected value, age, seasons in the league, restricted or unrestricted, time with the team), and the average curve by years ahead where his contract is not on file. A pick counts in full through its first-round rookie deal, then at the same rates. Valued the day charge of the team changed hands. When no source dates a handover, the days in between are shared: decisions are split, and so is the roster, half at the first day and half at the last. Where the shared days end within 15 days after opening night, the at-the-time figure is taken the day before it, and the as-it-turned-out figure on the last shared day, so a player drafted in those days counts for what he became, shared like his draft. What one GM left always equals what the next inherited, on the same basis.",
   "data": "The transaction ledger; Savant value for seasons played; our projection and pick models for seasons not played yet.",
-  "limits": "Contract lengths are the seasons actually played out, so a player's later opt-out or waiver shortens the contract it is read from: some hindsight in the at-the-time values. Option history before 2026-27 is not on file. The rates are an average: a star who always re-signed is counted below what happened. Projections are the model's view on that day."
+  "limits": "A contract ends at the player's next signing with any team, a declined option or a waiver, and most are read from the seasons he played out: some hindsight in the at-the-time values. Option history before 2026-27 is mostly not on file. The rates are an average: a star who always re-signed is counted below what happened. Projections are the model's view on that day."
  },
  "inherited": {
   "title": "Inherited",
   "what": "The value of the roster and picks he was handed on his first day.",
   "how": "As Left behind, on his first day. Subtracted, so a GM is not credited for talent that was already there. When what he took over is at least twice everything else in his number combined (his production and what he left), the card names the inherited players who made up most of it. Valued the day charge of the team changed hands. When no source dates a handover, the days in between are shared: decisions are split, and so is the roster, half at the first day and half at the last. Where the shared days end within 15 days after opening night, the at-the-time figure is taken the day before it, and the as-it-turned-out figure on the last shared day, so a player drafted in those days counts for what he became, shared like his draft. What one GM left always equals what the next inherited, on the same basis. For an active GM it is the projection on that day, while the previous GM's card shows what the roster went on to produce, so those two figures differ.",
   "data": "As Left behind.",
-  "limits": "Contract lengths are the seasons actually played out, so a player's later opt-out or waiver shortens the contract it is read from: some hindsight in the at-the-time values. Option history before 2026-27 is not on file. The rates are an average: a star who always re-signed is counted below what happened."
+  "limits": "A contract ends at the player's next signing with any team, a declined option or a waiver, and most are read from the seasons he played out: some hindsight in the at-the-time values. Option history before 2026-27 is mostly not on file. The rates are an average: a star who always re-signed is counted below what happened."
  },
  "player_line": {
   "title": "Player-value line",
@@ -683,11 +683,11 @@ const EXPL = {
   "limits": "Contract types are missing for some older signings."
  },
  "resign": {
-  "title": "Re-signing and extensions",
-  "what": "The value of the players he kept.",
-  "how": "Each re-signed or extended player's value over the next ten seasons at 5%: the value kept by not letting him go. It is shown, not added: no player moves, so the move that brought him in already holds that value. A signing counts as a re-signing when his team held his rights just before (his previous contract or draft rights).",
+  "title": "Value of players kept",
+  "what": "The value of the players he re-signed or extended. Not a grade: it ignores what they were paid and for how long.",
+  "how": "Each re-signed or extended player's value over the next ten seasons at 5%. It is shown, not added: no player moves, so the move that brought him in already holds that value. Two contracts are not counted: a team's own draft pick signing his first contract, before he has played a season (the draft counts him), and the signing half of a sign-and-trade (the trade counts him).",
   "data": "The transaction ledger, Savant value.",
-  "limits": "This rewards having stars to re-sign, so it is on its own scale and gets no percentile. Against cost (its own row) it does not repeat either."
+  "limits": "It rewards having stars to re-sign, so it is on its own scale and gets no percentile. The grade is Re-signing and extensions against cost."
  },
  "development": {
   "title": "Development",
@@ -762,14 +762,14 @@ const EXPL = {
  "at_time": {
   "title": "At the time",
   "what": "The decision's grade with only what was known that day.",
-  "how": "Projected value gained minus projected value given up, from models fit only on seasons before the decision. Tap the number for the model version.",
+  "how": "Projected value gained minus projected value given up, from models fit only on seasons before the decision. For a signing, re-signing or extension with its contract on file (2005-06 on): value over what he was paid, over the contract. Tap the number for the model version.",
   "data": "Point-in-time snapshots stored for every decision.",
-  "limits": "Blank before 1985 (not enough earlier seasons) and for drafts without a consensus board."
+  "limits": "Blank before 1985 (not enough earlier seasons), for drafts without a consensus board, for a drafted player's first contract (the draft grade counts him), and for the signing half of a sign-and-trade (the trade counts him). A signing with no contract on file is judged without salaries."
  },
  "turned_out": {
   "title": "How it turned out",
   "what": "The decision's grade looking back.",
-  "how": "What the decision actually produced: what came in minus what went out, each at its own production from that day on, plus projections for seasons not yet played; ten seasons ahead at 5%. A re-signing shows the value it kept, which is not added to his totals.",
+  "how": "What the decision actually produced: what came in minus what went out, each at its own production from that day on, plus projections for seasons not yet played; ten seasons ahead at 5%. For a signing, re-signing or extension with its contract on file: what he produced over the contract against what he was paid; a ring marks a contract still running, whose seasons to come count today's projection.",
   "data": "Savant value, the transaction ledger.",
   "limits": "Recent decisions are mostly projection."
  },
@@ -937,16 +937,16 @@ const EXPL = {
  "cost_fa": {
   "title": "Free agency against cost",
   "what": "How much more his signings were worth than what they were paid, in Savant points.",
-  "how": "A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, position and contract length were paid that summer. At signing: the pay the model predicts minus his actual pay, turned into points at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.",
-  "data": "Verified salaries from the Contract tab; GM Savant's projection on the day he signed; Savant value.",
-  "limits": "From 2005-06: earlier signings are judged without salaries. Seasons through 2025-26 only, so a deal still running is graded on the part already played. Max deals grade below zero on average because max-deal players are paid more than their projections predict, not because the projections sell stars short: checked against what the top 10% went on to produce, the projections run slightly high, and for max-deal players they land on target. It does not repeat from one half of a GM's deals to the other, so it has no percentile."
+  "how": "A market model, fitted on every signing and extension since 2005-06, says what a player like him was paid that summer: his projected value, age and contract length and what else was known that day (the inputs kept are the ones that predicted pay better out of sample); what he was paid before is left out on purpose, so a market grade never depends on his last contract. A maximum salary only says the market would have paid at least that, and a minimum that it would have paid at most that. At signing: the pay the model predicts (no less than his minimum) minus his actual pay, turned into points at that summer's price, over every season of the contract, played or not, through any trade. As it turned out: what he produced in seasons played, what he has produced so far plus the rest projected in the season in progress, and today's projection after it. A contract ends at his next signing with any team or a declined option. A waived contract is graded at the time as signed; as it turned out, the seasons after the waiver produce nothing and cost what the team still owed.",
+  "data": "Verified salaries from the Contract tab; GM Savant's projection on the day he signed; Savant value. For seasons whose cap is not set, the Contract tab's projection.",
+  "limits": "From 2005-06: earlier signings are judged without salaries, and are not ranked beside these. A contract still running is marked in progress, and its grade moves until it ends. A young player's max deal signed on or right after his rookie deal reads low (marked): the projection underrates young stars until the models are revisited. Which deals come out as minimums or maximums is partly chance; the model is checked each night against what an exactly right model would show."
  },
  "cost_resign": {
   "title": "Re-signing and extensions against cost",
   "what": "How much more the players he kept were worth than what keeping them cost, in Savant points.",
-  "how": "As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract.",
+  "how": "As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract. An extension's seasons start after the contract it extends. A team's own draft pick signing his first contract, before he has played a season, is not a re-signing: the draft grade already counts him. Nor is the signing half of a sign-and-trade: the trade does.",
   "data": "As Free agency against cost; extensions from GM Savant's record.",
-  "limits": "From 2005-06, and through 2025-26. Most max deals are re-signings or extensions, and max deals grade below zero on average (see Free agency against cost). Some extensions are not on file (LeBron James, 2021). It does not repeat from one half of a GM's deals to the other, so it has no percentile."
+  "limits": "From 2005-06. A contract still running is marked in progress. A young player's max or near-max extension on his rookie deal reads low, and is marked: the projection underrates young stars. Extensions before 2020 are mostly not on file."
  },
  "cap_management": {
   "title": "Cap management",
@@ -961,6 +961,13 @@ const EXPL = {
   "how": "For a GM: his teams' points above an average team divided by their payroll, over his seasons with every salary on file. For a decision: what it turned out to be worth divided by the salary it committed.",
   "data": "The Contract tab's payrolls and salaries; GM Savant's points.",
   "limits": "From 2005-06. A dollar bought less as the cap rose, so compare GMs of the same years."
+ },
+ "value10": {
+  "title": "Value over ten seasons (not a grade)",
+  "what": "What the player was projected to be worth, and turned out to be worth, to the team over ten seasons, whatever the contract's length or pay.",
+  "how": "Until 1.2.0 this was a signing's, re-signing's or extension's grade. The grade is now value over what he was paid, over the contract.",
+  "data": "The transaction ledger, Savant value.",
+  "limits": "It says nothing about the price."
  }
 };
 'use strict';
@@ -1234,14 +1241,14 @@ function skills(s) {
     ['Holding young players', (d.holding || {}).turned_out, `${(d.holding || {}).holds || 0} windows he kept a young player through; against an average GM, not added to GM Value Added`, 'holding'],
     ['Coach hiring and firing', d.coach_hiring, 'scored from 2002-03', 'coach'],
   ];
-  const re = ['Re-signing and extensions', d.re_signing, 'its own scale: the value of players kept; may reflect the stars he had', 'resign', 'resign'];
+  const re = ['Value of players kept', d.re_signing, 'not a grade: ten seasons of the players he re-signed or extended, whatever they were paid', 'resign', 'resign'];
   const max = Math.max(...rows.map((r) => Math.abs(r[1] || 0)), 1);
   const pass = (d.drafting.passed_on || []).map((x) => `${x.year}: took ${esc(x.took)} at ${x.slot}; ${esc(x.passed_on)} went ${x.their_slot}th (${sgn(x.by)})`).join(' · ');
   const tw = d.trades.by_window || {}, bs = d.trades.buying_vs_selling || {};
   // the same deals against what they cost (from 2005-06): points a deal was worth beyond what its pay bought
-  const co = d.cost, cr = co ? [['Free agency against cost', co.fa, co.fa_at_time, co.fa_n, co.fa_pay, co.fa_biggest, 'cost_fa'], ['Re-signing and extensions against cost', co.resign, co.resign_at_time, co.resign_n, co.resign_pay, co.resign_biggest, 'cost_resign']].filter((r) => r[3]) : [];
+  const co = d.cost, cr = co ? [['Free agency against cost', co.fa, co.fa_at_time, co.fa_n, co.fa_pay, co.fa_biggest, 'cost_fa', co.fa_running], ['Re-signing and extensions against cost', co.resign, co.resign_at_time, co.resign_n, co.resign_pay, co.resign_biggest, 'cost_resign', co.resign_running]].filter((r) => r[3]) : [];
   const cmax = Math.max(...cr.map((r) => Math.abs(r[1] || 0)), 1) * 1.1;
-  const costBlock = cr.length ? `<div class="group-h">Against cost, from 2005-06</div>` + cr.map((r) => vbar(r[0], r[1] || 0, cmax, `${r[1] == null ? 'no deal has run out yet, so 0 as it turned out; ' : ''}${r[3]} deal${r[3] === 1 ? '' : 's'}, ${money(r[4])}; at signing ${sgn(r[2])}${r[5].length ? ` · biggest: ${r[5].map((x) => `${x.player} ${sgn(x.turned_out)}`).join(', ')}` : ''}`, r[6])).join('') : '';
+  const costBlock = cr.length ? `<div class="group-h">Against cost, from 2005-06</div>` + cr.map((r) => vbar(r[0], r[1] || 0, cmax, `${r[3]} deal${r[3] === 1 ? '' : 's'}${r[7] ? ` (${r[7]} still running: today's projection of what is left)` : ''}, ${money(r[4])}; at signing ${sgn(r[2])}${r[5].length ? ` · biggest: ${r[5].map((x) => `${x.player} ${sgn(x.turned_out)}`).join(', ')}` : ''}`, r[6])).join('') : '';
   $('skills').innerHTML = rows.map((r) => vbar(r[0], r[1] || 0, max, r[2], r[3], r[4] ? soon(r[4]) : '')).join('') +
     `<div class="group-h">On its own scale</div>` + vbar(re[0], re[1] || 0, Math.max(Math.abs(re[1] || 0), 1) * 1.25, re[2], re[3], soon(re[4])) + costBlock +
     `<div class="cap">${info('windows')} Trades by window: deadline ${sgn(tw.deadline)}, offseason ${sgn(tw.offseason)}, other ${sgn(tw.other)} · buying ${sgn(bs.buying)}, selling ${sgn(bs.selling)}` +
@@ -1336,9 +1343,9 @@ function log() {
   const sal = D.some((d) => d.salary_cost != null);
   $('logNote').innerHTML = LOGTYPE === 'left in free agency' ? `Players whose rights ended and who signed elsewhere ${info('left_fa')}.` : '';
   $('logNote').hidden = !$('logNote').innerHTML;
-  $('log').innerHTML = `<tr><th>Date</th><th>Team</th><th>Decision</th><th>At the time ${info('at_time')}</th><th>How it turned out ${info('turned_out')}</th><th>Titles, at the time ${info('dec_titles')}</th><th>Titles, turned out ${info('dec_titles')}</th><th>Blended ${info('dec_blended')}</th>${sal ? `<th>Cost</th><th>Cap hit</th><th>Value per $1M</th><th>Dead money</th><th>Years under contract</th><th>Against cost, at signing ${info('cost_fa')}</th><th>Against cost, turned out ${info('cost_fa')}</th>` : ''}<th>His share ${info('share')}</th><th>Graded by ${info('graded_by')}</th></tr>` + rows.slice(0, 400).map((d) => `<tr>
+  $('log').innerHTML = `<tr><th>Date</th><th>Team</th><th>Decision</th><th>At the time ${info('at_time')}</th><th>How it turned out ${info('turned_out')}</th><th>Titles, at the time ${info('dec_titles')}</th><th>Titles, turned out ${info('dec_titles')}</th><th>Blended ${info('dec_blended')}</th>${sal ? `<th>Cost</th><th>Cap hit</th><th>Value per $1M</th><th>Dead money</th><th>Years under contract</th><th>Value over ten seasons, at the time (not a grade) ${info('value10')}</th><th>Value over ten seasons, turned out (not a grade) ${info('value10')}</th>` : ''}<th>His share ${info('share')}</th><th>Graded by ${info('graded_by')}</th></tr>` + rows.slice(0, 400).map((d) => `<tr>
     <td>${esc(d.date)}</td><td>${esc(d.team_name || d.team)}</td><td class="dl">${d.player_id && !d.label.includes(' traded ') ? pl(d.player_id, d.label) : esc(d.label.length > 140 ? d.label.slice(0, 137) + '…' : d.label)}${d.coach_id ? ` <a href="${COACH}${encodeURIComponent(d.coach_id)}">coach</a>` : ''}${d.type === 'left in free agency' ? ` ${info('left_fa')}` : ''}${d.type === 'draft' ? ` <span class="ts">${boardNote(d)}</span>` : ''}${d.low_confidence.length ? ` ${tip(d.low_confidence.join('; '), 'low confidence', 'lc')}${info('low_conf')}` : ''}</td>
-    <td>${tip(d.at_time_note || (d.models || []).join(', '), d.at_time == null ? '<span class="na">—</span>' : sgn(d.at_time))}</td><td>${d.turned_out == null && d.turned_out_note ? `<span class="na">too early</span>` : sgn(d.turned_out)}</td><td class="tn">${td3(d.titles_at_time)}</td><td class="tn">${td3(d.titles_turned_out)}</td><td>${sgn(d.blended_turned_out)}</td>${sal ? `<td>${money(d.salary_cost)}</td><td>${money(d.cap_hit)}</td><td>${vpd(d.value_per_dollar)}</td><td>${money(d.dead_money)}</td><td>${d.years_of_control ?? '—'}</td><td>${d.cost_grade == null ? '—' : sgn(d.cost_grade)}</td><td>${d.cost_grade_turned_out == null ? '—' : sgn(d.cost_grade_turned_out)}</td>` : ''}<td>${d.weight < 1 ? Math.round(d.weight * 100) + '%' : ''}</td><td class="gb">${tip(`Graded by ${(d.models || []).join(', ') || 'no model'}; grade version ${d.grade_version || ''}${d.frozen_on ? `; frozen ${d.frozen_on}` : ''}`, esc((d.models || []).join(', ') || '—') + (d.frozen_on ? ` · frozen ${esc(d.frozen_on)}` : ''))}</td></tr>`).join('');
+    <td>${tip(d.at_time_note || (d.models || []).join(', '), d.at_time == null ? '<span class="na">—</span>' : sgn(d.at_time))}${d.runs_low ? ` ${tip('A young player\'s max deal on or right after his rookie deal: the projection underrates young stars, so this reads low until the models are revisited.', '<span class="ring"></span><span class="ts">reads low</span>')}` : ''}${d.ranked === false ? ` ${tip('Judged without salaries: value, not value over pay, so it is not ranked beside the grades against pay.', '<span class="ts">not ranked</span>')}` : ''}</td><td>${d.turned_out == null ? (d.turned_out_note ? '<span class="na">too early</span>' : '<span class="na">—</span>') : d.cost_note && d.in_progress ? tip(d.cost_note, `<span class="ring"></span>${sgn(d.turned_out)}`) : sgn(d.turned_out)}</td><td class="tn">${td3(d.titles_at_time)}</td><td class="tn">${td3(d.titles_turned_out)}</td><td>${d.blended_turned_out == null ? '<span class="na">—</span>' : sgn(d.blended_turned_out)}</td>${sal ? `<td>${money(d.salary_cost)}</td><td>${money(d.cap_hit)}</td><td>${vpd(d.value_per_dollar)}</td><td>${money(d.dead_money)}</td><td>${d.years_of_control ?? '—'}</td><td>${d.value_at_time == null ? '—' : sgn(d.value_at_time)}</td><td>${d.value_turned_out == null ? '—' : sgn(d.value_turned_out)}</td>` : ''}<td>${d.weight < 1 ? Math.round(d.weight * 100) + '%' : ''}</td><td class="gb">${tip(`Graded by ${(d.models || []).join(', ') || 'no model'}; grade version ${d.grade_version || ''}${d.frozen_on ? `; frozen ${d.frozen_on}` : ''}`, esc((d.models || []).join(', ') || '—') + (d.frozen_on ? ` · frozen ${esc(d.frozen_on)}` : ''))}</td></tr>`).join('');
   $('logMore').textContent = rows.length > 400 ? `Showing the latest 400 of ${rows.length}. Every one is in the Data Room (nba gm_decisions).` : `Grades by ${CUR.decisions[0] ? CUR.decisions[0].grade_version : ''}; tap an at-the-time grade for the model that made it.`;
 }
 

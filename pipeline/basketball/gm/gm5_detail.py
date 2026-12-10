@@ -96,6 +96,7 @@ def costs_of(sp):
         al = [(c, w) for c, w in xs if c['type'] == t]
         out[k] = round(sum(c['turned_out'] * w for c, w in done), 1) if done else None
         out[k + '_at_time'] = round(sum(c['at_time'] * w for c, w in al), 1) if al else None
+        out[k + '_running'] = sum(1 for c, w in al if c.get('in_progress'))
         out[k + '_n'], out[k + '_pay'] = len(al), int(round(sum(c['pay'] * w for c, w in al)))
         top = sorted(done, key=lambda x: -abs(x[0]['turned_out'] * x[1]))[:3]
         out[k + '_biggest'] = [{'player': c['player'], 'signed': c['agreed'], 'turned_out': round(c['turned_out'] * w, 1), 'at_time': round(c['at_time'] * w, 1)} for c, w in top]
@@ -274,7 +275,7 @@ def detail(sp):
                    'worst_partner': min(((k, round(v, 1)) for k, v in partners.items()), key=lambda x: (x[1], x[0])) if partners else None,
                    'risk_sd_at_time': round(float(np.std(at_)), 1) if len(at_ := [d['at_time'] for d, w in tr if d['at_time'] is not None]) > 2 else None},
         'free_agency': {'stars': round(sum(d['turned_out'] * w for d, w in sg if (d['at_time'] or 0) >= 300), 1),
-                        'role': round(sum(d['turned_out'] * w for d, w in sg if (d['at_time'] or 0) < 300), 1), 'value_per_dollar': 'pending the Contract tab'},
+                        'role': round(sum(d['turned_out'] * w for d, w in sg if (d['at_time'] or 0) < 300), 1)},
         'role_players': round(sum(d['turned_out'] * w for d, w in sg if d.get('contract') in ('two-way', '10-day', 'exhibit 10'))
                               + sum(d['turned_out'] * w for d, w in drg if d['round'] == 2), 1),
         're_signing': round(sum(d['turned_out'] * w for d, w in decs if d['type'] in ('re-signing', 'extension')), 1),
@@ -284,7 +285,6 @@ def detail(sp):
                  'grade_gap': sp['luck_gap']},
         'style': {'decisions_per_season': round(len(decs) / max(sp['seasons'], 0.25), 1),
                   'mix': dict(collections.Counter(d['type'] for d, w in decs)), 'age_acquired': round(float(np.mean(ages)), 1) if ages else None},
-        'cap_management': 'pending the Contract tab',
     }
 
 

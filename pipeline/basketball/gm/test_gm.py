@@ -221,6 +221,116 @@ class Incremental(unittest.TestCase):
         self.assertEqual(second, full)
 
 
+class ContractGrades(unittest.TestCase):
+    """1.2.0: a drafted player's first contract has no grade of its own, and a signing is graded by what it cost."""
+    def test_signed_draft_picks(self):
+        D = load('gm_decisions.json')
+        sd = [d for d in D if d['type'] == 'signed draft pick']
+        self.assertGreater(len(sd), 800)          # 868 on Dec 9 2026 (968 before B33, about 100 of them later contracts)
+        self.assertTrue(all(d['at_time'] is None and d['turned_out'] is None and not d['additive'] for d in sd))
+        self.assertTrue(all((d.get('was') or {}).get('type') in ('signing', 're-signing') for d in sd))
+        first = {}
+        for d in sorted(D, key=lambda d: d['agreed']):
+            if d['type'] in ('signing', 're-signing', 'signed draft pick') and d.get('asset'):
+                first.setdefault(d['asset'], d['type'])
+        for br in ('wembavi01', 'castlst01', 'harpedy01', 'sochaje01', 'vassede01', 'branhma01'):
+            self.assertEqual(first.get(f'player:{br}'), 'signed draft pick', br)
+        # his second contract is a re-signing, whatever the ledger's rights note says
+        tj = [d['type'] for d in sorted(D, key=lambda d: d['agreed']) if d.get('asset') == 'player:jonestr01' and d['team'] == 'SAS' and d['type'] in ('re-signing', 'signed draft pick')]
+        self.assertEqual(tj, ['signed draft pick', 're-signing'])
+
+    def test_a_first_contract_is_before_he_has_played(self):
+        """B33: a signed draft pick is a contract signed before any season in Basketball-Reference's totals. The ledger
+        lacks some rookie deals, and "no earlier signing on file" alone had tagged 102 later contracts."""
+        import grade as GR
+        D = load('gm_decisions.json')
+        sd = [d for d in D if d['type'] == 'signed draft pick']
+        # read from Basketball-Reference's totals pages here (pagefacts), not through grade.BR_MIN: a second reading that
+        # also fails when a season's totals are missing
+        import pagefacts
+        seen = {(pid, y) for y in range(1980, GR.NOW_SEASON + 1) for pid, *_ in (pagefacts.totals_rows(y) or [])}
+        self.assertGreater(len({y for _, y in seen}), 40)
+        played = lambda d: any((d['asset'].split(':', 1)[1], y) in seen for y in range(1980, GR.season_of(d['agreed'])))
+        late = [(d['asset'], d['agreed']) for d in sd if played(d)]
+        self.assertEqual(late, [], f'{len(late)} signed draft picks were signed after he had played')
+        # Zion Williamson's rookie deal is his draft's (it had been a +810 re-signing)
+        z = [d['type'] for d in D if d.get('asset') == 'player:willizi01' and d['team'] == 'NOP' and d['agreed'] == '2019-07-01']
+        self.assertEqual(z, ['signed draft pick'])
+
+    def test_a_signing_goes_before_its_own_trade_on_the_day(self):
+        """B33 review: with the trade listed first, the signing read the acquiring team as his holder and credited the
+        team that traded him his whole future again. No event on file is in that order, so the rule is tested here."""
+        import grade as GR
+        ev = lambda *xs: [(d, i, {'kind': k, 'from': f, 'to': t}) for i, (d, k, f, t) in enumerate(xs)]
+        kinds = lambda xs: [(x[0], x[2]['kind'], x[2]['from'], x[2]['to']) for x in GR.sign_before_its_trade(xs)]
+        # trade first on the day: the signing goes first
+        self.assertEqual(kinds(ev(('2019-06-30', 'sign', 'POOL', 'GSW'), ('2019-07-07', 'trade', 'GSW', 'BRK'), ('2019-07-07', 're-sign', 'POOL', 'GSW'))),
+                         [('2019-06-30', 'sign', 'POOL', 'GSW'), ('2019-07-07', 're-sign', 'POOL', 'GSW'), ('2019-07-07', 'trade', 'GSW', 'BRK')])
+        # a trade by another team, or a day earlier, stays where it is
+        for xs in (ev(('2019-07-07', 'trade', 'BRK', 'GSW'), ('2019-07-07', 'sign', 'POOL', 'GSW')),
+                   ev(('2019-07-06', 'trade', 'GSW', 'BRK'), ('2019-07-07', 'sign', 'POOL', 'GSW'))):
+            self.assertEqual(kinds(xs), [(x[0], x[2]['kind'], x[2]['from'], x[2]['to']) for x in xs])
+
+    def test_a_sign_and_trade_contract_is_the_trades(self):
+        """B33: the signing half of a sign-and-trade is the trade's, not a re-signing by the team he left, whichever of the
+        two the ledger sorts first on the day. Its stream stays (conserve.py balances with it)."""
+        import grade as GR
+        D = load('gm_decisions.json')
+        row = lambda br, t, day: [d['type'] for d in D if d.get('asset') == f'player:{br}' and d['team'] == t and d['agreed'] == day]
+        for br, t, day in (('duranke01', 'GSW', '2019-07-07'), ('balllo01', 'NOP', '2021-08-08'), ('sextoco01', 'CLE', '2022-09-03'),
+                           ('butleji01', 'PHI', '2019-07-06')):
+            self.assertEqual(row(br, t, day), ['signed and traded'], (br, t, day))
+        # no grade, so no model, whether the night was light or full (a full night had recorded the old grade's model)
+        self.assertEqual([d['decision_id'] for d in D if d['type'] in GR.UNGRADED and d.get('models')], [])
+        st = [d for d in D if d['type'] == 'signed and traded']
+        self.assertGreater(len(st), 40)
+        self.assertTrue(all(d['at_time'] is None and d['turned_out'] is None and d['was']['type'] in ('signing', 're-signing', 'extension') for d in st))
+        # an extension read from the transaction text, signed the day the team traded him (the B33 review): Jimmy Butler,
+        # Miami, Feb 6 2025, had been +390 at the time in Pat Riley's re-signing line
+        self.assertEqual(row('butleji01', 'MIA', '2025-02-06'), ['signed and traded'])
+        # none feeds a skill: not the re-signing line, and no cost credit for the team that signed him (it did not pay it;
+        # whether the team that did should get it is REVIEW Q15)
+        import gm5
+        import salary_slots as SAL
+        self.assertEqual([d['decision_id'] for d in st if gm5.skill_of(d)], [])
+        keys = {(d['team'], d['agreed'], d['asset']) for d in st}
+        self.assertEqual([c for c in SAL.costs(D) if (c['team'], c['agreed'], c['asset']) in keys], [])
+        # a real re-signing is untouched (Tre Jones stays SAS's re-signing in 2023)
+        self.assertEqual(row('jonestr01', 'SAS', '2023-07-18'), ['re-signing'])
+
+    def test_headline_is_the_cost_grade(self):
+        import salary_slots as SAL
+        D = load('gm_decisions.json')
+        n = 0
+        for d in D:
+            h, g = SAL.headline(d), SAL.contract_grade(d)
+            if g:
+                n += 1
+                self.assertEqual((h['at_time'], h['turned_out'], h['basis']), (g['grade'], g['grade_turned_out'], 'value over what he was paid'))
+                self.assertEqual((h['value_at_time'], h['value_turned_out']), (d['at_time'], d['turned_out']))
+            elif d['type'] in SAL.COSTED:
+                self.assertEqual((h['at_time'], h['basis']), (d['at_time'], 'judged without salaries'))
+            else:
+                self.assertEqual((h['at_time'], h['turned_out']), (d['at_time'], d['turned_out']))
+        self.assertGreater(n, 2000)
+        self.assertFalse([d for d in D if any('pending the Contract tab' in x for x in d['low_confidence'])])
+
+    def test_exact_control_and_cost(self):
+        import salary_slots as SAL
+        for br, t, day, n in (('hardeja01', 'HOU', '2020-10-15', 2), ('georgpa01', 'IND', '2017-05-01', 2), ('lillada01', 'POR', '2021-12-03', 4),
+                              ('jonestr01', 'SAS', '2023-12-01', 2), ('jonestr01', 'CHI', '2025-03-01', 1), ('embiijo01', 'PHI', '2017-12-01', 6)):
+            SAL._data()
+            self.assertEqual(SAL._control_on(br, t, day)[0], n, (br, t, day))
+        D = {(d['asset'], d['team'], d['agreed']): d for d in load('gm_decisions.json') if d.get('asset')}
+        f = lambda br, t, day: SAL.decision(D[(f'player:{br}', t, day)])
+        self.assertEqual((f('jonestr01', 'SAS', '2023-07-18')['years_of_control'], f('jonestr01', 'SAS', '2023-07-18')['salary_cost']), (2, 19_000_000))
+        self.assertEqual(f('jonestr01', 'CHI', '2025-07-06')['years_of_control'], 3)
+        self.assertEqual(f('champju02', 'SAS', '2023-07-06')['salary_cost'], 9_000_000)
+        self.assertEqual(f('poeltja01', 'TOR', '2023-07-06')['salary_cost'], 78_000_000)
+        x = f('poeltja01', 'TOR', '2025-07-07')
+        self.assertEqual((x['salary_cost'], x['contract_last_season'], x['in_progress'], x['years_of_control']), (84_084_000, '2029-30', True, 5))
+
+
 class Replay(unittest.TestCase):
     def test_last_replay_matched(self):
         r = open(os.path.join(OUT, 'replay_report.txt')).read()

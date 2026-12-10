@@ -494,6 +494,19 @@
       "gate": "refresh_live.pages_check (exit 4) with acting_check",
       "checks": ["pipeline/basketball/tests_bug_squash_4_coaches.py", "pipeline/basketball/coaching/refresh_live.py", "pipeline/basketball/gm/coach_moves.py"],
       "bugs": ["B27", "B34", "B35"]
+    },
+    {
+      "id": "NBA GM Savant contract types (nba.gm_decisions type: signed draft pick, signed and traded; the re-signing line)",
+      "definition": "A signed draft pick is a team's own draft pick, or draft rights it traded for, on his first contract, signed before any season in Basketball-Reference's totals: no grade of its own, the draft (or the trade for his rights) counts him. A contract or extension the team trades away within three days (SNT_DAYS; a signing goes before its own trade on the day) is the signing half of a sign-and-trade, 'signed and traded': no grade of its own, the trade counts him; its value stream is kept so the team's books balance. Neither is counted in the re-signing line (value of players kept) or the re-signing grade against cost. The stored grade is kept beside it ('was').",
+      "covers": "Every signing and re-signing in the ledger, 1979-80 on: 868 signed draft picks and 60 signed and traded on the Dec 9 2026 state",
+      "inputs": "The transaction ledger (grade.roster_moves), Basketball-Reference's season totals pages (pagefacts.totals_rows)",
+      "second_calc": "checks_bug_squash_4.py reads the published rows and the totals pages with its own code: no signed draft pick after a season he played, and no signing, re-signing or extension graded when the same team trades him within three days (on #109 before B33: 100 and 53; before the review, Butler MIA 2025)",
+      "totals": "Decision count unchanged (32,554); the 60 halves carried +11,240.9 at the time and +14,792.1 as they turned out; every team-season still balances (conserve.py, 1,292 of 1,292)",
+      "cases": "Zion Williamson NOP 2019-07-01 signed draft pick; Kevin Durant GSW 2019-07-07, Lonzo Ball NOP 2021-08-08, Collin Sexton CLE 2022-09-03, Jimmy Butler PHI 2019-07-06 and his MIA extension 2025-02-06 signed and traded; Tre Jones SAS 2023-07-18 a re-signing; James Harden HOU 2016 and Magic Johnson LAL 1996 re-signings, not rookie deals",
+      "outside": "None used: Basketball-Reference's transaction pages are the ledger's own source",
+      "gate": "None at publish; checks_bug_squash_4.py on the built output (after every cloud refresh once its workflow step is on main)",
+      "checks": ["pipeline/basketball/gm/checks_bug_squash_4.py", "pipeline/basketball/gm/test_gm.py", "pipeline/basketball/gm/grade.py"],
+      "bugs": ["B33"]
     }
   ]
 }

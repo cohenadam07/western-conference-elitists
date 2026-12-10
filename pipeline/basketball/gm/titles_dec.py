@@ -160,7 +160,10 @@ def main():
         pending = [b for b in batches if b not in ap.get('titles', {})]
         covered = lambda did: any(batches[b].get('all') or did in batches[b].get('ids', ()) for b in pending)
         changed = []
+        ungraded = {d['decision_id'] for d in D if d['type'] in GR.UNGRADED}
         for did, rec in out.items():
+            if did in ungraded:                           # no grade of its own (1.2.0): a stored one is kept, not shown
+                continue
             if did in F and covered(did):
                 if rec['titles_at_time'] != F[did]:
                     changed.append({'id': did, 'was': F[did], 'now': rec['titles_at_time']})

@@ -14,13 +14,13 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Percentile
 
-**What it is.** Where his GM Value Added ranks among every GM spell of two or more seasons since 1979-80 (or among active GMs, on the second bar).
+**What it is.** Where his GM Value Added ranks among every GM spell of two or more finished seasons since 1979-80, counting a season only when he ran at least half its games (or among active GMs, on the second bar).
 
 **How it's calculated.** The share of spells with a lower number. 50th is the middle; 90th means he beat nine in ten.
 
 **The data.** Every ranked spell in NBA GM Savant; the pool is named on the bar.
 
-**Limits.** A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding and re-signing pass some tests but not both splits, and re-signing likely reflects having stars to re-sign (see How it works).
+**Limits.** A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding passes some tests but not both splits (see How it works).
 
 ## Per season
 
@@ -50,7 +50,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **The data.** The transaction ledger; Savant value for seasons played; our projection and pick models for seasons not played yet.
 
-**Limits.** Contract lengths are the seasons actually played out, so a player's later opt-out or waiver shortens the contract it is read from: some hindsight in the at-the-time values. Option history before 2026-27 is not on file. The rates are an average: a star who always re-signed is counted below what happened. Projections are the model's view on that day.
+**Limits.** A contract ends at the player's next signing with any team, a declined option or a waiver, and most are read from the seasons he played out: some hindsight in the at-the-time values. Option history before 2026-27 is mostly not on file. The rates are an average: a star who always re-signed is counted below what happened. Projections are the model's view on that day.
 
 ## Inherited
 
@@ -60,7 +60,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **The data.** As Left behind.
 
-**Limits.** Contract lengths are the seasons actually played out, so a player's later opt-out or waiver shortens the contract it is read from: some hindsight in the at-the-time values. Option history before 2026-27 is not on file. The rates are an average: a star who always re-signed is counted below what happened.
+**Limits.** A contract ends at the player's next signing with any team, a declined option or a waiver, and most are read from the seasons he played out: some hindsight in the at-the-time values. Option history before 2026-27 is mostly not on file. The rates are an average: a star who always re-signed is counted below what happened.
 
 ## Player-value line
 
@@ -192,15 +192,15 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **Limits.** Contract types are missing for some older signings.
 
-## Re-signing and extensions
+## Value of players kept
 
-**What it is.** The value of the players he kept.
+**What it is.** The value of the players he re-signed or extended. Not a grade: it ignores what they were paid and for how long.
 
-**How it's calculated.** Each re-signed or extended player's value over the next ten seasons at 5%: the value kept by not letting him go. It is shown, not added: no player moves, so the move that brought him in already holds that value. A signing counts as a re-signing when his team held his rights just before (his previous contract or draft rights).
+**How it's calculated.** Each re-signed or extended player's value over the next ten seasons at 5%. It is shown, not added: no player moves, so the move that brought him in already holds that value. Two contracts are not counted: a team's own draft pick signing his first contract, before he has played a season (the draft counts him), and the signing half of a sign-and-trade (the trade counts him).
 
 **The data.** The transaction ledger, Savant value.
 
-**Limits.** This rewards having stars to re-sign, so it is on its own scale and gets no percentile. Against cost (its own row) it does not repeat either.
+**Limits.** It rewards having stars to re-sign, so it is on its own scale and gets no percentile. The grade is Re-signing and extensions against cost.
 
 ## Development
 
@@ -306,17 +306,17 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** The decision's grade with only what was known that day.
 
-**How it's calculated.** Projected value gained minus projected value given up, from models fit only on seasons before the decision. Tap the number for the model version.
+**How it's calculated.** Projected value gained minus projected value given up, from models fit only on seasons before the decision. For a signing, re-signing or extension with its contract on file (2005-06 on): value over what he was paid, over the contract. Tap the number for the model version.
 
 **The data.** Point-in-time snapshots stored for every decision.
 
-**Limits.** Blank before 1985 (not enough earlier seasons) and for drafts without a consensus board.
+**Limits.** Blank before 1985 (not enough earlier seasons), for drafts without a consensus board, for a drafted player's first contract (the draft grade counts him), and for the signing half of a sign-and-trade (the trade counts him). A signing with no contract on file is judged without salaries.
 
 ## How it turned out
 
 **What it is.** The decision's grade looking back.
 
-**How it's calculated.** What the decision actually produced: what came in minus what went out, each at its own production from that day on, plus projections for seasons not yet played; ten seasons ahead at 5%. A re-signing shows the value it kept, which is not added to his totals.
+**How it's calculated.** What the decision actually produced: what came in minus what went out, each at its own production from that day on, plus projections for seasons not yet played; ten seasons ahead at 5%. For a signing, re-signing or extension with its contract on file: what he produced over the contract against what he was paid; a ring marks a contract still running, whose seasons to come count today's projection.
 
 **The data.** Savant value, the transaction ledger.
 
@@ -350,7 +350,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **The data.** Every graded decision, each against the league average for that kind of decision that season (a draft pick against picks in the same range, since bad teams keep picking high). Holding counts each young player kept once, not each window he was kept through.
 
-**Limits.** No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding and re-signing pass some tests but not both splits, and re-signing likely reflects having stars to re-sign, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect.
+**Limits.** No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding passes some tests but not both splits, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect.
 
 ## The executive tree
 
@@ -436,7 +436,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** One number for a GM that counts both the good teams he built and the titles those teams were in position to win.
 
-**How it's calculated.** GM Value Added in points, plus expected titles added times 4,644 points. At that rate the two halves spread GMs out equally across every GM spell since 1979-80, so neither drowns out the other. The slider changes the rate, from wins only to titles only.
+**How it's calculated.** GM Value Added in points, plus expected titles added times 4,823 points. At that rate the two halves spread GMs out equally across every GM spell since 1979-80, so neither drowns out the other. The slider changes the rate, from wins only to titles only.
 
 **The data.** GM Value Added and expected titles added, both from the same luck-adjusted team strength.
 
@@ -446,7 +446,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How many points one expected title is worth in the blend.
 
-**How it's calculated.** The default, 4,644 points a title (about 146 wins), is set so that points and titles each account for half of the spread across every GM spell. The slider runs from wins only (points alone) through the default in the middle to titles only (expected titles added alone). Each position in between is a different rate, shown beside it.
+**How it's calculated.** The default, 4,823 points a title (about 152 wins), is set so that points and titles each account for half of the spread across every GM spell. The slider runs from wins only (points alone) through the default in the middle to titles only (expected titles added alone). Each position in between is a different rate, shown beside it.
 
 **The data.** Every GM spell in NBA GM Savant, finished and active.
 
@@ -536,7 +536,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** The decision's points plus its expected titles at the default rate.
 
-**How it's calculated.** How it turned out, in points, plus expected titles as it turned out times 4,644.
+**How it's calculated.** How it turned out, in points, plus expected titles as it turned out times 4,823.
 
 **The data.** The two grades beside it.
 
@@ -556,21 +556,21 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How much more his signings were worth than what they were paid, in Savant points.
 
-**How it's calculated.** A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, position and contract length were paid that summer. At signing: the pay the model predicts minus his actual pay, turned into points at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.
+**How it's calculated.** A market model, fitted on every signing and extension since 2005-06, says what a player like him was paid that summer: his projected value, age and contract length and what else was known that day (the inputs kept are the ones that predicted pay better out of sample); what he was paid before is left out on purpose, so a market grade never depends on his last contract. A maximum salary only says the market would have paid at least that, and a minimum that it would have paid at most that. At signing: the pay the model predicts (no less than his minimum) minus his actual pay, turned into points at that summer's price, over every season of the contract, played or not, through any trade. As it turned out: what he produced in seasons played, what he has produced so far plus the rest projected in the season in progress, and today's projection after it. A contract ends at his next signing with any team or a declined option. A waived contract is graded at the time as signed; as it turned out, the seasons after the waiver produce nothing and cost what the team still owed.
 
-**The data.** Verified salaries from the Contract tab; GM Savant's projection on the day he signed; Savant value.
+**The data.** Verified salaries from the Contract tab; GM Savant's projection on the day he signed; Savant value. For seasons whose cap is not set, the Contract tab's projection.
 
-**Limits.** From 2005-06: earlier signings are judged without salaries. Seasons through 2025-26 only, so a deal still running is graded on the part already played. Max deals grade below zero on average because max-deal players are paid more than their projections predict, not because the projections sell stars short: checked against what the top 10% went on to produce, the projections run slightly high, and for max-deal players they land on target. It does not repeat from one half of a GM's deals to the other, so it has no percentile.
+**Limits.** From 2005-06: earlier signings are judged without salaries, and are not ranked beside these. A contract still running is marked in progress, and its grade moves until it ends. A young player's max deal signed on or right after his rookie deal reads low (marked): the projection underrates young stars until the models are revisited. Which deals come out as minimums or maximums is partly chance; the model is checked each night against what an exactly right model would show.
 
 ## Re-signing and extensions against cost
 
 **What it is.** How much more the players he kept were worth than what keeping them cost, in Savant points.
 
-**How it's calculated.** As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract.
+**How it's calculated.** As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract. An extension's seasons start after the contract it extends. A team's own draft pick signing his first contract, before he has played a season, is not a re-signing: the draft grade already counts him. Nor is the signing half of a sign-and-trade: the trade does.
 
 **The data.** As Free agency against cost; extensions from GM Savant's record.
 
-**Limits.** From 2005-06, and through 2025-26. Most max deals are re-signings or extensions, and max deals grade below zero on average (see Free agency against cost). Some extensions are not on file (LeBron James, 2021). It does not repeat from one half of a GM's deals to the other, so it has no percentile.
+**Limits.** From 2005-06. A contract still running is marked in progress. A young player's max or near-max extension on his rookie deal reads low, and is marked: the projection underrates young stars. Extensions before 2020 are mostly not on file.
 
 ## Cap management
 
@@ -591,3 +591,13 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **The data.** The Contract tab's payrolls and salaries; GM Savant's points.
 
 **Limits.** From 2005-06. A dollar bought less as the cap rose, so compare GMs of the same years.
+
+## Value over ten seasons (not a grade)
+
+**What it is.** What the player was projected to be worth, and turned out to be worth, to the team over ten seasons, whatever the contract's length or pay.
+
+**How it's calculated.** Until 1.2.0 this was a signing's, re-signing's or extension's grade. The grade is now value over what he was paid, over the contract.
+
+**The data.** The transaction ledger, Savant value.
+
+**Limits.** It says nothing about the price.

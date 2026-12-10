@@ -658,72 +658,57 @@ def two_way_full(season):
 
 def contracts_list(nba_id, br_id, cur):
     """Every contract: the current ones from Module 2 (with Basketball-Reference's length and total), earlier ones from
-    GM Savant's ledger signings, each with the seasons on file after it and their total. A first-round pick's rookie deal
-    is split from what follows it by the CBA's rookie-scale term (rookie_deal), since the ledger has no extensions."""
+    gm_contracts.build, each with the seasons that are its own and their total."""
+    import gm_contracts as GC
+    mine = GC.build(sys.modules[__name__]).get(br_id, []) if br_id else []
     out = []
     cur = [c for c in cur if c['type'] != 'dead money']
     for c in cur:
         ev = next((e for e in c.get('events') or [] if e['kind'] in ('contract', 'extension', 'minimum', 'rest_of_season')), None)
-        out.append({'start': (first_season(c['date_signed']) if c.get('date_signed') else c['seasons'][0]['season'] if c['seasons'] else None), 'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'signed': c.get('date_signed') or (c.get('signed_on') or {}).get('date'),
+        out.append({'start': next((x['start'] for x in mine if x['date'] == c.get('date_signed')), None) or (first_season(c['date_signed']) if c.get('date_signed') else c['seasons'][0]['season'] if c['seasons'] else None), 'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'signed': c.get('date_signed') or (c.get('signed_on') or {}).get('date'),
                     'type': ((c.get('signed_on') or {}).get('contract') or c['type']).replace('-', ' ') if c['type'] == 'not stated' else c['type'],
                     'years': c.get('years'), 'total': (ev or {}).get('total_reported') or c.get('total_value_reported'),
                     'total_basis': 'as reported (Basketball-Reference notes)', 'current': True})
-    hist = sorted({(r['season'], r['team']): r for r in HIST if r['br_id'] == br_id and r['cap_hit'] and not r.get('dead_money')}.values(),
-                  key=lambda r: r['season'])
-    rk = rookie_deal(br_id, hist)
-    rk_seasons = {x[0] for x in rk['seasons']} if rk and 'seasons' in rk else set()
-    current_rookie = any(c['type'] == 'rookie_scale' for c in cur)
-    signs = [e for e in LEDGER.get(br_id, []) if e['kind'] in ('sign', 're-sign') and e['date'] < '2026-07-01']
-    placed_rookie = False
-    for k, e in enumerate(signs):
-        y = int(e['date'][:4]) if e['date'][5:7] >= '07' else int(e['date'][:4]) - 1
-        s0 = f'{y}-{str(y + 1)[2:]}'
-        nxt_sign = signs[k + 1]['date'] if k + 1 < len(signs) else '9999'
-        to = e['to'].replace('BRK', 'BKN').replace('CHO', 'CHA').replace('PHO', 'PHX')
-        if any(c.get('date_signed') and (c['team'] == to and abs((dt.date.fromisoformat(c['date_signed']) - dt.date.fromisoformat(e['date'])).days) <= 30
-                                         or c['date_signed'] == e['date']) for c in cur):
-            continue                                  # the same signing as a current contract (Paul George: signed with PHI
-            #                                           July 6, 2024, now with BOS by trade)
-        later_same = [x['date'] for x in signs[k + 1:] if x['to'].replace('BRK', 'BKN').replace('CHO', 'CHA').replace('PHO', 'PHX') == to]
-        seasons = [r for r in hist if r['season'] >= s0 and r['team'] == to and f"{r['season'][:4]}-07-01" < nxt_sign
-                   # a team lists one salary a season: it goes to his last signing with that team that season (Mo Bamba,
-                   # Utah 2025-26: a camp deal, then two 10-days)
-                   and not any(d <= f"{int(r['season'][:4]) + 1}-06-30" for d in later_same)]
-        if (e.get('contract') or '') == 'two-way':
-            # a two-way record holds only two-way pay: a standard salary that season is the deal he converted to
-            # (Dominick Barlow 2025-26: $3,415,000 is year 1 of his Feb 5, 2026 contract)
-            seasons = [r for r in seasons if r['cap_hit'] <= two_way_full(r['season']) + 1000]
-        base = {'start': s0, 'team': to, 'team_name': (TEAM_AT.get(f'{s0}|{to}') or {}).get('name'), 'source': e.get('source'), 'current': False}
-        if rk_seasons and seasons and seasons[0]['season'] in rk_seasons and s0 != rk['start']:
-            # signed while his rookie deal ran (Joel Embiid, Oct 10, 2017): an extension, from the season after it
-            rest = [r for r in seasons if r['season'] > max(rk_seasons)]
-            if rest:
-                out.append({**base, 'start': rest[0]['season'], 'signed': e['date'], 'type': 'extension', 'years': len(rest),
-                            'total': sum(r['cap_hit'] for r in rest),
-                            'total_basis': 'the seasons after his rookie deal until his next signing on the ledger', 'rules': cite([rk['rule']])})
+    # earlier contracts: gm_contracts.build, the one place that decides which seasons belong to which contract (1.2.0; GM
+    # Savant's grades read the same). A ledger signing that pays no season there (a camp deal, a 10-day, a two-way) is
+    # listed with no seasons.
+    days = lambda d: dt.date.fromisoformat(d).toordinal()
+    is_current = lambda day, team: any(c.get('date_signed') and (c['team'] == team and abs(days(c['date_signed']) - days(day)) <= 30 or c['date_signed'] == day) for c in cur)
+    rk = rookie_deal(br_id, sorted([{'season': x['season'], 'team': x['team'], 'cap_hit': x['pay']} for c in mine for x in c['seasons']], key=lambda r: r['season'])) if br_id in FIRST_PICK else None
+    used = set()
+    for c in mine:
+        if c['seasons'][-1]['season'] >= SEASON and any(x.get('type') != 'dead money' for x in cur):
+            if c['kind'] != 'rookie scale' or any(x['type'] == 'rookie_scale' for x in cur) or c['seasons'][0]['season'] >= SEASON or is_current(c['date'], c['team']):
+                used.add(c['date'])
+                if c['kind'] != 'extension' or is_current(c['date'], c['team']):
+                    continue                          # shown above, as a current contract
+        dated = c['kind'] not in ('inferred',) and not (c['kind'] == 'rookie scale' and c['date'].endswith('-07-01'))
+        n, tot = len(c['seasons']), sum(x['pay'] for x in c['seasons'])
+        basis = 'sum of its seasons on file' + {'waived': ', until he was waived', 'signed elsewhere; the rest is dead money': ', until he signed elsewhere'}.get(c.get('ended') or '', '')
+        rules = {}
+        if c['kind'] == 'rookie scale' and rk and 'rule' in rk:
+            basis = f"his first {n} seasons, the rookie scale's term for a {rk['draft']} pick fitting its amounts" + ('' if dated else ' (signing date not on file)')
+            rules = {'rules': cite([rk['rule']])}
+        elif not dated:
+            basis += ' (its signing is not on file)'
+        if c.get('signed_years') and c['signed_years'] > n:
+            basis += f"; signed for {c['signed_years']} seasons"
+        used.add(c['date'])
+        out.append({'start': c['start'], 'team': c['team'], 'team_name': (TEAM_AT.get(f"{c['start']}|{c['team']}") or {}).get('name'), 'source': c.get('source'), 'current': False,
+                    'signed': c['date'] if dated else None, 'years': n, 'total': tot, 'total_basis': basis, **rules,
+                    'type': {'rookie scale': 'rookie_scale', 'inferred': 'contract', 'draft rights': 'contract', 'signing': c.get('ledger_contract') or 'contract'}.get(c['kind'], c['kind'])})
+    for e in LEDGER.get(br_id, []):
+        if e['kind'] not in ('sign', 're-sign') or e['date'] >= f'{SEASON[:4]}-07-01' or e['date'] in used:
             continue
-        if rk_seasons and seasons and seasons[0]['season'] in rk_seasons:
-            # the ledger's record of his rookie deal: split it at the CBA's term; the rest of its seasons are the extension
-            rest = [r for r in seasons if r['season'] not in rk_seasons and r['season'] > max(rk_seasons)]
-            out.append({**base, 'signed': e['date'], 'type': 'rookie_scale', 'years': len(rk['seasons']), 'total': rk['total'],
-                        'total_basis': f"his first {len(rk['seasons'])} seasons, the rookie scale's term for a {rk['draft']} pick fitting its amounts", 'rules': cite([rk['rule']])})
-            if rest:
-                out.append({**base, 'start': rest[0]['season'], 'signed': None, 'type': 'extension', 'years': len(rest), 'total': sum(r['cap_hit'] for r in rest),
-                            'total_basis': 'the seasons after his rookie deal on the same contract record (extension dates are not on file)', 'rules': cite([rk['rule']])})
-            placed_rookie = True
+        to = _tm(e['to'])
+        s0 = first_season(e['date'])
+        if is_current(e['date'], to):
             continue
-        out.append({**base, 'signed': e['date'], 'type': e.get('contract') or e['kind'], 'years': len(seasons) or None,
-                    'total': sum(r['cap_hit'] for r in seasons) or None,
-                    'total_basis': 'sum of the seasons on file after this signing, until his next signing on the ledger'})
-    if rk and not placed_rookie and not current_rookie:
-        if 'seasons' in rk:                           # the ledger has no record of his rookie signing (most players before 2015)
-            out.append({'start': rk['start'], 'team': rk['team'], 'team_name': (TEAM_AT.get(f"{rk['start']}|{rk['team']}") or {}).get('name'), 'signed': None,
-                        'type': 'rookie_scale', 'years': len(rk['seasons']), 'total': rk['total'], 'current': False,
-                        'total_basis': f"his first {len(rk['seasons'])} seasons, the rookie scale's term for a {rk['draft']} pick fitting its amounts (signing date not on file)",
-                        'rules': cite([rk['rule']])})
-        else:
-            out.append({'start': None, 'team': None, 'team_name': None, 'signed': None, 'type': 'rookie_scale', 'years': None, 'total': None,
-                        'current': False, 'total_basis': f"not available: {rk['not_available']}"})
+        out.append({'start': s0, 'team': to, 'team_name': (TEAM_AT.get(f'{s0}|{to}') or {}).get('name'), 'source': e.get('source'), 'current': False, 'signed': e['date'],
+                    'type': e.get('contract') or e['kind'], 'years': None, 'total': None, 'total_basis': 'no season of its own on file'})
+    if rk and 'seasons' not in rk and not any(c['type'] == 'rookie_scale' for c in cur):
+        out.append({'start': None, 'team': None, 'team_name': None, 'signed': None, 'type': 'rookie_scale', 'years': None, 'total': None,
+                    'current': False, 'total_basis': f"not available: {rk['not_available']}"})
     return sorted(out, key=lambda x: (x.get('start') or '', x['signed'] or ''), reverse=True)
 
 

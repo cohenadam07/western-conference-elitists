@@ -1,153 +1,125 @@
-# GM Savant: the explainers changed this round
+# GM Savant 1.2.0: the explainers changed this round
 
-As the page shows them, with every number filled in from the build. New entries are marked (new).
+As the page will show them (the version, the change log and the release itself wait for Adam). New entries are marked (new). Round 2 (Dec 1, evening) changed the two against-cost entries again; their round-1 text is under "Round 1" and the live text under "Was". B33 (Dec 9) added the sign-and-trade exclusion and "before he has played a season" to Value of players kept, At the time and Re-signing and extensions against cost.
 
-## Percentile
+## Left behind
 
-**What it is.** Where his GM Value Added ranks among every GM spell of two or more seasons since 1979-80 (or among active GMs, on the second bar).
+**What it is.** The value of the roster and picks he handed to the next GM. For an active GM, who hasn't handed the team on yet, it is the projected value of his current roster, and it updates nightly.
 
-**How it's calculated.** The share of spells with a lower number. 50th is the middle; 90th means he beat nine in ten.
+**How it's calculated.** Every player and pick on the books that day, ten seasons ahead (5% a year). For a finished tenure: what the team actually got, with seasons not played yet weighted by expected control. For an active GM: the projected value of the players and picks on the books today, weighted by the chance the team still controls them (his share of it where two people run the team); it is recalculated with each nightly refresh. Each later season is weighted by the chance the team still controls the player then: 1 while his contract runs (a contract follows him through trades; a sign-and-trade ends it), then the yearly rate at which teams have kept players like him (projected value, age, seasons in the league, restricted or unrestricted, time with the team), and the average curve by years ahead where his contract is not on file. A pick counts in full through its first-round rookie deal, then at the same rates. Valued the day charge of the team changed hands. When no source dates a handover, the days in between are shared: decisions are split, and so is the roster, half at the first day and half at the last. Where the shared days end within 15 days after opening night, the at-the-time figure is taken the day before it, and the as-it-turned-out figure on the last shared day, so a player drafted in those days counts for what he became, shared like his draft. What one GM left always equals what the next inherited, on the same basis.
 
-**The data.** Every ranked spell in GM Savant; the pool is named on the bar.
+**The data.** The transaction ledger; Savant value for seasons played; our projection and pick models for seasons not played yet.
 
-**Limits.** A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding and re-signing pass some tests but not both splits, and re-signing likely reflects having stars to re-sign (see How it works).
+**Limits.** A contract ends at the player's next signing with any team, a declined option or a waiver, and most are read from the seasons he played out: some hindsight in the at-the-time values. Option history before 2026-27 is mostly not on file. The rates are an average: a star who always re-signed is counted below what happened. Projections are the model's view on that day.
+
+> Was: Contract lengths are the seasons actually played out, so a player's later opt-out or waiver shortens the contract it is read from: some hindsight in the at-the-time values. Option history before 2026-27 is not on file. The rates are an average: a star who always re-signed is counted below what happened. Projections are the model's view on that day.
 
 ## Inherited
 
 **What it is.** The value of the roster and picks he was handed on his first day.
 
-**How it's calculated.** As Left behind, on his first day. Subtracted, so a GM is not credited for talent that was already there. When what he took over is at least twice everything else in his number combined (his production and what he left), the card names the inherited players who made up most of it.
+**How it's calculated.** As Left behind, on his first day. Subtracted, so a GM is not credited for talent that was already there. When what he took over is at least twice everything else in his number combined (his production and what he left), the card names the inherited players who made up most of it. Valued the day charge of the team changed hands. When no source dates a handover, the days in between are shared: decisions are split, and so is the roster, half at the first day and half at the last. Where the shared days end within 15 days after opening night, the at-the-time figure is taken the day before it, and the as-it-turned-out figure on the last shared day, so a player drafted in those days counts for what he became, shared like his draft. What one GM left always equals what the next inherited, on the same basis. For an active GM it is the projection on that day, while the previous GM's card shows what the roster went on to produce, so those two figures differ.
 
 **The data.** As Left behind.
 
-**Limits.** Before 1980 the ledger starts from the 1979-80 rosters, so GMs already in office then are marked early era.
+**Limits.** A contract ends at the player's next signing with any team, a declined option or a waiver, and most are read from the seasons he played out: some hindsight in the at-the-time values. Option history before 2026-27 is mostly not on file. The rates are an average: a star who always re-signed is counted below what happened.
 
-## Inherited and left behind, player by player
+> Was: Contract lengths are the seasons actually played out, so a player's later opt-out or waiver shortens the contract it is read from: some hindsight in the at-the-time values. Option history before 2026-27 is not on file. The rates are an average: a star who always re-signed is counted below what happened.
 
-**What it is.** The players and picks behind the Inherited and Left behind numbers.
+## Value of players kept (was: Re-signing and extensions)
 
-**How it's calculated.** Each asset's value on that day on the headline's basis, ten seasons ahead at 5%: for a finished tenure, what the team got from it (its production for the team, then what it was traded for; a pick at its slot once used); for an active GM, our models' projection. The biggest fourteen shown.
+**What it is.** The value of the players he re-signed or extended. Not a grade: it ignores what they were paid and for how long.
 
-**The data.** As Inherited and Left behind.
+> Was: The value of the players he kept.
 
-**Limits.** Players who left in free agency before a game for the next GM are left out. The at-the-time figures, as projected on the day, are in the At the time numbers.
+**How it's calculated.** Each re-signed or extended player's value over the next ten seasons at 5%. It is shown, not added: no player moves, so the move that brought him in already holds that value. Two contracts are not counted: a team's own draft pick signing his first contract, before he has played a season (the draft counts him), and the signing half of a sign-and-trade (the trade counts him).
 
-## Lottery luck
+> Was: Each re-signed or extended player's value over the next ten seasons at 5%: the value kept by not letting him go. It is shown, not added: no player moves, so the move that brought him in already holds that value. A signing counts as a re-signing when his team held his rights just before (his previous contract or draft rights).
 
-**What it is.** How much the draft lottery helped or hurt him with his own first-round pick.
+**The data.** The transaction ledger, Savant value.
 
-**How it's calculated.** The value of the slot his pick landed in, minus the average value of the slots his pre-lottery odds gave him. The windfall of landing a top pick stays here: taking the obvious player with it earns little under Drafting.
+**Limits.** It rewards having stars to re-sign, so it is on its own scale and gets no percentile. The grade is Re-signing and extensions against cost.
 
-**The data.** The NBA's lottery odds in force each year (from 1985), our pick-value curve.
-
-**Limits.** Only his own pick; picks owed to him by other teams are not counted here.
-
-## Drafting
-
-**What it is.** Whether he took the best player available, judged against the consensus board where one exists, else against the slot.
-
-**How it's calculated.** Where two or more pre-draft big boards exist (2008 and 2010-2026), each pick is compared with the best player still available: the highest-ranked on the boards' average. As it turned out: the chosen player's first ten seasons (any team, 5% a year) minus the best available's. At the time: the expected value of the chosen player's board rank minus that of the best available's, from a curve by board rank fit only on earlier board drafts; a reach is a small minus. Taking the best available is credited what an average GM gave up in the same spot (see Easy picks). A pick made for a trade partner on draft night counts for the team that held his rights when the season began.
-
-**The data.** Basketball-Reference draft pages, Savant value, and archived big boards: NBADraft.net Big Board (17), ESPN Best Available (9), Tankathon Big Board (9), DraftExpress Top 100 (8), DraftExpress mock (1).
-
-**Limits.** Drafts without two boards are graded against the slot: no consensus board exists for this draft, so a pick is measured against what its slot usually produces, with no grade at the time. Those from 1990 on use a pick curve fit only on earlier drafts; earlier ones use the first curve, fit on the 1980-85 drafts, so they are judged partly against themselves. The 1979 draft is not graded. The boards rank only the players who were drafted that year: a player who went undrafted is never the best available. Landing a high pick is lottery luck, not drafting.
-
-## Second-round finds
-
-**What it is.** Value found with picks after No. 30.
-
-**How it's calculated.** For each second-round pick, its drafting grade (against the consensus board where one exists, else against the slot), counted only when positive.
-
-**The data.** As Drafting.
-
-**Limits.** Counts hits only, so it rewards volume as well as eye.
-
-## Development
-
-**What it is.** Whether the players he brought in did better than projected once they arrived.
-
-**How it's calculated.** Each season, while he was in charge, that a player he acquired spent with his team: the player's value minus the projection made when he was acquired. His successors' seasons are theirs.
-
-**The data.** Point-in-time projections, Savant value.
-
-**Limits.** Shared with the coach and the player himself.
-
-## Style
-
-**What it is.** How he works, not how well.
-
-**How it's calculated.** Decisions a season, and the average age of players he acquired by trade. Draft style and holding have their own entries.
-
-**The data.** The transaction ledger.
-
-**Limits.** Context only: more moves is neither better nor worse.
+> Was: This rewards having stars to re-sign, so it is on its own scale and gets no percentile. Against cost (its own row) it does not repeat either.
 
 ## At the time
 
 **What it is.** The decision's grade with only what was known that day.
 
-**How it's calculated.** Projected value gained minus projected value given up, from models fit only on seasons before the decision. Tap the number for the model version.
+**How it's calculated.** Projected value gained minus projected value given up, from models fit only on seasons before the decision. For a signing, re-signing or extension with its contract on file (2005-06 on): value over what he was paid, over the contract. Tap the number for the model version.
+
+> Was: Projected value gained minus projected value given up, from models fit only on seasons before the decision. Tap the number for the model version.
 
 **The data.** Point-in-time snapshots stored for every decision.
 
-**Limits.** Blank before 1985 (not enough earlier seasons) and for drafts without a consensus board.
+**Limits.** Blank before 1985 (not enough earlier seasons), for drafts without a consensus board, for a drafted player's first contract (the draft grade counts him), and for the signing half of a sign-and-trade (the trade counts him). A signing with no contract on file is judged without salaries.
 
-## Is it skill?
+> Was: Blank before 1985 (not enough earlier seasons) and for drafts without a consensus board.
 
-**What it is.** Whether a GM who was good at something early in his career stayed good at it later.
+## How it turned out
 
-**How it's calculated.** Each GM's decisions are split in half five ways (by date, alternating, big decisions only, weighted by stakes, and one team at a time), each half's average is compared across GMs, and the correlation's 95% interval is checked. 'Smallest it can detect' is the smallest real effect the test would catch four times in five.
+**What it is.** The decision's grade looking back.
 
-**The data.** Every graded decision, each against the league average for that kind of decision that season (a draft pick against picks in the same range, since bad teams keep picking high). Holding counts each young player kept once, not each window he was kept through.
+**How it's calculated.** What the decision actually produced: what came in minus what went out, each at its own production from that day on, plus projections for seasons not yet played; ten seasons ahead at 5%. For a signing, re-signing or extension with its contract on file: what he produced over the contract against what he was paid; a ring marks a contract still running, whose seasons to come count today's projection.
 
-**Limits.** No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding and re-signing pass some tests but not both splits, and re-signing likely reflects having stars to re-sign, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect.
+> Was: What the decision actually produced: what came in minus what went out, each at its own production from that day on, plus projections for seasons not yet played; ten seasons ahead at 5%. A re-signing shows the value it kept, which is not added to his totals.
 
-## The board (new)
+**The data.** Savant value, the transaction ledger.
 
-**What it is.** Where the player he took stood on the consensus board, and who was the best still available.
+**Limits.** Recent decisions are mostly projection.
 
-**How it's calculated.** Each source's last board archived before draft day, matched to that draft's players; a player one board leaves out is ranked just past its end; the consensus orders the average rank. Players tied on the average are both the best available.
+## Free agency against cost
 
-**The data.** NBADraft.net Big Board (17), ESPN Best Available (9), Tankathon Big Board (9), DraftExpress Top 100 (8), DraftExpress mock (1), from the Internet Archive.
+**What it is.** How much more his signings were worth than what they were paid, in Savant points.
 
-**Limits.** Boards cover 2008 and 2010-2026. ESPN's archived board shows its top 25, so later picks lean on the others. 2008's second source is a mock (DraftExpress's, which says team needs are not yet taken into account) because no second big board was archived before that draft.
+**How it's calculated.** A market model, fitted on every signing and extension since 2005-06, says what a player like him was paid that summer: his projected value, age and contract length and what else was known that day (the inputs kept are the ones that predicted pay better out of sample); what he was paid before is left out on purpose, so a market grade never depends on his last contract. A maximum salary only says the market would have paid at least that, and a minimum that it would have paid at most that. At signing: the pay the model predicts (no less than his minimum) minus his actual pay, turned into points at that summer's price, over every season of the contract, played or not, through any trade. As it turned out: what he produced in seasons played, what he has produced so far plus the rest projected in the season in progress, and today's projection after it. A contract ends at his next signing with any team or a declined option. A waived contract is graded at the time as signed; as it turned out, the seasons after the waiver produce nothing and cost what the team still owed.
 
-## Easy picks (new)
+> Round 1: A market model, fitted on every signing and extension since 2005-06, says what a player like him was paid that summer: his projected value, age and contract length, what he was paid before, his years of service, how late in the summer he signed, and whether he had been waived or bought out. A maximum salary only says the market would have paid at least that, and a minimum that it would have paid at most that. At signing: the pay the model predicts (no less than his minimum) minus his actual pay, turned into points at that summer's price, over every season of the contract, played or not, through any trade. As it turned out: what he produced in seasons played, what he has produced so far plus the rest projected in the season in progress, and today's projection after it. A contract ends at his next signing with any team, a declined option, or a waiver.
 
-**What it is.** Credit for taking the consensus best available, measured against what an average GM did in the same spot.
+> Was: A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, position and contract length were paid that summer. At signing: the pay the model predicts minus his actual pay, turned into points at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.
 
-**How it's calculated.** How often GMs passed on the best available in comparable spots (the pick range, and how split the boards were), times the typical cost of those passes: at the time in board-rank expected value, as it turned out in what the players did. Both from earlier board drafts only. A spot's rate is pulled toward its pick range's by a weight measured from how well it predicted later drafts.
+**The data.** Verified salaries from the Contract tab; GM Savant's projection on the day he signed; Savant value. For seasons whose cap is not set, the Contract tab's projection.
 
-**The data.** The consensus boards and every earlier board draft.
+> Was: Verified salaries from the Contract tab; GM Savant's projection on the day he signed; Savant value.
 
-**Limits.** Few drafts have boards, so the top of a draft has few comparable picks, and the boards' split predicts later passes only weakly once the pick range is allowed for. So even a unanimous first pick gets some credit.
+**Limits.** From 2005-06: earlier signings are judged without salaries, and are not ranked beside these. A contract still running is marked in progress, and its grade moves until it ends. A young player's max deal signed on or right after his rookie deal reads low (marked): the projection underrates young stars until the models are revisited. Which deals come out as minimums or maximums is partly chance; the model is checked each night against what an exactly right model would show.
 
-## Holding young players (new)
+> Round 1: From 2005-06: earlier signings are judged without salaries. A contract still running is marked in progress, and its grade moves until it ends. A season cut off by a waiver is left out, and what the team still owed him with it. Which deals come out as minimums or maximums is partly chance, so the lowest-paid deals grade a little above zero on average and the highest-paid a little below.
 
-**What it is.** Credit for keeping a young player that an average GM would sometimes have traded away, and lost value doing so.
+> Was: From 2005-06: earlier signings are judged without salaries. Seasons through 2025-26 only, so a deal still running is graded on the part already played. Max deals grade below zero on average because max-deal players are paid more than their projections predict, not because the projections sell stars short: checked against what the top 10% went on to produce, the projections run slightly high, and for max-deal players they land on target. It does not repeat from one half of a GM's deals to the other, so it has no percentile.
 
-**How it's calculated.** Every player 24 or younger on his books when a trade deadline or an offseason opened and still there when it closed. For players of the same age and a similar projection in earlier seasons, how often their teams traded them away, times the average value those teams lost when they did (minus the trade's grade, the player's share of it). As it turned out, from the trades' turned-out grades; at the time, from their at-the-time grades. The deadline is the 30 days up to each season's last in-season trade; the offseason runs from the last game to the next opener.
+## Re-signing and extensions against cost
 
-**The data.** The transaction ledger, our projections, every earlier season's trades.
+**What it is.** How much more the players he kept were worth than what keeping them cost, in Savant points.
 
-**Limits.** A comparison with an average GM, not value that moved, so it is not part of GM Value Added. GMs rarely trade young players with high projections, so each hold earns a little; a team with more good young players has more chances. A cell with too few earlier trades falls back to players with a similar projection at any age. The season in progress has no deadline yet.
+**How it's calculated.** As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract. An extension's seasons start after the contract it extends. A team's own draft pick signing his first contract, before he has played a season, is not a re-signing: the draft grade already counts him. Nor is the signing half of a sign-and-trade: the trade does.
 
-## Draft style: picks off the board (new)
+> Was: As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract.
 
-**What it is.** How often and how far he passed on the consensus best available, and how those picks did against the player he passed on.
+**The data.** As Free agency against cost; extensions from GM Savant's record.
 
-**How it's calculated.** Every pick in a draft with two or more boards. A pass: he took someone other than the best available; how far: the board places between them. A hit: the player he took did better over ten seasons than the one he passed on. The total is the sum of those differences.
+**Limits.** From 2005-06. A contract still running is marked in progress. A young player's max or near-max extension on his rookie deal reads low, and is marked: the projection underrates young stars. Extensions before 2020 are mostly not on file.
 
-**The data.** The consensus boards (2008 and 2010-2026), Savant value.
+> Round 1: From 2005-06. A contract still running is marked in progress. Extensions before 2020 are mostly not on file.
 
-**Limits.** Only drafts with boards, so a GM before 2008 has none. Hindsight: a pass that missed can still have been a fair bet.
+> Was: From 2005-06, and through 2025-26. Most max deals are re-signings or extensions, and max deals grade below zero on average (see Free agency against cost). Some extensions are not on file (LeBron James, 2021). It does not repeat from one half of a GM's deals to the other, so it has no percentile.
 
-## Talent and fit (new)
+## Value over ten seasons (not a grade) (new)
 
-**What it is.** Whether he took the best available (talent) or passed on him for a position his roster lacked (fit), inferred from roster needs.
+**What it is.** What the player was projected to be worth, and turned out to be worth, to the team over ten seasons, whatever the contract's length or pay.
 
-**How it's calculated.** On draft day, his roster's minutes from the season just ended at Guard, Wing and Big, against the league's share at each that season; the position furthest below it is the one his roster lacked. A fit pick passes on the best available for a player at that position when the best available plays another. Each kind shown with how its players did over their slot and the minutes they played for his team in their first four seasons.
+**How it's calculated.** Until 1.2.0 this was a signing's, re-signing's or extension's grade. The grade is now value over what he was paid, over the contract.
 
-**The data.** Savant positions (each player's first NBA season), minutes, the consensus boards.
+**The data.** The transaction ledger, Savant value.
 
-**Limits.** Inferred from roster needs: nothing here says what the front office intended. Positions are coarse, and a roster's need can change by trade before the season starts.
+**Limits.** It says nothing about the price.
+
+## On the page and in the tables, not explainers
+
+- Decision log: the columns "Against cost, at signing" and "Against cost, turned out" are gone (the two headline grades are now those numbers for a signing, re-signing or extension with its contract on file); in their place, "Value over ten seasons (not a grade)", at the time and turned out. A gold ring before the turned-out grade marks a contract still running; tapped, it says so and through which season.
+- Decision log: "signed draft pick" is a type of its own, with no grades. A signing with no contract on file says "judged without salaries" among its flags; the "pending the Contract tab" flags are gone.
+- Skills: "Re-signing and extensions" (its own scale) is now "Value of players kept", and says it is not a grade.
+- Connector, nba_gm_decisions: type "signed draft pick"; each decision says what it is graded on (graded_on), whether its contract is in progress and its last season, its value over ten seasons, and 1.1.0's cost grades beside the new ones.
+- Data Room, nba.gm_decisions: at_time and turned_out follow the headline; new columns contract_last_season, in_progress, cost_grade_1_1_0, cost_grade_turned_out_1_1_0, salary_cost_1_1_0, market_would_pay_1_1_0, value_10y_at_time, value_10y_turned_out, type_1_1_0; grade_basis also names the basis of a signing, re-signing or extension; blended_* is null for a grade against pay; salary_cost, years_of_control and market_would_pay cover the whole contract.
+- Contract tab, a player's earlier contracts: each now lists the seasons that are its own (Tre Jones's 2023 Spurs deal: two seasons, $19,000,000), and an extension that has not started is listed.
+- Round 2: a gold ring and "reads low" beside a young player's max-extension grade (tap for why); "not ranked" beside a signing judged without salaries; Data Room columns `grade_runs_low` and `owed_after_waiver`; `salary_cost` is now pay while he played plus dead money owed; the connector's `nba_gm_decisions` lists graded decisions first and says `ranked` and `grade_runs_low` for each; `nba.gm_seasons` sums leave out signings judged without salaries from 2005-06.
