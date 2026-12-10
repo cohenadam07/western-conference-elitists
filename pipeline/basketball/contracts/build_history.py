@@ -643,6 +643,14 @@ def coverage_report(rows, played):
 _TW = None
 
 
+def minimum_amounts(season):
+    """A season's first-year minimum salaries, one by years of service (B66). A converted two-way player signs a new
+    deal, so the later years of a multi-year minimum cannot be his: with them, nearly any figure matched "a minimum for
+    the days" (Garrison Mathews, HOU 2021-22, read as a 10-YOS minimum's 4th year; review of #145)."""
+    m = TH.get(season, {}).get('minimum_scale') or {}
+    return tuple(sorted(x for x in set((m.get('yos') or {}).values()) if x))
+
+
 def two_way_set():
     """{(brid, season)} with a two-way signing on GM Savant's ledger that season (two-way contracts from 2017-18)."""
     global _TW
@@ -652,20 +660,7 @@ def two_way_set():
     return _TW
 
 
-ESTIMATE = re.compile(r'\bestimate', re.I)
-
-
-def tax_bill(rl, team, tax_owed):
-    """A team-season's tax bill as GM Savant shows it (tax_paid; B40): the published bill where reported_taxpayers.json
-    has one ('reported', or 'reported (estimate)' where its basis says estimate: 2018-19, 2023-24), else the bill
-    computed from the CBA at the share the league charged that season (2019-20: 85.4%) ('computed'). (None, None)
-    with neither. tax_owed stays the CBA computation."""
-    bill = (rl.get('bills') or {}).get(team)
-    if bill is not None:
-        return bill, 'reported (estimate)' if ESTIMATE.search(rl.get('basis') or '') else 'reported'
-    if tax_owed is None:
-        return None, None
-    return int(round(tax_owed * rl.get('charged_share', 1))), 'computed'
+from tax_bills import ESTIMATE, tax_bill  # noqa: E402,F401  (B40's one rule; fill_tax_bills.py uses it too)
 
 
 def team_seasons(rows, roster):
@@ -685,7 +680,8 @@ def team_seasons(rows, roster):
             return f in rep_lists[ss]['teams'], 'reported'
         return over_tax[f].get(ss, False), 'computed'
     # tax and lines are judged at the start of each team's last regular-season game (season_end.py, GM ledger)
-    end = season_end.tax_team_salaries(rows, {k[0] for k in by}, lambda s: (TH.get(s, {}).get('minimum_scale') or {}).get('yos'))
+    end = season_end.tax_team_salaries(rows, {k[0] for k in by}, lambda s: (TH.get(s, {}).get('minimum_scale') or {}).get('yos'),
+                                       minimum_amounts)
     for (s, f) in sorted(set(by) | {k for k in end if k[0] in {x[0] for x in by}}, key=lambda x: (x[0], x[1])):
         rs = by.get((s, f), [])
         listed_ts = sum(r['cap_hit'] or 0 for r in rs if not r.get('amnesty') and not r.get('excluded'))
@@ -719,6 +715,7 @@ def team_seasons(rows, roster):
                            'team_salary': ts, 'team_salary_listed': listed_ts,
                            'tax_team_salary': tts, 'last_game': se['last_game'] if se else None,
                            'two_way_excluded': se['two_way_excluded'] if se else [],
+                           'two_way_converted': se['two_way_converted'] if se else [],
                            'tax_adjustments': se['tax_adjustments'] if se else [],
                            'moved_in': se['moved_in'] if se else [], 'moved_out': se['moved_out'] if se else [],
                            'players_with_salary': len(listed),

@@ -157,6 +157,21 @@ test('the page script parses, and every explainer it opens exists and is whole',
   for (const [k, e] of Object.entries(EXPL)) for (const part of ['what', 'how', 'data', 'limits']) assert.ok(e[part] && e[part].trim().length >= 5, `explainer ${k} lacks "${part}"`)
 })
 
+// The review copy (pipeline/basketball/gm/page/EXPLAINERS.md) must say what the page says. It is read here from the
+// explainers the shipped page carries, not from assemble.py's sources: a second reading by different code.
+// (Before Dec 9 2026 the copy was a week stale: 4,644 points a title where the page said 4,823.)
+test('EXPLAINERS.md is the page\'s own explainers, word for word', () => {
+  const html = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
+  const EXPL = JSON.parse(html.match(/const EXPL = (\{[\s\S]*?\n ?\});\n/)[1])
+  const md = readFileSync(path.join(ROOT, 'pipeline', 'basketball', 'gm', 'page', 'EXPLAINERS.md'), 'utf8')
+  const sections = md.split(/\n(?=## )/).slice(1)
+  assert.equal(sections.length, Object.keys(EXPL).length, 'EXPLAINERS.md and the page have different numbers of explainers: rerun page/assemble.py')
+  Object.values(EXPL).forEach((e, i) => {
+    const want = `## ${e.title}\n\n**What it is.** ${e.what}\n\n**How it's calculated.** ${e.how}\n\n**The data.** ${e.data}\n\n**Limits.** ${e.limits}`
+    assert.equal(sections[i].trim(), want.trim(), `EXPLAINERS.md differs from the page at "${e.title}": rerun page/assemble.py`)
+  })
+})
+
 // ---- 4. the connector -----------------------------------------------------------------------
 let server, client
 before(async () => {

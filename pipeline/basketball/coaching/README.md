@@ -40,6 +40,8 @@ decisions made)*, Oct 27, 2026, in the Claude project. Build notes and the revie
 ```
 # one time, on the Mac (the crawls are polite and slow)
 python3 br_coaches.py fetch                      # ~40 minutes
+python3 br_coaches.py refresh --active           # mid-season: read this season's coach pages again, all or nothing
+                                                 # (B83); then registry.py, which names any known move the site lacks
 python3 br_odds.py
 python3 espn_games.py fetch 2002-03 2026-27      # ~15 minutes
 cd ~/Basketball-Savant && PYTHONPATH=<repo>/pipeline/basketball python3 <repo>/pipeline/basketball/coaching/nba_pulls.py 1996-97
@@ -50,13 +52,17 @@ python3 registry.py
 python3 build.py                                 # ~2 minutes; writes public/bcs and out/bcs/bundles
 python3 heads.py                                 # photos -> public/bcs/heads.json; first run ~30 minutes (Basketball-Reference), then seconds; --refresh re-asks about the season in progress
 bash publish_bundles.sh                          # the saved bundles -> branch bcs-bundles, for the cloud's merge mode
+python3 refresh_live.py --standing               # before committing past seasons' public/bcs/data to main: every
+                                                 # season, strictly (the cloud stops only for the season it refreshes)
 
 # the season in progress (what the cloud runs after every slate)
 python3 refresh_live.py [--tracking <the Mac's upload>]
 ```
 
 Checks: `npm run check:savant-bcoaching` (the files, the page and the connector against each other),
-`npm run check:connector-coverage`.
+`npm run check:connector-coverage`. Past seasons' games and decisions reach main only by hand commit from the Mac's
+build; `refresh_live.py --standing` holds them to the bug squash's standing checks first, and the Bug checks workflow makes the
+same check on any push that changes `public/bcs/data`.
 
 ## Four habits worth keeping
 

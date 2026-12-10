@@ -190,10 +190,10 @@ def bundle(out):
 
 def ages_failure(season, matched, players):
     """The red line for a refused ages push, in words that say which case it is. When T-Rank simply has no
-    birthdates yet for the season, the job would ideally pass with a warning, but the Control Room has no warning
-    state (control-room.sh: start, success, failure, cancelled), so it stays red and says what it is waiting for
-    (decided Dec 8 2026 by Claude (chat) on Adam's behalf). Either way nothing is pushed: cbb-bundles keeps the
-    ages it has, so no published age is blanked, and players without one stay blank and labelled."""
+    birthdates yet for the season, the line says "waiting on", and mac_pull.sh reports it to the Control Room as a
+    warning (amber, Dec 2026, Adam's approval in reply 18); any other refusal stays red. Either way nothing is
+    pushed: cbb-bundles keeps the ages it has, so no published age is blanked, and players without one stay blank
+    and labelled."""
     p = os.path.join(CC.HOME, "torvik", f"{season}.json")
     rows = json.load(open(p)) if os.path.exists(p) else []
     with_dob = sum(1 for r in rows if len(r) > 2 and r[-1])
@@ -218,7 +218,8 @@ def ages(out):
     res = {e: a for e, a in res.items() if a is not None and 16 <= a <= 27}
     # B53 (Dec 2026): an ages file covering almost no one was pushed over the good one (2026-27: {}).
     # A normal week matches ~97% (2024-25 4,977 of 5,124; 2025-26 4,888 of 5,023). Under half: refuse,
-    # cbb-bundles keeps its last ages, and mac_pull.sh stops before the push and turns red.
+    # cbb-bundles keeps its last ages, and mac_pull.sh stops before the push: red, or amber when T-Rank simply has
+    # no birthdates yet (ages_failure says which).
     if len(res) < 0.5 * len(players):
         print(ages_failure(SEASON, len(res), len(players)))
         return 1

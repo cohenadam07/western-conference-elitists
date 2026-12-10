@@ -548,12 +548,65 @@ def build_staff(coaches, nba, seasons, skip=()):
     return {s: {fr: sorted(v.values(), key=lambda x: x["name"]) for fr, v in t.items()} for s, t in staff.items()}
 
 
+def known_moves():
+    """GM Savant's hand-checked coaching moves (gm/coach_moves.py MOVES: each dated from the club's announcement), loaded
+    from its file so no path is changed for the rest of this module."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("gm_coach_moves", os.path.join(HERE, "..", "gm", "coach_moves.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m.MOVES, m.DEPART_KINDS, m.HIRE_KINDS
+
+
+def br_behind(tenures, logs, moves=None):
+    """Known moves of the season in progress that Basketball-Reference has not caught up with (B83): games after a
+    departure still credited to the man who left, or games after a hire or an interim's start with none credited to
+    him. The registry pins every game to Basketball-Reference's records, so it cannot be right before that site is;
+    this says it is behind, by name, until a refresh of the coach pages (br_coaches.py refresh) brings the change.
+    Sacramento, Dec 9 2026: Woodson named interim Dec 3, coached the Dec 6 game, which the site still gave Christie."""
+    moves, depart, hire = moves or known_moves()
+    # a departure that can be announced before his last game, or end and be undone, is not one: Clifford's 'transition'
+    # (Apr 3 2024, said he would leave at the season's end), a leave he may come back from. Those benches are checked
+    # through the interim or the hire, who must have the games after the date.
+    depart = tuple(k for k in depart if k not in ('transition', 'leave', 'not retained'))
+    if not logs:
+        return []
+    season = max(logs)
+    games = defaultdict(list)
+    for g in logs[season]:
+        games[g["team"]].append(g["date"])
+    if not games:
+        return []
+    first = min(min(v) for v in games.values())
+    mine = {(t["team"], t["coach"]): t for t in tenures if t["season"] == season}
+    out = []
+    for m in moves:
+        day, br_team, slug, kind = m[:4]
+        fr = TM.franchise(br_team) or br_team          # the moves use Basketball-Reference's codes (BRK, CHO, PHO)
+        after = sorted(d for d in games.get(fr, []) if d > day)
+        if day < first or not after:
+            continue
+        t = mine.get((fr, slug))
+        if kind in depart and t and (t["last"] or "") > day:
+            out.append(dict(kind="br_behind", season=season, team=fr, coach=slug, move=kind, date=day,
+                            games_after=sum(1 for d in after if d <= t["last"]), note="games after he left still credited to him"))
+        elif kind in hire and not (t and (t["last"] or "") > day):
+            out.append(dict(kind="br_behind", season=season, team=fr, coach=slug, move=kind, date=day,
+                            games_after=len(after), note="games after his start credited to someone else"))
+    return out
+
+
 def main(log=print):
     br = load_br()
     coaches = coach_rows(br)
     logs = game_logs()
     log(f"{len(coaches)} coaches on Basketball-Reference; schedule {min(logs)}..{max(logs)} ({sum(len(v) for v in logs.values())} team-games)")
     assign, tenures, issues, acting = assign_head_coaches(coaches, logs)
+    behind = br_behind(tenures, logs)
+    for b in behind:
+        log(f"Basketball-Reference is behind: {b['season']} {b['team']} {b['coach']} {b['move']} {b['date']}, "
+            f"{b['games_after']} game(s) after it: {b['note']} (br_coaches.py refresh --active, then registry.py)")
+    issues += behind
     seasons = sorted(logs)
     nba = nba_staff(seasons)
     skip = staff_mismatches(nba, coaches, tenures)

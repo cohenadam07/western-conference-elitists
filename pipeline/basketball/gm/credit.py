@@ -692,6 +692,7 @@ def main():
     json.dump(credit, open(os.path.join(OUT, 'gm_credit.json'), 'w'), indent=0)
     json.dump(edges, open(os.path.join(OUT, 'gm_tree.json'), 'w'), indent=0)
     problems, report = gate(credit, allt, json.load(open(os.path.join(OUT, 'games.json'))))
+    report['as_of'] = TODAY          # the day this credit was built for (the runner's clock in the cloud): what checks read
     json.dump(report, open(os.path.join(OUT, 'credit_gate.json'), 'w'), indent=1)
     if problems:
         raise SystemExit('credit gate failed:\n  ' + '\n  '.join(problems[:40]))

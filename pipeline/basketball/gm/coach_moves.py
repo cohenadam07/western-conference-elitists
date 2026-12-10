@@ -137,6 +137,13 @@ MOVES = [
     ('2026-06-01', 'ORL', 'sweense01c', 'hired', f'{NBA}/magic/news/orlando-magic-name-sean-sweeney-head-coach-20260601', 'Orlando hired the San Antonio associate head coach Sweeney.'),
     ('2026-06-16', 'CHI', 'splitti01c', 'hired', f'{NBA}/bulls/news/chicago-bulls-name-tiago-splitter-head-coach', "Chicago named Portland's interim coach Splitter head coach."),
     ('2026-06-23', 'DAL', 'maydu99c', 'hired', f'{NBA}/mavs/news/dallas-mavericks-name-dusty-may-head-coach', 'Dallas hired May from the University of Michigan.'),
+    # Basketball-Reference has both lines (Nov 28) but they were held from Dec 1 to Dec 9 2026: a head-coach line links
+    # a coach, not a player, so no second source could match it (B71). Read Dec 9 2026 (reply 18): the Wizards'
+    # release, AP (Andrew Gillis, via NBC Chicago) and TSN.
+    ('2026-11-28', 'WAS', 'keefebr01c', 'fired', f'{NBA}/wizards/news/wizards-relieve-brian-keefe-of-coaching-duties',
+     'Washington relieved Keefe of his coaching duties on a Saturday night, hours after a loss to Orlando.'),
+    ('2026-11-28', 'WAS', 'caporad99c', 'interim', f'{NBA}/wizards/news/wizards-relieve-brian-keefe-of-coaching-duties',
+     'Washington named Caporn interim head coach through the end of the season, the night it relieved Keefe.'),
     ('2026-12-03', 'SAC', 'woodsmi01c', 'interim', f'{NBA}/news/kings-fire-coach-doug-christie-after-2-plus-years-in-sacramento',
      'Sacramento named Woodson interim coach the day it relieved Christie (read Dec 9 2026; reply 08).'),
 ]

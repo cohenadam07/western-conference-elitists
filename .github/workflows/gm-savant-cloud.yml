@@ -58,9 +58,16 @@ jobs:
           MODE=--light
           if [ "${{ github.event.schedule }}" = "23 14 * * *" ] && [ "$(date -u +%u)" = "1" ]; then MODE=--full; fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.light }}" = "false" ]; then MODE=--full; fi
+          export GM_WARNING_FILE="$RUNNER_TEMP/gm-warning.txt"; rm -f "$GM_WARNING_FILE"   # gm_update.py's own warning
           rc=0; bash pipeline/basketball/gm/gm_cloud_run.sh $MODE || rc=$?
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           [ $rc -eq 0 ] || [ $rc -eq 2 ]
+      - name: Bug-squash checks on what was built
+        # Report only: the refresh has already published. A failure turns the light red with this step's log. About 3
+        # seconds. Reads the as-of the build wrote (data/gm-refresh.json), never a typed day (Dec 2026).
+        id: checks
+        if: always() && (steps.refresh.outputs.rc == '0' || steps.refresh.outputs.rc == '2')
+        run: python3 -W ignore pipeline/basketball/gm/checks_bug_squash_4.py --detail
       - name: Control Room check-in
         if: always()
         continue-on-error: true
@@ -71,6 +78,14 @@ jobs:
         run: |
           STATE="${{ job.status }}"
           DETAIL="$(cat pipeline/basketball/gm/out/control_detail.txt 2>/dev/null)"
-          # exit 2: a warning (unconfirmed over 48 hours, or Basketball-Reference's executive pages behind); the detail says which
-          if [ "${{ steps.refresh.outputs.rc }}" = "2" ]; then STATE=failure; DETAIL="warning: $DETAIL"; fi
+          # exit 2: a warning (unconfirmed over 48 hours, or Basketball-Reference's executive pages behind); the detail says
+          # which. Amber, not red (until Dec 2026 it was sent as a failure: 49 red runs in a row from Dec 3 for three
+          # transactions waiting on a second source). Two limits:
+          # - only gm_update.py's own exit 2, which writes its warning to GM_WARNING_FILE. Python, argparse and bash also
+          #   exit 2 (a missing script, a bad flag, a syntax error): those are failures;
+          # - only a run that otherwise succeeded: a later step that failed stays red.
+          if [ "${{ steps.refresh.outputs.rc }}" = "2" ]; then
+            if [ ! -s "$RUNNER_TEMP/gm-warning.txt" ]; then STATE=failure; DETAIL="exit 2 without gm_update.py's warning. $DETAIL"
+            elif [ "$STATE" = success ]; then STATE=warning; fi
+          fi
           bash .github/scripts/control-room.sh gm-savant "$STATE" "${DETAIL:-}"

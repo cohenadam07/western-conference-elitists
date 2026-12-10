@@ -58,6 +58,23 @@ def held():
     return set(json.load(open(p))) if os.path.exists(p) else set()
 
 
+# Basketball-Reference sometimes publishes a trade with every linked name left out of the markup. On Dec 3, 2026:
+# "The  traded  to the  for .  2032 2nd-rd pick is a swap 2033 2nd-rd pick is NOP own Phoenix received a trade exception"
+# (the page itself, saved Dec 9 2026 14:25, no tags; the Suns-Pelicans trade of Dejounte Murray for Jalen Green). It
+# is not a parsing fault: the names are not on the page. Such a line names no team and no player, so no second source
+# can match it (gm_update.second_source) and it books nothing; the trade comes from a sourced hand entry
+# (facts.PRESS_TRADES with completes_br = its date). It stays in the paragraphs as it always has: a transaction's id is
+# its place in them (tx:<date>:<n>), so dropping one would renumber every later id. Eight such lines 1980-2027, seven
+# of them 2026-27 trades (Aug 29 to Dec 3). A line missing only its team ("The waived Devin Cannady.") is not blank:
+# it names the player, and confirms by him.
+BLANK = re.compile(r'^The (?:traded|sold)(?: and)* to the(?: for(?: and)*)? \.')
+
+
+def blank_line(text):
+    """True for a Basketball-Reference trade line whose linked names are all missing ("The traded to the for . ...")."""
+    return bool(BLANK.search(' '.join((text or '').split())))
+
+
 def para_key(p):
     import hashlib
     return hashlib.sha1(f"{p['date']}|{p['text']}".encode()).hexdigest()[:16]

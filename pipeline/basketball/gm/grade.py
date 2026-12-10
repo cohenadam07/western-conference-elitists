@@ -138,10 +138,18 @@ def _base(name):
 
 
 def _family():
+    """Name (without accents, dots or a suffix) -> the NBA ids it names: nba_api's offline list, and NBA Savant's own
+    rows. B65 (Dec 2026): the offline list is as old as the nba_api release (1.11.4, pinned: its newest id is 1643141), so
+    nobody new to the league since then was found by name; all 60 picks of the 2026 draft (Aday Mara is 1643530) fell
+    to "br:<id>", had no seasons, and were valued as an undrafted player's average. NBA Savant's rows carry the NBA's
+    own id for every player with a game; the season-overlap rule below still decides between ids that share a name."""
     from nba_api.stats.static import players as SP
     fam = collections.defaultdict(set)
     for p in SP.get_players():
         fam[_base(p['full_name'])].add(p['id'])
+    for r in ROWS:
+        if isinstance(r['id'], int) and r.get('name'):
+            fam[_base(r['name'])].add(r['id'])
     return fam
 
 
@@ -767,13 +775,28 @@ def rv_total(aid, team, since, y0):
     return sum(v * w(y, y0) for y, v in rv(aid, team, since) if y0 <= y < y0 + HORIZON)
 
 
-def career_total(pid, y0, proj_id=None):
-    """Everything a player produced (any team) over the horizon, plus his projection for seasons not yet played."""
+def rookie_draft(year, overall):
+    """(year, overall) for a pick of the newest draft class, the one whose first season is the season in progress or the
+    next, else None: snapshots.project's draft argument, which values him by his slot only while he has no completed NBA
+    season (B65). An older pick who has never played keeps the undrafted average, as before (Reply 18: the slot for a
+    rookie who truly has no projection)."""
+    return (year, overall) if year >= NOW_SEASON - 1 else None
+
+
+def draft_of(aid):
+    """rookie_draft for a player's asset id, or None."""
+    dr = A.get(aid, {}).get('drafted')
+    return rookie_draft(dr[0], dr[1]) if dr else None
+
+
+def career_total(pid, y0, proj_id=None, draft=None):
+    """Everything a player produced (any team) over the horizon, plus his projection for seasons not yet played.
+    draft: (year, overall), his draft slot, which values him only while he has no completed NBA season (B65)."""
     tot = 0.0
     for y in range(y0, min(y0 + HORIZON, NOW_SEASON + 1)):
         tot += VAL.get((pid, y), 0.0) * w(y, y0)
     if y0 + HORIZON > NOW_SEASON:
-        seasons, _ = pv_player_seasons(proj_id or pid, TODAY)
+        seasons, _ = pv_player_seasons(proj_id or pid, TODAY, draft=draft)
         tot += sum(v * w(y, y0) for y, v in seasons.items() if max(y0, NOW_SEASON) <= y < y0 + HORIZON)
     return tot
 
@@ -928,7 +951,7 @@ def drafts():
             cm, early = SN.cmodel(SN.origin(d['date']) or 1985)
             # the slot's expectation as of the draft (point in time), ten seasons, discounted
             slot_exp = sum(cm['by_season_after_draft'][k][ov - 1] * w(y + 1 + k, y + 1) for k in range(len(cm['by_season_after_draft'])))
-            got = career_total(vid, y + 1, proj_id=pid)
+            got = career_total(vid, y + 1, proj_id=pid, draft=rookie_draft(y, ov))     # B65: a rookie with no NBA season yet is his slot
             note = None
             aid = f'player:{br}'
             chose, already = rights_holder(aid, d['date'], team)
@@ -939,7 +962,7 @@ def drafts():
                 note = 'not enough earlier data: no pick curve fit on drafts before this one'
             car = collections.Counter({y_: VAL[(vid, y_)] for y_ in range(y + 1, NOW_SEASON + 1) if (vid, y_) in VAL})
             if y + 1 + HORIZON > NOW_SEASON:
-                for y_, v_ in pv_player_seasons(pid, TODAY)[0].items():
+                for y_, v_ in pv_player_seasons(pid, TODAY, draft=rookie_draft(y, ov))[0].items():
                     if y_ >= NOW_SEASON:
                         car[y_] += v_
             # (a player already on the drafting team's books when it drafted him: nothing new arrives, so the draft adds

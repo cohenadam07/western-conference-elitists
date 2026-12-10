@@ -146,7 +146,7 @@ export const CHECK_COLUMNS = [
     { head: 'NFL', chips: [['football-rebuild', 'Full rebuild'], ['connector-freshness-nfl', 'Connector tables'], ['dataroom-nfl', 'Data Room upload']] },
     { head: 'COLLEGE FOOTBALL', chips: [['college-football-savant-freshness', 'Freshness alarm'], ['connector-freshness-cfb', 'Connector tables'], ['dataroom-cfb', 'Data Room upload']] },
     { head: 'UFC', chips: [['connector-freshness-ufc', 'Connector tables'], ['dataroom-ufc', 'Data Room upload']] },
-    { head: 'SITE', chips: [['site-watch', 'Site watch'], ['deploy-batch', 'Deploy batch'], ['connector-coverage', 'Coverage test'], ['dataroom-live', 'Data Room = main']] },
+    { head: 'SITE', chips: [['site-watch', 'Site watch'], ['deploy-batch', 'Deploy batch'], ['connector-coverage', 'Coverage test'], ['dataroom-live', 'Data Room = main'], ['bug-checks', 'Bug checks']] },
 ];
 export const WATCHERS = CHECK_COLUMNS.flatMap((c, i) => c.chips.map(([id, label], r) => node(id, CHECK_X + i * CHECK_COL, CHECK_Y + 46 + r * 30, CHECK_W, CHECK_H, label)));
 // Every job id that has a light on the map (page.ts uses it to decide which events flash).
@@ -177,7 +177,7 @@ export const SOCIAL = [
     { ...node('muse-facebook', REACH_X, SOCIAL_Y + 104, REACH_W, 46, 'Facebook'), platform: 'facebook' },
 ];
 export const MAP_W = 1000;
-export const MAP_H = 976;
+export const MAP_H = 1026; // 976 until Dec 2026: the checks band grew a row (five chips in SITE) and a strip for its label
 const all = () => [...SOURCES, ...ENGINES, ...MAC_CHIPS, ...WATCHERS, ...SITE, ...REACH, ...SOCIAL];
 const byId = (id) => all().find((b) => b.id === boxOf(id));
 const right = (b) => ({ x: b.x + b.w, y: b.y + b.h / 2 });
@@ -386,8 +386,10 @@ export function drawMap(feed, reach, pulses, now, selected) {
     const groupBox = (y, h, label, labelY = h - 6) => `<rect x="${ENG_X - 14}" y="${y + TOP}" width="${ENG_W + 28}" height="${h}" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/><text x="${ENG_X + ENG_W + 8}" y="${y + TOP + labelY}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${label}</text>`;
     s += groupBox(44, 176, 'YOUR MAC', 11) + groupBox(227, 526, 'GITHUB ACTIONS');
     // The checks band, full width, a column per sport
-    s += `<rect x="24" y="${CHECK_Y + TOP}" width="${MAP_W - 48}" height="146" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/>`;
-    s += `<text x="${MAP_W - 32}" y="${CHECK_Y + TOP + 140}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">CHECKS · THEY WATCH, THEY DON'T PUBLISH</text>`;
+    // five rows of chips (the fifth ends 178 below the band's top), then the label on a strip of its own: until Dec 2026
+    // it sat level with the fourth row and a fourth chip in the right-hand column covered it ("Data Room = main")
+    s += `<rect x="24" y="${CHECK_Y + TOP}" width="${MAP_W - 48}" height="196" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/>`;
+    s += `<text x="${MAP_W - 32}" y="${CHECK_Y + TOP + 190}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">CHECKS · THEY WATCH, THEY DON'T PUBLISH</text>`;
     CHECK_COLUMNS.forEach((c, i) => {
         const bad = c.chips.filter(([id]) => jobs.get(id)?.status === 'failed').length;
         s += `<text x="${CHECK_X + i * CHECK_COL + 2}" y="${CHECK_Y + TOP + 22}" font-size="9" letter-spacing="1.5" fill="${bad ? STATUS_COLOR.failed : C.goldSoft}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${esc(c.head)}${bad ? ` · ${bad}` : ''}</text>`;
@@ -489,7 +491,7 @@ export const TIMELINE_ORDER = [
     'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'international-savant-freshness', 'college-football-savant-freshness',
     'dataroom-nba', 'dataroom-cbb', 'dataroom-nfl', 'dataroom-cfb', 'dataroom-ufc', 'dataroom-live',
     'connector-freshness-nba', 'connector-freshness-cbb', 'connector-freshness-intl', 'connector-freshness-nfl', 'connector-freshness-cfb', 'connector-freshness-ufc',
-    'connector-coverage', 'deploy-batch', 'site-watch',
+    'connector-coverage', 'bug-checks', 'deploy-batch', 'site-watch',
     'muse-instagram', 'muse-threads', 'muse-facebook',
 ];
 function segments(events, now) {
