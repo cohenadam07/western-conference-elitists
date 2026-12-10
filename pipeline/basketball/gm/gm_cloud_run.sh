@@ -20,12 +20,20 @@ export GM_FACTS_ONLY=1
 [ -n "${GM_STATE_KEY:-}" ] || { echo "::error::no GM_STATE_KEY secret"; exit 1; }
 [ -n "$DRY" ] || { git config user.name "gm-savant-bot"; git config user.email "bot@wcehoops.com"; }
 mkdir -p "$GM_CACHE/dataroom" "$GM/out"
-. $GM/state_release.sh                              # state_download, state_upload: never a release with no state (B95)
-state_download gm-state.enc "$RUNNER_TEMP" || { echo "::error::no gm-state.enc (nor its spare): seed it from the Mac (mac_pull.sh --seed)"; exit 1; }
+. "$GM/state_release.sh"                            # state_download, state_upload: never a release with no state (B95)
+state_download gm-state.enc "$RUNNER_TEMP"; r=$?
+case $r in
+  0) ;;
+  2) echo "::error::could not read the gm-state release (3 tries); nothing was changed: run again"; exit 1 ;;
+  *) echo "::error::no usable gm-state.enc or gm-state-next.enc (state_download $r). Look at 'gh release view gm-state' before putting a saved copy back; mac_pull.sh --seed replaces the cloud's state with the Mac's"; exit 1 ;;
+esac
 [ -n "$DRY" ] || export MIN_FREE_GB=${MIN_FREE_GB:-4}   # peak.py's disk guard: GitHub runners have about 14 GB free, under the Mac's 15 GB floor
 python3 $GM/state_bundle.py unpack "$RUNNER_TEMP/gm-state.enc" || exit 1
-if state_download gm-mac.enc "$RUNNER_TEMP" 2>/dev/null; then
+state_download gm-mac.enc "$RUNNER_TEMP"; r=$?
+if [ $r -eq 0 ]; then
   python3 $GM/state_bundle.py unpack "$RUNNER_TEMP/gm-mac.enc"       # this season's facts and luck margins from the Mac
+elif [ $r -ne 1 ]; then                                               # 1: the Mac has sent none, which is normal
+  echo "::warning::gm-mac.enc could not be read (state_download $r): tonight runs without the Mac's facts"
 fi
 # every season's player-game table from the Data Room (the in-season model reads them; Basketball Savant's refresh
 # rewrites the season in progress nightly), the files main's catalog names: since Dec 4 2026 each version is its own

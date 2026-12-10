@@ -9,9 +9,16 @@ that keeps assets in a folder and fails on request, the way GitHub did:
     FAKE_GH_FAIL="gm-state.enc=after-delete*3"   upload of that asset deletes the old one, then fails, 3 times
                  "gm-state.enc=before-delete*1"  fails without touching the old one, once
                  "gm-state-next.enc=short*3"     "succeeds" but stores a truncated file
+                 "gm-state.enc=vanish*1"         a download finds it deleted (a run replacing it meanwhile)
+                 "gm-state.enc=dlfail*1"         a download fails, nothing changed
+                 "view=fail*3+4"                 the asset list can't be read 3 times, after 4 good reads
+    FAKE_GH_FROZEN=1                             the clock doesn't move: two uploads made "at the same second"
+
+The specs are reset for every shell the tests start (FAKE_GH_RUN), so each night of a test fails its own way.
 """
 import json
 import os
+import random
 import shutil
 import stat
 import subprocess
@@ -25,50 +32,62 @@ FAKE_GH = r'''#!/usr/bin/env python3
 import json, os, re, shutil, sys
 D = os.environ['FAKE_GH_DIR']; A = os.path.join(D, 'assets'); S = os.path.join(D, 'state.json')
 os.makedirs(A, exist_ok=True)
-st = json.load(open(S)) if os.path.exists(S) else {'clock': 0, 'created': {}, 'fails': {}}
+st = json.load(open(S)) if os.path.exists(S) else {'clock': 0, 'created': {}, 'state': {}, 'fails': {}, 'spec': None, 'views': 0}
 def save(): json.dump(st, open(S, 'w'))
 def tick():
-    st['clock'] += 1; n = st['clock']
+    if not os.environ.get('FAKE_GH_FROZEN'): st['clock'] += 1
+    n = st['clock']
     return f'2026-12-10T{n // 3600:02}:{n // 60 % 60:02}:{n % 60:02}Z'
-for spec in filter(None, os.environ.get('FAKE_GH_FAIL', '').split(',')):
-    name, rest = spec.split('='); mode, times = rest.split('*')
-    st['fails'].setdefault(name, [mode, int(times)])
+spec = os.environ.get('FAKE_GH_RUN', '') + '|' + os.environ.get('FAKE_GH_FAIL', '')
+if spec != st['spec']:
+    st['spec'] = spec; st['fails'] = {}; st['views'] = 0
+    for s in filter(None, spec.split('|', 1)[1].split(',')):
+        name, rest = s.split('='); mode, times = rest.split('*'); skip = 0
+        if '+' in times: times, skip = times.split('+')
+        st['fails'][name] = [mode, int(times), int(skip)]
+def failing(name):
+    f = st['fails'].get(name)
+    if not f: return None
+    if f[2] > 0: f[2] -= 1; return None
+    if f[1] > 0: f[1] -= 1; return f[0]
+    return None
 a = sys.argv[1:]
 open(os.path.join(D, 'calls.log'), 'a').write(' '.join(a) + '\n')
 if a[:2] == ['release', 'upload']:
-    src = a[3]; name = os.path.basename(src); f = st['fails'].get(name)
-    if f and f[1] > 0:
-        f[1] -= 1
-        if f[0] == 'after-delete' and os.path.exists(os.path.join(A, name)):
-            os.remove(os.path.join(A, name)); st['created'].pop(name, None)
-        if f[0] in ('after-delete', 'before-delete'):
-            save(); print('HTTP 502: Bad Gateway', file=sys.stderr); sys.exit(1)
-        if f[0] == 'short':
-            open(os.path.join(A, name), 'wb').write(open(src, 'rb').read()[:-1]); st['created'][name] = tick(); save(); sys.exit(0)
-    shutil.copy(src, os.path.join(A, name)); st['created'][name] = tick(); save(); sys.exit(0)
+    src = a[3]; name = os.path.basename(src); mode = failing(name)
+    if mode == 'after-delete' and os.path.exists(os.path.join(A, name)):
+        os.remove(os.path.join(A, name)); st['created'].pop(name, None)
+    if mode in ('after-delete', 'before-delete'):
+        save(); print('HTTP 502: Bad Gateway', file=sys.stderr); sys.exit(1)
+    data = open(src, 'rb').read()
+    open(os.path.join(A, name), 'wb').write(data[:-1] if mode == 'short' else data)
+    st['created'][name] = tick(); st['state'][name] = 'uploaded'; save(); sys.exit(0)
 if a[:2] == ['release', 'delete-asset']:
     name = a[3]
     if os.path.exists(os.path.join(A, name)): os.remove(os.path.join(A, name)); st['created'].pop(name, None)
     save(); sys.exit(0)
 if a[:2] == ['release', 'view']:
-    q = a[a.index('--jq') + 1] if '--jq' in a else ''
+    if failing('view'):
+        save(); print('HTTP 502: Bad Gateway', file=sys.stderr); sys.exit(1)
+    q = a[a.index('--jq') + 1]
+    assert '"\\(.createdAt) \\(.name) \\(.size) \\(.state)"' in q, q
     names = re.findall(r'\.name == "([^"]+)"', q)
     for n in sorted(os.listdir(A)):
-        if names and n not in names: continue
-        if '.size' in q: print(os.path.getsize(os.path.join(A, n)))
-        elif '"\\(.createdAt)' in q: print(f"{st['created'][n]} {n}")
-        elif '.createdAt' in q: print(st['created'][n])
+        if n in names:
+            print(st['created'][n], n, os.path.getsize(os.path.join(A, n)), st['state'].get(n, 'uploaded'))
     save(); sys.exit(0)
 if a[:2] == ['release', 'download']:
-    name = a[a.index('-p') + 1]; out = a[a.index('-D') + 1]
-    if not os.path.exists(os.path.join(A, name)):
-        print(f'no assets match the file pattern', file=sys.stderr); sys.exit(1)
-    shutil.copy(os.path.join(A, name), os.path.join(out, name)); sys.exit(0)
+    name = a[a.index('-p') + 1]; out = a[a.index('-D') + 1]; mode = failing(name)
+    if mode == 'vanish' and os.path.exists(os.path.join(A, name)):
+        os.remove(os.path.join(A, name)); st['created'].pop(name, None)
+    if mode or not os.path.exists(os.path.join(A, name)):
+        save(); print('no assets match the file pattern', file=sys.stderr); sys.exit(1)
+    shutil.copy(os.path.join(A, name), os.path.join(out, name)); save(); sys.exit(0)
 print('fake gh: unexpected', a, file=sys.stderr); sys.exit(2)
 '''
 
 
-class Release(unittest.TestCase):
+class Fake(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp(prefix='b95-')
         self.bin = os.path.join(self.d, 'bin'); os.makedirs(self.bin)
@@ -76,131 +95,292 @@ class Release(unittest.TestCase):
         open(gh, 'w').write(FAKE_GH)
         os.chmod(gh, os.stat(gh).st_mode | stat.S_IEXEC)
         self.gh = os.path.join(self.d, 'gh'); os.makedirs(self.gh)
-        self.new = os.path.join(self.d, 'new.enc'); open(self.new, 'wb').write(b'NEW STATE ' * 100)
-        self.old = os.path.join(self.d, 'old.enc'); open(self.old, 'wb').write(b'old state ' * 90)
+        self.new = self.bundle('new.enc', b'NEW STATE ' * 100)
+        self.old = self.bundle('old.enc', b'old state ' * 90)
 
     def tearDown(self):
         assert self.d.startswith(tempfile.gettempdir()) and '/b95-' in self.d
         shutil.rmtree(self.d)
 
-    def sh(self, script, fail=''):
-        env = dict(os.environ, PATH=self.bin + os.pathsep + os.environ['PATH'], FAKE_GH_DIR=self.gh,
-                   FAKE_GH_FAIL=fail, STATE_RETRY_WAITS='0 0')
-        return subprocess.run(['bash', '-c', f'. "{HELPER}"; {script}'], env=env, capture_output=True, text=True)
+    def bundle(self, name, data):
+        p = os.path.join(self.d, name); open(p, 'wb').write(data)
+        return p
+
+    def env(self, fail='', **extra):
+        self.runs = getattr(self, 'runs', 0) + 1
+        return dict(os.environ, PATH=self.bin + os.pathsep + os.environ['PATH'], FAKE_GH_DIR=self.gh,
+                    FAKE_GH_FAIL=fail, FAKE_GH_RUN=str(self.runs), STATE_RETRY_WAITS='0 0', **extra)
+
+    def sh(self, script, fail='', **extra):
+        return subprocess.run(['bash', '-c', f'. "{HELPER}"; {script}'], env=self.env(fail, **extra),
+                              capture_output=True, text=True)
 
     def assets(self):
         a = os.path.join(self.gh, 'assets')
         return {n: open(os.path.join(a, n), 'rb').read() for n in os.listdir(a)} if os.path.isdir(a) else {}
+
+    def calls(self, verb):
+        p = os.path.join(self.gh, 'calls.log')
+        return [l for l in open(p).read().splitlines() if l.startswith(verb)] if os.path.exists(p) else []
+
+    def upload(self, path, fail='', asset='gm-state.enc'):
+        return self.sh(f'state_upload "{path}" {asset}', fail)
 
     def seed_old(self):
         """Yesterday's state, up the old way: gm-state.enc only."""
         r = self.sh(f'cp "{self.old}" "{self.d}/gm-state.enc" && gh release upload gm-state "{self.d}/gm-state.enc" --clobber')
         self.assertEqual(r.returncode, 0, r.stderr)
 
-    def download(self):
+    def download(self, fail='', **extra):
         out = os.path.join(self.d, 'dl'); shutil.rmtree(out, ignore_errors=True)
-        r = self.sh(f'state_download gm-state.enc "{out}"')
+        r = self.sh(f'state_download gm-state.enc "{out}"', fail, **extra)
         p = os.path.join(out, 'gm-state.enc')
         return r, (open(p, 'rb').read() if os.path.exists(p) else None)
 
-    # ---------------------------------------------------------------- uploads
+    def read(self, p):
+        return open(p, 'rb').read()
+
+
+class Uploads(Fake):
     def test_both_copies_up(self):
         self.seed_old()
-        r = self.sh(f'state_upload "{self.new}" gm-state.enc')
+        r = self.upload(self.new)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        new = open(self.new, 'rb').read()
+        new = self.read(self.new)
         self.assertEqual(self.assets(), {'gm-state.enc': new, 'gm-state-next.enc': new})
         self.assertEqual(self.download()[1], new)
 
     def test_b95_502_after_delete_fails_red_and_the_spare_holds_it(self):
         """The Dec 10 failure, every try: the run fails, the release still has the new state, the next run reads it."""
         self.seed_old()
-        r = self.sh(f'state_upload "{self.new}" gm-state.enc', fail='gm-state.enc=after-delete*3')
+        r = self.upload(self.new, 'gm-state.enc=after-delete*3')
         self.assertNotEqual(r.returncode, 0)
         self.assertIn('::error::the new state is up only as gm-state-next.enc', r.stdout)
         self.assertEqual(set(self.assets()), {'gm-state-next.enc'})
         dr, got = self.download()
         self.assertEqual(dr.returncode, 0, dr.stdout + dr.stderr)
-        self.assertEqual(got, open(self.new, 'rb').read())
+        self.assertEqual(got, self.read(self.new))
         self.assertIn('::warning::starting from gm-state-next.enc', dr.stdout)
 
     def test_502_before_delete_the_newer_spare_wins(self):
         self.seed_old()
-        r = self.sh(f'state_upload "{self.new}" gm-state.enc', fail='gm-state.enc=before-delete*3')
+        r = self.upload(self.new, 'gm-state.enc=before-delete*3')
         self.assertNotEqual(r.returncode, 0)
-        self.assertEqual(self.assets()['gm-state.enc'], open(self.old, 'rb').read())     # yesterday's, untouched
-        self.assertEqual(self.download()[1], open(self.new, 'rb').read())               # but the spare is newer
+        self.assertEqual(self.assets()['gm-state.enc'], self.read(self.old))     # yesterday's, untouched
+        self.assertEqual(self.download()[1], self.read(self.new))               # but the spare is newer
 
-    def test_spare_fails_main_never_touched(self):
+    def test_first_copy_fails_the_newest_never_touched(self):
         self.seed_old()
-        r = self.sh(f'state_upload "{self.new}" gm-state.enc', fail='gm-state-next.enc=after-delete*3')
+        r = self.upload(self.new, 'gm-state-next.enc=after-delete*3')
         self.assertNotEqual(r.returncode, 0)
-        self.assertIn('gm-state.enc was left as it was', r.stdout)
-        self.assertEqual(self.assets(), {'gm-state.enc': open(self.old, 'rb').read()})
-        calls = open(os.path.join(self.gh, 'calls.log')).read()
-        self.assertEqual(sum(1 for l in calls.splitlines() if l.startswith('release upload') and l.split()[3].endswith('/gm-state.enc')), 1)  # the seed only
+        self.assertIn('gm-state.enc, the newest copy, was not touched', r.stdout)
+        self.assertEqual(self.assets(), {'gm-state.enc': self.read(self.old)})
+        self.assertEqual(len([c for c in self.calls('release upload') if c.split()[3].endswith('/gm-state.enc')]), 1)  # the seed
 
     def test_one_502_then_fine(self):
         self.seed_old()
-        r = self.sh(f'state_upload "{self.new}" gm-state.enc', fail='gm-state.enc=after-delete*1')
+        r = self.upload(self.new, 'gm-state.enc=after-delete*1')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn('uploading gm-state.enc failed (try 1)', r.stdout)
-        self.assertEqual(self.assets()['gm-state.enc'], open(self.new, 'rb').read())
+        self.assertEqual(self.assets()['gm-state.enc'], self.read(self.new))
 
     def test_listed_at_the_wrong_size_is_not_up(self):
         self.seed_old()
-        r = self.sh(f'state_upload "{self.new}" gm-state.enc', fail='gm-state.enc=short*3')
+        r = self.upload(self.new, 'gm-state.enc=short*3')
         self.assertNotEqual(r.returncode, 0)
         self.assertIn('lists it at', r.stdout)
         self.assertIn('took down gm-state.enc', r.stdout)
         self.assertEqual(set(self.assets()), {'gm-state-next.enc'})
-        self.assertEqual(self.download()[1], open(self.new, 'rb').read())   # the spare, which did go up whole
+        self.assertEqual(self.download()[1], self.read(self.new))   # the spare, which did go up whole
 
     def test_a_short_spare_is_taken_down_and_yesterdays_kept(self):
         self.seed_old()
-        r = self.sh(f'state_upload "{self.new}" gm-state.enc', fail='gm-state-next.enc=short*3')
+        r = self.upload(self.new, 'gm-state-next.enc=short*3')
         self.assertNotEqual(r.returncode, 0)
-        self.assertEqual(self.assets(), {'gm-state.enc': open(self.old, 'rb').read()})
-        self.assertEqual(self.download()[1], open(self.old, 'rb').read())
+        self.assertEqual(self.assets(), {'gm-state.enc': self.read(self.old)})
+        self.assertEqual(self.download()[1], self.read(self.old))
 
     def test_empty_file_uploads_nothing(self):
         self.seed_old()
-        empty = os.path.join(self.d, 'empty.enc'); open(empty, 'wb').close()
-        r = self.sh(f'state_upload "{empty}" gm-state.enc')
+        r = self.upload(self.bundle('empty.enc', b''))
         self.assertNotEqual(r.returncode, 0)
-        self.assertEqual(self.assets(), {'gm-state.enc': open(self.old, 'rb').read()})
+        self.assertEqual(self.assets(), {'gm-state.enc': self.read(self.old)})
 
     def test_the_mac_bundle_too(self):
-        r = self.sh(f'state_upload "{self.new}" gm-mac.enc')
+        r = self.upload(self.new, asset='gm-mac.enc')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(set(self.assets()), {'gm-mac.enc', 'gm-mac-next.enc'})
 
-    # ---------------------------------------------------------------- downloads
+
+class FailedNights(Fake):
+    """The review of the first version (Dec 10): writing the spare first, always, could delete the only copy."""
+
+    def night(self, n, fail='', size=100):
+        p = self.bundle(f'night{n}.enc', (f'NIGHT {n:03} '.encode()) * size)
+        return self.upload(p, fail), self.read(p)
+
+    def test_two_bad_nights_never_leave_the_release_empty(self):
+        for third in ('gm-state.enc=after-delete*3', 'gm-state-next.enc=after-delete*3'):
+            with self.subTest(third=third):
+                shutil.rmtree(self.gh); os.makedirs(self.gh)
+                r1, d1 = self.night(1); self.assertEqual(r1.returncode, 0, r1.stdout)
+                r2, d2 = self.night(2, 'gm-state.enc=after-delete*3')
+                self.assertEqual(self.assets(), {'gm-state-next.enc': d2})           # the spare is the only copy
+                r3, d3 = self.night(3, third)
+                self.assertNotEqual(r3.returncode, 0)
+                self.assertTrue(self.assets(), 'the release was left with no state')
+                want = d2 if third.startswith('gm-state.enc') else d3                # main goes up first now
+                self.assertEqual(self.download()[1], want)
+
+    def test_a_failed_night_never_sends_the_next_run_to_an_older_state(self):
+        self.night(1)
+        r2, d2 = self.night(2, 'gm-state.enc=before-delete*3')                       # main keeps night 1, spare night 2
+        r3, d3 = self.night(3, 'gm-state.enc=after-delete*3')                        # night 3 writes over night 1 first
+        self.assertEqual(self.assets(), {'gm-state-next.enc': d2})
+        self.assertEqual(self.download()[1], d2)
+
+    def test_a_copy_the_release_had_is_never_deleted(self):
+        """First version: a failed read of createdAt before the upload let the cleanup delete an untouched copy."""
+        self.night(1, size=90)
+        r, d2 = self.night(2, 'gm-state-next.enc=before-delete*3')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(len(self.assets()), 2)
+        self.assertEqual(self.calls('release delete-asset'), [])
+
+    def test_an_unreadable_release_is_never_touched(self):
+        r1, d1 = self.night(1)
+        before = len(self.calls('release upload'))
+        r, _ = self.night(2, 'view=fail*3')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('could not read the gm-state release, so nothing was uploaded', r.stdout)
+        self.assertEqual(len(self.calls('release upload')), before)
+        self.assertEqual(self.assets(), {'gm-state.enc': d1, 'gm-state-next.enc': d1})
+
+    def test_the_cleanup_deletes_nothing_it_cannot_see(self):
+        self.night(1)
+        # reads: 1 the list, 2-4 after each upload try, 5-7 the cleanup (3 tries): those fail
+        r, _ = self.night(2, 'gm-state-next.enc=short*3,view=fail*3+4')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('could not read the release to check gm-state-next.enc', r.stdout)
+        self.assertEqual(self.calls('release delete-asset'), [])
+
+    def test_no_warning_once_a_night_goes_up_whole_again(self):
+        self.night(1)
+        self.night(2, 'gm-state.enc=after-delete*3')
+        self.assertIn('::warning::', self.download()[0].stdout)
+        r3, d3 = self.night(3)
+        self.assertEqual(r3.returncode, 0, r3.stdout)
+        dr, got = self.download()
+        self.assertEqual(got, d3)
+        self.assertNotIn('::warning::', dr.stdout)
+
+    def test_thirty_nights_of_random_failures(self):
+        """Whatever fails, every night: the release is never empty, the next run reads the newest whole night on it,
+        that is never older than the night before's, and a clean upload leaves both copies on tonight's state."""
+        rng = random.Random(20261210)
+        modes = ['', '', 'after-delete*{}', 'before-delete*{}', 'short*{}']
+        self.night(0)
+        newest_before = 0
+        for n in range(1, 31):
+            fail = ','.join(f'{name}={m.format(rng.randint(1, 3))}' for name in ('gm-state.enc', 'gm-state-next.enc')
+                            for m in [rng.choice(modes)] if m)
+            r, data = self.night(n, fail, size=rng.randint(80, 120))
+            held = self.assets()
+            self.assertTrue(held, f'night {n} ({fail}): the release was left empty')
+            nights = [int(v[6:9]) for v in held.values() if v and v[:6] == b'NIGHT ' and len(v) % 10 == 0]
+            newest = max(nights)
+            self.assertGreaterEqual(newest, newest_before, f'night {n} ({fail})')
+            dr, got = self.download()
+            self.assertEqual(dr.returncode, 0, f'night {n} ({fail}): {dr.stdout}')
+            self.assertEqual(int(got[6:9]), newest, f'night {n} ({fail}): read an older night')
+            self.assertEqual(len(got) % 10, 0, f'night {n} ({fail}): read a broken copy')
+            if r.returncode == 0:
+                self.assertEqual(held, {'gm-state.enc': data, 'gm-state-next.enc': data}, f'night {n} ({fail})')
+            newest_before = newest
+
+
+class Downloads(Fake):
     def test_neither_is_a_failure(self):
         r, got = self.download()
-        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.returncode, 1)
         self.assertIsNone(got)
         self.assertIn('has neither gm-state.enc nor gm-state-next.enc', r.stdout)
+
+    def test_an_unreadable_release_is_its_own_failure(self):
+        self.seed_old()
+        r, got = self.download('view=fail*3')
+        self.assertEqual(r.returncode, 2)
+        self.assertIsNone(got)
 
     def test_the_old_release_still_reads(self):
         """A release from before this change (gm-state.enc only) downloads as before, with no warning."""
         self.seed_old()
         r, got = self.download()
-        self.assertEqual(got, open(self.old, 'rb').read())
+        self.assertEqual(got, self.read(self.old))
         self.assertNotIn('::warning::', r.stdout)
 
-    # ---------------------------------------------------------------- planted: the code this replaces
-    def test_planted_the_old_line_reports_success_with_no_state(self):
+    def test_a_copy_that_vanishes_mid_download_falls_back(self):
+        """The Mac's sync reading while the cloud replaces the copies."""
+        self.upload(self.new)
+        r, got = self.download('gm-state.enc=vanish*1')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(got, self.read(self.new))
+
+    def test_it_reads_the_list_again(self):
+        self.upload(self.new)
+        r, got = self.download('gm-state.enc=dlfail*1,gm-state-next.enc=dlfail*1')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(got, self.read(self.new))
+        self.assertEqual(len(self.calls('release view')), 1 + 2 + 2)   # the upload's 3 (list, 2 checks), then 2 lists
+
+    def test_a_copy_still_uploading_is_not_read(self):
+        self.seed_old()
+        a = os.path.join(self.gh, 'assets'); shutil.copy(self.new, os.path.join(a, 'gm-state-next.enc'))
+        st = json.load(open(os.path.join(self.gh, 'state.json')))
+        st['created']['gm-state-next.enc'] = '2026-12-11T00:00:00Z'; st['state']['gm-state-next.enc'] = 'starter'
+        json.dump(st, open(os.path.join(self.gh, 'state.json'), 'w'))
+        self.assertEqual(self.download()[1], self.read(self.old))
+
+    def test_a_tie_goes_to_the_asset_in_any_locale(self):
+        self.sh(f'state_upload "{self.new}" gm-state.enc', FAKE_GH_FROZEN='1')           # both copies at the same second
+        other = bytes(reversed(self.read(self.new)))
+        open(os.path.join(self.gh, 'assets', 'gm-state-next.enc'), 'wb').write(other)   # same size, other bytes
+        for loc in ('C', 'en_US.UTF-8'):
+            r, got = self.download(LC_ALL=loc, LANG=loc)
+            self.assertEqual(got, self.read(self.new), loc)
+
+    def test_a_place_it_cannot_go_is_a_failure(self):
+        self.upload(self.new)
+        blocker = self.bundle('blocker', b'a file, not a folder')
+        r = self.sh(f'state_download gm-state.enc "{blocker}"')
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+
+
+class Planted(Fake):
+    def test_the_old_line_reports_success_with_no_state(self):
         """main's last lines (pack && gh release upload --clobber; exit $rc) on the Dec 10 failure: exit 0, no state."""
         self.seed_old()
         r = self.sh(f'cp "{self.new}" "{self.d}/gm-state.enc"; rc=0; '
                     f'true && gh release upload gm-state "{self.d}/gm-state.enc" --clobber; exit $rc',
-                    fail='gm-state.enc=after-delete*1')
+                    'gm-state.enc=after-delete*1')
         self.assertEqual(r.returncode, 0)
         self.assertEqual(self.assets(), {})
 
+    def test_the_first_version_could_empty_the_release(self):
+        """The first version of this fix (spare always first), on the review's sequence: night 2's main fails after
+        its delete, night 3's spare fails after its delete. It left nothing; the version here leaves night 2."""
+        first = r'''
+_v1_put() { gh release upload gm-state "$1" --clobber; }
+v1_upload() { local d; d=$(mktemp -d); cp "$1" "$d/gm-state-next.enc"; cp "$1" "$d/gm-state.enc"
+  _v1_put "$d/gm-state-next.enc" || return 1; _v1_put "$d/gm-state.enc" || return 1; }'''
+        n1, n2, n3 = (self.bundle(f'n{i}.enc', f'NIGHT {i:03} '.encode() * 100) for i in (1, 2, 3))
+        for script, fail in ((f'v1_upload "{n1}"', ''), (f'v1_upload "{n2}"', 'gm-state.enc=after-delete*1'),
+                             (f'v1_upload "{n3}"', 'gm-state-next.enc=after-delete*1')):
+            subprocess.run(['bash', '-c', first + '\n' + script], env=self.env(fail), capture_output=True)
+        self.assertEqual(self.assets(), {})
 
-class Callers(unittest.TestCase):
+
+class Callers(Fake):
     """Every move of the state goes through the helper, and a failed upload fails the run."""
 
     def src(self, name):
@@ -210,9 +390,25 @@ class Callers(unittest.TestCase):
         s = self.src('gm_cloud_run.sh')
         self.assertNotIn('release upload', s)
         self.assertNotIn('release download', s)
-        self.assertIn('state_download gm-state.enc "$RUNNER_TEMP" ||', s)
+        self.assertIn('state_download gm-state.enc "$RUNNER_TEMP"; r=$?', s)
         tail = s.rstrip().splitlines()[-2:]
         self.assertEqual(tail, ['state_upload "$RUNNER_TEMP/gm-state.enc" gm-state.enc || exit 1', 'exit $rc'])
+
+    def cloud_start(self, fail=''):
+        rt = os.path.join(self.d, 'runner'); os.makedirs(rt, exist_ok=True)
+        return subprocess.run(['bash', os.path.join(HERE, 'gm_cloud_run.sh')], cwd=HERE, capture_output=True, text=True,
+                              env=self.env(fail, GM_DRY_RUN='1', GM_STATE_KEY='not-the-key', RUNNER_TEMP=rt))
+
+    def test_cloud_run_stops_red_with_no_state(self):
+        r = self.cloud_start()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('::error::no usable gm-state.enc or gm-state-next.enc (state_download 1)', r.stdout)
+
+    def test_cloud_run_stops_red_when_the_release_cannot_be_read(self):
+        self.seed_old()
+        r = self.cloud_start('view=fail*3')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('::error::could not read the gm-state release', r.stdout)
 
     def test_mac_pull(self):
         s = self.src('mac_pull.sh')

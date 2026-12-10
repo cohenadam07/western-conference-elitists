@@ -11,8 +11,8 @@ set -uo pipefail
 cd "$(dirname "$0")"
 PY="${GM_PYTHON:-python3}"
 set -a; source "${WCE_CONTROL_ROOM_ENV:-$HOME/.config/wce/control-room.env}" 2>/dev/null; set +a   # exported, so control-room.sh sees WCE_STATUS_KEY
-# never beside the Contract tab's refresh (both read Basketball-Reference): wait for it up to 45 minutes
 . ./state_release.sh                # state_download, state_upload: never a release with no state (B95)
+# never beside the Contract tab's refresh (both read Basketball-Reference): wait for it up to 45 minutes
 . ./mac_lock.sh; mac_lock gm-mac-pull 45 || { bash ../../../.github/scripts/control-room.sh gm-mac-pull failure "the contracts refresh was still running" 2>/dev/null; exit 1; }
 bash ../../../.github/scripts/control-room.sh gm-mac-pull start 2>/dev/null || true
 rc=0
@@ -20,7 +20,7 @@ rc=0
 # starts from the cloud's latest bundle (GM_SYNC_STATE=1, set in the plist). A seed never syncs: the Mac is the source.
 if [ "${GM_SYNC_STATE:-}" = "1" ] && [ "${1:-}" != "--seed" ]; then
   T0=$(mktemp -d)
-  if state_download gm-state.enc "$T0"; then "$PY" state_bundle.py unpack "$T0/gm-state.enc" || rc=1; else echo "no gm-state.enc (nor its spare) to start from"; rc=1; fi
+  if state_download gm-state.enc "$T0"; then "$PY" state_bundle.py unpack "$T0/gm-state.enc" || rc=1; else echo "could not get gm-state.enc or its spare to start from (see above)"; rc=1; fi
   rm -rf "$T0"
 fi
 # while ~/.config/wce/gm-br-hold or the Contract tab's contracts-br-hold exists, Basketball-Reference is read from the
