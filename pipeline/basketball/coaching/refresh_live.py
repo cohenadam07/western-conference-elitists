@@ -45,7 +45,7 @@ def main():
                     help="only the standing check, strict, on --public (the Mac, before it commits past seasons' files)")
     a = ap.parse_args()
     if a.standing:
-        r = standing_check(a.public)
+        r = standing_check(a.public, minimums=STANDING_MINIMUMS)
         for line in r["notes"]:
             print(f"note: {line}")
         for line in r["problems"]:
@@ -151,7 +151,7 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant pages {season}: {p}")
         return 4
     print(f"  pages {season}: lines on the season's finals, every record up with the games, career percentiles 1-99 in board order")
-    r = standing_check(public, live=season)
+    r = standing_check(public, live=season, minimums=STANDING_MINIMUMS)
     for n in r["notes"]:
         print(f"  standing check: {n}")
     for w in r["warnings"][:20]:                # another season's files: the cloud did not write them and cannot mend them
@@ -179,10 +179,14 @@ KNOWN_CHALLENGE_FAULTS = {
     ("2024-25", "401705574", "POR", 3, 163.0): "B94",
     ("2025-26", "401810609", "PHX", 1, 123.0): "B94",
 }
-LIVE_SLACK = 4          # team-games of the season in progress allowed without a coach (pages_check allows 4 unlined)
+LIVE_TAIL_DAYS = 14     # how long the season in progress may run past the registry's last coached date (see B26 below)
+# What the files held on Dec 10 2026, less a margin: fewer means a column, kind or folder was renamed and a check went
+# quiet (review of Dec 10). Held every night with the check, and by tests_standing.Published.
+STANDING_MINIMUMS = {"game seasons": 31, "season averages": 24, "challenge seasons": 8, "challenges": 8000,
+                     "coach pages": 400, "ranked tempo control": 90, "pre-1996-97 head coaches": 215}
 
 
-def standing_check(public, live=None, known=KNOWN_CHALLENGE_FAULTS):
+def standing_check(public, live=None, known=KNOWN_CHALLENGE_FAULTS, in_progress=None, minimums=None):
     """Item 2a of Phase 3 (Dec 2026): the fixed bugs whose only check was a test run by hand, held on the published
     files of every season. Each bound was measured on the Dec 10 2026 files; the measurement and the bug's own value
     are written beside it.
@@ -194,8 +198,8 @@ def standing_check(public, live=None, known=KNOWN_CHALLENGE_FAULTS):
     a note, and a known case that is gone is a note saying to take it out. `covered` counts what was checked, so a
     renamed column or kind cannot turn the check into a silent pass.
       * B09/B24: a season's league-average transition share (trans_share; o_trans_share, its mirror) between 0.135
-        (0.12 from 2017-18) and 0.21, once it has 300 regular-season team-games. Fixed, 2002-03 to 2016-17: 0.140 to
-        0.15; 2017-18 to 2026-27: 0.163 to 0.180. The bugs: B09 0.096 (2026-27); B24 0.114 to 0.130 before 2017-18
+        (0.12 from 2017-18) and 0.21, once it has 300 regular-season team-games. Fixed, 2002-03 to 2016-17: 0.1397 to
+        0.1586; 2017-18 to 2026-27: 0.167 to 0.180. The bugs: B09 0.096 (2026-27); B24 0.114 to 0.130 before 2017-18
         (a bound of 0.12 missed 7 of those 15 seasons; review of Dec 10). From 2017-18 B24's values and the fixed ones
         overlap by design, so 0.12 there only catches B09's kind.
       * B17: no team-game with a three-point rate of exactly 0 (a blank is a game without play-by-play); a season's
@@ -203,8 +207,13 @@ def standing_check(public, live=None, known=KNOWN_CHALLENGE_FAULTS):
         2026-27: no zero; pace 91.8 to 101.1; at most 18 team-games under 80 (0.7%). The bug, 2002-03: 2,143 zeros
         (regular season and playoffs), average pace 74.4, 528 of 2,378 under 80.
       * B26: every regular-season, play-in and playoff team-game has a coach (1996-97 on) and a game id (2002-03 on).
-        None without. The bug: the 6 play-in losers a season from 2020-21. The season in progress may have
-        LIVE_SLACK without (its first nights come before the Mac's registry knows the season: 8 on Oct 28 2026).
+        None without. The bug: the 6 play-in losers a season from 2020-21, inside dates the other games had coaches
+        for. The season in progress (`live`, else `in_progress`, the season of today's date) may have team-games
+        without a coach only after the last date any game of it has one, for LIVE_TAIL_DAYS: a game's coach comes
+        from the tenures the Mac's registry.py reads, by hand, so a new season has none until it runs (8 team-games
+        without on Oct 28 2026, 38 by Nov 1; review of Dec 10: a count of 4 stopped every season's first nights).
+        One without inside the covered dates is B26's shape and stops, the night it appears. (The first builds of
+        2026-27 held 8 such team-games on Oct 27 and 38 on Oct 27-29, all after Oct 26, the last date with whole rows.)
       * B14, B92, B94: at most two challenges by a team in a game; no announcement twice (two by a team in one period
         within half a second, B92); no challenge without a result on the instant (half a second) of the other team's
         result (B94); at most 2% of a season's challenges with no result, once it has 400. 2019-20 to 2026-27: at
@@ -218,11 +227,13 @@ def standing_check(public, live=None, known=KNOWN_CHALLENGE_FAULTS):
       * B28: every head coach whose first season is before 1996-97 has Basketball-Reference season rows before
         1996-97. All 215 do. The bug: Season by season empty for every one of them."""
     import collections
+    import datetime
     import glob
     import gzip
     import json
     problems, warnings, notes = [], [], []
     covered = collections.Counter()
+    in_progress = in_progress or current_season()
 
     def fault(season, msg):
         (warnings if live and season and season != live else problems).append(msg)
@@ -242,11 +253,23 @@ def standing_check(public, live=None, known=KNOWN_CHALLENGE_FAULTS):
         covered["team-games"] += len(rows)
         gi = ix.get("gid")                          # no game id column before 2002-03 (no play-by-play)
         bare = [r for r in rows if not r[ix["coach"]] or (gi is not None and not r[gi])]
-        if bare and not (s_ == live and len(bare) <= LIVE_SLACK):
+        tail = []
+        if bare and s_ == (live or in_progress):
+            whole = [r[ix["date"]] for r in rows if r not in bare]
+            last = max(whole) if whole else None    # (on Nov 1 2026 the rows after it had neither coach nor game id)
+            tail = [r for r in bare if last is None or r[ix["date"]] > last]
+            span = (datetime.date.fromisoformat(max(r[ix["date"]] for r in tail)) -
+                    datetime.date.fromisoformat(min(r[ix["date"]] for r in tail))).days if tail else 0
+            if span > LIVE_TAIL_DAYS:
+                fault(s_, f"{s_}: {len(tail)} team-games without a coach over {span} days after {last or 'the opener'}: "
+                          f"has registry.py run for {s_}? (B26)")
+            elif tail:
+                notes.append(f"{s_}: {len(tail)} team-game(s) after {last or 'the opener'} without a coach or game id until "
+                             f"registry.py reads them (the season in progress may run {LIVE_TAIL_DAYS} days)")
+            bare = [r for r in bare if r not in tail]
+        if bare:
             fault(s_, f"{s_}: {len(bare)} team-game(s) with no coach or game id, e.g. {bare[0][ix['date']]} {bare[0][ix['team']]} "
                       f"({bare[0][ix['type']]}) (B26)")
-        elif bare:
-            notes.append(f"{s_}: {len(bare)} team-game(s) without a coach yet (the season in progress may have {LIVE_SLACK})")
         if s_ < "2002-03":
             continue                                # no box score before 2002-03
         zero = [r for r in rows if r[ix["fg3r"]] == 0]
@@ -335,6 +358,10 @@ def standing_check(public, live=None, known=KNOWN_CHALLENGE_FAULTS):
                     problems.append(f"{c['id']}: first season {c['first']}, and no Basketball-Reference season rows before 1996-97 (B28)")
     else:
         problems.append("no public/bcs/index.json, so the coach pages cannot be checked (B25/B28)")
+    for k, n in (minimums or {}).items():
+        if covered.get(k, 0) < n:
+            problems.append(f"checked {covered.get(k, 0)} {k}, fewer than the {n} the files held on Dec 10 2026: a column, "
+                            f"kind or folder renamed, and a check gone quiet?")
     return {"problems": problems, "warnings": warnings, "notes": notes, "covered": dict(covered)}
 
 

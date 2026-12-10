@@ -52,7 +52,7 @@ class Planted(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_check(self, known=None, live=None, columns=GAMES):
+    def run_check(self, known=None, live=None, columns=GAMES, in_progress="2099-00", minimums=None):
         write_gz(os.path.join(self.pub, "bcs", "data", "games", "2024-25.json.gz"), dict(columns=columns, rows=self.games))
         for s, rows in self.other.items():
             write_gz(os.path.join(self.pub, "bcs", "data", "games", f"{s}.json.gz"), dict(columns=GAMES, rows=rows))
@@ -61,7 +61,7 @@ class Planted(unittest.TestCase):
         json.dump(dict(coaches=self.coaches), open(os.path.join(self.pub, "bcs", "index.json"), "w"))
         for k, v in self.pages.items():
             json.dump(v, open(os.path.join(self.pub, "bcs", "c", f"{k}.json"), "w"))
-        return R.standing_check(self.pub, live=live, known=known or {})
+        return R.standing_check(self.pub, live=live, known=known or {}, in_progress=in_progress, minimums=minimums)
 
     def tags(self, **kw):
         return tags(self.run_check(**kw)["problems"])
@@ -102,15 +102,29 @@ class Planted(unittest.TestCase):
         self.games[-1][1] = None                # a play-in loser with no coach
         self.assertEqual(self.tags(), ["B26"])
 
-    def test_b26_the_season_in_progress_has_slack(self):
-        for r in self.games[:R.LIVE_SLACK]:
-            r[1] = None                         # its first nights, before the Mac's registry knows the season
+    def test_b26_the_season_in_progress_may_run_past_the_registry(self):
+        # its newest nights, before the Mac's registry.py reads them: neither coach nor game id (Nov 1 2026: 38
+        # team-games on Oct 27-29, after Oct 26)
+        for i, r in enumerate(self.games[:38]):
+            r[1], r[2], r[3] = None, None, f"2025-05-{1 + i % 3:02d}"
         r = self.run_check(live="2024-25")
         self.assertEqual(r["problems"], [])
-        self.assertIn("without a coach yet", " ".join(r["notes"]))
-        self.assertEqual(self.tags(), ["B26"])  # any other season, or strict: none allowed
-        self.games[R.LIVE_SLACK][1] = None
+        self.assertIn("38 team-game(s) after 2025-04-15", " ".join(r["notes"]))
+        self.assertEqual(tags(self.run_check(in_progress="2024-25")["problems"]), [])     # the strict paths too, on today's season
+        self.assertEqual(self.tags(), ["B26"])  # a finished season: none allowed
+
+    def test_b26_inside_the_covered_dates_stops_the_first_night(self):
+        self.games[-1][1] = None                # a play-in loser, on a night the other games have coaches
+        self.games[-1][3] = "2025-01-01"
         self.assertEqual(tags(self.run_check(live="2024-25")["problems"]), ["B26"])
+
+    def test_b26_the_registry_may_lag_two_weeks_and_no_more(self):
+        for i, r in enumerate(self.games[:30]):
+            r[1], r[3] = None, f"2025-05-{1 + i:02d}"                # May 1 to May 30, after the play-in (Apr 15): 29 days
+        self.assertEqual(tags(self.run_check(live="2024-25")["problems"]), ["B26"])
+        for i, r in enumerate(self.games[:30]):
+            r[3] = f"2025-05-{1 + i % 15:02d}"                         # May 1 to May 15: 14 days
+        self.assertEqual(tags(self.run_check(live="2024-25")["problems"]), [])
 
     def test_b14_challenges(self):
         self.decs.append(["g0", "2025-01-01", "BOS", "NYK", "challenge", 2, 100.3, None])   # its announcement again
@@ -171,6 +185,11 @@ class Planted(unittest.TestCase):
         self.pages["old01c"]["records"] = []    # the pages every refresh rewrites: always a problem
         self.assertEqual(tags(self.run_check(live="2024-25")["problems"]), ["B28"])
 
+    def test_fewer_checked_than_the_files_held_is_a_problem(self):
+        r = self.run_check(minimums={"challenges": 420, "ranked tempo control": 2})
+        self.assertEqual(len(r["problems"]), 1)
+        self.assertIn("checked 1 ranked tempo control, fewer than the 2", r["problems"][0])
+
     def test_a_renamed_column_is_a_problem_not_a_silent_pass(self):
         cols = list(GAMES)
         cols[cols.index("pace")] = "poss_pace"
@@ -179,14 +198,18 @@ class Planted(unittest.TestCase):
         self.assertIn("no pace column", r["problems"][0])
 
     def test_the_command_the_mac_runs(self):
+        # it holds the real files' minimums too, which a league this small cannot meet: those, and only those, at first
         self.run_check()
         cmd = [sys.executable, "-W", "ignore", os.path.join(HERE, "coaching", "refresh_live.py"), "--standing", "--public", self.pub]
-        self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        found = [line for line in p.stdout.splitlines() if line.startswith("PROBLEM:")]
+        self.assertEqual((p.returncode, len(found)), (1, len(R.STANDING_MINIMUMS)))
+        self.assertTrue(all("fewer than" in line for line in found))
         self.pages["old01c"]["records"] = []
         self.run_check()
         p = subprocess.run(cmd, capture_output=True, text=True)
         self.assertEqual(p.returncode, 1)
-        self.assertIn("PROBLEM:", p.stdout)
+        self.assertIn("(B28)", p.stdout)
 
 
 class Published(unittest.TestCase):
@@ -196,15 +219,9 @@ class Published(unittest.TestCase):
 
     @unittest.skipUnless(os.path.isdir(os.path.join(ROOT, "public", "bcs", "data", "games")), "no published coaching files")
     def test_published_files_hold(self):
-        r = R.standing_check(os.path.join(ROOT, "public"))
+        r = R.standing_check(os.path.join(ROOT, "public"), minimums=R.STANDING_MINIMUMS)
         self.assertEqual(r["problems"], [])
-        c = r["covered"]
-        self.assertGreaterEqual(c.get("game seasons", 0), 31)
-        self.assertGreaterEqual(c.get("season averages", 0), 24)        # 2002-03 on, a live season under 300 aside
-        self.assertGreaterEqual(c.get("challenge seasons", 0), 8)       # 2019-20 on
-        self.assertGreaterEqual(c.get("challenges", 0), 8000)
-        self.assertGreaterEqual(c.get("ranked tempo control", 0), 90)
-        self.assertGreaterEqual(c.get("pre-1996-97 head coaches", 0), 215)
+        self.assertEqual(set(R.STANDING_MINIMUMS) - set(r["covered"]), set())
 
 
 def challenges_of(gid):
@@ -228,6 +245,16 @@ class B94(unittest.TestCase):
         # Mar 2 2021, 0:28.2 of the 4th: "Clippers Coach's Challenge" beside "[Celtics] ... REPLAY SUPPORTS CALL".
         # The Clippers' own challenge was at 1:33 (overturned): one each, in a season that allowed one.
         self.assertEqual(challenges_of("401267697"), [("BOS", 4, 28.2, "supported"), ("LAC", 4, 93.0, "overturned")])
+
+    def test_a_result_its_own_team_announced_stays_its_own(self):
+        # the guard on the move above: had the Rockets announced at 0:53.9 too, the result is theirs, and the Lakers'
+        # announcement is the stray one (round 2 of the review planted its removal: it moved 2 real challenges of 2)
+        import gamefile as GF
+        g = json.load(gzip.open(os.path.join(HERE, "coaching", "fixtures", "espn", "401242802.json.gz"), "rt"))
+        i, lal = next((i, p) for i, p in enumerate(g["plays"]) if p["tid"] in (213, "213") and p["team"] == "LAL")
+        g["plays"].insert(i, dict(lal, seq=lal["seq"] - 0.5, team="HOU", text="Rockets Coach's Challenge"))
+        got = sorted((c["team"], c["per"], c["clock"], c["result"]) for c in GF.game(g)["challenges"])
+        self.assertEqual(got, [("HOU", 1, 332.0, "supported"), ("HOU", 3, 53.9, "overturned")])
 
     def test_the_result_named_no_team(self):
         # Sep 6 2020, 0:53.9 of the 3rd: "Lakers Coach's Challenge (Blocking Foul Overturned)" beside "Russell

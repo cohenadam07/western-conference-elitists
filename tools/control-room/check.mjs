@@ -370,7 +370,13 @@ function literals(src) {
     }
     const c = src[i], n = src[i + 1]
     if (c === '/' && n === '/') { while (i < src.length && src[i] !== '\n') i++; continue }
-    if (c === '/' && n === '*') { i = src.indexOf('*/', i + 2) + 2; continue }
+    if (c === '/' && n === '*') {                                  // (an unclosed one ends the script: review of Dec 10)
+      const end = src.indexOf('*/', i + 2)
+      if (end < 0) break
+      i = end + 2
+      continue
+    }
+    if ((c === '+' || c === '-') && n === c) { prev = ')'; i += 2; continue }   // i++ / 2 is a division
     if (c === '/' && /[(,=:[!&|?{};+\-*%<>~^]/.test(prev)) {        // a regex literal
       i++
       let cls = false
@@ -391,7 +397,7 @@ function literals(src) {
     }
     if (c === '`') { stack.push('tmpl'); i++; continue }
     if (/\d/.test(c) && !/[\w$.]/.test(src[i - 1] || '')) {
-      const num = src.slice(i).match(/^\d[\d_]*(?:\.\d+)?/)[0]
+      const num = src.slice(i).match(/^(?:0[xXoObB][\da-fA-F_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?)n?/)[0]
       add(`#${num.replaceAll('_', '')}`)
       i += num.length
       prev = ')'
@@ -437,5 +443,12 @@ test('the built Control Room scripts are their sources: no hand edit, no unbuilt
   const band = "CHECKS · THEY WATCH, THEY DON'T PUBLISH"
   assert.ok(js.includes(band))
   assert.notDeepEqual(drift(ts, js.replace(band, 'CHECKS'), ids).extra, [], 'template text edited in the build (review of Dec 10)')
+  assert.ok(js.includes('export const MAP_H = 1026;'))
   assert.deepEqual(drift(ts, js.replace('export const MAP_H = 1026;', 'export const MAP_H = 1026; // was 976'), ids).extra, [], 'a comment is not a literal')
+  // the tokenizer's edges (review of Dec 10): an unclosed comment ends, a division after ++ is not a regex, an
+  // exponent is part of its number
+  assert.deepEqual([...literals("const a = 'x' /* never closed").keys()], ["'x'"])
+  assert.deepEqual([...literals("i++ / 2; const s = 'kept'; j-- / 3").keys()], ['#2', "'kept'", '#3'])
+  assert.deepEqual(drift('const d = 864e5', 'const d = 864e6', ids).extra, ['#864e6'])
+  assert.deepEqual([...literals('const re = /a\\/b[/]c/g, t = `x${`y${1}`}z`').keys()], ["'x'", "'y'", '#1', "'z'"])
 })
