@@ -18,6 +18,9 @@ on:
       seasons:
         description: "'changed', 'all', or a comma list (2024-25,2023-24)"
         default: changed
+      allow:
+        description: "stats this run may blank on purpose, season:key (2023-24:mhunt,...); empty = none"
+        default: ''
 
 concurrency:
   group: basketball-savant-ext
@@ -64,6 +67,8 @@ jobs:
 
       - name: Build
         if: steps.seed.outputs.build == '1'
+        env:
+          EXT_GUARD_ALLOW: ${{ github.event.inputs.allow || '' }}   # the build drops these too, so they can go
         run: |
           mkdir -p "$RUNNER_TEMP/ext-seed"
           git fetch -q --depth 1 origin ext-seed
@@ -78,6 +83,15 @@ jobs:
           d["seed_sha"] = "${{ steps.seed.outputs.sha }}"
           json.dump(d, open(p, "w"), separators=(",", ":"))
           PY
+
+      # B84: the Dec 9 2026 run (seasons=all) blanked matchup difficulty and isolation targeting for nine seasons,
+      # stats only the Mac makes. build_ext.py now keeps what it cannot make; this stops the run if anything that
+      # has published values would still lose them all.
+      - name: Guard (nothing published is blanked)
+        if: steps.seed.outputs.build == '1'
+        env:
+          EXT_GUARD_ALLOW: ${{ github.event.inputs.allow || '' }}
+        run: python3 pipeline/basketball/ext_guard.py --public public
 
       - name: Publish
         if: steps.seed.outputs.build == '1'

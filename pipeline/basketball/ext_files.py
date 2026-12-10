@@ -136,6 +136,85 @@ def withheld(doc):
     return out
 
 
+def allowed_drops(season, env=os.environ):
+    """The stats a history run may drop on purpose for this season: EXT_GUARD_ALLOW, "season:key,..." (the same list
+    ext_guard.py accepts). keep_published() leaves these out, so a stat pulled from the seed can actually go."""
+    out = set()
+    for x in (env.get("EXT_GUARD_ALLOW") or "").split(","):
+        s_, _, k = x.strip().partition(":")
+        if k and s_ == season:
+            out.add(k)
+    return out
+
+
+def keep_published(doc, old, drop=(), roster=None):
+    """Keep what the published season file has for every stat this build could not make at all (no player has a
+    value or a note for it), and that stat's own withheld reason. In place; -> the keys kept.
+
+    Matchup difficulty (mtchc and its parts) and isolation targeting (mhunt and its parts) are made only on the Mac,
+    by inject_mtchc.py and inject_mhunt.py from the engine's matchup cache, which the cloud cannot reach. The history
+    run of Dec 9 2026 (basketball-savant-ext.yml, seasons=all) rebuilt every finished season without them and
+    blanked both for 2017-18 to 2025-26, and the site said the NBA had published no values (B84). A stat this build
+    does make is never touched: its new values stand, even where they differ from the old.
+
+    Not kept (Dec 2026 review): a key in `drop` (allowed_drops: a deliberate removal), a player not on the season's
+    roster as this build has it (`roster`, every player id; he is not brought back), and the reason of a season that was still being played when it was written (its
+    "still thin this season" note is not a finished season's reason)."""
+    if not old or not old.get("players") or old.get("season") != doc["season"]:
+        return []
+    drop = set(drop)
+    roster = set(doc["players"]) if roster is None else {str(p) for p in roster}
+    old_live = old.get("through") is not None
+    keys, okeys = doc["keys"], old["keys"]
+    made = set()
+    for w in doc["players"].values():
+        for win in doc["windows"]:
+            row = w.get(win)
+            if row:
+                made.update(i for i, c in enumerate(row) if c is not None)
+    oidx = {k: i for i, k in enumerate(okeys)}
+    kept = []
+    for i, k in enumerate(keys):
+        j = oidx.get(k)
+        if i in made or j is None or k in drop:
+            continue
+        cells = {pid: {win: w[win][j] for win in doc["windows"] if w.get(win) and len(w[win]) > j and w[win][j] is not None}
+                 for pid, w in old["players"].items() if pid in roster}
+        cells = {pid: c for pid, c in cells.items() if c}
+        why = None if old_live else (old.get("why") or {}).get(k)
+        if not cells and not why:
+            continue
+        for pid, by_win in cells.items():
+            w = doc["players"].setdefault(pid, {})
+            for win, c in by_win.items():
+                w.setdefault(win, [None] * len(keys))[i] = c
+        if why:
+            doc.setdefault("why", {})[k] = why
+        kept.append(k)
+    return kept
+
+
+def keep_published_panels(doc, old, drop=(), roster=None):
+    """The same for a season's panels file: a panel field the build made for no one (the "nis" flag, which only
+    inject_synergy_ids.py stamps: the Dec 9 2026 history run dropped it for 34 players) keeps the published file's.
+    Only fields the page still has (PANELS), only for players on the season's roster (`roster`; a player whose only
+    panel field is nis has no entry in the build's panels), never one in `drop`.
+    In place; -> the fields kept."""
+    if not old or not old.get("players") or old.get("season") != doc.get("season"):
+        return []
+    made = {k for pan in doc["players"].values() for k in pan}
+    roster = set(doc["players"]) if roster is None else {str(p) for p in roster}
+    kept = set()
+    for pid, pan in old["players"].items():
+        if pid not in roster:
+            continue
+        for k, v in pan.items():
+            if k not in made and k in PANELS and k not in drop:
+                doc["players"].setdefault(pid, {})[k] = v
+                kept.add(k)
+    return sorted(kept)
+
+
 def _is_season_doc(obj):
     return isinstance(obj, dict) and "season" in obj and "keys" in obj and "players" in obj and "windows" in obj
 
