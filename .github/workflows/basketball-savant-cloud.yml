@@ -36,7 +36,7 @@ on:
     paths:
       - 'pipeline/basketball/**'
       - '!pipeline/basketball/seed/espn_ids.json'
-      - '!pipeline/basketball/gm/page/EXPLAINERS.md'   # the nightly GM job commits it; a review copy, not code
+      - '!pipeline/basketball/gm/page/EXPLAINERS.md'   # a review copy, not code: a person's push of it alone rebuilds nothing (the GM job's own commit starts nothing anyway: GITHUB_TOKEN)
       - '.github/workflows/basketball-savant-cloud.yml'
   # The Mac starts a run right after it uploads tracking tables (mode once, force false);
   # a watcher at the end of its 5 hours starts the next one (mode watch).

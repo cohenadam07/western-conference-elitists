@@ -21,9 +21,12 @@ College Football Savant's push trigger is on its own branch (`college-football-s
 Runs then chain:
 
 - A successful Basketball Savant run starts an NBA GM Savant run (`workflow_run`, the light mode).
-- Every product run that commits data starts a Deploy batch look (`workflow_run`).
+- Most product runs that commit data start a Deploy batch look (`workflow_run`). Three do not: NBA GM Savant cloud
+  refresh, International Savant cloud refresh and NBA GM Savant model refit. They are not in Deploy batch's list,
+  and they push with their `GITHUB_TOKEN`, so their commits wait for the running watcher's next look (every 5
+  minutes) or the hourly cron at :23.
 
-Two consequences:
+What follows from this:
 
 - **Before a merge, list what it will start.** Read each workflow's `on: push` paths against the PR's files. On
   Dec 9, merging #126-#129 started Basketball Savant rebuilds that nobody had written into the order.
@@ -31,13 +34,16 @@ Two consequences:
   with `--clobber` when it ends, with nothing in between to stop it overwriting a newer state. Before uploading a
   state built on the Mac, check that no GM run is active or queued
   (`gh run list --workflow "NBA GM Savant cloud refresh" --limit 5`). If one is running, wait for it to end.
-- `seed/espn_ids.json` is excluded from the push trigger, so adding an id there starts nothing. Start a run by
-  hand if you want it to take effect now.
+- `seed/espn_ids.json` is excluded from the push trigger, so adding an id there starts no Basketball Savant run.
+  Like any person's push, it still builds production and starts a Deploy batch look (section 2). Start a Basketball
+  Savant run by hand if you want the id to take effect now.
 - **Which pushes start runs.** A push made inside a workflow with its `GITHUB_TOKEN` (the cloud jobs' refresh
   commits) starts no other workflow. That is GitHub's rule, and it is why the jobs chain through `workflow_run`.
   A push with a person's credentials does start them: a merge, a hand commit, or a Mac job that pushes.
-  `seed/espn_ids.json` and the GM job's `EXPLAINERS.md` are excluded from the NBA trigger, so a hand commit of
-  either starts nothing.
+  `seed/espn_ids.json` and `gm/page/EXPLAINERS.md` are excluded from the NBA trigger, so a hand commit of either
+  alone starts no Basketball Savant run. It still builds production and starts a Deploy batch look.
+- **The order of `paths` patterns matters.** GitHub reads them in order: a `!` pattern excludes a file only when
+  it comes after the positive pattern that matched it. Put each exclusion after `pipeline/basketball/**`.
 
 ## 2. Deploys are batched, and a forced deploy can be lost in the queue
 
@@ -46,21 +52,26 @@ The site does not deploy on every data commit.
 - `scripts/vercel-ignore.sh` tells Vercel to skip a commit whose author is a bot (`bot@wcehoops.com`,
   `actions@users.noreply.github.com`).
 - **Any other commit builds production at once** and ships every data commit waiting before it. That includes a
-  person's commit, a merged PR, and a message containing `[deploy]`. So a hand commit to `main` is also a deploy.
+  person's commit, a merged PR, and a bot commit whose first line contains `[deploy]`. So a hand commit to `main`
+  is also a deploy.
 - `.github/scripts/deploy_batch.py` ships waiting data commits in one deploy:
-  - at most one batch every 4 hours (`GAP_H = 4`);
+  - at most one batch every 4 hours (`GAP_H = 4`), counted from the last commit Vercel built of any kind: a merged
+    PR or a hand commit resets the clock too;
   - none from 1 to 6 am ET (`QUIET`);
+  - except that injury news during an NFL game window ships at once, past both rules (`decide()`);
   - `force=true` deploys on the run's first look only;
   - a run watches for `WATCH_MINUTES` (340), and when it ends the workflow starts its successor (`force=false`);
   - an hourly cron at :23 is the backup.
 - **The queue trap.** The workflow's concurrency group (`deploy-batch`) does not cancel a run in progress, and
   GitHub keeps one pending run per group: a newer pending run replaces an older one. So a forced run dispatched
-  while a watcher is running waits behind it. When the watcher ends, its unforced successor can replace the forced
-  run, and the forced deploy never happens.
+  while a watcher is running waits behind it, and any newer run replaces it: the watcher's unforced successor, a
+  push to `main`, or a listed product's run ending. Then the forced deploy never happens.
 - **To ship once, now:**
   1. Cancel the running watcher and any pending Deploy batch run.
   2. Dispatch `force=true`. It deploys on its first look, then becomes the watcher.
-  3. Confirm the deployment is READY (Vercel), then check the live site (section 5).
+  3. Confirm the forced run is in progress, not pending (`gh run list --workflow "Deploy batch" --limit 3`). If a
+     new run got in between steps 1 and 2, the forced one is pending behind it again: repeat 1 and 2.
+  4. Confirm the deployment is READY (Vercel), then check the live site (section 5).
 - A merged PR builds production too, so merging a PR last is the other way to ship once.
 
 ## 3. Some red lights are alarms doing their job
@@ -68,21 +79,31 @@ The site does not deploy on every data commit.
 A red light is not always a failure to fix. Before treating it as a failure, read the run's Alarms step.
 
 - **The stand-in alarm (Basketball Savant, B11).** A player who has played but has no NBA id is kept under a
-  stand-in id (`e` plus his ESPN id). His points stay in the box score and every gate sums them, but he gets no
+  stand-in id (his ESPN id with a minus sign, so it can never meet an NBA id). His points stay in the box score and every gate sums them, but he gets no
   card. The run then turns red through its Alarms step ("N player(s) with no NBA id kept under a stand-in id, no
   card"). Every NBA run stays red until each such player has an NBA id. The id comes either from the NBA's
   PlayerIndex (the Mac's daily tracking upload, matched by name) or from `seed/espn_ids.json`, taken from an
   official source. On Dec 9 two players (Aidoo, Austin) were added to the seed and the next run was green.
-- **Held transactions (NBA GM Savant).** A transaction counts only when a second source agrees. Until then the run
-  exits 2, a warning ("N transaction(s) waiting for a second source"). The Control Room shows exit 2 as a failure
-  (B72), so this light can stay red for days without anything being broken.
-- **Payrolls complete.** "N teams incomplete" means a waived player's remaining pay has not been reported yet. It
-  clears when a source reports it.
+- **Exit 2 (NBA GM Savant).** `gm_update.py` exits 2, a warning, for any of three reasons. Read the detail line to
+  tell which, because only the first is an alarm doing its job:
+  - **Held for more than 48 hours** (`WARN_H`). A transaction or front-office change counts only when a second
+    source agrees. While it waits, under 48 hours, the run exits 0; after that it exits 2 until a source confirms it.
+  - **Basketball-Reference's executive pages more than 14 days behind the games** (`tenures.STALE_DAYS`). The
+    incumbents are kept. This needs the Mac: `br_execs.py fetch`, then `parse`.
+  - **An open vacancy** (`credit_gate.json`, `open_vacancies`). A team's head left, and its games are credited to
+    nobody until a successor is named.
+
+  Until B72's fix is merged, the Control Room shows exit 2 as a failure, so the light can stay red for days.
+- **Payrolls complete.** "N teams incomplete" means some player on the team has no sourced figure
+  (`contracts/complete.py`). It may be a waived player whose remaining pay no source has reported, or a deal no
+  source calls a minimum. The team's total is withheld until a source reports it. The light is amber at first and
+  red from the third day (`RED_AFTER_DAYS`).
 
 ## 4. The disk guard on Mac builds
 
 - `pipeline/basketball/gm/peak.py` checks free space on the disk that holds the repo before each heavy GM step.
-  Below `MIN_FREE_GB` it stops cleanly with exit 75 and starts nothing.
+  Below `MIN_FREE_GB` the step does not start: `peak.py` exits 75. `gm_update.py` and `run_chain.sh` both report
+  that as a failed step and exit 1, so a Mac run and the cloud job show a failure, not 75.
 - The default floor is 15 GB, set after the Mac once ran out of disk in the middle of a build. The cloud runs the
   same build with `MIN_FREE_GB=4` (`gm_cloud_run.sh`; runners have about 14 GB free).
 - The Mac usually has 11-13 GB free, under the default floor. A full GM build on the Mac needs either room made
