@@ -322,7 +322,7 @@ export async function playerProfile({ player, season, window = 'season', group =
     const minimums = `The minimums are ${ageIndex ? ageIndex.min_age : 30} for same age and ${ageIndex ? ageIndex.min_age_pos : 50} for same age and position.`
     notes.push({
       not_loaded: `No same-age percentile: the same-age pools could not be loaded just now. That is a data or network problem, not his age; the league and position percentiles are unaffected. Ask again shortly.`,
-      age_unknown: `No same-age percentile: his age on February 1 of ${seasonId} is not known.`,
+      age_unknown: `No same-age percentile: his age on February 1, ${parseInt(seasonId, 10) + 1} is not on record.`,
       too_few: `No same-age percentile: too few qualified player-seasons at his age${age == null ? '' : ` (${age})`} to rank him. ${minimums}`,
     }[ageWhy] || `pool_percentile is ${ageInfo.label}: qualified player-seasons at his whole-year age on February 1, finished seasons only. A stat with under ${ageIndex.min_stat} values in that pool has no percentile.`)
   }
@@ -636,7 +636,8 @@ export const tools = [
             age: z.number().describe('His whole-year age on February 1 of the season.'),
             size: z.number().describe('Qualified player-seasons in the pool.'),
             label: z.string().describe('The pool in words. Say it with any number from it.'),
-          }).nullable().optional().describe('The same-age pool, when one was asked for. Null: too few player-seasons at his age to rank him.'),
+          }).nullable().optional().describe('The same-age pool, when one was asked for. Null when there is none to rank him in: selected_missing says why.'),
+          selected_missing: z.enum(['too_few', 'not_loaded', 'age_unknown']).optional().describe('Why a same-age pool that was asked for is missing: too_few (under the pool\'s minimum of player-seasons at his age), not_loaded (the pools could not be loaded just now; ask again shortly), age_unknown (his age on February 1 is not on record).'),
         }),
         stats: z.array(z.object({
           key: z.string(),

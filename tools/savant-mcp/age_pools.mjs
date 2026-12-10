@@ -7,15 +7,19 @@
 // nba_leaderboard said "a null percentile means the pool is too small". Both now tell a pool that
 // could not be loaded from a pool that is too small (and, for the profile, an age not known).
 // Offline: the files come from a local server over the repo's own public/ and the API build, so the
-// site's bot gate does not matter. Any path in FAIL answers 500.
+// site's bot gate does not matter. Any path in FAIL answers 500. Every call goes through the MCP SDK's own client,
+// which holds each reply to the tool's declared output schema (no extra keys): a field added to a reply and not to
+// the schema is refused there even though calling the tool directly works (tools/bug-squash/schemas.mjs).
 import { after, before, beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { writeAll } from '../../scripts/lib/savant-api.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -36,17 +40,32 @@ const cdn = http.createServer((req, res) => {
   if (file.startsWith(dist) && existsSync(`${file}.gz`)) return send(res, 200, 'application/json', gunzipSync(readFileSync(`${file}.gz`)))
   return send(res, 200, 'text/html', '<!doctype html>')
 })
-let profile, leaderboard, clearCache
+let client, clearCache
 before(async () => {
   await new Promise((resolve) => cdn.listen(0, '127.0.0.1', resolve))
   process.env.SAVANT_API_ORIGIN = `http://127.0.0.1:${cdn.address().port}`
-  const { tools } = await import('../../api/_basketball.js')
-  profile = tools.find((t) => t.name === 'nba_get_player_profile')
-  leaderboard = (await import('../../api/_basketball-lists.js')).tools.find((t) => t.name === 'nba_leaderboard')
+  const { buildServer } = await import('../../api/mcp.js')
+  const server = buildServer({ state: 'valid', id: 'age-pools-check', tier: 'member' })
+  const [a, b] = InMemoryTransport.createLinkedPair()
+  await server.connect(a)
+  client = new Client({ name: 'age-pools-check', version: '0' })
+  await client.connect(b)
+  await client.listTools()          // the client keeps each tool's output schema and checks every reply against it
   ;({ clearCache } = await import('../../api/_core.js'))
 })
 beforeEach(() => { FAIL.clear(); clearCache() })
-after(() => { cdn.close(); rmSync(dist, { recursive: true, force: true }) })
+after(async () => { await client?.close(); cdn.close(); rmSync(dist, { recursive: true, force: true }) })
+
+// a call through the strict client: { structured, text }, failing on a schema refusal or a tool error
+async function call(name, args) {
+  let r
+  try { r = await client.callTool({ name, arguments: args }) } catch (e) { assert.fail(`${name} ${JSON.stringify(args)}: ${e.message}`) }
+  const text = (r.content || []).map((c) => c.text).join('\n')
+  assert.ok(!r.isError, `${name} answered with an error: ${text.slice(0, 300)}`)
+  return { structured: r.structuredContent, text }
+}
+const profile = { run: (args) => call('nba_get_player_profile', args) }
+const leaderboard = { run: (args) => call('nba_leaderboard', args) }
 
 const WEMBY = { player: 'Victor Wembanyama', season: '2024-25', group: 'defense' }   // 21 on Feb 1 2025
 const noteOf = (s) => s.notes.find((n) => /same-age|pool_percentile/.test(n)) || ''
@@ -114,6 +133,49 @@ test('the leaderboard: a pool that failed to load is not "too small"', async () 
   assert.ok(!s.notes.some((n) => /could not be loaded/.test(n)))
 
   FAIL.add(`/savant-ext/age/${ages[0]}.json`); clearCache()
-  s = (await leaderboard.run(args)).structured
+  const r = await leaderboard.run(args)
+  s = r.structured
+  // only the age that failed is named, and its rows neither name the pool nor pass for "too small"
   assert.ok(s.notes.some((n) => n.includes(`except at age ${ages[0]}, whose pool could not be loaded`)), s.notes.join('\n'))
+  assert.ok(!s.notes.some((n) => new RegExp(`except at age [\\d, ]*\\b(?!${ages[0]}\\b)\\d+`).test(n)), 'an age that loaded is listed as failed')
+  const hit = s.players.filter((p) => p.pool_missing === 'not_loaded')
+  assert.ok(hit.length, 'no row says its pool could not be loaded')
+  assert.ok(hit.every((p) => p.pool == null && p.percentile == null))
+  assert.ok(s.players.filter((p) => p.pool).every((p) => !p.pool_missing && !p.pool.includes(`vs. ${ages[0]}-year-olds`)))
+  assert.match(r.text, /could not be loaded/)
+})
+
+test('the leaderboard by age and position: names each pool, or says why not', async () => {
+  const s = (await leaderboard.run({ stat: 'bpm', season: '2024-25', basis: 'same_age_position', top: 25 })).structured
+  assert.ok(s.players.some((p) => p.pool && p.percentile != null))
+  assert.ok(s.players.every((p) => (p.pool == null) === (p.pool_missing != null)), 'a row with no pool and no reason, or both')
+})
+
+test('an age not on record says so, on the profile and the leaderboard', async (t) => {
+  // a player-season with no birthdate and no age (the season in progress has a few), from the files the tool reads
+  // (the API build's seasons/), found rather than named, since the data moves
+  const { wholeAge } = await import('../../api/_basketball-ext.js')
+  const dir = path.join(dist, 'savant-api/basketball/v1/seasons')
+  let pick = null
+  for (const name of readdirSync(dir).sort().reverse()) {
+    const season = name.replace(/\.json(\.gz)?$/, '')
+    const raw = readFileSync(path.join(dir, name))
+    const file = JSON.parse(name.endsWith('.gz') ? gunzipSync(raw) : raw)
+    const r = (file.players || []).find((p) => wholeAge(p, season) == null)
+    if (r) { pick = { player: String(r.id), season, team: r.team, name: r.name }; break }
+  }
+  if (!pick) return t.skip('every player-season in the build has an age')
+  const { structured: s, text } = await profile.run({ player: pick.player, season: pick.season, pool: 'same_age' })
+  assert.equal(s.pools.selected, null)
+  assert.equal(s.pools.selected_missing, 'age_unknown')
+  assert.match(noteOf(s), /is not on record/)
+  assert.doesNotMatch(noteOf(s), /too few/)
+  assert.match(text, /not on record/)
+  // his team's board, every player: his row has no pool and says why, and the note says so
+  const b = (await leaderboard.run({ stat: 'mpg', season: pick.season, team: pick.team, qualified_only: false, basis: 'same_age', top: 100 })).structured
+  const row = b.players.find((p) => p.id === pick.player)
+  assert.ok(row, `${pick.name} is not on ${pick.team}'s board`)
+  assert.equal(row.pool, null)
+  assert.equal(row.pool_missing, 'age_unknown')
+  assert.ok(b.notes.some((n) => /age is not on record/.test(n)), b.notes.join('\n'))
 })

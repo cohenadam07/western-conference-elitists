@@ -157,7 +157,9 @@ export async function leaderboard(args) {
       value: x.v, display: display(m.unit, x.v, null),
       percentile: !ageMode ? percentile(x.v, poolOf(m.key), m.lowerIsBetter)
         : ai ? agePercentile(ageDocs.get(a), ageIndex, m.key, r.pos, ageMode, x.v, m.lowerIsBetter)[0] : null,
-      ...(ageMode ? { pool: ai ? ai.label : null } : {}),
+      // B89: a row names its pool only when that pool is there to rank him in; otherwise it says why not
+      ...(ageMode ? { pool: ai && ageDocs.get(a) ? ai.label : null } : {}),
+      ...(ageMode && !(ai && ageDocs.get(a)) ? { pool_missing: a == null ? 'age_unknown' : !ai ? 'too_few' : 'not_loaded' } : {}),
       still_settling: est ? { actual: r.m[m.key][0], display: display(m.unit, r.m[m.key][0], null) } : null,
       ...(m.ext && xcells && (xcells.get(String(r.id)) || {})[m.key] && xcells.get(String(r.id))[m.key][4] === 'floor' ? { at_most: true } : {}),
       url: cardUrl(r.id),
@@ -174,7 +176,7 @@ export async function leaderboard(args) {
     const failed = [...ageDocs].filter(([, d]) => !d).map(([a]) => a).sort((a, b) => a - b)
     notes.push(!ageIndex
       ? 'No same-age percentiles: the same-age pools could not be loaded just now. That is a data or network problem; the values and their order are unaffected. Ask again shortly.'
-      : `Each percentile is against that player's own age, ${ageIndex.first} on, finished seasons only; each row names its pool. A null percentile means the pool is too small${failed.length ? `, except at age ${failed.join(', ')}, whose pool could not be loaded just now (ask again shortly)` : ''}.`)
+      : `Each percentile is against that player's own age, ${ageIndex.first} on, finished seasons only; each row names its pool. A null percentile means the pool is too small${failed.length ? `, except at age ${failed.join(', ')}, whose pool could not be loaded just now (ask again shortly)` : ''}${players.some((p) => p.pool_missing === 'age_unknown') ? ', or that the player\'s age is not on record' : ''}; pool_missing on the row says which.`)
   }
   if (m.lowerIsBetter) notes.push('Lower is better for this stat, so the board runs low to high.')
   if (m.neutral) notes.push(`${NEUTRAL_TEXT} The board runs from the most of it to the least.`)
