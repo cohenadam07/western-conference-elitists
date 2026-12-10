@@ -1,16 +1,17 @@
-# Every workflow that checks out only some files holds every repo module its scripts import
-# (tools/audit/sparse_checkout_test.py). Dec 2026: the College Basketball freshness alarm's list lacked
-# pipeline/college/copies.py once espn_cbb.py imported it, and both its checks died on the import for
-# five days, a red light that said nothing about the data. Runs on any change to a workflow or a Python
-# module, on pull requests (so it shows before a merge) and on main. Reads files only; takes seconds.
+# Every workflow that checks out only some files holds every script its steps run and every repo module they
+# import (tools/audit/sparse_checkout_test.py; git itself applies each list, in a throwaway clone). Dec 2026: the
+# College Basketball freshness alarm's list lacked pipeline/college/copies.py once espn_cbb.py imported it, and both
+# its checks died on the import for five days, a red light that said nothing about the data. Runs on any change to
+# a workflow or to a file type the check reads (the test holds these paths to that list), on pull requests (so it
+# shows before a merge) and on main. Takes seconds.
 name: Sparse checkouts hold what they import
 
 on:
   pull_request:
-    paths: ['.github/workflows/**', '**/*.py', '**/*.mjs', 'tools/audit/sparse_checkout_test.py']
+    paths: ['.github/workflows/**', '**/*.py', '**/*.mjs', '**/*.js', '**/*.cjs', '**/*.sh']
   push:
     branches: [main]
-    paths: ['.github/workflows/**', '**/*.py', '**/*.mjs', 'tools/audit/sparse_checkout_test.py']
+    paths: ['.github/workflows/**', '**/*.py', '**/*.mjs', '**/*.js', '**/*.cjs', '**/*.sh']
   workflow_dispatch:
 
 permissions:
