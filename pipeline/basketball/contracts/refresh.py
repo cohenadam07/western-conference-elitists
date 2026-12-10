@@ -89,6 +89,8 @@ def findings(path):
         f.add(('reconciliation', x['team'], x['problem']))
     for x in m.get('tax_bills', []):           # B40: a team-season's tax bill no longer follows the rule, one finding a row
         f.add(('tax bill', x['row'], 'fill_tax_bills.py --check'))
+    for x in m.get('season_end', []):          # B66: a team-season's season-end tax fields are not what the code computes
+        f.add(('season-end tax fields', x['row'], 'fill_season_end.py --check'))
     return f
 
 
