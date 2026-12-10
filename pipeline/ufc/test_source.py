@@ -13,6 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import espn       # noqa: E402
 import freshness  # noqa: E402
+import headshots  # noqa: E402
 import scrape     # noqa: E402
 
 NOW = datetime(2026, 12, 10, 17, 0, tzinfo=timezone.utc)
@@ -163,9 +164,10 @@ class NeverAnswerABotCheck(unittest.TestCase):
                     self.assertNotIn('hashlib', mods, os.path.basename(f))
                 if isinstance(node, ast.Constant) and isinstance(node.value, str):
                     self.assertNotIn('/__c', node.value, f'{os.path.basename(f)}:{node.lineno}')
+                    self.assertNotIn('Mozilla', node.value, f'{os.path.basename(f)}:{node.lineno}: a browser\'s name')
 
     def test_we_say_who_we_are(self):
-        for ua in (scrape.UA, espn.UA):
+        for ua in (scrape.UA, espn.UA, headshots.S.headers['User-Agent']):
             self.assertIn('WCE', ua)
             for browser in ('Mozilla', 'Chrome', 'Safari', 'AppleWebKit', 'Gecko'):
                 self.assertNotIn(browser, ua)
@@ -173,6 +175,26 @@ class NeverAnswerABotCheck(unittest.TestCase):
              mock.patch.object(espn, 'PAUSE', 0):
             espn.get_json(f'{CORE}/events')
             self.assertEqual(g.call_args.kwargs['headers']['User-Agent'], espn.UA)
+
+
+class Headshots(unittest.TestCase):
+    def run_with(self, response, have):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'headshots.json')
+            json.dump(have, open(path, 'w'))
+            fighters = {f'p{i}': {'name': f'Fighter {i}'} for i in range(6)}
+            with mock.patch.object(headshots, 'PATH', path), mock.patch.object(sys, 'argv', ['headshots.py']), \
+                 mock.patch.object(headshots, 'load', side_effect=lambda n: fighters if n == 'fighters' else {}), \
+                 mock.patch.object(headshots.S, 'get', return_value=response), mock.patch('requests.post', side_effect=no_post):
+                headshots.main()
+            return json.load(open(path))
+
+    def test_a_refusal_stops_and_records_nothing(self):
+        got = self.run_with(Response(403, '<HTML>Access Denied</HTML>'), {'old': '123'})
+        self.assertEqual(got, {'old': '123'})          # not six fighters marked "no headshot"
+
+    def test_a_server_error_is_asked_again_next_run(self):
+        self.assertEqual(self.run_with(Response(500, ''), {}), {})
 
 
 class Freshness(unittest.TestCase):
