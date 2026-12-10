@@ -30,7 +30,11 @@
 #     copies) and never falls back to an older copy while a newer one is listed: it fails instead (code 3).
 #   - A cloud run uploads with <from>. If the newest whole copy is no longer the one it started from (mac_pull.sh
 #     --seed put the Mac's state up meanwhile, or a second run finished first), it uploads nothing and fails: the
-#     newer state stays. Left open: a writer that starts in the seconds between that check and the upload.
+#     newer state stays. The cloud run makes the same check before it pushes the page (state_unchanged), so a run
+#     that would be refused never puts a page on main that the release doesn't hold. Before the second copy is sent,
+#     the list is read again: if that copy is whole and holds another upload's file (a person or a --seed put it up
+#     while the first copy went up), nothing is sent over it. Left open: a writer in the seconds between a read of
+#     the list and the send that follows it.
 # Each step is tried 3 times, 20 s and 60 s apart, and so is every read of the asset list. An upload that can't read
 # the list touches nothing. Three reviews of earlier versions (Dec 10) found the cases these rules close; the tests
 # (tests_state_release.py) replay them.
@@ -131,6 +135,23 @@ _state_put() {                  # <file> <name> <asset> <name's createdAt before
   return 1
 }
 
+state_unchanged() {             # <asset> <from>: is the newest whole copy still the one this run started from?
+  local asset="$1" from="$2" base listing newest now
+  base=$(cat "$from" 2> /dev/null)
+  [ -n "$base" ] || { echo "::error::state_release: $from is missing or empty, so this run can't tell which state it started from"; return 1; }
+  listing=$(_state_list "$asset") || { echo "::error::state_release: could not read the $STATE_RELEASE release"; return 1; }
+  newest=$(_state_newest "$listing")
+  if [ -z "$newest" ]; then                     # it held one when this run started: read once more before believing it
+    listing=$(_state_list "$asset") || { echo "::error::state_release: could not read the $STATE_RELEASE release"; return 1; }
+    newest=$(_state_newest "$listing")
+  fi
+  [ -z "$newest" ] && return 0                  # emptied meanwhile: state_upload says so and puts this run's state up
+  now=$(_state_id "$listing" "$newest")
+  [ "$now" = "$base" ] && return 0
+  echo "::error::state_release: the state on the release changed while this run worked (it started from $base; $newest now holds $now): the newer state stays, and this run's state is not up. The next run starts from the newer one."
+  return 1
+}
+
 state_upload() {                # <file> <asset> [<from>]
   local file="$1" asset="$2" from="${3:-}" spare listing newest first second base now
   spare=$(state_spare "$asset")
@@ -143,6 +164,12 @@ state_upload() {                # <file> <asset> [<from>]
     echo "::error::state_release: could not read the $STATE_RELEASE release, so nothing was uploaded: the release keeps what it had, and the new state is not up"
     return 1; }
   newest=$(_state_newest "$listing")
+  if [ -n "$from" ] && [ -z "$newest" ]; then   # it held one when this run started: read once more (fourth review)
+    listing=$(_state_list "$asset") || {
+      echo "::error::state_release: could not read the $STATE_RELEASE release, so nothing was uploaded: the release keeps what it had, and the new state is not up"
+      return 1; }
+    newest=$(_state_newest "$listing")
+  fi
   if [ -n "$from" ]; then
     now=$(_state_id "$listing" "$newest")
     if [ -z "$newest" ]; then
@@ -159,6 +186,17 @@ state_upload() {                # <file> <asset> [<from>]
     else
       echo "::error::the new state could not be confirmed as $first, and the release held no whole copy of the state before this upload"
     fi
+    return 1
+  fi
+  # Read the list again before the second copy: the first may have taken minutes (fourth review, Dec 10).
+  if ! now=$(_state_list "$asset"); then
+    echo "::error::the new state is up only as $first: the release could not be read again, so $second was not replaced. The next run starts from $first."
+    return 1
+  fi
+  c=$(_state_field "$now" "$second" 1)
+  if [ -n "$c" ] && [ "$c" != "$(_state_field "$listing" "$second" 1)" ] && [ "$(_state_field "$now" "$second" 5)" = "true" ] \
+      && ! _state_is "$now" "$second" "$(_state_sha "$file")"; then
+    echo "::error::$second was put up whole by another upload while $first went up (a person, or a --seed): it was left alone, and this run's state is up only as $first."
     return 1
   fi
   if ! _state_put "$file" "$second" "$asset" "$(_state_field "$listing" "$second" 1)"; then

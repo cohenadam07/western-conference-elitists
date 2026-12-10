@@ -66,6 +66,11 @@ then
   git reset -q -- data/gm-refresh.json
   echo "nothing new since the last refresh ($(git show HEAD:data/gm-refresh.json | python3 -c "import json,sys;print(json.load(sys.stdin)['last_ok'])")): no commit"
 fi
+# Fourth review (Dec 10): the page goes to main only if the state can go up after it. If the state on the release
+# changed while this run worked, state_upload would refuse, and main would show a day the release doesn't hold.
+if ! git diff --cached --quiet && ! state_unchanged gm-state.enc "$RUNNER_TEMP/gm-state.enc.from"; then
+  echo "::error::nothing was pushed or uploaded: the next run starts from the newer state"; exit 1
+fi
 if ! git diff --cached --quiet; then
   git commit -q -m "NBA GM Savant: refresh ($(python3 -c "import json;d=json.load(open('data/gm-refresh.json'));print(d['asof'], 'through', d['through'])"))"
   # Main moves while the run works (about 30 minutes): replay the refresh commit on main's newest and push again.

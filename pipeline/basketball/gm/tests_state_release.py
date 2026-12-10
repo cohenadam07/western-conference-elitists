@@ -11,6 +11,7 @@ that keeps assets in a folder and fails on request, the way GitHub did:
                  "gm-state-next.enc=short*3"     "succeeds" but stores a truncated file
                  "gm-state.enc=stored-502*1"     stores it whole, then answers 502 (short-502: truncated, then 502)
                  "gm-state.enc=other-502*1"      another writer's file lands whole instead, then 502
+                 "gm-state-next.enc=beside*1"    stored whole, while a person puts a whole file up as the other name
                  "gm-state.enc=vanish*1"         a download finds it deleted (a run replacing it meanwhile)
                  "gm-state.enc=dlfail*1"         a download fails, nothing changed (garbled: arrives with a byte extra)
                  "del:gm-state.enc=fail*1"       delete-asset fails
@@ -86,6 +87,11 @@ if a[:2] == ['release', 'upload']:
     data = open(src, 'rb').read()
     if mode == 'other-502':     # another writer's upload lands whole meanwhile, and this one gets 502
         data = b'OTHER RUN ' * 100; label = f'{name} sha256:' + hashlib.sha256(data).hexdigest()
+    if mode == 'beside':        # while this one goes up, a person puts a whole file up as the other name
+        o = name.replace('-next.enc', '.enc') if name.endswith('-next.enc') else name[:-4] + '-next.enc'
+        gone(o); od = b'A PERSON  ' * 100
+        open(os.path.join(A, o), 'wb').write(od)
+        st['created'][o] = tick(); st['state'][o] = 'uploaded'; st['label'][o] = f'{o} sha256:' + hashlib.sha256(od).hexdigest()
     gone(name)
     open(os.path.join(A, name), 'wb').write(data[:-1] if mode in ('short', 'short-502') else data)
     st['created'][name] = tick(); st['state'][name] = 'uploaded'; st['label'][name] = label; save()
@@ -263,6 +269,23 @@ class Uploads(Fake):
         self.assertEqual(self.assets()['gm-state-next.enc'], b'OTHER RUN ' * 100)
         self.assertEqual(len([c for c in self.calls('release upload') if '/gm-state-next.enc#' in c]), 1 + 1)
         self.assertEqual(self.calls('release delete-asset'), [])
+
+    def test_a_whole_copy_put_up_while_the_first_went_up_is_never_written_over(self):
+        """Fourth review: the second copy used to be sent without a fresh look, so a copy a person put up while the
+        first went up (minutes, on 502s) was deleted by --clobber, and the run ended green."""
+        self.night(1)
+        r, d2 = self.night(2, 'gm-state-next.enc=beside*1')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('::error::gm-state.enc was put up whole by another upload', r.stdout)
+        self.assertEqual(self.assets(), {'gm-state-next.enc': d2, 'gm-state.enc': b'A PERSON  ' * 100})
+        self.assertEqual(self.calls('release delete-asset'), [])
+
+    def test_one_502_before_delete_then_fine(self):
+        """Fourth review: the copy listed after a 502 that touched nothing is the one from before, so it is sent again."""
+        self.night(1)
+        r, d2 = self.night(2, 'gm-state-next.enc=before-delete*1')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.assets(), {'gm-state.enc': d2, 'gm-state-next.enc': d2})
 
     def test_a_short_copy_is_not_up_and_is_taken_down(self):
         self.seed_old()
@@ -474,7 +497,7 @@ class Downloads(Fake):
         r, got = self.download('gm-state.enc=dlfail*1,gm-state-next.enc=dlfail*1')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(got, self.read(self.new))
-        self.assertEqual(len(self.calls('release view')), 3 + 2)   # the upload's (list, 2 checks), then 2 lists
+        self.assertEqual(len(self.calls('release view')), 4 + 2)   # the upload's (list, 2 checks, 1 between), then 2 lists
 
     def test_a_copy_still_uploading_is_not_read(self):
         self.seed_old()
@@ -532,6 +555,18 @@ class SecondWriter(Fake):
         self.assertIn('::error::state_release: the state on the release changed while this run worked', r.stdout)
         self.assertEqual(len(self.calls('release upload')), before)
         self.assertEqual(self.assets(), {'gm-state.enc': seed, 'gm-state-next.enc': seed})
+
+    def test_the_check_before_the_push(self):
+        """Fourth review: the cloud run asks before pushing the page, so a refused upload never leaves main ahead."""
+        self.night(1)
+        out = self.start()
+        self.assertEqual(self.sh(f'state_unchanged gm-state.enc "{out}/gm-state.enc.from"').returncode, 0)
+        self.night(2)                                     # a --seed meanwhile
+        r = self.sh(f'state_unchanged gm-state.enc "{out}/gm-state.enc.from"')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('the state on the release changed while this run worked', r.stdout)
+        self.assertEqual(self.sh(f'state_unchanged gm-state.enc "{self.d}/nowhere"').returncode, 1)
+        self.assertEqual(self.sh(f'state_unchanged gm-state.enc "{out}/gm-state.enc.from"', 'view=fail*3').returncode, 1)
 
     def test_after_a_failed_night_the_spare_it_started_from_still_matches(self):
         self.night(1)
@@ -602,6 +637,7 @@ class Callers(Fake):
         self.assertNotIn('release upload', s)
         self.assertNotIn('release download', s)
         self.assertIn('state_download gm-state.enc "$RUNNER_TEMP"; r=$?', s)
+        self.assertLess(s.index('state_unchanged gm-state.enc "$RUNNER_TEMP/gm-state.enc.from"'), s.index('git push -q origin HEAD:main'))
         tail = s.rstrip().splitlines()[-2:]
         self.assertEqual(tail, ['state_upload "$RUNNER_TEMP/gm-state.enc" gm-state.enc "$RUNNER_TEMP/gm-state.enc.from" || exit 1',
                                 'exit $rc'])
