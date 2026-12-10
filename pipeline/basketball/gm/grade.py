@@ -322,7 +322,7 @@ def pv_player_seasons(pid, as_of, team_hint=None, draft=None):
                 # or none of it (a date after the player-game data read as the season's end).
                 f = 1 - SN.elapsed(ys, as_of)
             else:
-                f = 1 - SN.instream.std(SN.instream.shared(), pid, ys, as_of)[0]
+                f = 1 - SN.instream.share_of(SN.instream.shared(), ys, as_of)
         out[y] = v * f
     return out, snap
 

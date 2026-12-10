@@ -113,7 +113,7 @@ def in_season(as_of):
 
 @lru_cache(maxsize=64)
 def imodel(T):
-    return json.load(open(os.path.join(OUT, 'models', f'instream_{T}.json')))
+    return json.load(open(instream.model_path(T)))      # B91: instream-1.1 (instream-1.0's files are kept, unused)
 
 
 def project(pid, as_of, draft=None):
@@ -131,7 +131,7 @@ def project(pid, as_of, draft=None):
         if PGD is None:
             PGD = instream.shared()
         mdl = imodel(T)
-        x = proj.feats({k: v for k, v in bp.items() if k <= T}, T) + instream.std(PGD, pid, ys, as_of)
+        x = proj.feats({k: v for k, v in bp.items() if k <= T}, T) + instream.std(PGD, pid, ys, as_of, footing=mdl.get('footing', False))
         out = [_apply(mdl['k'][str(k)], x) if str(k) in mdl['k'] else (None, None) for k in range(1, proj.K + 1)]
         return {'player': pid, 'as_of': as_of, 'basis': 'projection with the season so far', 'origin_season': T, 'seasons_out': 0,
                 'p_in_league': [None if p is None else round(p, 3) for p, v in out], 'expected': [None if v is None else round(v, 1) for p, v in out],

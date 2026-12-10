@@ -8,6 +8,16 @@ turnovers, rebounds, steals, blocks, shots, free throws, threes), true shooting 
 plus-minus per 100; the three main rates also times the share played (so an early-season sample counts
 less). Same two-part model and regularization as proj.py.
 
+The rates and true shooting are on the season's own footing: each is the player's minus the league's over every
+game played that season before the same date (league(), point in time), and true shooting is pulled toward the
+league's, not a fixed .54. B91 (Dec 2026): 1.0 read them raw against a target that is on an era footing (the
+valuer), so ordinary 2020s shooting and three-point volume read as better players. Summed over everyone who had
+played by Dec 1, 1.0's "this season" against what those players produced: 2002-14 x0.94-1.03, 2018 x1.09-1.14,
+2023 x1.26-1.34, 2024-26 x1.35-1.47, in sample as well as out (true shooting .528 -> .561 alone was +9.9 points a
+player, three-point attempts per 100 3.3 -> 6.8 +3.6, assists +2.8). Possessions are counted in minutes at the
+league's pace so far (pace rose from about 91 to 99 a game). Usage and plus-minus need no footing: usage is a share
+of the team's plays and plus-minus sums to zero over a game.
+
 Point in time: version T is fit on seasons whose outcomes ended by T; a decision in season T+1 uses it.
 
     python3 instream.py eval     # with vs without season-to-date inputs, at Dec 15 and Feb 1 -> out/instream_eval.txt
@@ -25,7 +35,14 @@ from proj import GroupKFold  # noqa: E402  (sklearn, imported only when fitting)
 # the Data Room's per-season player-game tables (release 'dataroom'), kept under the fetch cache: the Mac's, or the
 # cloud job's .gm-cache (gm_cloud_run.sh downloads the season in progress each run)
 PG = os.path.join(os.environ.get('GM_CACHE') or os.path.expanduser('~/Basketball-Savant/cache_gm'), 'dataroom')
-VERSION = 'instream-1.0'
+VERSION = 'instream-1.1'           # 1.1 (B91, Dec 2026): rates and true shooting on the season's own footing
+
+
+def model_path(T, version=VERSION):
+    """A version's file for season T. 1.0's are instream_<T>.json and stay exactly as they were: old versions are
+    never rewritten (gm_refit.py), so every frozen grade that names instream-1.0@T keeps the model it was made with.
+    Later versions are <version>_<T>.json."""
+    return os.path.join(OUT, 'models', f'instream_{T}.json' if version == 'instream-1.0' else f'{version}_{T}.json')
 CUTS = ('12-01', '01-01', '02-01', '03-01')
 STD_NAMES = ['share', 'gp', 'mpg', 'poss_k', 'pts100', 'ast100', 'tov100', 'oreb100', 'dreb100', 'stl100', 'blk100', 'fga100', 'fta100', 'fg3a100',
              'ts', 'usg', 'pm100', 'pts100xshare', 'pm100xshare', 'ast100xshare', 'played']
@@ -87,6 +104,29 @@ def load():
     return shared()
 
 
+RATES = ('pts', 'ast', 'tov', 'oreb', 'dreb', 'stl', 'blk', 'fga', 'fta', 'fg3a')
+_LEAGUE = {}
+
+
+def league(PGD, y, as_of):
+    """The league's totals over every player's games of season y before as_of (B91): possessions, minutes and each
+    rate's count.
+    Point in time (the same dates a player's own numbers use), so a decision's inputs never see later games. Summed in
+    file order, each value as given, as std() sums a player's. Kept by (the table, season, date)."""
+    key = (id(PGD), y, as_of)
+    if key not in _LEAGUE:
+        by, _ = PGD[y]
+        tot = dict.fromkeys(('poss', 'min') + RATES, 0)
+        for ds, cols in by.values():
+            sel = [i for i, d in enumerate(ds) if d < as_of]
+            if sel:
+                c = dict(zip(NUM, cols))
+                for k in tot:
+                    tot[k] += sum(c[k][i] for i in sel)
+        _LEAGUE[key] = tot
+    return _LEAGUE[key]
+
+
 def full_dates(n, y, n_last):
     """How many game dates season y has in all, given the n it has in the data. A finished season (through
     proj.LAST_COMPLETE): its n. A season still being played holds only its dates so far, so the last finished season's
@@ -99,13 +139,20 @@ def full_dates(n, y, n_last):
     return max(n, n_last)
 
 
-def std(PGD, pid, y, as_of):
+def share_of(PGD, y, as_of):
+    """The share of season y played before as_of: its game dates before the date over the dates in the whole season."""
+    by, dates = PGD[y]
+    n_last = len(PGD[proj.LAST_COMPLETE][1]) if y > proj.LAST_COMPLETE and proj.LAST_COMPLETE in PGD else None
+    return sum(d < as_of for d in dates) / max(1, full_dates(len(dates), y, n_last))
+
+
+def std(PGD, pid, y, as_of, footing=True):
+    """A player's season-to-date inputs (STD_NAMES) for season y, from his games before as_of. footing=False gives
+    instream-1.0's raw inputs, kept so that version's grades can be reproduced; a model file says which it was fit on."""
     if y not in PGD:
         return None
     by, dates = PGD[y]
-    season_days = [d for d in dates if d < as_of]
-    n_last = len(PGD[proj.LAST_COMPLETE][1]) if y > proj.LAST_COMPLETE and proj.LAST_COMPLETE in PGD else None
-    share = len(season_days) / max(1, full_dates(len(dates), y, n_last))
+    share = share_of(PGD, y, as_of)
     p = by.get(pid)
     sel = [i for i, d in enumerate(p[0]) if d < as_of] if p else []
     if not sel:
@@ -113,13 +160,22 @@ def std(PGD, pid, y, as_of):
     cols = dict(zip(NUM, p[1]))
     g = lambda k: sum(cols[k][i] for i in sel)       # in file order, each value as given: the same sum as over the rows
     poss = max(1.0, g('poss'))
-    per = lambda k: 100 * g(k) / poss
+    if footing:                                      # B91: the season's own footing, as of the same date
+        L = league(PGD, y, as_of)
+        lposs = max(1.0, L['poss'])
+        base = {k: 100 * L[k] / lposs for k in RATES}
+        lts = L['pts'] / (2 * (L['fga'] + 0.44 * L['fta'])) if L['fga'] else 0.54
+        pace = L['poss'] / L['min'] if L['min'] else 1.0      # the league's on-court possessions per player-minute so far
+    else:                                            # instream-1.0: raw rates, true shooting pulled toward .54
+        base, lts, pace = dict.fromkeys(RATES, 0.0), None, 1.0
+    per = lambda k: 100 * g(k) / poss - base[k]
     fga, fta = g('fga'), g('fta')
-    ts = (g('pts') + 0.54 * 2 * 100 * 0.44) / (2 * (fga + 0.44 * fta) + 2 * 100 * 0.44)   # pulled toward .54 by 100 attempts
+    prior = 0.54 if lts is None else lts
+    ts = (g('pts') + prior * 2 * 100 * 0.44) / (2 * (fga + 0.44 * fta) + 2 * 100 * 0.44) - (lts or 0)   # pulled toward it by 100 attempts
     usg = np.mean([cols['usg'][i] for i in sel])
     n = len(sel)
-    x = [share, n, g('min') / n, poss / 1000, per('pts'), per('ast'), per('tov'), per('oreb'), per('dreb'), per('stl'), per('blk'),
-         per('fga'), per('fta'), per('fg3a'), ts, usg, per('plus_minus')]
+    x = [share, n, g('min') / n, poss / pace / 1000, per('pts'), per('ast'), per('tov'), per('oreb'), per('dreb'), per('stl'), per('blk'),
+         per('fga'), per('fta'), per('fg3a'), ts, usg, 100 * g('plus_minus') / poss]
     x += [x[4] * share, x[16] * share, x[5] * share, 1.0]
     return x
 
@@ -167,15 +223,52 @@ def fit_all():
     hp = json.load(open(os.path.join(OUT, 'proj_hp.json')))
     only = os.environ.get('GM_FIT_ONLY')
     for T in ([int(only)] if only else range(2001, proj.LAST_COMPLETE + 1)):
-        ver = {'version': f'{VERSION}@{T}', 'fit_through_season_end': T, 'features': proj.NAMES + STD_NAMES, 'k': {}}
+        ver = {'version': f'{VERSION}@{T}', 'fit_through_season_end': T, 'features': proj.NAMES + STD_NAMES, 'footing': True, 'k': {}}
         for k in range(1, proj.K + 1):
             XA, XB, inn, val, grp = pairs(by, PGD, k, last=T)
             if len(val) < 500:
                 continue
             ver['k'][k] = dict(proj.Model(hp['C'], hp['alpha']).fit(XB, inn, val).dump(), n=len(val))
-        json.dump(ver, open(os.path.join(OUT, 'models', f'instream_{T}.json'), 'w'))
+        json.dump(ver, open(model_path(T), 'w'))
     print('in-season versions written')
 
 
+
+def predict(m, x):
+    """A stored model's expected value for one row (proj.Model.predict from its dump; snapshots._apply)."""
+    z = (np.array(x) - np.array(m['mu'])) / np.array(m['sd'])
+    p = 1 / (1 + math.exp(-(float(np.dot(m['logit_coef'], z)) + m['logit_icpt'])))
+    return p * (float(np.dot(m['ridge_coef'], z)) + m['ridge_icpt'])
+
+
+def level(y, version=VERSION, cuts=CUTS):
+    """The stored version y-1 against season y, out of sample: at each cut, the sum of its "this season" for every
+    player with games so far, over what those players produced that season. B91: instream-1.0 read x1.26-1.47 on
+    2022-23 to 2025-26 (the model, not the sample: x1.37 on its own rows); 1.1 reads x1.05-1.08 at Dec 1."""
+    rows, by = proj.table()
+    PGD = load()
+    mdl = json.load(open(model_path(y - 1, version)))
+    m, footing, out = mdl['k']['1'], mdl.get('footing', False), {}
+    for cut in cuts:
+        as_of = f'{y - 1 if cut[:2] in ("10", "11", "12") else y}-{cut}'
+        pred = act = 0.0
+        n = 0
+        for pid, bp in by.items():
+            if not isinstance(pid, int) or y - 1 not in bp:
+                continue
+            xs = std(PGD, pid, y, as_of, footing)
+            if not xs or not xs[1]:
+                continue
+            pred += predict(m, proj.feats({k: v for k, v in bp.items() if k <= y - 1}, y - 1) + xs)
+            act += (bp.get(y) or {}).get(proj.VKEY, 0.0)
+            n += 1
+        out[cut] = {'players': n, 'expected': round(pred, 1), 'produced': round(act, 1), 'ratio': round(pred / act, 3) if act else None}
+    return {'season': y, 'model': mdl['version'], 'cuts': out}
+
+
 if __name__ == '__main__':
-    {'eval': evaluate, 'fit': fit_all}[sys.argv[1] if len(sys.argv) > 1 else 'eval']()
+    cmd = sys.argv[1] if len(sys.argv) > 1 else 'eval'
+    if cmd == 'level':                                # python3 instream.py level <season> [version] -> JSON
+        print(json.dumps(level(int(sys.argv[2]), *(sys.argv[3:4] or [VERSION]))))
+    else:
+        {'eval': evaluate, 'fit': fit_all}[cmd]()

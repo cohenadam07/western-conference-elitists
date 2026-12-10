@@ -5,8 +5,8 @@ The season just finished becomes a target. The projection model's out-of-sample 
 eval) is rerun with it, and the pick curve's single-pick error comes from its new fit. Both are compared with the last
 version's numbers in out/models/refit_log.json. A refit more than 1% worse on either does not ship: no new version is
 written and the run fails, which lights the Control Room. Otherwise the new point-in-time versions are written
-(proj_<T>, picks_<T>, instream_<T>) and old ones are never rewritten, so every frozen at-the-time grade keeps the
-version it names.
+(proj_<T>, picks_<T>, instream-1.1_<T>) and old ones are never rewritten, so every frozen at-the-time grade keeps the
+version it names. The in-season model's level is checked too (LEVEL, B91): out of band, the refit does not ship.
 
     python3 gm_refit.py [--season T]      # T = the season that just ended (default: this year after July 1)
 """
@@ -16,6 +16,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.join(HERE, 'out', 'models')
 LOG = os.path.join(MODELS, 'refit_log.json')
 TOL = 0.01
+# B91 (Dec 2026): the in-season model's level, out of sample. The version before this one, on the season just finished:
+# the sum of its "this season" for everyone who had played by each cut, over what they produced. instream-1.0 drifted
+# to x1.26-1.47 by 2023-26 (raw shooting and three-point rates against an era-footed target) and nothing measured it;
+# 1.1 reads x1.05-1.08 at Dec 1 and the off-season model x0.90-0.96 (players who are playing beat the average).
+LEVEL = (0.90, 1.15)
 
 
 def run(script, *args, env=None):
@@ -48,8 +53,12 @@ def main():
     run('picks.py', 'fit', env={'GM_LAST_COMPLETE': str(T), 'GM_FIT_ONLY': str(T)})
     new_picks = json.load(open(os.path.join(MODELS, f'picks_{T}.json')))['single_pick_rmse']
     worse = [n for n, a, b in (('projection', new_proj, prev['proj_rmse']), ('pick curve', new_picks, prev['picks_rmse'])) if a > b * (1 + TOL)]
+    lvl = json.loads(run('instream.py', 'level', str(T), env={'GM_LAST_COMPLETE': str(T)}).strip().splitlines()[-1])
+    off = {c: v['ratio'] for c, v in lvl['cuts'].items() if v['ratio'] is not None and not LEVEL[0] <= v['ratio'] <= LEVEL[1]}
+    if off:
+        worse.append(f"in-season level ({lvl['model']} on {T}: " + ', '.join(f'{c} x{r}' for c, r in off.items()) + f', outside {LEVEL})')
     rec = {'season': T, 'proj_rmse': new_proj, 'picks_rmse': round(new_picks, 3), 'against': prev['season'], 'shipped': not worse, 'on': t.isoformat(),
-           'worse': worse}
+           'worse': worse, 'instream_level': {c: v['ratio'] for c, v in lvl['cuts'].items()}}
     if worse:
         os.remove(os.path.join(MODELS, f'picks_{T}.json'))
         log.append(rec)
