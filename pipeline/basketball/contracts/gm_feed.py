@@ -81,8 +81,14 @@ def apron_status():
 
 
 # ------------------------------------------------------------------ 2. coverage and control
-def coverage():
-    return {k: v.get('coverage') == 'complete' for k, v in PAY.items()}
+def coverage(pay=None):
+    return {k: v.get('coverage') == 'complete' for k, v in (PAY if pay is None else pay).items()}
+
+
+def coverage_doc(cov):
+    """coverage.json's content (fill_coverage.py writes it too, from the same rows, B99)."""
+    return {'note': 'team-seasons with complete salary coverage (Module 3)', 'complete': sorted(k for k, v in cov.items() if v),
+            'partial': sorted(k for k, v in cov.items() if not v)}
 
 
 def rfa_rules(end):
@@ -503,8 +509,7 @@ def main():
     co = cap_outlook(T)
     json.dump({'as_of': CUR.get('as_of'), 'teams': co}, open(os.path.join(OUT, 'cap_outlook.json'), 'w'), indent=0)
     cov = coverage()
-    json.dump({'note': 'team-seasons with complete salary coverage (Module 3)', 'complete': sorted(k for k, v in cov.items() if v),
-               'partial': sorted(k for k, v in cov.items() if not v)}, open(os.path.join(OUT, 'coverage.json'), 'w'), indent=0)
+    json.dump(coverage_doc(cov), open(os.path.join(OUT, 'coverage.json'), 'w'), indent=0)
     print('apron status:', dict(Counter(v['label'] for v in ap.values())))
     print('control rows:', len(rows), dict(n))
     print('cap outlook teams:', len(co), '| 2027-28 lines:', co[next(iter(co))][1]['lines'].get('status'))

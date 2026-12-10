@@ -210,7 +210,7 @@ function card() {
     t('Produced', sgn(s.produced_margin_adj), 'luck-adjusted margin, above average', 'produced') + t('Left behind', num(s.left['0.05']), `${s.active ? 'projected' : 'as it turned out'}, ten seasons`, 'left') +
     t('Inherited', num(s.inherited['0.05']), `${s.active ? 'projected' : 'as it turned out'}, ten seasons`, 'inherited') + t('Player-value line', sgn(s.gm_value_added_player['0.05']), 'production as Savant player value', 'player_line') +
     (s.active ? '' : t('At the time', sgn(s.gm_value_added_at_time['0.05']), `inherited ${num(s.inherited_at_time['0.05'])}, left ${num(s.left_at_time['0.05'])}, as projected`, 'gva_at_time')) +
-    (s.value_per_dollar == null ? '' : t('Value per dollar', vpd(s.value_per_dollar), 'points per $1M of payroll', 'value_per_dollar') + t('Payroll', money(s.payroll_per_season), 'a season, his share', 'cap_management') +
+    (s.value_per_dollar == null ? '' : t('Value per dollar', vpd(s.value_per_dollar), 'points per $1M of payroll', 'value_per_dollar') + t('Payroll', money(s.payroll_per_season), `a season, his share${(s.left_out || []).length ? ` · ${s.left_out.length} season${s.left_out.length === 1 ? '' : 's'} left out` : ''}`, 'cap_management') +
       t('Tax paid', money(s.tax_paid), 'his share', 'cap_management') + t('Dead money', money(s.dead_money), 'on the cap, his share', 'cap_management'));
   $('rates').innerHTML = `<table class="t"><tr><th>Discount a year ${info('rates')}</th><th>0%</th><th>5% (headline)</th><th>10%</th><th>20%</th></tr>
     <tr><td>GM Value Added</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added[k])}</td>`).join('')}</tr>${s.active ? '' : `
@@ -284,16 +284,18 @@ function skills(s) {
     `${pass ? `<br><b>Who he passed on</b> ${info('passed')}: ${pass}` : ''}` +
     `${draftStyle(d.draft_style)}` +
     `${(d.holding && d.holding.biggest.length) ? `<br><b>Holding</b> ${info('holding')}: ${d.holding.biggest.map((x) => `${esc(x.player)} ${sgn(x.turned_out)} (${x.windows} windows)`).join(' · ')}` : ''}` +
-    `<br><b>Style</b> ${info('style')}: ${d.style.decisions_per_season} decisions a season${d.style.age_acquired ? `, players acquired by trade averaged ${d.style.age_acquired}` : ''}.${SALON() ? '' : ' Value per dollar and cap management arrive with salaries.'}</div>` + capMan(s.cap_management);
+    `<br><b>Style</b> ${info('style')}: ${d.style.decisions_per_season} decisions a season${d.style.age_acquired ? `, players acquired by trade averaged ${d.style.age_acquired}` : ''}.${SALON() ? '' : ' Value per dollar and cap management arrive with salaries.'}</div>` + capMan(s.cap_management, s.left_out);
 }
-function capMan(c) {
-  if (!c) return '';
+function capMan(c, lo) {
+  // B99: a season left out (a man who played has no salary on file) is named, with why, never silently dropped
+  const out = (lo || []).length ? `<br>${lo.map((x) => `${esc(x.season)} ${esc(x.name)} left out: ${esc(x.reason)}`).join('; ')}.` : '';
+  if (!c) return out ? `<div class="group-h">Cap management</div><div class="cap">${info('cap_management')} No season with every salary on file.${out}</div>` : '';
   const n = (x) => (Math.round(x * 10) / 10).toString();
   const span = c.seasons.length > 1 ? `${c.seasons[0]} to ${c.seasons[c.seasons.length - 1]}` : c.seasons[0];
   return `<div class="group-h">Cap management</div><div class="cap">${info('cap_management')} ${span}, ${c.seasons.length} season${c.seasons.length === 1 ? '' : 's'} with every salary on file (${n(c.share_seasons)} by his share): ` +
     `over the tax in ${n(c.seasons_over_tax)}, over the first apron in ${n(c.seasons_over_first_apron)}, over the second in ${n(c.seasons_over_second_apron)}; ` +
     `luxury tax ${money(c.tax_paid)}${c.tax_per_point != null ? ` (${money(c.tax_per_point)} for each point his teams were above average)` : ''}; ` +
-    `dead money created ${money(c.dead_money_created)}; cap space left unused ${money(c.unused_cap_space_per_season)} a season.</div>`;
+    `dead money created ${money(c.dead_money_created)}; cap space left unused ${money(c.unused_cap_space_per_season)} a season.${out}</div>`;
 }
 function outlook(rows) {
   if (!rows || !rows.length) return '';

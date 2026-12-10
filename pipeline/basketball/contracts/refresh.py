@@ -91,6 +91,8 @@ def findings(path):
         f.add(('tax bill', x['row'], 'fill_tax_bills.py --check'))
     for x in m.get('season_end', []):          # B66: a team-season's season-end tax fields are not what the code computes
         f.add(('season-end tax fields', x['row'], 'fill_season_end.py --check'))
+    for x in m.get('coverage_rules', []):      # B99: coverage, a name link, an NBA id or a reported bill off the rules
+        f.add(('coverage', x['row'], 'fill_coverage.py --check'))
     return f
 
 

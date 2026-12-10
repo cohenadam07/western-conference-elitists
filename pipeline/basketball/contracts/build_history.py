@@ -98,13 +98,12 @@ def season_label(end):
     return f'{end - 1}-{str(end)[2:]}'
 
 
-def main():
-    guard('build_history.py')
-    br = json.load(open(os.path.join(HERE, 'out', 'history_br.json')))
-    es = json.load(open(os.path.join(HERE, 'out', 'history_espn.json'))) if os.path.exists(os.path.join(HERE, 'out', 'history_espn.json')) else {'ids': {}, 'seasons': {}}
-    # player-season-team universe: BR totals (who actually played), 1979-80 on
+def rosters():
+    """BR totals, who actually played (1979-80 on): ({(season, franchise): {brid}}, {brid: name},
+    {brid: {(season, franchise)}}, {(brid, season, franchise): minutes})."""
     roster = defaultdict(set)              # (season, franchise) -> {brid}
     names, played = {}, defaultdict(set)   # brid -> name; brid -> {(season, franchise)}
+    minutes = {}
     for y in range(1980, 2027):
         for brid, tm, mins, name in json.load(gzip.open(f'{GM}/facts/totals_{y}.json.gz')):
             if tm in ('TOT', '2TM', '3TM', '4TM'):
@@ -113,6 +112,16 @@ def main():
             roster[(season_label(y), f)].add(brid)
             names.setdefault(brid, name)
             played[brid].add((season_label(y), f))
+            minutes[(brid, season_label(y), f)] = minutes.get((brid, season_label(y), f), 0) + (mins or 0)
+    return roster, names, played, minutes
+
+
+def main():
+    guard('build_history.py')
+    br = json.load(open(os.path.join(HERE, 'out', 'history_br.json')))
+    es = json.load(open(os.path.join(HERE, 'out', 'history_espn.json'))) if os.path.exists(os.path.join(HERE, 'out', 'history_espn.json')) else {'ids': {}, 'seasons': {}}
+    # player-season-team universe: BR totals (who actually played), 1979-80 on
+    roster, names, played, minutes = rosters()
     # sources -> rows[(brid, season)][franchise] = {src: amount}
     rows = defaultdict(lambda: defaultdict(dict))
     urls = {}
@@ -321,13 +330,14 @@ def main():
             report_c[(s, tag)] += 1
     dead_money_labels(out, played)
     reasons(out)
+    print('Bender name rows linked to the one man on that roster with no salary (B99):', len(link_names(out, roster, names)))
     nba_ids(out, cur)
     json.dump({'built': 'build_history.py', 'rows': out,
                'espn_unplaced': [dict(v, br_id=b, season=s) for (b, s), v in sorted(UNPLACED.items())]},
               open(os.path.join(DATA, 'salaries_history.json'), 'w'))
     print('ESPN figures kept but not placed on a team:', len(UNPLACED))
     coverage = coverage_report(out, played)
-    teams = team_seasons(out, roster)
+    teams = team_seasons(out, roster, names, minutes)
     control = years_of_control(out)
     write_report(report_c, coverage, teams, control)
 
@@ -409,17 +419,79 @@ def reasons(rows):
             r['reason'] += f"; Bender's note gives the counted amount, paid ${cm['paid']:,}"
 
 
+def _name_words(x):
+    import unicodedata
+    x = unicodedata.normalize('NFKD', x).encode('ascii', 'ignore').decode().lower().replace('oe', 'o')
+    return re.sub(r"[^a-z ]", '', x).split()
+
+
+def same_surname(a, b):
+    """Same surname, accents, hyphens and oe/o ignored, close spelling ("sasha kravtosov", Viacheslav Kravtsov)."""
+    import difflib
+    x, y = _name_words(a), _name_words(b)
+    return bool(x and y) and difflib.SequenceMatcher(None, x[-1], y[-1]).ratio() >= 0.85
+
+
 def same_person(a, b):
     """Two spellings of one name: same surname (accents and oe/o ignored, close spelling) or same first name."""
-    import difflib
-    import unicodedata
-    def n(x):
-        x = unicodedata.normalize('NFKD', x).encode('ascii', 'ignore').decode().lower().replace('oe', 'o')
-        return re.sub(r"[^a-z ]", '', x).split()
-    x, y = n(a), n(b)
+    x, y = _name_words(a), _name_words(b)
     if not x or not y:
         return False
-    return difflib.SequenceMatcher(None, x[-1], y[-1]).ratio() >= 0.85 or x[0] == y[0]
+    return same_surname(a, b) or x[0] == y[0]
+
+
+# ---- B99: a team-season short a linked salary ------------------------------------------------------------------
+# A team-season is complete when every man who played for it has a salary on file that season (team_seasons). Dec 2026:
+# 58 finished team-seasons from 2011-12 on were not, so GM Savant left out their payroll and tax bill (70 GM rows; Jon
+# Horst lost MIL 2023-24), though their Team Salary was already right in most. Each tipped on one or two men, in four
+# kinds: (A) a salary Bender filed under a spelling no pass linked ("name:patrick mills"); (B) a two-way player
+# Basketball-Reference lists at $0; (C) a two-way deal running on into the next season; (D) a salary on no source.
+# A, B and C are handled below; D stays left out, with the men named (coverage_reason). Nothing is estimated.
+LINK_FROM = '2005-06'
+# (A) The link runs from 2005-06, the seasons GM Savant prices. The same rule finds 92 more before then (1990-91 to
+# 2004-05: "armon gilliam" for Armen Gilliam, "mugssy bogues", "predrag stojakovic"), each right on a read, but left
+# for Adam (B99's pull request lists them): every link also gives its man years of control in GM Savant (gm_feed's
+# control rows), which moves those GMs' values, and no pre-2005 payroll is shown. Only the surname half of
+# same_person() is used: its first-name half joins "name:kevin gamle" (SAC 1998-99: Kevin Gamble, who did not play that
+# season) to Kevin Ollie, the one Kevin on that roster without a salary.
+NAME_CHANGED = {
+    # a Bender spelling that shares no surname with Basketball-Reference's, linked by hand: the man changed his name
+    'jeff pendergraph': ('pendeje02', 'Jeff Ayres: born Jeff Pendergraph, he took the surname Ayres in 2013, and '
+                                      'Basketball-Reference files every season under it (POR 2009-10, IND 2011-12 and 2012-13)'),
+}
+
+
+def link_names(rows, roster, names):
+    """(A) A salary row Bender filed under a name no pass above linked joins the one man on that team's roster that
+    season who has no salary on file, when their surnames agree (same_surname) and no other name row on the team-season
+    claims him; or, for a changed name, the man NAME_CHANGED gives. Exact season and team only, from LINK_FROM. The row
+    keeps its figure and sources; br_id and player become his, and detail.name_link keeps the spelling.
+    Measured Dec 10 2026 on the rows on file: 22 links, 2005-06 to 2015-16 (Patty Mills, SAS 2012-13 to 2015-16, as
+    "patrick mills"; Langston Galloway as "langson galloway"; Viacheslav Kravtsov as "sasha kravtsov" and "sasha kravtosov").
+    None is a figure one_year_minimum() would have adjusted had the row been his from the start. -> [(row, br_id)]"""
+    sal = {(r['br_id'], r['season']) for r in rows if r['cap_hit']}
+    by = defaultdict(list)
+    for r in rows:
+        if str(r['br_id']).startswith('name:') and r['cap_hit'] and r['season'] >= LINK_FROM:
+            by[(r['season'], r['team'])].append(r)
+    out = []
+    for (s, f), rs in sorted(by.items()):
+        miss = sorted(b for b in roster.get((s, f), ()) if (b, s) not in sal)
+        cand = []
+        for r in rs:
+            nm = r['br_id'][5:]
+            hand = NAME_CHANGED.get(nm)
+            cand.append([hand[0]] if hand and hand[0] in miss else [b for b in miss if same_surname(nm, names.get(b) or '')])
+        for r, c in zip(rs, cand):
+            if len(c) != 1 or sum(1 for x in cand if c[0] in x) != 1:
+                continue
+            nm, b = r['br_id'][5:], c[0]
+            r['br_id'], r['player'] = b, names.get(b)
+            r['detail']['name_link'] = {'as_written': nm, 'rule': 'name changed' if nm in NAME_CHANGED else 'same surname',
+                                        'note': NAME_CHANGED[nm][1] if nm in NAME_CHANGED else
+                                        "Bender's spelling; the one man on this roster that season with no other salary on file"}
+            out.append((r, b))
+    return out
 
 
 def one_year_minimum(r, espn, brid, s, f, counts=None):
@@ -594,15 +666,76 @@ def one_id(rows):
     return moved
 
 
+SUFFIXES = {'jr', 'sr', 'ii', 'iii', 'iv'}
+
+
+def loose_name(name):
+    """B99: a looser name key than br_crosswalk's exact one, for the salary layer's NBA ids only: accents, periods and
+    apostrophes dropped, ı (dotless) folded to i and ß to ss, a suffix (Jr., Sr., II to IV) dropped, and initials run
+    together ("D. J." and "DJ" alike). "Jimmy Butler" / "Jimmy Butler III", "A.J. Green" / "AJ Green", "Ömer Aşık"
+    (exactly: "omer asık")."""
+    import unicodedata
+    x = (name or '').lower().replace('ı', 'i').replace('ß', 'ss')
+    x = ''.join(c for c in unicodedata.normalize('NFD', x) if unicodedata.category(c) != 'Mn')
+    x = re.sub(r"['’]", '', x).replace('.', ' ').replace(',', ' ')
+    w = x.split()
+    while len(w) > 2 and w[-1] in SUFFIXES:     # at the end only: "JR Smith" keeps his first name
+        w.pop()
+    out, init = [], False
+    for t in w:                                  # single letters in a row are one set of initials: "d j stewart"
+        if len(t) == 1 and init:
+            out[-1] += t
+        else:
+            out.append(t)
+            init = len(t) == 1
+    return ' '.join(out)
+
+
+_LOOSE = None
+
+
+def _loose_index():
+    global _LOOSE
+    if _LOOSE is None:
+        from nba_api.stats.static import players as SP
+        _LOOSE = defaultdict(set)
+        for p in SP.get_players():
+            _LOOSE[loose_name(p['full_name'])].add(p['id'])
+    return _LOOSE
+
+
 def nba_ids(rows, cur):
     moved = one_id(rows)
     idx = dict(moved)
+    loose = {}
+    alt = defaultdict(set)              # B99: the spelling a linked name row was filed under also names him
+    for r in rows:
+        nl = (r.get('detail') or {}).get('name_link')
+        if nl:
+            alt[r['br_id']].add(nl['as_written'])
     for r in rows:
         b = r['br_id']
         if b not in idx:
             c = br_crosswalk.canonical_id(b, r['player'] or '')
             idx[b] = c if isinstance(c, int) else None
+            if idx[b] is None and not str(b).startswith('name:'):
+                ids = set().union(*(_loose_index().get(loose_name(x), set()) for x in {r['player'] or '', *alt[b]}))
+                if len(ids) == 1:
+                    loose[b] = next(iter(ids))
         r['nba_id'] = idx[b]
+    # B99: br_crosswalk.canonical_id matches nba_api's offline list by exact name, so 152 Basketball-Reference ids (450
+    # salary rows, 408 from 2005-06) had no NBA id and dropped out of a join on nba.salaries: "Jimmy Butler" is "Jimmy
+    # Butler III" there, "A.J. Green" "AJ Green", and "Ömer Aşık" normalises to "omer asık". A Basketball-Reference id
+    # with no exact match takes the loose key's id when the loose key finds exactly one, no other Basketball-Reference
+    # id holds that id by exact name and no second loose key wants it; against a salary kept under a name alone the
+    # one-id rule below decides, as it would for an exact match (Vítor Faverani: "name:vitor faverani" held his id, and
+    # the Basketball-Reference id keeps it). canonical_id itself is unchanged: GM Savant's whole ledger keys through it,
+    # and loosening it there would move GM results. Namesakes stay unlinked (Mike Dunleavy Sr. and Jr.).
+    taken = {i for b, i in idx.items() if i is not None and not str(b).startswith('name:')}
+    want = Counter(loose.values())
+    for b, i in loose.items():
+        if i not in taken and want[i] == 1:
+            idx[b] = i
     # one NBA id, one player: where two keys find the same id by name (a salary never matched to a Basketball-Reference
     # id, or a namesake: the two Marcus Thorntons), the Basketball-Reference id with the most seasons keeps it and the
     # other stays unlinked (its salary still counts in its team's payroll)
@@ -627,7 +760,7 @@ def coverage_report(rows, played):
     player-season (dead money, players who never appeared)."""
     have = {(r['br_id'], r['season'], r['team']) for r in rows if r['cap_hit']}
     have_ps = {(b, s) for b, s, _ in have}
-    tw = two_way_set()
+    tw = two_way_set() | {(b, s) for b, s, f in two_way_held(rows) if (s, f) in played.get(b, ())}
     out = {}
     for y in range(1980, 2027):
         s = season_label(y)
@@ -663,13 +796,92 @@ def two_way_set():
 from tax_bills import ESTIMATE, tax_bill  # noqa: E402,F401  (B40's one rule; fill_tax_bills.py uses it too)
 
 
-def team_seasons(rows, roster):
+def two_way_held(rows):
+    """B99: {(brid, season, franchise): why} two-way players with no figure that two_way_set() cannot see, because the
+    ledger has no two-way signing for them inside that season's window (July 1 to the last regular-season game):
+    (B) Basketball-Reference lists him on that team at $0, its placeholder for a two-way contract (the row kept with
+        cap_hit null and detail.br_lists_zero; "two-way pay is not Team Salary"), from 2017-18, the first season of
+        two-way contracts. Measured Dec 10 2026: 14 men left seasons out this way, 2017-18 to 2021-22 (Alex Caruso, LAL
+        2018-19; Amir Coffey, LAC 2020-21). Josh Hall, OKC 2020-21, is one: the ledger has only his exhibit 10, and
+        Basketball-Reference's $0 says it became a two-way (REVIEW).
+    (C) a two-way contract running on into the next season: his last move on the ledger before that season's July 1 is
+        a two-way signing with the team, dated in the season just before (a two-year deal, or one signed late in the
+        season), and his next move comes after the team's first game (nothing ended it first: a waiver, a lapse, a
+        trade, another contract). One season on, never two: the CBA's two-way term is at most two. Lindell Wigginton,
+        MIL 2023-24: re-signed two-way Mar 7 2023, waived Jan 7 2024. REVIEW: the ledger has no game dates per player,
+        so "before he plays" is read as "before the team's first game". Measured Dec 10 2026: 12 men, 2018-19 to
+        2025-26; one more than the list B99 started from (John Holland, CLE 2018-19: two-way Sep 8 2017, waived Nov 9
+        2018, one minute played). An exhibit 10 on the ledger is not a two-way.
+    Either counts only where he played for that team and has no salary on file that season (coverage_of)."""
+    out = {}
+    for r in rows:
+        if (r.get('detail') or {}).get('br_lists_zero') and r['cap_hit'] is None and r['season'] >= '2017-18':
+            out[(r['br_id'], r['season'], r['team'])] = 'Basketball-Reference lists him at $0, its two-way placeholder'
+    moves = defaultdict(list)
+    for e in json.load(open(season_end.LEDGER)):
+        if e['asset'].startswith('player:') and e['kind'] not in ('repair', 'opening'):
+            moves[e['asset'][7:]].append(e)
+    games = json.load(open(season_end.GAMES))
+    for b, evs in moves.items():
+        for i, e in enumerate(evs):
+            if e['kind'] not in ('sign', 're-sign') or e.get('contract') != 'two-way':
+                continue
+            y = (int(e['date'][:4]) if e['date'][5:] >= '07-01' else int(e['date'][:4]) - 1) + 1
+            s = season_label(y + 1)
+            f = season_end._team(e['to'], s)
+            first = min((games.get(s) or {}).get(f) or [None])
+            nxt = evs[i + 1] if i + 1 < len(evs) else None
+            if first and (nxt is None or nxt['date'] > first):
+                out.setdefault((b, s, f), f"two-way with {f} signed {e['date']}, running on into {s}")
+    return out
+
+
+def left_out_reason(missing):
+    """B99: why a team-season is left out, naming the men (most minutes first, four at most) and their minutes."""
+    if not missing:
+        return None
+    ps = [f"{m['player'] or m['br_id']} ({m['minutes']:,} minute{'' if m['minutes'] == 1 else 's'})" for m in missing[:4]]
+    more = len(missing) - len(ps)
+    txt = ', '.join(ps) + f' and {more} more' if more else ps[0] if len(ps) == 1 else ', '.join(ps[:-1]) + ' and ' + ps[-1]
+    return 'no salary on file for ' + txt
+
+
+def coverage_of(s, f, rs, rost, any_sal, held, names=None, minutes=None):
+    """A team-season's coverage fields, as team_seasons writes them (fill_coverage.py writes the same into the rows on
+    file, B99). complete = every player who played for the team has a salary on file that season (on this team's list
+    or, traded mid-season, on another's); two-way players with no figure are left out (not in Team Salary): a two-way
+    signing that season on the ledger (two_way_set), or B99's two_way_held. coverage_reason names the men a partial
+    season is short; coverage_missing lists them (br_id, minutes for the team)."""
+    listed = {r['br_id'] for r in rs if r['cap_hit']}
+    two = {b for b in rost if ((b, s) in two_way_set() or (b, s, f) in held) and (b, s) not in any_sal}
+    counted = rost - two
+    share = len({b for b in counted if (b, s) in any_sal}) / len(counted) if counted else 0
+    status = 'complete' if share >= 0.999 else 'partial'
+    mins = lambda b: (minutes or {}).get((b, s, f), 0)
+    missing = [{'br_id': b, 'player': (names or {}).get(b), 'minutes': mins(b)}
+               for b in sorted((b for b in counted if (b, s) not in any_sal), key=lambda b: (-mins(b), b))]
+    reason = None if status == 'complete' else left_out_reason(missing) or 'no Basketball-Reference totals for this team-season'
+    return {'players_with_salary': len(listed), 'roster': len(rost), 'two_way_players_no_figure': len(two),
+            'roster_share_with_salary': round(share, 3), 'coverage': status, 'coverage_reason': reason,
+            'coverage_missing': [[m['br_id'], m['minutes']] for m in missing], 'dead_money_rows': sum(1 for r in rs if r['br_id'] not in rost)}
+
+
+def reported_fields(rl, f):
+    """A team-season's reported_* fields from its season's entry in reported_taxpayers.json (fill_coverage.py keeps
+    the rows on file in step when a bill is added, B99)."""
+    return {'reported_taxpayer': (f in rl['teams']) if rl else None,
+            'reported_bill': (rl.get('bills') or {}).get(f) if rl else None,
+            'reported_source': (rl.get('bills_source') if f in (rl.get('bills') or {}) and rl.get('bills_source') else rl.get('source')) if rl else None}
+
+
+def team_seasons(rows, roster, names=None, minutes=None):
     by = defaultdict(list)
     any_sal = set()
     for r in rows:
         by[(r['season'], r['team'])].append(r)
         if r['cap_hit']:
             any_sal.add((r['br_id'], r['season']))
+    held = two_way_held(rows)
     out = {}
     over_tax = defaultdict(dict)
     rep_lists = json.load(open(os.path.join(DATA, 'reported_taxpayers.json')))['seasons']
@@ -687,15 +899,9 @@ def team_seasons(rows, roster):
         listed_ts = sum(r['cap_hit'] or 0 for r in rs if not r.get('amnesty') and not r.get('excluded'))
         se = end.get((s, f))
         ts = se['team_salary'] if se else listed_ts
-        listed = {r['br_id'] for r in rs if r['cap_hit']}
         rost = roster.get((s, f), set())
         ver = sum(1 for r in rs if r['verification'] in ('two_source', 'rule_confirmed'))
-        # complete = every player who played for the team has a salary on file that season (on this team's list or,
-        # traded mid-season, on another's); two-way players with no figure are left out (not in Team Salary)
-        two = {b for b in rost if (b, s) in two_way_set() and (b, s) not in any_sal}
-        counted = rost - two
-        share = len({b for b in counted if (b, s) in any_sal}) / len(counted) if counted else 0
-        status = 'complete' if share >= 0.999 else 'partial'
+        cv = coverage_of(s, f, rs, rost, any_sal, held, names, minutes)
         line = E.team_line(s, ts) if TH[s]['salary_cap']['value'] else None
         pp = [paid_tax(f, f'{int(s[:4]) - k}-{str(int(s[:4]) - k + 1)[2:]}') for k in range(4, 0, -1)]
         prior = [x for x, _ in pp]
@@ -718,18 +924,17 @@ def team_seasons(rows, roster):
                            'two_way_converted': se['two_way_converted'] if se else [],
                            'tax_adjustments': se['tax_adjustments'] if se else [],
                            'moved_in': se['moved_in'] if se else [], 'moved_out': se['moved_out'] if se else [],
-                           'players_with_salary': len(listed),
-                           'roster': len(rost), 'two_way_players_no_figure': len(two),
-                           'roster_share_with_salary': round(share, 3), 'verified_rows': ver,
-                           'coverage': status, 'line': line.value if line else None,
+                           'players_with_salary': cv['players_with_salary'],
+                           'roster': cv['roster'], 'two_way_players_no_figure': cv['two_way_players_no_figure'],
+                           'roster_share_with_salary': cv['roster_share_with_salary'], 'verified_rows': ver,
+                           'coverage': cv['coverage'], 'coverage_reason': cv['coverage_reason'], 'coverage_missing': cv['coverage_missing'],
+                           'line': line.value if line else None,
                            'tax_owed': tax.value if tax else None, 'tax_rules': tax.rules if tax else None,
                            'repeater': (tax.detail or {}).get('repeater') if tax else None,
                            'repeater_basis': rep_basis if tax and (tax.detail or {}).get('repeater') is not None else None,
-                           'reported_taxpayer': (f in rl['teams']) if rl else None,
-                           'reported_bill': (rl.get('bills') or {}).get(f) if rl else None,
-                           'reported_source': (rl.get('bills_source') if f in (rl.get('bills') or {}) and rl.get('bills_source') else rl.get('source')) if rl else None,
+                           **reported_fields(rl, f),
                            'tax_bill': bill, 'tax_bill_basis': bill_basis,
-                           'dead_money_rows': sum(1 for r in rs if r['br_id'] not in rost),
+                           'dead_money_rows': cv['dead_money_rows'],
                            'timing_rules': ['tax_last_game_1999' if s < '2005-06' else 'tax_last_game_2005' if s < '2011-12' else 'tax_last_game_2011' if s < '2017-18' else 'tax_last_game_2017' if s < '2023-24' else 'tax_team_salary'],
                            'note': 'Team Salary at the start of the team\'s last regular-season game: salaries on file (cap hits where ESPN has them) placed with the team holding each contract then, by GM Savant\'s transaction ledger; waived players stay as dead money. Partial seasons understate it.'}
     json.dump({'teams': out}, open(os.path.join(DATA, 'team_payroll_history.json'), 'w'))

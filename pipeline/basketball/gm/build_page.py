@@ -912,11 +912,12 @@ DICT = {
         'title_chance_average_team': ('share', 'the same team replayed at league-average strength', 'titles.py'),
         'titles_above_average': ('titles', '(title_chance - 1/teams) x share', ''), 'expected_titles': ('titles', 'title_chance x share (played seasons)', ''),
         'titles_won': ('titles', 'won the title x share', 'the Finals'), 'playoff_luck': ('titles', 'titles_won - expected_titles', ''),
-        'payroll': ('dollars', 'the team\'s Team Salary at its last regular-season game; null before 2005-06 and for a season without every salary on file', 'the Contract tab'),
+        'payroll': ('dollars', 'the team\'s Team Salary at its last regular-season game; null before 2005-06, and for a season left out because a man who played for the team has no salary on file that season (two-way players with no figure excepted); payroll_reason says which', 'the Contract tab'),
         'tax_paid': ('dollars', 'luxury tax for that season: the league\'s published bill where there is one, none where the league\'s complete list of taxpayers leaves the team out, else the CBA computation (nba.team_payroll.tax_bill_basis says which); null as payroll', 'the Contract tab'),
         'apron_status': ('text', 'under the cap, over the cap, over the tax, over the first apron or over the second apron, at season end (2011-12 to 2022-23 had one apron, shown as the first); null as payroll', 'the Contract tab'),
         'dead_money': ('dollars', 'cap hits for players waived and still paid; null as payroll', 'the Contract tab'),
-        'value_per_dollar': ('points per $1M', 'produced_margin per million dollars of payroll; null as payroll', 'the Contract tab')}),
+        'value_per_dollar': ('points per $1M', 'produced_margin per million dollars of payroll; null as payroll', 'the Contract tab'),
+        'payroll_reason': ('text', 'why payroll and the four columns after it are null, in one wording for every cause: "before 2005-06: judged without salaries"; "left out: no salary on file for" the men who played with none, with their minutes for the team (Malcolm Thomas, 36, CHI 2012-13); or no payroll on file (the season in progress); null when payroll is there', 'the Contract tab (team_payroll_history.json coverage_reason)')}),
 }
 
 
