@@ -143,6 +143,12 @@ class Cards(unittest.TestCase):
         self.assertEqual(cs[0]['id'], 'espn:7')                               # under way: still the next card
         self.assertEqual(last['id'], 'espn:1')
 
+    def test_a_placeholder_pair_listed_again_is_one_bout(self):
+        ev = dict(EVENTS[1], competitions=[bout('21', 1, 'Lightweight', 'a5', 'a6'), bout('22', 2, 'Lightweight', 'a5', 'a6'),
+                                           bout('23', 3, 'Lightweight', 'a6', 'a5')])
+        cs, _ = espn.cards(now=NOW, fetch=fake_espn([EVENTS[0], ev], ATHLETES), names=NAMES)
+        self.assertEqual([b['id'] for b in cs[0]['bouts']], ['espn:21'])
+
     def test_the_accents_and_punctuation_do_not_matter(self):
         self.assertEqual(espn.norm('Jiří Procházka'), espn.norm('Jiri Prochazka'))
         self.assertEqual(espn.norm("Ma'Ra-Kai"), espn.norm('Ma Ra Kai'))

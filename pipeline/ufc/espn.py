@@ -109,8 +109,15 @@ def happened(e, now):
 
 
 def card(e, names, fetch=get_json):
-    bouts, location = [], ''
+    bouts, location, seen = [], '', set()
     for c in sorted(e.get('competitions', []), key=lambda c: c.get('matchNumber') or 99):
+        # A far-off card can list one placeholder pair several times (UFC 337, Dec 10 2026: one pair, four
+        # "bouts", no rounds). A pair fights once on a card: later copies are dropped, before any fighter is read.
+        pair = frozenset((x.get('athlete') or {}).get('$ref') for x in c.get('competitors', []))
+        if None not in pair and len(pair) == 2:
+            if pair in seen:
+                continue
+            seen.add(pair)
         v = (c.get('venue') or {}).get('address') or {}
         location = location or ', '.join(x for x in (v.get('city'), v.get('state') or v.get('country')) if x)
         f = []
