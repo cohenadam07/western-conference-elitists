@@ -44,7 +44,7 @@ def career_seasons(br, Y):
     vid, pid = GR.vid_of(aid), GR.pid_of(aid)
     out = {y: GR.VAL.get((vid, y), 0.0) for y in range(Y + 1, min(Y + 1 + GR.HORIZON, GR.NOW_SEASON + 1))}
     if Y + 1 + GR.HORIZON > GR.NOW_SEASON:
-        seasons, _ = GR.pv_player_seasons(pid, GR.TODAY)
+        seasons, _ = GR.pv_player_seasons(pid, GR.TODAY, draft=GR.draft_of(aid))      # B65: a rookie's slot, not an undrafted average
         for y, v in seasons.items():
             if max(Y + 1, GR.NOW_SEASON) <= y < Y + 1 + GR.HORIZON:
                 out[y] = out.get(y, 0.0) + v
