@@ -8,7 +8,8 @@ ufc/rounds/<year>.json.gz. A UFC "season" is a calendar year, by fight date.
 
 fights: one row per fighter per fight (so every fight is two rows, one from each corner's
 side), with the opponent's landed strikes beside his own so "absorbed" needs no join.
-rounds: one row per fighter per round, where UFCStats has round-by-round numbers.
+rounds: one row per fighter per round, where UFCStats has round-by-round numbers. A fight from ESPN (source "espn" in
+fights: cards ufcstats.com would not give us) has no rows here: its rounds are not tracked, not zero.
 
 Nothing is computed here that UFC Savant does not already show: the rows are the fight file's
 own numbers, flattened. Fight seconds follow build.py's rule (full rounds before the last,
@@ -32,7 +33,7 @@ OPP = ['kd', 'ss', 'ssa', 'td', 'tda', 'ctrl', 'head', 'body', 'leg']
 FIGHT_COLUMNS = (['fight_id', 'date', 'event', 'division', 'title', 'fighter_id', 'fighter', 'opponent_id', 'opponent',
                   'result', 'method', 'finish', 'detail', 'round', 'time', 'fight_seconds', 'scheduled_rounds',
                   'referee', 'bonus', 'stats', 'elo', 'opp_elo']
-                 + STAT + ['opp_' + k for k in OPP])
+                 + STAT + ['opp_' + k for k in OPP] + ['source'])
 ROUND_COLUMNS = (['fight_id', 'date', 'event', 'division', 'fighter_id', 'fighter', 'opponent_id', 'opponent',
                   'result', 'round', 'round_seconds', 'final_round'] + STAT + ['opp_' + k for k in OPP])
 
@@ -84,7 +85,7 @@ def rows_for(fid, f):
         fights.append(base + [f.get('method'), finish_kind(f.get('method')), f.get('detail'), f.get('rnd'), f.get('time'), secs,
                               len(lens) or None, f.get('ref'), ','.join(f.get('bonus') or []) or None, 1 if f.get('stats') else 0,
                               x.get('elo'), o.get('elo')]
-                      + [x.get(k) for k in STAT] + [o.get(k) for k in OPP])
+                      + [x.get(k) for k in STAT] + [o.get(k) for k in OPP] + [f.get('src') or 'ufcstats'])
         orr = {r['r']: r for r in o.get('rounds') or []}
         for r in x.get('rounds') or []:
             q = orr.get(r['r'], {})
