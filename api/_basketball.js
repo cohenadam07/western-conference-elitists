@@ -221,6 +221,8 @@ export async function playerProfile({ player, season, window = 'season', group =
   const ageIndex = ageMode ? await loadAgeIndex() : null
   const ageInfo = ageMode ? agePoolInfo(ageIndex, age, row.pos, ageMode) : null
   const ageDoc = ageInfo ? await loadAgePool(age) : null
+  // Why there is no same-age percentile, when there is none (B89: a pool that failed to load read as "too few")
+  const ageWhy = !ageMode ? null : !ageIndex ? 'not_loaded' : age == null ? 'age_unknown' : !ageInfo ? 'too_few' : !ageDoc ? 'not_loaded' : null
   // Season in progress, full season only: where a small-sample number is likely to settle.
   const settle = (window === 'season' && row.settle) || {}
   const stats = []
@@ -282,7 +284,8 @@ export async function playerProfile({ player, season, window = 'season', group =
       : null,
     pools: {
       league: pool.league ?? null, position: pool[row.pos] ?? null, position_label: peers,
-      ...(ageMode ? { selected: ageInfo ? { pool: poolArg, age, size: ageInfo.n, label: ageInfo.label } : null } : {}),
+      ...(ageMode ? { selected: ageInfo && ageDoc ? { pool: poolArg, age, size: ageInfo.n, label: ageInfo.label } : null } : {}),
+      ...(ageWhy ? { selected_missing: ageWhy } : {}),
     },
     stats,
     not_tracked: notTracked,
@@ -316,9 +319,12 @@ export async function playerProfile({ player, season, window = 'season', group =
   const notes = structured.notes
   notes.push(`Each stat shows two percentiles. "league" is against all ${pool.league ?? ''} qualified players in ${seasonId}; "vs. ${peers}" is against the ${pool[row.pos] ?? ''} qualified ${peers}.${window === 'season' ? '' : ` Both compare his ${WINDOW_TEXT[window]} with everyone else's.`} A higher percentile is always the better mark: stats tagged "lower is better" are already flipped.`)
   if (ageMode) {
-    notes.push(ageInfo
-      ? `pool_percentile is ${ageInfo.label}: qualified player-seasons at his whole-year age on February 1, finished seasons only. A stat with under ${ageIndex.min_stat} values in that pool has no percentile.`
-      : `No same-age percentile: too few qualified player-seasons at his age${age == null ? '' : ` (${age})`} to rank him. The minimums are ${ageIndex ? ageIndex.min_age : 30} for same age and ${ageIndex ? ageIndex.min_age_pos : 50} for same age and position.`)
+    const minimums = `The minimums are ${ageIndex ? ageIndex.min_age : 30} for same age and ${ageIndex ? ageIndex.min_age_pos : 50} for same age and position.`
+    notes.push({
+      not_loaded: `No same-age percentile: the same-age pools could not be loaded just now. That is a data or network problem, not his age; the league and position percentiles are unaffected. Ask again shortly.`,
+      age_unknown: `No same-age percentile: his age on February 1 of ${seasonId} is not known.`,
+      too_few: `No same-age percentile: too few qualified player-seasons at his age${age == null ? '' : ` (${age})`} to rank him. ${minimums}`,
+    }[ageWhy] || `pool_percentile is ${ageInfo.label}: qualified player-seasons at his whole-year age on February 1, finished seasons only. A stat with under ${ageIndex.min_stat} values in that pool has no percentile.`)
   }
   if (file.in_progress) {
     notes.push(`${seasonId} is still being played${file.through ? ` (data through ${file.through})` : ''}. Early-season rates rest on small samples and move a lot; the "low sample" tags mark the ones not to lean on yet.`)

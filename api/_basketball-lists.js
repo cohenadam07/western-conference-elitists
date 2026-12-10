@@ -169,7 +169,13 @@ export async function leaderboard(args) {
     `${qualOnly ? 'Qualified players' : 'Every player'}${pos !== 'All' ? ` at ${pos.toLowerCase()}` : ''}${teamCode ? ` on ${teamCode}` : ''}, ${windowKey === 'season' ? `${season}` : `${WINDOW_TEXT[windowKey]} of ${season}`}. The percentile is ${basis === 'league' ? 'against every qualified player that season' : 'against everyone these filters let through (the page\'s "vs. cohort")'}.`,
   ]
   if (settling) notes.push('Season in progress: a number still on a small sample is ranked where it is likely to settle (his number so far blended with his position\'s average, moved toward his own last season); still_settling gives what he has actually done. estimate "raw" ranks the raw numbers.')
-  if (ageMode) notes.push(`Each percentile is against that player's own age, ${ageIndex ? ageIndex.first : '1996-97'} on, finished seasons only; each row names its pool. A null percentile means the pool is too small.`)
+  if (ageMode) {
+    // B89: a pool that failed to load is not a pool that is too small
+    const failed = [...ageDocs].filter(([, d]) => !d).map(([a]) => a).sort((a, b) => a - b)
+    notes.push(!ageIndex
+      ? 'No same-age percentiles: the same-age pools could not be loaded just now. That is a data or network problem; the values and their order are unaffected. Ask again shortly.'
+      : `Each percentile is against that player's own age, ${ageIndex.first} on, finished seasons only; each row names its pool. A null percentile means the pool is too small${failed.length ? `, except at age ${failed.join(', ')}, whose pool could not be loaded just now (ask again shortly)` : ''}.`)
+  }
   if (m.lowerIsBetter) notes.push('Lower is better for this stat, so the board runs low to high.')
   if (m.neutral) notes.push(`${NEUTRAL_TEXT} The board runs from the most of it to the least.`)
   if (players.some((p) => p.at_most)) notes.push(`at_most: ${NOTE_TEXT.floor}.`)
