@@ -1,5 +1,5 @@
 {
-"as_of": "2026-12-08",
+"as_of": "2026-12-09",
 "teams": {
 "ATL": [
 {
@@ -2005,12 +2005,12 @@
 "SAC": [
 {
 "season": "2026-27",
-"committed": 194793942,
-"dead_money": 0,
+"committed": 192654218,
+"dead_money": 646088,
 "player_options": 0,
 "team_options": 0,
-"total": 194793942,
-"total_with_options": 194793942,
+"total": 193300306,
+"total_with_options": 193300306,
 "lines": {
 "status": "set",
 "cap": 164961000,
