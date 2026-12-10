@@ -3,27 +3,32 @@
 #
 #   state_upload <file> <asset>     put <file> up as <asset> and its spare, checked; non-zero (with ::error::) if not
 #   state_download <asset> <dir>    the newest whole copy of <asset> or its spare, as <dir>/<asset>. Returns 0; or 1 if
-#                                   the release lists neither, 2 if the release could not be read, 3 if a copy is listed
-#                                   but none downloaded whole, 4 if <dir> could not take it
+#                                   the release lists no whole copy, 2 if the release could not be read, 3 if the newest
+#                                   whole copy would not download whole, 4 if <dir> could not take it
 #
 # B95 (Dec 10 2026): `gh release upload --clobber` deletes the asset and then uploads the new one. At 00:52Z the
 # upload of gm-state.enc got HTTP 502 after the delete, so the release was left with no state at all. The run still
 # reported success, because the upload's exit code was never read. Every cloud run and Mac pull after it failed with
 # "no gm-state.enc", and GM Savant stays stopped until the state is put back by hand from a saved copy.
 #
-# Now the state is kept as two copies, <asset> and its spare (<asset> with "-next" before ".enc": gm-state-next.enc),
-# and a download takes the newest whole one. An upload writes both, one at a time, each checked before the next:
-#   1. first over the copy a download would NOT pick (the older one, or the missing one). If that fails, the newest
-#      copy was never touched, so the next run starts from it, and this run fails;
-#   2. then over the other one. If that fails, step 1's copy already holds the new state and is the newest, so the
-#      next run starts from it, and this run fails.
-# So no sequence of failed uploads can take away the newest copy before a newer one is up (a review of the first
-# version found that writing the spare first, always, could: after one failed night the spare is the only copy).
-# A copy counts as up when the release lists it, uploaded, at the file's size. Each step is tried 3 times, 20 s and
-# 60 s apart, and so is every read of the release's list. An upload that cannot read the list touches nothing.
+# Now the state is kept as two copies, <asset> and its spare (<asset> with "-next" before ".enc": gm-state-next.enc).
+#   - Every copy goes up labelled with the sha256 of what was sent ("sha256:<hex>"), and GitHub lists the digest of
+#     what it stored. A copy is WHOLE when they agree (or, for a copy from before this change, when it has no label).
+#     A copy that isn't whole is never read, and never counts as the newest.
+#   - An upload writes both copies, one at a time, each checked before the next: first over the copy a download
+#     would NOT pick (the older or missing one, or one that isn't whole), then over the other. If the first fails, the
+#     newest whole copy was never written over; if the second fails, the first already holds the new state and is the
+#     newest. So no sequence of failed uploads takes away the newest whole copy before a newer one is up.
+#   - A download reads only the newest whole copy. If that fails, it reads the list again (a run may be replacing the
+#     copies) and never falls back to an older copy while a newer one is listed: it fails instead (code 3).
+# Each step is tried 3 times, 20 s and 60 s apart, and so is every read of the asset list. An upload that can't read
+# the list touches nothing. Two reviews of earlier versions (Dec 10) found the cases these rules close; the tests
+# (tests_state_release.py) replay them.
 
 STATE_RELEASE="${STATE_RELEASE:-gm-state}"
 STATE_RETRY_WAITS="${STATE_RETRY_WAITS:-20 60}"
+# one line per uploaded copy: "createdAt name size digest whole" (digest "-" if GitHub lists none)
+STATE_JQ='select(.state == "uploaded") | "\(.createdAt) \(.name) \(.size) \(.digest // "-") \((.label // "") == "" or .digest == null or .label == .digest)"'
 
 state_spare() {                 # gm-state.enc -> gm-state-next.enc
   echo "${1%.enc}-next.enc"
@@ -33,13 +38,17 @@ _state_wait() {                 # <try>: the wait after that try
   sleep "$(echo $STATE_RETRY_WAITS | cut -d' ' -f"$1")"
 }
 
-_state_list() {                 # <asset>: "createdAt name size" for it and its spare, uploaded only, newest first (a
-  local asset="$1" spare out try # tie goes to <asset>, in every locale); non-zero if the release can't be read
+_state_sha() {                  # <file>: its sha256, hex
+  if command -v sha256sum > /dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1
+}
+
+_state_list() {                 # <asset>: its and its spare's uploaded copies, newest first (a tie goes to <asset>,
+  local asset="$1" spare out try # in every locale); non-zero if the release can't be read
   spare=$(state_spare "$asset")
   for try in 1 2 3; do
     if out=$(gh release view "$STATE_RELEASE" --json assets \
-        --jq ".assets[] | select(.name == \"$asset\" or .name == \"$spare\") | \"\(.createdAt) \(.name) \(.size) \(.state)\"" < /dev/null); then
-      printf '%s\n' "$out" | awk 'NF == 4 && $4 == "uploaded" {print $1, $2, $3}' | LC_ALL=C sort -r
+        --jq ".assets[] | select(.name == \"$asset\" or .name == \"$spare\") | $STATE_JQ" < /dev/null); then
+      printf '%s\n' "$out" | awk 'NF == 5' | LC_ALL=C sort -r
       return 0
     fi
     echo "state_release: could not read the $STATE_RELEASE release's assets (try $try)" >&2
@@ -48,38 +57,51 @@ _state_list() {                 # <asset>: "createdAt name size" for it and its 
   return 1
 }
 
-_state_field() {                # <listing> <name> <field 1-3>: that field of that name's line, or nothing
+_state_field() {                # <listing> <name> <field 1-5>: that field of that name's line, or nothing
   printf '%s\n' "$1" | awk -v n="$2" -v f="$3" '$2 == n {print $f; exit}'
 }
 
-_state_put() {                  # <file> <name> <asset> <name's createdAt before, or nothing>: upload, check the size
-  local file="$1" name="$2" asset="$3" before="$4" want got try dir now c s
-  want=$(wc -c < "$file" | tr -d ' ')
+_state_newest() {               # <listing>: the newest whole copy's name, or nothing
+  printf '%s\n' "$1" | awk '$5 == "true" {print $2; exit}'
+}
+
+_state_is() {                   # <listing> <name> <sha> <size>: is that copy listed whole, as this file?
+  local d s
+  d=$(_state_field "$1" "$2" 4); s=$(_state_field "$1" "$2" 3)
+  [ "$(_state_field "$1" "$2" 5)" = "true" ] || return 1
+  if [ "$d" = "-" ]; then [ "$s" = "$4" ]; else [ "$d" = "sha256:$3" ]; fi
+}
+
+_state_put() {                  # <file> <name> <asset> <name's createdAt before, or nothing>: upload, then check it
+  local file="$1" name="$2" asset="$3" before="$4" want sha try dir now c
+  want=$(wc -c < "$file" | tr -d ' '); sha=$(_state_sha "$file")
   dir=$(mktemp -d)
   cp "$file" "$dir/$name" || { rm -rf "$dir"; return 1; }
   for try in 1 2 3; do
-    if gh release upload "$STATE_RELEASE" "$dir/$name" --clobber < /dev/null; then
-      got=$(_state_field "$(_state_list "$asset")" "$name" 3)
-      [ "$got" = "$want" ] && { rm -rf "$dir"; return 0; }
-      echo "state_release: $name uploaded, but the release lists it at '${got:-nothing}' bytes, not $want (try $try)"
-    else
-      echo "state_release: uploading $name failed (try $try)"
-    fi
+    # whatever the upload says, the list decides: GitHub can store a file whole and still answer 502
+    gh release upload "$STATE_RELEASE" "$dir/$name#sha256:$sha" --clobber < /dev/null \
+      || echo "state_release: uploading $name returned an error (try $try)"
+    if now=$(_state_list "$asset") && _state_is "$now" "$name" "$sha" "$want"; then rm -rf "$dir"; return 0; fi
+    echo "state_release: the release doesn't list $name whole at sha256 ${sha:0:12}… (try $try)"
     [ "$try" -lt 3 ] && _state_wait "$try"
   done
   rm -rf "$dir"
-  # A copy this upload made that is listed at the wrong size is broken, and the newest: a download would pick it. Take
-  # it down. Only when the list can be read now, and the copy is not the one the release held before this upload
-  # (its createdAt changed): a copy the release already had is never deleted here.
+  # The failed upload may have left a broken copy. A copy this upload made that isn't whole is taken down (it is never
+  # read anyway). A whole copy of another file, or a copy the release had before this upload, is never deleted here.
   if now=$(_state_list "$asset"); then
-    c=$(_state_field "$now" "$name" 1); s=$(_state_field "$now" "$name" 3)
-    if [ -n "$s" ] && [ "$s" != "$want" ] && [ "$c" != "$before" ]; then
-      gh release delete-asset "$STATE_RELEASE" "$name" --yes < /dev/null \
-        && echo "state_release: took down $name (listed at $s bytes, not $want)" \
-        || echo "::error::state_release: $name is listed at $s bytes, not $want, and could not be taken down: delete it by hand before the next run"
+    _state_is "$now" "$name" "$sha" "$want" && return 0         # the last read of the list failed, but it is up
+    c=$(_state_field "$now" "$name" 1)
+    if [ -n "$c" ] && [ "$c" != "$before" ]; then
+      if [ "$(_state_field "$now" "$name" 5)" = "true" ]; then
+        echo "::warning::state_release: $name is whole but holds another upload's file: left alone (is a second writer running?)"
+      else
+        gh release delete-asset "$STATE_RELEASE" "$name" --yes < /dev/null \
+          && echo "state_release: took down $name (not whole)" \
+          || echo "::warning::state_release: $name is not whole and could not be taken down (it is never read)"
+      fi
     fi
   else
-    echo "::error::state_release: could not read the release to check $name after the failed upload: if it is listed at a size other than $want, delete it by hand before the next run"
+    echo "::warning::state_release: could not read the release to check $name after the failed upload (a copy that isn't whole is never read)"
   fi
   return 1
 }
@@ -91,13 +113,13 @@ state_upload() {                # <file> <asset>
   listing=$(_state_list "$asset") || {
     echo "::error::state_release: could not read the $STATE_RELEASE release, so nothing was uploaded: the release keeps what it had, and the new state is not up"
     return 1; }
-  newest=$(printf '%s\n' "$listing" | awk 'NF {print $2; exit}')
+  newest=$(_state_newest "$listing")
   if [ "$newest" = "$spare" ]; then first="$asset"; second="$spare"; else first="$spare"; second="$asset"; fi
   if ! _state_put "$file" "$first" "$asset" "$(_state_field "$listing" "$first" 1)"; then
     if [ -n "$newest" ]; then
-      echo "::error::the new state could not be uploaded as $first. $newest, the newest copy, was not touched: the next run starts from it"
+      echo "::error::the new state could not be confirmed as $first. $newest, the newest whole copy before this upload, was not written over"
     else
-      echo "::error::the new state could not be uploaded as $first, and the release holds no copy of the state"
+      echo "::error::the new state could not be confirmed as $first, and the release held no whole copy of the state before this upload"
     fi
     return 1
   fi
@@ -109,27 +131,35 @@ state_upload() {                # <file> <asset>
 }
 
 state_download() {              # <asset> <dir>
-  local asset="$1" dir="$2" spare listing try c name size tmp mainsize
+  local asset="$1" dir="$2" spare listing try name size digest tmp got
   spare=$(state_spare "$asset")
   for try in 1 2 3; do
     listing=$(_state_list "$asset") || { echo "state_release: could not read the $STATE_RELEASE release"; return 2; }
-    [ -n "$listing" ] || { echo "state_release: the $STATE_RELEASE release has neither $asset nor $spare"; return 1; }
-    mainsize=$(_state_field "$listing" "$asset" 3)
-    while read -r c name size; do
-      [ -n "$name" ] || continue
-      tmp=$(mktemp -d)
-      if gh release download "$STATE_RELEASE" -p "$name" -D "$tmp" --clobber < /dev/null \
-         && [ -f "$tmp/$name" ] && [ "$(wc -c < "$tmp/$name" | tr -d ' ')" = "$size" ]; then
-        # after a night a copy failed, the spare is the newest; it holds something else only if the sizes differ
-        [ "$name" = "$asset" ] || [ "$mainsize" = "$size" ] \
-          || echo "::warning::starting from $spare: $asset is missing, older or unreadable (a run could not replace it)"
+    name=$(_state_newest "$listing")
+    [ -n "$name" ] || { echo "state_release: the $STATE_RELEASE release has no whole $asset or $spare"; return 1; }
+    size=$(_state_field "$listing" "$name" 3); digest=$(_state_field "$listing" "$name" 4)
+    tmp=$(mktemp -d)
+    if gh release download "$STATE_RELEASE" -p "$name" -D "$tmp" --clobber < /dev/null && [ -f "$tmp/$name" ]; then
+      if [ "$digest" = "-" ]; then got=$(wc -c < "$tmp/$name" | tr -d ' '); [ "$got" = "$size" ] || got=
+      else got=$(_state_sha "$tmp/$name"); [ "sha256:$got" = "$digest" ] || got=; fi
+      if [ -n "$got" ]; then
+        # after a night a copy failed, the spare is the newest; it holds something else only if the digests differ
+        [ "$name" = "$asset" ] || [ "$(_state_field "$listing" "$asset" 4)" = "$digest" ] \
+          || echo "::warning::starting from $spare: $asset is missing, older or not whole (a run could not replace it)"
         if mkdir -p "$dir" && mv "$tmp/$name" "$dir/$asset"; then rm -rf "$tmp"; return 0; fi
         rm -rf "$tmp"; echo "state_release: could not put $name in $dir"; return 4
       fi
-      rm -rf "$tmp"
-      echo "state_release: $name (listed at $size bytes) did not download whole (try $try)"
-    done <<< "$listing"
-    [ "$try" -lt 3 ] && _state_wait "$try"      # a run may be replacing the copies: read the list again
+    fi
+    rm -rf "$tmp"
+    echo "state_release: $name, the newest whole copy, did not download whole (try $try)"
+    [ "$try" -lt 3 ] && _state_wait "$try"      # read the list again: never fall back to an older copy in one pass
   done
   return 3
+}
+
+state_cloud_idle() {            # 0 if no gm-savant-cloud run is queued or running; 1 if one is, or gh can't tell
+  local n
+  n=$(gh run list --workflow gm-savant-cloud.yml --limit 20 --json status \
+      --jq '[.[] | select(.status != "completed")] | length' < /dev/null) || return 1
+  [ "$n" = "0" ]
 }

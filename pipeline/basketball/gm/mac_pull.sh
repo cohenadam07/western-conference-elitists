@@ -71,7 +71,11 @@ gh release view gm-state > /dev/null 2>&1 || gh release create gm-state --prerel
   --notes "Encrypted with the GM_STATE_KEY repo secret: parsed pipeline state only, never a fetched page (state_bundle.py)." || rc=1
 [ $rc -eq 0 ] && { state_upload "$T/gm-mac.enc" gm-mac.enc || rc=1; }
 if [ "${1:-}" = "--seed" ] && [ $rc -eq 0 ]; then
-  "$PY" state_bundle.py pack "$T/gm-state.enc" && state_upload "$T/gm-state.enc" gm-state.enc || rc=1
+  if state_cloud_idle; then          # never two writers of gm-state.enc at once: the cloud run would lose the state (B95)
+    "$PY" state_bundle.py pack "$T/gm-state.enc" && state_upload "$T/gm-state.enc" gm-state.enc || rc=1
+  else
+    echo "--seed refused: a gm-savant-cloud run is queued or running (or gh could not tell). Run it again when it ends."; rc=1
+  fi
 fi
 rm -rf "$T"
 [ $rc -eq 0 ] && gh workflow run gm-savant-cloud.yml >/dev/null 2>&1
