@@ -20,10 +20,31 @@ sys.path.insert(0, os.path.dirname(HERE))
 import credit as CR          # noqa: E402
 import team_codes as TC      # noqa: E402
 
-ROOT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+_ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]          # [root] [--detail]
+ROOT = os.path.abspath(_ARGS[0]) if _ARGS else os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 OUT = os.path.join(ROOT, 'pipeline', 'basketball', 'gm', 'out')
 PUB = os.path.join(ROOT, 'public', 'gms')
-TODAY = os.environ.get('GM_ASOF', '2026-12-08')
+
+
+def build_asof(root, env=os.environ):
+    """The day the checked build is as of: GM_ASOF when set (an as-of rebuild), else the day credit.py built the credit
+    for (out/credit_gate.json 'as_of'), else the as-of the build wrote in data/gm-refresh.json (gm_update.py's heartbeat,
+    for a build from before that field). Never the clock and never a typed day: until Dec 9 2026 this defaulted to
+    2026-12-08, so the credit gate failed on any later build (31 'credited outside his dates'). The heartbeat's day is
+    Eastern while credit.py's is the runner's (UTC), so from 00:00 to 05:00 UTC the two differ (review of #138)."""
+    if env.get('GM_ASOF'):
+        return env['GM_ASOF'], 'GM_ASOF'
+    gate = os.path.join(root, 'pipeline', 'basketball', 'gm', 'out', 'credit_gate.json')
+    if os.path.exists(gate) and json.load(open(gate)).get('as_of'):
+        return json.load(open(gate))['as_of'], 'out/credit_gate.json'
+    beat = os.path.join(root, 'data', 'gm-refresh.json')
+    if not os.path.exists(beat):
+        raise SystemExit(f'no as-of date: set GM_ASOF or build first ({beat} is missing)')
+    return json.load(open(beat))['asof'], 'data/gm-refresh.json'
+
+
+TODAY, TODAY_FROM = build_asof(ROOT)
+print(f'as of {TODAY} ({TODAY_FROM})')
 PLACES = {'POOL', 'DRAFT', 'OPENING', 'RETIRED'}
 FAIL = []
 
@@ -113,10 +134,15 @@ est = [d for d in dec if re.search(r'handover date estimated', d['credit'].get('
 vac = [d for d in dec if re.search(r'vacancy: credited', d['credit'].get('flag') or '')]
 print(f"      decisions in an estimated handover window: {len(est)}; credited to a successor over a vacancy: {len(vac)}")
 
-# B36: the 2026 class is too early to grade as it turned out; off-board picks unranked, not "rank 45"
-c26 = [d for d in dec if d['type'] == 'draft' and d['agreed'][:4] == '2026']
-check('B36 2026 class: no turned-out grade, each with "too early"', bool(c26) and all(d['turned_out'] is None and d.get('turned_out_note', '').startswith('too early') for d in c26),
+# B36: a class before July 1 after its first season is too early to grade as it turned out (grade.py's rule); off-board
+# picks unranked, not "rank 45". (It named the 2026 class until the review of #138: that would fail for good in July 2027.)
+early_y = sorted({int(d['agreed'][:4]) for d in dec if d['type'] == 'draft' and TODAY < f"{int(d['agreed'][:4]) + 1}-07-01"})
+c26 = [d for d in dec if d['type'] == 'draft' and int(d['agreed'][:4]) in early_y]
+check(f'B36 classes too early to grade ({", ".join(map(str, early_y)) or "none today"}): no turned-out grade, each with "too early"',
+      all(d['turned_out'] is None and d.get('turned_out_note', '').startswith('too early') for d in c26),
       f"{sum(1 for d in c26 if d['turned_out'] == 0)} of {len(c26)} graded exactly 0")
+late = [d for d in dec if d['type'] == 'draft' and int(d['agreed'][:4]) not in early_y and d.get('turned_out_note', '').startswith('too early')]
+check('B36 no class past its first July is still "too early"', not late, f"{len(late)}: " + '; '.join(f"{d['agreed'][:4]} {d.get('player')}" for d in late[:3]))
 board = [d for d in dec if d['type'] == 'draft' and d.get('grade_basis') == 'consensus']
 off = [d for d in board if d.get('consensus_rank_math')]
 BOARDS = load(os.path.join(OUT, 'boards.json'))
@@ -149,14 +175,16 @@ check('B37 the Paul George trade names Shai Gilgeous-Alexander', bool(pg) and 'S
 # B38: ranked only with two finished seasons, each at least half his
 early = [(n, c) for n, c in cards if c['ranked'] and (c.get('seasons_counted') or 0) < 2]
 check('B38 nobody ranked on under two finished seasons', not early and all('seasons_counted' in c for _, c in cards), '; '.join(f"{n} {c['team']}" for n, c in early[:5]))
-aa = [c for c in person('Austin Ainge')['spells'] if c['active']] if any(p['name'] == 'Austin Ainge' for p in idx['people']) else []
-check('B38 Austin Ainge: too early to rank', bool(aa) and not aa[0]['ranked'] and aa[0].get('rank_note') == 'too early to rank')
+# (named Ainge and Wallace until the review of #138; each reaches two finished seasons in time, so the rule is checked on
+# whoever is in office with fewer today)
 act = {r['name'] for r in idx['boards']['active']} if 'active' in idx['boards'] else set()
 un = idx.get('unranked') or []
 unn = {r['name'] for r in un if r['active']}
-check('B38 Ainge and Wallace listed as "too early to rank", not on the ranked active board',
-      {'Austin Ainge', 'Jonathan Wallace'} <= unn and not ({'Austin Ainge', 'Jonathan Wallace'} & act)
-      and all(r['rank_note'] == 'too early to rank' for r in un if r['active']), sorted(unn & {'Austin Ainge', 'Jonathan Wallace'}))
+ys = [(n, c) for n, c in cards if c['active'] and (c.get('seasons_counted') or 0) < 2]
+young = {n for n, c in ys}
+check(f'B38 heads in office under two finished seasons listed "too early to rank", none on the ranked active board ({len(young)})',
+      young <= unn and not (young & act) and all(r['rank_note'] == 'too early to rank' for r in un if r['active'])
+      and all(not c['ranked'] and c.get('rank_note') == 'too early to rank' for n, c in ys), sorted(young)[:6])
 spells = [(p['name'], s) for p in idx['people'] for s in p['spells']]
 miss = [(n, s['team'], s['start']) for n, s in spells if not s['ranked'] and not any(r['name'] == n and r['team'] == s['team'] and r['start'] == s['start'] for r in un)]
 on_ranked = [r['name'] for b in ('all', 'active', 'at_time') for r in idx['boards'][b] if (r['name'], r['team'], r['start']) in {(n, s['team'], s['start']) for n, s in spells if not s['ranked']}]
@@ -265,4 +293,10 @@ check('R08 "not retained" graded as a firing, flagged as the source says (Brooks
       '; '.join(f"{k} {d['date']} {d['low_confidence']} at the time {d['at_time']}" for k, d in nr.items()) or 'missing')
 
 print(f'\n{len(FAIL)} failed' if FAIL else '\nall passed')
+if FAIL and '--detail' in sys.argv:
+    # the cloud job's Control Room line is out/control_detail.txt, written by the refresh before these checks: without
+    # this a failure read as the usual "warning: ... unconfirmed" (review of #138)
+    p = os.path.join(OUT, 'control_detail.txt')
+    was = open(p).read() if os.path.exists(p) else ''
+    open(p, 'w').write(f"bug-squash checks: {len(FAIL)} failed ({'; '.join(FAIL[:3])}); " + was)
 sys.exit(1 if FAIL else 0)
