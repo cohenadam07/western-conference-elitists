@@ -346,3 +346,27 @@ test('a run that waits for its next time keeps the light from going late and cha
   await at('waiting', t0, 'waiting')
   assert.deepEqual([(await view(t0)).status, pushes.length], ['failed', n], 'a red stands, and waiting pushes nothing')
 })
+
+/* ---------- the built scripts are the sources' (B93) ---------- */
+
+// B93 (Dec 2026): two chips, "Mac vs cloud copies" and "Data Room = main", were added to public/control/draw.js by hand
+// (dbcdf35dc5) and never to tools/control-room/draw.ts, so the next `bash tools/control-room/build.sh` would have taken
+// both lights off the map. A faithful build adds no string or number the source does not have (it drops the types,
+// and writes 20_000 as 20000), so every literal in a built script must be in its source at least as often.
+test('every string and number in public/control/*.js is in its tools/control-room/*.ts (no hand edits to the build)', async () => {
+  const { readFileSync } = await import('node:fs')
+  const lits = (src) => {
+    const m = new Map()
+    for (const x of src.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|(?<![\w.$])(\d[\d_]*(?:\.\d+)?)(?![\w.])/g)) {
+      const k = x[3] !== undefined ? `#${x[3].replaceAll('_', '')}` : `'${x[1] ?? x[2]}'`
+      m.set(k, (m.get(k) || 0) + 1)
+    }
+    return m
+  }
+  for (const f of ['draw', 'page']) {
+    const src = lits(readFileSync(new URL(`./${f}.ts`, import.meta.url), 'utf8'))
+    const built = lits(readFileSync(new URL(`../../public/control/${f}.js`, import.meta.url), 'utf8'))
+    const extra = [...built].filter(([k, n]) => (src.get(k) || 0) < n).map(([k]) => k)
+    assert.deepEqual(extra, [], `public/control/${f}.js has what tools/control-room/${f}.ts does not: edit the .ts and run tools/control-room/build.sh`)
+  }
+})

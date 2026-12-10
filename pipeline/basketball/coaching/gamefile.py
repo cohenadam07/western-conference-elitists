@@ -670,8 +670,17 @@ def game(g, cfg=CFG):
             seen.add(k)
             uniq.append(r)
     challenges = uniq
+    # B92 (Dec 2026): an announcement ESPN logged twice is one too. "Warriors Coach's Challenge" is on file twice at
+    # 2:29 of the 4th (401307471, Mar 25 2021, seq 576 and 580) beside its one result: the first copy took the result
+    # and the second stood as a challenge with none, so GSW had two that night. Found by the standing check on the
+    # published challenges (refresh_live.standing_check); the only one in 2019-20 to 2026-27.
+    seen_calls, once = set(), []
+    for c in calls:
+        if (c["team"], c["per"], c["clock"]) not in seen_calls:
+            seen_calls.add((c["team"], c["per"], c["clock"]))
+            once.append(c)
     used = set()
-    for c in sorted(calls, key=lambda c: (c["per"], -c["clock"])):
+    for c in sorted(once, key=lambda c: (c["per"], -c["clock"])):
         near = [(abs(r["clock"] - c["clock"]), i) for i, r in enumerate(challenges)
                 if i not in used and r["team"] == c["team"] and r["per"] == c["per"] and r["result"] is not None]
         best = min(near) if near else None

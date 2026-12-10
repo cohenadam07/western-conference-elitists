@@ -141,7 +141,127 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant pages {season}: {p}")
         return 4
     print(f"  pages {season}: lines on the season's finals, every record up with the games, career percentiles 1-99 in board order")
+    problems, notes = standing_check(public)
+    for n in notes:
+        print(f"  standing check: {n}")
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant standing check: {p}")
+        return 4
+    print("  standing check, every season: transition share, threes and pace, a coach on every game, challenges, "
+          "tempo control, Basketball-Reference rows (B09 B14 B17 B24 B25 B26 B28 B92)")
     return 0
+
+
+# B92: the one announcement ESPN logged twice that the published challenges still carry, until 2020-21 is rebuilt with
+# gamefile's fix (the Mac's full build rewrites past seasons). (season, gid, team, period, clock)
+KNOWN_DOUBLE_CHALLENGES = {("2020-21", "401307471", "GSW", 4, 149.0)}
+
+
+def standing_check(public, known_doubles=KNOWN_DOUBLE_CHALLENGES):
+    """Item 2a of Phase 3 (Dec 2026): the fixed bugs whose only check was a test run by hand, held every night on the
+    published files, every season (the Mac's full build rewrites past seasons, so a regression can arrive in any).
+    Each bound was measured on the Dec 10 2026 files; the measurement and the bug's own value are written beside it.
+    -> (problems, notes). A known case is a note; a known case that is gone is a note saying to take it out.
+      * B09/B24: a season's league-average transition share (trans_share; o_trans_share, its mirror) between 0.12 and
+        0.21, once it has 300 regular-season team-games. 2002-03 to 2026-27: 0.140 to 0.180. The bug: 0.096.
+      * B17: no team-game with a three-point rate of exactly 0 (a blank is a game without play-by-play); a season's
+        average pace between 85 and 110 and at most 2% of its team-games under 80, once it has 300. 2002-03 to
+        2026-27: no zero; pace 91.8 to 101.1; at most 18 team-games under 80 (0.7%). The bug, 2002-03: 1,967 zeros,
+        average pace 74.4, 528 under 80.
+      * B26: every regular-season, play-in and playoff team-game has a coach (1996-97 on) and a game id (2002-03 on). None
+        without. The bug: the 6 play-in losers a season from 2020-21.
+      * B14, B92: each challenge is one team's, not its opponent's; at most two by a team in a game; no
+        announcement twice (two by a team in one period within half a second); at most 2% of a season's challenges
+        with no result, once it has 200. 2019-20 to 2026-27: at most two; one double (B92); 0.1 to 1.3% without a
+        result. The bug: 44 doubles in 2024-25, and 110 to 125 a season with no result.
+      * B25: every ranked career tempo control (tempo_ctl) between 0 and 100%. 6.0 to 84.8 over 95 ranked coaches
+        (unranked small samples run to 175). The bug: Bill Cartwright 197.2, ranked.
+      * B28: every head coach whose first season is before 1996-97 has Basketball-Reference season rows before
+        1996-97. All 215 do. The bug: Season by season empty for every one of them."""
+    import collections
+    import glob
+    import gzip
+    import json
+    out, notes = [], []
+    load = lambda p: json.loads(gzip.decompress(open(p, "rb").read()))
+    for gp in sorted(glob.glob(os.path.join(public, "bcs", "data", "games", "*.json.gz"))):
+        s_ = os.path.basename(gp)[:7]
+        d = load(gp)
+        ix = {c: i for i, c in enumerate(d["columns"])}
+        rows = [r for r in d["rows"] if r[ix["type"]] in ("RS", "PO", "PI")]
+        gi = ix.get("gid")                          # no game id column before 2002-03 (no play-by-play)
+        bare = [r for r in rows if not r[ix["coach"]] or (gi is not None and not r[gi])]
+        if bare:
+            out.append(f"{s_}: {len(bare)} team-game(s) with no coach or game id, e.g. {bare[0][ix['date']]} {bare[0][ix['team']]} "
+                       f"({bare[0][ix['type']]}) (B26)")
+        if s_ < "2002-03" or "fg3r" not in ix:
+            continue                                # no box score before 2002-03
+        zero = [r for r in rows if r[ix["fg3r"]] == 0]
+        if zero:
+            out.append(f"{s_}: {len(zero)} team-game(s) with a three-point rate of 0, e.g. {zero[0][ix['date']]} {zero[0][ix['team']]} (B17)")
+        rs = [r for r in rows if r[ix["type"]] == "RS"]
+        if len(rs) < 300:
+            continue
+        for k in ("trans_share", "o_trans_share"):
+            v = [r[ix[k]] for r in rs if r[ix[k]] is not None]
+            if not v or not 0.12 <= sum(v) / len(v) <= 0.21:
+                out.append(f"{s_}: league-average {k} {round(sum(v) / len(v), 3) if v else None}, outside 0.12-0.21 (B09/B24)")
+        pace = [r[ix["pace"]] for r in rs if r[ix["pace"]] is not None]
+        if pace and not 85 <= sum(pace) / len(pace) <= 110:
+            out.append(f"{s_}: league-average pace {sum(pace) / len(pace):.1f}, outside 85-110 (B17)")
+        slow = sum(1 for p in pace if p < 80)
+        if slow > 0.02 * len(rs):
+            out.append(f"{s_}: {slow} of {len(rs)} team-games with pace under 80 (more than 2%) (B17)")
+    seen = set()
+    for dp in sorted(glob.glob(os.path.join(public, "bcs", "data", "decisions", "*.json.gz"))):
+        s_ = os.path.basename(dp)[:7]
+        d = load(dp)
+        ix = {c: i for i, c in enumerate(d["columns"])}
+        ch = [r for r in d["rows"] if r[ix["kind"]] == "challenge"]
+        if not ch:
+            continue
+        wrong = [r for r in ch if not r[ix["team"]] or r[ix["team"]] == r[ix["opp"]]]
+        if wrong:
+            out.append(f"{s_}: {len(wrong)} challenge(s) with no team or the opponent's, e.g. {wrong[0][ix['gid']]} (B14)")
+        per = collections.Counter((r[ix["gid"]], r[ix["team"]]) for r in ch)
+        many = [k for k, n in per.items() if n > 2]
+        if many:
+            out.append(f"{s_}: {len(many)} team-game(s) with three or more challenges, e.g. {many[0]} (B14)")
+        by = collections.defaultdict(list)
+        for r in ch:
+            if r[ix["clock"]] is not None:
+                by[(r[ix["gid"]], r[ix["team"]], r[ix["period"]])].append(float(r[ix["clock"]]))
+        for (gid, team, per_), cl in sorted(by.items()):
+            for i, a in enumerate(cl):
+                for b in cl[i + 1:]:
+                    if abs(a - b) <= 0.5:
+                        k = (s_, gid, team, per_, a)
+                        if k in known_doubles:
+                            if k not in seen:
+                                notes.append(f"known (B92): {s_} {gid} {team}, period {per_} at {a}: one challenge on file twice, until {s_} is rebuilt")
+                            seen.add(k)
+                        else:
+                            out.append(f"{s_}: {gid} {team} has two challenges in period {per_} at {a} and {b}: one announcement on file twice? (B14/B92)")
+        nores = sum(1 for r in ch if r[ix["a"]] in (None, ""))
+        if len(ch) >= 200 and nores > 0.02 * len(ch):
+            out.append(f"{s_}: {nores} of {len(ch)} challenges with no result (more than 2%) (B14)")
+    for k in sorted(set(known_doubles) - seen):
+        notes.append(f"B92's known double {k} is gone: take it out of KNOWN_DOUBLE_CHALLENGES")
+    ip = os.path.join(public, "bcs", "index.json")
+    if os.path.exists(ip):
+        for c in json.load(open(ip))["coaches"]:
+            p = os.path.join(public, "bcs", "c", f"{c['id']}.json")
+            if not os.path.exists(p):
+                continue
+            page = json.load(open(p))
+            t = ((page.get("career") or {}).get("stats") or {}).get("tempo_ctl")
+            if isinstance(t, dict) and t.get("pct") is not None and t.get("v") is not None and not 0 <= t["v"] <= 100:
+                out.append(f"{c['id']}: ranked career tempo control {t['v']}%, outside 0-100 (B25)")
+            if c.get("hc") and (c.get("first") or "9") < "1996-97" and not any(
+                    r["season"] < "1996-97" and r.get("lg") in ("NBA", "BAA") for r in page.get("records") or []):
+                out.append(f"{c['id']}: first season {c['first']}, and no Basketball-Reference season rows before 1996-97 (B28)")
+    return out, notes
 
 
 def _ordinal_ok(n, suffix):
