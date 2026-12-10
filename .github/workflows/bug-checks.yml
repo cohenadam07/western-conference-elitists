@@ -91,8 +91,13 @@ jobs:
           python-version: '3.13'
       # what the suites import, measured (Dec 2026): numpy, pandas, pyarrow, certifi. And requests, which none of
       # today's suites needs but the B84 tests waiting in #133 do (build_ext -> ext_fetch -> nba_extra_endpoints imports
-      # it at the top; the tests make no call): without it, merging #133 would turn this red for a missing package
-      - run: pip install --quiet "numpy>=2.0" "pandas>=2.2" pyarrow certifi requests
+      # it at the top; the tests make no call): without it, merging #133 would turn this red for a missing package.
+      # pyyaml: tools/control-room/warnings_test.py (#134) imports it; Dec 10 this step went red without it.
+      # nba_api, pinned as pipeline/basketball/requirements-cloud.txt: tests_b84's seedless build reaches its lazy
+      # imports, and without it fails at the import instead of at the seed, a path production never takes.
+      # Measured Dec 10 by running both steps in a clean Python 3.13 venv holding only this line (and npm ci): every
+      # import found, no network call. A new suite added here gets the same run before it merges.
+      - run: pip install --quiet "numpy>=2.0" "pandas>=2.2" pyarrow certifi requests pyyaml "nba_api==1.12.0"
 
       - name: The bug-squash tests
         run: npm run check:bug-squash
