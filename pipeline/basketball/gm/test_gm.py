@@ -226,7 +226,7 @@ class ContractGrades(unittest.TestCase):
     def test_signed_draft_picks(self):
         D = load('gm_decisions.json')
         sd = [d for d in D if d['type'] == 'signed draft pick']
-        self.assertGreater(len(sd), 900)
+        self.assertGreater(len(sd), 800)          # 868 on Dec 9 2026 (968 before B33, about 100 of them later contracts)
         self.assertTrue(all(d['at_time'] is None and d['turned_out'] is None and not d['additive'] for d in sd))
         self.assertTrue(all((d.get('was') or {}).get('type') in ('signing', 're-signing') for d in sd))
         first = {}
@@ -245,8 +245,10 @@ class ContractGrades(unittest.TestCase):
         import grade as GR
         D = load('gm_decisions.json')
         sd = [d for d in D if d['type'] == 'signed draft pick']
-        late = [(d['asset'], d['agreed']) for d in sd if GR.played_before(d['asset'], GR.season_of(d['agreed']))]
-        self.assertEqual(late, [])
+        # read from Basketball-Reference's season totals here, not through grade.played_before: a second reading
+        played = lambda d: any((d['asset'].split(':', 1)[1], y) in GR.BR_MIN for y in range(1980, GR.season_of(d['agreed'])))
+        late = [(d['asset'], d['agreed']) for d in sd if played(d)]
+        self.assertEqual(late, [], f'{len(late)} signed draft picks were signed after he had played')
         # Zion Williamson's rookie deal is his draft's (it had been a +810 re-signing)
         z = [d['type'] for d in D if d.get('asset') == 'player:willizi01' and d['team'] == 'NOP' and d['agreed'] == '2019-07-01']
         self.assertEqual(z, ['signed draft pick'])
