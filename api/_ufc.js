@@ -219,7 +219,10 @@ export function recordText(rec) {
   const [w, l, d, nc] = rec
   return `${w}-${l}${d ? `-${d}` : ''}${nc ? ` (${nc} NC)` : ''}`
 }
-const recordOf = (rec) => (rec ? { wins: rec[0], losses: rec[1], draws: rec[2] || 0, no_contests: rec[3] || 0, text: recordText(rec) } : null)
+// no_contests null: not tracked (a fighter only ESPN has given us; ESPN's record has no no-contest count)
+const recordOf = (rec) => (rec ? { wins: rec[0], losses: rec[1], draws: rec[2] || 0, no_contests: rec[3] === null ? null : rec[3] || 0, text: recordText(rec) } : null)
+// Does the window hold a fight from ESPN? Its fights are the newest w.n of the log (source in slot 16).
+const espnInWindow = (row, w) => (row.log || []).slice(0, w.n).some((x) => x[16] === 'espn')
 
 const divisionLabel = (meta, key) => { const d = meta.divisions.find((x) => x.key === key); return d ? d.label : key || 'no division' }
 // "Lightweight" -> "lightweights", "Women's Strawweight" -> "women's strawweights",
@@ -533,7 +536,7 @@ export async function fighterProfile({ fighter, window, group = 'all', cohort = 
     if (groupKey && s.what) L.push(`  ${s.what}`)
   }
   if (!extra && !stats.length) L.push('', 'No stats in this group for that window.')
-  if (groupKey === 'rounds' && w.rn != null) say(`These rest on ${w.rn} of ${his} ${w.n} fights in this window: ${w.n - w.rn === 1 ? 'the other has' : `the other ${w.n - w.rn} have`} no round-by-round lines (fights from ESPN carry none).`)
+  if (groupKey === 'rounds' && w.rn != null) say(`These rest on ${w.rn} of ${his} ${w.n} fights in this window: ${w.n - w.rn === 1 ? 'the other has' : `the other ${w.n - w.rn} have`} no round-by-round lines${espnInWindow(row, w) ? ' (fights from ESPN carry none)' : ''}.`)
   L.push('')
 
   if (!extra) {
@@ -581,7 +584,7 @@ export async function fighterProfile({ fighter, window, group = 'all', cohort = 
       L.push(`Strike map, significant strikes landed: ${t(sm.head, 'head')}, ${t(sm.body, 'body')}, ${t(sm.legs, 'legs')}. Absorbed: head ${sm.head.absorbed_share_pct}%, body ${sm.body.absorbed_share_pct}%, legs ${sm.legs.absorbed_share_pct}%.`)
       L.push(`By position, landed: ${t(sm.distance, 'distance')}, ${t(sm.clinch, 'clinch')}, ${t(sm.ground, 'ground')}. Absorbed: distance ${sm.distance.absorbed_share_pct}%, clinch ${sm.clinch.absorbed_share_pct}%, ground ${sm.ground.absorbed_share_pct}%.`)
     }
-    if (rc.length && w.rn != null) say(`The round curve rests on ${w.rn} of ${his} ${w.n} fights in this window: ${w.n - w.rn === 1 ? 'the other has' : `the other ${w.n - w.rn} have`} no round-by-round lines (fights from ESPN carry none).`)
+    if (rc.length && w.rn != null) say(`The round curve rests on ${w.rn} of ${his} ${w.n} fights in this window: ${w.n - w.rn === 1 ? 'the other has' : `the other ${w.n - w.rn} have`} no round-by-round lines${espnInWindow(row, w) ? ' (fights from ESPN carry none)' : ''}.`)
     if (rc.length) {
       L.push(`Round curve, significant strikes per minute: ${rc.map((r) => `R${r.round} ${r.landed_per_min.toFixed(2)} landed, ${r.absorbed_per_min.toFixed(2)} absorbed over ${r.minutes.toFixed(0)} min`).join('; ')}.${miss(fade) ? '' : ` Late-fight index ${fade.toFixed(2)}: ${fade >= 1.05 ? `${he} gets stronger` : fade <= 0.85 ? `${he} fades` : `${he} holds ${his} pace`}.`}`)
       say('Rounds 4 and 5 are title and main-event minutes only.')
@@ -1007,7 +1010,7 @@ export async function upcomingCards() {
 // ---- the tools -----------------------------------------------------------------------
 
 const pct = z.number().int().min(1).max(99).nullable()
-const record = z.object({ wins: z.number().int(), losses: z.number().int(), draws: z.number().int(), no_contests: z.number().int(), text: z.string() })
+const record = z.object({ wins: z.number().int(), losses: z.number().int(), draws: z.number().int(), no_contests: z.number().int().nullable().describe('null: not tracked (a fighter only ESPN has given us).'), text: z.string() })
 const comp = z.object({ id: z.string().nullable(), name: z.string(), division: z.string(), active: z.boolean(), score: z.number() })
 const side = z.object({ value: z.number().nullable(), display: z.string(), percentile: pct, low_sample: z.boolean() })
 const fight = z.object({

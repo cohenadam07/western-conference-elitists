@@ -4,8 +4,10 @@ UFC Savant's fights from ESPN, for finished cards ufcstats.com won't give us. Si
 named requests with a bot check, which we never answer (scrape.py stops at it).
 
 sports.core.api.espn.com carries the same official FightMetric totals. On the 20 fights both sources carried
-(Nov 14 and 21, 2026), every counting stat matched in all 40 fighter-fights. The result, method, round, time,
-weight class, title flag and scheduled rounds matched in all 20. Height, reach, stance, date of birth and record
+(Nov 14 and 21, 2026), every counting stat matched in all 40 fighter-fights. The result, round, time, weight
+class, title flag and scheduled rounds matched in all 20, and the method in 19: ESPN calls Holland vs Medic a
+"Draw" where ufcstats has "Decision - Majority", so a draw that went the distance is stored as "Decision - Draw"
+(the judges' split is not tracked). Height, reach, stance, date of birth and record
 matched for all 40 fighters.
 
 Rules:
@@ -68,6 +70,9 @@ def totals(st):
     for k, p in POS.items():
         out[k] = sum(g(f'sig{p}{t}StrikesLanded') or 0 for t in SIG.values())
         out[k + 'a'] = sum(g(f'sig{p}{t}StrikesAttempted') or 0 for t in SIG.values())
+    # The nine target-by-position cells must add up to the totals: a missing breakdown is not a zero.
+    if out['head'] + out['body'] + out['leg'] != out['ss'] or out['heada'] + out['bodya'] + out['lega'] != out['ssa']:
+        raise Unsettled('a fighter\'s strike breakdown does not add up to his significant strikes')
     return out
 
 
@@ -86,6 +91,12 @@ class Bridge:
                 seen.setdefault(str(aid), []).append(pid)
         self.by_espn = {aid: p[0] for aid, p in seen.items() if len(p) == 1}
 
+    def tied_elsewhere(self, p, aid):
+        """headshots.json ties fighter p to another ESPN athlete, and that id is his alone. An id two fighters share
+        (both Bruno Silvas: 3895544) proves nothing about either."""
+        h = str(self.heads.get(p) or '')
+        return bool(h) and h != aid and self.by_espn.get(h) == p
+
     def place(self, a):
         """(fighter id, a new fighter record or None). Raises Unsettled when the name can't be settled."""
         aid, nm = str(a.get('id')), a.get('fullName') or a.get('displayName') or ''
@@ -98,7 +109,7 @@ class Bridge:
         if mine in self.fighters or mine in self.extra:
             return mine, None
         cands = [p for p in self.by_name.get(n, []) if not p.startswith('espn:')
-                 and str(self.heads.get(p) or aid) == aid                       # tied to another ESPN athlete: not him
+                 and not self.tied_elsewhere(p, aid)                            # another ESPN athlete's: not him
                  and not (dob and self.fighters[p].get('dob') and self.fighters[p]['dob'] != dob)]
         exact = [p for p in cands if dob and self.fighters[p].get('dob') == dob]
         if len(exact) == 1:
@@ -114,7 +125,7 @@ class Bridge:
         parts = {w for w in n.split() if len(w) >= 4}
         twins = [p for p, x in self.fighters.items() if dob and x.get('dob') == dob and not p.startswith('espn:')
                  and parts & {w for w in norm(x.get('name') or '').split() if len(w) >= 4}
-                 and str(self.heads.get(p) or aid) == aid]
+                 and not self.tied_elsewhere(p, aid)]
         if len(twins) == 1:
             return twins[0], None
         if twins:
@@ -163,10 +174,16 @@ def referee(c, fetch):
     return None
 
 
-def fight(e, c, fetch, bridge, new, recs):
+def status(c, fetch):
+    """A competition's status: in the core API always a $ref."""
+    st = c.get('status') or {}
+    return fetch(st['$ref']) if '$ref' in st else st
+
+
+def fight(e, c, fetch, bridge, new, recs, st=None):
     """One finished bout of event e, whole, in the store's shape. new collects debutants' records; recs, the W-L-D
     ESPN gives for fighters already on file."""
-    st = fetch(c['status']['$ref']) if '$ref' in (c.get('status') or {}) else (c.get('status') or {})
+    st = st if st is not None else status(c, fetch)
     if (st.get('type') or {}).get('state') != 'post':
         raise Unsettled(f'{e.get("name")}: a bout is not final ({(st.get("type") or {}).get("name")})')
     res = st.get('result') or {}
@@ -188,9 +205,14 @@ def fight(e, c, fetch, bridge, new, recs):
         side.append((x, comp.get('winner')))
     if len(side) != 2:
         raise Unsettled(f'{e.get("name")}: a bout without two fighters')
+    rnd, secs = int(st.get('period') or 0) or None, int(st.get('clock') or 0)
+    reg = (c.get('format') or {}).get('regulation') or {}
+    periods, clock = int(reg.get('periods') or 0), int(reg.get('clock') or 0)
     if method.lower().startswith('draw') or 'draw' in (res.get('name') or '').lower():
         for x, _ in side:
             x['res'] = 'D'
+        if periods and rnd == periods and secs == clock:
+            method = 'Decision - Draw'                           # went the distance; the judges' split: not tracked
     elif 'no contest' in method.lower():
         for x, _ in side:
             x['res'] = 'NC'
@@ -201,8 +223,6 @@ def fight(e, c, fetch, bridge, new, recs):
         raise Unsettled(f'{e.get("name")}: a bout whose winner ESPN does not mark')
     types = [t.get('text') or '' for t in (c.get('types') or [])]
     belt = next((t for t in types if 'title' in t.lower()), None)
-    reg = (c.get('format') or {}).get('regulation') or {}
-    periods, clock = int(reg.get('periods') or 0), int(reg.get('clock') or 0)
     fmt = f'{periods} Rnd ({"-".join([str(clock // 60)] * periods)})' if periods and clock else None
     desc, target = res.get('description'), (res.get('target') or {}).get('description')
     detail = None                                                # judges' scores: not tracked by ESPN
@@ -214,7 +234,7 @@ def fight(e, c, fetch, bridge, new, recs):
         id=f'espn:{c["id"]}', event=f'espn:{e["id"]}', f=[x for x, _ in side],
         wc=belt or (c.get('type') or {}).get('text') or '', title=bool(belt),
         bonus=None,                                              # not tracked by ESPN
-        method=method, round=int(st.get('period') or 0) or None, time=int(st.get('clock') or 0),
+        method=method, round=rnd, time=secs,
         fmt=fmt, ref=ref, detail=detail, stats=True, date=e['date'][:10], src='espn')
 
 
@@ -228,11 +248,11 @@ def card(e, fetch, bridge):
         if pair in seen:
             continue
         seen.add(pair)
-        st = (c.get('status') or {})
-        if '$ref' not in st and re.search(r'CANCEL|POSTPONE', ((st.get('type') or {}).get('name') or '')):
-            continue
         try:
-            f = fight(e, c, fetch, bridge, new, recs)
+            st = status(c, fetch)
+            if re.search(r'CANCEL|POSTPONE', ((st.get('type') or {}).get('name') or '')):
+                continue                                         # called off: not a fight
+            f = fight(e, c, fetch, bridge, new, recs, st)
         except SourceBlocked:
             raise
         except Unsettled:
@@ -262,14 +282,36 @@ def pairs_on_file(fights, date, days=1):
     return {frozenset(norm(x['name']) for x in f['f']) for f in fights.values() if lo <= (f.get('date') or '') <= hi}
 
 
-def on_file(e, fights, fetch):
-    """Is this ESPN card already in the store (from either source)? By its main event's fighters, within a day."""
+def athlete_id(x):
+    """An ESPN competitor's athlete id, from the entry or its $ref (no fetch)."""
+    m = re.search(r'/athletes/(\d+)', (x.get('athlete') or {}).get('$ref') or '')
+    return str(x.get('id') or (m.group(1) if m else ''))
+
+
+def on_file(e, fights, fetch, bridge):
+    """Is this ESPN card already in the store (from either source), within a day of its date? Its event id; else
+    any bout whose two fighters headshots.json ties to fighters on file who met within a day (no fetch); else its
+    main event, by the fighters the bridge places or by name."""
     if any(f.get('event') == f'espn:{e["id"]}' for f in fights.values()):
         return True
-    main = min(e.get('competitions') or [{}], key=lambda c: c.get('matchNumber') or 99)
-    names = frozenset(norm(fetch(x['athlete']['$ref']).get('fullName') or '') for x in main.get('competitors', [])
-                      if (x.get('athlete') or {}).get('$ref'))
-    return names in pairs_on_file(fights, e['date'][:10])
+    d0 = datetime.strptime(e['date'][:10], '%Y-%m-%d')
+    lo, hi = (d0 - timedelta(days=1)).strftime('%Y-%m-%d'), (d0 + timedelta(days=1)).strftime('%Y-%m-%d')
+    near = [f for f in fights.values() if lo <= (f.get('date') or '') <= hi]
+    by_id = {frozenset(x['id'] for x in f['f']) for f in near}
+    comps = e.get('competitions') or []
+    for c in comps:
+        pair = frozenset(bridge.by_espn.get(athlete_id(x)) for x in c.get('competitors', []))
+        if len(pair) == 2 and None not in pair and pair in by_id:
+            return True
+    main = min(comps or [{}], key=lambda c: c.get('matchNumber') or 99)
+    docs = [fetch(x['athlete']['$ref']) for x in main.get('competitors', []) if (x.get('athlete') or {}).get('$ref')]
+    if frozenset(norm(a.get('fullName') or '') for a in docs) in {frozenset(norm(x['name']) for x in f['f']) for f in near}:
+        return True
+    try:
+        placed = frozenset(bridge.place(a)[0] for a in docs)
+    except Unsettled:
+        return False
+    return len(placed) == 2 and placed in by_id
 
 
 def missing_cards(events, fights, fighters, heads, now=None, fetch=get_json, back=45):
@@ -277,16 +319,25 @@ def missing_cards(events, fights, fighters, heads, now=None, fetch=get_json, bac
     Returns (added: [(event, fights, new fighters)], held: [reason]). Adds nothing itself."""
     now = now or datetime.now(timezone.utc)
     bridge = Bridge(fighters, heads, refs={f.get('ref') for f in fights.values()})
+    seen = dict(fights)                    # what is on file, and each card added this run (one card, two ESPN ids)
     added, held = [], []
     for e in schedule(now, fetch, back=back, ahead=0):
-        if not happened(e, now) or on_file(e, fights, fetch):
+        if not happened(e, now):
             continue
         try:
+            if on_file(e, seen, fetch, bridge):
+                continue
             got = card(e, fetch, bridge)
+        except SourceBlocked:
+            raise
         except Unsettled as ex:
             held.append(str(ex))
             continue
+        except Exception as ex:  # noqa: BLE001 — one card that won't read holds that card, not the others
+            held.append(f'{e.get("name")}: could not be read ({ex})')
+            continue
         added.append(got)
+        seen.update(got[1])
         bridge.extra.update(got[2])
     return added, held
 

@@ -345,6 +345,75 @@ class FightsFromESPN(unittest.TestCase):
         self.assertEqual(events, {})
         self.assertNotIn('espn:r5', fighters)                                  # an ESPN-only fighter with no fight left
 
+    # ---- the review's findings (Dec 10) ----
+    def test_the_second_bruno_silva_is_not_duplicated(self):
+        ATH['r8'] = {'id': 'r8', 'fullName': 'Bruno Silva', 'dateOfBirth': '1989-07-13T07:00Z', 'records': {'$ref': f'{A}/athletes/r8/records'}}
+        try:
+            bouts = [('c1', 1, 'r8', 'r2', 1, 'KO/TKO', 'Punch', 'Head', [], 3)]
+            _, fights, new, _ = self.card(bouts=bouts)
+            self.assertEqual(fights['espn:c1']['f'][0]['id'], 'silva89')        # the shared id r6 proves nothing
+            self.assertEqual(new, {})
+        finally:
+            del ATH['r8']
+
+    def test_a_draw_that_went_the_distance_is_a_decision(self):
+        bouts = [('c1', 1, 'r1', 'r2', 'draw', 'Draw', None, None, [], 3)]
+        ev, pages = espn_card(bouts=bouts)
+        base = f'{L}/events/9/competitions/c1'
+        early = espn_fights.card(ev, espn_fetch([ev], pages), espn_fights.Bridge(FIGHTERS, HEADS))[1]['espn:c1']
+        self.assertEqual(early['method'], 'Draw')                              # stopped early: a technical draw
+        pages[f'{base}/status'].update(period=3, clock=300)
+        f = espn_fights.card(ev, espn_fetch([ev], pages), espn_fights.Bridge(FIGHTERS, HEADS))[1]['espn:c1']
+        self.assertEqual((f['method'], [x['res'] for x in f['f']]), ('Decision - Draw', ['D', 'D']))
+
+    def test_a_called_off_bout_is_skipped_not_held(self):
+        bouts = DEC5 + [('c4', 4, 'r6', 'r2', 1, 'KO/TKO', 'Punch', 'Head', [], 3)]
+        ev, pages = espn_card(bouts=bouts)
+        pages[f'{L}/events/9/competitions/c4/status'] = {'type': {'state': 'post', 'name': 'STATUS_CANCELED'}}
+        _, fights, _, _ = espn_fights.card(ev, espn_fetch([ev], pages), espn_fights.Bridge(FIGHTERS, HEADS))
+        self.assertEqual(sorted(fights), ['espn:c1', 'espn:c2', 'espn:c3'])
+
+    def test_a_breakdown_that_does_not_add_up_holds_the_card(self):
+        ev, pages = espn_card(bouts=DEC5)
+        doc = pages[f'{L}/events/9/competitions/c2/competitors/r3/statistics']
+        doc['splits']['categories'][0]['stats'] = [x for x in doc['splits']['categories'][0]['stats'] if not x['name'].startswith('sigDistance')]
+        with self.assertRaises(espn_fights.Unsettled):
+            espn_fights.card(ev, espn_fetch([ev], pages), espn_fights.Bridge(FIGHTERS, HEADS))
+
+    def test_a_card_on_file_costs_no_athlete_read(self):
+        old, opages = espn_card(eid='8', date='2026-11-21T15:00Z', bouts=[('c9', 1, 'r3', 'r1', 1, 'KO/TKO', 'Punch', 'Head', [], 3)])
+        on_file = {'u1': {'id': 'u1', 'date': '2026-11-22', 'f': [{'id': 'duclos', 'name': 'Matthieu Duclos'},
+                                                                  {'id': 'adesanya', 'name': 'Israel Adesanya'}]}}
+        inner = espn_fetch([old], opages)
+
+        def fetch(url):
+            if '/athletes/' in url:
+                raise AssertionError('an athlete page was read for a card already on file')
+            return inner(url)
+        self.assertEqual(espn_fights.missing_cards({}, on_file, FIGHTERS, HEADS, now=NOW, fetch=fetch), ([], []))
+
+    def test_one_card_that_will_not_read_holds_only_itself(self):
+        ev, pages = espn_card(bouts=DEC5)
+        bad, bpages = espn_card(eid='7', date='2026-11-28T15:00Z', bouts=[('c8', 1, 'r98', 'r99', 1, 'KO/TKO', 'Punch', 'Head', [], 3)])
+        added, held = espn_fights.missing_cards({}, {}, FIGHTERS, HEADS, now=NOW, fetch=espn_fetch([ev, bad], {**pages, **bpages}))
+        self.assertEqual([a[0]['id'] for a in added], ['espn:9'])
+        self.assertEqual(len(held), 1)
+        self.assertIn('could not be read', held[0])
+
+    def test_one_card_under_two_espn_ids_is_added_once(self):
+        ev, pages = espn_card(bouts=DEC5)
+        twin, tpages = espn_card(eid='10', bouts=DEC5)
+        added, held = espn_fights.missing_cards({}, {}, FIGHTERS, HEADS, now=NOW, fetch=espn_fetch([ev, twin], {**pages, **tpages}))
+        self.assertEqual(len(added), 1)
+
+    def test_an_espn_block_on_the_fights_read_is_recorded(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {'UFC_SOURCE_STATUS': os.path.join(d, 's.json')}), \
+             mock.patch.object(scrape, 'load', return_value={}), \
+             mock.patch.object(espn_fights, 'missing_cards', side_effect=espn.SourceBlocked('ESPN: HTTP 403')):
+            scrape.from_espn()
+            st = json.load(open(os.path.join(d, 's.json')))
+        self.assertEqual(st['sources'][-1]['source'], 'ESPN (fights)')
+
     def test_a_blocked_refresh_takes_the_fights_from_espn(self):
         with mock.patch.object(scrape, 'store', side_effect=scrape.SourceBlocked('a bot check')), \
              mock.patch.object(scrape, 'blocked'), mock.patch.object(scrape, 'upcoming'), \

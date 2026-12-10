@@ -401,13 +401,14 @@ def main():
 
 def from_espn():
     """ufcstats said no: finished cards it hasn't given us come from ESPN instead, each whole (espn_fights.py)."""
+    import espn
     import espn_fights
     events, fights, fighters = load('events'), load('fights'), load('fighters')
     hp = os.path.join(RAW, 'headshots.json')
     heads = json.load(open(hp)) if os.path.exists(hp) else {}
     try:
         added, held = espn_fights.missing_cards(events, fights, fighters, heads)
-    except SourceBlocked as e:
+    except (SourceBlocked, espn.SourceBlocked) as e:          # espn.py's own class, not this file's
         blocked(str(e), source='ESPN (fights)')
         return
     except Exception as e:  # noqa: BLE001 — the cards and the rest of the refresh go on
