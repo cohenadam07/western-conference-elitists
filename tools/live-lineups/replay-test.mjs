@@ -1,17 +1,17 @@
 // Test 2 (+3): replay OU's games at 10x through the real page; at checkpoints, pause and screenshot every tab, halftime
 // and the drawer at every viewport; then download "Whole season" from the last game.
 // Usage: node tools/live-lineups/replay-test.mjs [gid ...]   (static server on :4173 serving public/)
-import { chromium } from 'playwright'; import fs from 'node:fs';
+// ESPN's summaries saved on this Mac answer the page (saved-espn.mjs): nothing is sent to ESPN, no browser disguise.
+import { chromium } from 'playwright'; import fs from 'node:fs'; import { UA, requireSaved, serveSavedESPN } from './saved-espn.mjs';
 const GIDS = process.argv.slice(2).length ? process.argv.slice(2) : ['401906801', '401906802', '401906803'];
 const VIEWPORTS = [[390, 844], [430, 932], [820, 1180], [1180, 820], [1194, 834], [1440, 900]];
 const OUT = process.env.LL_OUT || 'research/live-lineups-test'; fs.mkdirSync(OUT, { recursive: true });
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'; // ESPN's edge 403s HeadlessChrome
 const TABS = ['now', 'shots', 'players', 'sheet'];
 const FINALS = { '401906801': [64, 68, 33], '401906802': [84, 57, 25], '401906803': [81, 72, 28] };
 const b = await chromium.launch({ executablePath: process.env.LL_CHROME });
 const results = {};
 async function runGame(gid) {
-  const ctx = await b.newContext({ userAgent: UA, acceptDownloads: true, viewport: { width: 1440, height: 900 } });
+  const ctx = await b.newContext({ userAgent: UA, acceptDownloads: true, viewport: { width: 1440, height: 900 } }); await serveSavedESPN(ctx, { season: requireSaved(gid) });
   const p = await ctx.newPage(); const R = results[gid] = { shots: [], overflow: [], errors: [], checks: [], recon: [] };
   p.on('console', m => { if (m.type() === 'error') R.errors.push(m.text()); }); p.on('pageerror', e => R.errors.push('PAGEERROR ' + e.message));
   const t0 = Date.now();

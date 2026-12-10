@@ -1,19 +1,25 @@
-// Full-game rehearsal: follow one real game on the live code path (?game=) from pre-game through the final, log every
-// refresh like live-test.mjs, shoot every tab and the drawer (all four segments) at 1440x900 and at phone size 390x844
-// once per half / overtime period and at halftime and the final, then download "This game" as .xlsx and .csv.
-// usage: LL_CHROME=... node tools/live-lineups/full-game.mjs <gid> <teamId> <label> [base=http://localhost:4173]
+// Full-game rehearsal: one saved game on the live code path (?game=) from the tip through the final, log every refresh
+// like live-test.mjs, shoot every tab and the drawer (all four segments) at 1440x900 and at phone size 390x844 once per
+// half / overtime period and at halftime and the final, then download "This game" as .xlsx and .csv.
+// The game is ESPN's final summary saved on this Mac, revealed LL_STEP seconds of game time per 15 s poll (default 60:
+// about 11 minutes for a regulation game), with a short hold at halftime (saved-espn.mjs fullGameFeed). Nothing is sent
+// to ESPN and the browser is not dressed as desktop Chrome. It used to follow a game while it was being played, with
+// the browser dressed as desktop Chrome because ESPN's edge refuses a headless browser; it no longer does either, so
+// it cannot see ESPN's real lag, stalls, backfills or corrections during a game.
+// usage: LL_CHROME=... [LL_STEP=60] node tools/live-lineups/full-game.mjs <gid> <teamId> <label> [base=http://localhost:4173]
 //   base can be a Vercel share link (https://<preview>/?_vercel_share=...): it is opened once to set the auth cookie,
-//   then the page is loaded from that origin.
-import { chromium } from 'playwright'; import fs from 'node:fs';
+//   then the page is loaded from that origin. Its ESPN reads (and the /api/espn-summary proxy) are still answered here.
+import { chromium } from 'playwright'; import fs from 'node:fs'; import { UA, requireSaved, serveSavedESPN, fullGameFeed } from './saved-espn.mjs';
 const [gid, team, label, base = 'http://localhost:4173'] = process.argv.slice(2);
+const season = requireSaved(gid); const G = fullGameFeed(gid, { step: Number(process.env.LL_STEP) || 60 });
 const OUT = `research/live-lineups-test/live/${label}`; fs.mkdirSync(OUT, { recursive: true });
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 const jl = fs.createWriteStream(`${OUT}/refresh-log.jsonl`, { flags: 'a' }); const tl = fs.createWriteStream(`${OUT}/refresh-log.txt`, { flags: 'a' });
 const ts = () => new Date().toLocaleTimeString('en-US', { hour12: false, timeZone: 'America/New_York' });
 const say = (o, line) => { jl.write(JSON.stringify({ wall: new Date().toISOString(), ...o }) + '\n'); tl.write(`${ts()} ${line}\n`); console.log(`[${label}] ${ts()} ${line}`); };
 
 const b = await chromium.launch({ executablePath: process.env.LL_CHROME });
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, userAgent: UA, acceptDownloads: true }); const p = await ctx.newPage();
+const espnTally = await serveSavedESPN(ctx, { season, feed: G.feed });
 // config.json only lists OU (201); this harness follows other teams, so it serves the switch as on for its own team
 await p.route('**/live-lineups/config.json*', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ enabled: true, teams: [String(team)], message: '' }) }));
 const errors = []; p.on('console', m => { if (m.type() === 'error') { errors.push(m.text()); say({ kind: 'console-error', text: m.text() }, `CONSOLE ERROR ${m.text()}`); } });
@@ -63,7 +69,7 @@ p.on('response', async res => {
   if (!res.url().includes(`event=${gid}`) || !/summary/.test(res.url())) return;
   let espn = {};
   try { const d = await res.json(); const c = d.header.competitions[0]; const pl = d.plays || []; const last = pl[pl.length - 1];
-    espn = { url: res.url().includes('/api/espn-summary') ? 'proxy' : 'espn', status: res.status(), state: c.status.type.state, detail: c.status.type.shortDetail || c.status.type.detail,
+    espn = { url: 'saved', status: res.status(), state: c.status.type.state, detail: c.status.type.shortDetail || c.status.type.detail,
       clock: c.status.displayClock, period: c.status.period, plays: pl.length,
       score: c.competitors.map(x => `${x.team.abbreviation} ${x.score}`).join(' '),
       lastType: last?.type?.text, lastText: last?.text, lastClock: last ? `${last.period.number}-${last.clock.displayValue}` : null };
@@ -116,5 +122,5 @@ try {
   const cf = `${OUT}/${csv.suggestedFilename()}`; await csv.saveAs(cf);
   say({ kind: 'download', xlsx: xf, csv: cf, sheetNotes }, `DOWNLOADED ${xf} | ${cf}`);
 } catch (e) { say({ kind: 'download-failed', err: String(e) }, `DOWNLOAD FAILED ${e}`); }
-say({ kind: 'end', refreshes, errors: errors.length, liveMinutes: firstLive ? (Date.now() - firstLive) / 60000 : 0 }, `END ${refreshes} refreshes, ${errors.length} errors, ${firstLive ? ((Date.now() - firstLive) / 60000).toFixed(1) : 0} live minutes`);
+say({ kind: 'end', refreshes, errors: errors.length, liveMinutes: firstLive ? (Date.now() - firstLive) / 60000 : 0, espn: espnTally.line() }, `END ${refreshes} refreshes, ${errors.length} errors, ${firstLive ? ((Date.now() - firstLive) / 60000).toFixed(1) : 0} live minutes | ${espnTally.line()}`);
 await b.close(); jl.end(); tl.end();

@@ -5,29 +5,33 @@ Checks: ESPN status is final; the Stint Log's points for each side equal ESPN's 
 box-score player points; minutes sum to 40:00 plus 5:00 per overtime; every half/OT period runs from 20:00 (5:00) to 0:00
 with no gaps; Half and clocks are the template's formats; the template's three red-flag rules, re-evaluated on the
 recalculated values; no error values in any sheet; the Game Summary row; the CSV equals the Stint Log inputs; and each
-player's minutes on the floor against ESPN's (rounded) box-score minutes."""
-import csv, json, re, subprocess, sys, openpyxl
+player's minutes on the floor against ESPN's (rounded) box-score minutes.
+
+ESPN's side comes from its core API under our own name (espn_core.py: about 40 requests a game, a second apart). Its
+status carries the period, so an overtime game is held to 40:00 plus 5:00 per overtime; site.api's final status had no
+period, which held every game to 40:00. If ESPN refuses a request, this stops and says so; it never retries under
+another name."""
+import csv, re, sys, openpyxl
+
+import espn_core
 
 xf, cf, gid, team = sys.argv[1:5]
-UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
-url = f'https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event={gid}'
-d = json.loads(subprocess.run(['curl', '-s', '-A', UA, url], capture_output=True, check=True).stdout)  # python.org certs fail here
-comp = d['header']['competitions'][0]; st = comp['status']
-us = next(c for c in comp['competitors'] if c['id'] == team); them = next(c for c in comp['competitors'] if c['id'] != team)
-periods = max(st.get('period', 2), 2); want_min = 40 + 5 * (periods - 2)
-box = {}
-for side in d['boxscore']['players']:
-    lab = side['statistics'][0]['labels']; iM, iP = lab.index('MIN'), lab.index('PTS')
-    box[side['team']['id']] = {a['athlete']['displayName']: (int(a['stats'][iM] or 0), int(a['stats'][iP] or 0))
-                               for a in side['statistics'][0]['athletes'] if a.get('stats')}
-box_pts = {k: sum(v[1] for v in m.values()) for k, m in box.items()}
+try:
+    espn = espn_core.final_box(gid, team)
+except espn_core.Refused as e:
+    sys.exit(f'ESPN refused: {e}')
+st = espn['status']
+us = next(c for c in espn['competitors'] if c['id'] == team); them = next(c for c in espn['competitors'] if c['id'] != team)
+periods = max(st.get('period') or 2, 2); want_min = 40 + 5 * (periods - 2)
+box = {k: {name: (m, p) for name, m, p in side.values()} for k, side in espn['box'].items()}
+box_pts = {k: sum(p for _, _, p in side.values()) for k, side in espn['box'].items()}
 fails, notes = [], []
 def check(ok, msg):
     (notes if ok else fails).append(('ok   ' if ok else 'FAIL ') + msg)
 
 check(st['type']['state'] == 'post' and st['type'].get('completed'), f"ESPN status {st['type']['name']} ({st['type'].get('detail')}), {periods - 2} OT")
 check(int(us['score']) == box_pts[team] and int(them['score']) == box_pts[them['id']],
-      f"ESPN header {us['team']['abbreviation']} {us['score']} - {them['team']['abbreviation']} {them['score']} = box-score player points {box_pts[team]}-{box_pts[them['id']]}")
+      f"ESPN score {us['abbreviation']} {us['score']} - {them['abbreviation']} {them['score']} = box-score player points {box_pts[team]}-{box_pts[them['id']]}")
 
 wb = openpyxl.load_workbook(xf, data_only=True); ws = wb['Stint Log']
 hdr = [c.value for c in ws[1]]; col = {h: i for i, h in enumerate(hdr)}

@@ -4,9 +4,9 @@
 //   switch stops it; a failing or hanging endpoint changes nothing on the page.
 // usage: LL_CHROME=... node tools/live-lineups/usage-page-test.mjs   (static server on :4173 serving public/)
 //        LL_BASE=<preview url> LL_REAL=1 ... sends real beacons instead (no interception) and prints the session ids
-import { chromium } from 'playwright'; import fs from 'node:fs';
+// ESPN's summaries saved on this Mac answer the page (saved-espn.mjs): nothing is sent to ESPN, no browser disguise.
+import { chromium } from 'playwright'; import fs from 'node:fs'; import { UA, serveSavedESPN } from './saved-espn.mjs';
 const BASE = process.env.LL_BASE || 'http://localhost:4173'; const REAL = process.env.LL_REAL === '1';
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const b = await chromium.launch({ executablePath: process.env.LL_CHROME });
 const results = []; const ok = (p, w) => { results.push(p); console.log(`${p ? 'PASS' : 'FAIL'} ${w}`); };
 const share = process.env.LL_SHARE; // a preview's _vercel_share link, opened once per context to set the cookie
@@ -14,7 +14,7 @@ const share = process.env.LL_SHARE; // a preview's _vercel_share link, opened on
 async function open(path, { beacon = 'ok', ctx = null, viewport = { width: 1440, height: 900 }, cfg = null, block = false } = {}) {
   const c = ctx || await b.newContext({ userAgent: UA, viewport, acceptDownloads: true, hasTouch: viewport.width < 1100 });
   if (share && !ctx) { const p0 = await c.newPage(); await p0.goto(share); await p0.close(); }
-  const p = await c.newPage(); const P = { p, c, beacons: [], errs: [] };
+  const p = await c.newPage(); const P = { p, c, beacons: [], errs: [] }; await serveSavedESPN(p); // block's routes, added later, win
   p.on('pageerror', e => P.errs.push(String(e))); p.on('console', m => m.type() === 'error' && !/Failed to load resource|ERR_|net::/.test(m.text()) && P.errs.push(m.text()));
   p.on('request', r => { if (r.url().includes('/api/ll-usage') && r.method() === 'POST') { try { P.beacons.push(JSON.parse(r.postData())); } catch { P.beacons.push({ bad: r.postData() }); } } });
   if (!REAL) await p.route('**/api/ll-usage*', r => beacon === 'fail' ? r.abort() : beacon === 'hang' ? null : r.fulfill({ status: 204 }));

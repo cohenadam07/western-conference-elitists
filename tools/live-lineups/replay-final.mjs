@@ -1,12 +1,14 @@
 // Replay one finished game through the real page at a given speed, check the reconciliation light at every refresh and
 // the final score and minutes, then download "This game" (.xlsx and .csv) for recalc.sh + final_check.py.
+// The game is ESPN's summary saved on this Mac (saved-espn.mjs): nothing is sent to ESPN, and the browser is not dressed
+// as desktop Chrome (ESPN's edge refuses a headless browser; we do not get around that).
 // usage: LL_CHROME=... node tools/live-lineups/replay-final.mjs <gid> <outdir> [speed=10] [base=http://localhost:4173]
-import { chromium } from 'playwright'; import fs from 'node:fs';
+import { chromium } from 'playwright'; import fs from 'node:fs'; import { UA, requireSaved, serveSavedESPN } from './saved-espn.mjs';
 const [gid, out, speed = '10', base = 'http://localhost:4173'] = process.argv.slice(2);
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'; // ESPN's edge 403s HeadlessChrome
-fs.mkdirSync(out, { recursive: true });
+const season = requireSaved(gid); fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.LL_CHROME });
 const ctx = await b.newContext({ userAgent: UA, acceptDownloads: true, viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+const espn = await serveSavedESPN(ctx, { season });
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
 const t0 = Date.now();
 await p.goto(`${base}/live-lineups.html?replay=${gid}&speed=${speed}`, { waitUntil: 'domcontentloaded' });
@@ -29,7 +31,7 @@ await p.screenshot({ path: `${out}/final-sheet-1440x900.png`, fullPage: true });
 const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('.sheetbar [data-act="xlsx"]').click()]); const xlsx = `${out}/${dl.suggestedFilename()}`; await dl.saveAs(xlsx);
 const [dc] = await Promise.all([p.waitForEvent('download'), p.locator('.sheetbar [data-act="csv"]').click()]); const csv = `${out}/${dc.suggestedFilename()}`; await dc.saveAs(csv);
 await b.close();
-const res = { gid, speed: Number(speed), realSeconds: Math.round((Date.now() - t0) / 1000), refreshes: samples.length, reconMismatches: mism.length, bannerMoments: bannerMoments.length, final: fin, xlsx, csv, errors: errs };
+const res = { gid, speed: Number(speed), realSeconds: Math.round((Date.now() - t0) / 1000), refreshes: samples.length, reconMismatches: mism.length, bannerMoments: bannerMoments.length, final: fin, xlsx, csv, errors: errs, espn: espn.line() };
 fs.writeFileSync(`${out}/replay-final.json`, JSON.stringify({ ...res, samples }, null, 1));
 console.log(JSON.stringify(res, null, 1));
 for (const s of mism.slice(0, 5)) console.log('MISMATCH', JSON.stringify(s)); for (const s of bannerMoments.slice(0, 5)) console.log('BANNER', JSON.stringify(s));

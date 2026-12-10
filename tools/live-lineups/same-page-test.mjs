@@ -1,13 +1,13 @@
 // Test: the page renders the same as another build (e.g. production's) at the same moments, apart from the footer
 // version. Both are served locally: A on :4173 (this tree), B on :4174 (the other tree's public/).
 // usage: LL_CHROME=... node tools/live-lineups/same-page-test.mjs [vA vB]   (default: 1.0.1 vs 1.0)
-import { chromium } from 'playwright';
+// ESPN's summaries saved on this Mac answer both pages (saved-espn.mjs): nothing is sent to ESPN, no browser disguise.
+import { chromium } from 'playwright'; import { UA, requireSaved, serveSavedESPN } from './saved-espn.mjs';
 const [vA = '1.0.1', vB = '1.0'] = process.argv.slice(2);
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const b = await chromium.launch({ executablePath: process.env.LL_CHROME }); const results = [];
 const moments = [['401906803', '1-8:00'], ['401906803', 'half'], ['401906802', '2-9:00'], ['401906804', 'end']];
 async function grab(port, gid, at, vw) {
-  const p = await (await b.newContext({ userAgent: UA, viewport: vw })).newPage();
+  const p = await (await b.newContext({ userAgent: UA, viewport: vw })).newPage(); await serveSavedESPN(p, { season: requireSaved(gid) });
   await p.route('**/api/ll-usage*', r => r.fulfill({ status: 204 }));
   await p.goto(`http://localhost:${port}/live-lineups.html?replay=${gid}&speed=0&at=${at}&me=1`); await p.waitForFunction(() => window.__ll?.A && window.__ll.sheet()?.ready && !window.__ll.sheet()?.loading, null, { timeout: 90000 }); await p.waitForTimeout(800);
   const out = {};

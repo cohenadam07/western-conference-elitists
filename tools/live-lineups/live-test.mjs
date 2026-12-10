@@ -1,18 +1,22 @@
-// Test 6: watch a real live game on the local page (live code path, ?game=) and log every refresh.
-// usage: LL_CHROME=... node tools/live-lineups/live-test.mjs <gid> <teamId> <label> [liveMinutes=30] [shots=0|1]
+// Test 6: a saved game on the local page's live code path (?game=), logging every refresh. It used to watch a real
+// game while it was played, with the browser dressed as desktop Chrome because ESPN's edge refuses a headless browser;
+// now ESPN's saved final summary is revealed LL_STEP seconds of game time per poll (saved-espn.mjs fullGameFeed) and
+// nothing is sent to ESPN, so ESPN's real lag, stalls and corrections during a game are out of its reach.
+// usage: LL_CHROME=... [LL_STEP=60] node tools/live-lineups/live-test.mjs <gid> <teamId> <label> [liveMinutes=30] [shots=0|1]
 // Logs, per ESPN summary response: ESPN's clock and last play, the page's reconciliation light, every banner, repairs.
 // A 1 s sampler logs any banner change between refreshes. Waits through pre-game; stops after liveMinutes of live play
 // (wall clock) or at the final.
-import { chromium } from 'playwright'; import fs from 'node:fs';
+import { chromium } from 'playwright'; import fs from 'node:fs'; import { UA, requireSaved, serveSavedESPN, fullGameFeed } from './saved-espn.mjs';
 const [gid, team, label, liveMin = '30', shots = '0'] = process.argv.slice(2);
+const season = requireSaved(gid); const G = fullGameFeed(gid, { step: Number(process.env.LL_STEP) || 60 });
 const OUT = `research/live-lineups-test/live/${label}`; fs.mkdirSync(OUT, { recursive: true });
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 const jl = fs.createWriteStream(`${OUT}/refresh-log.jsonl`, { flags: 'a' }); const tl = fs.createWriteStream(`${OUT}/refresh-log.txt`, { flags: 'a' });
 const ts = () => new Date().toLocaleTimeString('en-US', { hour12: false, timeZone: 'America/New_York' });
 const say = (o, line) => { jl.write(JSON.stringify({ wall: new Date().toISOString(), ...o }) + '\n'); tl.write(`${ts()} ${line}\n`); console.log(`[${label}] ${ts()} ${line}`); };
 
 const b = await chromium.launch({ executablePath: process.env.LL_CHROME });
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, userAgent: UA }); const p = await ctx.newPage();
+await serveSavedESPN(ctx, { season, feed: G.feed });
 // config.json only lists OU (201); this harness follows other teams, so it serves the switch as on for its own team
 await p.route('**/live-lineups/config.json*', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ enabled: true, teams: [String(team)], message: '' }) }));
 const errors = []; p.on('console', m => { if (m.type() === 'error') { errors.push(m.text()); say({ kind: 'console-error', text: m.text() }, `CONSOLE ERROR ${m.text()}`); } });

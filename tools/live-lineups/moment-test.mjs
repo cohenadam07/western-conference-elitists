@@ -1,9 +1,10 @@
 // Tests 4 and 5: the MVSU game (401906802) replayed to 2nd half 9:00 in the real page.
-import { chromium } from 'playwright'; import fs from 'node:fs';
+// ESPN's summaries saved on this Mac answer the page (saved-espn.mjs): nothing is sent to ESPN, no browser disguise.
+import { chromium } from 'playwright'; import fs from 'node:fs'; import { UA, requireSaved, serveSavedESPN } from './saved-espn.mjs';
 const OUT = 'research/live-lineups-test/mockup-moment'; fs.mkdirSync(OUT, { recursive: true });
 const ref = JSON.parse(fs.readFileSync('public/live-lineups/reference/shots.json'));
 const b = await chromium.launch({ executablePath: process.env.LL_CHROME });
-const ctx = await b.newContext({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', viewport: { width: 1440, height: 900 } });
+const ctx = await b.newContext({ userAgent: UA, viewport: { width: 1440, height: 900 } }); await serveSavedESPN(ctx, { season: requireSaved('401906802') });
 const res = { test4: {}, test5: {} }; let pass4 = true, pass5 = true;
 const chk = (obj, name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); obj[name] = { got, want, ok }; return ok; };
 async function open(at) { const p = await ctx.newPage(); await p.goto(`http://localhost:4173/live-lineups.html?replay=401906802&at=${at}&speed=0`); await p.waitForFunction(() => window.__ll?.A && window.__ll.A.prior > 0, null, { timeout: 60000 }); await p.waitForTimeout(1500); return p; }
