@@ -1,3 +1,84 @@
+# Round 3 (Dec 10, 2026): honours, the CBA maximum, a spread that grows
+
+**In short:** all three are in, one gate run after each. The gate still fails: 19 of 41 groups inside (16 before), 25 fails (27 before), and the average season is outside ±5 in all three sets. Error falls from 4.70% to 4.39% (grading) and 5.01% to 4.76% (forecast). Nothing is merged.
+
+| Step (cumulative) | Groups inside | Fails | Error, grading / forecast | Average season: everything, signings, extensions |
+|---|---|---|---|---|
+| 0. Round 2 as it stands | 16 of 41 | 27 | 4.70% / 5.01% | −5.3, −3.7, −13.4 |
+| 1. Honours known that day | 16 of 41 | 26 | **4.40% / 4.78%** | −4.6, −3.4, −11.1 |
+| 2. The CBA maximum at signing | 17 of 41 | 27 | 4.39% / 4.76% | −7.7, −5.8, −18.0 |
+| 3. A spread that grows with the projection | **19 of 41** | **25** | 4.39% / 4.76% | −7.7, −5.8, −18.0 |
+
+The baseline reproduces the committed round-2 gate cell for cell. Power (0.85) and ridge (100) are round 2's, not re-chosen; with the new inputs the ridge chosen by error would be 30 (4.382% against 4.390%), recorded in `ridge_oos_round_3`, not applied.
+
+## 1. Honours known on the signing day
+
+- **Input** `honours known that day`: All-NBA or DPOY seasons of the three before signing, an MVP among them, and whether they meet the Higher Max Criteria (`cba_engine.meets_higher_max`, the same set `build_tab.honors` reads). "Before signing" is the three seasons before the league year he signed in, and never a season whose regular season had not ended (seven July 2020 signings read 2018-19, not 2019-20).
+- **Where it comes from:** `data/honours.json` (new, REVIEW: public award facts, 366 player-seasons, 2002-03 to 2025-26, by NBA id), written by `honours.py` from the Mac's `~/Basketball-Savant/out/awards.json`, which the cloud cannot read. It stops if a season is not whole (15 All-NBA, one MVP, one DPOY). Nothing fetched; awards.json is not committed.
+- It lowers the error both ways (the rule for an input): grading 4.70% to 4.40%, forecast 5.01% to 4.78%; better in every era. 78 of the 3,034 contracts meet the criteria on the day.
+- Gate: negotiated (everything) comes inside, decile 8 (everything) goes outside. Max deals rise from −43.3 to −25.0, but the right model's range rises with them (+13.2..+43.3 to +28.8..+58.7): honoured stars are now predicted above their maximum, and the grade has no ceiling yet.
+
+## 2. The CBA maximum at signing
+
+- **`market_cap`:** what the market would pay a season may not exceed `cba_max`: the maximum for his years of service as the contract starts (25/30/35% from `cba_thresholds.json` through `cba_engine.max_salary`), at the agreement's higher tier where his honours meet the criteria (5th_year_30pct below 7 years, designated_veteran_35pct for 7 to 9). It is a ceiling: the tiers' other conditions (his own team, exactly a fifth- or eighth/ninth-year player) are not checked, and the 105%-of-prior-salary rule is left out (it is pre-signing pay). The simulated right model is capped the same way.
+- **Worse on the averages:** everything −4.6 to −7.7, signings −3.4 to −5.8 (both now outside ±5), extensions −11.1 to −18.0. A star predicted above his maximum no longer grades above it.
+- **Better on the max groups:** the right model's max range falls from +28.8..+58.7 to −36.6..−22.1 (real −49.1); signings' max deals come inside, as do negotiated signings and extensions' top decile. Decile 7 (everything) and negotiated extensions go outside.
+- None of the eleven contracts below is predicted above its maximum, so none moves in this step.
+
+**What is left of the max-deal miss (not changed, a question):** real max deals are paid above the ceiling the simulation draws to, by 10.4 points a season on average (7.6 without young players' max extensions; signings 7.8, extensions 12.0). The CBA allows it: raises on a max first year, 105% of his prior salary (Curry 2021 and 2024, LeBron 2020, Durant 2021), and the 30% a rookie extension reaches when he makes All-NBA after signing (Cunningham, Mobley, Edwards, Haliburton, Simmons, Siakam). The simulation clips every draw at the tier, so a right model cannot show it. That is about the size of what is left: everything's max deals sit 6.4 points below the right model's range, signings' are inside, extensions' 11.7 below. Building each max deal's own ceiling path needs the raise limits of the 2005 and 2011 agreements, which `cba_rules` does not hold (it has 1999, 2017 and 2023).
+
+## 3. A spread that grows with the projection
+
+- **`spread`:** the simulated right model's spread is the model's own times `SPREAD`, a table in `gm_model.py` with its derivation next to it: a censored normal fitted to the out-of-sample residuals of each projection decile, with its own centre (so a decile the model misses does not read as wider), scaled so the average variance stays the model's own. Measured, not tuned:
+
+| Decile | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| median projection | −13 | 0 | 7 | 14 | 23 | 36 | 52 | 71 | 101 | 173 |
+| spread (the model's = 1) | 0.94 | 0.77 | 0.82 | 0.90 | 0.83 | 0.86 | 0.91 | 1.02 | 1.10 | 1.60 |
+
+- **This changes the gate's ranges, and not only by widening them.** Widths, everything: deciles 1 to 7 narrow by 6 to 21%, decile 8 is unchanged, 9 widens 11%, 10 widens 38% (signings: 10 widens 34%; extensions: 8, 9 and 10 widen 29%, 50% and 68%). Their centres move too, because pay is censored and fitted to a power: decile 10 (everything) from +7.5 to +15.0, deciles 2 to 5 up by 2 to 3.5 points.
+- Out of sample the residuals are 1.15 times the model's own spread overall; that level is **not** used (a question below). Round 2's model shows the same shape, so it is the market's, not this round's inputs'.
+- Gate: everything's deciles 2, 3 and 5, signings' decile 4 and signings' max deals without young players come inside; everything's negotiated deals, signings' minimum deals and extensions' top decile go outside.
+
+## Where it stands: the gate after step 3 (fails 25)
+
+- **everything** (average −7.7): negotiated, max, max without young max extensions, deciles 4, 7, 8, 9, 10, the average season.
+- **signings** (average −5.8): minimum, deciles 2, 3, 5, 10, the average season.
+- **extensions** (average −18.0): negotiated, max, max without young max extensions, deciles 1, 4, 5, 8, 9, 10, the average season.
+
+The pattern: from decile 7 up (about 43 points of projection), the model grades below a right model's range, by 1 to 16 points a season (decile 10: −11.5 against +4.2 to +25.8). The line is still too flat: in the top decile real pay sits 0.75 of a spread above the model. Extensions sit far below almost everywhere. The step-by-step tables are in PR #109's comment of Dec 10.
+
+### The eleven contracts (market would pay, at the time, turned out; † in progress)
+
+| Contract | Seasons, pay | Round 2 | **Round 3** |
+|---|---|---|---|
+| Jalen Brunson NYK 2022 | 2022–25, $79.0M | $44.2M, −301, +45 | $41.8M, −321, +25 |
+| Tre Jones SAS 2023 | 2023–25, $19.0M | $14.8M, −34, −5 | $13.0M, −49, −20 |
+| LeBron James PHI 2026 | 2026–28, $7.9M | $20.6M, +91, +136 † | $46.7M, +276, +321 † |
+| Khris Middleton DAL 2026 | 2026–29, $17.6M | $39.2M, +148, +141 † | $37.2M, +134, +128 † |
+| Mohamed Diawara NYK 2026 | 2026–30, $10.0M | $35.8M, +168, +172 † | $39.9M, +196, +201 † |
+| Tre Jones CHI 2025 | 2025–28, $24.0M | $48.7M, +178, +379 † | $45.8M, +157, +358 † |
+| Julian Champagnie SAS 2023 | 2023–26, $9.0M | $24.4M, +119, +381 | $27.9M, +148, +410 |
+| Julian Champagnie SAS 2026 | 2026–29, $45.0M | $68.9M, +165, +194 † | $61.2M, +112, +141 † |
+| Jakob Poeltl SAS 2020 | 2020–23, $26.2M | $51.6M, +230, +377 | $50.5M, +220, +367 |
+| Jakob Poeltl TOR 2023 | 2023–27, $78.0M | $107.9M, +227, +168 † | $99.9M, +165, +106 † |
+| Jakob Poeltl TOR 2025 ext. | 2027–30, $84.1M | $60.2M, −152, −207 † | $55.8M, −180, −236 † |
+
+All eleven move in step 1 only. Round 2's column is rerun on today's data, so it differs slightly from the round-2 report where the nightly data moved since Dec 1. Veteran max deals: Curry 2026 extension $19.8M to $50.8M of market (−638 to −432), Durant 2021 −911 to −738, LeBron 2020 −384 to −150, Fox 2025 −576 to −332, Jaylen Brown 2023 −854 to −610; Anthony Davis 2023 falls, −696 to −748 (no All-NBA in the three seasons before it).
+
+### Also found
+
+- Bobby Jones DEN, April 11 2008, signed with 4% of the season left, reads as a max deal: his pay scaled to a full season ($19.5M) is above the maximum. One season, weighted by 4%; not fixed.
+
+### Questions for Adam
+
+1. The max-deal remainder: give the simulation each max deal's own ceiling path (first-year maximum plus the CBA's raises)? That needs the 2005 and 2011 agreements' raise limits added to `cba_rules` with their pages.
+2. The spread's level: keep the model's own (as built), or use the out-of-sample level too (every range about 15% wider)?
+3. The ridge: re-choose it by error (30) with the new inputs, or keep round 2's 100?
+4. `build_tab.honors` (the Contract tab's higher-max check) still reads awards.json, so it is empty in the cloud. Should it read `data/honours.json` too?
+
+---
+
 # Round 2 (Dec 1, 2026, evening): Adam's five answers
 
 **In short:** all five are in. The new gate fails much harder than the old one did. Taking out pre-signing pay costs about a fifth of the accuracy, and it pushes veteran max deals far down. Nothing is merged.

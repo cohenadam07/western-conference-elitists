@@ -20,8 +20,10 @@ before it are graded by the plain line: projected value, age, length):
   forecast    trained on earlier summers only: a summer's own market is unknown;
   grading     trained on earlier summers plus the other contracts of the same summer (five folds): never the contract itself,
               never anything later.
-The grade, each season: (predicted pay, floored at his minimum salary, less his pay) / the summer's price of a point, summed over
-the contract. "What the market would pay" is the same prediction capped at his maximum. The price of a point is the slope of
+The grade, each season: (predicted pay, floored at his minimum salary and capped at his maximum, less his pay) / the summer's price
+of a point, summed over the contract; "what the market would pay" is the same capped prediction. His maximum (round 3, Adam Dec 10
+2026: market_cap) is the CBA's for his years of service as the contract starts, at the higher tier where his honours meet the
+Higher Max Criteria (cba_max); until then the grade had no ceiling. The price of a point is the slope of
 the plain market line (pay on projected value, age and length, two-sided) that summer: the model's own inputs overlap with the
 projection (what he was paid before, his first season's projection), so its slope on the projection alone is not a price.
 
@@ -44,12 +46,74 @@ sys.path.insert(0, HERE)
 import gm_contracts as GC  # noqa: E402
 import gm_market as M  # noqa: E402
 import gm_path  # noqa: E402
+from cba_engine import Engine, season_of  # noqa: E402
 
 OUT = os.path.join(HERE, 'data', 'gm_feed')
 SPEC = os.path.join(OUT, 'market_spec.json')
 FIRST, TEST_FROM = '2005-06', '2008-09'
 POS = ('Guard', 'Wing', 'Big')
 GATE = 10.0                                  # points a season: the calibration gate (Adam, Dec 1 2026)
+CBA = Engine()
+HONOURS = os.path.join(HERE, 'data', 'honours.json')       # honours.py writes it from the Mac's awards.json (the cloud has no awards.json)
+
+
+def _honours():
+    """{NBA id: {season: {'all_nba', 'dpoy', 'mvp'}}}: the honours the CBA's higher maximum reads."""
+    out = defaultdict(dict)
+    for s, v in json.load(open(HONOURS))['seasons'].items():
+        for pid, h in v.items():
+            out[int(pid)][s] = set(h)
+    return out
+
+
+HON = _honours()
+
+
+# ------------------------------------------------------------------ round 3 (Adam, Dec 10 2026): the switches, set from market_spec.json
+# market_cap  'the CBA maximum at signing': what the market would pay a season may not exceed the CBA's maximum salary for his
+#             years of service as the contract starts, at the higher tier where his honours meet the Higher Max Criteria (cba_max).
+#             Before it, the grade had no ceiling ("the best players are worth more than the maximum", round 1).
+# spread      'by projection': the simulated right model's spread grows with the projection (SPREAD, measured below); before it,
+#             one spread a fitted model for every contract.
+CAP_AT_MAX, SPREAD_BY_PROJECTION = False, False
+
+
+def configure(spec):
+    global CAP_AT_MAX, SPREAD_BY_PROJECTION
+    CAP_AT_MAX = spec.get('market_cap') == 'the CBA maximum at signing'
+    SPREAD_BY_PROJECTION = spec.get('spread') == 'by projection'
+
+
+LAST_MAX = max(s for s, v in CBA.T.items() if ((v.get('max_salary') or {}).get('value')))
+
+
+def cba_max(season, yos, higher):
+    """The CBA's maximum salary in a season for a player with `yos` years of service as his contract starts (cba_engine.max_salary:
+    the 25/30/35% tiers of cba_thresholds.json), at the agreement's higher tier for his band where `higher` (his honours meet the
+    Higher Max Criteria, cba_engine.meets_higher_max): 5th_year_30pct below 7 years, designated_veteran_35pct for 7 to 9. The
+    tier's other conditions (his own team; exactly a fifth-year or eighth/ninth-year player) are not checked: this is a ceiling.
+    A season after the last on file: the same share of its projected cap as that season's."""
+    s = min(season, LAST_MAX)
+    ht = CBA.T[s]['max_salary'].get('higher_tiers') or {}
+    t = None if not higher or yos >= 10 else '5th_year_30pct' if yos < 7 else 'designated_veteran_35pct'
+    amt = CBA.max_salary(s, yos, higher_tier=t if t in ht else None).value
+    if s != season:
+        amt = amt / M.cap(s) * M.cap_or_projected(season)[0]
+    return int(round(amt))
+
+
+def honours_known(pid, date, end):
+    """What was known of his honours on the signing day: the three seasons before the league year he signed in (the CBA's own
+    reading), and never a season whose regular season had not ended by then (2019-20 ended in August 2020; `end` is
+    gm_contracts' last regular-season day). -> (through, All-NBA or DPOY seasons of the three, MVP in one of them, meets the
+    Higher Max Criteria)."""
+    through = M.nxt(season_of(date), -1)
+    if end(through) >= date:
+        through = M.nxt(through, -1)
+    hb = HON.get(pid, {})
+    last3 = [M.nxt(through, -k) for k in range(3)]
+    return (through, sum(bool({'all_nba', 'dpoy'} & hb.get(s, set())) for s in last3), any('mvp' in hb.get(s, set()) for s in last3),
+            bool(CBA.meets_higher_max(hb, through).value))
 
 
 # ------------------------------------------------------------------ the contracts, with what was known that day
@@ -108,6 +172,7 @@ def build():
                 frac = max(((z - d).days + 1) / ((z - a).days + 1), 0.02)
             rows = []
             vid, pid = G.vid_of('player:' + b), G.pid_of('player:' + b)
+            hon = honours_known(pid, c['date'], B.end)
             today = None
             for k, x in enumerate(c['seasons']):
                 s, y = x['season'], int(x['season'][:4]) + 1
@@ -126,7 +191,8 @@ def build():
                     v = today.get(y, 0.0) + (G.VAL.get((vid, y), 0.0) if s == now else 0.0)
                     how = 'in progress' if s == now else 'not played yet'
                 rows.append({'season': s, 'k': k + 1, 'pay': x['pay'], 'cap': cp, 'cap_status': st, 'share': full / cp, 'frac': f, 'proj': pr[s], 'realized': v, 'how': how,
-                             'verified': x['row']['verification'] in M.VERIFIED and st == 'set', 'yos': yos + k, 'lo': lo, 'hi': hi, 'option': x.get('option'), 'team': x['team'],
+                             'verified': x['row']['verification'] in M.VERIFIED and st == 'set', 'yos': yos + k, 'lo': lo, 'hi': hi, 'cba_max': cba_max(s, yos, hon[3]),
+                             'option': x.get('option'), 'team': x['team'],
                              'minimum': any(m.startswith('minimum') for m in rm) or bool(lo and full <= lo * 1.02),
                              'rookie_scale': any(m.startswith('rookie scale') for m in rm)})
             # waived: at the time, the contract as signed (the waiver is hindsight). The seasons after it are rebuilt: their number
@@ -160,7 +226,8 @@ def build():
                 pay = lr['pay'] / lr['frac'] * (1 + g_) ** j
                 lo, hi = M.min_for(s, yos + len(rows)), M.max_for(s, yos + len(rows))
                 rows.append({'season': s, 'k': len(rows) + 1, 'pay': int(round(pay)), 'cap': cp, 'cap_status': st, 'share': pay / cp, 'frac': 1.0, 'proj': pr[s], 'realized': 0.0,
-                             'how': 'after the waiver', 'after_waiver': True, 'verified': False, 'yos': yos + len(rows), 'lo': lo, 'hi': hi, 'option': None, 'team': lr['team'],
+                             'how': 'after the waiver', 'after_waiver': True, 'verified': False, 'yos': yos + len(rows), 'lo': lo, 'hi': hi, 'cba_max': cba_max(s, yos, hon[3]),
+                             'option': None, 'team': lr['team'],
                              'minimum': bool(lo and pay <= lo * 1.02), 'rookie_scale': False})
             owed = sum(a / M.cap_or_projected(x)[0] for x, a in dm['by_season']) if dm else 0.0
             r0 = rows[0]
@@ -186,7 +253,8 @@ def build():
                         'in_season': in_season, 'p1': p[0], 'proj_mean': float(np.mean([r['proj'] for r in rows])),
                         'late': min(max((dt.date.fromisoformat(c['date']) - dt.date.fromisoformat(opens.get(summer, c['date']))).days, 0), 90) / 30 if c['kind'] == 'signing' else 0.0,
                         'signed_years': c.get('signed_years'), 'option_declined': c.get('option_declined'), 'ended': c.get('ended'), 'waived_on': c.get('waived_on'),
-                        'dead_money_after': dm, 'owed_share': owed, 'running': rows[-1]['season'] >= now, 'total_reported': c.get('total_reported')})
+                        'dead_money_after': dm, 'owed_share': owed, 'running': rows[-1]['season'] >= now, 'total_reported': c.get('total_reported'),
+                        'honours_through': hon[0], 'hon_n': hon[1], 'hon_mvp': hon[2], 'higher_max': hon[3]})
     return out, dict(left), now
 
 
@@ -216,6 +284,10 @@ INPUTS = {
     'his contract before was his first': lambda c: [float(c['prev_first']), float(c['prev_first']) * c['p1']],
     'an extension': lambda c: [float(c['kind'] == 'extension'), float(c['kind'] == 'extension') * c['p1']],
     'age past 33 and one-year deals': lambda c: [max(c['age'] - 33, 0) / 4, float(c['length'] == 1), float(c['length'] == 1) * c['p1']],
+    # Round 3 (Adam, Dec 10 2026): the honours the CBA's higher maximum reads, as known on the signing day (honours_known): All-NBA
+    # or Defensive Player of the Year seasons of the last three, an MVP in them, and whether they meet the Higher Max Criteria.
+    # A market fact about a star that the projection does not carry (round 2's side test: error 4.70% to 4.37%).
+    'honours known that day': lambda c: [c['hon_n'] / 3, float(c['hon_mvp']), float(c['higher_max'])],
 }
 SQUARE = 'the squared projection'          # of the season itself, as are the two bends
 BENDS = {'a bend at zero': lambda p: max(-p, 0.0), 'a bend at 110 points': lambda p: max(p - 1.1, 0.0)}
@@ -326,8 +398,14 @@ def oos(cs, make, proto, train=('signing', 'extension'), first=TEST_FROM, every=
     return out
 
 
+def top(r):
+    """His maximum that season, a share of the cap: the CBA's for his years of service at signing (round 3, market_cap), else
+    max_for by the season's own years of service (what "the market would pay" was capped at until round 3)."""
+    return (r['cba_max'] if CAP_AT_MAX else (r['hi'] or 1e12)) / r['cap']
+
+
 def clipped(v, r):
-    lo, hi = (r['lo'] or 0) / r['cap'], (r['hi'] or 1e12) / r['cap']
+    lo, hi = (r['lo'] or 0) / r['cap'], top(r)
     return min(max(v, lo), max(hi, lo))
 
 
@@ -349,8 +427,8 @@ def by_era(cs, P):
 # ------------------------------------------------------------------ the calibration gate
 def season_grade(v, r, price):
     """(predicted pay floored at his minimum, less pay) in points at the summer's price; a season signed after opening night
-    counts the part of it left."""
-    return (max(v, (r['lo'] or 0) / r['cap']) - r['share']) * r['frac'] / price
+    counts the part of it left. With market_cap, the prediction is capped at his maximum first (clipped)."""
+    return ((clipped(v, r) if CAP_AT_MAX else max(v, (r['lo'] or 0) / r['cap'])) - r['share']) * r['frac'] / price
 
 
 YOUNG = 'max, not a young max extension'
@@ -388,9 +466,12 @@ def simulated(cs, P, prices, make, n=200, kinds=('signing', 'extension')):
     ci = np.array([cid.setdefault(id(c), len(cid)) for c, *_ in items])
     v = np.array([x[2] for x in items]); l = np.array([x[3] for x in items]); sg = np.array([x[4] for x in items])
     cap = np.array([r['cap'] for _, r, *_ in items]); frac = np.array([r['frac'] for _, r, *_ in items])
-    lo = np.array([(r['lo'] or 0) / r['cap'] for _, r, *_ in items]); hi = np.maximum(np.array([(r['hi'] or 1e12) / r['cap'] for _, r, *_ in items]), lo + 1e-9)
+    lo = np.array([(r['lo'] or 0) / r['cap'] for _, r, *_ in items]); hi = np.maximum(np.array([top(r) for _, r, *_ in items]), lo + 1e-9)
     price = np.array([prices[c['summer']] for c, *_ in items]); young = np.array([c['young_max'] for c, *_ in items])
     p = np.array([r['proj'] for _, r, *_ in items])
+    if SPREAD_BY_PROJECTION:                     # the spread grows with the projection (SPREAD, measured from the residuals)
+        sg = sg * spread(p)
+    vg = np.clip(v, lo, hi) if CAP_AT_MAX else np.maximum(v, lo)       # graded the same way as the real contracts (season_grade)
     dec = np.empty(len(items), int)
     for i, ix in enumerate(np.array_split(np.argsort(p, kind='stable'), 10)):
         dec[ix] = i
@@ -398,7 +479,7 @@ def simulated(cs, P, prices, make, n=200, kinds=('signing', 'extension')):
     for _ in range(n):
         y = m.down(l + sg * rng.normal(size=len(cid))[ci])
         k = np.where(y <= lo, 0, np.where(y >= hi, 2, 1))
-        g = (np.maximum(v, lo) - np.clip(y, lo, hi)) * frac / price
+        g = (vg - np.clip(y, lo, hi)) * frac / price
         for t, mask in (('minimum', k == 0), ('negotiated', k == 1), ('max', k == 2), (YOUNG, (k == 2) & ~young)):
             if mask.any():
                 T[t].append(g[mask].mean())
@@ -408,6 +489,64 @@ def simulated(cs, P, prices, make, n=200, kinds=('signing', 'extension')):
         T['all'].append(g.mean())
     q = lambda v: {'mean': round(float(np.mean(v)), 1), 'range_90': [round(float(np.percentile(v, 5)), 1), round(float(np.percentile(v, 95)), 1)]}
     return {'by_type': {t: {**q(v), 'share_of_seasons': round(float(np.mean(S[t])), 3)} for t, v in T.items() if t != 'all'}, 'by_decile': [q(v) for v in D], 'all': q(T['all'])}
+
+
+def measure_spread(cs, P, power):
+    """The spread of pay around the model by projection decile, out of sample (grading protocol), for the simulated right model.
+    Each verified season's residual on the fitted scale (pay share to the power, less the model's prediction) over the spread of
+    the model that predicted it; in each decile a censored normal fitted by maximum likelihood (maximum deals censored from above,
+    minimum deals from below, as the model is), with its own centre, so a decile the model misses on average does not read as a
+    wider one. The ratios are scaled so the seasons' average variance is the model's own: the shape changes, not the level.
+    -> {'level': the out-of-sample spread over the model's own, 'deciles': [{'projected': median, 'range', 'seasons', 'spread': ratio,
+    'centre'}] in decile order}."""
+    from scipy.optimize import minimize
+    from scipy.special import log_ndtr
+    up = Tobit((), power).up
+    it = [(r, P[(id(c), r['k'])]) for c, r in fit_rows(cs) if (id(c), r['k']) in P]
+    z = np.array([(float(up(r['share'])) - x[1]) / x[2] for r, x in it])
+    t = np.array([r['type'] for r, _ in it]); p = np.array([r['proj'] for r, _ in it])
+    out = []
+    for ix in np.array_split(np.argsort(p, kind='stable'), 10):
+        zz, tt = z[ix], t[ix]
+        hi, lo = tt == 'max', tt == 'minimum'
+        u = ~(hi | lo)
+
+        def nll(th):
+            mu, s = th[0], np.exp(th[1])
+            e = (zz - mu) / s
+            return -((-np.log(s) - 0.5 * e[u] ** 2).sum() + log_ndtr(-e[hi]).sum() + log_ndtr(e[lo]).sum())
+        f = minimize(nll, [float(np.mean(zz[u])) if u.any() else 0.0, 0.0], method='Nelder-Mead', options={'xatol': 1e-5, 'fatol': 1e-6, 'maxiter': 4000})
+        out.append({'projected': round(float(np.median(p[ix])), 1), 'range': [round(float(p[ix].min()), 1), round(float(p[ix].max()), 1)],
+                    'seasons': len(ix), 'censored_max': int(hi.sum()), 'censored_min': int(lo.sum()), 'sd': float(np.exp(f.x[1])), 'centre': round(float(f.x[0]), 3)})
+    w = np.array([d['seasons'] for d in out]); s = np.array([d['sd'] for d in out])
+    norm = float(np.sqrt((w * s ** 2).sum() / w.sum()))
+    for d in out:
+        d['spread'] = round(d.pop('sd') / norm, 3)
+    return {'level': round(norm, 3), 'deciles': out}
+
+
+# SPREAD: the simulated right model's spread at each projection, a multiple of the fitted model's own (round 3, Adam Dec 10 2026).
+# Measured, not tuned: measure_spread on the round-3 model before this change (the four inputs plus honours, market_cap on, power
+# 0.85, ridge 100, grading protocol, 3,287 verified seasons, Dec 10 2026), one censored normal a projection decile with its own centre.
+# Each pair is (the decile's median projection, its spread over the model's own); between medians it is read off the line between
+# them, beyond the end medians it stays flat. Recorded with its centres and censoring in market_spec.json "spread_measured".
+#   decile          1      2      3      4      5      6      7      8      9     10
+#   projected   -13.2   -0.3    7.2   14.0   23.3   35.9   51.6   71.2  100.7  172.9
+#   spread      0.935  0.767  0.817  0.904  0.830  0.861  0.906  1.021  1.097  1.600
+#   centre     -0.064 -0.123 -0.165 -0.241 -0.119  0.000  0.144  0.151  0.247  0.745   (in the model's spreads: the model's miss)
+#   censored at the minimum in decile 1: 159 of 329; at the maximum in decile 10: 163 of 328
+# - The level is left at the model's own: the ratios are scaled so the seasons' average variance is the fitted model's. Out of sample
+#   the residuals are 1.151 times as wide overall; that level is not used (it would widen every range about 15%; a question for Adam).
+# - Measured on round 2's model (no honours, no cap) the shape is the same (0.939 0.724 0.787 0.882 0.807 0.839 0.883 1.030 1.168
+#   1.625, level 1.139): it is the market's, not this round's inputs'.
+# - It does not only widen: deciles 1 to 7 sit below the model's own spread, so their ranges narrow; 8 to 10 widen.
+SPREAD = ((-13.2, 0.935), (-0.3, 0.767), (7.2, 0.817), (14.0, 0.904), (23.3, 0.830), (35.9, 0.861), (51.6, 0.906), (71.2, 1.021),
+          (100.7, 1.097), (172.9, 1.600))
+
+
+def spread(p):
+    x, y = zip(*SPREAD)
+    return np.interp(p, x, y)
 
 
 AVERAGE = 5.0                                # the average season, points (Adam, Dec 1 2026)
@@ -526,6 +665,7 @@ def grades(cs, P, prices, comps):
 
 
 def evaluate(cs, spec, full=True):
+    configure(spec)
     mk = lambda: Tobit(spec['inputs'], spec['power'], spec['ridge'])
     rows = fit_rows(cs)
     prices = {s: price_of(rows, s, spec['ridge']) for s in sorted({c['summer'] for c in cs}) if len([p for p in rows if p[0]['summer'] <= s]) >= 50}
@@ -629,7 +769,10 @@ def main():
         old = json.load(open(SPEC)) if 'power' in sys.argv or 'backward' in sys.argv else None
         if 'backward' in sys.argv:
             old = {**old, 'inputs': ['what he was paid before', 'waived or bought out since', 'days into the summer', 'years of service', 'a bend at zero']}
-        spec = select(cs, old and old['inputs'], old)
+        # round 3's switches are rules, not choices: they carry over, and the search runs with them on
+        keep = {k: v for k, v in json.load(open(SPEC)).items() if k in ('market_cap', 'spread')}
+        configure(keep)
+        spec = {**select(cs, old and old['inputs'], old), **keep}
         res, _ = evaluate(cs, spec)
         json.dump({'chosen_on': dt.date.today().isoformat(), **spec, **res}, open(SPEC, 'w'), indent=1)
         print(json.dumps({k: res[k] for k in ('out_of_sample', 'calibration', 'calibration_1_1_0', 'simulated_if_right')}, indent=1))
@@ -642,7 +785,7 @@ def main():
     P.update(oos(cs, mk, 'grading', every=True))
     G = grades(cs, P, prices, comps_for(cs))
     os.makedirs(OUT, exist_ok=True)
-    json.dump({'note': __doc__.split('    python3')[0].strip(), 'spec': {k: spec[k] for k in ('inputs', 'power', 'ridge', 'chosen_on')}, 'as_of': now, 'left_out': left,
+    json.dump({'note': __doc__.split('    python3')[0].strip(), 'spec': {k: spec[k] for k in ('inputs', 'power', 'ridge', 'chosen_on', 'market_cap', 'spread') if k in spec}, 'as_of': now, 'left_out': left,
                'graded': len(G), **res},
               open(os.path.join(OUT, 'market_model.json'), 'w'), indent=1)
     json.dump({'model': 'two-sided Tobit', 'season': now, 'contracts': G}, open(os.path.join(OUT, 'contract_grades.json'), 'w'))
