@@ -165,6 +165,35 @@ check('B38 every spell under two counted seasons is listed unranked, none on a r
 act_all = {n for n, s in spells if s['active']}
 check('B38 every active GM appears on the active board or the unranked list', act_all <= (act | unn), sorted(act_all - act - unn)[:5])
 
+# B33 (Dec 9 2026): no contract is graded twice. Read from the published rows and Basketball-Reference's totals pages
+# with this file's own code, not grade.roster_moves' ledger events: a signed draft pick is a first contract (no season
+# played before it), and a contract the team trades away within three days (a sign-and-trade's signing half) carries no
+# grade of its own: the trade already moves all of him. Before B33, 102 later contracts read as rookie deals and 57
+# signing halves were graded as re-signings (Durant, GSW 2019: +1,091 at the time).
+import pagefacts             # noqa: E402
+_y = lambda d: int(d[:4]) + (1 if d[5:7] >= '07' else 0)
+_played = set()
+for _yr in range(1980, max(_y(d['agreed']) for d in dec) + 1):
+    for _pid, _tm, _m, _nm in (pagefacts.totals_rows(_yr) or []):
+        _played.add((_pid, _yr))
+early_sd = [d for d in dec if d['type'] == 'signed draft pick'
+            and any((d['asset'].split(':', 1)[1], yy) in _played for yy in range(1980, _y(d['agreed'])))]
+check('B33 every signed draft pick is a first contract (no season in Basketball-Reference\'s totals before it)',
+      not early_sd and sum(d['type'] == 'signed draft pick' for d in dec) > 500,
+      f"{len(early_sd)} signed after he had played: " + '; '.join(f"{d['agreed']} {d['team']} {d.get('player')}" for d in early_sd[:4]))
+_gone = {}
+for d in dec:
+    if d['type'] == 'trade':
+        for a in d.get('out') or []:
+            _gone.setdefault((d['team'], a), []).append(d['agreed'][:10])
+_days = lambda a, b: (int(b[:4]) - int(a[:4])) * 366 + (int(b[5:7]) - int(a[5:7])) * 31 + int(b[8:10]) - int(a[8:10])
+twice = [d for d in dec if d['type'] in ('signing', 're-signing') and (d.get('at_time') is not None or d.get('turned_out') is not None)
+         and any(0 <= _days(d['agreed'][:10], t) <= 3 for t in _gone.get((d['team'], d.get('asset')), []))]
+snt = [d for d in dec if d['type'] == 'signed and traded']
+check('B33 no contract graded and traded away within three days (a sign-and-trade\'s signing half is the trade\'s)',
+      not twice and len(snt) > 40 and all(d.get('at_time') is None and d.get('turned_out') is None for d in snt),
+      f"{len(twice)} graded: " + '; '.join(f"{d['agreed']} {d['team']} {d.get('player')}" for d in twice[:4]) + f"; {len(snt)} signed and traded")
+
 # B39: the code the team played under
 rows = idx['boards']['all']
 era = {(r['name'], r.get('team_era')) for r in rows}
