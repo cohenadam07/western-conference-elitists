@@ -50,6 +50,7 @@ def season_span(season):
 
 
 _CONV = None
+MIN_CONVERSIONS = 150
 
 
 def conversions():
@@ -71,6 +72,9 @@ def conversions():
                 for pl in p.get('players') or []:
                     k = (pl['id'], s, _team(p['from'], s))
                     out[k] = min(out.get(k, p['date']), p['date'])
+        if len(out) < MIN_CONVERSIONS:              # missing or cut-short transaction pages: never a quiet return to pre-B66
+            raise SystemExit(f'season_end: {len(out)} dated two-way conversions in {FACTS}/tx_*.json.gz, expected at least '
+                             f'{MIN_CONVERSIONS} (163 at Dec 9, 2026): are GM Savant\'s transaction facts there?')
         _CONV = out
     return _CONV
 

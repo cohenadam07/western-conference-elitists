@@ -122,6 +122,23 @@ class Conversions(unittest.TestCase):
         self.assertLess(w['counted'], 0.35 * w['amount_on_file'])                # Oct 24 to Dec 15: 53 of 174 days
 
 
+@unittest.skipUnless(HAVE_GM, "GM Savant's working files are not on this machine")
+class ConversionSource(unittest.TestCase):
+    def test_missing_transaction_pages_stop_the_build(self):
+        import season_end as SE
+        keep, SE._CONV, SE.FACTS = (SE._CONV, SE.FACTS), None, tempfile.mkdtemp()
+        try:
+            with self.assertRaises(SystemExit):
+                SE.conversions()
+        finally:
+            shutil.rmtree(SE.FACTS)
+            SE._CONV, SE.FACTS = keep
+
+    def test_the_conversions_load(self):
+        import season_end as SE
+        self.assertGreaterEqual(len(SE.conversions()), SE.MIN_CONVERSIONS)
+
+
 class ConvertedAmount(unittest.TestCase):
     """season_end.converted_amount on its own (no GM files needed for the arithmetic; the season's days come from them)."""
 
