@@ -313,3 +313,7 @@ The first failure in a row, and the recovery after it, go to Adam's phone throug
 Settings on Vercel: `WCE_STATUS_KEY` (the feed's key; without it the feed is off and every
 check-in is skipped) and `WCE_NTFY_TOPIC` (the private ntfy topic). A new job goes in `JOBS`
 at the top of `api/_status.js` with its schedule, and calls `control-room.sh <id>` twice.
+
+Running the jobs by hand (what a merge starts by itself, how deploys are batched and how to force one,
+which red lights are alarms, the Mac's disk guard, and checking the live site afterwards) is in
+[OPERATIONS.md](OPERATIONS.md).
