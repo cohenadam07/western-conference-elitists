@@ -679,7 +679,7 @@ def game(g, cfg=CFG):
         if (c["team"], c["per"], c["clock"]) not in seen_calls:
             seen_calls.add((c["team"], c["per"], c["clock"]))
             once.append(c)
-    used = set()
+    used, unmatched = set(), []
     for c in sorted(once, key=lambda c: (c["per"], -c["clock"])):
         near = [(abs(r["clock"] - c["clock"]), i) for i, r in enumerate(challenges)
                 if i not in used and r["team"] == c["team"] and r["per"] == c["per"] and r["result"] is not None]
@@ -687,7 +687,27 @@ def game(g, cfg=CFG):
         if best is not None and best[0] <= 30.0:
             used.add(best[1])
         else:
+            unmatched.append(c)
+    # B94 (Dec 2026): an announcement under the wrong team's name. At 0:28.2 of the 4th (401267697, Mar 2 2021) ESPN
+    # logged "Clippers Coach's Challenge" beside "[Celtics] COACH'S CHALLENGE (REPLAY SUPPORTS CALL)": it was the
+    # Celtics' challenge, and the stray announcement stood as a second Clippers challenge with no result, in a season
+    # that allowed one. An announcement left unmatched on the very instant of the other team's result is that
+    # result's. Eight in 2019-20 to 2025-26 (refresh_live.standing_check found them); 2-second-apart or later ones
+    # are left alone. One of the eight is the other way round: "Lakers Coach's Challenge (Blocking Foul Overturned)"
+    # beside a result whose text names no team, "Russell Westbrook loose ball foul" (401242802, Sep 6 2020, 0:53.9 of
+    # the 3rd), which the play's team had made Houston's. A result that names no team, and that no announcement of its
+    # own team claimed, is the announcer's.
+    def names_a_team(txt):
+        return any(f"[{nick}]" in txt or txt.startswith(nick + " ") for nick in NICKNAMES)
+    for c in unmatched:
+        other = [i for i, r in enumerate(challenges) if r["team"] not in (None, c["team"]) and r["per"] == c["per"]
+                 and r["result"] is not None and abs(r["clock"] - c["clock"]) <= 0.5]
+        if not other:
             challenges.append(c)
+            continue
+        r = challenges[other[0]]
+        if other[0] not in used and not names_a_team(r["text"] or ""):
+            r["team"], r["margin"] = c["team"], c["margin"]
     challenges.sort(key=lambda c: (c["per"], -c["clock"]))
 
     # ---------------------------------------------------------------- stints and units

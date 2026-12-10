@@ -1,4 +1,4 @@
-# Bug checks: every test written in the Dec 2026 bug squash (B01-B93), run whenever the code they test changes.
+# Bug checks: every test written in the Dec 2026 bug squash (B01-B94), run whenever the code they test changes.
 #
 # Until Dec 2026 nothing ran them: the Phase 3 verification pass found 15 fixed bugs whose only check was a test run
 # by hand (B06, B09, B14, B16, B17, B20, B24-B26, B28, B29, B37-B39, B47), so a bug could come back and nothing would
@@ -6,12 +6,18 @@
 # the network, so a run takes about two minutes.
 #
 # A bug can also come back through the data, without a code change. Those halves are held every night by the
-# products' own gates: the coaching refresh's standing check (refresh_live.standing_check: B09/B24, B14/B92, B17,
-# B25, B26, B28), the GM checks after every GM refresh (checks_bug_squash_4.py: B30-B41), and the Data Room's
+# products' own gates: the coaching refresh's standing check (refresh_live.standing_check: B09/B24, B14/B92/B94,
+# B17, B25, B26, B28), the GM checks after every GM refresh (checks_bug_squash_4.py: B30-B41), and the Data Room's
 # nightly check (B06, against the release).
 #
+# The coaching gate blocks only what the cloud writes (the season it refreshes, and the coach pages); past seasons'
+# games and decisions arrive from the Mac's full build by hand commit, so this workflow also runs when public/bcs/data
+# changes: tests_standing.Published holds every season of the pushed files, strictly. (The bots push with the
+# workflow token, which starts no workflow, so their nightly commits don't run it.)
+#
 # No schedule: code changes only when someone pushes it. A pull request shows the result on itself; a push to main
-# and a run by hand also check in with the Control Room (red the first time a test fails).
+# checks in with the Control Room (red the first time a test fails). A run by hand on another branch does not: the
+# Control Room takes check-ins from main only, and a refused one would page the phone as if the site were down.
 #     Same check locally: npm run check:bug-squash
 name: Bug checks
 
@@ -27,6 +33,9 @@ on:
       - 'pipeline/**/*.mjs'
       - 'pipeline/basketball/coaching/fixtures/**'
       - 'public/*.html'
+      - 'public/*.js'                 # B47's public/savant-ww.js
+      - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
+      - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/bug-checks.yml'
@@ -42,6 +51,9 @@ on:
       - 'pipeline/**/*.mjs'
       - 'pipeline/basketball/coaching/fixtures/**'
       - 'public/*.html'
+      - 'public/*.js'                 # B47's public/savant-ww.js
+      - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
+      - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/bug-checks.yml'
@@ -64,7 +76,7 @@ jobs:
         with:
           fetch-depth: 1
       - name: Control Room check-in (start)
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         continue-on-error: true
         timeout-minutes: 1
         run: bash .github/scripts/control-room.sh bug-checks start
@@ -90,7 +102,7 @@ jobs:
         run: npm run check:control-room
 
       - name: Control Room check-in
-        if: always() && github.event_name != 'pull_request'
+        if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         continue-on-error: true
         timeout-minutes: 2
         env:
