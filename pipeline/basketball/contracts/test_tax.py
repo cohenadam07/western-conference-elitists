@@ -2,13 +2,14 @@
 
     python3 -m unittest test_tax -v          (from pipeline/basketball/contracts)
 
-A two-way record with more than two-way pay on file is the standard deal he converted to, and should count (Joshua
-Primo, LAC 2023-24; Alfonzo McKinnie, GSW 2018-19). That fix is held (its two tests are expected failures): with the
-amounts on file it bills nine teams the league's lists say paid no tax. The bill GM Savant shows is the published
+A two-way player converted to a standard deal counts from the conversion, dated by Basketball-Reference (B66: Joshua
+Primo, LAC 2023-24; Alfonzo McKinnie, GSW 2018-19). Counting the figures on file as they stood billed nine teams the
+league's lists say paid no tax; counted for the days (season_end.converted_amount) eight of them are not billed. The bill GM Savant shows is the published
 one where there is one, else the computed one, and says which (build_history.tax_bill). taxcheck.py flags any gap over
 the larger of 1% and $0.5M. The tests that replay the ledger need GM Savant's working files (gm_path.py) and are
 skipped without them; they build the team payrolls into a temporary folder, never data/.
 """
+import copy
 import json
 import os
 import shutil
@@ -58,20 +59,96 @@ def season(team, end_year):
 
 @unittest.skipUnless(HAVE_GM, "GM Savant's working files are not on this machine")
 class TwoWayPay(unittest.TestCase):
-    @unittest.expectedFailure        # held from wave 4: the two-way conversion fix (~/.wce-orch/wave4-questions.md, B40)
-    def test_no_excluded_two_way_is_paid_above_two_way_pay(self):
-        over = [(v['season'], v['team'], x['player'], x['amount']) for v in payroll().values()
-                for x in v['two_way_excluded'] if x['amount'] > two_way_pay(v['season']) + 1000]
+    def test_an_excluded_two_way_paid_above_two_way_pay_has_no_dated_conversion(self):
+        """B66: 92 two-way rows on file carry more than two-way pay. 67 are dated conversions and now count; the 25 left
+        have no conversion on Basketball-Reference's pages (Culver, ATL 2022-23, $6.4M) and stay out."""
+        import season_end as SE
+        conv = SE.conversions()
+        over = [(v['season'], v['team'], x['player']) for v in payroll().values()
+                for x in v['two_way_excluded'] if x['amount'] > two_way_pay(v['season']) + 1000
+                and conv.get((x['br_id'], v['season'], v['team'])) and x['signed'] <= conv[(x['br_id'], v['season'], v['team'])] <= v['last_game']]
         self.assertEqual(over, [])
+        left = sum(1 for v in payroll().values() for x in v['two_way_excluded'] if x['amount'] > two_way_pay(v['season']) + 1000)
+        self.assertLessEqual(left, 25)
 
 
 @unittest.skipUnless(HAVE_GM, "GM Savant's working files are not on this machine")
 class ReportedBills(unittest.TestCase):
-    @unittest.expectedFailure        # held from wave 4: the two-way conversion fix (~/.wce-orch/wave4-questions.md, B40)
     def test_lac_2023_24_and_gsw_2018_19_are_within_100k_of_the_published_bill(self):
         for team, y in (('LAC', 2024), ('GSW', 2019)):                    # Primo, converted Nov 15, 2023; McKinnie, Oct 12, 2018
             v = season(team, y)
             self.assertLessEqual(abs(v['tax_owed'] - v['reported_bill']), 100_000, f'{team} {y}: {v["tax_owed"]:,} vs {v["reported_bill"]:,}')
+
+    def test_mia_2019_20_is_a_taxpayer(self):
+        """On the league's list (a $2.46M bill); missed until Chris Silva's conversion (Jan 15, 2020) counted."""
+        self.assertGreater(season('MIA', 2020)['tax_owed'], 0)
+
+
+# The nine teams wave 4's first fix billed though the league's lists say they paid no tax (B40, B66)
+NINE = [('ATL', 2023), ('CLE', 2023), ('NYK', 2024), ('PHI', 2024), ('POR', 2024), ('NOP', 2025), ('PHI', 2025), ('DET', 2026), ('ORL', 2026)]
+
+
+@unittest.skipUnless(HAVE_GM, "GM Savant's working files are not on this machine")
+class Conversions(unittest.TestCase):
+    def test_none_of_the_nine_shows_a_bill(self):
+        self.assertEqual([(t, y, season(t, y)['tax_bill']) for t, y in NINE if season(t, y)['tax_bill']], [])
+
+    def test_eight_of_the_nine_compute_no_tax(self):
+        billed = [(t, y, season(t, y)['tax_owed']) for t, y in NINE if (t, y) != ('NOP', 2025) and (season(t, y)['tax_owed'] or 0) > 0]
+        self.assertEqual(billed, [])
+
+    def test_new_orleans_2024_25_is_shown_as_the_list_says(self):
+        """REVIEW (B66): our rows put New Orleans $78k under the line before Brandon Boston Jr.'s conversion and $518k over
+        after it; ESPN's Bobby Marks had it under after the Theis trade, and the league's list says it paid none. The
+        computation is kept (taxcheck counts it), the bill shown is the list's."""
+        v = season('NOP', 2025)
+        self.assertGreater(v['tax_owed'], 0)
+        self.assertEqual((v['tax_bill'], v['tax_bill_basis']), (0, 'reported list: no tax'))
+
+    def test_each_conversion_counts_as_the_rule_says(self):
+        rows = {(x['player'], v['season']): x for v in payroll().values() for x in v.get('two_way_converted', [])}
+        cases = {('Joshua Primo', '2023-24'): (1_764_341, 'a minimum for the days'),   # the 3-YOS minimum x 152/174, on file
+                 ('Jeff Dowtin Jr.', '2023-24'): (146_961, 'prorated here'),           # $2,324,653 on file for ten days
+                 ('Alfonzo McKinnie', '2018-19'): (1_349_383, 'whole season'),       # converted before opening night
+                 ('Dylan Windler', '2023-24'): (None, 'to his waiver'),              # converted Oct 21, waived Dec 13
+                 ('Dru Smith', '2023-24'): (1_801_769, 'whole season'),              # waived Mar 6: guaranteed by then
+                 ('Jordan Goodwin', '2022-23'): (900_000, 'below any full-season minimum')}
+        for k, (amount, basis) in cases.items():
+            x = rows[k]
+            self.assertIn(basis, x['basis'], k)
+            if amount is not None:
+                self.assertEqual(x['counted'], amount, k)
+        w = rows[('Dylan Windler', '2023-24')]
+        self.assertLess(w['counted'], 0.35 * w['amount_on_file'])                # Oct 24 to Dec 15: 53 of 174 days
+
+
+class ConvertedAmount(unittest.TestCase):
+    """season_end.converted_amount on its own (no GM files needed for the arithmetic; the season's days come from them)."""
+
+    @unittest.skipUnless(HAVE_GM, "GM Savant's working files are not on this machine")
+    def test_the_rule(self):
+        import season_end as SE
+        mins = (2_019_706, 2_092_354)
+        self.assertEqual(SE.converted_amount(2_019_706, '2023-10-21', '2023-24', scale=mins), (2_019_706, 'whole season'))
+        a, why = SE.converted_amount(1_764_341, '2023-11-15', '2023-24', scale=(2_019_706,))
+        self.assertEqual((a, why.split(' (')[0]), (1_764_341, 'on file, already prorated'))
+        a, why = SE.converted_amount(2_324_653, '2024-04-04', '2023-24', scale=mins)
+        self.assertEqual(a, round(2_324_653 * 11 / 174))
+        a, why = SE.converted_amount(341_830, '2019-03-13', '2018-19', next_salary=3_540_000)
+        self.assertEqual(a, 341_830)                                              # no more than 1.1 x his next salary's share
+        a, why = SE.converted_amount(2_019_706, '2023-10-21', '2023-24', waived='2023-12-13', scale=mins)
+        self.assertEqual(a, round(2_019_706 * 53 / 174))
+        self.assertEqual(SE.converted_amount(500_000, '2024-04-20', '2023-24')[0], 0)   # after the season
+        # waived after the guarantee date (Jan 10): the rest of the season stays on the books
+        self.assertEqual(SE.guarantee_day('2023-24'), '2024-01-10')
+        self.assertEqual(SE.converted_amount(1_764_341, '2023-11-15', '2023-24', waived='2024-04-13', scale=mins)[0], 1_764_341)
+        self.assertEqual(SE.converted_amount(2_019_706, '2023-10-21', '2023-24', waived='2024-03-06', scale=mins)[0], 2_019_706)
+        # below the season's lowest full-season minimum: no full season pays that, so it is the days already
+        a, why = SE.converted_amount(900_000, '2023-02-10', '2022-23', scale=(1_017_781, 1_637_966))
+        self.assertEqual((a, 'below any full-season minimum' in why), (900_000, True))
+        # a minimum for the days, to two days' pay (Mike James, PHX 2017-18: 18 days of the 0-YOS minimum)
+        a, why = SE.converted_amount(87_552, '2017-12-07', '2017-18', waived='2017-12-22', scale=(815_615, 1_312_611))
+        self.assertEqual(a, 87_552)
 
 
 class TaxcheckThreshold(unittest.TestCase):
@@ -100,8 +177,13 @@ class GmSavantBill(unittest.TestCase):
         self.assertEqual((dal.get('tax_bill'), dal.get('tax_bill_basis')), (2_738_843, 'reported'))
         gsw = season('GSW', 2023)                                         # a taxpayer with no published bill
         self.assertEqual((gsw.get('tax_bill'), gsw.get('tax_bill_basis')), (gsw['tax_owed'], 'computed'))
-        mil = season('MIL', 2020)                                         # 2019-20: the league charged 85.4%
-        self.assertEqual((mil.get('tax_bill'), mil.get('tax_bill_basis')), (round(mil['tax_owed'] * 0.854), 'computed'))
+        from tax_bills import tax_bill                                    # 2019-20: the league charged 85.4% (every listed
+        rl = {'charged_share': 0.854, 'teams': ['X'], 'complete_list': True}   # team that season has a published bill)
+        self.assertEqual(tax_bill(rl, 'X', 1_000_000), (854_000, 'computed'))
+        mil = season('MIL', 2020)                                         # B66: not on 2019-20's complete list, so no bill shown
+        self.assertGreater(mil['tax_owed'], 0)
+        self.assertEqual((mil.get('tax_bill'), mil.get('tax_bill_basis')), (0, 'reported list: no tax'))
+        self.assertEqual(tax_bill({'teams': ['X']}, 'Y', 1_000), (1_000, 'computed'))   # a list not called complete: computed
 
 
 
@@ -182,6 +264,45 @@ class FilledBills(unittest.TestCase):
         src = open(os.path.join(HERE, 'build_history.py')).read()
         self.assertIn('from tax_bills import ESTIMATE, tax_bill', src)
         self.assertNotIn('def tax_bill(', src)
+
+
+
+@unittest.skipUnless(HAVE_GM, "GM Savant's working files are not on this machine")
+class SeasonEndFill(unittest.TestCase):
+    """fill_season_end.py: the season-end tax fields rewritten from the rows on file, every other field kept (B66)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import fill_season_end as F
+        cls.F = F
+        cls.new = F.computed()
+
+    def test_the_rows_on_file_are_what_the_code_computes(self):
+        self.assertEqual(self.F.differences(payroll(), self.new), {})
+
+    def test_a_changed_field_is_found_and_the_fill_touches_nothing_else(self):
+        t = copy.deepcopy(payroll())
+        t['2023-24|LAC']['tax_owed'] = 1
+        t['2019-20|MIA']['tax_bill'] = 99
+        del t['2018-19|GSW']['two_way_converted']
+        t['2023-24|LAC']['roster'] = 'kept'                                       # not a season-end field: never touched
+        self.assertEqual(sorted(self.F.differences(t, self.new)), ['2018-19|GSW', '2019-20|MIA', '2023-24|LAC'])
+        out = self.F.fill(t, self.new)
+        self.assertEqual(self.F.differences(out, self.new), {})
+        self.assertEqual(out['2023-24|LAC']['roster'], 'kept')
+        keys = list(out['2018-19|GSW'])
+        self.assertEqual(keys[keys.index('two_way_excluded') + 1], 'two_way_converted')   # where a rebuild puts it
+
+    def test_the_nightly_refresh_reports_a_row_off_the_code(self):
+        import refresh
+        d = tempfile.mkdtemp()
+        try:
+            p = os.path.join(d, 'm.json')
+            json.dump({'season_end': [{'row': '2023-24|LAC', 'fields': ['tax_owed']}]}, open(p, 'w'))
+            self.assertEqual({f for f in refresh.findings(p) if f[0] == 'season-end tax fields'},
+                             {('season-end tax fields', '2023-24|LAC', 'fill_season_end.py --check')})
+        finally:
+            shutil.rmtree(d)
 
 
 if __name__ == '__main__':

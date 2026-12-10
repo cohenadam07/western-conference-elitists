@@ -19,6 +19,7 @@ sys.path.insert(0, HERE)
 from cba_engine import Engine  # noqa: E402
 import taxcheck  # noqa: E402
 import fill_tax_bills  # noqa: E402
+import fill_season_end  # noqa: E402
 
 E = Engine()
 D = lambda f: json.load(open(os.path.join(HERE, 'data', f)))
@@ -377,12 +378,15 @@ def main():
     # B40: every team-season's tax bill follows the one rule (a published bill added to reported_taxpayers.json with no
     # fill_tax_bills.py run, or a hand edit, shows here and as a new finding in the nightly refresh)
     tb = fill_tax_bills.off_rule(taxcheck.T, taxcheck.R)      # [{'row': 'season|team', 'problem': ...}]
+    # B66: every team-season's season-end tax fields are what season_end.py computes from the rows on file (a salary row,
+    # a ledger correction or a code change with no fill_season_end.py run shows here, a finding a row in the nightly refresh)
+    se = [{'row': k, 'fields': f} for k, f in sorted(fill_season_end.differences(taxcheck.T, fill_season_end.computed()).items())]
     hc = hard_cases()
     au = audit_list()
     p = audit_html(au)
     out = {'tags': {'columns': cols, 'rows': tags}, 'max_salary': mx, 'rookie_scale': {'checked': rk_n, 'outside': rk},
            'raises': {'checked': ra_n, 'first_year_not_on_file': ra_unk, 'over': ra}, 'length': ln, 'reconcile_2026_27': {'teams': r27, 'mismatches': m27},
-           'tax_history': tx, 'tax_bills': tb, 'hard_cases': hc, 'audit': au}
+           'tax_history': tx, 'tax_bills': tb, 'season_end': se, 'hard_cases': hc, 'audit': au}
     json.dump(out, open(os.path.join(HERE, 'out', 'module4.json'), 'w'), indent=1, default=str)
     print('rows', len(ROWS))
     print('max: over the maximum', len(mx))
@@ -392,6 +396,7 @@ def main():
     print('tax history: found', sum(1 for x in tx if x['kind'] == 'taxpayer found'), 'fn', sum(1 for x in tx if x['kind'] == 'false negative'),
           'fp', sum(1 for x in tx if x['kind'] == 'false positive'))
     print('tax bills off the rule (fill_tax_bills.py --check)', len(tb))
+    print('season-end tax fields off the code (fill_season_end.py --check)', len(se))
     print('hard cases', {k: bool(v) for k, v in hc.items()})
     print('audit page', p)
 

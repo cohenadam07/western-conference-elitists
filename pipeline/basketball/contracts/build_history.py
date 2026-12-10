@@ -643,6 +643,15 @@ def coverage_report(rows, played):
 _TW = None
 
 
+def minimum_amounts(season):
+    """Every minimum-scale salary of a season: by years of service, and each year of a multi-year minimum (B66)."""
+    m = TH.get(season, {}).get('minimum_scale') or {}
+    vals = set((m.get('yos') or {}).values())
+    for v in (m.get('contract_years') or {}).values():
+        vals |= set(v)
+    return tuple(sorted(x for x in vals if x))
+
+
 def two_way_set():
     """{(brid, season)} with a two-way signing on GM Savant's ledger that season (two-way contracts from 2017-18)."""
     global _TW
@@ -672,7 +681,8 @@ def team_seasons(rows, roster):
             return f in rep_lists[ss]['teams'], 'reported'
         return over_tax[f].get(ss, False), 'computed'
     # tax and lines are judged at the start of each team's last regular-season game (season_end.py, GM ledger)
-    end = season_end.tax_team_salaries(rows, {k[0] for k in by}, lambda s: (TH.get(s, {}).get('minimum_scale') or {}).get('yos'))
+    end = season_end.tax_team_salaries(rows, {k[0] for k in by}, lambda s: (TH.get(s, {}).get('minimum_scale') or {}).get('yos'),
+                                       minimum_amounts)
     for (s, f) in sorted(set(by) | {k for k in end if k[0] in {x[0] for x in by}}, key=lambda x: (x[0], x[1])):
         rs = by.get((s, f), [])
         listed_ts = sum(r['cap_hit'] or 0 for r in rs if not r.get('amnesty') and not r.get('excluded'))
@@ -706,6 +716,7 @@ def team_seasons(rows, roster):
                            'team_salary': ts, 'team_salary_listed': listed_ts,
                            'tax_team_salary': tts, 'last_game': se['last_game'] if se else None,
                            'two_way_excluded': se['two_way_excluded'] if se else [],
+                           'two_way_converted': se['two_way_converted'] if se else [],
                            'tax_adjustments': se['tax_adjustments'] if se else [],
                            'moved_in': se['moved_in'] if se else [], 'moved_out': se['moved_out'] if se else [],
                            'players_with_salary': len(listed),
