@@ -1,6 +1,6 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-09",
+ "as_of": "2026-12-10",
  "moves_through": "2026-12-08",
  "red_after_days": 3,
  "status": "failure",
@@ -15,7 +15,7 @@
     "kind": "left",
     "reason": "waived 2026-11-23, and no source says what CHI still owes him",
     "since": "2026-11-29",
-    "days": 10
+    "days": 11
    }
   ],
   "OKC": [
@@ -28,7 +28,7 @@
     "kind": "left",
     "reason": "waived 2026-11-08 (rest of season deal signed 2026-11-04), and no source lists him or what is still owed",
     "since": "2026-11-08",
-    "days": 31
+    "days": 32
    }
   ]
  },
@@ -39,12 +39,6 @@
    "how": "cba",
    "cap_hit": 140771,
    "evidence": "10-day contract signed 2026-10-29 (NBA.com and Basketball-Reference): the CBA sets its salary at the minimum, 10 of 174 days, with 4 years of service"
-  },
-  {
-   "player": "John Ukomadu",
-   "team": "WAS",
-   "how": "two_way",
-   "cap_hit": 0
   }
  ],
  "carried": []

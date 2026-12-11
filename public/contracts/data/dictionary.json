@@ -208,13 +208,13 @@
     },
     "tax_bill": {
      "unit": "$",
-     "what": "the bill GM Savant shows as tax_paid: reported_bill where there is one, else tax_owed at the share the league charged (2019-20: 85.4%)",
+     "what": "the bill GM Savant shows as tax_paid: reported_bill where there is one; 0 where the season's complete list of taxpayers leaves the team out (tax_owed keeps the computation); else tax_owed at the share the league charged (2019-20: 85.4%)",
      "source": "build_history.tax_bill (B40, Dec 2026)",
      "first": "2001-02"
     },
     "tax_bill_basis": {
      "unit": "text",
-     "what": "reported, reported (estimate) or computed",
+     "what": "reported, reported (estimate), reported list: no tax (B66), or computed",
      "source": "build_history.tax_bill"
     },
     "hard_cap": {
