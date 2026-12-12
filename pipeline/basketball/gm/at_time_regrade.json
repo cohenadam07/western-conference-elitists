@@ -5,6 +5,11 @@
    "since": "2026-11-26",
    "all": true,
    "why": "NBA GM Savant 1.0.2 fixed player matching: a player's NBA id is now told by his seasons (and, where his name finds none, by season, team and minutes), not by his name alone. A son had been graded with his father's history (Ron Harper Jr.), and 140 players whose name was spelled differently or shared had none (Jimmy Butler, Mike Dunleavy, Flip Murray); the pick curves fitted on earlier drafts also lacked those players' value. No model changed, so every stored grade is re-graded once: those the fix does not touch come out the same."
+  },
+  "b90-2026-12": {
+   "since": "2026-12-10",
+   "agreed_from": "2026-10-20",
+   "why": "B90 (Dec 2026): a decision during the 2026-27 season was graded with the share of the season already played measured against the games in the data so far, not against a whole season. Graded the night after it, the season read as nearly over, so the rest of the season counted for almost nothing; on or after the data's last game the season-start projection was used instead of the season so far. Every stored grade of a decision dated on or after opening night (Oct 20 2026) is re-graded once with the share measured against a whole season. The batch is for that fix to the inputs; the re-grade uses the in-season model in force when it runs, instream-1.1 (B91, shipped with it: 1.0 read the season's shooting and three-point rates raw and ran about 1.4 times too high in recent seasons). Grades from earlier seasons keep instream-1.0: a model change alone re-grades nothing."
   }
  }
 }

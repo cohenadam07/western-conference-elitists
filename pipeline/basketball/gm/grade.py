@@ -322,7 +322,15 @@ def pv_player_seasons(pid, as_of, team_hint=None, draft=None):
         y = base + k
         f = 1.0
         if ys and y == ys:
-            f = 1 - SN.instream.std(SN.instream.shared(), pid, ys, as_of)[0] if isinstance(pid, int) and ys >= 1997 else 0.5
+            if not isinstance(pid, int) or ys < 1997:
+                f = 0.5
+            elif ys > SN.proj.LAST_COMPLETE:
+                # the season in progress: the share still to play, by the schedule results. Its points so far are in
+                # VAL; until Dec 2026 (B90) this was either the whole season again (the season so far counted twice)
+                # or none of it (a date after the player-game data read as the season's end).
+                f = 1 - SN.elapsed(ys, as_of)
+            else:
+                f = 1 - SN.instream.share_of(SN.instream.shared(), ys, as_of)
         out[y] = v * f
     return out, snap
 
@@ -513,14 +521,75 @@ BATCHES = json.load(open(os.path.join(HERE, 'at_time_regrade.json')))['batches']
 APPLIED = os.path.join(OUT, 'regrade_applied.json')
 PENDING = [b for b in BATCHES if b not in (json.load(open(APPLIED)) if os.path.exists(APPLIED) else {}).get('points', {})] \
     if os.environ.get('GM_FREEZE') == '1' else []
+# a date-selecting batch cannot date a stored grade whose decision is not in that night's run (held, unconfirmed, or
+# dropped by a source for a night): those are owed the batch (regrade_applied.json 'points_owed': {batch: [ids]}) and
+# are re-graded by their own date the night their decision is back, then struck off (review of #142)
+OWED = {b: set(v) for b, v in ((json.load(open(APPLIED)) if os.path.exists(APPLIED) else {}).get('points_owed') or {}).items()} \
+    if os.environ.get('GM_FREEZE') == '1' else {}
 
 
-def regrade_due(did):
-    """The pending batch that re-grades this stored at-the-time grade, or None."""
-    return next((b for b in PENDING if BATCHES[b].get('all') or did in BATCHES[b].get('ids', ())), None)
+_AGREED = None
 
 
-FROZ = {k: v for k, v in json.load(open(os.path.join(OUT, 'frozen_at_time.json'))).items() if not regrade_due(k)} \
+def decision_date(d):
+    """The date a batch with 'agreed_from' selects a decision by: the earlier of agreed and official."""
+    return min(d['agreed'], d['date'])
+
+
+def _agreed(did):
+    """A stored grade's decision date from the previous run's out/gm_decisions.json (in the cloud's state bundle), for
+    the one choice made before this run has its decisions: which stored grades to leave out of FROZ, so they are
+    computed again. The batch itself is applied in freeze() by each decision's own date (review of #142)."""
+    global _AGREED
+    if _AGREED is None:
+        p = os.path.join(OUT, 'gm_decisions.json')
+        if not os.path.exists(p):
+            raise SystemExit("at_time_regrade.json: a pending batch selects by date ('agreed_from') and out/gm_decisions.json, "
+                             "the previous run's decisions, is missing: nothing would be re-graded")
+        _AGREED = {d['decision_id']: decision_date(d) for d in json.load(open(p))}
+    return _AGREED.get(did)
+
+
+def batch_covers(batch, did, date=None):
+    """Whether a batch re-grades this stored grade: all of them, the ids it lists, or every decision dated on or after
+    its 'agreed_from' (a fix to how a season in progress was read covers that season's decisions, however many were
+    graded by the time it runs). date: the decision's own (decision_date); without it, the previous run's, and a
+    decision that run did not have is None here, not 'not covered' (review of #142: an id carried to a new one, or a
+    decision missing from yesterday's run, kept its old grade while the batch was marked applied)."""
+    if batch.get('all') or did in batch.get('ids', ()):
+        return True
+    if not batch.get('agreed_from'):
+        return False
+    d = date or _agreed(did)
+    return None if d is None else d >= batch['agreed_from']
+
+
+def regrade_due(did, date=None):
+    """The pending batch that re-grades this stored at-the-time grade, or one it is owed, or None."""
+    return next((b for b in PENDING if batch_covers(BATCHES[b], did, date)), None) or \
+        next((b for b in OWED if did in OWED[b] and b in BATCHES and date and batch_covers(BATCHES[b], did, date)), None)
+
+
+def moved_ids():
+    """decision_ids_moved.json: {old id: the id now holding the same move}."""
+    return {k: v['to'] for k, v in json.load(open(os.path.join(HERE, 'decision_ids_moved.json')))['moved'].items()}
+
+
+def owed_ids(owed, moved):
+    """The ids an owed list stands for: its own, and the new id of any decision whose id has moved since."""
+    return set(owed) | {new for old, new in moved.items() if old in owed}
+
+
+def maybe_due(did):
+    """Before this run has its decisions: could a pending batch cover this stored grade (covered, or its date unknown)?
+    Those are left out of FROZ and computed, so freeze() can re-grade them by their own dates."""
+    return any(batch_covers(BATCHES[b], did) is not False for b in PENDING) or did in _OWED_ANY
+
+
+_OWED_ANY = set().union(*(owed_ids(v, moved_ids()) for v in OWED.values())) if OWED else set()
+
+
+FROZ = {k: v for k, v in json.load(open(os.path.join(OUT, 'frozen_at_time.json'))).items() if not maybe_due(k)} \
     if INCR and os.environ.get('GM_FREEZE') == '1' and os.path.exists(os.path.join(OUT, 'frozen_at_time.json')) else {}
 SETTLED = {}
 CARRIED = collections.Counter()
@@ -1320,11 +1389,6 @@ def stable_id(d):
     return hashlib.sha1(key.encode()).hexdigest()[:16]
 
 
-def moved_ids():
-    """decision_ids_moved.json: {old id: the id now holding the same move}."""
-    return {k: v['to'] for k, v in json.load(open(os.path.join(HERE, 'decision_ids_moved.json')))['moved'].items()}
-
-
 def carry_moved(F, wrap=None):
     """A stored at-the-time grade follows its decision to a new id (decision_ids_moved.json). When a move's id changes
     (B35, Dec 2026: a coach hire redated from his first game to the day he was hired), the new id takes the old id's
@@ -1349,12 +1413,16 @@ def freeze(D):
         return 0
     F = json.load(open(FROZEN)) if os.path.exists(FROZEN) else {}
     carried = carry_moved(F, lambda v, old: dict(v, carried_from=old))
+    for b in OWED:                                  # an owed grade follows its decision to a new id, as the grade does
+        OWED[b] = owed_ids(OWED[b], moved_ids())
     if carried:
         print(f'frozen: {len(carried)} stored at-the-time grades carried to the new id of their decision (decision_ids_moved.json)')
     drift = 0
     for d in D:
         f = F.get(d['decision_id'])
-        b = regrade_due(d['decision_id']) if f else None
+        b = regrade_due(d['decision_id'], decision_date(d)) if f else None
+        for o in OWED.values():                     # its decision is back with a date: re-graded or not covered, no longer owed
+            o.discard(d['decision_id'])
         if b:
             # re-graded once (at_time_regrade.json): the same point-in-time models on corrected inputs; a grade that changes
             # keeps its old value beside the new one
@@ -1374,9 +1442,14 @@ def freeze(D):
     tmp = FROZEN + '.tmp'
     json.dump(F, open(tmp, 'w'), separators=(',', ':'))
     os.replace(tmp, FROZEN)
-    if PENDING:
+    if PENDING or OWED:
         ap = json.load(open(APPLIED)) if os.path.exists(APPLIED) else {}
         ap.setdefault('points', {}).update({b: TODAY for b in PENDING})
+        here = {d['decision_id'] for d in D}
+        for b in PENDING:
+            if BATCHES[b].get('agreed_from') and not BATCHES[b].get('all'):
+                OWED[b] = {k for k in F if k not in here}
+        ap['points_owed'] = {b: sorted(v) for b, v in OWED.items() if v}
         json.dump(ap, open(APPLIED, 'w'), indent=1)
     return drift
 

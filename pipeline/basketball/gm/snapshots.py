@@ -77,18 +77,47 @@ PGD = None
 SEASON_START = {y: min(d for v in G[f'{y - 1}-{str(y)[2:]}'].values() for d in v) for y in SEASON_END}   # first game
 
 
+def _end(y):
+    """Where season y's regular season ends, for in_season(). A finished season: its last game. The season in progress
+    (past proj.LAST_COMPLETE): not its last game so far, which is only where the data stops. Until Dec 2026 it was the
+    data's last game, so a decision dated on or after it (one graded the night it appeared) counted as out of season and
+    was graded, and frozen, with the season-start projection instead of the season so far: the Dec 3 2026 PHX-NOP trade
+    (B90). It stays the season being played until the July refit makes it a finished season (gm_refit.py moves
+    proj.LAST_COMPLETE), or the next season starts: between its last game and the refit (the playoffs, the draft) origin()
+    is still the season before, so out of season would project the season just played from its start and ignore all of
+    it (draft-night trades). In season, the season so far is the whole of it (elapsed about 1). The B90 fix ended it on
+    May 1, which split that window in two (review of #142)."""
+    if y <= proj.LAST_COMPLETE:
+        return SEASON_END[y]
+    return SEASON_START.get(y + 1, '9999-12-31')
+
+
+GAME_DATES = {int(s[:4]) + 1: sorted({d for v in t.values() for d in v}) for s, t in G.items()}
+
+
+def elapsed(y, as_of):
+    """The share of season y's game dates before as_of: games.json, current to the last night (the player-game tables
+    behind instream.std can run weeks behind it). A season in progress is measured against a whole season
+    (instream.full_dates). grade.pv_player_seasons projects the rest of the season in progress as 1 - this (B90)."""
+    ds = GAME_DATES.get(y)
+    if not ds:
+        return None
+    before = sum(d < as_of for d in ds)
+    return before / max(1, instream.full_dates(len(ds), y, len(GAME_DATES.get(proj.LAST_COMPLETE, ())), before))
+
+
 def in_season(as_of):
-    """The season being played on as_of, if any (first game on or before it, last regular-season game after it).
+    """The season being played on as_of, if any (first game on or before it, its regular season's end after it).
     (The first-game dates are computed once: scanning every game on each of 60,000 calls cost 11 minutes a run.)"""
-    for y, end in SEASON_END.items():
-        if SEASON_START[y] <= as_of < end:
+    for y in SEASON_END:
+        if SEASON_START[y] <= as_of < _end(y):
             return y
     return None
 
 
 @lru_cache(maxsize=64)
 def imodel(T):
-    return json.load(open(os.path.join(OUT, 'models', f'instream_{T}.json')))
+    return json.load(open(instream.model_path(T)))      # B91: instream-1.1 (instream-1.0's files are kept, unused)
 
 
 def project(pid, as_of, draft=None):
@@ -106,7 +135,7 @@ def project(pid, as_of, draft=None):
         if PGD is None:
             PGD = instream.shared()
         mdl = imodel(T)
-        x = proj.feats({k: v for k, v in bp.items() if k <= T}, T) + instream.std(PGD, pid, ys, as_of)
+        x = proj.feats({k: v for k, v in bp.items() if k <= T}, T) + instream.std(PGD, pid, ys, as_of, footing=mdl.get('footing', False))
         out = [_apply(mdl['k'][str(k)], x) if str(k) in mdl['k'] else (None, None) for k in range(1, proj.K + 1)]
         return {'player': pid, 'as_of': as_of, 'basis': 'projection with the season so far', 'origin_season': T, 'seasons_out': 0,
                 'p_in_league': [None if p is None else round(p, 3) for p, v in out], 'expected': [None if v is None else round(v, 1) for p, v in out],
