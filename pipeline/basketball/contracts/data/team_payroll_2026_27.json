@@ -1,6 +1,6 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-10",
+ "as_of": "2026-12-12",
  "teams": {
   "ATL": {
    "complete": true,
@@ -28,24 +28,24 @@
   },
   "BKN": {
    "complete": true,
-   "team_salary": 160105138,
-   "contracts": 160105138,
+   "team_salary": 221149780,
+   "contracts": 221149780,
    "dead_money": 0,
-   "players": 15,
-   "unverified": 2,
+   "players": 17,
+   "unverified": 5,
    "missing_cap_hit": [],
-   "team_salary_team_level": 160105138,
-   "line": "under the cap",
+   "team_salary_team_level": 221149780,
+   "line": "first apron",
    "rules": [
     "team_salary",
     "apron_team_salary",
     "cap_tax_levels"
    ],
    "vs": {
-    "salary_cap": -4855862,
-    "tax_level": -40322862,
-    "first_apron": -48909862,
-    "second_apron": -61580862
+    "salary_cap": 56188780,
+    "tax_level": 20721780,
+    "first_apron": 12134780,
+    "second_apron": -536220
    },
    "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
@@ -122,7 +122,7 @@
      "kind": "left",
      "reason": "waived 2026-11-23, and no source says what CHI still owes him",
      "since": "2026-11-29",
-     "days": 11
+     "days": 13
     }
    ],
    "rules": [
@@ -445,24 +445,24 @@
   },
   "NOP": {
    "complete": true,
-   "team_salary": 200024448,
-   "contracts": 199875620,
+   "team_salary": 256430598,
+   "contracts": 256281770,
    "dead_money": 148828,
-   "players": 15,
-   "unverified": 2,
+   "players": 17,
+   "unverified": 6,
    "missing_cap_hit": [],
-   "team_salary_team_level": 200024448,
-   "line": "over the cap",
+   "team_salary_team_level": 256430598,
+   "line": "second apron",
    "rules": [
     "team_salary",
     "apron_team_salary",
     "cap_tax_levels"
    ],
    "vs": {
-    "salary_cap": 35063448,
-    "tax_level": -403552,
-    "first_apron": -8990552,
-    "second_apron": -21661552
+    "salary_cap": 91469598,
+    "tax_level": 56002598,
+    "first_apron": 47415598,
+    "second_apron": 34744598
    },
    "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
@@ -515,7 +515,7 @@
      "kind": "left",
      "reason": "waived 2026-11-08 (rest of season deal signed 2026-11-04), and no source lists him or what is still owed",
      "since": "2026-11-08",
-     "days": 32
+     "days": 34
     }
    ],
    "rules": [

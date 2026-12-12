@@ -1,5 +1,5 @@
 {
-"as_of": "2026-12-10",
+"as_of": "2026-12-12",
 "teams": {
 "ATL": [
 {
@@ -83,12 +83,12 @@
 "BKN": [
 {
 "season": "2026-27",
-"committed": 160105138,
+"committed": 221149780,
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
-"total": 160105138,
-"total_with_options": 160105138,
+"total": 221149780,
+"total_with_options": 221149780,
 "lines": {
 "status": "set",
 "cap": 164961000,
@@ -96,10 +96,10 @@
 "first_apron": 209015000,
 "second_apron": 221686000
 },
-"cap_space": 4855862,
-"over_tax_by": 0,
-"status": "under the cap",
-"status_with_options": "under the cap",
+"cap_space": 0,
+"over_tax_by": 20721780,
+"status": "over the first apron",
+"status_with_options": "over the first apron",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
 },
 {
@@ -1439,12 +1439,12 @@
 "NOP": [
 {
 "season": "2026-27",
-"committed": 199875620,
+"committed": 256281770,
 "dead_money": 148828,
 "player_options": 0,
 "team_options": 0,
-"total": 200024448,
-"total_with_options": 200024448,
+"total": 256430598,
+"total_with_options": 256430598,
 "lines": {
 "status": "set",
 "cap": 164961000,
@@ -1453,9 +1453,9 @@
 "second_apron": 221686000
 },
 "cap_space": 0,
-"over_tax_by": 0,
-"status": "over the cap",
-"status_with_options": "over the cap",
+"over_tax_by": 56002598,
+"status": "over the second apron",
+"status_with_options": "over the second apron",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
 },
 {
