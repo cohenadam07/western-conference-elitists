@@ -1855,7 +1855,11 @@ function estPool(key,pos,season){
     if(ev!=null) out.push(ev);
   }
   out.sort(function(a,b){return a-b;});
-  return (ESTPOOL_CACHE[ck]=out);
+  /* Fewer than five is no pool: the same five posStat() needs (B100, Dec 2026). Under five
+     with the stat, nobody gets an estimate and the pool is the settled numbers alone; in 2026
+     a back's RACR was ranked among two, so Kyren Williams's 2.84 read 1st and Christian
+     McCaffrey's 2.85 25th. scripts/lib/savant-api-football.mjs holds the same floor. */
+  return (ESTPOOL_CACHE[ck]=out.length>=5?out:[]);
 }
 /* Midrank percentile on a sorted pool, via binary search — the all-time baseline pools run
    to tens of thousands of values and a linear scan per bar is felt. */

@@ -394,6 +394,8 @@ export function buildFootballApi({ data, current = null, html, through = null, c
   }
   // The page's posStat(): the position's average for a stat that season, with the lowest
   // and highest any qualified player has posted. Nothing with fewer than five to average.
+  // estPool() holds a ranking to the same five (FEW).
+  const FEW = 5
   const means = new Map()
   function posStat(key, pos, season) {
     const ck = `${key}|${pos}|${season}`
@@ -407,7 +409,7 @@ export function buildFootballApi({ data, current = null, html, through = null, c
       const v = (p.m || {})[key]
       if (!miss(v)) { sum += v; n++; if (v < lo) lo = v; if (v > hi) hi = v }
     }
-    const out = n >= 5 ? { m: sum / n, lo, hi } : null
+    const out = n >= FEW ? { m: sum / n, lo, hi } : null
     means.set(ck, out)
     return out
   }
@@ -453,23 +455,43 @@ export function buildFootballApi({ data, current = null, html, through = null, c
   // or his own number when there is none (regressed() is null when too few qualified players
   // at his position have the stat to make a prior), and ranks it among everyone's estimates.
   // Until Dec 2026 that second case wrote nothing, and the connector gave a null percentile
-  // where the page drew one (2026 RB RACR: Kyren Williams, Jadarian Price).
+  // where the page drew one (2026 RB RACR: Kyren Williams, Jadarian Price). That number was
+  // his own ranked among two settled ones, and since B100 (below) the pool is empty whenever
+  // there is no estimate, so on both sides this now gives null, with settlePool.short to say why.
   function setEp(ep, mt, v, pos, season) {
     const pe = percentile(v, estPool(mt.key, pos, season), mt.lower)
     if (pe != null) ep[mt.key] = pe
   }
+  // A pool of fewer than five (FEW) is no pool, so nothing is ranked in it (Dec 2026, B100).
+  // With fewer than five qualified men at a position holding a stat, posStat() has no average,
+  // nobody's short sample gets an estimate, and the pool is the settled numbers alone. On the
+  // 2026 file (week 12) that was running backs' RACR: 4 of 66 qualified backs had one, 2 of them
+  // settled, so Kyren Williams's 2.84 ranked 1st and Christian McCaffrey's 2.85 25th in a pool
+  // of two. The only other ranking it took away was cornerbacks' kick returns per game (two
+  // men; it has no sample line, so no board ranks it where it will settle). Five with the stat
+  // always gives everyone an estimate, so the pool is short exactly when fewer than five have
+  // the stat. The page's estPool() holds the same floor. Where it bites, short[season][pos][key]
+  // keeps how many qualified men have the stat, so the connector can say why there is no
+  // percentile instead of printing a bare null.
   const estPools = new Map()
+  const short = {}
   function estPool(key, pos, season) {
     const ck = `${key}|${pos}|${season}`
     if (estPools.has(ck)) return estPools.get(ck)
     const m = byKey[key]
     const out = []
+    let have = 0
     for (const p of playersOf(season)) {
       if (!p.qualified || p.pos !== pos) continue
+      if (!miss((p.m || {})[key])) have++
       const ev = estValue(p, m, season)
       if (ev != null) out.push(ev)
     }
-    const pool = sorted(out)
+    const pool = sorted(out.length >= FEW ? out : [])
+    if (out.length < FEW && have) {
+      const at = (short[season] = short[season] || {})
+      ;(at[pos] = at[pos] || {})[key] = have
+    }
     estPools.set(ck, pool)
     return pool
   }
@@ -1033,6 +1055,9 @@ export function buildFootballApi({ data, current = null, html, through = null, c
       pools: poolCount[season],
       // The page's notYet(): tracked by this era, but nobody in the season has one.
       notYet: metrics.filter((m) => tracked(m, season) && !seasonHas[season].has(m.key)).map((m) => m.key),
+      // Season in progress only: the stats too few qualified men have to rank where they will
+      // settle (estPool()).
+      ...(isLive(season) ? { settlePool: { min: FEW, short: short[season] || {} } } : {}),
       allSavant: allSavantTeams(season),
       teams: teamsOf(season),
       players: rows,
@@ -1148,7 +1173,7 @@ export function buildFootballApi({ data, current = null, html, through = null, c
       low: 'Keys of stats whose denominator is under the stabilization threshold (metrics[].lowSampleBelow of metrics[].den, or his position\'s line in lowSampleBelowByPosition). Quote them with that caveat.',
       est: 'Keys of stats that are estimates for now: they are worked out from snap counts until the season\'s play-by-play lineups are published, which is after the Super Bowl (the season file\'s own `est` is true until then). The page tags these rows "est.".',
       xm: 'Stats from panels the card drops for a thin sample (see off), in the same shape as m. The page\'s Leaderboard Builder still ranks them. xlow and xsettle are low and settle for these.',
-      ep: 'Season in progress only: for each settled stat (in m or xm), and each low-sample one with no estimate to give (ranked on his own number, as the page does), its percentile among every qualified player\'s "likely to settle" estimate at his position. The Leaderboard Builder colours a settled number this way when it ranks on where numbers are likely to settle.',
+      ep: 'Season in progress only: for each settled stat (in m or xm), its percentile among every qualified player\'s "likely to settle" estimate at his position. The Leaderboard Builder colours a settled number this way when it ranks on where numbers are likely to settle. Absent for a stat in the season\'s settlePool.short, which is also the only time a low-sample stat has no estimate: too few have it to estimate or rank.',
       settle: 'Season in progress only, for the stats in low: [where the number is likely to settle, its percentile among the same estimate for every qualified player at his position]. The estimate is his number so far blended with what is normal at his position and with his own last season, weighted by how little there is so far. It is the diamond on a hollow bar.',
       role: 'The page\'s depth-chart badge, 2025 on, or absent where the page shows none: {spot, listed, at}. spot is the named spot where it says more than his position does (a left tackle, a nickel back), else null; listed is his best place in the chart\'s order when that is behind the starters (2 = listed second), else null; at is the spot or position in words. It is the order a depth chart lists a position in, not where he lined up on each play or how much he played.',
       st: 'Season in progress only: his roster status in the latest week on file when he is not on the active roster (injured reserve, practice squad and so on).',
@@ -1170,6 +1195,7 @@ export function buildFootballApi({ data, current = null, html, through = null, c
       week: 'Set while the season is being played: the numbers run through this week.',
       weekPlaying: 'Set when a later week is under way.',
       pools: 'Qualified players at each position that season.',
+      settlePool: 'Season in progress only: { min, short }. A "likely to settle" percentile (a row\'s settle, xsettle and ep) ranks among at least min numbers at the position. short, by position and stat key, is how many qualified players have a stat that fewer than min do: nobody\'s number for it is estimated or ranked where it is likely to settle, so it has no such percentile.',
       notYet: 'Stats the era tracks but nobody in this season has yet. Some charting is published a season at a time, after it ends.',
     },
   }
