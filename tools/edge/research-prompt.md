@@ -23,6 +23,7 @@ Then read claude/edge-lab.md and claude/edge-lab-research.md (it may not exist y
 - breakdown: the last four weeks of bets by arm, then by side, stat, price band and how early the game was decided.
 - rules: the fields a rule arm can use and the site's limits.
 - base.weekly (each arm week by week, after fee) and base.closeCheck (is the closing price fair after a pre-tip move: gap with t by drift group). If the gap after a fall is clearly negative, CLV flatters NO bets: say so and weigh dollar results more. M2 (model2) is the calibrated WCE model, a free forecaster with the model as its control; rule arms can use source model2.
+- novig: the same bets on Novig (paper; pregame props there have no fee), arm by arm: the Novig twins' record and CLV, the same markets on Kalshi after its fee, how often Novig was cheaper and by how much, from the first game it ran (Dec 2026). portfolios.shadow also carries each nv:<arm> at real rules.
 - portfolios (when present) and their shadow: the same bets under a real account's rules at $100 and $3,000. Report each base arm's and the best rule arm's real-rules value, fees as a share of money bet, and bets too small or cut by depth. Judge every arm after the fee.
 
 Look for patterns that have a plausible reason behind them: where would Kalshi's prop prices be wrong, and why? Small samples lie: under about 100 bets a pattern is a lead, not a finding. Every arm you add raises the bar for every arm, so prefer one idea that tests something new over two that test the same thing. Adding nothing is a fine week.
