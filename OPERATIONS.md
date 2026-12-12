@@ -30,10 +30,12 @@ What follows from this:
 
 - **Before a merge, list what it will start.** Read each workflow's `on: push` paths against the PR's files. On
   Dec 9, merging #126-#129 started Basketball Savant rebuilds that nobody had written into the order.
-- **A GM run can overwrite the GM state.** A GM cloud run downloads `gm-state.enc` when it starts and uploads it
-  with `--clobber` when it ends, with nothing in between to stop it overwriting a newer state. Before uploading a
-  state built on the Mac, check that no GM run is active or queued
-  (`gh run list --workflow "NBA GM Savant cloud refresh" --limit 5`). If one is running, wait for it to end.
+- **The GM state moves only through `pipeline/basketball/gm/state_release.sh`** (B95, Dec 10 2026). It keeps two
+  copies on the `gm-state` release (`gm-state.enc` and `gm-state-next.enc`), replaces the older first, and a cloud
+  run puts nothing up (and pushes no page) if the state changed while it worked. `mac_pull.sh --seed` waits for any
+  GM cloud run to end. Never `gh release upload … --clobber` the state by hand: one 502 after the delete left the
+  release empty on Dec 10. To put a state back, use `state_upload` from that file; the old way (a bare upload, no
+  label) still reads, but nothing checks it.
 - `seed/espn_ids.json` is excluded from the push trigger, so adding an id there starts no Basketball Savant run.
   Like any person's push, it still builds production and starts a Deploy batch look (section 2). Start a Basketball
   Savant run by hand if you want the id to take effect now.
