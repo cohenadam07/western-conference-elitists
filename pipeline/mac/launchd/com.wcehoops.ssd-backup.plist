@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Nightly backup of the WCE SSD's irreplaceable parts to ~/WCE-Backup (~/.config/wce/wce-ssd-backup.py),
+     through WCE Jobs.app and the mount guard. 2:10 AM: no other WCE Mac job runs between 0:40 and 3:40. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.wcehoops.ssd-backup</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/adamcohen/Applications/WCE Jobs.app/Contents/MacOS/wce-jobs</string>
+    <string>ssd-backup</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>HOME</key><string>/Users/adamcohen</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>2</integer><key>Minute</key><integer>10</integer></dict>
+  <key>RunAtLoad</key><false/>
+  <key>StandardOutPath</key><string>/Users/adamcohen/Library/Logs/wce-ssd-backup.launchd.log</string>
+  <key>StandardErrorPath</key><string>/Users/adamcohen/Library/Logs/wce-ssd-backup.launchd.log</string>
+</dict>
+</plist>
