@@ -49,7 +49,7 @@ Everything goes through this module; nothing else opens a contract file. It read
 | | `decisions[]` | `salary_cost, cap_hit, value_per_dollar, dead_money, years_of_control` |
 | | `public/gms/index.json` → `meta.salaries` | `available, arrives, changes, note` |
 | Data Room | `gm_decisions` (last five columns) | `salary_cost, cap_hit, value_per_dollar, dead_money, years_of_control` |
-| | `gm_seasons` (last five columns) | `payroll, tax_paid, apron_status, dead_money, value_per_dollar` |
+| | `gm_seasons` (last six columns) | `payroll, tax_paid, apron_status, dead_money, value_per_dollar, payroll_reason` (why the five before it are null: B99) |
 | | `public/gms/data/dictionary.json` | each column's unit (dollars, points per $1M, seasons, text) and "null until 1.1.0" |
 | connector | `nba_get_gm_profile` → `spells[].salaries` and `salaries` | as the spell fields; meta |
 | | `nba_gm_decisions` → `decisions[]` | as the decision fields |

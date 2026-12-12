@@ -3975,7 +3975,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2006-07|CLE": {
 "apron_status": "over the cap",
@@ -4794,7 +4794,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2010-11|BOS": {
 "apron_status": "over the tax",
@@ -4955,7 +4955,7 @@
 "label": "over the tax",
 "note": null,
 "line": "taxpayer",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2010-11|SAC": {
 "apron_status": "under the cap",
@@ -5032,7 +5032,7 @@
 "label": "under the cap",
 "note": null,
 "line": "under the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2011-12|DAL": {
 "apron_status": "over the first apron",
@@ -5074,7 +5074,7 @@
 "label": "under the cap",
 "note": null,
 "line": "under the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2011-12|LAC": {
 "apron_status": "over the cap",
@@ -5263,7 +5263,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2012-13|GSW": {
 "apron_status": "over the cap",
@@ -5284,7 +5284,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2012-13|LAC": {
 "apron_status": "over the cap",
@@ -5389,7 +5389,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2012-13|TOR": {
 "apron_status": "over the cap",
@@ -5431,7 +5431,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2013-14|CHA": {
 "apron_status": "over the cap",
@@ -5571,14 +5571,14 @@
 "label": "under the cap",
 "note": null,
 "line": "under the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2013-14|PHX": {
 "apron_status": "under the cap",
 "label": "under the cap",
 "note": null,
 "line": "under the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2013-14|POR": {
 "apron_status": "over the cap",
@@ -5599,7 +5599,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2013-14|TOR": {
 "apron_status": "over the cap",
@@ -5760,7 +5760,7 @@
 "label": "over the apron",
 "note": "the CBA then had one apron; it is kept as the first-apron status",
 "line": "apron",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2014-15|OKC": {
 "apron_status": "over the tax",
@@ -5809,7 +5809,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2014-15|TOR": {
 "apron_status": "over the tax",
@@ -5844,7 +5844,7 @@
 "label": "over the tax",
 "note": null,
 "line": "taxpayer",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2015-16|BOS": {
 "apron_status": "over the cap",
@@ -5886,7 +5886,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2015-16|DET": {
 "apron_status": "over the tax",
@@ -5949,7 +5949,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2015-16|MIN": {
 "apron_status": "over the cap",
@@ -5970,7 +5970,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2015-16|OKC": {
 "apron_status": "over the first apron",
@@ -6019,7 +6019,7 @@
 "label": "over the tax",
 "note": null,
 "line": "taxpayer",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2015-16|TOR": {
 "apron_status": "over the cap",
@@ -6341,7 +6341,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2017-18|LAL": {
 "apron_status": "over the cap",
@@ -6502,7 +6502,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2018-19|DAL": {
 "apron_status": "under the cap",
@@ -6551,14 +6551,14 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2018-19|LAL": {
 "apron_status": "over the cap",
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2018-19|MEM": {
 "apron_status": "over the tax",
@@ -6670,7 +6670,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2019-20|ATL": {
 "apron_status": "over the cap",
@@ -6768,14 +6768,14 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2019-20|MEM": {
 "apron_status": "over the cap",
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2019-20|MIA": {
 "apron_status": "over the tax",
@@ -6810,7 +6810,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2019-20|OKC": {
 "apron_status": "over the tax",
@@ -6859,7 +6859,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2019-20|TOR": {
 "apron_status": "over the cap",
@@ -6971,14 +6971,14 @@
 "label": "over the tax",
 "note": null,
 "line": "taxpayer",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2020-21|LAL": {
 "apron_status": "over the tax",
 "label": "over the tax",
 "note": null,
 "line": "taxpayer",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2020-21|MEM": {
 "apron_status": "over the cap",
@@ -7027,7 +7027,7 @@
 "label": "under the cap",
 "note": null,
 "line": "under the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2020-21|ORL": {
 "apron_status": "over the cap",
@@ -7062,14 +7062,14 @@
 "label": "under the cap",
 "note": null,
 "line": "under the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2020-21|SAS": {
 "apron_status": "over the cap",
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2020-21|TOR": {
 "apron_status": "over the cap",
@@ -7181,7 +7181,7 @@
 "label": "over the apron",
 "note": "the CBA then had one apron; it is kept as the first-apron status",
 "line": "apron",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2021-22|LAL": {
 "apron_status": "over the first apron",
@@ -7272,7 +7272,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2021-22|SAS": {
 "apron_status": "over the cap",
@@ -7363,7 +7363,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2022-23|GSW": {
 "apron_status": "over the first apron",
@@ -7510,7 +7510,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2023-24|ATL": {
 "apron_status": "over the cap",
@@ -7629,7 +7629,7 @@
 "label": "over the first apron",
 "note": null,
 "line": "first apron",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2023-24|MIN": {
 "apron_status": "over the cap",
@@ -7643,7 +7643,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2023-24|NYK": {
 "apron_status": "over the cap",
@@ -7664,7 +7664,7 @@
 "label": "under the cap",
 "note": null,
 "line": "under the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2023-24|PHI": {
 "apron_status": "over the cap",
@@ -7713,7 +7713,7 @@
 "label": "under the cap",
 "note": null,
 "line": "under the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2023-24|WAS": {
 "apron_status": "over the cap",
@@ -7867,7 +7867,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2024-25|ORL": {
 "apron_status": "over the cap",
@@ -7902,7 +7902,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2024-25|SAS": {
 "apron_status": "over the cap",
@@ -7916,7 +7916,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2024-25|UTA": {
 "apron_status": "over the cap",
@@ -8133,7 +8133,7 @@
 "label": "over the cap",
 "note": null,
 "line": "over the cap",
-"coverage": "partial"
+"coverage": "complete"
 },
 "2025-26|WAS": {
 "apron_status": "over the cap",
