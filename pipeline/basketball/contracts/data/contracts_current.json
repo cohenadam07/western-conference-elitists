@@ -3364,7 +3364,7 @@
   {
    "player": "Amari Williams",
    "nba_id": 1642873,
-   "id_matched_by": "nba_api name (br_crosswalk)",
+   "id_matched_by": "season roster (namematch)",
    "br_id": "william01",
    "guaranteed_remaining": null,
    "how_signed": null,
@@ -43136,7 +43136,7 @@
   {
    "player": "Tobias Harris",
    "nba_id": 202699,
-   "id_matched_by": "nba_api name (br_crosswalk)",
+   "id_matched_by": "season roster (namematch)",
    "br_id": "harrito02",
    "guaranteed_remaining": 30840200,
    "how_signed": {
@@ -49176,6 +49176,43 @@
    ]
   },
   {
+   "player": "Drew Peterson",
+   "nba_id": 1643408,
+   "id_matched_by": "season roster / NBA.com movement",
+   "br_id": null,
+   "espn_id": "4397689",
+   "team": "CHI",
+   "type": "not stated",
+   "date_signed": null,
+   "years": null,
+   "total_value_reported": null,
+   "sign_and_trade": false,
+   "events": [],
+   "seasons": [
+    {
+     "season": "2026-27",
+     "team": "CHI",
+     "cap_hit": null,
+     "cash": null,
+     "option": null,
+     "guarantee": null,
+     "dead_money": false,
+     "two_way": false,
+     "verification": "not_available",
+     "marker": null,
+     "sources": [],
+     "detail": {
+      "note": "not yet on Basketball-Reference's team page"
+     },
+     "as_of": "2026-12-13"
+    }
+   ],
+   "left": {
+    "date": "2026-07-01",
+    "how": "now with UTA"
+   }
+  },
+  {
    "player": "Orlando Robinson",
    "nba_id": 1631115,
    "id_matched_by": "season roster / NBA.com movement",
@@ -49464,6 +49501,7 @@
  "espn_without_br_row": [
   "Trey Murphy III (BKN)",
   "Jordan Poole (BKN)",
+  "Drew Peterson (CHI)",
   "Orlando Robinson (CHI)",
   "Terance Mann (NOP)",
   "Michael Porter Jr. (NOP)",

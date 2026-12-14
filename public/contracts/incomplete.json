@@ -7,6 +7,17 @@
  "teams": {
   "CHI": [
    {
+    "short": "waived Jul 1, what he is still owed not yet reported",
+    "player": "Drew Peterson",
+    "nba_id": 1643408,
+    "br_id": null,
+    "team": "CHI",
+    "kind": "left",
+    "reason": "now with UTA 2026-07-01, and no source says what CHI still owes him",
+    "since": "2026-12-13",
+    "days": 0
+   },
+   {
     "short": "waived Nov 23, what he is still owed not yet reported",
     "player": "Orlando Robinson",
     "nba_id": 1631115,
