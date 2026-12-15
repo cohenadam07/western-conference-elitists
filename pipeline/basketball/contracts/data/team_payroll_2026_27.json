@@ -1,6 +1,6 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-13",
+ "as_of": "2026-12-15",
  "teams": {
   "ATL": {
    "complete": true,
@@ -123,7 +123,7 @@
      "kind": "left",
      "reason": "now with UTA 2026-07-01, and no source says what CHI still owes him",
      "since": "2026-12-13",
-     "days": 0
+     "days": 2
     },
     {
      "short": "waived Nov 23, what he is still owed not yet reported",
@@ -134,7 +134,7 @@
      "kind": "left",
      "reason": "waived 2026-11-23, and no source says what CHI still owes him",
      "since": "2026-11-29",
-     "days": 14
+     "days": 16
     }
    ],
    "rules": [
@@ -527,7 +527,7 @@
      "kind": "left",
      "reason": "waived 2026-11-08 (rest of season deal signed 2026-11-04), and no source lists him or what is still owed",
      "since": "2026-11-08",
-     "days": 35
+     "days": 37
     }
    ],
    "rules": [
