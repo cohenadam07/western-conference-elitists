@@ -123,6 +123,7 @@ function fightOf(meta, idx, x) {
     event: x[9] == null ? null : meta.events[x[9]] || null,
     bonuses: x[8] === null ? null : (x[8] || []).map((b) => meta.bonus[b] || b),
     source: x[16] === 'espn' ? 'ESPN' : 'ufcstats.com',
+    rounds_tracked: x[16] !== 'espn' || x[17] === 1,
     sig_strikes_landed: x[10],
     sig_strikes_absorbed: x[11],
     knockdowns: x[12],
@@ -141,7 +142,7 @@ function fightLine(x, i) {
   const how = [x.method, x.round != null ? `R${x.round}${x.time ? ` ${x.time}` : ''}` : null].filter(Boolean).join(', ')
   const where = [x.bout ? `${x.bout} bout` : null, x.event ? `at ${x.event}` : null].filter(Boolean).join(' ')
   const sentences = [where, bits.join('; ').replace(/^./, (c) => c.toUpperCase()), x.bonuses && x.bonuses.length ? `Bonus: ${x.bonuses.join(', ')}` : '',
-    x.source === 'ESPN' ? 'From ESPN: round by round, judges\' scores and bonuses not tracked' : ''].filter(Boolean)
+    x.source === 'ESPN' ? `From ESPN: ${x.rounds_tracked ? '' : 'round by round, '}judges\' scores and bonuses not tracked` : ''].filter(Boolean)
   return `${i + 1}. ${x.date}: ${RESULT[x.result] || x.result} ${x.opponent} (${how}). ${sentences.join('. ')}.`
 }
 
@@ -536,7 +537,7 @@ export async function fighterProfile({ fighter, window, group = 'all', cohort = 
     if (groupKey && s.what) L.push(`  ${s.what}`)
   }
   if (!extra && !stats.length) L.push('', 'No stats in this group for that window.')
-  if (groupKey === 'rounds' && w.rn != null) say(`These rest on ${w.rn} of ${his} ${w.n} fights in this window: ${w.n - w.rn === 1 ? 'the other has' : `the other ${w.n - w.rn} have`} no round-by-round lines${espnInWindow(row, w) ? ' (fights from ESPN carry none)' : ''}.`)
+  if (groupKey === 'rounds' && w.rn != null) say(`These rest on ${w.rn} of ${his} ${w.n} fights in this window: ${w.n - w.rn === 1 ? 'the other has' : `the other ${w.n - w.rn} have`} no round-by-round lines${espnInWindow(row, w) ? ' (a fight from ESPN may have none)' : ''}.`)
   L.push('')
 
   if (!extra) {
@@ -584,7 +585,7 @@ export async function fighterProfile({ fighter, window, group = 'all', cohort = 
       L.push(`Strike map, significant strikes landed: ${t(sm.head, 'head')}, ${t(sm.body, 'body')}, ${t(sm.legs, 'legs')}. Absorbed: head ${sm.head.absorbed_share_pct}%, body ${sm.body.absorbed_share_pct}%, legs ${sm.legs.absorbed_share_pct}%.`)
       L.push(`By position, landed: ${t(sm.distance, 'distance')}, ${t(sm.clinch, 'clinch')}, ${t(sm.ground, 'ground')}. Absorbed: distance ${sm.distance.absorbed_share_pct}%, clinch ${sm.clinch.absorbed_share_pct}%, ground ${sm.ground.absorbed_share_pct}%.`)
     }
-    if (rc.length && w.rn != null) say(`The round curve rests on ${w.rn} of ${his} ${w.n} fights in this window: ${w.n - w.rn === 1 ? 'the other has' : `the other ${w.n - w.rn} have`} no round-by-round lines${espnInWindow(row, w) ? ' (fights from ESPN carry none)' : ''}.`)
+    if (rc.length && w.rn != null) say(`The round curve rests on ${w.rn} of ${his} ${w.n} fights in this window: ${w.n - w.rn === 1 ? 'the other has' : `the other ${w.n - w.rn} have`} no round-by-round lines${espnInWindow(row, w) ? ' (a fight from ESPN may have none)' : ''}.`)
     if (rc.length) {
       L.push(`Round curve, significant strikes per minute: ${rc.map((r) => `R${r.round} ${r.landed_per_min.toFixed(2)} landed, ${r.absorbed_per_min.toFixed(2)} absorbed over ${r.minutes.toFixed(0)} min`).join('; ')}.${miss(fade) ? '' : ` Late-fight index ${fade.toFixed(2)}: ${fade >= 1.05 ? `${he} gets stronger` : fade <= 0.85 ? `${he} fades` : `${he} holds ${his} pace`}.`}`)
       say('Rounds 4 and 5 are title and main-event minutes only.')
@@ -1025,7 +1026,8 @@ const fight = z.object({
   title_bout: z.boolean().describe('The page\'s TITLE tag.'),
   event: z.string().nullable(),
   bonuses: z.array(z.string()).nullable().describe('null: not tracked (a fight from ESPN), not "none".'),
-  source: z.string().describe('Where the fight\'s numbers come from: ufcstats.com, or ESPN for cards ufcstats.com would not give us (round by round, judges\' scores and bonuses not tracked).'),
+  source: z.string().describe('Where the fight\'s numbers come from: ufcstats.com, or ESPN for cards ufcstats.com would not give us (judges\' scores and bonuses not tracked; round by round, see rounds_tracked).'),
+  rounds_tracked: z.boolean().describe('false: a fight from ESPN whose round-by-round lines we do not have.'),
   sig_strikes_landed: z.number().nullable(),
   sig_strikes_absorbed: z.number().nullable(),
   knockdowns: z.number().nullable(),

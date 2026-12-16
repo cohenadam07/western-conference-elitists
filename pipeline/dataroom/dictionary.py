@@ -370,7 +370,8 @@ UFC_FIGHTS = {
     **ufc_stats('the fight'),
     'source': C('Where this fight\'s numbers come from: "ufcstats", or "espn" for a card ufcstats.com would not give us '
                 '(Dec 2026 on). A fight from ESPN has the same official totals; its detail is the finish without position '
-                '(no judges\' scorecards), its bonus and its round-by-round rows are not tracked', 'text', 'UFC Savant', 1994),
+                '(no judges\' scorecards), and its bonus is not tracked. Its round-by-round rows are filled in separately, only '
+                'when they add up to these totals; a fight with no rows in ufc.rounds is not tracked there', 'text', 'UFC Savant', 1994),
 }
 UFC_ROUNDS = {
     'fight_id': C('UFCStats fight id', 'id', UFCS, 1994), 'date': C('Event date', 'YYYY-MM-DD', UFCS, 1994), 'event': C('Event', 'text', UFCS, 1994),

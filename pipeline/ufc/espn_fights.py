@@ -15,7 +15,7 @@ Rules:
     no tag. When ufcstats later has the card, its version replaces ESPN's whole (replaced_by_ufcstats, which
     scrape.py calls).
   - What ESPN does not carry is stored as None and shown as "not tracked", never as zero or a guess:
-      - per-round lines (rounds);
+      - per-round lines (rounds), until rounds.py fills them in and says from where (rsrc);
       - judges' scores (detail on a decision) and bonuses (bonus);
       - where a finish landed from (detail reads "Punch to Head", not "... At Distance");
       - a debutant's no-contests (rec[3]).
@@ -200,7 +200,7 @@ def fight(e, c, fetch, bridge, new, recs, st=None):
             recs[pid] = wld(a, fetch)
         bio = bridge.fighters.get(pid) or bridge.extra.get(pid) or new[pid]
         x = dict(id=pid, name=bio['name'], res=None, nick=bio.get('nick') or '',
-                 rounds=None)                                    # per-round lines: not tracked by ESPN
+                 rounds=None)                                    # per-round lines: ESPN has none (rounds.py fills them)
         x.update(totals(fetch(comp['statistics']['$ref'])))
         side.append((x, comp.get('winner')))
     if len(side) != 2:

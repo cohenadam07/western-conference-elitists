@@ -1145,16 +1145,20 @@ function espnFights(e){              // his fights from ESPN in the window on sc
   var log=e.log||[], k=win==='career'?log.length:parseInt(win.slice(1),10);
   return log.slice(0,k).filter(function(f){return f.src==='espn';}).length;
 }
+function noRounds(e){                // ...and those whose round-by-round lines we do not have
+  var log=e.log||[], k=win==='career'?log.length:parseInt(win.slice(1),10);
+  return log.slice(0,k).filter(function(f){return f.src==='espn'&&!f.rsrc;}).length;
+}
 function roundsBasis(r){             // round-by-round stats say how many fights they rest on
   var d=r.d||{}; if(d.rn==null||d.rn>=d.n) return '';
-  return ' Based on '+d.rn+' of his '+d.n+' fights: '+(d.n-d.rn===1?'the other has':'the other '+(d.n-d.rn)+' have')+' no round-by-round lines'+(cur&&espnFights(cur)?' (fights from ESPN carry none)':'')+'.';
+  return ' Based on '+d.rn+' of his '+d.n+' fights: '+(d.n-d.rn===1?'the other has':'the other '+(d.n-d.rn)+' have')+' no round-by-round lines'+(cur&&noRounds(cur)?' (a fight from ESPN may have none)':'')+'.';
 }
 function renderGapNote(e,r){
   var el=$('gapnote'), notes=[];
   if(r.since<2000) notes.push('Control time was not tracked before 2000, so control metrics cover only the fights from then on'+(r.since<2000&&win==='career'?' — and are absent when none of his fights qualify':'')+'.');
   if(!r.qualified) notes.push('Below the qualifying line ('+CFG.qualify[win][0]+' fights, '+CFG.qualify[win][1]+' minutes) for this window: his bars are drawn against the pool but he is not part of it.');
   var ne=espnFights(e);
-  if(ne) notes.push(ne+' of his fights in this window come from ESPN, because ufcstats.com would not give us those cards: their totals are the same official numbers, and their round-by-round lines, judges\' scores and bonuses are not tracked.');
+  if(ne) notes.push(ne+' of his fights in this window come from ESPN, because ufcstats.com would not give us those cards: their totals are the same official numbers. Judges\' scores and bonuses are not tracked'+(noRounds(e)?', nor are round-by-round lines for '+noRounds(e)+' of them':'')+(noRounds(e)<ne?'. Round-by-round lines come from a <a href="https://github.com/Greco1899/scrape_ufc_stats" target="_blank" rel="noopener">public copy of ufcstats\' data</a> or, for a first-round finish, the fight\'s totals; each adds up to the totals':'')+'.');
   notes.push('Source: ufcstats.com (FightMetric)'+(ne?' and ESPN':'')+', through '+fmtDate(CFG.latest)+'. Percentiles are computed in the browser against the population selected above.');
   el.hidden=false; el.innerHTML=notes.join(' ');
 }
@@ -1169,7 +1173,7 @@ function renderLog(e){
       +'<td class="l"><span class="opp" data-id="'+f.opp+'">'+esc(f.oppname)+'</span>'+(f.title?'<span class="title">TITLE</span>':'')
       +(f.bonus&&f.bonus.length?'<span class="bonus" title="'+esc(f.bonus.map(function(b){return {perf:'Performance of the Night',fight:'Fight of the Night',ko:'KO of the Night',sub:'Submission of the Night'}[b]||b;}).join(', '))+'">★</span>':'')+'</td>'
       +'<td class="ev">'+esc((DATA.events[f.ev]||{}).name||'')+'<br><span style="font-family:var(--mono);font-size:10px">'+esc(fmtDate(f.date))+'</span>'
-      +(f.src==='espn'?' <span class="srctag" title="This fight comes from ESPN: the totals are the official numbers; round by round, judges\' scores and bonuses are not tracked.">ESPN</span>':'')+'</td>'
+      +(f.src==='espn'?' <span class="srctag" title="This fight comes from ESPN: the totals are the official numbers; '+(f.rsrc?'':'round by round, ')+'judges\' scores and bonuses are not tracked.">ESPN</span>':'')+'</td>'
       +'<td>'+esc(f.method||'')+'<br><span style="color:var(--faint);font-family:var(--mono);font-size:10px">R'+f.rnd+' '+mmss(f.time)+'</span></td>'
       +'<td class="n">'+(miss(f.ss)?'—':f.ss+'<span style="color:var(--faint)">/'+f.oss+'</span>')+'</td>'
       +'<td class="n">'+(miss(f.kd)?'—':f.kd)+'</td><td class="n">'+(miss(f.td)?'—':f.td)+'</td><td class="n">'+(miss(f.ctrl)?'—':mmss(f.ctrl))+'</td>'
@@ -1208,7 +1212,7 @@ function fightDetail(f,pid){
   if(f.src==='espn'){ if(/^Decision/.test(f.method||'')) det='judges\' scores not tracked'; else if(det&&!/Submission/.test(f.method||'')) det+=' (position not tracked)'; }
   var h='<div class="fd"><div class="fd-h"><span><b>'+esc(f.ev)+'</b> · '+esc(fmtDate(f.date))+' · '+esc(f.wc||'')+(f.title?' title':'')+'</span>'
     +'<span>'+esc(f.method||'')+' · R'+f.rnd+' '+mmss(f.time)+(det?' · '+det:'')+(f.ref?' · ref '+esc(f.ref):'')+'</span></div>'
-    +(f.src==='espn'?'<div class="fd-src">From ESPN: ufcstats.com would not give us this card. The totals are the official numbers. Round by round, judges\' scores and bonuses: not tracked.</div>':'');
+    +(f.src==='espn'?'<div class="fd-src">From ESPN: ufcstats.com would not give us this card. The totals are the official numbers. '+(f.rsrc==='mirror'?'Round by round: from a public copy of ufcstats\' data, checked against these totals. Judges\' scores':f.rsrc?'It ended in round 1, so round 1 is the total. Judges\' scores':'Round by round, judges\' scores')+' and bonuses: not tracked.</div>':'');
   if(!f.stats){ return h+'<div style="font-family:var(--mono);font-size:11px;color:var(--faint)">No strike data for this fight.</div></div>'; }
   h+='<div class="logwrap"><table><thead><tr><th>Totals</th>'+cols.map(function(c){return '<th>'+c[2]+'</th>';}).join('')+'</tr></thead><tbody>'+line(a)+line(b);
   if(!a.rounds||!b.rounds) return h+'<tr class="r"><th colspan="'+(cols.length+1)+'">Round by round: not tracked for this fight</th></tr></tbody></table></div></div>';

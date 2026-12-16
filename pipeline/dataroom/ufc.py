@@ -9,7 +9,8 @@ ufc/rounds/<year>.json.gz. A UFC "season" is a calendar year, by fight date.
 fights: one row per fighter per fight (so every fight is two rows, one from each corner's
 side), with the opponent's landed strikes beside his own so "absorbed" needs no join.
 rounds: one row per fighter per round, where UFCStats has round-by-round numbers. A fight from ESPN (source "espn" in
-fights: cards ufcstats.com would not give us) has no rows here: its rounds are not tracked, not zero.
+fights: cards ufcstats.com would not give us) has rows here once pipeline/ufc/rounds.py has its rounds, each checked to
+add up to the fight's totals; until then it has none: its rounds are not tracked, not zero.
 
 Nothing is computed here that UFC Savant does not already show: the rows are the fight file's
 own numbers, flattened. Fight seconds follow build.py's rule (full rounds before the last,
@@ -114,7 +115,7 @@ def build(src=SRC, out=OUT):
         report.append(('fights', y, len(fr), *s1, through))
         if rr:
             s2 = write_table(os.path.join(out, 'ufc', 'rounds', f'{y}.json.gz'), 'ufc', 'rounds', y, ROUND_COLUMNS, rr, max(r[1] for r in rr))
-            report.append(('rounds', y, len(rr), *s2, through))
+            report.append(('rounds', y, len(rr), *s2, max(r[1] for r in rr)))
     return report
 
 

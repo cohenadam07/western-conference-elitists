@@ -441,6 +441,7 @@ export function buildUfcApi({ data, html }) {
     f.date, f.res, at(f.opp, `${e.name}'s fight log`), f.method ?? null, f.rnd ?? null, f.time ?? null, f.wc ?? null,
     f.title ? 1 : 0, f.bonus == null && f.src ? null : f.bonus && f.bonus.length ? f.bonus : 0, evIndex.has(f.ev) ? evIndex.get(f.ev) : null,
     f.ss ?? null, f.oss ?? null, f.kd ?? null, f.td ?? null, f.ctrl ?? null, f.oelo ?? null, f.src || 0,
+    ...(f.rsrc ? [1] : []),                                   // slot 17: an ESPN fight whose rounds are filled in
   ]
 
   const shards = Object.fromEntries(SHARDS.map((s) => [s, { schema: SCHEMA, generated: data.generated || null, fighters: {} }]))
