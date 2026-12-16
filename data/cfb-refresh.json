@@ -4,24 +4,24 @@
   "last_days": {
    "2026-12-05": 0.99,
    "2026-12-12": 1.0,
-   "2026-12-15": 1.0
+   "2026-12-15": 0.9777
   },
   "low_days": [
    "2026-09-07"
   ],
   "rule": "alarm when a game day's charted share is under 90% (ESPN could switch formats back)"
  },
- "fbs_vs_fbs_finals": 776,
- "finals": 903,
- "games_with_plays": 903,
- "last_ok": "2026-12-16T04:45:09Z",
- "last_try": "2026-12-16T04:45:09Z",
- "players": 6212,
- "qualified": 4180,
+ "fbs_vs_fbs_finals": 777,
+ "finals": 904,
+ "games_with_plays": 904,
+ "last_ok": "2026-12-16T19:55:35Z",
+ "last_try": "2026-12-16T19:55:35Z",
+ "players": 6213,
+ "qualified": 4183,
  "season": 2026,
  "source_note": "Every final of the season being played comes from ESPN's summary and core play feeds (no other source is read live).",
  "sources": {
-  "espn": 903
+  "espn": 904
  },
  "through": "2026-12-15",
  "week": 15
