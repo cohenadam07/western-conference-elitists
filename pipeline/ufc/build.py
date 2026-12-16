@@ -140,7 +140,7 @@ def fighter_fight(f, i):
     # rounds: [(r, secs, ss, oss)]
     rs = []
     orounds = {r['r']: r for r in o.get('rounds') or []}
-    for r in x.get('rounds') or []:                     # None: not tracked (a fight from ESPN)
+    for r in x.get('rounds') or []:                     # None: not tracked (a fight from ESPN that rounds.py could not fill)
         rr = r['r']
         orr = orounds.get(rr, {})
         rs.append((rr, round_seconds(f, rr), r.get('ss'), orr.get('ss')))
@@ -222,7 +222,7 @@ def aggregate(rows, fighter, asof):
     d = dict(n=n, min=rnd(mins, 1), ssa=S['ssa'], ss=S['ss'], oppssa=S['ossa'], oppss=S['oss'],
              tda=S['tda'], opptda=S['otda'], wins=wins, losses=losses,
              r1min=rnd(r1min, 1), r3min=rnd(r3min, 1),
-             rn=sum(1 for r in rows if r['rounds']))    # fights the round-by-round stats rest on (ESPN's carry none)
+             rn=sum(1 for r in rows if r['rounds']))    # fights the round-by-round stats rest on (one from ESPN may have none)
     # the strike map: landed/attempted by target and by position, his and absorbed
     sm = dict(
         t=[[S['head'], S['heada'] if 'heada' in S else None], [S['body'], None], [S['leg'], None]],
@@ -529,7 +529,7 @@ def main():
                 method=f.get('method'), kind=r['kind'], rnd=r['rnd'], time=f.get('time'), wc=r['wc'],
                 title=bool(r['title']), ev=f['event'],
                 elo=r.get('elo'), oelo=r.get('oelo'), bonus=f.get('bonus') if f.get('src') else (f.get('bonus') or []),
-                **({'src': f['src']} if f.get('src') else {}),
+                **({'src': f['src']} if f.get('src') else {}), **({'rsrc': f['rsrc']} if f.get('rsrc') else {}),
                 ss=r['ss'], oss=r['oss'], kd=r['kd'], td=r['td'], ctrl=r['ctrl'], secs=r['secs'],
             ))
         for wkey, _ in WINDOWS:
@@ -598,7 +598,7 @@ def main():
             method=f.get('method'), detail=f.get('detail'), rnd=f.get('round'), time=f.get('time'),
             fmt=f.get('fmt'), ref=f.get('ref'), bonus=f.get('bonus') if f.get('src') else (f.get('bonus') or []),
             stats=f.get('stats'), f=[{k: v for k, v in x.items() if k != 'nick'} for x in f['f']],
-            **({'src': f['src']} if f.get('src') else {}),
+            **({'src': f['src']} if f.get('src') else {}), **({'rsrc': f['rsrc']} if f.get('rsrc') else {}),
         )
     p2 = os.path.join(a.out, 'ufc-savant-fights.json')
     with open(p2, 'w') as fh:
