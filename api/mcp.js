@@ -17,11 +17,14 @@
 // someone's Claude never stops working because of its key.
 //
 // HOW IT RUNS
-// Stateless Streamable HTTP, JSON responses. Each POST is one JSON-RPC exchange handled by
-// a fresh server object, so there are no sessions to store and any instance can answer any
-// request. GET (which would open a server-to-client stream this server never uses) and
-// DELETE (which would end a session it never starts) answer 405, as the MCP spec asks of a
-// server that offers neither.
+// Stateless Streamable HTTP, JSON responses, on the official SDK v2 (@modelcontextprotocol/server,
+// Dec 2026), which speaks both protocol revisions from one handler. An app on 2026-07-28 (Claude's
+// typed chat, Claude Code) starts with server/discover and also gets the skills (api/_skills.js,
+// connector-skills/); an app on the 2025 revision (Claude's voice mode, older apps) says initialize
+// and is served exactly as before. Each POST is one JSON-RPC exchange handled by a fresh server
+// object, so there are no sessions to store and any instance can answer any request. GET (which
+// would open a server-to-client stream this server never uses) and DELETE (which would end a
+// session it never starts) answer 405, as the MCP spec asks of a server that offers neither.
 //
 // The protocol is the official SDK's. This file knows no sport. Each section of the site is
 // one module that declares its own tools — name, description, input and output shape, and
@@ -125,8 +128,8 @@
 // tools/savant-mcp/check.mjs talks to this handler with a real MCP client; each section has
 // its own check beside it in tools/.
 
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import { McpServer, createMcpHandler } from '@modelcontextprotocol/server'
+import { toNodeHandler } from '@modelcontextprotocol/node'
 import { SavantError } from './_core.js'
 import { FOUNDING, checkKey } from './_keys.js'
 import { makeLimiter } from './_limit.js'
@@ -151,6 +154,7 @@ import { tools as ufc } from './_ufc.js'
 import { tools as pro } from './_query.js'
 import { tools as analysis, ANALYSIS_TOOLS, REPLACED } from './_analysis.js'
 import { nbaOnly, teamNote, notFoundNote } from './_ambiguous.js'
+import { skillsFor } from './_skills.js'
 
 const SECTIONS = [basketball, basketballLists, fantasy, bcoaching, gm, football, footballLists, footballGames, coaching, ufc, draft, cbb, cbcoaching, cfb, intl, dataroom, site]
 const PRO_SECTIONS = [pro]
@@ -200,7 +204,7 @@ function keyIn(req) {
   }
 }
 
-const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.11.0' }
+const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.12.0' }
 
 // Claude's client keeps only the first 4,096 characters of a server's instructions (Nov 25 2026: the text
 // was cut at "...listed as not tracked rat", character 4,096). So the rules a model must follow come first,
@@ -251,7 +255,9 @@ async function answer(run) {
 // `key` is what checkKey made of the address: { state, id }.
 export function buildServer(key = { state: 'none' }) {
   const withAnalysis = analysisFor(key)
-  const server = new McpServer(SERVER, { instructions: instructionsFor(key.state, { analysis: withAnalysis }) })
+  // Skills (Dec 2026): WCE's playbooks, served as MCP skills beside the tools (api/_skills.js).
+  const server = new McpServer(SERVER, { instructions: instructionsFor(key.state, { analysis: withAnalysis }), extensions: [skillsFor({ analysis: withAnalysis })] })
+  keepListing(server)
   const byKey = key.state === 'valid' ? [`k:${key.id}`] : []
   // WCE Pro (beta): only for a real key. Anything else gets the public list, unchanged.
   // With analysis, savant_sql does savant_data's and savant_dictionary's jobs (rows from any table and
@@ -280,6 +286,26 @@ export function buildServer(key = { state: 'none' }) {
     }
   }
   return server
+}
+
+// The tool list exactly as SDK v1 sent it. SDK v2 labels each schema JSON Schema 2020-12 where v1 said
+// draft-07; the schemas themselves are the same, byte for byte. The longer label would add about 800
+// characters across the listing and push the founder listing past the 90,000 cap, and the label is
+// all that changed, so the listing keeps v1's (tools/analysis/check.mjs holds it to main's hashes).
+// The SDK sets its tools/list handler through setRequestHandler; this wraps that one handler.
+const V2_DIALECT = 'https://json-schema.org/draft/2020-12/schema'
+const V1_DIALECT = 'http://json-schema.org/draft-07/schema#'
+const relabel = (schema) => (schema && schema.$schema === V2_DIALECT ? { ...schema, $schema: V1_DIALECT } : schema)
+function keepListing(server) {
+  const set = server.server.setRequestHandler.bind(server.server)
+  server.server.setRequestHandler = (method, ...rest) => {
+    if (method !== 'tools/list' || typeof rest[0] !== 'function') return set(method, ...rest)
+    const list = rest[0]
+    return set(method, async (...args) => {
+      const out = await list(...args)
+      return { ...out, tools: out.tools.map((t) => ({ ...t, inputSchema: relabel(t.inputSchema), ...(t.outputSchema && { outputSchema: relabel(t.outputSchema) }) })) }
+    })
+  }
 }
 
 const rpcError = (code, message, id = null) => ({ jsonrpc: '2.0', error: { code, message }, id })
@@ -338,8 +364,10 @@ export default async function handler(req, res) {
     return send(res, 429, rpcError(-32000, `Too many requests to the Western Conference Elitists connector. Wait ${turn.retryAfter} seconds, then try again.`, id))
   }
 
-  // An app saying hello: note which family of app it is. Only the family is kept.
-  const hellos = messages.filter((m) => m && m.method === 'initialize').map((m) => `c:${clientFamily(m.params?.clientInfo?.name)}`)
+  // An app saying hello: note which family of app it is. Only the family is kept. A 2025 app
+  // says hello with initialize; a 2026-07-28 app with server/discover, its name in the _meta envelope.
+  const hellos = messages.filter((m) => m && (m.method === 'initialize' || m.method === 'server/discover'))
+    .map((m) => `c:${clientFamily(m.params?.clientInfo?.name || m.params?._meta?.['io.modelcontextprotocol/clientInfo']?.name)}`)
   if (hellos.length) await count(hellos)
 
   // A call to an analysis tool from an address that does not list it: a clear answer, not "not found".
@@ -349,14 +377,20 @@ export default async function handler(req, res) {
     return send(res, 200, { jsonrpc: '2.0', id: asked.id ?? null, result: { isError: true, content: [{ type: 'text', text: NOT_ANALYSIS }] } })
   }
 
-  const server = buildServer(key)
-  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
-  res.on('close', () => { transport.close().catch(() => {}); server.close().catch(() => {}) })
+  // Both protocol revisions, one handler (Dec 2026, SDK v2). A 2026-07-28 app (Claude's typed chat)
+  // asks server/discover and gets skills; a 2025 app (Claude's voice mode, older apps) says initialize
+  // and is served statelessly, exactly as before. Either way a fresh server answers each request.
+  const serve = toNodeHandler(createMcpHandler(() => buildServer(key), { responseMode: 'json', maxRequestBodySize: MAX_BODY_BYTES, onerror: onError }), { onerror: onError })
   try {
-    await server.connect(transport)
-    await transport.handleRequest(req, res, body)
+    await serve(req, res, body)
   } catch (err) {
     console.error('[mcp] request failed:', err)
     if (!res.headersSent) send(res, 500, rpcError(-32603, 'Internal server error.'))
   }
+}
+
+// Rejected requests (a malformed envelope, an unsupported revision) are answered by the SDK itself;
+// this only logs the ones that are the server's fault.
+function onError(err) {
+  if (/internal|unexpected/i.test(String(err && err.message))) console.error('[mcp] handler error:', err)
 }
