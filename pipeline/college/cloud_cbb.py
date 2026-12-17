@@ -120,6 +120,7 @@ def refresh(site):
     run("heads.py", SEASON)
     run("ratings.py", "build", SEASON)
     run("bpi_pull.py", SEASON)
+    subprocess.run([sys.executable, "-W", "ignore", "ap_poll.py", SEASON], cwd=HERE)   # daily at most; a failure keeps the last copy
     if dt.date.today().month in (12, 1, 2, 3, 4):
         subprocess.run([sys.executable, "-W", "ignore", "netrank.py", SEASON], cwd=HERE)
     subprocess.run([sys.executable, "-c", f"import positions as P;P.apply_cuts('{SEASON}')"], cwd=HERE, check=True)

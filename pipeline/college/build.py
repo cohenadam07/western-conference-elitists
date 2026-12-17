@@ -38,6 +38,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import adjust as AJ  # noqa: E402
+import ap_poll as AP  # noqa: E402
 import aggregate as A  # noqa: E402
 import allsavant as AS  # noqa: E402
 import cbbd_client as CC  # noqa: E402
@@ -576,6 +577,9 @@ def player_season(season, gen, public, teams_cache, log):
         P.append([e, i.get("name") or ids["names"].get(e), t, (pos.get(e) or [None, None])[1], i.get("cls"), i.get("age"), i.get("ht"), i.get("wt"),
                   int(tot_all.gp.get(e, 0)), int(tot_all.gs.get(e, 0)), rnd(tot_all.mins.get(e), 0), int(ms >= C.QUAL_MIN_SHARE), conf.get(t), int(heads.get(e, 0)), i.get("jersey"),
                   ", ".join(x for x in (i.get("city"), i.get("state") or (i.get("country") if i.get("country") != "USA" else None)) if x) or None, (i.get("rec") or {}).get("stars"), (i.get("rec") or {}).get("rank"), (i.get("rec") or {}).get("hs")])
+    # 1.7.0: height and weight as context bars (the profile already lists them)
+    V["height"] = {"r": [rnd(p[6], 0) if p[6] and 60 <= float(p[6]) <= 96 else None for p in P]}
+    V["weight"] = {"r": [rnd(p[7], 0) if p[7] and 120 <= float(p[7]) <= 400 else None for p in P]}
     means = {}
     q = [i for i, p in enumerate(P) if p[11]]
     doc = {"season": season, "through": str(d.date.max()) if len(d) else None, "generated": gen, "cols": ["id", "name", "team", "pos", "cls", "age", "ht", "wt", "gp", "gs", "min", "qual", "conf", "head", "jersey", "hometown", "stars", "recruit_rank", "high_school"],
@@ -627,6 +631,26 @@ def split_rows(d, team_rank, net):
     return keys, tourn, top50
 
 
+def assist_pairs(season, d):
+    """1.7.0, the team page's "Who assists whom": {team: {(passer, scorer): [assists, points]}} from shots.pkl,
+    D1 games with play-by-play, garbage time out, teammates only. None for a season without play-by-play."""
+    p = os.path.join(SZ.OUT, season, "shots.pkl")
+    if season in C.BOX_TIER or not os.path.exists(p):
+        return None
+    S = pd.read_pickle(p)
+    ok = set(d[d.pbp_ok].gid)
+    S = S[S.gid.isin(ok) & (S.g == 0) & S.made.astype(bool) & S.ast.notna() & S.eid.notna()]
+    team_of = {(g, str(e)): t for g, e, t in d[["gid", "eid", "team"]].itertuples(index=False)}
+    out = {}
+    for g, t, a, e, three in zip(S.gid, S.team, S.ast, S.eid, S.three):
+        if team_of.get((g, str(a))) != t or team_of.get((g, str(e))) != t:
+            continue
+        x = out.setdefault(t, {}).setdefault((str(a), str(e)), [0, 0])
+        x[0] += 1
+        x[1] += 3 if int(three) else 2
+    return out
+
+
 def team_files(season, gen, ctx, public, log):
     pg, d, ids, ident, pos = ctx["pg"], ctx["d"], ctx["ids"], ctx["ident"], ctx["pos"]
     G = pd.read_pickle(os.path.join(SZ.OUT, season, "games.pkl")).set_index("gid")
@@ -638,6 +662,7 @@ def team_files(season, gen, ctx, public, log):
     names = ids["teams"]
     size = 0
     months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr"]
+    net_ast = assist_pairs(season, d)
     for team, g in pg.groupby("team"):
         if team not in teams:
             continue
@@ -645,6 +670,7 @@ def team_files(season, gen, ctx, public, log):
         men = gd.groupby("eid")["min"].sum().sort_values(ascending=False)
         roster = list(men.index)
         ix = {e: i for i, e in enumerate(roster)}
+        sx = {str(e): i for e, i in ix.items()}
         log_rows = {}
         for e, x in gd.groupby("eid"):
             rows = []
@@ -677,6 +703,15 @@ def team_files(season, gen, ctx, public, log):
                     rt = A.rates(A.sumby(sub, gt=True, by=sub.eid.astype(str).values))
                     for e, row in rt.iterrows():
                         splits.setdefault(str(ix[e]), {}).setdefault("quality", []).append([name] + [rnd(row[x], 4 if x in ("pts", "ast", "reb") else 1) for x in SPLIT_STATS])
+            # 1.7.0: vs teams in the AP Top 25 at the time (the last poll on or before the game); a season
+            # without the poll on file shows no such row
+            apr = AP.ranker(season)
+            if apr is not None:
+                sub = dd[[(apr(t, dt) or 99) <= 25 for t, dt in zip(dd.tm_opp, dd.date)]]
+                if len(sub):
+                    rt = A.rates(A.sumby(sub, gt=True, by=sub.eid.astype(str).values))
+                    for e, row in rt.iterrows():
+                        splits.setdefault(str(ix[e]), {}).setdefault("quality", []).append(["vs AP top 25"] + [rnd(row[x], 4 if x in ("pts", "ast", "reb") else 1) for x in SPLIT_STATS])
             for label, col in (("site", "_site"), ("conf", "_conf"), ("month", "_mon"), ("quad", "_q"), ("post", "_tourn")):
                 sub = dd[dd[col].notna()]
                 if not len(sub):
@@ -707,7 +742,9 @@ def team_files(season, gen, ctx, public, log):
             units[n] = [dict(r, ids=map_ids(r["ids"])) for r in rows]
         fives = [[map_ids(f[0])] + f[1:] for f in (L.get("fives") or [])]
         doc = dict(season=season, team=team, name=names.get(team, {}).get("loc"), generated=gen, roster=[[e, (ident.get(e) or {}).get("name") or ids["names"].get(e), (pos.get(e) or [None, None])[1], (ident.get(e) or {}).get("cls"), rnd(men[e], 0)] for e in roster],
-                   results=res, log=log_rows, splits=splits, units=units, fives=fives, team_adj=L.get("team_adj"))
+                   results=res, log=log_rows, splits=splits, units=units, fives=fives, team_adj=L.get("team_adj"),
+                   assists=[[sx[a], sx[b], n, p] for (a, b), (n, p) in sorted((net_ast.get(team) or {}).items(), key=lambda kv: (-kv[1][0], -kv[1][1], kv[0]))
+                            if a in sx and b in sx][:15] if net_ast is not None else None)
         size += jdump(os.path.join(public, "cbb", "t", season, f"{team}.json"), doc)
     log(f"{season}: t/ {len(teams)} teams, {size / 1e6:.1f} MB")
     return size

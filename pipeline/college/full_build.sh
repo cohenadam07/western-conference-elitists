@@ -14,6 +14,7 @@ python3 -W ignore audit_shotstats.py tables $LIVE 2026-27
 python3 -W ignore identity.py $ALL
 python3 heads.py $ALL
 python3 -W ignore bpi_pull.py 2025-26 2024-25 2023-24 || true
+python3 -W ignore ap_poll.py $LIVE 2026-27 || true
 python3 -W ignore ratings.py build $ALL
 python3 -W ignore ratings.py check 2023-24 2024-25 2025-26
 python3 -W ignore positions.py $LIVE

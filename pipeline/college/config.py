@@ -8,6 +8,7 @@ page, the connector and the check all read that one file. A stat missing here do
 kind:    skill     a percentile bar; higher is better after `lower` is applied
          context   same bars, labelled CONTEXT: colour reads as volume, not quality
 unit:    pct1      a percentage, one decimal
+         ftin/lb   height in inches shown as feet and inches; weight in pounds
          per       stored per possession, shown per 70 or per 100
          num1/num2 plain numbers
          sgn1      signed
@@ -145,6 +146,8 @@ STATS = [
       "xeFG%: the shot model (distance, angle, shot type, putback, transition, home or road, the arena) averaged over his located shots", LOC, "How much, not how good.", family="pbp", settle="efg", n="n_loc"),
     R("late_share", "Late shot clock share", "Context", "context", "pct1", "Share of his shots taken 20 seconds or more into the possession (or after the last offensive rebound). The shot clock is estimated: the feed has none.",
       "Late FGA ÷ FGA with an estimated clock", PBP, "How much, not how good.", family="pbp", start="2025-26", settle="tpar", n="n_clk"),
+    R("height", "Height", "Context", "context", "ftin", "Listed height, against the players at his position.", "ESPN's roster height, in inches", "ESPN rosters", "How much, not how good.", settle="usg"),
+    R("weight", "Weight", "Context", "context", "lb", "Listed weight, against the players at his position.", "ESPN's roster weight, in pounds", "ESPN rosters", "How much, not how good.", settle="usg"),
     R("sdist", "Shot distance", "Context", "context", "num1", "Average distance of the player's shots, in feet.", "Total feet ÷ located FGA", LOC, "How much, not how good.", family="pbp", settle="tpar", n="n_fg"),
 ]
 BY_KEY = {s.key: s for s in STATS}

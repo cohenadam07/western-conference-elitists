@@ -754,6 +754,58 @@
       "gate": "audit_shotstats.py gate in cloud_run.sh audit_gate and full_build.sh (job red, nothing published)",
       "checks": ["pipeline/college/build.py", "pipeline/college/audit_shotstats.py"],
       "bugs": ["none: new stat, CBB Savant 1.7.0"]
+    },
+    {
+      "id": "cbb.team.assists",
+      "definition": "Who assists whom: for each pair of teammates, made shots the scorer made off the passer's assist, and their points (2 or 3). Top 15 pairs by assists.",
+      "covers": "2022-23 on, D1 games with play-by-play, garbage time out",
+      "inputs": "shots.pkl: shooter, assister, made, three",
+      "second_calc": "each passer's pair assists summed equal his assists counted by audit_shotstats (shots.pkl, D1 sides, pbp games, garbage out)",
+      "totals": "no pair above the passer's season assists",
+      "cases": "pending: filled from the Mac build before this leaves draft",
+      "outside": "none",
+      "gate": "pending: filled from the Mac build before this leaves draft",
+      "checks": ["pipeline/college/build.py"],
+      "bugs": ["none: new stat, CBB Savant 1.7.0"]
+    },
+    {
+      "id": "cbb.split.ap_top25",
+      "definition": "A player's rates in games against teams ranked in the AP Top 25 in the last poll released on or before the game date (the same rates() as every split).",
+      "covers": "2022-23 on, seasons with the AP poll on file; D1 games",
+      "inputs": "AP poll from CollegeBasketballData /rankings (ap_poll.py), mapped to ESPN team ids through CBBD's team directory",
+      "second_calc": "pending: filled from the Mac build before this leaves draft",
+      "totals": "ranked opponents per poll: 25 (ties allowed)",
+      "cases": "pending: filled from the Mac build before this leaves draft",
+      "outside": "the AP poll itself",
+      "gate": "none: a split, not a stat; a season without the poll shows no row",
+      "checks": ["pipeline/college/ap_poll.py"],
+      "bugs": ["none: new stat, CBB Savant 1.7.0"]
+    },
+    {
+      "id": "cbb.height",
+      "definition": "ESPN's listed height in inches, as a context bar against his pool; shown as feet and inches. Values outside 60-96 inches are dropped.",
+      "covers": "every season on the site",
+      "inputs": "ESPN athlete records (identity.py)",
+      "second_calc": "the profile's height line reads the same column",
+      "totals": "60-96 inches",
+      "cases": "pending: filled from the Mac build before this leaves draft",
+      "outside": "none",
+      "gate": "none: a listed fact",
+      "checks": ["pipeline/college/identity.py"],
+      "bugs": ["none: new stat, CBB Savant 1.7.0"]
+    },
+    {
+      "id": "cbb.weight",
+      "definition": "ESPN's listed weight in pounds, as a context bar against his pool. Values outside 120-400 are dropped.",
+      "covers": "every season on the site",
+      "inputs": "ESPN athlete records (identity.py)",
+      "second_calc": "the profile's weight line reads the same column",
+      "totals": "120-400 lb",
+      "cases": "pending: filled from the Mac build before this leaves draft",
+      "outside": "none",
+      "gate": "none: a listed fact",
+      "checks": ["pipeline/college/identity.py"],
+      "bugs": ["none: new stat, CBB Savant 1.7.0"]
     }
   ]
 }

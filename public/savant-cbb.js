@@ -103,6 +103,8 @@
       case 'num1': return v.toFixed(1)
       case 'num2': return v.toFixed(2)
       case 'sgn1': return sg(1)
+      case 'ftin': return Math.floor(Math.round(v) / 12) + '′' + (Math.round(v) % 12) + '″'
+      case 'lb': return Math.round(v) + ' lb'
       default: return String(v)
     }
   }
