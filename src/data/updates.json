@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-17",
+    "product": "WCE connector",
+    "version": "3.12.0",
+    "text": "The WCE connector now gives Claude skills: playbooks for reading Savant numbers, a scouting report and a fantasy trade check, loaded only when a question needs them",
+    "href": "/#ai"
+  },
+  {
+    "date": "2026-12-17",
     "product": "Flappy Hoops",
     "version": "3.1.0",
     "text": "A Leaders tab on the Records board: everyone who holds an all-time record right now, ranked by how many they hold across every city, the top five, live while it's open",

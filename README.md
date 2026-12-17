@@ -167,7 +167,7 @@ read-only: nothing in it can vote, write or change anything.
 | `cfb_search_players`, `cfb_get_player_profile`, `cfb_player_career`, `cfb_player_splits`, `cfb_leaderboard`, `cfb_team_profile`, `cfb_team_rankings`, `cfb_game`, `cfb_all_savant_team`, `cfb_nfl_comps`, `cfb_playoff_field` | College Football Savant | Every FBS player since 2009 ranked at his position within the season in card groups (with the charted layer from 2025 week 9 and a returner pool), Savant value, profile score and weakness comps, careers across schools with transfers, splits, team ratings, decisions and ranks, games, the All-Savant teams with the Savant Heisman, college-to-NFL comparisons, and the objective playoff field with today's odds |
 | `wce_get_news`, `wce_search_articles`, `wce_get_article`, `wce_get_big_board`, `wce_get_dynasty_rankings`, `wce_get_trending`, `wce_whats_new`, `nba_fantasy_league` | The site | The News list, WCE's articles, the Big Board, the live Dynasty board, the most-searched players and prospects, the homepage's What's new lines, a fan's league valued on the Dynasty board |
 
-`api/mcp.js` speaks the protocol (the official SDK, stateless, one function) and knows no
+`api/mcp.js` speaks the protocol (the official SDK v2, both revisions, stateless, one function) and knows no
 sport. Each section is a module that declares its own tools: `api/_basketball.js` and
 `_basketball-lists.js`, `_fantasy.js`, `_football.js`, `_football-lists.js` and
 `_football-games.js`, `_coaching.js`, `_ufc.js`, `_draft.js`, `_site.js`. Shared loading,
@@ -185,6 +185,23 @@ An answer always names the pool a percentile is from ("vs. guards", "vs. quarter
 flags low samples, lists a stat its season did not track rather than showing a zero, and
 states the date of its data. A name that fits several people returns their ids instead of a
 guess, and a misspelled name is never opened on its own.
+
+**Skills (connector 3.12.0, Dec 2026).** The connector also serves MCP skills: WCE's playbooks
+for using the tools, which an assistant sees by name and one-line description and reads only
+when a question needs them. They live in `connector-skills/`, one folder per skill with a
+`SKILL.md` and any reference files: `public/` for every address (`read-savant-numbers`,
+`scouting-report`, `fantasy-trade-check`) and `analysis/` for addresses that list `savant_sql`
+(`data-room-analyst`). `api/_skills.js` loads them once per copy of the function and the
+official SDK serves them (`skills/list`, `skills/get`, `resources/read` on `skill://`
+addresses, with each file's size and SHA-256 digest). Apps on the 2026-07-28 protocol see
+them (Claude's typed chat and Claude Code); apps on the 2025 revision, such as Claude's voice
+mode, get the same tools and answers without them. Claude asks a person to approve a skill
+again whenever its files change, so batch edits. Never put anything private in these folders:
+every fan who connects can read them. To add one: a folder under the right tier whose name
+matches the `name` in its `SKILL.md`, a description that says when to use it, and
+`npm run check:savant-mcp`, which runs `tools/savant-mcp/skills.mjs` (every skill valid and
+within Claude's limits, every tool it names real, the tiers kept apart, both protocol
+revisions served).
 
 ```bash
 npm run check:savant-mcp
