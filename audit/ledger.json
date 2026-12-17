@@ -728,6 +728,32 @@
       "gate": "build fails closed: a season without t_in shows not tracked",
       "checks": ["pipeline/college/context.py", "pipeline/college/build.py"],
       "bugs": ["none: new stat, CBB Savant 1.7.0"]
+    },
+    {
+      "id": "cbb.rimp_fg",
+      "definition": "Opponents' FG% at the rim with him on the floor minus off, in percentage points. Each D1 shot is joined to the possession it was taken in (same game, offense and period; started at or before its clock, not ended before it) and so to that possession's defensive five, the ten on/off credits. Rim: dunks, layups, tips and shots inside 4 feet.",
+      "covers": "2025-26 on (seasons with the possession log), D1 games with clean lineups and play-by-play, garbage time out",
+      "inputs": "shots.pkl (zone, made, clock) and poss.pkl (start, end, defensive five)",
+      "second_calc": "audit_shotstats.py check_rimp_published: each shot walked to its possession with plain loops (build uses merge_asof), held to the published value within 0.051",
+      "totals": "every player's on plus off rim tries equal his team's opponents' rim tries in its clean games",
+      "cases": "pending: filled from the Mac build before this leaves draft",
+      "outside": "none: no free source publishes college rim protection",
+      "gate": "audit_shotstats.py gate in cloud_run.sh audit_gate and full_build.sh (job red, nothing published)",
+      "checks": ["pipeline/college/build.py", "pipeline/college/audit_shotstats.py"],
+      "bugs": ["none: new stat, CBB Savant 1.7.0"]
+    },
+    {
+      "id": "cbb.rimp_rate",
+      "definition": "Opponents' rim FGA as a share of their FGA with him on minus off, in percentage points. Each D1 shot is joined to the possession it was taken in (same game, offense and period; started at or before its clock, not ended before it) and so to that possession's defensive five, the ten on/off credits. Rim: dunks, layups, tips and shots inside 4 feet.",
+      "covers": "2025-26 on (seasons with the possession log), D1 games with clean lineups and play-by-play, garbage time out",
+      "inputs": "shots.pkl (zone, made, clock) and poss.pkl (start, end, defensive five)",
+      "second_calc": "audit_shotstats.py check_rimp_published: each shot walked to its possession with plain loops (build uses merge_asof), held to the published value within 0.051",
+      "totals": "every player's on plus off rim tries equal his team's opponents' rim tries in its clean games",
+      "cases": "pending: filled from the Mac build before this leaves draft",
+      "outside": "none: no free source publishes college rim protection",
+      "gate": "audit_shotstats.py gate in cloud_run.sh audit_gate and full_build.sh (job red, nothing published)",
+      "checks": ["pipeline/college/build.py", "pipeline/college/audit_shotstats.py"],
+      "bugs": ["none: new stat, CBB Savant 1.7.0"]
     }
   ]
 }

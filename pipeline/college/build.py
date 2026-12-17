@@ -251,6 +251,59 @@ def late_clock(season, d):
     return a
 
 
+def rim_protection(season, d):
+    """1.7.0: the opponent at the rim with him on the floor minus off: their FG% there, and the share of their
+    shots taken there. Each D1 shot goes to the possession it was taken in (same game, team and period,
+    started at or before its clock and not ended before it), and so to that possession's defensive five:
+    the ten on/off credits. Clean-lineup D1 games with play-by-play, garbage time out; seasons with the
+    possession log (2025-26 on)."""
+    empty = pd.DataFrame(columns=["rim_fg", "rim_rate", "n"])
+    base = os.path.join(SZ.OUT, season)
+    if not (os.path.exists(os.path.join(base, "shots.pkl")) and os.path.exists(os.path.join(base, "poss.pkl"))):
+        return empty
+    ok = set(d[d.lineup_ok & d.pbp_ok].gid)
+    S = pd.read_pickle(os.path.join(base, "shots.pkl"))
+    P = pd.read_pickle(os.path.join(base, "poss.pkl"))
+    S = S[S.gid.isin(ok) & (S.g == 0)][["gid", "team", "period", "clock", "made", "zone"]].copy()
+    P = P[P.gid.isin(ok) & (P.g == 0)][["gid", "team", "period", "start", "end", "dfive"]].copy()
+    if not len(S) or not len(P):
+        return empty
+    S["k"] = S.gid.astype(str) + "|" + S.team.astype(str) + "|" + S.period.astype(str)
+    P["k"] = P.gid.astype(str) + "|" + P.team.astype(str) + "|" + P.period.astype(str)
+    # clocks run down: a shot at c belongs to the possession with the smallest start >= c
+    S["neg"], P["neg"] = -S.clock.astype(float), -P.start.astype(float)
+    S, P = S.sort_values("neg"), P.sort_values("neg")
+    m = pd.merge_asof(S, P[["k", "neg", "end", "dfive"]], on="neg", by="k", direction="backward")
+    m = m[m.dfive.notna() & (m.clock.astype(float) >= m.end.astype(float) - 1e-9)]
+    m = m[[len(f) == 5 for f in m.dfive]]
+    m["rim_a"] = (m.zone == "rim").astype(float)
+    m["rim_m"] = m.rim_a * m.made.astype(float)
+    team_of = {(g, str(e)): t for g, e, t in d[["gid", "eid", "team"]].itertuples(index=False)}
+    rows = []
+    for g, f, ra, rm in zip(m.gid.values, m.dfive.values, m.rim_a.values, m.rim_m.values):
+        for e in f:
+            rows.append((str(e), g, ra, rm))
+    on = pd.DataFrame(rows, columns=["eid", "gid", "rim_a", "rim_m"])
+    on["fga"] = 1.0
+    on["dteam"] = [team_of.get((g, e)) for g, e in zip(on.gid, on.eid)]
+    on = on[on.dteam.notna()]
+    # the opponent's shots in all of the defensive team's clean games: on + off
+    tm = d.drop_duplicates(["gid", "team"])[["gid", "team", "tm_opp"]]
+    dmap = {(g, str(o)): t for g, t, o in tm.itertuples(index=False)}
+    m["dteam"] = [dmap.get((g, str(t))) for g, t in zip(m.gid, m.team)]
+    T = m[m.dteam.notna()].groupby("dteam").agg(fga=("rim_a", "size"), rim_a=("rim_a", "sum"), rim_m=("rim_m", "sum"))
+    a = on.groupby(["eid", "dteam"]).agg(fga=("fga", "sum"), rim_a=("rim_a", "sum"), rim_m=("rim_m", "sum")).reset_index()
+    a = a.join(T.add_prefix("T"), on="dteam")
+    with np.errstate(divide="ignore", invalid="ignore"):
+        on_fg = 100 * a.rim_m / a.rim_a.where(a.rim_a > 0)
+        off_fg = 100 * (a.Trim_m - a.rim_m) / (a.Trim_a - a.rim_a).where(a.Trim_a - a.rim_a > 0)
+        on_rt = 100 * a.rim_a / a.fga.where(a.fga > 0)
+        off_rt = 100 * (a.Trim_a - a.rim_a) / (a.Tfga - a.fga).where(a.Tfga - a.fga > 0)
+    a["rim_fg"], a["rim_rate"], a["n"] = on_fg - off_fg, on_rt - off_rt, a.rim_a
+    a = a.sort_values("fga", ascending=False).drop_duplicates("eid").set_index("eid")
+    return a[["rim_fg", "rim_rate", "n"]]
+
+
 FACTOR_KEYS = ("fga", "fgm", "fg3m", "fta", "tov", "oreb", "dreb")
 COURT_FACTORS = ("oc_efg", "oc_tov", "oc_orb", "oc_ftr", "oc_oefg", "oc_otov", "oc_drb", "oc_oftr")
 
@@ -448,9 +501,11 @@ def player_season(season, gen, public, teams_cache, log):
     oo, lg3, lgft = onoff_table(season, pg)
     imp = (load_json(os.path.join(HOME, "impact", f"{season}.json")) or {}).get("players", {})
     cf = court_factors(season, pg)
+    rp = rim_protection(season, d)
     if not tracked(season)["court"]:         # §3: a season that failed its gate shows no on/off or RAPM
         oo = oo.iloc[0:0] if len(oo) else oo
         cf = cf.iloc[0:0]
+        rp = rp.iloc[0:0]
         imp = {e: {"bi": v.get("bi")} for e, v in imp.items()}
     xf = pd.DataFrame()
     try:
@@ -488,6 +543,8 @@ def player_season(season, gen, public, teams_cache, log):
     V["def_faced"] = {"r": [rnd(faced.get(e, np.nan), 2) for e in idx]}
     V["onoff"] = {"r": [rnd(oo.onoff.get(e, np.nan) if len(oo) else None, 1) for e in idx]}
     V["onoff_luck"] = {"r": [rnd(oo.onoff_luck.get(e, np.nan) if len(oo) else None, 1) for e in idx]}
+    V["rimp_fg"] = {"r": [rnd(rp.rim_fg.get(e, np.nan) if len(rp) else None, 1) for e in idx]}
+    V["rimp_rate"] = {"r": [rnd(rp.rim_rate.get(e, np.nan) if len(rp) else None, 1) for e in idx]}
     for k in COURT_FACTORS:
         V[k] = {"r": [rnd(cf[k].get(e, np.nan) if len(cf) else None, 1) for e in idx]}
     for k in ("rapm", "rapm_o", "rapm_d", "bi"):
@@ -508,6 +565,7 @@ def player_season(season, gen, public, teams_cache, log):
     N["on_poss"] = [rnd(oo.on_poss.get(e, np.nan) if len(oo) else None, 0) for e in idx]
     N["n_clk"] = [rnd(lc.n.get(e, np.nan) if len(lc) else None, 0) for e in idx]
     N["n_late"] = [rnd(lc.late.get(e, np.nan) if len(lc) else None, 0) for e in idx]
+    N["n_rimd"] = [rnd(rp.n.get(e, np.nan) if len(rp) else None, 0) for e in idx]
     N["n_loc"] = [rnd(xf.n.get(e, np.nan) if len(xf) else None, 0) for e in idx]
     conf = {k: v.get("conf") for k, v in ids["teams"].items()}
     P = []

@@ -123,6 +123,10 @@ STATS = [
     # ---------------------------------------------------------------- Defense
     R("stl_pct", "Steal %", "Defense", "skill", "pct1", "Steals per 100 defensive possessions.", "STL ÷ defensive possessions", ESPN, "", n="dposs"),
     R("blk_pct", "Block %", "Defense", "skill", "pct1", "Share of opponents' two-point tries blocked.", "BLK ÷ opponent 2PA in the player's minutes", ESPN, "", n="n_blkd"),
+    R("rimp_fg", "Rim protection: opponent FG%", "Defense", "skill", "sgn1", "Opponents' FG% at the rim with him on the floor minus off, in percentage points. Lower is better; the percentile is flipped. Raw on/off: it does not know who else was out there, but it is the closest thing college data has to rim protection.",
+      "Opponent rim FGM ÷ rim FGA on, minus off. Each shot goes to the defensive five on/off credits its possession to", f"{LIN}. {LOC}", "Clean-lineup games only; low sample under 100 opponent rim tries with him on.", lower=True, family="court", start="2025-26", n="n_rimd"),
+    R("rimp_rate", "Rim protection: opponent rim share", "Defense", "skill", "sgn1", "How much of the opponent's shooting happens at the rim with him on the floor minus off, in percentage points. Lower is better; the percentile is flipped.",
+      "Opponent rim FGA ÷ FGA on, minus off", f"{LIN}. {LOC}", "Clean-lineup games only.", lower=True, family="court", start="2025-26", n="n_rimd"),
     R("pf", "Fouls", "Defense", "skill", "per", "Fouls per 70 or per 100. Lower is better; the percentile is flipped.", "PF ÷ defensive possessions", ESPN, PER, lower=True, n="dposs"),
     # ---------------------------------------------------------------- Context
     R("usg", "Usage %", "Context", "context", "pct1", "Share of the team's plays finished while on the floor.", "(FGA + 0.475 FTA + TOV) ÷ the team's in the player's minutes", ESPN, "How much, not how good.", n="poss"),

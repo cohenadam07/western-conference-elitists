@@ -112,7 +112,11 @@ def check_tables(season):
     sc = shot_counts(season)
     P = pd.read_pickle(os.path.join(d, "pg.pkl"))
     P = P.assign(gid=P.gid.astype(str), eid=P.eid.astype(str)).set_index(["gid", "eid"])
+    G = pd.read_pickle(os.path.join(d, "games.pkl"))
+    d1 = set(G[G.non_d1 == 0].gid.astype(str))
     off = 0
+    for k in KEYS:
+        facts[f"known_id_gap_{k}"] = 0
     for g, pre in ((0, "c_"), (1, "g_")):
         s = sc.xs(g, level="g") if g in sc.index.get_level_values("g") else sc.iloc[0:0]
         for k in KEYS:
@@ -123,8 +127,11 @@ def check_tables(season):
             have = P[col].fillna(0.0)
             want = s[k].reindex(have.index).fillna(0.0)
             extra = s[k][~s.index.isin(have.index)]
+            # the card counts D1-vs-D1 games only: a man missing from the box of a game against a non-D1
+            # team changes no published number (3 such player-games, all garbage time, 2023-24 and 2024-25)
+            extra = extra[extra.index.get_level_values("gid").isin(d1)]
             known = extra.index.get_level_values("gid").isin(list(KNOWN_ID_GAPS))
-            facts[f"known_id_gap_{k}"] = int((extra[known] != 0).sum())
+            facts[f"known_id_gap_{k}"] += int(extra[known].sum())
             extra = extra[~known]
             bad = (have - want).abs() > 1e-9
             off += int(bad.sum()) + int((extra != 0).sum())
@@ -139,7 +146,6 @@ def check_tables(season):
         if (parts < -1e-9).any():
             probs.append(f"{season}: {int((parts < -1e-9).sum())} player-games with more rim and three assists than assists")
     # ranges, D1 games with play-by-play, garbage time out, per team-game
-    G = pd.read_pickle(os.path.join(d, "games.pkl"))
     ok = set(G[(G.non_d1 == 0) & G.pbp_ok].gid.astype(str))
     s0 = sc.xs(0, level="g") if 0 in sc.index.get_level_values("g") else sc.iloc[0:0]
     s0 = s0[s0.index.get_level_values("gid").isin(ok)]
@@ -325,6 +331,80 @@ def check_court_published(season, public):
     return probs, {"court_values": n, "court_differ": off}
 
 
+def check_rimp_published(season, public):
+    """Rim protection, by plain loops: each shot to its possession by walking that game's possessions,
+    against the published file (build.rim_protection joins with merge_asof)."""
+    base = os.path.join(SZ.OUT, season)
+    p = os.path.join(public, "cbb", "s", f"{season}.json.gz")
+    if not all(os.path.exists(x) for x in (p, os.path.join(base, "poss.pkl"), os.path.join(base, "shots.pkl"))):
+        return [], {"rimp": "no possession log"}
+    with gzip.open(p, "rt") as fh:
+        doc = json.load(fh)
+    if "rimp_fg" not in doc["values"] or all(v is None for v in doc["values"]["rimp_fg"]["r"]):
+        return [], {"rimp": "not shown this season"}
+    PG = pd.read_pickle(os.path.join(base, "pg.pkl"))
+    G = pd.read_pickle(os.path.join(base, "games.pkl"))
+    ok = set(G[(G.non_d1 == 0) & G.lineup_ok & G.pbp_ok].gid)
+    poss = {}
+    for r in pd.read_pickle(os.path.join(base, "poss.pkl")).itertuples(index=False):
+        if r.gid in ok and r.g == 0:
+            poss.setdefault((r.gid, r.team, r.period), []).append((float(r.start), float(r.end), r.dfive))
+    for v in poss.values():
+        v.sort(key=lambda x: x[0])          # smallest start first
+    team_of, side = {}, {}
+    for g, e, t, o in PG[PG.gid.isin(ok)][["gid", "eid", "team"]].assign(o=None).itertuples(index=False):
+        team_of[(g, str(e))] = t
+    for r in pd.read_pickle(os.path.join(base, "tg.pkl")).itertuples(index=False):
+        side[(r.gid, str(r.opp))] = r.team    # the defending team against this offense
+    on, tot = {}, {}
+    for sh in pd.read_pickle(os.path.join(base, "shots.pkl")).itertuples(index=False):
+        if sh.gid not in ok or sh.g != 0:
+            continue
+        five = None
+        for start, end, f in poss.get((sh.gid, sh.team, sh.period), []):
+            if start >= sh.clock:
+                if sh.clock >= end - 1e-9:
+                    five = f
+                break
+        if five is None or len(five) != 5:
+            continue
+        dt = side.get((sh.gid, str(sh.team)))
+        if dt is None:
+            continue
+        rim = 1.0 if sh.zone == "rim" else 0.0
+        x = tot.setdefault(dt, [0.0, 0.0, 0.0])
+        x[0] += 1; x[1] += rim; x[2] += rim * float(sh.made)  # noqa: E702
+        for e in five:
+            t = team_of.get((sh.gid, str(e)))
+            if t is None:
+                continue
+            y = on.setdefault((str(e), t), [0.0, 0.0, 0.0])
+            y[0] += 1; y[1] += rim; y[2] += rim * float(sh.made)  # noqa: E702
+    best = {}
+    for (e, t), y in on.items():
+        if e not in best or y[0] > on[(e, best[e])][0]:
+            best[e] = t
+    probs, n, off = [], 0, 0
+    for i, row in enumerate(doc["players"]):
+        e = str(row[0])
+        if e not in best:
+            continue
+        a, b = on[(e, best[e])], tot[best[e]]
+        fo, ro = (b[2] - a[2], b[1] - a[1]), (b[1] - a[1], b[0] - a[0])
+        want_fg = None if not a[1] or not fo[1] else 100 * a[2] / a[1] - 100 * fo[0] / fo[1]
+        want_rt = None if not a[0] or not ro[1] else 100 * a[1] / a[0] - 100 * ro[0] / ro[1]
+        for k, w in (("rimp_fg", want_fg), ("rimp_rate", want_rt)):
+            have = doc["values"][k]["r"][i]
+            n += 1
+            if (have is None) != (w is None) or (w is not None and abs(have - w) > 0.051):
+                off += 1
+                if off <= 6:
+                    probs.append(f"{season}: published {k} for {e} is {have}, the loop gives {None if w is None else round(w, 2)}")
+    if off > 6:
+        probs.append(f"{season}: {off} published rim protection values differ")
+    return probs, {"rimp_values": n, "rimp_differ": off}
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("mode", nargs="?", default="check", choices=("check", "tables", "gate", "cases"))
@@ -348,6 +428,9 @@ def main(argv):
                 p += q
                 f.update(g)
                 q, g = check_court_published(s, a.public)
+                p += q
+                f.update(g)
+                q, g = check_rimp_published(s, a.public)
                 p += q
                 f.update(g)
             print(s, json.dumps(f))
