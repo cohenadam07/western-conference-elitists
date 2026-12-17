@@ -224,6 +224,84 @@ def onoff_table(season, pg):
     return a[["onoff", "onoff_luck", "on_poss"]], lg3, lgft
 
 
+LATE_CLOCK = 20.0        # context.py's "late" bucket: 20 seconds or more since the possession began or the last offensive rebound
+
+
+def late_clock(season, d):
+    """1.7.0: share of a man's shots taken late in the (estimated) shot clock, and his eFG% on them. The feed
+    has no shot clock; each shot's seconds since its possession began or since the last offensive rebound
+    is rebuild.py's estimate (t_in, 2025-26 on). D1 games with play-by-play, garbage time out."""
+    p = os.path.join(SZ.OUT, season, "shots.pkl")
+    if not os.path.exists(p):
+        return pd.DataFrame(columns=["n", "late", "share", "efg"])
+    S = pd.read_pickle(p)
+    if "t_in" not in S.columns:
+        return pd.DataFrame(columns=["n", "late", "share", "efg"])
+    ok = set(d[d.pbp_ok].gid)
+    S = S[S.gid.isin(ok) & (S.g == 0) & S.eid.notna()].copy()
+    S["t_in"] = pd.to_numeric(S.t_in, errors="coerce")
+    S = S[S.t_in.notna()]
+    if not len(S):
+        return pd.DataFrame(columns=["n", "late", "share", "efg"])
+    S["late"] = (S.t_in >= LATE_CLOCK).astype(float)
+    S["lpts"] = S.late * S.made.astype(float) * np.where(S.three.astype(int) == 1, 1.5, 1.0)
+    a = S.groupby(S.eid.astype(str)).agg(n=("late", "size"), late=("late", "sum"), lpts=("lpts", "sum"))
+    a["share"] = 100 * a.late / a.n
+    a["efg"] = 100 * a.lpts / a.late.where(a.late > 0)
+    return a
+
+
+FACTOR_KEYS = ("fga", "fgm", "fg3m", "fta", "tov", "oreb", "dreb")
+COURT_FACTORS = ("oc_efg", "oc_tov", "oc_orb", "oc_ftr", "oc_oefg", "oc_otov", "oc_drb", "oc_oftr")
+
+
+def factors(fga, fgm, fg3m, fta, tov, oreb, oppdreb):
+    """The offensive four factors of one side's counts, as percentages (free-throw rate per 100 FGA)."""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return dict(efg=100 * (fgm + 0.5 * fg3m) / np.where(fga > 0, fga, np.nan),
+                    tov=100 * tov / np.where(fga + 0.475 * fta + tov > 0, fga + 0.475 * fta + tov, np.nan),
+                    orb=100 * oreb / np.where(oreb + oppdreb > 0, oreb + oppdreb, np.nan),
+                    ftr=100 * fta / np.where(fga > 0, fga, np.nan))
+
+
+def court_factors(season, pg):
+    """1.7.0: the four factors, both ends, with the player on the floor minus off, in the same clean-lineup
+    D1 games and on the same possessions as on/off (the t_ and o_ on-court counts rebuild.py credits to
+    the ten of each possession), garbage time out. Raw, like on/off."""
+    d = pg[(pg.lineup_ok) & (pg.non_d1 == 0)]
+    if not len(d):
+        return pd.DataFrame(columns=list(COURT_FACTORS))
+    z = pd.read_pickle(os.path.join(SZ.OUT, season, "pg.pkl"))
+    z = z[~(z["min"].gt(0) | z.sec.gt(0)) & (z.pos_o + z.pos_d).gt(0) & z.gid.isin(set(d.gid))]
+    cols = ["t_" + k for k in FACTOR_KEYS] + ["o_" + k for k in FACTOR_KEYS]
+    if len(z):
+        d = pd.concat([d, z[["eid", "team", "gid", "pos_o"] + cols].fillna(0.0)], ignore_index=True)
+    on = d[["eid", "team", "pos_o"] + cols].fillna(0.0).groupby(["eid", "team"]).sum()
+    T = pd.read_pickle(os.path.join(SZ.OUT, season, "tg.pkl"))
+    T = T[T.gid.isin(set(d.gid))]
+    x = pd.DataFrame({"gid": T.gid.values, "team": T.team.values, "opp": T.opp.values})
+    for k in FACTOR_KEYS:
+        x[k] = (T["p_" + k] - T["pg_" + k]).values
+    m = x.merge(x.drop(columns="opp").rename(columns={"team": "opp", **{k: "O" + k for k in FACTOR_KEYS}}), on=["gid", "opp"])
+    tt = m.groupby("team")[list(FACTOR_KEYS) + ["O" + k for k in FACTOR_KEYS]].sum()
+    a = on.reset_index().join(tt, on="team")
+    g = lambda c: a[c].values.astype(float)  # noqa: E731
+    mine_on = factors(*(g("t_" + k) for k in ("fga", "fgm", "fg3m", "fta", "tov", "oreb")), g("o_dreb"))
+    mine_off = factors(*(g(k) - g("t_" + k) for k in ("fga", "fgm", "fg3m", "fta", "tov", "oreb")), g("Odreb") - g("o_dreb"))
+    them_on = factors(*(g("o_" + k) for k in ("fga", "fgm", "fg3m", "fta", "tov", "oreb")), g("t_dreb"))
+    them_off = factors(*(g("O" + k) - g("o_" + k) for k in ("fga", "fgm", "fg3m", "fta", "tov", "oreb")), g("dreb") - g("t_dreb"))
+    a["oc_efg"] = mine_on["efg"] - mine_off["efg"]
+    a["oc_tov"] = mine_on["tov"] - mine_off["tov"]
+    a["oc_orb"] = mine_on["orb"] - mine_off["orb"]
+    a["oc_ftr"] = mine_on["ftr"] - mine_off["ftr"]
+    a["oc_oefg"] = them_on["efg"] - them_off["efg"]
+    a["oc_otov"] = them_on["tov"] - them_off["tov"]
+    a["oc_drb"] = (100 - them_on["orb"]) - (100 - them_off["orb"])     # his side's defensive rebound %
+    a["oc_oftr"] = them_on["ftr"] - them_off["ftr"]
+    a = a.sort_values("pos_o", ascending=False).drop_duplicates("eid").set_index("eid")
+    return a[list(COURT_FACTORS)]
+
+
 # ---------------------------------------------------------------- lineups
 class Acc:
     __slots__ = ("sec", "p", "q", "pts", "opts", "o3a", "o3m", "oft", "oftm", "games")
@@ -369,8 +447,10 @@ def player_season(season, gen, public, teams_cache, log):
     aj_n, aj_g = adjusted_tables(d, adj_keys, False, method), adjusted_tables(d, adj_keys, True, method)
     oo, lg3, lgft = onoff_table(season, pg)
     imp = (load_json(os.path.join(HOME, "impact", f"{season}.json")) or {}).get("players", {})
+    cf = court_factors(season, pg)
     if not tracked(season)["court"]:         # §3: a season that failed its gate shows no on/off or RAPM
         oo = oo.iloc[0:0] if len(oo) else oo
+        cf = cf.iloc[0:0]
         imp = {e: {"bi": v.get("bi")} for e, v in imp.items()}
     xf = pd.DataFrame()
     try:
@@ -379,6 +459,7 @@ def player_season(season, gen, public, teams_cache, log):
             xf, _ = X.apply(season)
     except Exception as e:  # noqa
         log(f"xfg skipped for {season}: {e}")
+    lc = late_clock(season, d)
     # sos and pace
     opp_net = d.tm_opp.map({t: v["net"] for t, v in rat["teams"].items()}).astype(float)
     sos = (opp_net * d["min"]).groupby(d.eid.values).sum() / d["min"].where(opp_net.notna(), 0).groupby(d.eid.values).sum().replace(0, np.nan)
@@ -407,9 +488,13 @@ def player_season(season, gen, public, teams_cache, log):
     V["def_faced"] = {"r": [rnd(faced.get(e, np.nan), 2) for e in idx]}
     V["onoff"] = {"r": [rnd(oo.onoff.get(e, np.nan) if len(oo) else None, 1) for e in idx]}
     V["onoff_luck"] = {"r": [rnd(oo.onoff_luck.get(e, np.nan) if len(oo) else None, 1) for e in idx]}
+    for k in COURT_FACTORS:
+        V[k] = {"r": [rnd(cf[k].get(e, np.nan) if len(cf) else None, 1) for e in idx]}
     for k in ("rapm", "rapm_o", "rapm_d", "bi"):
         V[k] = {"r": [rnd((imp.get(e) or {}).get(k), 1) for e in idx]}
     V["shotmk"] = {"r": [rnd(100 * (xf.efg.get(e, np.nan) - xf.xefg.get(e, np.nan)), 1) if len(xf) else None for e in idx]}
+    V["late_share"] = {"r": [rnd(lc.share.get(e, np.nan) if len(lc) else None, 1) for e in idx]}
+    V["late_efg"] = {"r": [rnd(lc.efg.get(e, np.nan) if len(lc) else None, 1) for e in idx]}
     V["xefg"] = {"r": [rnd(100 * xf.xefg.get(e, np.nan), 1) if len(xf) else None for e in idx]}
     N = {k: [rnd(x, 0) for x in tb_nog[k].values] for k in ("poss", "n_fga", "n_fg3a", "n_fta", "n_u", "n_rim", "n_pnt", "n_mid", "n_c3", "n_ab3", "n_fg", "n_tr", "n_pposs")}
     N["dposs"] = [rnd(tot_nog.dposs.get(e), 0) for e in idx]
@@ -421,6 +506,8 @@ def player_season(season, gen, public, teams_cache, log):
     N["n_blkd"] = [rnd(float(tot_nog.Ofga.get(e, 0)) - float(tot_nog.Ofg3a.get(e, 0)), 0) for e in idx]
     N["rapm_n"] = [(imp.get(e) or {}).get("rapm_n") for e in idx]
     N["on_poss"] = [rnd(oo.on_poss.get(e, np.nan) if len(oo) else None, 0) for e in idx]
+    N["n_clk"] = [rnd(lc.n.get(e, np.nan) if len(lc) else None, 0) for e in idx]
+    N["n_late"] = [rnd(lc.late.get(e, np.nan) if len(lc) else None, 0) for e in idx]
     N["n_loc"] = [rnd(xf.n.get(e, np.nan) if len(xf) else None, 0) for e in idx]
     conf = {k: v.get("conf") for k, v in ids["teams"].items()}
     P = []
