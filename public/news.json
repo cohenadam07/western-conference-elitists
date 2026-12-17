@@ -1,6 +1,42 @@
 {
-  "generated_at": "2026-12-17T13:05:10.807633+00:00",
+  "generated_at": "2026-12-17T19:05:17.857088+00:00",
   "headlines": [
+    {
+      "id": "98aac78ee1b39e9f",
+      "title": "Celtics sign Brad Stevens to multi-year contract extension",
+      "url": "https://sports.yahoo.com/nba/articles/celtics-sign-brad-stevens-multi-095343969.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-17T09:53:43+00:00",
+      "also_covered_by": [
+        "RealGM",
+        "CBS Sports NBA",
+        "ESPN NBA"
+      ],
+      "wce_line": "Stevens has overseen the Boston Celtics' journey to two NBA Finals and three Eastern Conference Finals during his six years as president of basketball operations.",
+      "players": []
+    },
+    {
+      "id": "99e6fc834d45ccd4",
+      "title": "Nikola Jokic, Ja Morant Fined $25K By NBA",
+      "url": "https://www.hoopsrumors.com/2026/12/nikola-jokic-ja-morant-fined-25k-by-nba.html",
+      "outlet": "Hoops Rumors",
+      "published": "2026-12-17T16:04:20+00:00",
+      "also_covered_by": [
+        "ESPN NBA",
+        "Yahoo Sports NBA"
+      ],
+      "wce_line": "Both players involved in the altercation were assessed a $25K fine by the NBA.",
+      "players": [
+        {
+          "name": "Nikola Jokić",
+          "savant_url": "/nba-savant?p=203999"
+        },
+        {
+          "name": "Ja Morant",
+          "savant_url": "/nba-savant?p=1629630"
+        }
+      ]
+    },
     {
       "id": "97e44a54b05de45f",
       "title": "Nuggets Eyeing Derrick Jones Jr., Kris Dunn, Max Strus In Clippers Talks",
@@ -8,10 +44,9 @@
       "outlet": "RealGM",
       "published": "2026-12-17T02:17:26+00:00",
       "also_covered_by": [
-        "Yahoo Sports NBA",
         "ESPN NBA"
       ],
-      "wce_line": "The Nuggets aim to acquire players with expiring contracts, focusing on Derrick Jones Jr., Kris Dunn, and Max Strus, who bring varied skills but face tight trade deadlines.",
+      "wce_line": "The Nuggets are interested in players with diverse skill sets, including Derrick Jones Jr.'s defensive prowess and Kris Dunn's playmaking ability.",
       "players": [
         {
           "name": "Derrick Jones Jr.",
@@ -28,15 +63,49 @@
       ]
     },
     {
-      "id": "81ab91a27abcb0e0",
-      "title": "Nuggets trade former Arizona stars Aaron Gordon, Zeke Nnaji to Clippers",
-      "url": "https://sports.yahoo.com/nba/articles/nuggets-trade-former-arizona-stars-035225196.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T03:52:25+00:00",
+      "id": "c59b2414a73dbf4b",
+      "title": "Aaron Gordon trade grades: Nuggets go all-in on this season with no exit strategy; Clippers add valuable asset",
+      "url": "https://www.cbssports.com/nba/news/aaron-gordon-trade-grades-nuggets-clippers-rui-hachimura-derrick-jones-kris-dunn/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-17T05:25:31+00:00",
+      "also_covered_by": [
+        "ESPN NBA"
+      ],
+      "wce_line": "Aaron Gordon's trade ends his tenure with the Nuggets, where he struggled this season with low efficiency and usage rates.",
+      "players": [
+        {
+          "name": "Aaron Gordon",
+          "savant_url": "/nba-savant?p=203932"
+        }
+      ]
+    },
+    {
+      "id": "690456dd90ee530e",
+      "title": "Tyrese Haliburton Suffers Hamstring Injury, Will Undergo MRI",
+      "url": "https://basketball.realgm.com/wiretap/288871/Tyrese-Haliburton-Suffers-Hamstring-Injury-Will-Undergo-MRI",
+      "outlet": "RealGM",
+      "published": "2026-12-17T06:15:49+00:00",
       "also_covered_by": [
         "Hoops Rumors"
       ],
-      "wce_line": "Zeke Nnaji's box plus-minus ranks in the 90th percentile of the league this season, despite limited playing time.",
+      "wce_line": "Haliburton's recent injury has halted his impressive start, as he leads the league in assists and box plus/minus percentiles.",
+      "players": [
+        {
+          "name": "Tyrese Haliburton",
+          "savant_url": "/nba-savant?p=1630169"
+        }
+      ]
+    },
+    {
+      "id": "16e3e97a70c85360",
+      "title": "Winners, losers from Nuggets trading Aaron Gordon, Zeke Nnaji to Clippers for three players",
+      "url": "https://sports.yahoo.com/nba/articles/winners-losers-nuggets-trading-aaron-104515053.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-17T10:45:15+00:00",
+      "also_covered_by": [
+        "Hoops Rumors"
+      ],
+      "wce_line": "Denver Nuggets gain plus defenders Jones and Dunn, improving their defense and bench depth, aligning with their goal of sustained success.",
       "players": [
         {
           "name": "Aaron Gordon",
@@ -49,40 +118,6 @@
       ]
     },
     {
-      "id": "edb41c5b71005cd0",
-      "title": "Aaron Gordon trade grades: Who won big Nuggets-Clippers deal?",
-      "url": "https://sports.yahoo.com/nba/articles/aaron-gordon-trade-grades-won-034132201.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T03:41:32+00:00",
-      "also_covered_by": [
-        "SB Nation NBA"
-      ],
-      "wce_line": "The trade gives the Clippers a needed first-round pick while improving their shooting options with Rui Hachimura and Derrick Jones Jr.",
-      "players": [
-        {
-          "name": "Aaron Gordon",
-          "savant_url": "/nba-savant?p=203932"
-        }
-      ]
-    },
-    {
-      "id": "5c6b867f29a3c86d",
-      "title": "Darryn Peterson Expected To Miss 1-2 Weeks With Strained Groin",
-      "url": "https://basketball.realgm.com/wiretap/288853/Darryn-Peterson-Expected-To-Miss-1-2-Weeks-With-Strained-Groin",
-      "outlet": "RealGM",
-      "published": "2026-12-15T19:12:39+00:00",
-      "also_covered_by": [
-        "Hoops Rumors"
-      ],
-      "wce_line": "The Jazz's core finally reunited, but Darryn Peterson's strained groin will keep him out for 1-2 weeks.",
-      "players": [
-        {
-          "name": "Darryn Peterson",
-          "savant_url": "/nba-savant?p=1643408"
-        }
-      ]
-    },
-    {
       "id": "f171eda04927f277",
       "title": "Damian Lillard Under NBA Panel Review For Possible New Blood Clot",
       "url": "https://basketball.realgm.com/wiretap/288854/Damian-Lillard-Under-NBA-Panel-Review-For-Possible-New-Blood-Clot",
@@ -91,7 +126,7 @@
       "also_covered_by": [
         "CBS Sports NBA"
       ],
-      "wce_line": "Lillard, averaging 20.9 points and shooting 34.1% from three, faces another fitness test after missing nearly three weeks due to a potential new blood clot.",
+      "wce_line": "Lillard, averaging 20.9 points and shooting 34.1% from three, faces another fitness-to-play review due to a new blood clot in his right calf.",
       "players": [
         {
           "name": "Damian Lillard",
@@ -100,36 +135,39 @@
       ]
     },
     {
-      "id": "75f3ff12f5e077be",
-      "title": "Michael Porter Jr-Trey Murphy III trade grades for Nets-Pelicans midnight blockbuster",
-      "url": "https://www.sbnation.com/nba/1139244/michael-porter-jr-trey-murphy-iii-trade-grades-for-nets-pelicans-midnight-blockbuster",
-      "outlet": "SB Nation NBA",
-      "published": "2026-12-11T15:52:39+00:00",
+      "id": "ec3d12c2de378ff0",
+      "title": "👀 Marks' trade season preview: Players, picks, deals to watch",
+      "url": "https://www.espn.com/nba/story/_/id/50782048/trade-deadline-preview-30-team-priorities",
+      "outlet": "ESPN NBA",
+      "published": "2026-12-17T16:06:09+00:00",
       "also_covered_by": [
-        "CBS Sports NBA"
+        "Yahoo Sports NBA"
       ],
-      "wce_line": "The trade includes a draft pick that could become the No. 18 overall selection, giving New Orleans a potentially valuable asset.",
-      "players": [
-        {
-          "name": "Michael Porter Jr.",
-          "savant_url": "/nba-savant?p=1629008"
-        },
-        {
-          "name": "Trey Murphy III",
-          "savant_url": "/nba-savant?p=1630530"
-        }
-      ]
+      "wce_line": "Brooklyn Nets' trade prospects include veterans Julius Randle, Keon Ellis, and Moritz Wagner, alongside their first-round draft pick Mikel Brown Jr., as they navigate roster adjustments before the February deadline.",
+      "players": []
     },
     {
-      "id": "c3b10280c9623e71",
-      "title": "Nuggets shake things up, trade Gordon, Nnaji, picks to Clippers for Hachimura, Jones Jr., Dunn",
-      "url": "https://sports.yahoo.com/nba/articles/nuggets-shake-things-reportedly-trade-044841676.html",
+      "id": "68c0ce4717cf4341",
+      "title": "The Rockets’ terrifying new offense is the NBA’s best, and it should be built to last",
+      "url": "https://sports.yahoo.com/nba/articles/rockets-terrifying-offense-nba-best-171600215.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T04:48:41+00:00",
+      "published": "2026-12-17T17:16:00+00:00",
       "also_covered_by": [
-        "ESPN NBA"
+        "SB Nation NBA"
       ],
-      "wce_line": "The trade aims to bolster Denver's defense and depth, bringing in players like Rui Hachimura and Derrick Jones Jr., who can provide scoring and shooting from beyond the arc.",
+      "wce_line": "When Fred VanVleet returned from injury, the Rockets' offense improved significantly, reducing turnovers and becoming the NBA's best offensive team.",
+      "players": []
+    },
+    {
+      "id": "e3cf29ad97caa9b5",
+      "title": "2027 NBA draft rankings: Updated top 100 prospects",
+      "url": "https://www.espn.com/nba/story/_/id/50379717/2027-nba-draft-rankings-top-100-prospects",
+      "outlet": "ESPN NBA",
+      "published": "2026-12-17T10:32:53+00:00",
+      "also_covered_by": [
+        "SB Nation NBA"
+      ],
+      "wce_line": "NBA teams remain skeptical about the depth of talent, citing underwhelming performances from most prospects so far this season.",
       "players": []
     },
     {
@@ -141,59 +179,17 @@
       "also_covered_by": [
         "ESPN NBA"
       ],
-      "wce_line": "The Seattle expansion process is expected to drag into 2027, delaying the return of an NBA team to the city that last hosted one in 1979.",
+      "wce_line": "The Seattle expansion process is expected to drag into 2027, delaying the return of an NBA franchise to the city where the SuperSonics once won the championship in 1979.",
       "players": []
     },
     {
-      "id": "d9d778ddc13fb984",
-      "title": "NBA To Retain USA Vs The World Format For 2027 All-Star Game",
-      "url": "https://basketball.realgm.com/wiretap/288848/NBA-To-Retain-USA-Vs-The-World-Format-For-2027-All-Star-Game",
-      "outlet": "RealGM",
-      "published": "2026-12-15T14:23:02+00:00",
-      "also_covered_by": [
-        "CBS Sports NBA"
-      ],
-      "wce_line": "The 2027 All-Star Game will include a mini-tournament format with two US-based teams competing against an international team.",
-      "players": []
-    },
-    {
-      "id": "700c8b9b7bdf2c85",
-      "title": "Kyrie Irving Leaves Mavs' Win With Knee Soreness",
-      "url": "https://basketball.realgm.com/wiretap/288872/Kyrie-Irving-Leaves-Mavs-Win-With-Knee-Soreness",
-      "outlet": "RealGM",
-      "published": "2026-12-17T06:24:43+00:00",
+      "id": "9bf167cf1816fa19",
+      "title": "Luka Dončić's 'absurd' first quarter breaks Kobe Bryant's Lakers record, makes point guard history",
+      "url": "https://www.cbssports.com/nba/news/luka-doncic-first-quarter-lakers-record-kobe-bryant-timberwolves/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-17T18:34:23+00:00",
       "also_covered_by": [],
-      "wce_line": "Kyrie Irving's left knee soreness is from the same injury that sidelined him since March 2025.",
-      "players": [
-        {
-          "name": "Kyrie Irving",
-          "savant_url": "/nba-savant?p=202681"
-        }
-      ]
-    },
-    {
-      "id": "690456dd90ee530e",
-      "title": "Tyrese Haliburton Suffers Hamstring Injury, Will Undergo MRI",
-      "url": "https://basketball.realgm.com/wiretap/288871/Tyrese-Haliburton-Suffers-Hamstring-Injury-Will-Undergo-MRI",
-      "outlet": "RealGM",
-      "published": "2026-12-17T06:15:49+00:00",
-      "also_covered_by": [],
-      "wce_line": "Haliburton's injury could impact his league-leading assist percentage at 99th percentile.",
-      "players": [
-        {
-          "name": "Tyrese Haliburton",
-          "savant_url": "/nba-savant?p=1630169"
-        }
-      ]
-    },
-    {
-      "id": "fbf6aa7acbab732c",
-      "title": "Lakers survive blowing another 20-point lead as Luka Doncic makes NBA history",
-      "url": "https://sports.yahoo.com/nba/articles/lakers-survive-blowing-another-20-060842265.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T06:08:42+00:00",
-      "also_covered_by": [],
-      "wce_line": "Luka Doncic's scorching start, scoring 31 points in the first quarter and breaking a franchise record, set the stage for the Lakers' early 20-point lead against the Timberwolves.",
+      "wce_line": "Dončić scored 31 points in the first quarter, breaking Kobe Bryant's single-quarter Lakers record and showcasing his elite scoring ability.",
       "players": [
         {
           "name": "Luka Dončić",
@@ -202,28 +198,77 @@
       ]
     },
     {
-      "id": "e3268aae83962ace",
-      "title": "Jordan Clarkson still hasn’t resumed basketball activities as plantar fasciitis issue lingers",
-      "url": "https://sports.yahoo.com/nba/articles/jordan-clarkson-still-hasn-t-053101496.html",
+      "id": "d8f2154afbe82aea",
+      "title": "Lakers’ NBA Finals hero drops controversial stance on LeBron James statue debate",
+      "url": "https://sports.yahoo.com/nba/articles/lakers-nba-finals-hero-drops-183228088.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T05:31:01+00:00",
+      "published": "2026-12-17T18:32:28+00:00",
       "also_covered_by": [],
-      "wce_line": "Jordan Clarkson's absence has cost the Knicks more games than they've won this season.",
+      "wce_line": "Metta World Peace argues LeBron James, despite his fluctuating tenure with the Lakers, deserves a statue due to his championship win in 2020.",
       "players": [
         {
-          "name": "Jordan Clarkson",
-          "savant_url": "/nba-savant?p=203903"
+          "name": "LeBron James",
+          "savant_url": "/nba-savant?p=2544"
         }
       ]
     },
     {
-      "id": "c59b2414a73dbf4b",
-      "title": "Aaron Gordon trade grades: Nuggets go all-in on this season with no exit strategy; Clippers add valuable asset",
-      "url": "https://www.cbssports.com/nba/news/aaron-gordon-trade-grades-nuggets-clippers-rui-hachimura-derrick-jones-kris-dunn/",
-      "outlet": "CBS Sports NBA",
-      "published": "2026-12-17T05:25:31+00:00",
+      "id": "14976dc17cb9db81",
+      "title": "Jaylen Brown nearing return? 76ers star could play vs. Mavericks",
+      "url": "https://sports.yahoo.com/nba/articles/jaylen-brown-nearing-return-76ers-181427920.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-17T18:14:27+00:00",
       "also_covered_by": [],
-      "wce_line": "Aaron Gordon's trade ends his tenure with the Nuggets, where he struggled this season, posting below-average stats across multiple categories.",
+      "wce_line": "Jaylen Brown, averaging 21.4 points and 3.4 assists per game, is questionable to play against the Mavericks after missing eight consecutive games with a left hamstring injury.",
+      "players": [
+        {
+          "name": "Jaylen Brown",
+          "savant_url": "/nba-savant?p=1627759"
+        }
+      ]
+    },
+    {
+      "id": "d89d1ec15c9e8e02",
+      "title": "Kings landing spots: Best fits as Sacramento reportedly takes calls on Domantas Sabonis, Zach LaVine, more",
+      "url": "https://www.cbssports.com/nba/news/kings-landing-spots-best-fits-domantas-sabonis-zach-lavine-more/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-17T18:06:33+00:00",
+      "also_covered_by": [],
+      "wce_line": "The Kings' pursuit of trades for Sabonis and Monk could face challenges due to their high salaries and declining roles in Sacramento's lineup.",
+      "players": [
+        {
+          "name": "Domantas Sabonis",
+          "savant_url": "/nba-savant?p=1627734"
+        },
+        {
+          "name": "Zach LaVine",
+          "savant_url": "/nba-savant?p=203897"
+        }
+      ]
+    },
+    {
+      "id": "27a4bb436fb646ea",
+      "title": "Darius Acuff Jr. leads pack in wide-open NBA Rookie of the Year race",
+      "url": "https://sports.yahoo.com/nba/articles/darius-acuff-jr-leads-pack-175128814.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-17T17:51:28+00:00",
+      "also_covered_by": [],
+      "wce_line": "Darius Acuff Jr.'s scoring efficiency ranks among the top in the league, despite his high usage rate and low true shooting percentage.",
+      "players": [
+        {
+          "name": "Darius Acuff Jr.",
+          "savant_url": "/nba-savant?p=1643411"
+        }
+      ]
+    },
+    {
+      "id": "feede9d5376cd86a",
+      "title": "Aaron Gordon's Nuggets tenure should be remembered as one of the all-time great player transformations",
+      "url": "https://www.cbssports.com/nba/news/aaron-gordon-nuggets-all-time-great-player-transformations-nikola-jokic/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-17T17:30:42+00:00",
+      "also_covered_by": [],
+      "wce_line": "Aaron Gordon's tenure with the Nuggets saw him drop from a 36th percentile usage rate to a 38th percentile steal rate, showcasing his role transformation into an elite off-ball slasher.",
       "players": [
         {
           "name": "Aaron Gordon",
@@ -232,13 +277,43 @@
       ]
     },
     {
-      "id": "484f018b33d6027c",
-      "title": "Luka Dončić, Austin Reaves lead Lakers to huge road win over Wolves",
-      "url": "https://sports.yahoo.com/nba/articles/luka-don-austin-reaves-lead-051448699.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T05:14:48+00:00",
+      "id": "872e404950dd11ab",
+      "title": "Inside the NBA's deal with Kawhi Leonard that iced out Steve Ballmer and the Clippers",
+      "url": "https://www.espn.com/nba/story/_/id/50789886/kawhi-leonard-investigation-nba-la-clippers-steve-ballmer",
+      "outlet": "ESPN NBA",
+      "published": "2026-12-17T16:47:49+00:00",
       "also_covered_by": [],
-      "wce_line": "Luka Dončić's scorching first quarter, scoring 31 points and hitting six three-pointers, set the Lakers' huge early lead against the Wolves.",
+      "wce_line": null,
+      "players": [
+        {
+          "name": "Kawhi Leonard",
+          "savant_url": "/nba-savant?p=202695"
+        }
+      ]
+    },
+    {
+      "id": "314a21fd49914cdd",
+      "title": "Austin Reaves credited Lakers for resiliency in second half against Minnesota",
+      "url": "https://sports.yahoo.com/nba/articles/austin-reaves-credited-lakers-resiliency-164500098.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-17T16:45:00+00:00",
+      "also_covered_by": [],
+      "wce_line": "The Lakers' second-half resilience against the Timberwolves, after trailing early in the fourth quarter, showcased their growing character despite recent struggles with lead preservation.",
+      "players": [
+        {
+          "name": "Austin Reaves",
+          "savant_url": "/nba-savant?p=1630559"
+        }
+      ]
+    },
+    {
+      "id": "e35dd42e15f0a3d1",
+      "title": "Lakers’ Luka Doncic, gets real on Austin Reaves’ All-Star campaign",
+      "url": "https://sports.yahoo.com/nba/articles/lakers-luka-doncic-coach-drop-162625216.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-17T16:26:25+00:00",
+      "also_covered_by": [],
+      "wce_line": "Austin Reaves, averaging a career-high 25.4 points and leading the Lakers to a 20-6 start, is on track for an All-Star selection based on his production and impact.",
       "players": [
         {
           "name": "Luka Dončić",
@@ -251,103 +326,32 @@
       ]
     },
     {
-      "id": "3f0d064db6ff4bd9",
-      "title": "Caleb Wilson Cleared For Contact, Still Weeks Away",
-      "url": "https://www.hoopsrumors.com/2026/12/caleb-wilson-cleared-for-contact-still-weeks-away.html",
-      "outlet": "Hoops Rumors",
-      "published": "2026-12-17T05:00:34+00:00",
+      "id": "559f2e290925637d",
+      "title": "Joel Embiid-Anthony Davis trade rumors gaining steam as 76ers coach weighs in",
+      "url": "https://sports.yahoo.com/nba/articles/joel-embiid-anthony-davis-trade-161432054.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-17T16:14:32+00:00",
       "also_covered_by": [],
-      "wce_line": "Caleb Wilson will be reevaluated in two weeks after traveling with the Bulls on a four-game road trip, per K.C. Johnson of the Chicago Sports Network.",
+      "wce_line": "The trade rumors suggest Davis, with his strong defensive skills (Savant percentile context: 93rd in rebounds), could bolster the 76ers' weak interior defense.",
       "players": [
         {
-          "name": "Caleb Wilson",
-          "savant_url": "/nba-savant?p=1643410"
+          "name": "Joel Embiid",
+          "savant_url": "/nba-savant?p=203954"
+        },
+        {
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
         }
       ]
     },
     {
-      "id": "f19488dc5c381663",
-      "title": "Rui Hachimura Teams Up With Two Former Zags",
-      "url": "https://sports.yahoo.com/nba/articles/rui-hachimura-teams-two-former-044208530.html",
+      "id": "1ab0b652ed8d3b43",
+      "title": "Former All-Star sends stern warning to NBA as Luka Doncic, Lakers put league on notice",
+      "url": "https://sports.yahoo.com/nba/articles/former-star-sends-stern-warning-161353091.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T04:42:08+00:00",
+      "published": "2026-12-17T16:13:53+00:00",
       "also_covered_by": [],
-      "wce_line": "Rui Hachimura, who averaged 44.9% shooting and 14.4 points per game with the Clippers last season, joins teammates Julian Strawther and Ryan Nembhard, both of whom played for Gonzaga.",
-      "players": [
-        {
-          "name": "Rui Hachimura",
-          "savant_url": "/nba-savant?p=1629060"
-        }
-      ]
-    },
-    {
-      "id": "ed7aacf2ac5dd63e",
-      "title": "Warriors vs. Pacers player grades: Brandin Podziemski shines in ugly loss",
-      "url": "https://sports.yahoo.com/nba/articles/warriors-vs-pacers-player-grades-043214468.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T04:32:14+00:00",
-      "also_covered_by": [],
-      "wce_line": "Brandin Podziemski continued his strong play, scoring efficiently and driving the offense with a true-shooting percentage in the 83rd percentile.",
-      "players": [
-        {
-          "name": "Brandin Podziemski",
-          "savant_url": "/nba-savant?p=1641764"
-        }
-      ]
-    },
-    {
-      "id": "447d5b57eae5e1e6",
-      "title": "Jalen Brunson’s clutch gene returns to deliver thrilling Knicks win over Pelicans",
-      "url": "https://sports.yahoo.com/nba/articles/jalen-brunson-clutch-gene-returns-041800466.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T04:18:00+00:00",
-      "also_covered_by": [],
-      "wce_line": "Jalen Brunson's clutch play pushed his points per 75 rating to a 97th percentile performance, securing the Knicks' narrow victory.",
-      "players": [
-        {
-          "name": "Jalen Brunson",
-          "savant_url": "/nba-savant?p=1628973"
-        }
-      ]
-    },
-    {
-      "id": "099436a9fa2d4c6f",
-      "title": "Tyrese Haliburton gets more bad injury news with exit vs. Warriors: What we know",
-      "url": "https://sports.yahoo.com/nba/articles/tyrese-haliburton-gets-more-bad-041658867.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T04:16:58+00:00",
-      "also_covered_by": [],
-      "wce_line": null,
-      "players": [
-        {
-          "name": "Tyrese Haliburton",
-          "savant_url": "/nba-savant?p=1630169"
-        }
-      ]
-    },
-    {
-      "id": "6668c1eb78c22309",
-      "title": "Diving deeper into Cavs 130-112 win over Magic: Cavaliers go as James Harden does",
-      "url": "https://sports.yahoo.com/nba/articles/diving-deeper-cavs-130-112-041500195.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T04:15:00+00:00",
-      "also_covered_by": [],
-      "wce_line": "James Harden's 82nd percentile points per 75 indicate his scoring was key in the Cavaliers' victory.",
-      "players": [
-        {
-          "name": "James Harden",
-          "savant_url": "/nba-savant?p=201935"
-        }
-      ]
-    },
-    {
-      "id": "bb78ea21fbc79e68",
-      "title": "Luka Doncic has red-hot start vs. Timberwolves in Lakers return: Points, stats",
-      "url": "https://sports.yahoo.com/nba/articles/luka-doncic-red-hot-vs-032406115.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T03:24:06+00:00",
-      "also_covered_by": [],
-      "wce_line": null,
+      "wce_line": "Luka Doncic's 42 points and historic first-quarter scoring show he remains a top-tier player despite playing through injury.",
       "players": [
         {
           "name": "Luka Dončić",
@@ -356,59 +360,37 @@
       ]
     },
     {
-      "id": "5ea51533e594a08d",
-      "title": "Chris Finch makes his feelings about Luka Doncic’s MVP case clear",
-      "url": "https://sports.yahoo.com/nba/articles/chris-finch-makes-feelings-luka-035253861.html",
+      "id": "a8d453c20c10d2d9",
+      "title": "Report: Sixers ‘have not seriously engaged’ Wizards on Anthony Davis-Joel Embiid trade",
+      "url": "https://sports.yahoo.com/nba/articles/report-sixers-not-seriously-engaged-161302604.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T03:52:53+00:00",
+      "published": "2026-12-17T16:13:02+00:00",
       "also_covered_by": [],
-      "wce_line": "Dončić's scoring and playmaking continue at an elite level, ranking in the 99th percentile in points and assists this season.",
+      "wce_line": "The Sixers are still evaluating their roster after significant offseason moves, including additions like Anfernee Simons and Kentavious Caldwell-Pope.",
       "players": [
         {
-          "name": "Luka Dončić",
-          "savant_url": "/nba-savant?p=1629029"
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
+        },
+        {
+          "name": "Joel Embiid",
+          "savant_url": "/nba-savant?p=203954"
         }
       ]
     },
     {
-      "id": "b2c5c0f4670d0884",
-      "title": "Joe Mazzulla gives Paul George injury update after Celtics win",
-      "url": "https://sports.yahoo.com/nba/articles/joe-mazzulla-gives-paul-george-035252984.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T03:52:52+00:00",
+      "id": "5864f01b5026b609",
+      "title": "Is Keaton Wagler the biggest winner of the Aaron Gordon trade?",
+      "url": "https://www.espn.com/fantasy/basketball/story/_/id/50809277/fantasy-basketball-trade-aaron-gordon-nuggets",
+      "outlet": "ESPN NBA",
+      "published": "2026-12-17T16:11:24+00:00",
       "also_covered_by": [],
-      "wce_line": "Paul George's late scratch due to left knee stiffness is the first injury-related absence for him this season, other than rest.",
+      "wce_line": "Keaton Wagler, rostered in just 7.0% of leagues, could see a significant boost in playing time with Derrick Jones Jr. joining the Nuggets.",
       "players": [
         {
-          "name": "Paul George",
-          "savant_url": "/nba-savant?p=202331"
-        }
-      ]
-    },
-    {
-      "id": "549f702464c042cc",
-      "title": "Lakers unveil giant banner outside of arena to celebrate Luka Doncic",
-      "url": "https://sports.yahoo.com/nba/articles/lakers-unveil-giant-banner-outside-035114052.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T03:51:14+00:00",
-      "also_covered_by": [],
-      "wce_line": "The banner, measuring 48 feet tall and 100 feet wide, reflects Los Angeles' cityscape and features Doncic's photo with the word \"Lukaaaaaaa!\"",
-      "players": [
-        {
-          "name": "Luka Dončić",
-          "savant_url": "/nba-savant?p=1629029"
-        }
-      ]
-    },
-    {
-      "id": "015c58cf86d54e85",
-      "title": "Clippers trade former Laker to Nuggets in blockbuster deal for Aaron Gordon, picks in roster reset",
-      "url": "https://sports.yahoo.com/nba/articles/clippers-trade-former-laker-nuggets-034235413.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T03:42:35+00:00",
-      "also_covered_by": [],
-      "wce_line": "Aaron Gordon, dealing with injuries this season, is averaging a career-low 27% from three-point range while playing in only 24 games.",
-      "players": [
+          "name": "Keaton Wagler",
+          "savant_url": "/nba-savant?p=1643413"
+        },
         {
           "name": "Aaron Gordon",
           "savant_url": "/nba-savant?p=203932"
@@ -416,66 +398,104 @@
       ]
     },
     {
-      "id": "d161ae41507e7706",
-      "title": "Nets’ dominant quarter not enough against Cooper Flagg’s Mavericks",
-      "url": "https://sports.yahoo.com/nba/articles/nets-dominant-quarter-not-enough-033604993.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T03:36:04+00:00",
+      "id": "fa53f049631ad3c6",
+      "title": "NBA rumors: Latest on Anthony Davis trade speculation, plus what could be next for Aaron Gordon",
+      "url": "https://www.cbssports.com/nba/news/nba-trade-rumors-anthony-davis-wizards-sixers-celtics-aaron-gordon-clippers-kawhi-leonard/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-17T15:59:41+00:00",
       "also_covered_by": [],
-      "wce_line": "Cooper Flagg, with a season points per 75 rating in the 98th percentile, led the Mavericks to victory over the Nets despite Brooklyn's strong second quarter.",
+      "wce_line": "Anthony Davis, earning $58.4 million this season, is unlikely to be moved by the Wizards unless they can find a team willing to include significant assets in the trade.",
       "players": [
         {
-          "name": "Cooper Flagg",
-          "savant_url": "/nba-savant?p=1642843"
-        }
-      ]
-    },
-    {
-      "id": "d3cf207f0d75ae81",
-      "title": "3 things as Cooper Flagg, Naji Marshall carry the Mavericks to a 124-118 win at the Brooklyn Nets",
-      "url": "https://sports.yahoo.com/nba/articles/3-things-cooper-flagg-naji-032304333.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T03:23:04+00:00",
-      "also_covered_by": [],
-      "wce_line": "Flagg and Marshall's combined performance pushed the Mavericks past the Nets, with Flagg scoring 35 points and Marshall adding 24 off the bench.",
-      "players": [
-        {
-          "name": "Cooper Flagg",
-          "savant_url": "/nba-savant?p=1642843"
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
         },
         {
-          "name": "Naji Marshall",
-          "savant_url": "/nba-savant?p=1630230"
+          "name": "Aaron Gordon",
+          "savant_url": "/nba-savant?p=203932"
         }
       ]
     },
     {
-      "id": "b76d1fb3a77b35af",
-      "title": "Player Grades: Cavs vs. Magic — Evan Mobley impresses in much-needed win",
-      "url": "https://sports.yahoo.com/nba/articles/player-grades-cavs-vs-magic-031943342.html",
+      "id": "12458a2133e8c78c",
+      "title": "NBA fines Nikola Jokić, Ja Morant $25,000 after ejections in Nuggets' win over Trail Blazers",
+      "url": "https://sports.yahoo.com/nba/breaking-news/article/nba-fines-nikola-jokic-ja-morant-25000-after-ejections-in-nuggets-win-over-trail-blazers-155236081.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T03:19:43+00:00",
+      "published": "2026-12-17T15:52:36+00:00",
       "also_covered_by": [],
-      "wce_line": "Evan Mobley's true shooting percentage of 90th percentile and aggressive inside play contributed to his A+ grade.",
+      "wce_line": "Both players' ejections came during a physical game with 58 combined fouls and 76 free throws.",
       "players": [
         {
-          "name": "Evan Mobley",
-          "savant_url": "/nba-savant?p=1630596"
+          "name": "Nikola Jokić",
+          "savant_url": "/nba-savant?p=203999"
+        },
+        {
+          "name": "Ja Morant",
+          "savant_url": "/nba-savant?p=1629630"
         }
       ]
     },
     {
-      "id": "c64a9fac1f938471",
-      "title": "Luka Dončić breaks Kobe Bryant's Lakers record with 31-point first quarter, finishes with 42 in win",
-      "url": "https://sports.yahoo.com/nba/article/luka-doncic-breaks-kobe-bryants-lakers-record-with-31-point-first-quarter-finishes-with-42-in-win-052120250.html",
+      "id": "710ca04cb20a93f7",
+      "title": "Luka Dončić left his teammates speechless with his first quarter performance vs. Wolves",
+      "url": "https://sports.yahoo.com/nba/articles/luka-don-left-teammates-speechless-154500100.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T03:18:38+00:00",
+      "published": "2026-12-17T15:45:00+00:00",
       "also_covered_by": [],
-      "wce_line": "Dončić's first-quarter performance included a career-high four 3-pointers in just 85 seconds.",
+      "wce_line": "Luka Dončić's first-quarter performance put him at a 99th percentile points per 75 rating for the season.",
       "players": [
         {
           "name": "Luka Dončić",
           "savant_url": "/nba-savant?p=1629029"
+        }
+      ]
+    },
+    {
+      "id": "d46e32dbe5daa887",
+      "title": "Clippers were reportedly blindsided by Kawhi Leonard punishment, inability to challenge findings",
+      "url": "https://sports.yahoo.com/nba/article/clippers-were-reportedly-blindsided-by-kawhi-leonard-punishment-inability-to-challenge-findings-152956946.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-17T15:29:56+00:00",
+      "also_covered_by": [],
+      "wce_line": "The Clippers were surprised to lose the ability to challenge the punishment through arbitration after the NBPA and NBA negotiated away their right to do so.",
+      "players": [
+        {
+          "name": "Kawhi Leonard",
+          "savant_url": "/nba-savant?p=202695"
+        }
+      ]
+    },
+    {
+      "id": "14c19e10aa87a924",
+      "title": "Fawning or Warning? Veteran inconsistencies, Nate Ament’s hidden talent, and a Christmas wish list",
+      "url": "https://sports.yahoo.com/nba/articles/fawning-warning-veteran-inconsistencies-nate-150000097.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-17T15:00:00+00:00",
+      "also_covered_by": [],
+      "wce_line": "Nate Ament's free-throw shooting, ranking among the league's worst, could be a concern for the Bucks.",
+      "players": [
+        {
+          "name": "Nate Ament",
+          "savant_url": "/nba-savant?p=1643417"
+        }
+      ]
+    },
+    {
+      "id": "9e321f233f7d46e1",
+      "title": "NBA rumors: Nikola Jokić was frustrated by Nuggets' slow start before Aaron Gordon trade",
+      "url": "https://www.cbssports.com/nba/news/nba-rumors-nikola-jokic-nuggets-free-agency-slow-start/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-17T13:51:00+00:00",
+      "also_covered_by": [],
+      "wce_line": "Nikola Jokić expressed frustration with the Denver Nuggets' slow start before the Aaron Gordon trade, driving the team's desire for a turnaround.",
+      "players": [
+        {
+          "name": "Nikola Jokić",
+          "savant_url": "/nba-savant?p=203999"
+        },
+        {
+          "name": "Aaron Gordon",
+          "savant_url": "/nba-savant?p=203932"
         }
       ]
     }
@@ -490,7 +510,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Referee tendencies can significantly impact the pace and style of play, affecting teams like the Heat's free throw rate and overall efficiency.",
+      "wce_line": "Referee tendencies can significantly alter a game's pace and key statistics like free throw rate, affecting teams differently based on their style of play.",
       "source_type": "article"
     },
     {
@@ -502,7 +522,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Points per possession reveal that one team's 120-point performance was much more efficient than the other's.",
+      "wce_line": "The article found that points alone don't tell the whole story; teams can achieve the same score through very different efficiencies and opportunities.",
       "source_type": "article"
     },
     {
@@ -514,7 +534,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This article analyzes how Boston's recent strategies align with their historical success.",
+      "wce_line": "The article explores how Boston implemented Wemby’s strategic framework for team improvement.",
       "source_type": "article"
     },
     {
@@ -526,7 +546,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Victor Wembanyama's NBA 2K rating surged from 84 as a rookie to an impressive 98, becoming the only player rated that high.",
+      "wce_line": "Victor Wembanyama's NBA 2K rating soared from an initial 84 as a rookie to a peak of 98, becoming the only player rated at that level in the game.",
       "source_type": "article"
     },
     {
@@ -538,7 +558,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The study found that Russell Westbrook's 2016-17 season, with a 41.7 usage rate, maintained nearly the same efficiency as the league average true shooting percentage of .552.",
+      "wce_line": "The article examines whether players like Russell Westbrook or James Harden can maintain efficiency while using over 40 percent of their team's offensive plays.",
       "source_type": "article"
     },
     {
@@ -550,7 +570,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The NBA App offers personalized alerts and game pulse analytics, helping fans navigate busy schedules and understand player performances better.",
+      "wce_line": null,
       "source_type": "article"
     },
     {
@@ -574,7 +594,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The NBA Cup quarterfinals in December introduce unpredictable scheduling, forcing teams to adapt mid-month with limited preparation time between games.",
+      "wce_line": "The NBA Cup quarterfinals introduce single-elimination games in December, adding pressure and scheduling uncertainty for teams.",
       "source_type": "article"
     },
     {
@@ -586,7 +606,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes Cooper Flagg's potential as a defensive player in the NBA.",
+      "wce_line": "The article explores how Cooper Flagg's defensive skills could impact his future prospects.",
       "source_type": "article"
     },
     {
@@ -611,7 +631,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Each overtime period lasts five minutes but can feel much longer due to timeouts and intentional fouls extending gameplay.",
+      "wce_line": "Each overtime period is five minutes long but can feel much longer due to timeouts and free throws adding extra time.",
       "source_type": "article"
     },
     {
@@ -636,7 +656,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Modern indoor training facilities help NBA teams maintain consistent routines and allow for targeted feedback, enhancing overall player performance through advanced analytics and video analysis.",
+      "wce_line": "Modern indoor training facilities help maintain consistent practice routines, enabling coaches to adjust workloads based on player tracking data and video analysis.",
       "source_type": "article"
     },
     {
@@ -648,7 +668,7 @@
       "authors": [
         "Paola Zuccolotto Marica Manisera"
       ],
-      "wce_line": "The book covers advanced statistical methods, machine learning, and computer-vision techniques applied to basketball analytics, providing readers with reproducible workflows and real-world case studies.",
+      "wce_line": "The book covers advanced statistical methods, machine learning, and computer-vision techniques applied to basketball analytics, offering reproducible workflows and real-world case studies.",
       "source_type": "article"
     },
     {
@@ -660,7 +680,7 @@
       "authors": [
         "Lawrence Feldman"
       ],
-      "wce_line": "The paper examines nine NCAA Division I sports, highlighting how different factors like schedule density and head-to-head meetings affect rankings across various sports.",
+      "wce_line": null,
       "source_type": "paper"
     },
     {
@@ -672,7 +692,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This article appears behind a paywall requiring a $1 Patreon membership to access.",
+      "wce_line": "This article contains a live Q&A session with Ben Taylor available only to Patreon members who support him.",
       "source_type": "article"
     },
     {
@@ -684,7 +704,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes Luka Doncic's ball-handling skills and their impact on defenders.",
+      "wce_line": "The article analyzes Luka Doncic's ball-handling skills and how they confuse defenders.",
       "source_type": "article"
     },
     {
@@ -696,7 +716,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article tests user engagement with different design elements in a new stats app but requires patrons to support via Patreon.",
+      "wce_line": "This new app aims to provide easier access to advanced basketball statistics for non-experts.",
       "source_type": "article"
     },
     {
@@ -708,7 +728,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article discusses the Philadelphia team's new strategy but requires membership to read further details.",
+      "wce_line": "The article discusses Philadelphia's new strategy but requires membership to read further details.",
       "source_type": "article"
     },
     {
@@ -720,7 +740,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how LaMelo Ball's presence impacts both on and off the court for the Minnesota Wolves.",
+      "wce_line": "The article analyzes how LaMelo Ball impacts both on and off the court for the Minnesota Wolves.",
       "source_type": "article"
     },
     {
@@ -732,7 +752,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how Boston's defensive strategy affects their performance.",
+      "wce_line": "The article analyzes how Boston's defensive strategy impacts team performance.",
       "source_type": "article"
     },
     {
@@ -745,7 +765,7 @@
         "Abhijit Brahme",
         "Alexander Franks"
       ],
-      "wce_line": "The study found that athleticism-driven metrics like blocks and rebounds peak earlier than skill-based shooting metrics, which peak in the mid-twenties or later.",
+      "wce_line": "The study found that athleticism-driven metrics like blocks and rebounds peak earlier than skill-based shooting metrics, which peak later in a player's career.",
       "source_type": "paper"
     },
     {
@@ -758,7 +778,7 @@
         "Yang Zhou",
         "Tianyu Guan"
       ],
-      "wce_line": "The review identifies gaps in NBA analytics where individual metrics fail to effectively combine or transfer across different decision-making contexts.",
+      "wce_line": "The review identifies gaps in NBA analytics where individual metrics fail to effectively combine and transfer across different decision-making contexts.",
       "source_type": "paper"
     },
     {
@@ -800,7 +820,7 @@
         "Nirek Duma",
         "Leo Benaharon"
       ],
-      "wce_line": "The study found that increasing rim attempts and decreasing midrange and perimeter shots could improve overall team performance according to an optimized shot selection model.",
+      "wce_line": "The study found that increasing rim attempts and decreasing midrange and perimeter shots could improve team performance near the efficient frontier.",
       "source_type": "paper"
     }
   ]
