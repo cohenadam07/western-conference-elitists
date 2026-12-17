@@ -44,6 +44,10 @@ STATS = {
     "pts": ("pts", "poss", 1, "possessions"), "ast": ("ast", "poss", 1, "possessions"), "reb": ("reb", "poss", 1, "possessions"), "tov": ("tov", "poss", 1, "possessions"), "pf": ("pf", "dposs", 1, "possessions"),
     "rim_fg": ("rim_m", "rim_a", 100, "rim FGA"), "mid_fg": ("mid_m", "mid_a", 100, "mid FGA"), "pnt_fg": ("pnt_m", "pnt_a", 100, "paint FGA"), "c3_fg": ("c3_m", "c3_a", 100, "corner 3PA"), "ab3_fg": ("ab3_m", "ab3_a", 100, "above-break 3PA"),
     "rim_freq": ("rim_a", "n_fg", 100, "FGA"), "mid_freq": ("mid_a", "n_fg", 100, "FGA"),
+    # 1.7.0: per possession in games with play-by-play (pposs), and transition FG%
+    "dunk70": ("dunk_m", "pposs", 1, "possessions"), "pbm70": ("pb_m", "pposs", 1, "possessions"), "trpts70": ("tr_pts", "pposs", 1, "possessions"),
+    "astrim70": ("ast_rim", "pposs", 1, "possessions"), "ast3_70": ("ast_three", "pposs", 1, "possessions"), "astpts70": ("astpts", "pposs", 1, "possessions"),
+    "tr_fg": ("tr_m", "tr_a", 100, "transition FGA"),
 }
 
 
@@ -54,6 +58,7 @@ def rows(season):
     c = AJ.columns(df)
     c["Tu"] = c.Tfga + 0.475 * c.Tfta + c.Ttov
     c["n_fg"] = c.rim_a + c.pnt_a + c.mid_a + c.c3_a + c.ab3_a
+    c["astpts"] = 2 * c.astp + c.ast_three
     c["e"] = df.eid.values
     c["rank"] = df.groupby("eid").cumcount(ascending=False).values
     last = c[c["rank"] < WINDOW].groupby("e").sum()

@@ -1,0 +1,4 @@
+{
+    "about": "Hand-checked player-games for the 1.7.0 shot and assist counts: each counted by reading ESPN play text for that game, garbage time included. audit_shotstats.py cases holds pg.pkl to them.",
+    "cases": []
+}

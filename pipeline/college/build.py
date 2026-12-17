@@ -320,7 +320,9 @@ def lineups(season, lg3, lgft):
 
 
 # ---------------------------------------------------------------- the percentile table
-RAW = [s.key for s in C.STATS if s.key in ("pts", "ts", "efg", "fg2", "fg3", "ft", "uast70", "rim_fg", "pnt_fg", "mid_fg", "c3_fg", "ab3_fg", "ast", "ast_pct", "ast_to", "tov_pct", "orb_pct", "drb_pct", "reb", "stl_pct", "blk_pct", "pf", "usg", "rim_freq", "mid_freq", "tpar", "ftr", "rim_ast", "three_ast", "tr_freq", "sdist")]
+RAW = [s.key for s in C.STATS if s.key in ("pts", "ts", "efg", "fg2", "fg3", "ft", "uast70", "rim_fg", "pnt_fg", "mid_fg", "c3_fg", "ab3_fg", "ast", "ast_pct", "ast_to", "tov_pct", "orb_pct", "drb_pct", "reb", "stl_pct", "blk_pct", "pf", "usg", "rim_freq", "mid_freq", "tpar", "ftr", "rim_ast", "three_ast", "tr_freq", "sdist",
+                                                      "dunk70", "pbm70", "trpts70", "tr_fg", "astrim70", "ast3_70", "astpts70")]
+PER4 = ("pts", "ast", "reb", "pf", "uast70", "dunk70", "pbm70", "trpts70", "astrim70", "ast3_70", "astpts70")   # per possession: 4 decimals
 SAMPLES = {"poss": 0, "dposs": 0, "n_fga": 0, "n_fg3a": 0, "n_fta": 0, "n_u": 0, "n_rim": 0, "n_pnt": 0, "n_mid": 0, "n_c3": 0, "n_ab3": 0, "n_fg": 0}
 
 
@@ -387,8 +389,8 @@ def player_season(season, gen, public, teams_cache, log):
 
     for k in RAW:
         src_n = tb_nog.ast_to if k == "ast_to" else tb_nog[k]
-        V[k] = {"r": [rnd(x, 4 if k in ("pts", "ast", "reb", "pf", "uast70") else 2) for x in src_n.values],
-                "rg": [rnd(x, 4 if k in ("pts", "ast", "reb", "pf", "uast70") else 2) for x in tb_all[k].values]}
+        V[k] = {"r": [rnd(x, 4 if k in PER4 else 2) for x in src_n.values],
+                "rg": [rnd(x, 4 if k in PER4 else 2) for x in tb_all[k].values]}
     for k in adj_keys:
         if k in V:
             s = scale_of(k)
@@ -408,7 +410,8 @@ def player_season(season, gen, public, teams_cache, log):
     for k in ("rapm", "rapm_o", "rapm_d", "bi"):
         V[k] = {"r": [rnd((imp.get(e) or {}).get(k), 1) for e in idx]}
     V["shotmk"] = {"r": [rnd(100 * (xf.efg.get(e, np.nan) - xf.xefg.get(e, np.nan)), 1) if len(xf) else None for e in idx]}
-    N = {k: [rnd(x, 0) for x in tb_nog[k].values] for k in ("poss", "n_fga", "n_fg3a", "n_fta", "n_u", "n_rim", "n_pnt", "n_mid", "n_c3", "n_ab3", "n_fg")}
+    V["xefg"] = {"r": [rnd(100 * xf.xefg.get(e, np.nan), 1) if len(xf) else None for e in idx]}
+    N = {k: [rnd(x, 0) for x in tb_nog[k].values] for k in ("poss", "n_fga", "n_fg3a", "n_fta", "n_u", "n_rim", "n_pnt", "n_mid", "n_c3", "n_ab3", "n_fg", "n_tr", "n_pposs")}
     N["dposs"] = [rnd(tot_nog.dposs.get(e), 0) for e in idx]
     N["n_tsa"] = [rnd(2 * (float(tot_nog.fga.get(e, 0)) + 0.475 * float(tot_nog.fta.get(e, 0))), 0) for e in idx]
     N["n_fg2a"] = [rnd(float(tot_nog.fga.get(e, 0)) - float(tot_nog.fg3a.get(e, 0)), 0) for e in idx]

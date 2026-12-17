@@ -88,6 +88,11 @@ def counts(df, gt=True):
         if gt:
             a = a + df["g_" + k].values
         c[k] = np.where(pb, a, 0.0)
+    # his assists in the play-by-play (the box's are in "ast"): what the assist splits are shares of
+    a = (df["c_ast"].values.astype(float) if "c_ast" in df else np.zeros(len(df)))
+    if gt and "g_ast" in df:
+        a = a + df["g_ast"].values
+    c["astp"] = np.where(pb, a, 0.0)
     gfrac = np.where(df.tm_poss.values > 0, (df.tm_poss_g.values / np.maximum(df.tm_poss.values, 1.0)), 0.0)
     seat = df.seat.values
     if not gt:
@@ -103,6 +108,9 @@ def counts(df, gt=True):
     est = seat * df.tm_est.values
     c["poss"] = np.where(lo, on, est)
     c["dposs"] = np.where(lo, ond, seat * df.op_est.values)
+    # possessions in games with play-by-play: the denominator of every per-70 play-by-play count, so a
+    # game whose play-by-play failed its gate lowers neither side
+    c["pposs"] = np.where(pb, c["poss"], 0.0)
     for k in BOX:
         c["T" + k] = seat * df["tm_b_" + k].values.astype(float)
         c["O" + k] = seat * df["op_b_" + k].values.astype(float)
@@ -170,18 +178,23 @@ def rates(t):
     r["c3_fg"] = _r(t.c3_m, t.c3_a, 100)
     r["ab3_fg"] = _r(t.ab3_m, t.ab3_a, 100)
     r["sdist"] = _r(t.dist, t.loc_a)
-    r["dunk70"] = _r(t.dunk_m, t.poss)
+    r["dunk70"] = _r(t.dunk_m, t.pposs)
+    r["pbm70"] = _r(t.pb_m, t.pposs)
+    r["trpts70"] = _r(t.tr_pts, t.pposs)
+    r["astrim70"] = _r(t.ast_rim, t.pposs)
+    r["ast3_70"] = _r(t.ast_three, t.pposs)
+    r["astpts70"] = _r(2 * t.astp + t.ast_three, t.pposs)
     r["rim_ast"] = _r(t.rim_ast, t.rim_m, 100)
     r["three_ast"] = _r(t.three_ast, t.c3_m + t.ab3_m, 100)
     r["uast70"] = _r(t.uast_m, t.poss)
     r["tr_freq"] = _r(t.tr_a, fg, 100)
     r["tr_fg"] = _r(t.tr_m, t.tr_a, 100)
-    r["pb70"] = _r(t.pb_a, t.poss)
     # samples: what each rate's denominator was, for settle points
     r["n_fga"], r["n_fg3a"], r["n_fta"] = t.fga, t.fg3a, t.fta
     r["n_u"] = u
     r["n_rim"], r["n_pnt"], r["n_mid"], r["n_c3"], r["n_ab3"] = t.rim_a, t.pnt_a, t.mid_a, t.c3_a, t.ab3_a
     r["n_fg"] = fg
+    r["n_tr"], r["n_pposs"] = t.tr_a, t.pposs
     r["pbpg"] = t.pbpg
     return r
 

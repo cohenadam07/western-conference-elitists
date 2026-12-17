@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-17",
+    "product": "CBB Savant",
+    "version": "1.7.0",
+    "text": "Eight new stats on every player card from 2022-23: dunks, putbacks, transition scoring and FG%, assists at the rim and on threes, points created by assists, and shot quality",
+    "href": "/cbb-savant"
+  },
+  {
+    "date": "2026-12-17",
     "product": "WCE connector",
     "version": "3.12.0",
     "text": "The WCE connector now gives Claude skills: playbooks for reading Savant numbers, a scouting report and a fantasy trade check, loaded only when a question needs them",

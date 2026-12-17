@@ -1,0 +1,266 @@
+"""
+audit_shotstats.py — the 1.7.0 shot and assist counts, checked by a second calculation, and the gate.
+
+1.7.0 put seven play-by-play counts on the card that rebuild.py had always kept on each player row
+but the page never showed: dunks, putbacks, transition points and FG%, assists at the rim, assists on
+threes, and points created by assists. rebuild.py counts them as it walks a game (box() into each
+player's row); it also writes every shot, one row each, to shots.pkl. This holds the first to the
+second with sums of its own, calling none of the code that wrote either:
+
+  tables  every player-game (pg.pkl against shots.pkl, garbage time in and out):
+              dunk_m      made shots whose family is dunk
+              pb_m        made shots flagged putback (within 4 s of a team offensive rebound)
+              tr_a, tr_m, tr_pts   shots flagged transition, made, and their points
+              ast_rim     made rim shots he assisted, for his own team
+              ast_three   made threes he assisted, for his own team
+          must match exactly. Range checks on the season's D1 totals, and every player's assists at
+          the rim plus on threes can't exceed his play-by-play assists.
+  cases   the hand-checked player-games in tools/savant-cbb/shotstats-cases.json, counted by reading
+          ESPN's play text, against pg.pkl.
+  gate    tables, then the published s/<season>.json: each per-70 value times its published sample
+          gives back the count from shots.pkl (D1 games with play-by-play, garbage time out), and
+          transition FG% is the shots' own.
+
+    python3 audit_shotstats.py                 tables and cases for every season here with play-by-play
+    python3 audit_shotstats.py tables S...     those seasons
+    python3 audit_shotstats.py gate [S...] [--public DIR]
+                                               the season in progress (or those seasons): cloud_run.sh
+"""
+import argparse
+import gzip
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import config as C  # noqa: E402
+import season as SZ  # noqa: E402
+
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+PUBLIC = os.path.join(ROOT, "public")
+CASES = os.path.join(ROOT, "tools", "savant-cbb", "shotstats-cases.json")
+PBP_SEASONS = [s for s in C.SEASONS if s >= C.FIRST_PBP]
+KEYS = ("dunk_m", "pb_m", "tr_a", "tr_m", "tr_pts", "ast_rim", "ast_three")
+# D1 totals per team-game with play-by-play, garbage time out: a broken flag lands far outside these
+RANGES = {"dunk_m": (0.8, 8.0), "pb_m": (1.0, 8.0), "tr_a": (4.0, 25.0), "ast_rim": (2.0, 10.0), "ast_three": (2.0, 9.0)}
+TR_FG = (45.0, 70.0)
+
+
+def verdict(probs, what):
+    if probs:
+        print(f"FAIL {what}: {len(probs)} problem(s)")
+        for p in probs[:40]:
+            print("  " + p)
+        return 1
+    print(f"OK {what}")
+    return 0
+
+
+def shot_counts(season):
+    """Per (gid, eid, garbage): the seven counts, from shots.pkl alone."""
+    d = os.path.join(SZ.OUT, season)
+    S = pd.read_pickle(os.path.join(d, "shots.pkl"))
+    P = pd.read_pickle(os.path.join(d, "pg.pkl"))[["gid", "eid", "team"]]
+    S = S[S.eid.notna()].copy()
+    S["gid"], S["eid"] = S.gid.astype(str), S.eid.astype(str)
+    P = P.assign(gid=P.gid.astype(str), eid=P.eid.astype(str)).drop_duplicates(["gid", "eid"])
+    made = S.made.astype(int).values
+    S["dunk_m"] = ((S.fam == "dunk") & (made == 1)).astype(int)
+    S["pb_m"] = (S.pb.astype(int) * made)
+    S["tr_a"] = S.tr.astype(int)
+    S["tr_m"] = S.tr_a * made
+    S["tr_pts"] = S.tr_m * np.where(S.three.astype(int) == 1, 3, 2)
+    shooter = S.groupby(["gid", "eid", "g"])[["dunk_m", "pb_m", "tr_a", "tr_m", "tr_pts"]].sum()
+    # assists: to the assister, and only for his own team (rebuild.py's rule; shots.pkl keeps any name)
+    A = S[(made == 1) & S.ast.notna()].copy()
+    A["ast"] = A.ast.astype(str)
+    team = P.set_index(["gid", "eid"]).team
+    A["ateam"] = [team.get((g, a)) for g, a in zip(A.gid, A.ast)]
+    A = A[A.ateam.astype(str) == A.team.astype(str)]
+    A["ast_rim"] = (A.zone == "rim").astype(int)
+    A["ast_three"] = A.three.astype(int)
+    A["ast_all"] = 1
+    by_ast = A.groupby(["gid", "ast", "g"])[["ast_rim", "ast_three", "ast_all"]].sum()
+    by_ast.index = by_ast.index.set_names(["gid", "eid", "g"])
+    out = shooter.join(by_ast, how="outer").fillna(0)
+    return out
+
+
+def check_tables(season):
+    probs, facts = [], {}
+    d = os.path.join(SZ.OUT, season)
+    if not os.path.exists(os.path.join(d, "shots.pkl")):
+        return [f"{season}: no shots.pkl under {d}"], facts
+    sc = shot_counts(season)
+    P = pd.read_pickle(os.path.join(d, "pg.pkl"))
+    P = P.assign(gid=P.gid.astype(str), eid=P.eid.astype(str)).set_index(["gid", "eid"])
+    off = 0
+    for g, pre in ((0, "c_"), (1, "g_")):
+        s = sc.xs(g, level="g") if g in sc.index.get_level_values("g") else sc.iloc[0:0]
+        for k in KEYS:
+            col = pre + k
+            if col not in P:
+                probs.append(f"{season}: pg.pkl has no {col}")
+                continue
+            have = P[col].fillna(0.0)
+            want = s[k].reindex(have.index).fillna(0.0)
+            extra = s[k][~s.index.isin(have.index)]
+            bad = (have - want).abs() > 1e-9
+            off += int(bad.sum()) + int((extra != 0).sum())
+            for (gid, eid), v in have[bad].head(3).items():
+                probs.append(f"{season} game {gid}, player {eid}: {col} is {v:g} on his row, the shots give {want[(gid, eid)]:g}")
+            if (extra != 0).any():
+                probs.append(f"{season}: {int((extra != 0).sum())} player-games have {k} in the shots and no row")
+    facts["player_game_mismatches"] = off
+    # assists at the rim and on threes are parts of his assists
+    if "c_ast" in P:
+        parts = P.c_ast.fillna(0) + P.g_ast.fillna(0) - (P.c_ast_rim.fillna(0) + P.g_ast_rim.fillna(0) + P.c_ast_three.fillna(0) + P.g_ast_three.fillna(0))
+        if (parts < -1e-9).any():
+            probs.append(f"{season}: {int((parts < -1e-9).sum())} player-games with more rim and three assists than assists")
+    # ranges, D1 games with play-by-play, garbage time out, per team-game
+    G = pd.read_pickle(os.path.join(d, "games.pkl"))
+    ok = set(G[(G.non_d1 == 0) & G.pbp_ok].gid.astype(str))
+    s0 = sc.xs(0, level="g") if 0 in sc.index.get_level_values("g") else sc.iloc[0:0]
+    s0 = s0[s0.index.get_level_values("gid").isin(ok)]
+    tg = 2 * max(1, len(ok))
+    for k, (lo, hi) in RANGES.items():
+        v = float(s0[k].sum()) / tg
+        facts[f"{k}_per_team_game"] = round(v, 2)
+        if not lo <= v <= hi:
+            probs.append(f"{season}: {k} {v:.2f} per D1 team-game, outside {lo}-{hi}")
+    trfg = 100 * float(s0.tr_m.sum()) / max(1.0, float(s0.tr_a.sum()))
+    facts["transition_fg"] = round(trfg, 1)
+    if not TR_FG[0] <= trfg <= TR_FG[1]:
+        probs.append(f"{season}: D1 transition FG% {trfg:.1f}, outside {TR_FG}")
+    return probs, facts
+
+
+def check_cases(seasons):
+    """The hand-checked player-games: counts read off ESPN's play text, against the rows."""
+    if not os.path.exists(CASES):
+        return [f"no {CASES}"], {}
+    cases = json.load(open(CASES))["cases"]
+    probs, n = [], 0
+    for c in cases:
+        if c["season"] not in seasons:
+            continue
+        d = os.path.join(SZ.OUT, c["season"])
+        P = pd.read_pickle(os.path.join(d, "pg.pkl"))
+        r = P[(P.gid.astype(str) == str(c["gid"])) & (P.eid.astype(str) == str(c["eid"]))]
+        if len(r) != 1:
+            probs.append(f"case {c['name']} {c['gid']}: {len(r)} rows")
+            continue
+        r = r.iloc[0]
+        for k, want in c["counts"].items():
+            have = float(r.get("c_" + k, 0) or 0) + float(r.get("g_" + k, 0) or 0)
+            n += 1
+            if abs(have - want) > 1e-9:
+                probs.append(f"case {c['name']} game {c['gid']}: {k} is {have:g}, counted by hand {want}")
+    return probs, {"case_values": n}
+
+
+PER70 = {"dunk70": "dunk_m", "pbm70": "pb_m", "trpts70": "tr_pts", "astrim70": "ast_rim", "ast3_70": "ast_three"}
+
+
+def check_published(season, public):
+    """The published season file against shots.pkl: values x samples give back the counts."""
+    p = os.path.join(public, "cbb", "s", f"{season}.json.gz")
+    if not os.path.exists(p):
+        return [f"{season}: no published {p}"], {}
+    with gzip.open(p, "rt") as fh:
+        doc = json.load(fh)
+    d = os.path.join(SZ.OUT, season)
+    G = pd.read_pickle(os.path.join(d, "games.pkl"))
+    ok = set(G[(G.non_d1 == 0) & G.pbp_ok].gid.astype(str))
+    sc = shot_counts(season)
+    s0 = sc.xs(0, level="g") if 0 in sc.index.get_level_values("g") else sc.iloc[0:0]
+    s0 = s0[s0.index.get_level_values("gid").isin(ok)]
+    tot = s0.groupby(level="eid").sum()
+    ids = [str(x[0]) for x in doc["players"]]
+    V, N = doc["values"], doc["samples"]
+    probs, n, off = [], 0, 0
+
+    def miss(msg):
+        nonlocal off
+        off += 1
+        if off <= 6:
+            probs.append(msg)
+
+    for k, src in PER70.items():
+        if k not in V:
+            probs.append(f"{season}: published file has no {k}")
+            continue
+        vals, pp = V[k]["r"], N.get("n_pposs") or [None] * len(ids)
+        for i, e in enumerate(ids):
+            v, pn = vals[i], pp[i]
+            want = float(tot[src].get(e, 0.0)) if e in tot.index else 0.0
+            if v is None or not pn:
+                if want and pn:
+                    miss(f"{season}: {k} for {e} is not published, the shots give {want:g}")
+                continue
+            n += 1
+            if abs(v * pn - want) > 0.5 * abs(v) + 5e-5 * pn + 0.01:
+                miss(f"{season}: published {k} for {e} is {v} on {pn} possessions = {v * pn:.2f}, the shots give {want:g}")
+    if "astpts70" in V and "n_pposs" in N:
+        for i, e in enumerate(ids):
+            v, pn = V["astpts70"]["r"][i], N["n_pposs"][i]
+            if v is None or not pn or e not in tot.index:
+                continue
+            want = 2 * float(tot.ast_all.get(e, 0)) + float(tot.ast_three.get(e, 0))
+            n += 1
+            if abs(v * pn - want) > 0.5 * abs(v) + 5e-5 * pn + 0.01:
+                miss(f"{season}: published astpts70 for {e} is {v} on {pn} possessions, the shots give {want:g}")
+    if "tr_fg" in V:
+        for i, e in enumerate(ids):
+            v = V["tr_fg"]["r"][i]
+            a = float(tot.tr_a.get(e, 0)) if e in tot.index else 0.0
+            if v is None:
+                if a:
+                    miss(f"{season}: tr_fg for {e} not published, the shots give {a:g} attempts")
+                continue
+            n += 1
+            want = 100 * float(tot.tr_m.get(e, 0)) / a if a else None
+            if want is None or abs(v - want) > 0.006:
+                miss(f"{season}: published tr_fg for {e} is {v}, the shots give {want}")
+    if off > 6:
+        probs.append(f"{season}: {off} published values differ from the shots")
+    return probs, {"published_values": n, "published_differ": off}
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
+    ap.add_argument("mode", nargs="?", default="check", choices=("check", "tables", "gate", "cases"))
+    ap.add_argument("seasons", nargs="*")
+    ap.add_argument("--public", default=PUBLIC)
+    a = ap.parse_args(argv)
+    if a.mode == "gate":
+        seasons = a.seasons or [C.CURRENT]
+    elif a.seasons:
+        seasons = a.seasons
+    else:
+        seasons = [s for s in PBP_SEASONS if os.path.exists(os.path.join(SZ.OUT, s, "shots.pkl"))]
+        if not seasons:
+            return verdict([f"no rebuilt tables under {SZ.OUT} (set COLLEGE_HOME)"], a.mode)
+    probs = []
+    if a.mode != "cases":
+        for s in seasons:
+            p, f = check_tables(s)
+            if a.mode == "gate" and not p:
+                q, g = check_published(s, a.public)
+                p += q
+                f.update(g)
+            print(s, json.dumps(f))
+            probs += p
+    if a.mode in ("check", "cases"):
+        p, f = check_cases(seasons)
+        print("cases", json.dumps(f))
+        probs += p
+    return verdict(probs, a.mode)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

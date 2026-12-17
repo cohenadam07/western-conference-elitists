@@ -10,6 +10,7 @@ set -e
 [ "${SKIP_SEASONS:-}" = "1" ] || python3 -W ignore season.py $ALL
 # the on/off credit audit, on the tables before anything is built from them (set -e: a failure stops here)
 python3 -W ignore audit_onoff.py tables
+python3 -W ignore audit_shotstats.py tables $LIVE 2026-27
 python3 -W ignore identity.py $ALL
 python3 heads.py $ALL
 python3 -W ignore bpi_pull.py 2025-26 2024-25 2023-24 || true
@@ -39,6 +40,7 @@ python3 -W ignore college_value.py dump
 # and on what was published: every season's on/off as these tables give it. Bundles are written only
 # from tables that pass (cloud_cbb.py bundle, coaching/cloud_cbcs.py bundle run the audit themselves)
 python3 -W ignore audit_onoff.py gate $(python3 -c "import audit_onoff as A; print(' '.join(A.LINEUP_SEASONS))")
+python3 -W ignore audit_shotstats.py gate $LIVE
 # and the season in progress built twice more under two hash seeds: every published file byte-identical
 python3 -W ignore determinism.py $(python3 -c "import config as C; print(C.CURRENT)")
 echo "=== full build finished ==="

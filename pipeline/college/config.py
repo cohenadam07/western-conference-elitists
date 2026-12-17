@@ -26,7 +26,7 @@ LAUNCH = ["2022-23", "2023-24", "2024-25", "2025-26", "2026-27"]
 SEASONS = BOX_TIER + LAUNCH
 CURRENT = "2026-27"
 LAST_FINAL = "2025-26"
-VERSION = "1.6.1"
+VERSION = "1.7.0"
 BOX_GATE = 0.98                # a box-tier season needs its player lines to add up on this share of D1 games
 LINE_ERA = "2019-20"           # the three-point line moved to 22 ft 1.75 in
 QUAL_MIN_SHARE = 0.30          # share of team minutes to enter the pools
@@ -68,6 +68,12 @@ STATS = [
     R("ts", "True shooting %", "Scoring", "skill", "pct1", "Scoring efficiency with threes and free throws counted at their worth.", "Points ÷ 2(FGA + 0.475 FTA). College's free-throw factor is 0.475", ESPN, "Settles over shooting chances.", n="n_tsa"),
     R("efg", "Effective FG%", "Scoring", "skill", "pct1", "Field-goal percentage with a three worth one and a half twos.", "(FGM + 0.5 3PM) ÷ FGA", ESPN, "", n="n_fga"),
     R("fg2", "2-point FG%", "Scoring", "skill", "pct1", "Accuracy inside the arc.", "2PM ÷ 2PA", ESPN, "", n="n_fg2a"),
+    R("dunk70", "Dunks", "Scoring", "skill", "per", "Dunks made, per 70 possessions (about one college game) or per 100.",
+      "Made dunks ÷ the player's possessions in games with play-by-play. A dunk is a shot ESPN's play type or text calls one", PBP, PER, family="pbp", settle="dunk70", n="n_pposs"),
+    R("pbm70", "Putbacks", "Scoring", "skill", "per", "Putbacks made: baskets within 4 seconds of an offensive rebound by his team, his own or a teammate's.",
+      "Made shots within 4 seconds of a team offensive rebound ÷ possessions in games with play-by-play", PBP, PER, family="pbp", settle="pbm70", n="n_pposs"),
+    R("trpts70", "Transition scoring", "Scoring", "skill", "per", "Points from shots in transition: within 8 seconds of a steal, live-ball turnover or defensive rebound. Free throws are not counted.",
+      "Field-goal points in transition ÷ possessions in games with play-by-play", PBP, PER, family="pbp", settle="trpts70", n="n_pposs"),
     R("uast70", "Unassisted makes", "Scoring", "skill", "per", "Baskets made with nobody credited for setting them up: self-created scoring.", "Unassisted FGM ÷ possessions", PBP, PER, family="pbp", settle="pts", n="poss"),
     # ---------------------------------------------------------------- Shooting
     R("fg3", "3-point %", "Shooting", "skill", "pct1", "Accuracy from three. College 3P% barely repeats, so below the settle point the bar is hatched and the diamond shows where the player is likely to settle.", "3PM ÷ 3PA", ESPN, "The prior comes from FT% and how often the player shoots threes.", n="n_fg3a"),
@@ -77,12 +83,20 @@ STATS = [
     R("mid_fg", "Mid-range", "Shooting", "skill", "pct1", "FG% on twos outside the lane.", "Mid-range makes ÷ attempts", f"{PBP}. {LOC}", "Scorekeepers differ here: medium trust.", family="pbp", n="n_mid"),
     R("c3_fg", "Corner 3", "Shooting", "skill", "pct1", "3P% from the corners.", "Corner 3PM ÷ 3PA", f"{PBP}. {LOC}", "", family="pbp", n="n_c3"),
     R("ab3_fg", "Above the break 3", "Shooting", "skill", "pct1", "3P% from above the break.", "Above-break 3PM ÷ 3PA", f"{PBP}. {LOC}", "", family="pbp", n="n_ab3"),
+    R("tr_fg", "Transition FG%", "Shooting", "skill", "pct1", "FG% on shots in transition: within 8 seconds of a steal, live-ball turnover or defensive rebound. How often he runs is Transition share, under Context.",
+      "Transition FGM ÷ transition FGA", PBP, "", family="pbp", n="n_tr"),
     R("shotmk", "Shot-making", "Shooting", "skill", "sgn1", "How much better a player's eFG% is than the eFG% an average D1 shooter would post on the same shots. The model's view, not a verdict.",
       "eFG% - xeFG%. xFG reads distance, angle, shot type, putback, transition, home or road and the arena", LOC, "Needs shot locations.", family="pbp", settle="efg", n="n_loc"),
     # ---------------------------------------------------------------- Playmaking
     R("ast", "Assists", "Playmaking", "skill", "per", "Assists per 70 or per 100.", "Assists ÷ possessions", ESPN, PER, n="poss"),
     R("ast_pct", "Assist %", "Playmaking", "skill", "pct1", "Share of teammates' baskets assisted while on the floor.", "AST ÷ (team FGM in the player's minutes - own FGM)", ESPN, "", n="n_astd"),
     R("ast_to", "Assist / turnover", "Playmaking", "skill", "num2", "Assists for every turnover.", "AST ÷ TOV", ESPN, "", settle="ast_pct", n="n_astd"),
+    R("astrim70", "Assists at the rim", "Playmaking", "skill", "per", "Assists on teammates' dunks, layups, tips and shots inside 4 feet, per 70 or per 100.",
+      "Assists on rim makes ÷ possessions in games with play-by-play", f"{PBP}. {LOC}", PER, family="pbp", settle="astrim70", n="n_pposs"),
+    R("ast3_70", "Assists on threes", "Playmaking", "skill", "per", "Assists on teammates' made threes, per 70 or per 100.",
+      "Assists on made threes ÷ possessions in games with play-by-play", PBP, PER, family="pbp", settle="ast3_70", n="n_pposs"),
+    R("astpts70", "Points created by assists", "Playmaking", "skill", "per", "Points his assists produce: two for an assisted two, three for an assisted three. An and-one's free throw is not counted.",
+      "(2 × assists + assists on threes) ÷ possessions, both from the play-by-play", PBP, PER, family="pbp", settle="astpts70", n="n_pposs"),
     R("tov_pct", "Turnover %", "Playmaking", "skill", "pct1", "Share of the plays finished that ended in a turnover. Lower is better; the percentile is flipped.", "TOV ÷ (FGA + 0.475 FTA + TOV)", ESPN, "", lower=True, n="n_u"),
     # ---------------------------------------------------------------- Rebounding
     R("orb_pct", "Offensive rebound %", "Rebounding", "skill", "pct1", "Share of available offensive rebounds grabbed while on the floor.", "OREB ÷ (team OREB + opp DREB in the player's minutes)", ESPN, "", n="n_orbd"),
@@ -105,6 +119,8 @@ STATS = [
     R("rim_ast", "Assisted at the rim", "Context", "context", "pct1", "Share of a player's rim makes that someone assisted.", "Assisted rim makes ÷ rim makes", PBP, "How much, not how good.", family="pbp", settle="rim_fg", n="n_rim"),
     R("three_ast", "Assisted threes", "Context", "context", "pct1", "Share of a player's made threes that someone assisted.", "Assisted 3PM ÷ 3PM", PBP, "How much, not how good.", family="pbp", settle="fg3", n="n_fg3a"),
     R("tr_freq", "Transition share", "Context", "context", "pct1", "Share of a player's shots in transition: within 8 seconds of a steal, live-ball turnover or defensive rebound.", "Transition FGA ÷ FGA", PBP, "How much, not how good.", family="pbp", settle="tpar", n="n_fg"),
+    R("xefg", "Shot quality", "Context", "context", "pct1", "The eFG% an average D1 shooter would post on this player's shots: how good his looks are before anyone shoots them. Shot-making is how far he beats it. The model's view, not a verdict.",
+      "xeFG%: the shot model (distance, angle, shot type, putback, transition, home or road, the arena) averaged over his located shots", LOC, "How much, not how good.", family="pbp", settle="efg", n="n_loc"),
     R("sdist", "Shot distance", "Context", "context", "num1", "Average distance of the player's shots, in feet.", "Total feet ÷ located FGA", LOC, "How much, not how good.", family="pbp", settle="tpar", n="n_fg"),
 ]
 BY_KEY = {s.key: s for s in STATS}
