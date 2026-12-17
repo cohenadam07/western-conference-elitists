@@ -128,8 +128,8 @@
 // tools/savant-mcp/check.mjs talks to this handler with a real MCP client; each section has
 // its own check beside it in tools/.
 
-import { McpServer, createMcpHandler } from '@modelcontextprotocol/server'
-import { toNodeHandler } from '@modelcontextprotocol/node'
+import { McpServer, createMcpHandler, isLegacyRequest } from '@modelcontextprotocol/server'
+import { NodeStreamableHTTPServerTransport, toNodeHandler } from '@modelcontextprotocol/node'
 import { SavantError } from './_core.js'
 import { FOUNDING, checkKey } from './_keys.js'
 import { makeLimiter } from './_limit.js'
@@ -374,19 +374,37 @@ export default async function handler(req, res) {
   const asked = messages.length === 1 ? messages[0] : null
   if (asked && asked.method === 'tools/call' && ANALYSIS_TOOLS.includes(asked.params?.name) && !analysisFor(key)) {
     await count([`e:${asked.params.name}`])
-    return send(res, 200, { jsonrpc: '2.0', id: asked.id ?? null, result: { isError: true, content: [{ type: 'text', text: NOT_ANALYSIS }] } })
+    return send(res, 200, { jsonrpc: '2.0', id: asked.id ?? null, result: { isError: true, content: [{ type: 'text', text: NOT_ANALYSIS }], resultType: 'complete' } })
   }
 
-  // Both protocol revisions, one handler (Dec 2026, SDK v2). A 2026-07-28 app (Claude's typed chat)
-  // asks server/discover and gets skills; a 2025 app (Claude's voice mode, older apps) says initialize
-  // and is served statelessly, exactly as before. Either way a fresh server answers each request.
-  const serve = toNodeHandler(createMcpHandler(() => buildServer(key), { responseMode: 'json', maxRequestBodySize: MAX_BODY_BYTES, onerror: onError }), { onerror: onError })
+  // Both protocol revisions (Dec 2026, SDK v2). A 2026-07-28 app (Claude's typed chat) asks
+  // server/discover and gets skills, through the SDK's own per-request handler. A 2025 app (Claude's
+  // voice mode, older apps) says initialize and is served exactly as before: a stateless transport
+  // that answers in plain JSON. The SDK's own legacy fallback would answer in SSE instead, so the
+  // split is made here with the SDK's own predicate. Either way a fresh server answers each request.
   try {
-    await serve(req, res, body)
+    if (await isLegacyRequest(webRequest(req), body, { maxRequestBodySize: MAX_BODY_BYTES })) {
+      const server = buildServer(key)
+      const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
+      res.on('close', () => { transport.close().catch(() => {}); server.close().catch(() => {}) })
+      await server.connect(transport)
+      await transport.handleRequest(req, res, body)
+    } else {
+      const serve = toNodeHandler(createMcpHandler(() => buildServer(key), { legacy: 'reject', responseMode: 'json', maxRequestBodySize: MAX_BODY_BYTES, onerror: onError }), { onerror: onError })
+      await serve(req, res, body)
+    }
   } catch (err) {
     console.error('[mcp] request failed:', err)
     if (!res.headersSent) send(res, 500, rpcError(-32603, 'Internal server error.'))
   }
+}
+
+// The request's method and headers as a web Request, for the SDK's routing predicate (which is
+// handed the parsed body separately, so nothing is read twice).
+function webRequest(req) {
+  const headers = new Headers()
+  for (const [k, v] of Object.entries(req.headers || {})) if (v != null) headers.set(k, Array.isArray(v) ? v.join(', ') : String(v))
+  return new Request('https://wcehoops.com/api/mcp', { method: req.method, headers })
 }
 
 // Rejected requests (a malformed envelope, an unsupported revision) are answered by the SDK itself;
