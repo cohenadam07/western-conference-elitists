@@ -121,7 +121,7 @@ function statCard(title, rows, pos) {
   return html + '</table></section>'
 }
 
-const isMark = (r) => r.layer === 'output' && ['off', 'def', 'val'].includes(r.group) && r.stable && r.league != null
+const isMark = (r) => r.layer === 'output' && ['off', 'reb', 'def', 'val'].includes(r.group) && r.stable && r.league != null
 
 /** The paragraph under the name. Tenseless on purpose: the season may still be in progress. */
 function lede(e, row, season, prof, eng) {
@@ -265,8 +265,10 @@ function renderPlayer(ctx, e) {
       '<div class=ramp aria-hidden=true><i></i><span><b>Poor</b><b>Elite</b></span></div><div class=hx><i></i>Small sample</div></div>'
   }
   const g = (k) => prof.filter((r) => r.group === k)
-  body += statCard('Role', g('ctx'), pos)
-  body += `<div class=cols>${statCard('Offense', g('off'), pos)}${statCard('Defense', g('def'), pos)}</div>`
+  body += statCard('Context', g('ctx'), pos)
+  body += statCard('Offense', g('off'), pos)
+  body += statCard('Rebounding', g('reb'), pos)
+  body += statCard('Defense', g('def'), pos)
   body += statCard('Value', g('val'), pos)
 
   // Comps and weak spots: only the current season's 500+ minute players carry them.

@@ -53,8 +53,8 @@ export const BASE = 'savant-api/basketball/v1'
 export const SCHEMA = 1
 export const POSITIONS = ['Guard', 'Wing', 'Big']
 
-// The page's own labels for the four groups and the four windows.
-const GROUPS = { ctx: 'Context', off: 'Offense', def: 'Defense', val: 'Overall value' }
+// The page's own labels for the five groups and the four windows.
+const GROUPS = { ctx: 'Context', off: 'Offense', reb: 'Rebounding', def: 'Defense', val: 'Overall value' }
 const WINDOW_LABELS = { season: 'Full season', l10: 'Last 10', l25: 'Last 25', l75: 'Last 75' }
 
 // How the page prints each unit (its fmt()), in words, so a reader of the raw value knows

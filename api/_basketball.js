@@ -30,8 +30,8 @@ const ageToday = (b) => tidy((Date.now() - Date.parse(`${b}T00:00:00Z`)) / 864e5
 
 const files = makeLoader('savant-api/basketball/v1', { what: 'NBA Savant' })
 
-export const GROUPS = { context: 'ctx', offense: 'off', defense: 'def', value: 'val' }
-const GROUP_ORDER = ['ctx', 'off', 'def', 'val']
+export const GROUPS = { context: 'ctx', offense: 'off', rebounding: 'reb', defense: 'def', value: 'val' }
+const GROUP_ORDER = ['ctx', 'off', 'reb', 'def', 'val']
 const PEERS = { Guard: 'guards', Wing: 'wings', Big: 'bigs' }
 const WINDOW_TEXT = { season: 'full season', l10: 'last 10 games', l25: 'last 25 games', l75: 'last 75 games' }
 
@@ -600,7 +600,7 @@ export const tools = [
         player: z.string().trim().min(1).max(80).describe('Player id from nba_search_players (e.g. "203999") or a full name.'),
         season: z.string().trim().max(12).optional().describe('Season written as two years, e.g. "2025-26". Omit for his most recent season.'),
         window: z.enum(['season', 'l10', 'l25', 'l75']).default('season').describe('"season" (default) or his last 10, 25 or 75 games (latest season only).'),
-        group: z.enum(['all', ...Object.keys(GROUPS)]).default('all').describe('"all" (default) or one group. context: minutes, availability; value: BPM, win shares, VORP and similar.'),
+        group: z.enum(['all', ...Object.keys(GROUPS)]).default('all').describe('"all" (default) or one group. context: minutes, availability, body and athleticism; rebounding: rebound rates and tracking; value: BPM, win shares, VORP, on/off and similar.'),
         pool: z.enum(['standard', 'same_age', 'same_age_position']).default('standard').describe('"same_age" adds a third percentile, vs every qualified player-season at his age on February 1 (1996-97 on, finished seasons); "same_age_position" also at his position.'),
       },
       outputSchema: {
