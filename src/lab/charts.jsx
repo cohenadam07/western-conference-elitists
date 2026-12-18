@@ -86,8 +86,8 @@ export function Scatter({ pts, xs, ys, xLabel, yLabel, width = 860, height = 520
         {yt.map((t) => <g key={'y' + t}><line x1={m.l} x2={m.l + W} y1={sy(t)} y2={sy(t)} stroke={LINE} /><text x={m.l - 8} y={sy(t) + 4} textAnchor="end" fontFamily={MONO} fontSize="11" fill={FAINT}>{ys.fmt(t)}</text></g>)}
         <line x1={sx(model.mx)} x2={sx(model.mx)} y1={m.t} y2={m.t + H} stroke="#C2A263" strokeDasharray="4 4" strokeWidth="1.5" />
         <line x1={m.l} x2={m.l + W} y1={sy(model.my)} y2={sy(model.my)} stroke="#C2A263" strokeDasharray="4 4" strokeWidth="1.5" />
-        <text x={m.l + W - 4} y={16} textAnchor="end" fontFamily={MONO} fontSize="10" fill={MUTED} letterSpacing=".08em">{(xs.lower ? '' : 'MORE ') + xLabel.toUpperCase().slice(0, 22) + ' →' + (xs.lower ? ' (LOWER IS BETTER)' : '')}</text>
-        <text x={m.l + 6} y={16} fontFamily={MONO} fontSize="10" fill={MUTED} letterSpacing=".08em">{'↑ ' + yLabel.toUpperCase().slice(0, 26) + (ys.lower ? ' (LOWER IS BETTER)' : '')}</text>
+        <text x={m.l + W - 4} y={16} textAnchor="end" fontFamily={MONO} fontSize="10" fill={MUTED} letterSpacing=".08em">{(xs.lower ? '' : 'MORE ') + cutLabel(xLabel, 22) + ' →' + (xs.lower ? ' (LOWER IS BETTER)' : '')}</text>
+        <text x={m.l + 6} y={16} fontFamily={MONO} fontSize="10" fill={MUTED} letterSpacing=".08em">{'↑ ' + cutLabel(yLabel, 26) + (ys.lower ? ' (LOWER IS BETTER)' : '')}</text>
         {pts.map((p) => {
           const hl = highlight.has(p.id)
           return (
@@ -470,4 +470,6 @@ export function RollChart({ series, league, xTicks, breaks = [], stat, focus, wi
     </div>
   )
 }
+// An axis caption: upper case, cut with an ellipsis so a long stat name never ends mid-word unmarked.
+const cutLabel = (s, n) => { const u = String(s).toUpperCase(); return u.length > n ? u.slice(0, n - 1).trimEnd() + '…' : u }
 const short2 = (n) => { const p = String(n).split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n }
