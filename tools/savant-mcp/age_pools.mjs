@@ -89,18 +89,18 @@ test("his age's pool fails to load: the profile says so", async () => {
 })
 
 test('a pool under its minimum still says too few, with the minimums', async () => {
-  // a 19-year-old big: 25 such player-seasons since 1996-97, under the 50 a position pool needs
+  // a 19-year-old center: 18 such player-seasons since 1996-97, under the 50 a position pool needs
   const index = JSON.parse(readFileSync(path.join(PUB, 'savant-ext/age/index.json'), 'utf8'))
-  assert.ok(index.ages['19'].Big < index.min_age_pos)
+  assert.ok(index.ages['19'].Center < index.min_age_pos)
   const { data } = JSON.parse(readFileSync(path.join(PUB, 'savant-data.json'), 'utf8'))
   const { wholeAge } = await import('../../api/_basketball-ext.js')
   let pick = null
   for (const [season, b] of Object.entries(data)) {
     if (season < '1996-97' || pick) continue
-    const r = b.players.find((p) => p.pos === 'Big' && p.qualified && wholeAge(p, season) === 19)
+    const r = b.players.find((p) => p.pos === 'Center' && p.qualified && wholeAge(p, season) === 19)
     if (r) pick = { player: String(r.id), season }
   }
-  assert.ok(pick, 'no 19-year-old big in the archive')
+  assert.ok(pick, 'no 19-year-old center in the archive')
   const { structured: s } = await profile.run({ ...pick, pool: 'same_age_position' })
   assert.equal(s.pools.selected, null)
   assert.equal(s.pools.selected_missing, 'too_few')

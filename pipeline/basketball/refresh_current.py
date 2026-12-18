@@ -227,9 +227,17 @@ def main(season=None):
               f"{kept} estimates and {stats} players' counts kept from the last good run")
     if table_missing and (kept or stats):
         E.STALE_USED.append(f"BasketballReference play-by-play: {kept} estimates from the run of {last_good['generated']}")
-    # Guard / Wing / Big from the position estimate, this season's where the ext pass got one.
-    import position_labels as PL
-    print(f"  position labels: {PL.apply_season(season, players)} moved off the career string")
+    # Guard / Wing / Forward / Center from the position estimate, this season's where the ext pass
+    # got one. The gate works every label again by separate code (position_check.py); a problem
+    # writes nothing, so the job fails and the Control Room light turns red.
+    import position_check as PC
+    moved, bad = PC.label_and_check(season, players)
+    print(f"  position labels: {moved} moved off the career string")
+    if bad:
+        for b in bad[:20]:
+            print(f"::error::position labels: {b}")
+        print(f"  position labels: {len(bad)} problem(s), refusing to write the season")
+        return 1
     # They ship beside savant-current.json, not in it (public/savant-ext/, see ext_files.py):
     # the page fetches them only for a season a reader opens, so the file every visit loads
     # stays the size it was.

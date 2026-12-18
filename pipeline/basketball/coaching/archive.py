@@ -59,7 +59,7 @@ def players(season):
         ms, av, mpg, bpm = _cell(p, "minshare"), _cell(p, "avail"), _cell(p, "mpg"), _cell(p, "bpm")
         a = arch.get(str(pid)) or {}
         out[int(pid) if str(pid).isdigit() else pid] = {
-            "name": p.get("name"), "team": p.get("team"), "pos": p.get("pos"), "age": p.get("age"), "exp": p.get("exp"),
+            "name": p.get("name"), "team": p.get("team"), "pos": p.get("pos3") or p.get("pos"), "age": p.get("age"), "exp": p.get("exp"),
             "whole_age": SC.whole_age(p["birthdate"], season) if p.get("birthdate") else None,
             "bpm": bpm.get("v"), "obpm": _cell(p, "obpm").get("v"), "dbpm": _cell(p, "dbpm").get("v"), "vorp": _cell(p, "vorp").get("v"),
             "mpg": mpg.get("v"), "gp": av.get("n"), "min": ms.get("n"), "qualified": bool(p.get("qualified")),

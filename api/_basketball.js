@@ -32,7 +32,7 @@ const files = makeLoader('savant-api/basketball/v1', { what: 'NBA Savant' })
 
 export const GROUPS = { context: 'ctx', offense: 'off', rebounding: 'reb', defense: 'def', value: 'val' }
 const GROUP_ORDER = ['ctx', 'off', 'reb', 'def', 'val']
-const PEERS = { Guard: 'guards', Wing: 'wings', Big: 'bigs' }
+const PEERS = { Guard: 'guards', Wing: 'wings', Forward: 'forwards', Center: 'centers', Big: 'bigs' }
 const WINDOW_TEXT = { season: 'full season', l10: 'last 10 games', l25: 'last 25 games', l75: 'last 75 games' }
 
 const loadMeta = () => files.load('meta.json')
@@ -385,7 +385,12 @@ export async function playerProfile({ player, season, window = 'season', group =
     L.push('', notes[notes.length - 1])
   }
   if (notTracked.length) L.push('', `Not tracked in ${seasonId}: ${notTracked.map((m) => `${m.label} (since ${m.since})`).join(', ')}.`)
-  if (withheld.length) L.push('', `Not shown in ${seasonId}: ${withheld.map((m) => `${m.label} (${m.reason})`).join('; ')}`)
+  if (withheld.length) {
+    // stats that share a reason are listed together, so the reason is said once
+    const byReason = new Map()
+    for (const m of withheld) byReason.set(m.reason, [...(byReason.get(m.reason) || []), m.label])
+    L.push('', `Not shown in ${seasonId}: ${[...byReason].map(([reason, labels]) => `${labels.join(', ')} (${reason})`).join('; ')}`)
+  }
   if (sv) L.push('', savantValueText(row, sv, seasonId, peers))
   // The league's honours that season, as the card's chips show them (accolades())
   if (row.aw && row.aw.length && meta.awards) {
@@ -421,10 +426,12 @@ export async function playerProfile({ player, season, window = 'season', group =
     }
     if (row.guard) {
       const g = row.guard
-      structured.defensive_matchups = { guards: g.g, wings: g.w, bigs: g.b, possessions: g.poss ?? null }
-      extra.push(`Who he guards, by share of his defensive matchups: guards ${Math.round(g.g)}%, wings ${Math.round(g.w)}%, bigs ${Math.round(g.b)}%${g.poss != null ? ` (${thousands(g.poss)} matchup possessions)` : ''}.`)
+      const four = g.f != null
+      structured.defensive_matchups = four ? { guards: g.g, wings: g.w, forwards: g.f, centers: g.c, possessions: g.poss ?? null } : { guards: g.g, wings: g.w, bigs: g.b, possessions: g.poss ?? null }
+      const shares = four ? `guards ${Math.round(g.g)}%, wings ${Math.round(g.w)}%, forwards ${Math.round(g.f)}%, centers ${Math.round(g.c)}%` : `guards ${Math.round(g.g)}%, wings ${Math.round(g.w)}%, bigs ${Math.round(g.b)}%`
+      extra.push(`Who he guards, by share of his defensive matchups: ${shares}${g.poss != null ? ` (${thousands(g.poss)} matchup possessions)` : ''}.`)
     }
-    if (row.role && row.pos === 'Big') {
+    if (row.role && ['Forward', 'Center', 'Big'].includes(row.pos)) {
       const r = row.role
       structured.defensive_role = { perimeter_assignment_rate: r.perim ?? null, rim_contest_rate: r.contest ?? null, rim_fg_allowed_vs_expected: r.rimpm ?? null, possessions: r.poss ?? null, shots_defended: r.dfga ?? null }
       const bits = []
@@ -446,7 +453,7 @@ export async function playerProfile({ player, season, window = 'season', group =
 
 // ---- Savant value and the All-Savant Team -----------------------------------------------
 
-const ONE = { Guard: 'guard', Wing: 'wing', Big: 'big' }
+const ONE = { Guard: 'guard', Wing: 'wing', Forward: 'forward', Center: 'center', Big: 'big' }
 const TEAM_WORD = ['1st', '2nd']
 const SLOT_WORD = { G: 'guard', F: 'forward', C: 'center' }
 // The slot a pick filled: 'G' | 'F' | 'C' through 2022-23, null from 2023-24 (positionless).
@@ -530,7 +537,7 @@ export async function allSavantTeam({ season, team = 'both' }) {
   }))
   if (file.in_progress) notes.push(`${seasonId} is still being played${file.through ? ` (data through ${file.through})` : ''}. The value is a season total, so the team moves as games pile up.`)
   const rule = file.all_savant_rule || null
-  notes.push('A player makes one team only. Each value is measured against a replacement player at his NBA Savant position (Guard, Wing or Big), whatever slot he fills.')
+  notes.push('A player makes one team only. Each value is measured against a replacement player at his NBA Savant position (Guard, Wing, Forward or Center), whatever slot he fills.')
   const structured = {
     season: seasonId,
     in_progress: !!file.in_progress,
@@ -578,7 +585,7 @@ export const tools = [
         players: z.array(z.object({
           id: z.string().describe('Player id, for nba_get_player_profile.'),
           name: z.string(),
-          position: z.string().describe('Guard, Wing or Big, in his most recent season.'),
+          position: z.string().describe('Guard, Wing, Forward or Center, in his most recent season.'),
           team: z.string().describe('Team in his most recent season.'),
           first_season: z.string(),
           last_season: z.string(),
@@ -595,7 +602,7 @@ export const tools = [
     config: {
       title: 'Get an NBA player\'s Savant profile',
       description:
-        'One NBA player\'s NBA Savant card for one season, 1979-80 on (default: his latest): per-game line and ~200 stats, each with two percentiles, vs qualified players league-wide and at his position (guards, wings or bigs): shooting and shot profile, creation, tracking (drives, touches, passing), hustle, matchups, fouls, rebounding, defense, measurements, consistency and value (BPM, win probability added), and his contract (salary, share of the cap, apron and extension lines; each salary tagged by how it was verified). For his latest season also his last 10, 25 or 75 games, comps and who he guards. Untracked stats are listed as not tracked. Links his card.',
+        'One NBA player\'s NBA Savant card for one season, 1979-80 on (default: his latest): per-game line and ~200 stats, each with two percentiles, vs qualified players league-wide and at his position (guards, wings, forwards or centers): shooting and shot profile, creation, tracking (drives, touches, passing), hustle, matchups, fouls, rebounding, defense, measurements, consistency and value (BPM, win probability added), and his contract (salary, share of the cap, apron and extension lines; each salary tagged by how it was verified). For his latest season also his last 10, 25 or 75 games, comps and who he guards. Untracked stats are listed as not tracked. Links his card.',
       inputSchema: {
         player: z.string().trim().min(1).max(80).describe('Player id from nba_search_players (e.g. "203999") or a full name.'),
         season: z.string().trim().max(12).optional().describe('Season written as two years, e.g. "2025-26". Omit for his most recent season.'),
@@ -608,7 +615,7 @@ export const tools = [
           id: z.string(),
           name: z.string(),
           team: z.string(),
-          position: z.string().describe('Guard, Wing or Big that season.'),
+          position: z.string().describe('Guard, Wing, Forward or Center that season.'),
           age: z.number().nullable(),
           age_as_of: z.string().nullable().describe('The date age is measured on: February 1 of the season, the Basketball-Reference convention. Null where only a whole age is on record (before 1996-97).'),
           age_today: z.number().optional().describe('His exact age today. Only while the season is in progress.'),
@@ -630,7 +637,7 @@ export const tools = [
         pools: z.object({
           league: z.number().nullable().describe('Qualified players that season.'),
           position: z.number().nullable().describe('Qualified players at his position that season.'),
-          position_label: z.string().describe('guards, wings or bigs.'),
+          position_label: z.string().describe('guards, wings, forwards or centers.'),
           selected: z.object({
             pool: z.string(),
             age: z.number().describe('His whole-year age on February 1 of the season.'),
@@ -675,7 +682,7 @@ export const tools = [
         comps: z.array(comp).optional().describe('Closest statistical profiles, among players with 500+ minutes.'),
         weakest: z.array(z.object({ key: z.string(), label: z.string(), percentile: z.number() })).optional().describe('Where he ranks worst among players at his position with 500+ minutes.'),
         weakness_comps: z.array(comp).optional().describe('Players who share his flaws.'),
-        defensive_matchups: z.object({ guards: z.number(), wings: z.number(), bigs: z.number(), possessions: z.number().nullable() }).optional().describe('Share of his defensive matchups by position guarded, in percent.'),
+        defensive_matchups: z.object({ guards: z.number(), wings: z.number(), forwards: z.number().optional(), centers: z.number().optional(), bigs: z.number().optional(), possessions: z.number().nullable() }).optional().describe('Share of his defensive matchups by position guarded, in percent.'),
         defensive_role: z.object({
           perimeter_assignment_rate: z.number().nullable(),
           rim_contest_rate: z.number().nullable(),
@@ -724,7 +731,7 @@ export const tools = [
             name: z.string(),
             team: z.string(),
             slot: z.enum(['G', 'F', 'C']).nullable().describe('The slot he filled: guard, forward or center through 2022-23; null from 2023-24 (positionless, listed by value).'),
-            position: z.string().describe('His NBA Savant position (Guard, Wing or Big), the one his value is measured against.'),
+            position: z.string().describe('His NBA Savant position (Guard, Wing, Forward or Center), the one his value is measured against.'),
             games: z.number().nullable(),
             points_over_replacement: z.number(),
             per_100_vs_average: z.number(),

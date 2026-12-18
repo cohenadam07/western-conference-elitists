@@ -637,7 +637,7 @@ function viewRank(sec){
   });
   var limit=FX.limit||150;
   var extra=(cats?'<div class="sv-f"><label>'+xk('Punt','fx_punt')+'</label><span class="sv-seg" id="fxPunt">'+CATS.map(function(c){ return '<button type="button" data-v="'+c[0]+'"'+((FX.punt||[]).indexOf(c[0])>=0?' class="on"':'')+'>'+c[1]+'</button>'; }).join('')+'</span></div>':'')
-    +'<div class="sv-f"><label>Position</label><select id="fxPos">'+['All','Guard','Wing','Big'].map(function(x){ return '<option'+(FX.pos===x?' selected':'')+'>'+x+'</option>'; }).join('')+'</select></div>'
+    +'<div class="sv-f"><label>Position</label><select id="fxPos">'+['All','Guard','Wing','Forward','Center'].map(function(x){ return '<option'+(FX.pos===x?' selected':'')+'>'+x+'</option>'; }).join('')+'</select></div>'
     +'<div class="sv-f"><label>Find</label><input id="fxQ" class="sv-in" placeholder="Player or team (LAL)" value="'+esc(FX.q)+'"></div>'
     +(FX.league?'<label class="sv-lab" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fxHide"'+(FX.hideOwned?' checked':'')+'> free agents only</label>':'');
   var h=settingsHtml({extra:extra});
