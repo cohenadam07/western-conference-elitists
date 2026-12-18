@@ -381,3 +381,14 @@ test('B53: no qualified player lacks an age an earlier season gives him', () => 
   }
   assert.equal(miss.length, 0, `${miss.length}: ${miss.slice(0, 4).join('; ')}`)
 })
+
+test('B112: a name a player goes by finds him, on the page and in the connector, with its source', async () => {
+  const { ALIASES } = await import('../../api/_core.js')
+  const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
+  const page = JSON.parse(html.match(/var ALIASES=(\[\[.*?\]\]);/)[1].replace(/'/g, '"'))
+  const fold = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  assert.deepEqual(page, ALIASES.filter((a) => a.where === 'cbb').map((a) => [fold(a.name), fold(a.is)]), 'the page and the connector list the same names')
+  for (const a of ALIASES) assert.match(a.source, /^https:\/\//, `${a.name}: every alias names where it comes from`)
+  const f = await call('cbb_search_players', { query: 'Budd Clark' })
+  assert.ok(f.players.some((x) => x.id === '5177275'), 'Budd Clark finds Adam Clark (Ole Miss)')
+})
