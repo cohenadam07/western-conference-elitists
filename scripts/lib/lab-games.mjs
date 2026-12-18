@@ -29,8 +29,17 @@ const NULLABLE = new Set(['pfd'])
 // shot distances, and assisted or unassisted makes (only where the season records assists)
 export const SHOT_COLS = ['sh', 'ra_a', 'ra_m', 'pt_a', 'pt_m', 'mr_a', 'mr_m', 'c3_a', 'c3_m', 'ab_a', 'ab_m', 'dist', 'dk_a', 'dk_m', 'pu_a', 'pu_m', 'fl_a', 'fl_m', 'as_m', 'ua_m']
 const ZONE = { 'Restricted Area': 'ra', 'In The Paint (Non-RA)': 'pt', 'Mid-Range': 'mr', 'Left Corner 3': 'c3', 'Right Corner 3': 'c3', 'Above the Break 3': 'ab' }
+// NBA.com tracking and hustle, game by game (the Mac saves each day: pipeline/basketball/tracking_games.py;
+// the cloud publishes it as nba.tracking_games). The names are the bundle's own columns.
+export const TRACK_COLS = ['drives', 'drive_fgm', 'drive_fga', 'drive_ftm', 'drive_fta', 'drive_pts', 'drive_passes', 'drive_ast', 'drive_tov', 'drive_pf',
+  'passes', 'passes_recv', 'pot_ast', 'ast_pts', 'sec_ast', 'ft_ast',
+  'touches', 'fc_touches', 'poss_min', 'elbow_touches', 'post_touches', 'paint_touches', 'elbow_pts', 'post_pts', 'paint_pts',
+  'cs_fgm', 'cs_fga', 'cs_fg3m', 'cs_fg3a', 'cs_pts', 'pu_fgm', 'pu_fga', 'pu_fg3m', 'pu_fg3a', 'pu_pts',
+  'rim_dfgm', 'rim_dfga', 'oreb_ch', 'dreb_ch', 'reb_ch', 'oreb_contest', 'dreb_contest',
+  'miles', 'miles_off', 'miles_def', 'speed',
+  'contests', 'contests_2', 'contests_3', 'deflections', 'charges', 'screen_ast', 'screen_ast_pts', 'loose_balls', 'box_outs', 'box_outs_off', 'box_outs_def']
 export const ROLL_SPORTS = {
-  nba: { table: 'player_games', shots: 'shots', seasons: 10, entity: 'player' },
+  nba: { table: 'player_games', shots: 'shots', tracking: 'tracking_games', seasons: 10, entity: 'player' },
 }
 
 const sha256 = (b) => createHash('sha256').update(b).digest('hex')
@@ -169,6 +178,50 @@ export function addShots(pack, doc, { inProgress } = {}) {
   return { ...pack, cols: [...pack.cols, ...SHOT_COLS], g, shots: { through: doc.through || null, off, assists } }
 }
 
+// Tracking and hustle joined to the packed season by player and game. Every tracking row must belong
+// to a player-game in the box score. A player-game with no tracking row (or after the tracking table's
+// date) gets nulls, never zeros: a window that includes it is not drawn for a tracking stat. More
+// than 2% of player-games through the tracking date without a row and the season ships without it.
+export function addTracking(pack, doc) {
+  if (!doc || doc.schema !== 1 || doc.table !== 'tracking_games' || !Array.isArray(doc.rows)) throw new Error('unexpected tracking file shape')
+  if (doc.season !== pack.season) throw new Error(`tracking file says season ${doc.season}`)
+  const I = Object.fromEntries(doc.columns.map((c, i) => [c, i]))
+  const gone = ['game_id', 'player_id', 'date', ...TRACK_COLS].filter((c) => !(c in I))
+  if (gone.length) throw new Error(`tracking file is missing ${gone.join(', ')}`)
+  const at = new Map()
+  for (const r of doc.rows) {
+    const k = r[I.player_id] + '|' + r[I.game_id]
+    if (at.has(k)) throw new Error(`two tracking rows for ${k}`)
+    at.set(k, r)
+  }
+  const through = doc.through
+  const C = Object.fromEntries(pack.cols.map((c, i) => [c, i]))
+  let missing = 0, covered = 0
+  const used = new Set()
+  const g = pack.g.map((rows, i) => rows.map((r, j) => {
+    const k = pack.id[i] + '|' + pack._gid[i][j]
+    const t = at.get(k)
+    const inRange = pack.dates[r[C.d]] <= through
+    if (inRange) covered++
+    if (!t) {
+      if (inRange) missing++
+      return [...r, ...TRACK_COLS.map(() => null)]
+    }
+    used.add(k)
+    return [...r, ...TRACK_COLS.map((c) => {
+      const v = t[I[c]]
+      if (v == null || v === '') return null
+      const n = +v
+      if (!Number.isFinite(n)) throw new Error(`bad ${c} ${v}`)
+      return Math.round(n * 100) / 100
+    })]
+  }))
+  const stray = [...at.keys()].filter((k) => !used.has(k))
+  if (stray.length) throw new Error(`${stray.length} tracking rows are not in the box score (${stray.slice(0, 2).join(', ')})`)
+  if (missing > covered * 0.02) throw new Error(`${missing} of ${covered} player-games through ${through} have no tracking row`)
+  return { ...pack, cols: [...pack.cols, ...TRACK_COLS], g, tracking: { through, missing } }
+}
+
 // Every player's games and minutes against the season line the Savant page shows. A season in
 // progress may be one game day apart (the two refresh at different times): a player who differs
 // only by games on the newest date in either file passes, and that is counted.
@@ -196,6 +249,14 @@ export function checkAgainstSeason(pack, lab) {
   const extra = pack.id.filter((id) => !labIds.has(id))
   if (extra.length && !lab.in_progress) problems.push(`${extra.length} players not on the page (${extra.slice(0, 3).join(', ')})`)
   return { ok: problems.length === 0, problems, edge, players: lab.id.length }
+}
+
+// A copy of an unpublished table for a pull-request preview (the Data Room publishes only from main).
+// Never read by a production build.
+function previewFile(sport, table, season) {
+  if (process.env.VERCEL_ENV === 'production') return null
+  const p = path.join(process.cwd(), '.lab-preview', `${sport}-${table}-${season}.json.gz`)
+  return existsSync(p) ? p : null
 }
 
 export async function writeLabGames({ publicDir, dist, log = console.log, warn = console.warn, fetchImpl = fetch, cacheDir, sports = ROLL_SPORTS }) {
@@ -233,12 +294,28 @@ export async function writeLabGames({ publicDir, dist, log = console.log, warn =
             warn(`  lab-roll/${sport} ${season}: shot chart SKIPPED — ${e.message}`)
           }
         } else if (src.shots) shotNote = 'no published shot chart'
+        // tracking and hustle, for the seasons the Mac has saved game by game
+        let trackNote = null
+        if (src.tracking) {
+          const tEntry = (((catalog.sports[sport] || {})[src.tracking] || {}).seasons || {})[season]
+          const preview = previewFile(sport, src.tracking, season)
+          if (tEntry || preview) {
+            try {
+              const tbuf = tEntry ? await fetchPublished({ sport, table: src.tracking, season, entry: tEntry, cacheDir, fetchImpl }) : readFileSync(preview)
+              out = addTracking(out, JSON.parse(gunzipSync(tbuf).toString('utf8')))
+              if (!tEntry) out.tracking.preview = true
+            } catch (e) {
+              trackNote = e.message
+              warn(`  lab-roll/${sport} ${season}: tracking SKIPPED — ${e.message}`)
+            }
+          }
+        }
         delete out._gid
         const gz = gzipSync(Buffer.from(JSON.stringify(out)), { level: 9 })
         mkdirSync(path.join(labDir, 'roll'), { recursive: true })
         writeFileSync(path.join(labDir, 'roll', `${season}.json.gz`), gz)
         bytes += gz.length
-        done.push({ season, through: pack.through, players: pack.id.length, games: doc.rows.length, edge: chk.edge || 0, shots: out.shots ? { off: out.shots.off, assists: out.shots.assists } : null, ...(shotNote ? { shotNote } : {}) })
+        done.push({ season, through: pack.through, players: pack.id.length, games: doc.rows.length, edge: chk.edge || 0, shots: out.shots ? { off: out.shots.off, assists: out.shots.assists } : null, tracking: out.tracking || null, ...(shotNote ? { shotNote } : {}), ...(trackNote ? { trackNote } : {}) })
       } catch (e) {
         skipped[season] = e.message
         warn(`  lab-roll/${sport} ${season}: SKIPPED — ${e.message}`)

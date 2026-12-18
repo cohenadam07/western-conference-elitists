@@ -1,6 +1,7 @@
 """
 tracking_games.py: the NBA's camera-tracking and hustle stats one game day at a time, on Adam's Mac.
 
+    PYTHONPATH=<repo>/pipeline/basketball python3 tracking_games.py nightly [--season 2026-27] --out DIR
     PYTHONPATH=<repo>/pipeline/basketball python3 tracking_games.py fetch  [--season 2026-27] [--root DIR]
     PYTHONPATH=<repo>/pipeline/basketball python3 tracking_games.py bundle [--season 2026-27] [--root DIR] --out DIR
     PYTHONPATH=<repo>/pipeline/basketball python3 tracking_games.py check  [--season 2026-27] [--root DIR]
@@ -66,14 +67,19 @@ COLUMNS = {
     "drive_pf": ("drives", "DRIVE_PF"),
     # passing
     "passes": ("passing", "PASSES_MADE"), "passes_recv": ("passing", "PASSES_RECEIVED"),
-    "pot_ast": ("passing", "POTENTIAL_AST"), "ast_pts": ("passing", "AST_POINTS_CREATED"),
+    "pot_ast": ("passing", "POTENTIAL_AST"), "ast_pts": ("passing", "AST_PTS_CREATED"),
     "sec_ast": ("passing", "SECONDARY_AST"), "ft_ast": ("passing", "FT_AST"),
-    # touches and time on the ball
+    # touches and time on the ball (time of possession in minutes, rounded to 0.1 a game by NBA.com)
     "touches": ("possessions", "TOUCHES"), "fc_touches": ("possessions", "FRONT_CT_TOUCHES"),
-    "poss_min": ("possessions", "TIME_OF_POSS"), "elbow_touches": ("elbowtouch", "ELBOW_TOUCHES"),
-    "post_touches": ("posttouch", "POST_TOUCHES"), "paint_touches": ("painttouch", "PAINT_TOUCHES"),
+    "poss_min": ("possessions", "TIME_OF_POSS"),
+    "dribbles": ("possessions", lambda r: _times(r, "AVG_DRIB_PER_TOUCH", "TOUCHES")),
+    "touch_sec": ("possessions", lambda r: _times(r, "AVG_SEC_PER_TOUCH", "TOUCHES")),
+    "elbow_touches": ("elbowtouch", "ELBOW_TOUCHES"), "post_touches": ("posttouch", "POST_TOUCHES"),
+    "paint_touches": ("painttouch", "PAINT_TOUCHES"),
     "elbow_pts": ("elbowtouch", "ELBOW_TOUCH_PTS"), "post_pts": ("posttouch", "POST_TOUCH_PTS"),
     "paint_pts": ("painttouch", "PAINT_TOUCH_PTS"),
+    "post_fgm": ("posttouch", "POST_TOUCH_FGM"), "post_fga": ("posttouch", "POST_TOUCH_FGA"),
+    "paint_fgm": ("painttouch", "PAINT_TOUCH_FGM"), "paint_fga": ("painttouch", "PAINT_TOUCH_FGA"),
     # catch-and-shoot and pull-ups
     "cs_fgm": ("catchshoot", "CATCH_SHOOT_FGM"), "cs_fga": ("catchshoot", "CATCH_SHOOT_FGA"),
     "cs_fg3m": ("catchshoot", "CATCH_SHOOT_FG3M"), "cs_fg3a": ("catchshoot", "CATCH_SHOOT_FG3A"),
@@ -86,20 +92,41 @@ COLUMNS = {
     # rebounding chances
     "oreb_ch": ("rebounding", "OREB_CHANCES"), "dreb_ch": ("rebounding", "DREB_CHANCES"),
     "reb_ch": ("rebounding", "REB_CHANCES"), "oreb_contest": ("rebounding", "OREB_CONTEST"),
-    "dreb_contest": ("rebounding", "DREB_CONTEST"),
-    # speed and distance (miles; average speed in mph)
-    "miles": ("speeddistance", "DIST_MILES"), "miles_off": ("speeddistance", "DIST_MILES_OFF"),
+    "dreb_contest": ("rebounding", "DREB_CONTEST"), "reb_ch_defer": ("rebounding", "REB_CHANCE_DEFER"),
+    # speed and distance: feet are exact; the miles split and speeds come rounded by NBA.com
+    "feet": ("speeddistance", "DIST_FEET"), "miles_off": ("speeddistance", "DIST_MILES_OFF"),
     "miles_def": ("speeddistance", "DIST_MILES_DEF"), "speed": ("speeddistance", "AVG_SPEED"),
+    "speed_off": ("speeddistance", "AVG_SPEED_OFF"), "speed_def": ("speeddistance", "AVG_SPEED_DEF"),
     # hustle
     "contests": ("hustle", "CONTESTED_SHOTS"), "contests_2": ("hustle", "CONTESTED_SHOTS_2PT"),
     "contests_3": ("hustle", "CONTESTED_SHOTS_3PT"), "deflections": ("hustle", "DEFLECTIONS"),
     "charges": ("hustle", "CHARGES_DRAWN"), "screen_ast": ("hustle", "SCREEN_ASSISTS"),
     "screen_ast_pts": ("hustle", "SCREEN_AST_PTS"), "loose_balls": ("hustle", "LOOSE_BALLS_RECOVERED"),
+    "loose_balls_off": ("hustle", "OFF_LOOSE_BALLS_RECOVERED"), "loose_balls_def": ("hustle", "DEF_LOOSE_BALLS_RECOVERED"),
     "box_outs": ("hustle", "BOX_OUTS"), "box_outs_off": ("hustle", "OFF_BOXOUTS"),
     "box_outs_def": ("hustle", "DEF_BOXOUTS"),
 }
-# Not sums: a day's value is the game's, and a season's is an average, never a total.
-NOT_SUMMED = {"speed"}
+# Not summed against the season table: a speed is an average; dribbles and seconds are a game's
+# average times its touches (NBA.com gives the average to two decimals), so they are estimates.
+NOT_SUMMED = {"speed", "speed_off", "speed_def", "dribbles", "touch_sec"}
+# NBA.com rounds these to 0.1 a game, so a season's days add up to its total within 0.05 a game.
+ROUNDED = {"poss_min", "miles_off", "miles_def"}
+
+
+def _times(r, avg, n):
+    if r.get(avg) is None or r.get(n) is None:
+        return None
+    return round(r[avg] * r[n], 1)
+
+
+def _value(rec, src):
+    return src(rec) if callable(src) else rec.get(src)
+
+
+def _gp(rec):
+    return int(rec.get("GP", rec.get("G")) or 0)
+
+
 KEYS = ("PLAYER_ID", "PLAYER_NAME", "TEAM_ABBREVIATION", "GP", "MIN")
 
 
@@ -201,7 +228,8 @@ def cmd_fetch(a):
     if not os.path.isdir(os.path.dirname(a.root.rstrip("/"))):
         log(f"the SSD folder {os.path.dirname(a.root.rstrip('/'))} is not there (is the WCE drive plugged in?); nothing fetched")
         return 2
-    today = dt.datetime.now(dt.timezone(dt.timedelta(hours=-5))).date().isoformat()   # ET, no DST needed in season
+    from zoneinfo import ZoneInfo
+    today = dt.datetime.now(ZoneInfo("America/New_York")).date().isoformat()   # a day is done once it is over in ET
     days = [d for d in game_days(a.season) if d < today]
     if a.since:
         days = [d for d in days if d >= a.since]
@@ -251,26 +279,32 @@ def cmd_bundle(a):
         return 1
     missing = {}
     rows = []
+    res = getattr(a, "result", None) or {}
+    zero = set(res.get("absent") or {}) if res.get("ok") else set()
     for d in days:
         for pid, tabs in sorted(day_rows(a.root, a.season, d).items()):
-            gp = max(int((t.get("GP") or 0)) for t in tabs.values())
+            gp = max(_gp(t) for t in tabs.values())
             if gp > 1:
                 raise SystemExit(f"{d}: player {pid} has {gp} games in one day; a day must be one game")
             base = next(iter(tabs.values()))
             row = [d, pid, base.get("PLAYER_NAME"), base.get("TEAM_ABBREVIATION")]
             for col, (t, src) in COLUMNS.items():
                 rec = tabs.get(t)
-                if rec is None or src not in rec:
-                    if rec is not None:
-                        missing[f"{t}.{src}"] = missing.get(f"{t}.{src}", 0) + 1
+                if rec is None:
+                    # NBA.com leaves a player out of a day's table when he had none of its events; the
+                    # check found the season total counts that day as a game, so it is a zero, not a gap
+                    row.append(0 if t in zero and col not in NOT_SUMMED else None)
+                elif not callable(src) and src not in rec:
+                    missing[f"{t}.{src}"] = missing.get(f"{t}.{src}", 0) + 1
                     row.append(None)
                 else:
-                    row.append(rec[src])
+                    row.append(_value(rec, src))
             rows.append(row)
     if missing:
         raise SystemExit(f"NBA.com's answers lack columns the bundle expects: {missing}")
     doc = {"schema": 1, "sport": "nba", "table": "tracking_games", "season": a.season, "through": days[-1],
-           "columns": ["date", "player_id", "player", "team", *COLUMNS], "rows": rows, "days": len(days)}
+           "columns": ["date", "player_id", "player", "team", *COLUMNS], "rows": rows, "days": len(days),
+           "check": getattr(a, "result", None) or {"ok": False, "why": "not checked"}}
     os.makedirs(os.path.join(a.out, "games"), exist_ok=True)
     path = os.path.join(a.out, "games", f"{a.season}.json.gz")
     with open(path, "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", mtime=0, filename="") as g:
@@ -288,37 +322,63 @@ def cmd_check(a):
     if gaps:
         log(f"not checked: {len(gaps)} game day(s) before {days[-1]} are not saved, e.g. {gaps[:5]}")
         return 1
-    sums, games = {}, {}
+    sums, games, anyday = {}, {}, {}
     for d in days:
         for pid, tabs in day_rows(a.root, a.season, d).items():
+            anyday[pid] = anyday.get(pid, 0) + 1
             for t, rec in tabs.items():
-                games[(t, pid)] = games.get((t, pid), 0) + int(rec.get("GP") or 0)
+                games[(t, pid)] = games.get((t, pid), 0) + _gp(rec)
                 for col, (tt, src) in COLUMNS.items():
-                    if tt == t and col not in NOT_SUMMED and rec.get(src) is not None:
+                    if tt == t and col not in NOT_SUMMED and _value(rec, src) is not None:
                         k = (col, pid)
-                        sums[k] = sums.get(k, 0) + rec[src]
+                        sums[k] = sums.get(k, 0) + _value(rec, src)
     bad, n = [], 0
+    absent = {}
     for name, mod, cls, extra in TABLES:
         h, rows = result_set(ask(mod, cls, params_for(a.season, extra, None) | dict(
             date_to_nullable=_mdy(dt.date.fromisoformat(days[-1])))))
         for r in rows:
             rec = dict(zip(h, r))
             pid = int(rec["PLAYER_ID"])
-            if int(rec.get("GP") or 0) != games.get((name, pid), 0):
-                bad.append(f"{name} {rec['PLAYER_NAME']}: {rec.get('GP')} games in the season table, {games.get((name, pid), 0)} days saved")
+            gp, here = _gp(rec), games.get((name, pid), 0)
+            if gp != here:
+                # A table that leaves a player out of a day: does the season count that day as a game?
+                if gp == anyday.get(pid, 0):
+                    absent[name] = absent.get(name, 0) + 1
+                else:
+                    bad.append(f"{name} {rec['PLAYER_NAME']}: {gp} games in the season table, {here} days saved")
             for col, (t, src) in COLUMNS.items():
                 if t != name or col in NOT_SUMMED:
                     continue
                 n += 1
-                want, got = rec.get(src) or 0, sums.get((col, pid), 0)
-                # time and distance come rounded per day; counts must match exactly
-                tol = 0.01 * max(1, int(rec.get("GP") or 0)) if isinstance(want, float) else 0
+                want, got = _value(rec, src) or 0, sums.get((col, pid), 0)
+                tol = (0.05 * max(1, gp) + 0.1) if col in ROUNDED else (0.01 if col == "feet" else 0)
                 if abs(want - got) > tol + 1e-9:
                     bad.append(f"{name} {rec['PLAYER_NAME']} {src}: season {want}, days add to {round(got, 3)}")
+    if absent:
+        log(f"  player-games a table leaves out but its season total counts: {absent} (those days are games with none of that table's events)")
     log(f"checked {n} player-season totals through {days[-1]} against NBA.com: {len(bad)} off")
     for b in bad[:25]:
         log("  " + b)
+    a.result = {"ok": not bad and n > 0, "through": days[-1], "compared": n, "off": len(bad), "examples": bad[:10], "absent": absent,
+                "when": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
     return 1 if bad else 0
+
+
+def cmd_nightly(a):
+    """The Mac's nightly step (publish_tracking.sh): save the new days on the SSD, check the season
+    against NBA.com's totals, and bundle it for the upload with the check's result. The cloud
+    publishes the table only when the check passed (pipeline/dataroom/nba.py write_tracking_games)."""
+    rc = cmd_fetch(a)
+    if rc in (2, 3):
+        return rc
+    a.result = {"ok": False, "why": "not checked"}
+    try:
+        cmd_check(a)
+    except Exception as e:  # noqa
+        a.result = {"ok": False, "why": f"check failed: {repr(e)[:160]}"}
+        log(f"  check failed ({repr(e)[:160]})")
+    return cmd_bundle(a) or (0 if a.result.get("ok") else 1)
 
 
 def cmd_probe(a):
@@ -333,7 +393,7 @@ def cmd_probe(a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["fetch", "bundle", "check", "probe"])
+    ap.add_argument("cmd", choices=["nightly", "fetch", "bundle", "check", "probe"])
     ap.add_argument("day", nargs="?")
     ap.add_argument("--season", default=None)
     ap.add_argument("--root", default=ROOT)
@@ -344,7 +404,7 @@ def main(argv=None):
     if not a.season:
         import savant_config as C
         a.season = C.SEASON
-    return {"fetch": cmd_fetch, "bundle": cmd_bundle, "check": cmd_check, "probe": cmd_probe}[a.cmd](a)
+    return {"nightly": cmd_nightly, "fetch": cmd_fetch, "bundle": cmd_bundle, "check": cmd_check, "probe": cmd_probe}[a.cmd](a)
 
 
 if __name__ == "__main__":
