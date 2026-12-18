@@ -679,16 +679,30 @@ def rebuild_game(g):
     return r
 
 
+def _between(p):
+    """What ESPN can log between a basket and its late rebound at one clock: fouls, substitutions, timeouts."""
+    return p["tid"] in (SUB, PFOUL, TFOUL) or p["tid"] in NON_ACTION or "foul" in (p.get("type") or "").lower()
+
+
 def rebound_first(plays):
-    """ESPN sometimes logs an offensive rebound one line after the basket it led to, at the same clock. A
-    team cannot rebound its own made basket, so the rebound goes back in front of the shot: the putback
-    counts, and the made basket no longer ends a possession the rebound then reopens."""
+    """ESPN sometimes logs an offensive rebound after the basket it led to, at the same clock, at times
+    with a foul or a substitution in between. A team cannot rebound its own made basket, so the rebound goes
+    back in front of the shot: the putback counts, and the made basket no longer ends a possession the
+    rebound then reopens. A free throw in between (an and-one's miss can be rebounded) leaves it alone."""
     out = list(plays)
     for i in range(1, len(out)):
-        a, b = out[i - 1], out[i]
-        if (b["tid"] == OREB and a.get("shooting") and a.get("scoring") and a["tid"] != FT and b["team"] == a["team"]
-                and b["period"] == a["period"] and b["clock"] == a["clock"]):
-            out[i - 1], out[i] = b, a
+        b = out[i]
+        if b["tid"] != OREB:
+            continue
+        j = i - 1
+        while j >= 0 and out[j]["period"] == b["period"] and out[j]["clock"] == b["clock"] and _between(out[j]):
+            j -= 1
+        if j < 0:
+            continue
+        a = out[j]
+        if (a.get("shooting") and a.get("scoring") and a["tid"] != FT and a["team"] == b["team"]
+                and a["period"] == b["period"] and a["clock"] == b["clock"]):
+            out[j:i + 1] = [b] + out[j:i]
     return out
 
 

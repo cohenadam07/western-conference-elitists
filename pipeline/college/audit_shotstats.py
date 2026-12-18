@@ -57,6 +57,7 @@ KNOWN_ID_GAPS = {
     "401575427": "one man in the play-by-play, not in the box", "401589475": "one man in the play-by-play, not in the box",
     "401726392": "one man in the play-by-play, not in the box", "401811102": "one man in the play-by-play, not in the box",
     "401819860": "one man in the play-by-play, not in the box", "401823555": "one man in the play-by-play, not in the box",
+    "401919780": "2026-27, Nov 2: ESPN id 4075245 (team 2330) takes 2 shots in the play-by-play and has no box row all season",
 }
 
 
