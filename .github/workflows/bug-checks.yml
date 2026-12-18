@@ -36,6 +36,8 @@ on:
       - 'public/*.js'                 # B47's public/savant-ww.js
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
+      - 'public/savant-data.json'     # NBA Savant's archive, also a Mac build (B117: its teams against season_teams.json)
+      - 'pipeline/basketball/season_teams.json'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/bug-checks.yml'
@@ -54,6 +56,8 @@ on:
       - 'public/*.js'                 # B47's public/savant-ww.js
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
+      - 'public/savant-data.json'     # NBA Savant's archive, also a Mac build (B117: its teams against season_teams.json)
+      - 'pipeline/basketball/season_teams.json'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/bug-checks.yml'
