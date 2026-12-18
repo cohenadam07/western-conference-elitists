@@ -347,10 +347,14 @@ export function filterRows(d, f) {
     if (f.pos && f.pos !== 'All' && d.pos[i] !== f.pos) continue
     if (f.team && d.team[i] !== f.team) continue
     if (f.conf && d.conf && d.conf[i] !== f.conf) continue
+    // an age or experience filter drops rows with none listed (in JS null <= 22 is true)
+    if ((f.ageMin != null || f.ageMax != null) && (!d.age || miss(d.age[i]))) continue
     if (f.ageMin != null && !(d.age[i] >= f.ageMin)) continue
     if (f.ageMax != null && !(d.age[i] <= f.ageMax)) continue
+    if ((f.expMin != null || f.expMax != null) && (!d.exp || miss(d.exp[i]))) continue
     if (f.expMin != null && !(d.exp[i] >= f.expMin)) continue
     if (f.expMax != null && !(d.exp[i] <= f.expMax)) continue
+    if (minCol && miss(minCol[i])) continue
     if (minCol && !(minCol[i] >= f.minVal)) continue
     if (f.search) { const q = norm(f.search); if (!norm(d.name[i]).includes(q) && !norm(d.team[i]).includes(q)) continue }
     out.push(i)

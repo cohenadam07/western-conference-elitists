@@ -716,3 +716,19 @@ test('photos: hand-checked rows match each Savant page\'s own rule', () => {
 })
 
 test.after(() => rmSync(dist, { recursive: true, force: true }))
+
+test('filters: a row with no listed age or experience fails an age or experience filter', () => {
+  const d = { id: ['a', 'b', 'c', 'd'], q: [1, 1, 1, 1], pos: ['G', 'G', 'G', 'G'], team: ['X', 'X', 'X', 'X'], name: ['A', 'B', 'C', 'D'], age: [21, null, 29, undefined], exp: [1, null, 7, 2], v: {} }
+  assert.deepEqual(filterRows(d, { ageMax: 22 }), [0])
+  assert.deepEqual(filterRows(d, { ageMin: 25 }), [2])
+  assert.deepEqual(filterRows(d, { expMax: 3 }), [0, 3])
+  assert.deepEqual(filterRows(d, {}), [0, 1, 2, 3])
+  // the EuroLeague 2017-18 young players case: no listed age, not in the list
+  const E = J(path.join(dist, 'lab-data/intl/meta.json')).entities
+  const ek = Object.keys(E).find((k) => E[k].seasons.includes('2017-18') && k !== 'nextgen')
+  if (ek) {
+    const f = J(path.join(dist, `lab-data/intl/${ek}/2017-18.json.gz`))
+    if (f.age) for (const i of filterRows(f, { ageMax: 22 })) assert.ok(f.age[i] != null && f.age[i] <= 22, f.name[i])
+  }
+})
+
