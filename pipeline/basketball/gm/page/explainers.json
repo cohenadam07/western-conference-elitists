@@ -401,7 +401,7 @@
  "cap_management": {
   "title": "Cap management",
   "what": "What his teams paid in luxury tax, how often they were over the tax and the aprons, what his waivers and buyouts left owed, and the cap space he did not use.",
-  "how": "Season by season, by his share of each. Tax per point: luxury tax divided by the points his teams were above an average team in those seasons (shown from one win, 31.7 points). Dead money created: what his waivers and releases left on the cap. Unused space: the cap minus team salary at the last regular-season game, when that is above zero.",
+  "how": "Season by season, by his share of each. Tax per point: luxury tax divided by the points his teams were above an average team in those seasons (shown from one win, 31.7 points). Dead money created: what his waivers and releases left on the cap. Unused space: the cap minus team salary at the last regular-season game, when that is above zero. Only seasons with every salary on file count: a season where a man who played has no salary on file (two-way players excepted) is left out, and named below with the men and their minutes.",
   "data": "The Contract tab's team payrolls, the cap, tax and apron lines by season.",
   "limits": "Only seasons from 2005-06 whose every salary is on file; the seasons are listed. Before 2023-24 there was one apron (from 2011-12), shown as the first. Payrolls are what is on file at season's end, not what they were in July. The owner decides much of this, and it is context, not part of GM Value Added."
  },

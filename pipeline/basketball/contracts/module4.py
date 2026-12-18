@@ -20,6 +20,7 @@ from cba_engine import Engine  # noqa: E402
 import taxcheck  # noqa: E402
 import fill_tax_bills  # noqa: E402
 import fill_season_end  # noqa: E402
+import fill_coverage  # noqa: E402
 
 E = Engine()
 D = lambda f: json.load(open(os.path.join(HERE, 'data', f)))
@@ -386,12 +387,20 @@ def main():
         # GM Savant's ledger or transaction pages missing or cut short: one finding, and the rest of the night's run goes
         # on (review of #145); the rows on file are left as they are
         se = [{'row': 'all', 'fields': [f'cannot check: {e}']}]
+    # B99: every team-season's coverage (a left-out season names the men it is short), the name links and NBA ids, and the
+    # reported_* fields follow build_history's rules (a ledger correction, a bill added to reported_taxpayers.json or a
+    # code change with no fill_coverage.py run shows here, a finding a row in the nightly refresh)
+    try:
+        cv = [{'row': p.split(':')[0].split(' ')[0], 'problem': p} for p in fill_coverage.problems(
+            D('salaries_history.json')['rows'], taxcheck.T, D(os.path.join('gm_feed', 'coverage.json')))]
+    except (SystemExit, ImportError) as e:      # GM Savant's files, or nba_api's offline list, not on this machine
+        cv = [{'row': 'all', 'problem': f'cannot check: {e}'}]
     hc = hard_cases()
     au = audit_list()
     p = audit_html(au)
     out = {'tags': {'columns': cols, 'rows': tags}, 'max_salary': mx, 'rookie_scale': {'checked': rk_n, 'outside': rk},
            'raises': {'checked': ra_n, 'first_year_not_on_file': ra_unk, 'over': ra}, 'length': ln, 'reconcile_2026_27': {'teams': r27, 'mismatches': m27},
-           'tax_history': tx, 'tax_bills': tb, 'season_end': se, 'hard_cases': hc, 'audit': au}
+           'tax_history': tx, 'tax_bills': tb, 'season_end': se, 'coverage_rules': cv, 'hard_cases': hc, 'audit': au}
     json.dump(out, open(os.path.join(HERE, 'out', 'module4.json'), 'w'), indent=1, default=str)
     print('rows', len(ROWS))
     print('max: over the maximum', len(mx))
@@ -402,6 +411,7 @@ def main():
           'fp', sum(1 for x in tx if x['kind'] == 'false positive'))
     print('tax bills off the rule (fill_tax_bills.py --check)', len(tb))
     print('season-end tax fields off the code (fill_season_end.py --check)', len(se))
+    print('coverage, name links and reported bills off the rules (fill_coverage.py --check)', len(cv))
     print('hard cases', {k: bool(v) for k, v in hc.items()})
     print('audit page', p)
 

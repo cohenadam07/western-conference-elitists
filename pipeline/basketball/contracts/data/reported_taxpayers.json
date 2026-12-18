@@ -218,7 +218,7 @@
   },
   "2023-24": {
    "source": "https://www.hoopsrumors.com/2024/11/nba-repeater-taxpayer-tracker.html",
-   "basis": "taxpayer list; three bills from ESPN estimates",
+   "basis": "taxpayer list; bills are Bobby Marks's (ESPN) end-of-season estimates via Hoops Rumors (Luke Adams, June 18 2024), rounded to $0.1M, before the league's official figures",
    "teams": [
     "BOS",
     "DEN",
@@ -238,7 +238,12 @@
    "bills": {
     "GSW": 176900000,
     "LAC": 142400000,
-    "PHX": 68200000
+    "PHX": 68200000,
+    "MIL": 52500000,
+    "BOS": 43800000,
+    "DEN": 20200000,
+    "MIA": 15700000,
+    "LAL": 6900000
    },
    "bills_source": "https://www.hoopsrumors.com/2024/06/warriors-top-list-of-nbas-2023-24-taxpayers.html",
    "complete_list": true

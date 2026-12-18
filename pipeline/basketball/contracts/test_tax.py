@@ -352,5 +352,77 @@ class SeasonEndFill(unittest.TestCase):
             shutil.rmtree(d)
 
 
+@unittest.skipUnless(HAVE_GM, "GM Savant's working files are not on this machine")
+class CoverageFill(unittest.TestCase):
+    """fill_coverage.py: B99. A team-season short a linked salary keeps its payroll and tax bill; one still short of a
+    salary on no source names the men."""
+
+    @classmethod
+    def setUpClass(cls):
+        import build_history as B
+        import fill_coverage as F
+        cls.B, cls.F = B, F
+        cls.sal = json.load(open(F.SALARIES))['rows']
+        cls.teams = json.load(open(F.PAYROLL))['teams']
+        cls.cov = json.load(open(F.COVERAGE))
+
+    def test_the_files_on_file_follow_the_rules(self):
+        # the committed files, the same check the nightly refresh runs (module4.py)
+        self.assertEqual(self.F.problems(self.sal, self.teams, self.cov), [])
+
+    def test_horst_keeps_mil_2023_24_at_the_reported_estimate(self):
+        mil = self.teams['2023-24|MIL']
+        self.assertEqual((mil['coverage'], mil['coverage_reason']), ('complete', None))
+        self.assertEqual((mil['tax_bill'], mil['tax_bill_basis'], mil['tax_owed']), (52_500_000, 'reported (estimate)', 51_963_508))
+        self.assertIn('2023-24|MIL', self.cov['complete'])
+
+    def test_each_kind(self):
+        t = self.teams
+        for k in ('2013-14|SAS',            # A: "patrick mills" is Patty Mills
+                  '2012-13|IND',            # A, by hand: Jeff Pendergraph is Jeff Ayres
+                  '2018-19|LAL',            # B: Alex Caruso at $0 on Basketball-Reference
+                  '2024-25|OKC'):           # C: Adam Flagler's two-way, signed Feb 11 2024
+            self.assertEqual(t[k]['coverage'], 'complete', k)
+        chi = t['2012-13|CHI']              # D: a 10-day salary on no source stays out, and says who
+        self.assertEqual((chi['coverage'], chi['coverage_reason'], chi['coverage_missing']),
+                         ('partial', 'no salary on file for Malcolm Thomas (36 minutes)', [['thomama01', 36]]))
+        mills = next(r for r in self.sal if r['season'] == '2013-14' and r['team'] == 'SAS' and r['br_id'] == 'millspa02')
+        self.assertEqual(mills['detail']['name_link']['as_written'], 'patrick mills')
+
+    def test_every_left_out_season_says_why(self):
+        self.assertTrue(all(r['coverage_reason'] for r in self.teams.values() if r['coverage'] != 'complete'))
+        t = copy.deepcopy(self.teams)
+        t['2012-13|CHI']['coverage_reason'] = None
+        self.assertTrue(any(p.startswith('2012-13|CHI: left out') for p in self.F.problems(self.sal, t, self.cov)))
+
+    def test_a_name_row_that_should_link_is_found(self):
+        rows = copy.deepcopy(self.sal)
+        r = next(r for r in rows if r['season'] == '2013-14' and r['team'] == 'SAS' and r['br_id'] == 'millspa02')
+        r['br_id'], r['player'] = 'name:patrick mills', 'patrick mills'
+        del r['detail']['name_link']
+        self.assertTrue(any('patrick mills' in p for p in self.F.name_rows_left(rows)))
+
+    def test_the_salary_layer_nba_ids_take_a_looser_name(self):
+        L = self.B.loose_name
+        self.assertEqual(L('Jimmy Butler III'), L('Jimmy Butler'))
+        self.assertEqual(L('AJ Green'), L('A.J. Green'))
+        self.assertEqual(L('Ömer Aşık'), 'omer asik')
+        self.assertEqual(L('JR Smith'), 'jr smith')                 # a suffix only at the end
+        ids = {r['br_id']: r['nba_id'] for r in self.sal}
+        self.assertEqual((ids['butleji01'], ids['greenaj01'], ids['asikom01']), (202710, 1631260, 201600))
+        self.assertIsNone(ids['dunlemi02'])                          # namesakes (Sr. and Jr.) stay unlinked
+
+    def test_the_nightly_refresh_reports_a_row_off_the_rules(self):
+        import refresh
+        d = tempfile.mkdtemp()
+        try:
+            p = os.path.join(d, 'm.json')
+            json.dump({'coverage_rules': [{'row': '2012-13|CHI', 'problem': 'x'}]}, open(p, 'w'))
+            self.assertEqual({f for f in refresh.findings(p) if f[0] == 'coverage'},
+                             {('coverage', '2012-13|CHI', 'fill_coverage.py --check')})
+        finally:
+            shutil.rmtree(d)
+
+
 if __name__ == '__main__':
     unittest.main()

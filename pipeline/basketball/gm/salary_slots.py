@@ -2,7 +2,9 @@
 salary_slots.py — the one place NBA GM Savant reads salaries from (SALARY_SLOTS.md lists every slot and what it will move).
 
 Salaries are in from 1.1.0 (ENABLED): the page's files, the Data Room tables (gm_decisions, gm_seasons) and the connector
-carry the fields below; null means not on file, or a season before 2005-06 ("judged without salaries").
+carry the fields below; null means not on file, or a season before 2005-06 ("judged without salaries"). A team-season's
+fields are null when it is left out (a man who played has no salary on file); gm_seasons.payroll_reason and a spell's
+left_out say why (B99).
 
 The Contract tab's files (pipeline/basketball/contracts), read only from CONTRACTS_DATA (default
 <repo>/pipeline/basketball/contracts/data):
@@ -29,7 +31,7 @@ JUDGED_WITHOUT = 'judged without salaries'
 # the fields, in the order the Data Room columns carry them (the last two arrive with 1.1.0: the cost-adjusted grade
 # beside the value grade, and what the market would have paid, for context)
 DECISION_FIELDS = ('salary_cost', 'cap_hit', 'value_per_dollar', 'dead_money', 'years_of_control', 'cost_grade', 'cost_grade_turned_out', 'market_would_pay')
-SEASON_FIELDS = ('payroll', 'tax_paid', 'apron_status', 'dead_money', 'value_per_dollar')
+SEASON_FIELDS = ('payroll', 'tax_paid', 'apron_status', 'dead_money', 'value_per_dollar', 'payroll_reason')
 SPELL_FIELDS = ('payroll_per_season', 'tax_paid', 'dead_money', 'value_per_dollar', 'cap_outlook', 'cap_management')
 APRON_STATUS = ('under the cap', 'over the cap', 'over the tax', 'over the first apron', 'over the second apron')
 
@@ -256,22 +258,48 @@ def decision(d):
     return out
 
 
+def null_reason(team, y):
+    """Why a team-season's salary fields are null (gm_seasons.payroll_reason), or None when they are not. One wording
+    for every cause (B99): before 2005-06; left out, naming the men who played with no salary on file and their minutes
+    (the Contract tab's coverage_reason: "left out: no salary on file for Malcolm Thomas (36 minutes)"); no payroll on
+    file (the season in progress, or none built)."""
+    if not AVAILABLE:
+        return f'salaries arrive in NBA GM Savant {ARRIVES}'
+    if y < PRICED_FROM:
+        return f'before {_label(PRICED_FROM)}: {JUDGED_WITHOUT}'
+    C = _data()
+    k = f'{_label(y)}|{_team(team, y)}'
+    p = C['pay'].get(k)
+    if not p:
+        return ('the season in progress: no payroll until it ends' if _label(y) > max(x[:7] for x in C['pay']) else
+                'no payroll on file for this team-season')
+    if k not in C['cov']:
+        return 'left out: ' + (p.get('coverage_reason') or 'not every salary is on file')
+    return None
+
+
 def season(team, y, produced=None):
     """Salary fields for one team-season (gm_seasons; a GM's share is applied by the caller where a field adds up).
-    Null for a season without complete salary coverage, or before 2005-06."""
+    Null for a season left out (a man who played has no salary on file that season: payroll_reason names him), or before
+    2005-06; payroll_reason says which."""
     out = dict.fromkeys(SEASON_FIELDS)
-    if not AVAILABLE or y < PRICED_FROM:
+    out['payroll_reason'] = null_reason(team, y)
+    if out['payroll_reason']:
         return out
     C = _data()
     k = f'{_label(y)}|{_team(team, y)}'
-    if k not in C['cov'] or k not in C['pay']:
-        return out
     p = C['pay'][k]
     out.update(payroll=p.get('team_salary'), tax_paid=(p['tax_bill'] if p.get('tax_bill') is not None else (p.get('tax_owed') or 0)), apron_status=(C['apron'].get(k) or {}).get('apron_status'),
                dead_money=C['dead_ts'].get((_label(y), _team(team, y)), 0))
     if produced is not None and out['payroll']:
         out['value_per_dollar'] = round(produced / (out['payroll'] / 1e6), 2)
     return out
+
+
+def _nickname(p, team):
+    """"Chicago Bulls" -> "Bulls" ("Trail Blazers" kept whole), from the payroll row's name for that season."""
+    n = (p or {}).get('team_name') or team
+    return 'Trail Blazers' if n.endswith('Trail Blazers') else n.split()[-1]
 
 
 def spell(spell_row, shares=None, seasons=None, decs=()):
@@ -285,6 +313,13 @@ def spell(spell_row, shares=None, seasons=None, decs=()):
     if shares:
         rows = [(y, w, season(team, y)) for y, w in shares.items() if w > 0]
         rows = [(y, w, s) for y, w, s in rows if s['payroll'] is not None]
+        # B99: the seasons it leaves out, each with why ("2012-13 Bulls left out: no salary on file for Malcolm Thomas
+        # (36 minutes)"), so a missing season is named on the page rather than silently dropped
+        lo = [(y, null_reason(team, y)) for y, w in sorted(shares.items()) if w > 0 and y >= PRICED_FROM]
+        lo = [{'season': _label(y), 'team': _team(team, y), 'name': _nickname(C['pay'].get(f'{_label(y)}|{_team(team, y)}'), team),
+               'reason': r[len('left out: '):]} for y, r in lo if r and r.startswith('left out: ')]
+        if lo:
+            out['left_out'] = lo
         if rows:
             n = sum(w for _, w, _ in rows)
             out['payroll_per_season'] = int(round(sum(w * s['payroll'] for _, w, s in rows) / n))
@@ -292,7 +327,7 @@ def spell(spell_row, shares=None, seasons=None, decs=()):
             out['dead_money'] = int(round(sum(w * s['dead_money'] for _, w, s in rows)))
             out['salary_seasons'] = [_label(y) for y, _, _ in sorted(rows)]
         else:
-            out['salary_note'] = JUDGED_WITHOUT
+            out['salary_note'] = 'every season left out (left_out says why)' if lo else JUDGED_WITHOUT
     if seasons:
         out['cap_management'] = cap_management(team, seasons, decs)
     if out['payroll_per_season'] and out['cap_management']:
