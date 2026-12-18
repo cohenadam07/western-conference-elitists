@@ -27,7 +27,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from common import frame_rows, write_table, newest  # noqa: E402
+from common import frame_rows, write_table, newest, read_table  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT_PUBLIC = os.environ.get('DATAROOM_PUBLIC', os.path.join(ROOT, 'public', 'dataroom'))
@@ -264,7 +264,77 @@ def reconcile_card(pg_path, card_path, season):
     return n, bad, ex
 
 
-def build_current(season, out_public=None, out_hosted=None, log=print, card=os.path.join('out', 'current.json')):
+# ---------------------------------------------------------------- tracking games
+TG_KEY = ['game_id', 'date', 'player_id', 'player', 'team', 'opponent']
+TG_MISSING_MAX = 0.02   # share of the season's player-games (with minutes, through the bundle's date) allowed to lack tracking
+
+
+def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print):
+    """The Mac's game-by-game tracking and hustle bundle (pipeline/basketball/tracking_games.py, in the
+    tracking-data upload as games/<season>.json.gz) -> the Data Room's nba.tracking_games, each row tied
+    to its game in this season's player_games. Published only when the Mac's check against NBA.com's
+    season totals passed, every row has exactly one player-game, and almost every player-game with
+    minutes through the bundle's date has its tracking row. Otherwise nothing is written (the last
+    published version stays, and its `through` says how old it is)."""
+    src = os.path.join(tracking_dir or '', 'games', f'{season}.json.gz')
+    if not tracking_dir or not os.path.exists(src):
+        log(f'  data room tracking_games {season}: no bundle in the Mac\'s upload')
+        return None
+    doc = read_table(src)
+    if doc.get('table') != 'tracking_games' or doc.get('season') != season or doc.get('schema') != 1:
+        raise ValueError(f"the Mac's bundle is {doc.get('table')} {doc.get('season')} schema {doc.get('schema')}")
+    chk = doc.get('check') or {}
+    if not chk.get('ok'):
+        log(f"::warning::the Mac's tracking games for {season} did not pass its check against NBA.com ({chk.get('why') or str(chk.get('off')) + ' totals off'}); not published")
+        return None
+    cols = doc['columns']
+    if cols[:4] != ['date', 'player_id', 'player', 'team']:
+        raise ValueError(f'unexpected bundle columns {cols[:4]}')
+    through = doc['through']
+    pg = read_table(pg_path)
+    pc = pg['columns']
+    P = {c: pc.index(c) for c in ('game_id', 'date', 'player_id', 'player', 'team', 'opponent', 'min')}
+    games = {}
+    for r in pg['rows']:
+        games[(int(r[P['player_id']]), r[P['date']])] = r
+    rows, seen, later, unmatched, empty = [], set(), 0, [], []
+    for r in doc['rows']:
+        k = (int(r[1]), r[0])
+        if k in seen:
+            raise ValueError(f'two tracking rows for player {k[0]} on {k[1]}')
+        seen.add(k)
+        if pg.get('through') and r[0] > pg['through']:
+            later += 1
+            continue
+        g = games.get(k)
+        if g is None:
+            # NBA.com sometimes lists a player in one or two tables for a game the box score has him
+            # out of (DeAndre Jordan, Nov 29 2026: zeros in catch-and-shoot and pull-ups, in no other
+            # table). A row with nothing but zeros and blanks carries no numbers; it is left out and
+            # counted. A row with any real number and no game stops the table.
+            if all(v in (None, 0) for v in r[4:]):
+                empty.append(f'{r[2]} {r[0]}')
+            else:
+                unmatched.append(f'{r[2]} {r[0]}')
+            continue
+        rows.append([g[P['game_id']], r[0], k[0], g[P['player']], g[P['team']], g[P['opponent']], *r[4:]])
+    played = [k for k, g in games.items() if k[1] <= through and (g[P['min']] or 0) > 0]
+    missing = [k for k in played if k not in seen]
+    if unmatched or len(missing) > TG_MISSING_MAX * max(1, len(played)):
+        log(f"::warning::tracking_games {season}: {len(unmatched)} tracking rows with no player-game (e.g. {unmatched[:3]}), "
+            f"{len(missing)} of {len(played)} player-games without tracking; not published")
+        return None
+    rows.sort(key=lambda r: (r[1], str(r[0]), r[4], r[2]))
+    path = os.path.join(out or OUT_HOSTED, 'nba', 'tracking_games', f'{season}.json.gz')
+    columns = TG_KEY + cols[4:]
+    raw, gz = write_table(path, 'nba', 'tracking_games', season, columns, rows, through,
+                          {'season_type': SEASON_TYPE, 'checked': chk, 'without_tracking': len(missing), 'empty_without_game': empty})
+    log(f'  data room tracking_games {season}: {len(rows)} rows through {through} ({len(missing)} player-games without tracking, '
+        f'{len(empty)} empty rows with no box-score game left out, {later} after the box scores)')
+    return {'season': season, 'rows': len(rows), 'raw': raw, 'gz': gz, 'through': through, 'path': path}
+
+
+def build_current(season, out_public=None, out_hosted=None, log=print, card=os.path.join('out', 'current.json'), tracking=None):
     """The season in progress, inside the cloud refresh (the ESPN shim answers E.call). The
     player-games are held to the season card the same pass wrote before anything is kept: a table
     that fails its reconciliation is never shipped (BUILD.md ground rule 1), so on a mismatch both
@@ -283,6 +353,12 @@ def build_current(season, out_public=None, out_hosted=None, log=print, card=os.p
             log(f'::warning::the Data Room NBA tables for {season} did not reconcile with the season card ({bad} of {n} players off, e.g. {ex}); not published')
             return []
         log(f'  data room: {n} players reconcile with the season card')
+    try:
+        r = write_tracking_games(season, tracking, rep[0]['path'], out_hosted, log=log)
+        if r:
+            rep.append(r)
+    except Exception as e:  # noqa
+        log(f'::warning::the Data Room tracking_games {season} failed: {repr(e)[:160]}')
     return rep
 
 

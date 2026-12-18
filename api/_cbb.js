@@ -116,8 +116,11 @@ function statLine(s, r, R) {
   const b = { key: s.key, label: s.label, group: s.group, context: s.kind === 'context', lower_is_better: s.lower, tracked: r.tracked }
   if (s.key.startsWith('rapm')) b.early = R.rapm_early
   if (!r.tracked) return { ...b, value: null, percentile: null, note: r.reason }
+  if (r.fixed && r.fixed.gt) b.garbage_time = r.fixed.gt === 'in' ? 'always in: the garbage-time setting does not change it' : 'always out: the garbage-time setting does not change it'
+  if (r.fixed && r.fixed.adj) b.adjusted = 'not opponent-adjusted: the Adjusted setting does not change it'
   if (r.low) return { ...b, value: r.value, shown: r.shown, percentile: null, low_sample: true, sample: r.n, note: 'low sample' }
-  return { ...b, value: r.value, shown: r.shown, percentile: r.pct, before_adjustment: r.raw, sample: r.n, low_sample: r.settling, likely_to_settle_at: r.likelyShown }
+  const sides = r.sides ? { on_floor_possessions: r.sides.on, off_floor_possessions: r.sides.off } : {}
+  return { ...b, value: r.value, shown: r.shown, percentile: r.pct, before_adjustment: r.raw, sample: r.n, ...sides, low_sample: r.settling, likely_to_settle_at: r.likelyShown }
 }
 
 async function searchPlayers({ query, limit }) {
@@ -150,7 +153,7 @@ async function profile({ player, season, pool, adjusted, garbage_time, per, grou
   const comps = cs ? (cs.cmp || []).map((x) => ({ id: x[0], name: x[1], season: x[2], match: Math.round(x[4] * 100), url: playerUrl(x[0], x[2]) })) : []
   const like = await coachesLikeHim(pl[C.id])
   const lines = [`${pl[C.name]}, ${team}, ${s}. ${pl[C.pos] || 'position unknown'}, ${pl[C.cls] || ''}, age ${miss(pl[C.age]) ? 'unknown' : pl[C.age].toFixed(1)} on Feb 1.`, `Percentiles ${label} (${pp.ids.length} players).${pp.widened ? ` ${pp.widened}.` : ''} Rates per ${per} possessions.`]
-  for (const r of rows) lines.push(r.tracked ? `${r.label}${r.context ? ' (context)' : ''}: ${r.shown ?? '—'}${r.percentile == null ? (r.note ? ` (${r.note})` : '') : `, ${ordinal(r.percentile)} percentile`}${r.likely_to_settle_at ? `, likely to settle at ${r.likely_to_settle_at}` : ''}` : `${r.label}: ${r.note}`)
+  for (const r of rows) lines.push(r.tracked ? `${r.label}${r.context ? ' (context)' : ''}: ${r.shown ?? '—'}${r.percentile == null ? (r.note ? ` (${r.note})` : '') : `, ${ordinal(r.percentile)} percentile`}${r.likely_to_settle_at ? `, likely to settle at ${r.likely_to_settle_at}` : ''}${r.on_floor_possessions != null ? ` (${r.on_floor_possessions} possessions on the floor, ${r.off_floor_possessions} off)` : ''}` : `${r.label}: ${r.note}`)
   if (rows.some((r) => r.early)) lines.push(`RAPM: ${R.rapm_early}`)
   if (val) lines.push(`Savant value: ${val.value.toFixed(1)} points over a replacement ${String(pl[C.pos]).toLowerCase()}${val.on_floor_part ? '' : ' (box score only: lineups start in 2024-25)'}.`)
   if (sched) lines.push(`${sched.text}.`)
@@ -228,9 +231,14 @@ async function leaderboard({ stat, season, position, min_possessions, min_sample
   const before = transfers_only || returning_only ? await lastTeams(s) : null
   if ((transfers_only || returning_only) && !before) throw new SavantError(`${s} is the first season on file, so transfers can't be told apart.`)
   const ids = []
+  /* B102/B107: the samples that go with the toggle, and nobody ranked on a rate with no attempts behind it
+     (a "63.3% on 0 2PA" row was an opponent-adjusted value with an empty sample under it). */
+  const smp = (name) => (garbage_time && d.samples[name + '_g']) || d.samples[name] || []
+  const possA = smp('poss'), ownA = st.sample ? smp(st.sample) : null
   for (let i = 0; i < d.players.length; i++) {
-    if (miss(c[i]) || (d.samples.poss[i] || 0) < min_possessions) continue
-    if (min_sample && st.sample && (d.samples[st.sample] || [])[i] < min_sample) continue
+    if (miss(c[i]) || (possA[i] || 0) < min_possessions) continue
+    if (ownA && !((ownA[i] || 0) > 0)) continue
+    if (min_sample && ownA && (ownA[i] || 0) < min_sample) continue
     if (position !== 'all' && d.players[i][C.pos] !== position) continue
     const P = d.players[i]
     if (cid && String(P[C.conf]) !== cid) continue
@@ -249,7 +257,7 @@ async function leaderboard({ stat, season, position, min_possessions, min_sample
     const k = k0 + offset
     const p = d.players[i]
     const r = M.row(d, R, st, i, { poolName: position === 'all' ? 'all' : 'pos', adj: adjusted, gt: garbage_time, per })
-    rows.push({ rank: k + 1, id: p[C.id], name: p[C.name], team: await tname(p[C.team]), conference: CONFS[p[C.conf]] || null, class: p[C.cls], ...(before ? { last_season_team: before.has(p[C.id]) ? await tname(before.get(p[C.id])) : null } : {}), position: p[C.pos], ...(st.sample && st.sample_unit && d.samples[st.sample] ? { sample: d.samples[st.sample][i], sample_unit: st.sample_unit } : {}), value: +c[i], shown: M.display(st, c[i], per), percentile: r.pct ?? null, url: playerUrl(p[C.id], s) })
+    rows.push({ rank: k + 1, id: p[C.id], name: p[C.name], team: await tname(p[C.team]), conference: CONFS[p[C.conf]] || null, class: p[C.cls], ...(before ? { last_season_team: before.has(p[C.id]) ? await tname(before.get(p[C.id])) : null } : {}), position: p[C.pos], ...(st.sample && st.sample_unit && ownA ? { sample: ownA[i], sample_unit: st.sample_unit } : {}), value: +c[i], shown: M.display(st, c[i], per), percentile: r.pct ?? null, url: playerUrl(p[C.id], s) })
   }
   const pool = `vs D1 ${position === 'all' ? 'players' : `${position.toLowerCase()}s`}, ${adjusted && M.hasAdj(d, st.key) ? 'opponent-adjusted' : M.hasAdj(d, st.key) ? 'raw' : 'as computed (no separate opponent-adjusted version)'}, ${s}`
   const early = st.key.startsWith('rapm') ? R.rapm_early : null
