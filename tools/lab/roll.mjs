@@ -339,3 +339,109 @@ test('tracking games: joined by player and game; a game without a row, or after 
   // every tracking stat names the columns it reads, and each is a bundle column or derived from one
   for (const st of ROLL_STATS.nba.filter((x) => x.track)) for (const c of st.needs) assert.ok(TRACK_COLS.includes(c), `${st.key} needs ${c}`)
 })
+
+// ---- NBA tracking and hustle, 2026-27 (the Mac's game-by-game table, nba.tracking_games) --------------
+const TRK = (() => {
+  const e = ((catalog.sports.nba.tracking_games || {}).seasons || {})['2026-27']
+  const p = e ? path.join(cacheDir, `${e.sha256}.json.gz`) : path.join(ROOT, '.lab-preview', 'nba-tracking_games-2026-27.json.gz')
+  return existsSync(p) ? J(p) : null
+})()
+const noTrk = !TRK && 'no tracking table for 2026-27 yet'
+
+test('tracking: published for 2026-27, every column summed over the packed file equals the table', { skip: noTrk }, () => {
+  const info = idx.info['2026-27']
+  assert.ok(info.tracking && info.tracking.through === TRK.through, 'the index names the tracking date')
+  assert.equal(info.tracking.missing, 0)
+  assert.ok(TRK.checked && TRK.checked.ok && TRK.checked.off === 0, 'the Mac check against NBA.com season totals passed')
+  const pack = rollFile('2026-27'), C = Object.fromEntries(pack.cols.map((c, i) => [c, i]))
+  const I = Object.fromEntries(TRK.columns.map((c, i) => [c, i]))
+  for (const c of TRACK_COLS) {
+    const a = pack.g.flat().reduce((x, r) => x + (r[C[c]] || 0), 0)
+    const b = TRK.rows.reduce((x, r) => x + (+r[I[c]] || 0), 0)
+    // the packed file keeps 2 decimals (feet, minutes of possession): at most 0.005 a row apart
+    assert.ok(Math.abs(a - b) <= 0.005 * TRK.rows.length, `${c}: ${a} vs ${b}`)
+    if (!['feet', 'poss_min', 'touch_sec', 'dribbles', 'miles_off', 'miles_def', 'speed', 'speed_off', 'speed_def'].includes(c)) assert.equal(a, b, `${c} is a count: exact`)
+  }
+  // rows with tracking = table rows; games after the tracking date are blank
+  const withT = pack.g.flat().filter((r) => r[C.drives] != null || r[C.touches] != null || r[C.cs_fga] != null).length
+  assert.equal(withT, TRK.rows.length)
+  assert.ok(pack.g.flat().filter((r) => pack.dates[r[C.d]] > TRK.through).every((r) => TRACK_COLS.every((c) => r[C[c]] == null)))
+})
+
+test('tracking: second calculation, every window of every player against a plain loop over the two raw tables', { skip: noTrk }, () => {
+  const pack = rollFile('2026-27'), doc = raw('2026-27'), games = unpack(pack)
+  const I = Object.fromEntries(doc.columns.map((c, i) => [c, i]))
+  const K = Object.fromEntries(TRK.columns.map((c, i) => [c, i]))
+  const tr = new Map(TRK.rows.map((r) => [r[K.player_id] + '|' + r[K.game_id], r]))
+  const by = new Map()
+  for (const r of doc.rows) { const id = String(r[I.player_id]); if (!by.has(id)) by.set(id, []); by.get(id).push(r) }
+  for (const rows of by.values()) rows.sort((a, b) => (a[I.date] < b[I.date] ? -1 : a[I.date] > b[I.date] ? 1 : String(a[I.game_id]).localeCompare(String(b[I.game_id]))))
+  const v = (t, c) => (t == null || t[K[c]] == null ? null : +t[K[c]])
+  const F = {
+    drfg: [['drive_fgm', 'drive_fga'], (s) => (s.drive_fga > 0 ? (100 * s.drive_fgm) / s.drive_fga : null)],
+    sectouch: [['touch_sec', 'touches'], (s) => (s.touches > 0 ? s.touch_sec / s.touches : null)],
+    mph: [['feet'], (s) => (s.min > 0 ? s.feet / 5280 / (s.min / 60) : null)],
+    deflect: [['deflections'], (s, n, per) => (per === '36' ? (s.min > 0 ? (s.deflections * 36) / s.min : null) : s.deflections / n)],
+    rebchp: [['reb_ch'], (s) => (s.reb_ch > 0 ? (100 * s.reb) / s.reb_ch : null)],
+    potast: [['pot_ast'], (s, n) => s.pot_ast / n],
+    rimdfg: [['rim_dfga', 'rim_dfgm'], (s) => (s.rim_dfga > 0 ? (100 * s.rim_dfgm) / s.rim_dfga : null)],
+  }
+  const cases = [['drfg', 'g', 10, 'g'], ['sectouch', 'g', 5, 'g'], ['mph', 'g', 10, 'g'], ['deflect', 'g', 10, '36'], ['rebchp', 'days', 14, 'g'], ['potast', 'g', 15, 'g'], ['rimdfg', 'g', 10, 'g']]
+  let compared = 0
+  pack.id.forEach((id, i) => {
+    const rows = by.get(id)
+    for (const [k, w, n, per] of cases) {
+      const [cols, f] = F[k]
+      const a = rollWindows(games[i], stat(k), { by: w, n }, per)
+      const b = []
+      const day = (r) => dayNum(r[I.date])
+      for (let e = 0; e < rows.length; e++) {
+        let s0
+        if (w === 'g') { s0 = e - n + 1; if (s0 < 0) continue } else {
+          if (day(rows[e]) - day(rows[0]) < n - 1) continue
+          s0 = rows.findIndex((r) => day(r) > day(rows[e]) - n)
+        }
+        const win = rows.slice(s0, e + 1)
+        const ts = win.map((r) => tr.get(id + '|' + r[I.game_id]))
+        if (ts.some((t) => cols.some((c) => v(t, c) == null))) continue
+        const s = { min: 0, reb: 0 }
+        for (const c of cols) s[c] = ts.reduce((x, t) => x + v(t, c), 0)
+        for (const r of win) { s.min += r[I.min]; s.reb += r[I.reb] }
+        const val = f(s, win.length, per)
+        if (val == null) continue
+        b.push({ e, n: win.length, v: val })
+      }
+      assert.equal(a.length, b.length, `${pack.name[i]} ${k} ${w}${n}`)
+      a.forEach((p, j) => {
+        assert.equal(p.e, b[j].e); assert.equal(p.n, b[j].n)
+        const tol = k === 'mph' || per === '36' ? 0.01 : 1e-6
+        assert.ok(Math.abs(p.v - b[j].v) < tol, `${pack.name[i]} ${k} at ${p.e}: ${p.v} vs ${b[j].v}`)
+        compared++
+      })
+    }
+  })
+  assert.ok(compared > 20000, `only ${compared} windows compared`)
+})
+
+test('tracking: hand-checked windows, last 10 games through Dec 16 2026 (worked from the raw rows)', { skip: noTrk }, () => {
+  const pack = rollFile('2026-27'), games = unpack(pack)
+  const last10 = (name, k, per = 'g') => {
+    const i = pack.name.indexOf(name)
+    const gs = games[i].filter((g) => g.date <= '2026-12-16')
+    const p = rollWindows(gs, stat(k), { by: 'g', n: 10 }, per)
+    return p[p.length - 1]
+  }
+  // Shai Gilgeous-Alexander, Nov 20 to Dec 16: 210 drives, 52 of 105 on them, 111 potential assists
+  assert.equal(last10('Shai Gilgeous-Alexander', 'drives').v, 21)
+  assert.ok(Math.abs(last10('Shai Gilgeous-Alexander', 'drfg').v - 49.52) < 0.01)
+  assert.ok(Math.abs(last10('Shai Gilgeous-Alexander', 'potast').v - 11.1) < 1e-9)
+  // Victor Wembanyama: 22 of 55 allowed at the rim (40.0%), 3.65 deflections per 36
+  assert.ok(Math.abs(last10('Victor Wembanyama', 'rimdfg').v - 40) < 1e-9)
+  assert.ok(Math.abs(last10('Victor Wembanyama', 'deflect', '36').v - 3.653) < 0.001)
+  // Nikola Jokić: 13.9 potential assists a game, 48 of 68 allowed at the rim
+  assert.ok(Math.abs(last10('Nikola Jokić', 'potast').v - 13.9) < 1e-9)
+  assert.ok(Math.abs(last10('Nikola Jokić', 'rimdfg').v - (100 * 48) / 68) < 1e-9)
+  // Stephen Curry: 4.23 mph, 4.15 seconds a touch
+  assert.ok(Math.abs(last10('Stephen Curry', 'mph').v - 4.234) < 0.001)
+  assert.ok(Math.abs(last10('Stephen Curry', 'sectouch').v - 4.145) < 0.001)
+})

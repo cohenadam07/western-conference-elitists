@@ -297,7 +297,7 @@ def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print):
     games = {}
     for r in pg['rows']:
         games[(int(r[P['player_id']]), r[P['date']])] = r
-    rows, seen, later, unmatched = [], set(), 0, []
+    rows, seen, later, unmatched, empty = [], set(), 0, [], []
     for r in doc['rows']:
         k = (int(r[1]), r[0])
         if k in seen:
@@ -308,7 +308,14 @@ def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print):
             continue
         g = games.get(k)
         if g is None:
-            unmatched.append(f'{r[2]} {r[0]}')
+            # NBA.com sometimes lists a player in one or two tables for a game the box score has him
+            # out of (DeAndre Jordan, Nov 29 2026: zeros in catch-and-shoot and pull-ups, in no other
+            # table). A row with nothing but zeros and blanks carries no numbers; it is left out and
+            # counted. A row with any real number and no game stops the table.
+            if all(v in (None, 0) for v in r[4:]):
+                empty.append(f'{r[2]} {r[0]}')
+            else:
+                unmatched.append(f'{r[2]} {r[0]}')
             continue
         rows.append([g[P['game_id']], r[0], k[0], g[P['player']], g[P['team']], g[P['opponent']], *r[4:]])
     played = [k for k, g in games.items() if k[1] <= through and (g[P['min']] or 0) > 0]
@@ -321,8 +328,9 @@ def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print):
     path = os.path.join(out or OUT_HOSTED, 'nba', 'tracking_games', f'{season}.json.gz')
     columns = TG_KEY + cols[4:]
     raw, gz = write_table(path, 'nba', 'tracking_games', season, columns, rows, through,
-                          {'season_type': SEASON_TYPE, 'checked': chk, 'without_tracking': len(missing)})
-    log(f'  data room tracking_games {season}: {len(rows)} rows through {through} ({len(missing)} player-games without tracking, {later} after the box scores)')
+                          {'season_type': SEASON_TYPE, 'checked': chk, 'without_tracking': len(missing), 'empty_without_game': empty})
+    log(f'  data room tracking_games {season}: {len(rows)} rows through {through} ({len(missing)} player-games without tracking, '
+        f'{len(empty)} empty rows with no box-score game left out, {later} after the box scores)')
     return {'season': season, 'rows': len(rows), 'raw': raw, 'gz': gz, 'through': through, 'path': path}
 
 
