@@ -16,6 +16,8 @@ import { renderShare } from '../lab/share.js'
 import { ZoomScatter } from '../lab/zoom.jsx'
 
 const MAX_COLS = 10
+// a season in progress with estimates to settle small samples on (coaches and teams have none)
+const canSettle = (f) => !!(f && f.in_progress && f.est && Object.keys(f.est).length)
 const plural = (n) => (/(ch|sh|s|x)$/.test(n) ? n + 'es' : n + 's')
 const CHARTS = [
   ['scatter', 'Scatter', 'Any stat against any stat'],
@@ -204,7 +206,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     const whenW = E.poolWhen === false && !multi ? '' : `, ${when}`
     const b = basis === 'league' ? `${E.pool}` : basis === 'pos' ? (posReq ? `qualified ${E.posNoun[curPos] || curPos}` : `qualified ${plural(E.noun)} in the same ${(E.posWord || 'position').toLowerCase()}`) : `the ${ranked.length.toLocaleString()} ${plural(E.noun)} that match your filters`
     const winW = win !== 'season' ? `, ${E.windowLabels[win]}` : ''
-    const settleW = files[season] && files[season].in_progress && settled && win === 'season' ? '. Season in progress: small samples ranked where they are likely to settle (◆)' : ''
+    const settleW = canSettle(files[season]) && settled && win === 'season' ? '. Season in progress: small samples ranked where they are likely to settle (◆)' : ''
     return `Percentiles vs ${b}${whenW}${winW}${posWord && basis !== 'cohort' && !posReq ? `. Showing ${posWord}` : ''}${settleW}.`
   })()
 
@@ -374,7 +376,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
             <button type="button" className={display === 'pct' ? 'on' : ''} onClick={() => set({ d: 'pct' })}>Percentiles</button>
           </div>
         </>}
-        {files[season] && files[season].in_progress && win === 'season' && (
+        {canSettle(files[season]) && win === 'season' && (
           <>
             <span className="lab-lab">Small samples</span>
             <div className="lab-seg sm" role="group" aria-label="Settled or raw">

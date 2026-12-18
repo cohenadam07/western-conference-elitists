@@ -14,6 +14,7 @@
 //   5. the failure case: with no connector files the Lab is skipped, not half-written, and the
 //      build is not failed
 
+import vm from 'node:vm'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
@@ -475,6 +476,46 @@ test('NBA GMs: every spell from GM Savant, its stored percentiles, and the Lab\'
   assert.equal(d.v.gva[i], g.gm_value_added['0.05'])
   assert.equal(d.v.drafting[i], g.detail.drafting.over_slot)
   assert.equal(d.v.at_time[i], null, 'at the time is not shown while in office')
+})
+
+test('NBA teams: every percentile is the bar the team pages draw (their own code, run here)', () => {
+  const src = readFileSync(path.join(PUB, 'savant-teams.js'), 'utf8')
+  const grab = (name) => {
+    const i = src.indexOf('function ' + name + '(')
+    let d = 0, j = src.indexOf('{', i)
+    for (;; j++) { if (src[j] === '{') d++; else if (src[j] === '}') { d--; if (!d) break } }
+    return src.slice(i, j + 1)
+  }
+  const ctx = {}
+  vm.createContext(ctx)
+  vm.runInContext('function ok(v){ return v!=null&&isFinite(v); }\n' + grab('rankOf') + '\n' + grab('getv') + '\n' + grab('rankIn') + '\nvar ROWS=' + src.match(/var STAT_ROWS=(\[[\s\S]*?\n\]);/)[1] + ';', ctx)
+  const E = J(path.join(dist, 'lab-data/nba/meta.json')).entities.team
+  const past = J(path.join(PUB, 'savant-teams.json')), cur = J(path.join(PUB, 'savant-teams-current.json'))
+  let n = 0
+  for (const s of E.seasons) {
+    const d = J(path.join(dist, `lab-data/nba/team/${s}.json.gz`))
+    const R = makeRanker(d, E.stats, {})
+    const T = (cur.data[s] || past.data[s]).teams
+    assert.equal(d.id.length, T.length)
+    for (const [, rows] of ctx.ROWS) {
+      for (const row of rows) {
+        const k = row[1], dir = row[3]
+        if (!d.v[k]) continue
+        for (const t of T) {
+          const ri = ctx.rankIn(T, t, k, dir === 'lo')
+          if (!ri) continue
+          n++
+          const i = d.id.indexOf(t.abbr)
+          assert.equal(R.pct(k, i, 'league'), ri.n > 1 ? Math.round((100 * (ri.n - ri.r)) / (ri.n - 1)) : 50, `${s} ${t.abbr} ${k}`)
+        }
+      }
+    }
+  }
+  assert.ok(n > 5000, `only ${n} team percentiles`)
+  // hand case: the value printed on the page
+  const d = J(path.join(dist, 'lab-data/nba/team/2024-25.json.gz'))
+  const okc = past.data['2024-25'].teams.find((t) => t.abbr === 'OKC')
+  assert.equal(d.v.net[d.id.indexOf('OKC')], okc.net)
 })
 
 test.after(() => rmSync(dist, { recursive: true, force: true }))

@@ -51,9 +51,12 @@ function upperBound(a, v) { let lo = 0, hi = a.length; while (lo < hi) { const m
 const rhe = (x) => { const f = Math.floor(x), r = x - f; if (Math.abs(r - 0.5) < 1e-9) return f % 2 === 0 ? f : f + 1; return Math.round(x) }
 export function percentile(v, sorted, lower, rule) {
   const n = sorted.length
-  if (miss(v) || n < (rule === 'rhe' || rule === 'below' ? 1 : 2)) return null
+  if (miss(v) || n < (rule === 'rhe' || rule === 'below' || rule === 'rank' ? 1 : 2)) return null
   const less = lowerBound(sorted, v)
   const eq = upperBound(sorted, v) - less
+  // NBA Savant team pages: the bar under each rank, 100 x (n - rank) / (n - 1), ties sharing the
+  // better rank (savant-teams.js statRow)
+  if (rule === 'rank') return n < 2 ? 50 : Math.round((100 * (lower ? n - 1 - less : less + eq - 1)) / (n - 1))
   // GM Savant: the share of the pool strictly below, over n - 1, 0 to 100 (build_page.py pct())
   if (rule === 'below') return rhe((100 * (lower ? n - less - eq : less)) / Math.max(1, n - 1))
   let pct = (100 * (less + 0.5 * eq)) / n
@@ -118,6 +121,7 @@ export function fmt(unit, v, pct) {
     case 'uin': return (+v).toFixed(0) + '"'
     // GM Savant's own printing (gm page app.js sgn / num / money)
     case 'gsgn': return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)).toLocaleString('en-US')
+    case 'x100': return (v * 100).toFixed(1)
     case 'gnum': return Math.round(v).toLocaleString('en-US')
     case 'money': return '$' + (v / 1e6).toFixed(1) + 'M'
     case 'custom': return Math.abs(v) >= 100 ? (+v).toFixed(0) : Math.abs(v) >= 10 ? (+v).toFixed(1) : (+v).toFixed(2)

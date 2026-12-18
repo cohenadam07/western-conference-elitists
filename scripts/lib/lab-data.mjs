@@ -1372,8 +1372,88 @@ export function buildNbaGms({ publicDir }) {
   return { entity, files: { 'gm/all.json.gz': file } }
 }
 
+// ---- NBA teams ----------------------------------------------------------------------------
+//
+// The Teams tab of NBA Savant (public/savant-teams.json, finished seasons from 2018-19, and
+// savant-teams-current.json). The team pages rank each stat among that season's teams and draw
+// the bar at 100 x (n - rank) / (n - 1), ties sharing the better rank; the Lab uses that same
+// number as the percentile (`rule: 'rank'`). Context stats rank 1st = most, with no colour.
+const NBA_TEAM_STATS = [
+  ['Record', [['Win %', 'wpct', 'hi', 'pct3', 'Wins divided by games.'], ['Net rating', 'net', 'hi', 'sg1', 'Points scored minus allowed per 100 possessions.'], ['Luck-adj net', 'adjnet', 'hi', 'sg1', 'Net rating with opponent three-point and free-throw shooting set to league average.'], ['Pythagorean wins', 'pythw', 'hi', 'num1', 'Wins expected from points scored and allowed.'], ['Expected wins', 'xw', 'hi', 'num1', 'Wins expected from the luck-adjusted margin.'], ['Opponent shooting luck', 'luck', 'ctx', 'sg1', 'How much opponent three-point and free-throw shooting moved the margin (context: 1st = luckiest).']]],
+  ['Offense', [['ORtg', 'ortg', 'hi', 'num1', 'Points per 100 possessions.'], ['True shooting', 'ts', 'hi', 'x100', 'Points per shooting possession, as a percentage.'], ['eFG%', 'efg', 'hi', 'x100', 'Field-goal percentage with threes worth 1.5.'], ['TOV%', 'tov', 'lo', 'x100', 'Turnovers per 100 plays.'], ['ORB%', 'orb', 'hi', 'x100', 'Share of its own misses it rebounds.'], ['FT rate', 'ftr', 'hi', 'x100', 'Free throws made per field-goal attempt.'], ['3P%', 'fg3', 'hi', 'x100', 'Three-point percentage.'], ['FT%', 'ft', 'hi', 'x100', 'Free-throw percentage.'], ['AST/TO', 'ast_to', 'hi', 'num2', 'Assists per turnover.'], ['3PA rate', 'fg3r', 'ctx', 'x100', 'Share of shots from three (context: 1st = most threes).'], ['Assisted share', 'astpct', 'ctx', 'x100', 'Share of made shots assisted (context).']]],
+  ['Defense', [['DRtg', 'drtg', 'lo', 'num1', 'Points allowed per 100 possessions.'], ['Luck-adj DRtg', 'adjd', 'lo', 'num1', 'Defensive rating with opponent three-point and free-throw shooting set to league average.'], ['Opp eFG%', 'oefg', 'lo', 'x100', "Opponents' effective field-goal percentage."], ['Opp TOV%', 'otov', 'hi', 'x100', 'Turnovers forced per 100 opponent plays.'], ['DRB%', 'drb', 'hi', 'x100', "Share of opponents' misses it rebounds."], ['Opp FT rate', 'oftr', 'lo', 'x100', 'Opponent free throws made per field-goal attempt.'], ['Opp 3P%', 'ofg3', 'ctx', 'x100', 'Opponent three-point percentage (context: mostly luck).'], ['Opp FT%', 'oft', 'ctx', 'x100', 'Opponent free-throw percentage (context: luck).']]],
+  ['Pace', [['Pace', 'pace', 'ctx', 'num1', 'Possessions per 48 minutes (context: 1st = fastest).'], ['Possessions', 'poss', 'ctx', 'gnum', 'Possessions played (context).']]],
+]
+const nbaTeamVal = (t, k) => {
+  const ff = t.ff || {}
+  if (k === 'wpct') return t.gp ? t.w / t.gp : null
+  if (k === 'drb') return miss(ff.oorb) ? null : 1 - ff.oorb
+  if (['efg', 'tov', 'orb', 'ftr', 'oefg', 'otov', 'oftr'].includes(k)) return ff[k]
+  return t[k]
+}
+
+export function buildNbaTeams({ publicDir }) {
+  const past = readJson(path.join(publicDir, 'savant-teams.json'))
+  const curF = path.join(publicDir, 'savant-teams-current.json')
+  const cur = existsSync(curF) ? readJson(curF) : null
+  const bySeason = { ...past.data }
+  if (cur) for (const s of cur.seasons) bySeason[s] = cur.data[s]
+  const seasons = Object.keys(bySeason).filter((s) => bySeason[s] && bySeason[s].teams && bySeason[s].teams.length).sort().reverse()
+  const stats = NBA_TEAM_STATS.flatMap(([group, rows]) => rows.map(([label, key, dir, unit, what]) => ({
+    key, label, group, sub: '', unit, lower: dir === 'lo', since: '', thr: 0, ctx: dir === 'ctx', what, formula: '', source: 'NBA Savant Teams tab (NBA.com team stats)', sample: '',
+  })))
+  const files = {}, info = {}
+  const live = cur ? cur.seasons : []
+  for (const s of seasons) {
+    const T = bySeason[s].teams.slice().sort((a, b) => a.abbr.localeCompare(b.abbr))
+    const v = {}
+    for (const st of stats) {
+      const out = T.map((t) => { const x = nbaTeamVal(t, st.key); return miss(x) ? null : +x })
+      if (out.some((x) => x != null)) v[st.key] = out
+    }
+    v.gp = T.map((t) => t.gp)
+    files[`team/${s}.json.gz`] = {
+      schema: LAB_SCHEMA, sport: 'nba', entity: 'team', season: s, through: live.includes(s) ? cur.through || null : null, in_progress: live.includes(s),
+      id: T.map((t) => t.abbr), name: T.map((t) => t.name), team: T.map((t) => t.abbr), pos: T.map(() => ''),
+      age: T.map(() => null), exp: T.map(() => null), q: T.map(() => 1), gp: T.map((t) => t.gp), min: T.map((t) => t.poss ?? null),
+      rec: T.map((t) => `${t.w}-${t.l}`), rule: 'rank', v,
+    }
+    info[s] = { rows: T.length, qualified: T.length, in_progress: live.includes(s) }
+  }
+  const entity = {
+    label: 'Teams',
+    noun: 'team',
+    product: 'NBA Savant',
+    source: 'NBA.com team stats through NBA Savant (Teams tab), 2018-19 on.',
+    sizeLabel: 'Possessions',
+    seasons,
+    info,
+    open: seasons[0],
+    windows: [],
+    windowLabels: {},
+    bases: [['league', 'The 30 teams that season'], ['cohort', 'Your filters']],
+    pool: 'the teams that season',
+    qualify: 'Every team ranks. The percentile is the bar on the team pages: 100 x (teams - rank) / (teams - 1), ties sharing the better rank. Grey bars are context (1st = most, not good or bad).',
+    groups: NBA_TEAM_STATS.map((g) => g[0]),
+    filters: ['team'],
+    minStat: null,
+    link: '/nba-savant#team={id}&s={season}',
+    stats,
+    presets: [
+      { name: 'Best teams', rank: 'net', cols: ['wpct', 'adjnet', 'ortg', 'drtg', 'xw'] },
+      { name: 'Best offenses', rank: 'ortg', cols: ['ts', 'efg', 'tov', 'orb', 'ftr'] },
+      { name: 'Best defenses', rank: 'drtg', cols: ['adjd', 'oefg', 'otov', 'drb', 'oftr'] },
+      { name: 'Luckiest', rank: 'luck', cols: ['net', 'adjnet', 'ofg3', 'oft', 'wpct'] },
+      { name: 'Fastest', rank: 'pace', cols: ['fg3r', 'ortg', 'drtg', 'net'] },
+    ],
+    charts: [['ortg', 'drtg', 'Who scores, and who stops people?'], ['net', 'adjnet', 'Who has been lucky?'], ['fg3r', 'pace', 'Who plays fast, and who shoots threes?']],
+    defaults: { rank: 'net', cols: ['wpct', 'adjnet', 'ortg', 'drtg', 'pace', 'ts'] },
+  }
+  return { entity, files }
+}
+
 // Extra entities hang off a sport already built; one that fails is left out, the sport stays.
-const LAB_EXTRAS = { nba: [['coach', buildNbaCoaches], ['gm', buildNbaGms]], cbb: [['coach', buildCbbCoaches]], nfl: [['coach', buildNflCoaches], ['caller', buildNflCallers]] }
+const LAB_EXTRAS = { nba: [['team', buildNbaTeams], ['coach', buildNbaCoaches], ['gm', buildNbaGms]], cbb: [['coach', buildCbbCoaches]], nfl: [['coach', buildNflCoaches], ['caller', buildNflCallers]] }
 
 // ---- writing --------------------------------------------------------------------------
 
