@@ -395,6 +395,9 @@ const OPS = { eq: (a, b) => a === b, gte: (a, b) => a >= b, lte: (a, b) => a <= 
 // with names and dates joined in: what savant_data (api/_dataroom.js) filters, sorts and pages.
 // Split out of data() (Nov 2026), which keeps its own filters for the parity check against it.
 export const CBB_TABLES = TABLES
+// A five's names in one string (units.players, possessions.five): "; " between them, because a name can hold a
+// comma ("Wesley Cardet, Jr.": with ", " 79 of Providence's 2024-25 units read as six players, B52, Dec 2026).
+export const NAMES = '; '
 export async function cbbTable({ table, season, team }) {
   if (!TABLES.includes(table)) throw new SavantError(`No college basketball table "${table}". Tables: ${TABLES.join(', ')}.`)
   const { s } = await pickSeason(season)
@@ -412,9 +415,21 @@ export async function cbbTable({ table, season, team }) {
       const pd = await possDoc(s, t[0]).catch(() => { throw new SavantError(`The possessions table starts in 2025-26.`) })
       const nm = new Map(T.roster.map((r) => [r[0], r[1]]))
       const fi = pd.cols.indexOf('five'), oi = pd.cols.indexOf('opp_five'), op = pd.cols.indexOf('opp')
-      cols = [...pd.cols.slice(0, op + 1), 'opp_team', ...pd.cols.slice(op + 1)]
-      rows = pd.rows.map((r) => { const x = r.slice(); x[fi] = (x[fi] || []).map((e) => nm.get(e) || e).join(', '); x[oi] = (x[oi] || []).length; x.splice(op + 1, 0, names.get(r[op]) || 'Non-D1'); return x })
-    } else if (table === 'units') { cols = ['players', 'seconds', 'poss', 'opp_poss', 'pts', 'opp_pts', 'opp_fg3a', 'opp_fg3m', 'opp_fta', 'opp_ftm']; rows = T.fives.map((f) => [f[0].map((i) => T.roster[i][1]).join(', '), ...f.slice(1)]) } else {
+      // B80 (Dec 2026): a game whose lineups failed their check (games.lineup_ok 0) can leave a possession's five
+      // with three or four known; every lineup number leaves those games out, and each row now says which it is.
+      // (the team file's results carry it, last: pipeline/college/build.py)
+      const lineupOk = new Map(T.results.map((g) => [String(g[0]), g[10]]))
+      cols = [...pd.cols.slice(0, op + 1), 'opp_team', ...pd.cols.slice(op + 1), 'five_ids', 'lineup_ok']
+      rows = pd.rows.map((r) => {
+        const x = r.slice(), ids = x[fi] || []
+        x[fi] = ids.map((e) => nm.get(e) || e).join(NAMES); x[oi] = (x[oi] || []).length; x.splice(op + 1, 0, names.get(r[op]) || 'Non-D1')
+        x.push(ids.join(NAMES), lineupOk.get(String(r[pd.cols.indexOf('gid')])) ?? null)
+        return x
+      })
+    } else if (table === 'units') {
+      cols = ['players', 'seconds', 'poss', 'opp_poss', 'pts', 'opp_pts', 'opp_fg3a', 'opp_fg3m', 'opp_fta', 'opp_ftm', 'player_ids']
+      rows = T.fives.map((f) => [f[0].map((i) => T.roster[i][1]).join(NAMES), ...f.slice(1), f[0].map((i) => T.roster[i][0]).join(NAMES)])
+    } else {
       cols = ['player_id', 'player', 'gid', 'date', 'opponent_id', 'opponent', 'home', 'neutral', 'team_pts', 'opp_pts', 'min', 'pts', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'reb', 'ast', 'tov', 'stl', 'blk', 'pf', 'starter', 'non_d1', 'postseason']
       rows = []
       for (const [k, list] of Object.entries(T.log)) for (const g of list) rows.push([T.roster[k][0], T.roster[k][1], g[0], fullDate(s, g[1]), g[2], g[22] ? 'Non-D1' : names.get(g[2]) || 'Non-D1', ...g.slice(3)])
