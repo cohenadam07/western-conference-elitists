@@ -897,7 +897,7 @@ def main():
     # B104 gate, again on the contracts as complete.py left them (it can carry a contract forward): one contract
     # counted on two teams stops the refresh before a file is written
     import trades
-    twice = trades.counted_twice(CUR['contracts'], CUR['season'], CUR.get('last_trades') or {})
+    twice = trades.counted_twice(CUR['contracts'], CUR['season'], CUR.get('last_trades'))
     if twice:
         sys.exit('STOPPED: a contract counted on two teams (B104): ' + '; '.join(twice))
     os.makedirs(os.path.join(OUT, 'p'), exist_ok=True)

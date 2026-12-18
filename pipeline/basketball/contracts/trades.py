@@ -33,25 +33,43 @@ def placed(team, trade, espn_teams, br_teams):
 
 
 def counted_twice(contracts, season, last_trade):
-    """The refresh gate (B104): players whose one contract is counted on two teams this season. A player can be
-    paid by two teams in a season (a ten-day, then a deal elsewhere; a waived contract is dead money), so this
-    flags only the duplicate's two shapes: the same cap hit on both teams, or two teams his latest trade joins.
+    """The refresh gate (B104): players whose one contract is counted twice this season. A player can be paid by
+    two teams in a season (a ten-day, then a deal elsewhere; a waived contract is dead money), so this flags only
+    the duplicate's shapes: the same cap hit twice (on two teams, or twice on one), two rows on one team, or two
+    teams his latest trade joins. Rows are matched by NBA id, Basketball-Reference id and name alike, so a twin
+    without an id is still found (the reviewer's plants d1 and d2, Dec 18 2026).
     contracts: the build's rows; last_trade: br_id -> {'from', 'to', 'date'}. Returns lines, empty when clean."""
-    by = {}
+    if last_trade is None:
+        return ['no record of this season\'s trades reached the gate, so a traded player counted twice cannot be ruled out']
+    rows = []
     for c in contracts:
         for s in c['seasons']:
             if s['season'] == season and not s['dead_money'] and not s['two_way'] and (s['cap_hit'] or 0) > 0:
-                by.setdefault(c['nba_id'] or c['player'], []).append((c['player'], s['team'], s['cap_hit'], c.get('br_id')))
-    out = []
-    for key, rows in by.items():
-        teams = {r[1] for r in rows}
-        if len(teams) < 2:
+                rows.append((c['player'], s['team'], s['cap_hit'], c.get('br_id'), c.get('nba_id')))
+    groups = {}
+    for n, r in enumerate(rows):
+        for key in (('nba', r[4]), ('br', r[3]), ('name', _norm(r[0]))):
+            if key[1]:
+                groups.setdefault(key, set()).add(n)
+    out = set()
+    for members in groups.values():
+        if len(members) < 2:
             continue
-        figs = [r[2] for r in rows]
-        tr = next((last_trade.get(r[3]) for r in rows if r[3] and last_trade.get(r[3])), None)
+        rs = [rows[n] for n in sorted(members)]
+        teams = {r[1] for r in rs}
+        figs = [r[2] for r in rs]
+        tr = next((last_trade.get(r[3]) for r in rs if r[3] and last_trade.get(r[3])), None)
         same = len(set(figs)) < len(figs)
+        one_team = len(teams) < len(rs)
         joined = bool(tr and {tr['from'], tr['to']} <= teams)
-        if same or joined:
-            out.append(f"{rows[0][0]}: counted on {', '.join(sorted(teams))} ({', '.join(f'{r[1]} {r[2]:,}' for r in rows)})"
-                       + (f"; traded {tr['from']} to {tr['to']} {tr['date']}" if joined else ''))
+        if same or one_team or joined:
+            out.add(f"{rs[0][0]}: counted {len(rs)} times ({', '.join(f'{r[1]} {r[2]:,}' for r in rs)})"
+                    + (f"; traded {tr['from']} to {tr['to']} {tr['date']}" if joined else ''))
     return sorted(out)
+
+
+def _norm(name):
+    import re
+    import unicodedata
+    s = unicodedata.normalize('NFKD', name or '').encode('ascii', 'ignore').decode().lower()
+    return ' '.join(re.sub(r'[^a-z ]', '', re.sub(r'\b(jr|sr|ii|iii|iv)\b', '', s)).split())

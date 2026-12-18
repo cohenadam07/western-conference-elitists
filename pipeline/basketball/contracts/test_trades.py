@@ -68,5 +68,19 @@ class CountedTwice(unittest.TestCase):
         self.assertEqual(trades.counted_twice(rows, '2026-27', self.TR), [])
 
 
+    def test_reviewer_plants(self):
+        # Dec 18 2026: the separate reviewer's plants the first version passed
+        porter = c('Michael Porter Jr.', 1629008, 'NOP', 40806150, 'portemi01')
+        no_id = c('Michael Porter Jr.', None, 'BKN', 40806150)                  # d1: the twin has no id
+        self.assertEqual(len(trades.counted_twice([porter, no_id], '2026-27', self.TR)), 1)
+        self.assertEqual(len(trades.counted_twice([porter, dict(porter)], '2026-27', self.TR)), 1)   # d2: twice on one team
+        bump = c('Michael Porter Jr.', 1629008, 'NOP', 40906150, 'portemi01')
+        self.assertEqual(len(trades.counted_twice([porter, bump], '2026-27', self.TR)), 1)           # one team, two figures
+
+    def test_no_trade_record_stops(self):
+        # b: a file without the trade record must not pass quietly
+        self.assertEqual(len(trades.counted_twice([], '2026-27', None)), 1)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=1)
