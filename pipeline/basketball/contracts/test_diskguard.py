@@ -43,5 +43,13 @@ class Guard(unittest.TestCase):
             self.assertEqual(round(diskguard.free_gb('/x/y')), 50)
 
 
+class NoHomeDiskChecks(unittest.TestCase):
+    def test_no_contract_step_reads_the_home_folders_disk(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        bad = [f for f in os.listdir(here) if f.endswith('.py') and f != 'test_diskguard.py'
+               and "disk_usage(os.path.expanduser('~'))" in open(os.path.join(here, f)).read()]
+        self.assertEqual(bad, [], 'these read the Mac disk, not the one they write to')
+
+
 if __name__ == '__main__':
     unittest.main()
