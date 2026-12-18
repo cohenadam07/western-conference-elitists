@@ -349,4 +349,53 @@ test('International: values and percentiles equal the International Savant card,
   assert.ok(recomputedOff <= 5, `${recomputedOff} of ${recomputed} recomputed league percentiles differ`)
 })
 
+// ---- Coaches: NBA and CBB Coaching Savant, the cards' stored season percentiles ----
+
+test('Coaches: stored percentiles pass through; the Lab\'s own ranking agrees with them', () => {
+  for (const [sp, dir, ext] of [['nba', 'bcs', ''], ['cbb', 'cbcs', '.gz']]) {
+    const E = J(path.join(dist, `lab-data/${sp}/meta.json`)).entities.coach
+    assert.ok(E && E.seasons.length >= 10, `${sp} coaches missing`)
+    const idx = J(path.join(PUB, dir, `index.json${ext}`))
+    // pass-through: three coaches' every season, straight from their files
+    for (const c of idx.coaches.filter((x) => x.seasons >= 5).slice(0, 3)) {
+      const doc = J(path.join(PUB, dir, 'c', `${c.id}.json${ext}`))
+      for (const s of doc.seasons.filter((x) => x.values)) {
+        const d = J(path.join(dist, `lab-data/${sp}/coach/${s.season}.json.gz`))
+        const i = d.id.findIndex((id, k) => id === doc.id && d.gp[k] === s.g)
+        assert.ok(i >= 0, `${sp} ${doc.name} ${s.season} missing`)
+        const R = makeRanker(d, E.stats, {})
+        const pc = !s.ranked && s.live_pct && Object.keys(s.live_pct).length ? s.live_pct : s.ranked ? s.pct || {} : {}
+        for (const st of E.stats) {
+          const val = s.values[st.key]
+          if (!val || val[0] == null) continue
+          assert.equal(d.v[st.key][i], val[0], `${sp} ${doc.name} ${s.season} ${st.key} value`)
+          assert.equal(R.pct(st.key, i, 'league'), pc[st.key] ?? null, `${sp} ${doc.name} ${s.season} ${st.key} percentile`)
+        }
+      }
+    }
+    // second calculation: the Lab's ranking of the same pool (qualified, over the stat's sample)
+    // against the stored percentiles, every finished season
+    let n = 0, off = 0
+    for (const s of E.seasons) {
+      const d = J(path.join(dist, `lab-data/${sp}/coach/${s}.json.gz`))
+      if (d.in_progress) continue
+      const R = makeRanker(d, E.stats, {})
+      const coh = filterRows(d, { qualOnly: true })
+      for (const st of E.stats) {
+        if (!d.v[st.key]) continue
+        // KNOWN, reported to Adam Dec 18: CBB Coaching Savant's stored sec_poss percentiles are
+        // flipped against its registry (lower: false). The Lab shows the stored (the card's).
+        if (sp === 'cbb' && st.key === 'sec_poss') continue
+        for (let i = 0; i < d.id.length; i++) {
+          const want = d.pc.league[st.key][i]
+          if (want == null || !d.q[i]) continue
+          n++
+          if (R.pct(st.key, i, 'cohort', coh) !== want) off++
+        }
+      }
+    }
+    assert.equal(off, 0, `${sp}: ${off} of ${n} recomputed coach percentiles differ`)
+  }
+})
+
 test.after(() => rmSync(dist, { recursive: true, force: true }))

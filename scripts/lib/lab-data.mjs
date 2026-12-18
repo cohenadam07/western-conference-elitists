@@ -965,6 +965,123 @@ export function buildIntlLab({ publicDir }) {
   return { meta, files }
 }
 
+// ---- Coaches (NBA Coaching Savant, CBB Coaching Savant) ------------------------------------
+//
+// Both coaching products publish one file per coach with every coach-team-season: values
+// as [value, sample] and the season's percentiles, already worked out among that season's
+// head coaches (ranked) or, early in a season, among those with enough games so far
+// (live_pct). The Lab uses those stored percentiles for the league pool, as the cards do
+// (seasonPct() in the page source), and ranks "Your filters" itself with the same rule.
+
+const COACH_UNITS = { pct1: 'pct1', sgn1: 'snum', sgn2: 'sg2', num1: 'num1', num2: 'num2', num0: 'num0' }
+
+function buildCoachEntity({ dir, ext, link, who, product, teamName }) {
+  const idx = readJson(path.join(dir, `index.json${ext}`))
+  const stats = idx.stats.map((s) => ({
+    key: s.key, label: s.label, group: (idx.group_labels && idx.group_labels[s.group]) || s.group, sub: s.sub || '', unit: COACH_UNITS[s.unit] || s.unit, lower: !!s.lower,
+    since: s.first || '', thr: s.thr || 0, ctx: s.kind === 'much',
+    what: s.what || '', formula: s.formula || '', source: s.source || '', sample: s.sample || '',
+  }))
+  const rows = {}
+  for (const c of idx.coaches) {
+    const f = path.join(dir, 'c', `${c.id}.json${ext}`)
+    if (!existsSync(f)) continue
+    const doc = readJson(f)
+    const born = doc.bio && doc.bio.born ? Date.parse(doc.bio.born) : null
+    let before = 0
+    for (const s of (doc.seasons || []).slice().sort((a, b) => (a.season < b.season ? -1 : 1))) {
+      if (!s.values) { before++; continue }
+      // the page's seasonPct(): live percentiles while a season is young, if he has any yet
+      const live = !s.ranked && s.live_pct && Object.keys(s.live_pct).length > 0
+      const pc = live ? s.live_pct : s.ranked ? s.pct || {} : {}
+      const yr = parseInt(s.season, 10)
+      ;(rows[s.season] || (rows[s.season] = [])).push({
+        id: doc.id, name: doc.name, team: teamName ? teamName(s.team) : s.team, g: s.g, w: s.w, l: s.l,
+        q: s.ranked || !!live, live: !!live, in_progress: !!s.in_progress, values: s.values, pc,
+        age: born ? Math.round(((Date.UTC(yr, 10, 1) - born) / 31557600000) * 10) / 10 : null, exp: before + 1,
+      })
+      before++
+    }
+  }
+  const seasons = Object.keys(rows).sort().reverse()
+  const files = {}
+  const info = {}
+  for (const season of seasons) {
+    const R = rows[season].sort((a, b) => b.g - a.g || a.name.localeCompare(b.name))
+    const n = R.length
+    const v = {}, lo = {}, xp = {}, pc = { league: {} }
+    for (const st of stats) {
+      const out = R.map((r) => (r.values[st.key] && !miss(r.values[st.key][0]) ? +r.values[st.key][0] : null))
+      if (!out.some((x) => x != null)) continue
+      v[st.key] = out
+      pc.league[st.key] = R.map((r, i) => (out[i] == null ? null : r.pc[st.key] ?? null))
+      // under the stat's settle sample a coach is not ranked on it (a quarter of it early in a
+      // season), as season_percentiles() in the coaching pipeline: out of the pool, hatched
+      const under = []
+      R.forEach((r, i) => {
+        const s = r.values[st.key]
+        const need = r.live ? Math.max(1, Math.floor(st.thr / 4)) : st.thr
+        if (out[i] != null && (s[1] == null || s[1] < need)) under.push(i)
+      })
+      if (under.length) { lo[st.key] = under; xp[st.key] = under }
+    }
+    v.g = R.map((r) => r.g)
+    files[`coach/${season}.json.gz`] = {
+      schema: LAB_SCHEMA, entity: 'coach', season, through: null, in_progress: R.some((r) => r.in_progress),
+      id: R.map((r) => r.id), name: R.map((r) => r.name), team: R.map((r) => r.team), pos: R.map(() => ''),
+      age: R.map((r) => r.age), exp: R.map((r) => r.exp), q: R.map((r) => (r.q ? 1 : 0)), gp: R.map((r) => r.g), min: R.map((r) => r.g),
+      rec: R.map((r) => `${r.w}-${r.l}`), rule: 'rhe99', v, lo, xp, pc,
+    }
+    info[season] = { rows: n, qualified: R.filter((r) => r.q).length, in_progress: files[`coach/${season}.json.gz`].in_progress }
+  }
+  const has = (k) => stats.some((s) => s.key === k)
+  const firstHas = (...ks) => ks.filter(has)
+  const entity = {
+    label: 'Coaches',
+    noun: 'coach',
+    sizeLabel: 'Games coached',
+    seasons,
+    info,
+    open: seasons.find((s) => info[s].qualified >= 10) || seasons[0],
+    windows: [],
+    windowLabels: {},
+    bases: [['league', `${who} that season`], ['cohort', 'Your filters']],
+    pool: `${who} that season`,
+    product,
+    source: 'listed under each stat (pick a stat to see it).',
+    qualify: `Ranked: ${idx.meta.rules.min_season_games}+ games with the team that season${idx.meta.rules.min_live_games ? ` (${idx.meta.rules.min_live_games}+ early in a season)` : ' (a season in progress is ranked the way the cards rank it)'}. Grey bars are tendencies (how much, not how good).`,
+    groups: idx.groups.map((g) => (idx.group_labels && idx.group_labels[g]) || g),
+    filters: ['team', 'age', 'exp', 'min'],
+    expLabel: 'Season as a head coach (1 = first)',
+    minStat: { key: 'g', label: 'Min games' },
+    link,
+    stats,
+    presets: [
+      { name: 'Best coaches', rank: firstHas('w_talent', 'w_roster')[0] || 'winpct', cols: firstHas('winpct', 'net', 'w_market', 'w_resources', 'w_spread', 'clutch_net') },
+      { name: 'Best in close games', rank: 'close_pct', cols: firstHas('clutch_net', 'ato', 'halftime', 'run_stop') },
+      { name: 'Out of timeouts', rank: 'ato', cols: firstHas('ato_vs', 'ato_late', 'to_g', 'run_stop') },
+      { name: 'Deepest rotations', rank: 'depth10', cols: firstHas('starters_min', 'top5share', 'top7share', 'stability') },
+      { name: 'Fastest teams', rank: 'pace', cols: firstHas('early', 'trans', 'fg3r', 'rim') },
+      { name: 'Player development', rank: firstHas('aging', 'fresh_rise', 'transfer_rise')[0] || 'winpct', cols: firstHas('aging_young', 'youth_share', 'rookie_share', 'fresh_share') },
+    ].filter((p) => has(p.rank)).map((p) => ({ ...p, cols: p.cols.filter((k) => k !== p.rank).slice(0, 5) })),
+    charts: [['ortg', 'drtg', 'Whose teams score, and whose stop people?'], [firstHas('w_talent', 'w_roster')[0], 'winpct', 'Who wins more than his roster says?'], ['pace', 'fg3r', 'Who plays fast, and who shoots threes?']].filter((c) => has(c[0]) && has(c[1])),
+    defaults: { rank: 'winpct', cols: firstHas('net', 'w_talent', 'w_roster', 'w_market', 'close_pct', 'ato', 'depth10').slice(0, 6) },
+  }
+  return { entity, files }
+}
+
+export function buildNbaCoaches({ publicDir }) {
+  return buildCoachEntity({ dir: path.join(publicDir, 'bcs'), ext: '', who: 'NBA head coaches', product: 'NBA Coaching Savant', link: '/nba-coaching-savant#c={id}' })
+}
+export function buildCbbCoaches({ publicDir }) {
+  const search = readJson(path.join(publicDir, 'cbb', 'search.json.gz'))
+  const school = Object.fromEntries(search.teams.map((x) => [String(x[0]), x[1]]))
+  return buildCoachEntity({ dir: path.join(publicDir, 'cbcs'), ext: '.gz', who: 'D1 head coaches', product: 'CBB Coaching Savant', link: '/cbb-coaching-savant#c={id}', teamName: (t) => school[String(t)] || String(t) })
+}
+
+// Extra entities hang off a sport already built; one that fails is left out, the sport stays.
+const LAB_EXTRAS = { nba: [['coach', buildNbaCoaches]], cbb: [['coach', buildCbbCoaches]] }
+
 // ---- writing --------------------------------------------------------------------------
 
 export const LAB_SPORTS = [
@@ -984,6 +1101,15 @@ export function writeLabData({ publicDir, dist, log = console.log, warn = consol
   for (const [sport, build] of LAB_SPORTS) {
     try {
       const { meta, files } = build({ publicDir, dist })
+      for (const [key, extra] of LAB_EXTRAS[sport] || []) {
+        try {
+          const x = extra({ publicDir, dist })
+          meta.entities[key] = x.entity
+          for (const [name, body] of Object.entries(x.files)) files[name] = { ...body, sport }
+        } catch (e) {
+          warn(`  lab-data/${sport}/${key}: SKIPPED, not written — ${e.message}`)
+        }
+      }
       const dir = path.join(root, sport)
       const out = [['meta.json', Buffer.from(JSON.stringify(meta))]]
       for (const [name, body] of Object.entries(files)) out.push([name, gzipSync(Buffer.from(JSON.stringify(body)), { level: 9 })])

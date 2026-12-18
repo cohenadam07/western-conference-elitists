@@ -16,12 +16,13 @@ import { renderShare } from '../lab/share.js'
 import { ZoomScatter } from '../lab/zoom.jsx'
 
 const MAX_COLS = 10
+const plural = (n) => (/(ch|sh|s|x)$/.test(n) ? n + 'es' : n + 's')
 const CHARTS = [
   ['scatter', 'Scatter', 'Any stat against any stat'],
   ['bars', 'Ranked bars', 'The top of one stat'],
   ['swarm', 'Distribution', 'Where everyone sits'],
   ['dumbbell', 'Then vs now', 'Who moved most since a past season'],
-  ['trend', 'Over time', 'Players across their seasons'],
+  ['trend', 'Over time', '{Nouns} across their seasons'],
 ]
 const BASES = [['league', 'League'], ['pos', 'Position'], ['cohort', 'Your filters']]
 
@@ -200,7 +201,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const poolLine = (() => {
     const posWord = filters.pos !== 'All' ? (E.posNoun[filters.pos] || filters.pos) : null
     const when = multi ? `${multi} to ${season}, each season against its own` : sLab(season)
-    const b = basis === 'league' ? `${E.pool}` : basis === 'pos' ? (posReq ? `qualified ${E.posNoun[curPos] || curPos}` : `qualified ${E.noun}s in the same ${(E.posWord || 'position').toLowerCase()}`) : `the ${ranked.length.toLocaleString()} ${E.noun}s that match your filters`
+    const b = basis === 'league' ? `${E.pool}` : basis === 'pos' ? (posReq ? `qualified ${E.posNoun[curPos] || curPos}` : `qualified ${plural(E.noun)} in the same ${(E.posWord || 'position').toLowerCase()}`) : `the ${ranked.length.toLocaleString()} ${plural(E.noun)} that match your filters`
     const winW = win !== 'season' ? `, ${E.windowLabels[win]}` : ''
     const settleW = files[season] && files[season].in_progress && settled && win === 'season' ? '. Season in progress: small samples ranked where they are likely to settle (◆)' : ''
     return `Percentiles vs ${b}, ${when}${winW}${posWord && basis !== 'cohort' && !posReq ? `. Showing ${posWord}` : ''}${settleW}.`
@@ -418,7 +419,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
       {(mode === 'chart' && (st.ct || 'scatter') === 'scatter'
         ? [byKey.has(st.x) ? st.x : (E.charts[0] || [])[0], byKey.has(st.y) ? st.y : (E.charts[0] || [])[1]]
         : [rank]).filter((k, j, a) => k && a.indexOf(k) === j).map((k) => <StatGuide key={k} stat={byKey.get(k)} season={season} E={E} />)}
-      <p className="lab-foot">{meta.product} data. {E.qualify} Source: {meta.source} Every value here is the one on the {meta.product} cards; percentiles use the same midrank rule. A blank is not tracked or not available, never zero. Hatched cells are under the stat's settle point.</p>
+      <p className="lab-foot">{E.product || meta.product} data. {E.qualify} Source: {E.source || meta.source} Every value here is the one on the {E.product || meta.product} cards; percentiles use the same rule as the cards. A blank is not tracked or not available, never zero. Hatched cells are under the stat's settle point.</p>
 
       {picker && (
         <StatPicker stats={statList} E={E} season={season}
@@ -688,7 +689,7 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
       <div className="lab-charttypes" role="tablist" aria-label="Chart type">
         {types.map(([k, l, sub]) => (
           <button key={k} role="tab" aria-selected={ct === k} type="button" className={'lab-ctype' + (ct === k ? ' on' : '')} onClick={() => set({ ct: k === 'scatter' ? null : k, t: null })}>
-            <b>{l}</b><small>{sub}</small>
+            <b>{l}</b><small>{sub.replace('{Nouns}', plural(E.noun)[0].toUpperCase() + plural(E.noun).slice(1))}</small>
           </button>
         ))}
       </div>
@@ -758,12 +759,12 @@ function TrendView({ home, posOnly, E, st, set, sport, entity, rank, byKey, stat
       <div className="lab-inline">
         <Field label="Seasons"><select value={span} onChange={(e) => set({ yrs: e.target.value })}>{[5, 10, 15, 20, 30].map((n) => <option key={n} value={n}>Last {n}</option>)}</select></Field>
         <div className="lab-hlsearch">
-          <Field label="Add a player"><input type="search" value={q} placeholder={`Find in ${season}`} onChange={(e) => setQ(e.target.value)} /></Field>
+          <Field label={`Add a ${E.noun}`}><input type="search" value={q} placeholder={`Find in ${season}`} onChange={(e) => setQ(e.target.value)} /></Field>
           {found.length > 0 && <div className="lab-found">{found.map(([n, i]) => <button key={i} type="button" onClick={() => { set({ hl: [...new Set([...ids, data[season].d.id[i]])].slice(0, 6) }); setQ('') }}>{n} <small>{data[season].d.team[i]}</small></button>)}</div>}
         </div>
         <span className="lab-tags">{ids.map((id) => <span key={id} className="lab-tag">{names[id] || id}<button type="button" aria-label="Remove" onClick={() => set({ hl: ids.filter((x) => x !== id) })}>×</button></span>)}</span>
       </div>
-      <p className="lab-legend"><span><i className="dash grey" />{posOnly ? 'Median, qualified ' + (E.posNoun[posOnly] || posOnly) : 'League median, qualified players'}</span><span><i className="hollow" />Small sample</span></p>
+      <p className="lab-legend"><span><i className="dash grey" />{posOnly ? 'Median, qualified ' + (E.posNoun[posOnly] || posOnly) : `League median, qualified ${plural(E.noun)}`}</span><span><i className="hollow" />Small sample</span></p>
       <Trend svgRef={chartRef} width={width} height={narrow ? 380 : Math.round(width * 0.48)} series={[med, ...series]} seasons={seasons} stat={stat(rank)} />
     </div>
   )

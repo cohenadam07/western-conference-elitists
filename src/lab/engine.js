@@ -57,6 +57,7 @@ export function percentile(v, sorted, lower, rule) {
   let pct = (100 * (less + 0.5 * eq)) / n
   if (lower) pct = 100 - pct
   if (rule === 'rhe') return rhe(pct)
+  if (rule === 'rhe99') return Math.max(1, Math.min(99, rhe(pct)))
   return Math.max(1, Math.min(99, Math.round(pct)))
 }
 

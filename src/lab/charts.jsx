@@ -227,13 +227,29 @@ export function Trend({ series, seasons, stat, width = 860, height = 420, svgRef
   const m = { l: 52, r: width < 600 ? 96 : 130, t: 18, b: 40 }
   const W = width - m.l - m.r, H = height - m.t - m.b
   const vals = series.flatMap((s) => s.points.map((p) => p.v)).filter((v) => !miss(v))
-  if (!vals.length) return <Empty text="Pick players to see their seasons." />
+  if (!vals.length) return <Empty text="Pick names to see their seasons." />
   let lo = Math.min(...vals), hi = Math.max(...vals)
   const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad
   const sx = (i) => m.l + (seasons.length < 2 ? W / 2 : (i / (seasons.length - 1)) * W)
   const sy = (v) => m.t + H - ((v - lo) / (hi - lo)) * H
   const yt = niceTicks(lo, hi)
   const every = Math.max(1, Math.ceil(seasons.length / 10))
+  // End labels: spread apart so tied or close finishes stay readable (14px apart, inside the plot).
+  const ends = series.map((s, k) => {
+    const pts = s.points.map((p) => ({ ...p, i: seasons.indexOf(p.season) })).filter((p) => p.i >= 0 && !miss(p.v))
+    const last = pts[pts.length - 1]
+    return last ? { k, x: sx(last.i), y0: sy(last.v), y: sy(last.v) } : null
+  }).filter(Boolean)
+  const GAP = 14
+  ends.sort((a, b) => a.x - b.x || a.y0 - b.y0)
+  for (let j = 1; j < ends.length; j++) {
+    const p = ends[j - 1], e = ends[j]
+    if (Math.abs(e.x - p.x) < 90 && e.y < p.y + GAP) e.y = p.y + GAP
+  }
+  const over = ends.length ? Math.max(...ends.map((e) => e.y)) - (m.t + H + 4) : 0
+  if (over > 0) ends.forEach((e) => { e.y -= over })
+  const endAt = {}
+  ends.forEach((e) => { endAt[e.k] = e.y })
   return (
     <div className="lab-chartbox">
       <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lab-svg" role="img" aria-label={`${stat.label} by season`}>
@@ -252,7 +268,8 @@ export function Trend({ series, seasons, stat, width = 860, height = 420, svgRef
               {pts.map((p) => <circle key={p.season} cx={sx(p.i)} cy={sy(p.v)} r="4" fill={p.low ? '#fff' : c} stroke={c} strokeWidth="2"
                 onMouseEnter={(e) => setTip({ x: e.nativeEvent.offsetX + 12, y: e.nativeEvent.offsetY + 12, title: s.name + ' · ' + p.season, lines: [`${stat.label}: ${stat.fmt(p.v)}`, p.pct != null ? ordinal(p.pct) + ' percentile' : '', p.low ? 'small sample' : ''] })}
                 onMouseLeave={() => setTip(null)} />)}
-              {last && <text x={sx(last.i) + 8} y={sy(last.v) + 4} fontFamily={SANS} fontSize="12" fontWeight="600" fill={c}>{s.name.length > 16 ? s.name.slice(0, 15) + '…' : s.name}</text>}
+              {last && Math.abs(endAt[k] - sy(last.v)) > 2 && <line x1={sx(last.i) + 5} y1={sy(last.v)} x2={sx(last.i) + 9} y2={endAt[k]} stroke={c} strokeWidth="1" />}
+              {last && <text x={sx(last.i) + 10} y={endAt[k] + 4} fontFamily={SANS} fontSize="12" fontWeight="600" fill={c}>{s.name.length > 16 ? s.name.slice(0, 15) + '…' : s.name}</text>}
             </g>
           )
         })}
