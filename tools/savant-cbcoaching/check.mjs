@@ -89,6 +89,25 @@ test('every stat is in the registry, every percentile sits in 1..99 and names a 
   for (const s of index.stats) for (const f of ['what', 'formula', 'source', 'sample', 'first']) assert.ok(s[f], `${s.key}: no ${f}`)
 })
 
+// B108: one man, one id. An id merged into another keeps only a forwarding page, to a coach the index lists;
+// no two listed coaches with the same name carry the same Wikipedia article.
+test('merged ids forward to a listed coach, and no article is listed twice', () => {
+  const listed = new Set(index.coaches.map((c) => c.id))
+  for (const [old, kept] of Object.entries(index.moved || {})) {
+    assert.ok(!listed.has(old), `${old}: merged into ${kept} but still listed`)
+    assert.ok(listed.has(kept), `${old}: forwards to ${kept}, which is not listed`)
+    assert.equal(J(`c/${old}.json`).moved_to, kept, `${old}: its page does not forward to ${kept}`)
+  }
+  const byWiki = new Map()
+  for (const [id, p] of Object.entries(pages)) {
+    const w = p.bio?.wiki_url
+    if (!w || !p.career?.all_time?.g) continue
+    const k = p.name + '|' + w
+    assert.ok(!byWiki.has(k), `${id} and ${byWiki.get(k)}: one article, two coaches (${w})`)
+    byWiki.set(k, id)
+  }
+})
+
 // Python's round(): half to even. 100 * midrank / n lands on .5 often enough to matter.
 const roundHalfEven = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1) }
 // modules.pct_rank: midrank percentile, held to 1..99; fewer than two in the pool ranks nobody.
