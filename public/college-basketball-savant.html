@@ -550,7 +550,7 @@ function vHome(){
     var d=a[0],t=a[1],ast=a[2];
     var top=t.teams.slice(0,8);
     var ids=d.players.map(function(p,i){return i;}).filter(function(i){return d.players[i][C.qual];});
-    function leaders(k){var c=M.column(d,k,{adj:true,gt:false}),s=statOf(k);return ids.filter(function(i){return M.ok(c[i])&&(k.indexOf('rapm')<0||(d.samples.rapm_n[i]||0)>=REG.rapm_min);}).sort(function(x,y){return s.lower?c[x]-c[y]:c[y]-c[x];}).slice(0,8).map(function(i){return [d.players[i],c[i]];});}
+    function leaders(k){var c=M.column(d,k,{adj:true,gt:false}),s=statOf(k);return ids.filter(function(i){return M.ok(c[i])&&(k.indexOf('rapm')<0||(d.samples.rapm_n[i]||0)>=REG.rapm_min)&&(!s.floor||((d.samples[s.sample]||[])[i]||0)>=s.floor);}).sort(function(x,y){return s.lower?c[x]-c[y]:c[y]-c[x];}).slice(0,8).map(function(i){return [d.players[i],c[i]];});}
     var keyL=M.column(d,'rapm',{adj:true})&&leaders('rapm').length?'rapm':'bi',L=leaders(keyL),st=statOf(keyL);
     var h='<section class="trow"><div><h1>Men\'s Division I, '+esc(S.season)+'</h1><p class="sub">Every player and team, on the same percentile bars as NBA Savant. Data through '+esc(dateShort(d.through))+'.</p></div><div class="actions">'+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),S.season)+'</div></section>';
     if(earlyNote(S.season))h+='<p class="pool-n">'+esc(earlyNote(S.season))+'</p>';
@@ -970,7 +970,7 @@ function vLeaders(){
     var st=statOf(S.lstat),c=M.column(d,st.key,{adj:S.adj,gt:S.gt})||[],ns=st.sample?d.samples[st.sample]:null,P=d.players;
     /* A season a few games old has nobody at 100 possessions, so its minimums start lower. */
     var mins=earlyNote(S.season)?[25,50,100,300]:[100,300,500,800],lmin=S.lmin!=null&&mins.indexOf(S.lmin)>=0?S.lmin:mins[earlyNote(S.season)?0:1];
-    var ids=[];for(var i=0;i<P.length;i++){if(!M.ok(c[i]))continue;if((d.samples.poss[i]||0)<lmin)continue;if(S.lpos!=='all'&&P[i][C.pos]!==S.lpos)continue;if(st.key.indexOf('rapm')===0&&(d.samples.rapm_n[i]||0)<REG.rapm_min)continue;ids.push(i);}
+    var ids=[];for(var i=0;i<P.length;i++){if(!M.ok(c[i]))continue;if((d.samples.poss[i]||0)<lmin)continue;if(S.lpos!=='all'&&P[i][C.pos]!==S.lpos)continue;if(st.key.indexOf('rapm')===0&&(d.samples.rapm_n[i]||0)<REG.rapm_min)continue;if(st.floor&&((d.samples[st.sample]||[])[i]||0)<st.floor)continue;ids.push(i);}
     ids.sort(function(a,b){return st.lower?c[a]-c[b]:c[b]-c[a];});
     var opts=REG.groups.map(function(g){return '<optgroup label="'+esc(g)+'">'+REG.stats.filter(function(s){return s.group===g;}).map(function(s){return '<option value="'+s.key+'"'+(s.key===st.key?' selected':'')+'>'+esc(s.label)+'</option>';}).join('')+'</optgroup>';}).join('');
     var label='vs D1'+(S.lpos==='all'?' players':' '+S.lpos.toLowerCase()+'s')+', '+(S.adj&&M.hasAdj(d,st.key)?'opponent-adjusted':'raw')+', '+S.season;

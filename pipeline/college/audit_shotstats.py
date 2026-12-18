@@ -202,6 +202,11 @@ def check_published(season, public):
     sc = shot_counts(season)
     s0 = sc.xs(0, level="g") if 0 in sc.index.get_level_values("g") else sc.iloc[0:0]
     s0 = s0[s0.index.get_level_values("gid").isin(ok)]
+    # the card leaves out a player-game whose box shows no minutes and no seconds (aggregate.frame), even when
+    # the play-by-play has him: ESPN's 0:00 for a man who played. So does this.
+    PG = pd.read_pickle(os.path.join(d, "pg.pkl"))
+    played = {(g, e) for g, e, m, sc in zip(PG.gid.astype(str), PG.eid.astype(str), PG["min"], PG.sec) if (m or 0) > 0 or (sc or 0) > 0}
+    s0 = s0[[(g, e) in played for g, e in s0.index]]
     tot = s0.groupby(level="eid").sum()
     ids = [str(x[0]) for x in doc["players"]]
     V, N = doc["values"], doc["samples"]
@@ -254,6 +259,8 @@ def check_published(season, public):
     return probs, {"published_values": n, "published_differ": off}
 
 
+RIM_OFF_FLOOR = 100      # build.rim_protection: no value when opponents tried fewer rim shots than this with him off
+OFF_FLOOR = 150          # build.court_factors: no value when he sat for fewer possessions than this
 COURT = ("oc_efg", "oc_tov", "oc_orb", "oc_ftr", "oc_oefg", "oc_otov", "oc_drb", "oc_oftr")
 from rebuild import ON  # noqa: E402  (the stint count columns, in order)
 
@@ -281,6 +288,9 @@ def check_court_published(season, public):
         return [], {"court": "not shown this season"}
     with gzip.open(st, "rt") as fh:
         stints = json.load(fh)
+    G = pd.read_pickle(os.path.join(SZ.OUT, season, "games.pkl"))
+    keep = set(G[(G.non_d1 == 0) & G.lineup_ok].gid.astype(str))      # the build's games: D1, clean lineups
+    stints = [x for x in stints if str(x[0]) in keep]
     n_on = len(ON)
     ix = {k: i for i, k in enumerate(ON)}
     team, onm = {}, {}           # team -> [mine counts, theirs counts]; (eid, team) -> same, on the floor
@@ -311,6 +321,13 @@ def check_court_published(season, public):
         mine_on, them_on = onm[(e, t)]
         mine_all, them_all = team[t]
         cnt = lambda a, b: {k: float(a[ix[k]]) for k in ("fga", "fgm", "fg3m", "fta", "tov", "oreb")} | {"od": float(b[ix["dreb"]])}  # noqa: E731
+        if mine_all[ix["poss"]] - mine_on[ix["poss"]] < OFF_FLOOR:
+            for k in COURT:
+                if doc["values"][k]["r"][i] is not None:
+                    off += 1
+                    if off <= 6:
+                        probs.append(f"{season}: {k} for {e} is published with under {OFF_FLOOR} possessions off the floor")
+            continue
         a_on, a_off = _ff(cnt(mine_on, them_on)), _ff(cnt(mine_all - mine_on, them_all - them_on))
         b_on, b_off = _ff(cnt(them_on, mine_on)), _ff(cnt(them_all - them_on, mine_all - mine_on))
         d = lambda x, y: None if x is None or y is None else x - y  # noqa: E731
@@ -324,8 +341,8 @@ def check_court_published(season, public):
                 off += 1
                 if off <= 6:
                     probs.append(f"{season}: published {k} for {e} is {have}, the stints give {None if w is None else round(w, 2)}")
-            elif w is not None and not -60 <= w <= 60:
-                probs.append(f"{season}: {k} for {e} is {w:.1f}, outside +-60")
+            elif w is not None and mine_on[ix["poss"]] >= C.COURT_FLOOR and not -60 <= w <= 60:
+                probs.append(f"{season}: {k} for {e} is {w:.1f} on {mine_on[ix['poss']]:.0f} possessions, outside +-60")
     if off > 6:
         probs.append(f"{season}: {off} published on-court factors differ from the stints")
     return probs, {"court_values": n, "court_differ": off}
@@ -360,12 +377,15 @@ def check_rimp_published(season, public):
     for sh in pd.read_pickle(os.path.join(base, "shots.pkl")).itertuples(index=False):
         if sh.gid not in ok or sh.g != 0:
             continue
-        five = None
+        five, first = None, None
         for start, end, f in poss.get((sh.gid, sh.team, sh.period), []):
             if start >= sh.clock:
-                if sh.clock >= end - 1e-9:
-                    five = f
-                break
+                if first is None:
+                    first = start
+                elif start != first:
+                    break
+                # possessions sharing that start (one can be zero-length): the last that holds the shot
+                five = f if sh.clock >= end - 1e-9 else None
         if five is None or len(five) != 5:
             continue
         dt = side.get((sh.gid, str(sh.team)))
@@ -391,6 +411,9 @@ def check_rimp_published(season, public):
             continue
         a, b = on[(e, best[e])], tot[best[e]]
         fo, ro = (b[2] - a[2], b[1] - a[1]), (b[1] - a[1], b[0] - a[0])
+        if fo[1] < RIM_OFF_FLOOR:
+            fo = (0.0, 0.0)
+            ro = (0.0, 0.0)
         want_fg = None if not a[1] or not fo[1] else 100 * a[2] / a[1] - 100 * fo[0] / fo[1]
         want_rt = None if not a[0] or not ro[1] else 100 * a[1] / a[0] - 100 * ro[0] / ro[1]
         for k, w in (("rimp_fg", want_fg), ("rimp_rate", want_rt)):

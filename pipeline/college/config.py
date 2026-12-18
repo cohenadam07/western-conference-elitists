@@ -151,4 +151,9 @@ STATS = [
     R("sdist", "Shot distance", "Context", "context", "num1", "Average distance of the player's shots, in feet.", "Total feet ÷ located FGA", LOC, "How much, not how good.", family="pbp", settle="tpar", n="n_fg"),
 ]
 BY_KEY = {s.key: s for s in STATS}
+# 1.7.0: below this much of its own sample a stat shows "low sample" and stays out of the pools (the page's rule
+# for RAPM, given per stat). On/off splits swing wildly on a few hundred possessions.
+COURT_FLOOR = 300
+FLOORS = {**{k: COURT_FLOOR for k in ("oc_efg", "oc_tov", "oc_orb", "oc_ftr", "oc_oefg", "oc_otov", "oc_drb", "oc_oftr")},
+          "rimp_fg": 150, "rimp_rate": 150}
 GROUPS = ["Impact", "Scoring", "Shooting", "Playmaking", "Rebounding", "Defense", "Context"]

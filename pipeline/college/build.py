@@ -252,6 +252,10 @@ def late_clock(season, d):
     return a
 
 
+RIM_OFF_FLOOR = 100       # opponent rim tries with him off the floor, below which there is nothing to compare to
+OFF_FLOOR = 150           # the same for the on-court four factors: possessions with him off
+
+
 def rim_protection(season, d):
     """1.7.0: the opponent at the rim with him on the floor minus off: their FG% there, and the share of their
     shots taken there. Each D1 shot goes to the possession it was taken in (same game, team and period,
@@ -273,7 +277,8 @@ def rim_protection(season, d):
     P["k"] = P.gid.astype(str) + "|" + P.team.astype(str) + "|" + P.period.astype(str)
     # clocks run down: a shot at c belongs to the possession with the smallest start >= c
     S["neg"], P["neg"] = -S.clock.astype(float), -P.start.astype(float)
-    S, P = S.sort_values("neg"), P.sort_values("neg")
+    # stable: possessions sharing a start (one can be zero-length) stay in game order, and merge_asof takes the last
+    S, P = S.sort_values("neg", kind="mergesort"), P.sort_values("neg", kind="mergesort")
     m = pd.merge_asof(S, P[["k", "neg", "end", "dfive"]], on="neg", by="k", direction="backward")
     m = m[m.dfive.notna() & (m.clock.astype(float) >= m.end.astype(float) - 1e-9)]
     m = m[[len(f) == 5 for f in m.dfive]]
@@ -300,7 +305,8 @@ def rim_protection(season, d):
         off_fg = 100 * (a.Trim_m - a.rim_m) / (a.Trim_a - a.rim_a).where(a.Trim_a - a.rim_a > 0)
         on_rt = 100 * a.rim_a / a.fga.where(a.fga > 0)
         off_rt = 100 * (a.Trim_a - a.rim_a) / (a.Tfga - a.fga).where(a.Tfga - a.fga > 0)
-    a["rim_fg"], a["rim_rate"], a["n"] = on_fg - off_fg, on_rt - off_rt, a.rim_a
+    thin = (a.Trim_a - a.rim_a) < RIM_OFF_FLOOR        # too few opponent rim tries with him off to compare against
+    a["rim_fg"], a["rim_rate"], a["n"] = (on_fg - off_fg).where(~thin), (on_rt - off_rt).where(~thin), a.rim_a
     a = a.sort_values("fga", ascending=False).drop_duplicates("eid").set_index("eid")
     return a[["rim_fg", "rim_rate", "n"]]
 
@@ -334,10 +340,10 @@ def court_factors(season, pg):
     T = pd.read_pickle(os.path.join(SZ.OUT, season, "tg.pkl"))
     T = T[T.gid.isin(set(d.gid))]
     x = pd.DataFrame({"gid": T.gid.values, "team": T.team.values, "opp": T.opp.values})
-    for k in FACTOR_KEYS:
+    for k in FACTOR_KEYS + ("poss",):
         x[k] = (T["p_" + k] - T["pg_" + k]).values
-    m = x.merge(x.drop(columns="opp").rename(columns={"team": "opp", **{k: "O" + k for k in FACTOR_KEYS}}), on=["gid", "opp"])
-    tt = m.groupby("team")[list(FACTOR_KEYS) + ["O" + k for k in FACTOR_KEYS]].sum()
+    m = x.merge(x.drop(columns=["opp", "poss"]).rename(columns={"team": "opp", **{k: "O" + k for k in FACTOR_KEYS}}), on=["gid", "opp"])
+    tt = m.groupby("team")[list(FACTOR_KEYS) + ["poss"] + ["O" + k for k in FACTOR_KEYS]].sum()
     a = on.reset_index().join(tt, on="team")
     g = lambda c: a[c].values.astype(float)  # noqa: E731
     mine_on = factors(*(g("t_" + k) for k in ("fga", "fgm", "fg3m", "fta", "tov", "oreb")), g("o_dreb"))
@@ -352,6 +358,9 @@ def court_factors(season, pg):
     a["oc_otov"] = them_on["tov"] - them_off["tov"]
     a["oc_drb"] = (100 - them_on["orb"]) - (100 - them_off["orb"])     # his side's defensive rebound %
     a["oc_oftr"] = them_on["ftr"] - them_off["ftr"]
+    thin = (a["poss"] - a["pos_o"]) < OFF_FLOOR          # he hardly sat: "off" is a handful of possessions
+    for k in COURT_FACTORS:
+        a[k] = a[k].where(~thin)
     a = a.sort_values("pos_o", ascending=False).drop_duplicates("eid").set_index("eid")
     return a[list(COURT_FACTORS)]
 
@@ -860,7 +869,7 @@ def registry(public, gen):
     stats = []
     for s in C.STATS:
         k = settle.get(s.settle) or {}
-        stats.append(dict(key=s.key, label=s.label, group=s.group, kind=s.kind, unit=s.unit, lower=s.lower, sample=s.n, start=s.start, family=s.family,
+        stats.append(dict(key=s.key, label=s.label, group=s.group, kind=s.kind, unit=s.unit, lower=s.lower, sample=s.n, start=s.start, family=s.family, floor=C.FLOORS.get(s.key),
                           k=k.get("k"), sample_unit=k.get("unit"), what=s.what, formula=s.formula, source=s.source, note=s.sample))
     adj = load_json(os.path.join(HOME, "adjust-test.json")) or {}
     return jdump(os.path.join(public, "cbb", "registry.json"), dict(version=C.VERSION, generated=gen, groups=C.GROUPS, stats=stats, adjusted=adj.get("adjust", []), three_prior=settle.get("_three_prior"),

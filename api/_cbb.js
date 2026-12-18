@@ -241,6 +241,7 @@ async function leaderboard({ stat, season, position, min_possessions, min_sample
     if (transfers_only && !(before.has(P[C.id]) && before.get(P[C.id]) !== P[C.team])) continue
     if (returning_only && before.get(P[C.id]) !== P[C.team]) continue
     if (st.key.startsWith('rapm') && (d.samples.rapm_n[i] || 0) < R.rapm_min) continue
+    if (st.floor && ((d.samples[st.sample] || [])[i] || 0) < st.floor) continue
     ids.push(i)
   }
   ids.sort((a, b) => (st.lower ? c[a] - c[b] : c[b] - c[a]))

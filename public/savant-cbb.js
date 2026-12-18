@@ -118,7 +118,7 @@
     if (!started || !ok(v)) return { key: stat.key, tracked: false, reason: started ? 'no value' : `not tracked before ${stat.start}`, pool: pl }
     const nArr = stat.sample ? doc.samples[stat.sample] : null
     const n = nArr ? nArr[i] : null
-    const min = stat.key.startsWith('rapm') ? reg.rapm_min : 0
+    const min = stat.floor || (stat.key.startsWith('rapm') ? reg.rapm_min : 0)
     if (min && (!ok(n) || n < min)) return { key: stat.key, tracked: true, low: true, value: +v, shown: display(stat, v, per), pool: pl, n, reason: 'low sample' }
     const refIds = min ? pl.ids.filter((j) => (nArr[j] || 0) >= min) : pl.ids
     const vals = valuesFor(doc, stat.key, refIds, { adj, gt })
