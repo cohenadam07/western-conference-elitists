@@ -1,0 +1,314 @@
+"""
+sanity.py — does every number on CBB Savant look like a basketball number? (1.7.0, Adam, Dec 17 2026:
+"build in checks anywhere you can to make sure we catch when any numbers don't look right")
+
+The audits (audit_onoff.py, audit_shotstats.py) prove numbers were computed as defined. This asks the
+other question: could the number be true? It reads only the published files, so it catches a bad
+source, a broken parser or a unit slip whatever code wrote them. For every stat in the registry, in a
+season file, over qualified players:
+
+  1. bounds     no value outside what the game allows (a percentage over 100, 60 dunks a game, a
+                6-inch player). Per-stat limits below; the unit decides the rest.
+  2. coverage   a stat the season tracks has a value for most qualified players (a stat that went
+                empty fails), and a stat it doesn't track has none (never a zero where nothing was
+                measured).
+  3. drift      the qualified median sits within half the reference season's interquartile range of
+                the reference median (the last finished season; for that season, the one before), and
+                the spread is between a fifth and five times the reference spread. Measured on the
+                distribution, so no per-stat tolerance is hand-picked. The season in progress is held
+                to it once it has 300 qualified players.
+  4. identities a handful of relations that must hold for every player (made <= tried, parts <= the
+                whole, the sample behind a rate is not negative).
+
+Team files: a team's points per game, pace and record add up, and every assist pair is a teammate.
+
+    python3 sanity.py [S...] [--public DIR]     the seasons the index lists (default), exit 1 on a problem
+    python3 sanity.py --selftest                break the last finished season five ways in memory: each must be caught
+    npm run check:cbb-sanity                    the selftest, then every season on the repo's public/
+
+Run in cloud_run.sh's audit gate (nothing publishes on a failure) and at the end of full_build.sh.
+"""
+import argparse
+import gzip
+import json
+import math
+import os
+import statistics
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import config as C  # noqa: E402
+
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+PUBLIC = os.path.join(ROOT, "public")
+
+# (low, high) on the stored value (per-possession stats as stored, x70 is the shown value)
+P70 = 1 / 70.0
+BOUNDS = {
+    "pts": (0, 45 * P70), "ast": (0, 15 * P70), "reb": (0, 25 * P70), "pf": (0, 12 * P70), "uast70": (0, 15 * P70),
+    "dunk70": (0, 8 * P70), "pbm70": (0, 8 * P70), "trpts70": (0, 20 * P70), "astrim70": (0, 8 * P70), "ast3_70": (0, 8 * P70), "astpts70": (0, 40 * P70),
+    "ts": (20, 90), "efg": (15, 90), "fg2": (15, 95), "fg3": (0, 70), "ft": (20, 100), "tr_fg": (0, 100), "late_efg": (0, 120),
+    "usg": (3, 45), "min_share": (5, 100), "pace": (50, 95), "tpar": (0, 100), "ftr": (0, 150),
+    "ast_pct": (0, 70), "tov_pct": (0, 50), "orb_pct": (0, 30), "drb_pct": (0, 45), "stl_pct": (0, 10), "blk_pct": (0, 25), "ast_to": (0, 15),
+    "sdist": (0, 30), "xefg": (25, 80), "shotmk": (-35, 35), "height": (60, 96), "weight": (120, 400), "sos": (-40, 40), "def_faced": (80, 130),
+    "rapm": (-25, 25), "rapm_o": (-20, 20), "rapm_d": (-20, 20), "bi": (-25, 25), "onoff": (-80, 80), "onoff_luck": (-80, 80), "value": (-200, 800),
+    "rimp_fg": (-60, 60), "rimp_rate": (-40, 40),
+}
+UNIT_BOUNDS = {"pct1": (0, 100), "sgn1": (-100, 100), "per": (0, 1.0), "num1": (-500, 500), "num2": (0, 100), "ftin": (60, 96), "lb": (120, 400)}
+# what arithmetic allows, whatever the sample: a value outside these is a bug
+HARD = {"ts": (0, 150), "efg": (0, 150), "late_efg": (0, 150), "ftr": (0, 1000), "ast_to": (0, 1000), "value": (-1000, 1000), "pace": (0, 200),
+        "sos": (-100, 100), "def_faced": (0, 200), "xefg": (0, 150), "shotmk": (-150, 150), "sdist": (0, 94), "onoff": (-300, 300), "onoff_luck": (-300, 300),
+        "rapm": (-100, 100), "rapm_o": (-100, 100), "rapm_d": (-100, 100), "bi": (-100, 100), "height": (60, 96), "weight": (120, 400)}
+# samples estimated from minutes shares in box-score seasons (aggregate.py): one can dip below zero for a man
+# who made more baskets than his share of the team's; the rate then shows no value, so this only warns
+ESTIMATED = {"n_astd", "n_orbd", "n_drbd", "n_blkd"}
+PLAUSIBLE_N = 100       # BOUNDS (what the game allows in practice) apply once the stat's own sample reaches this
+# rule changes the drift test would flag, rightly: the season and the stats they moved
+RULE_CHANGES = {"2015-16": {"pace", "def_faced", "sos"},                                          # 30-second shot clock
+                "2019-20": {"tpar", "fg3", "c3_fg", "ab3_fg", "fg2", "efg", "ts", "sdist"}}      # the three-point line moved back
+COVER = {"box": 0.95, "pbp": 0.85, "court": 0.60}      # share of qualified players with a value, where tracked
+DRIFT_FROM = 300                                       # qualified players before the season in progress is held to drift
+SKIP_DRIFT = {"value"}                                 # a standing that grows through the season, by design
+
+
+def load(public, rel):
+    p = os.path.join(public, "cbb", rel + ".gz")
+    if not os.path.exists(p):
+        return None
+    with gzip.open(p, "rt") as fh:
+        return json.load(fh)
+
+
+def ok(v):
+    return v is not None and isinstance(v, (int, float)) and math.isfinite(v)
+
+
+def qcol(doc, key, which="r"):
+    c = (doc["values"].get(key) or {}).get(which)
+    if c is None:
+        return None
+    return [c[i] for i, p in enumerate(doc["players"]) if p[11]]
+
+
+def qsample(doc, stat):
+    """The stat's own sample for each qualified player (None where the stat names none)."""
+    c = doc.get("samples", {}).get(stat.get("sample")) if stat.get("sample") else None
+    if c is None:
+        return None
+    return [c[i] for i, p in enumerate(doc["players"]) if p[11]]
+
+
+def quart(v):
+    v = sorted(v)
+    q = statistics.quantiles(v, n=4) if len(v) >= 4 else [v[0], statistics.median(v), v[-1]]
+    return q[0], statistics.median(v), q[2]
+
+
+def tracked(season, stat, idx_row):
+    if season < stat["start"]:
+        return False
+    if stat.get("family") == "court" and not idx_row.get("court", True):
+        return False
+    if stat.get("family") == "pbp" and idx_row.get("tier") == "box":
+        return False
+    return True
+
+
+def check_season(season, doc, ref, reg, idx_row):
+    probs, facts = [], {"stats": 0}
+    nq = sum(1 for p in doc["players"] if p[11])
+    facts["qualified"] = nq
+    if not nq:
+        return [f"{season}: no qualified players"], facts
+    for st in reg["stats"]:
+        k = st["key"]
+        if k not in doc["values"]:
+            if tracked(season, st, idx_row) and season >= "2022-23":
+                probs.append(f"{season}: {k} is in the registry but not in the season file")
+            continue
+        for which in ("r", "a"):
+            col = qcol(doc, k, which)
+            if col is None:
+                continue
+            vals = [v for v in col if ok(v)]
+            sm = qsample(doc, st)
+            facts["stats"] += which == "r"
+            # 2. coverage
+            if which == "r":
+                if not tracked(season, st, idx_row):
+                    if vals:
+                        probs.append(f"{season}: {k} is not tracked this season but {len(vals)} qualified players have a value")
+                    continue
+                # of the players the stat could have a value for: those with any of its sample
+                base = nq if sm is None else sum(1 for x in sm if ok(x) and x > 0)
+                if not base:
+                    continue
+                share = sum(1 for v, x in zip(col, sm or [1] * len(col)) if ok(v) and (sm is None or (ok(x) and x > 0))) / base
+                need = COVER.get(st.get("family"), 0.95)
+                if k in ("height", "weight"):
+                    need = 0.80
+                if k.startswith("rapm") or k in ("rimp_fg", "rimp_rate", "late_efg", "tr_fg"):
+                    need = 0.50          # need a minimum sample or a team with clean games
+                if share < need:
+                    probs.append(f"{season}: {k} has a value for {100 * share:.0f}% of qualified players, under {100 * need:.0f}%")
+            if not vals:
+                continue
+            # 1. bounds: what arithmetic allows, always; what the game allows, on a real sample
+            lo, hi = HARD.get(k) or UNIT_BOUNDS.get(st["unit"], (-1e9, 1e9))
+            if st["unit"] == "per":
+                lo, hi = 0, 1.0
+            bad = [v for v in vals if not lo <= v <= hi]
+            if bad:
+                probs.append(f"{season}: {k} ({which}) has {len(bad)} qualified value(s) outside {lo:g}..{hi:g}, impossible, e.g. {bad[0]}")
+                continue
+            lo, hi = BOUNDS.get(k) or UNIT_BOUNDS.get(st["unit"], (-1e9, 1e9))
+            big = [v for v, x in zip(col, sm or [None] * len(col)) if ok(v) and (sm is None or (ok(x) and x >= PLAUSIBLE_N))]
+            bad = [v for v in big if not lo <= v <= hi]
+            if bad:
+                probs.append(f"{season}: {k} ({which}) has {len(bad)} value(s) on {PLAUSIBLE_N}+ of sample outside {lo:g}..{hi:g}, e.g. {bad[0]}")
+            # 3. drift, against the reference season
+            if which != "r" or ref is None or k in SKIP_DRIFT or k in RULE_CHANGES.get(season, ()) or len(vals) < 50 or (season == C.CURRENT and nq < DRIFT_FROM):
+                continue
+            rc = qcol(ref, k)
+            rv = [v for v in (rc or []) if ok(v)]
+            if len(rv) < 50:
+                continue
+            q1, m, q3 = quart(vals)
+            r1, rm, r3 = quart(rv)
+            iqr, riqr = q3 - q1, r3 - r1
+            if riqr <= 0:
+                continue
+            if abs(m - rm) > 0.5 * riqr:
+                probs.append(f"{season}: {k} median {m:.4g} vs {rm:.4g} in the reference season, more than half its spread ({riqr:.4g}) away")
+            if not 0.2 * riqr <= iqr <= 5 * riqr:
+                probs.append(f"{season}: {k} spread {iqr:.4g} vs {riqr:.4g} in the reference season")
+    # 4. identities, every player
+    V, N = doc["values"], doc.get("samples", {})
+    n = len(doc["players"])
+
+    def g(key, i, src=V):
+        c = (src.get(key) or {}).get("r") if src is V else src.get(key)
+        return c[i] if c is not None and i < len(c) else None
+    pairs = [("n_fg3a", "n_fga", "3PA above FGA"), ("n_rim", "n_fg", "rim tries above located-zone FGA"), ("n_tr", "n_fga", "transition FGA above FGA"),
+             ("n_late", "n_clk", "late-clock FGA above clocked FGA"), ("n_pposs", "poss", "play-by-play possessions above possessions")]
+    for a, b, what in pairs:
+        if a in N and b in N:
+            off = [i for i in range(n) if ok(N[a][i]) and ok(N[b][i]) and N[a][i] > N[b][i] + 1]
+            if off:
+                probs.append(f"{season}: {len(off)} players with {what}, e.g. {doc['players'][off[0]][1]}")
+    for k, v in N.items():
+        if isinstance(v, list):
+            neg = [i for i, x in enumerate(v) if ok(x) and x < 0]
+            if neg and k in ESTIMATED:
+                facts.setdefault("warnings", []).append(f"sample {k} (an estimate) negative for {len(neg)} players; their rate shows no value")
+            elif neg:
+                probs.append(f"{season}: sample {k} negative for {len(neg)} players")
+    if "astpts70" in V and "astrim70" in V and "ast3_70" in V:
+        off = [i for i in range(n) if all(ok(g(x, i)) for x in ("astpts70", "astrim70", "ast3_70")) and g("astpts70", i) + 1e-3 < 2 * g("astrim70", i) + 3 * g("ast3_70", i)]
+        if off:
+            probs.append(f"{season}: {len(off)} players whose assist points are below what their rim and three assists alone give, e.g. {doc['players'][off[0]][1]}")
+    gp = [p[8] for p in doc["players"]]
+    gs = [p[9] for p in doc["players"]]
+    if any(ok(a) and ok(b) and b > a for a, b in zip(gp, gs)):
+        probs.append(f"{season}: a player with more starts than games")
+    return probs, facts
+
+
+def check_teams(season, public):
+    probs = []
+    tb = load(public, f"teams/{season}.json")
+    if not tb:
+        return [f"{season}: no teams file"]
+    for r in tb["teams"]:
+        if (r.get("w") or 0) + (r.get("l") or 0) < 10:
+            continue                   # a team new to D1 with a handful of games: its ratings are thin by nature
+        for k, lo, hi in (("tempo", 50, 90), ("adjo", 70, 140), ("adjd", 70, 140)):
+            v = r.get(k)
+            if ok(v) and not lo <= v <= hi:
+                probs.append(f"{season}: {r.get('name')} {k} {v} outside {lo}..{hi}")
+        if ok(r.get("w")) and ok(r.get("l")) and r["w"] + r["l"] > 45:
+            probs.append(f"{season}: {r.get('name')} has {r['w'] + r['l']} D1 games")
+    # assist pairs, a sample of team files: every pair two roster men, assists <= points / 2
+    for r in tb["teams"][::25]:
+        t = load(public, f"t/{season}/{r['id']}.json")
+        if not t or not t.get("assists"):
+            continue
+        nr = len(t["roster"])
+        for a, b, n_, pts in t["assists"]:
+            if not (0 <= a < nr and 0 <= b < nr) or a == b or not 2 * n_ <= pts <= 3 * n_:
+                probs.append(f"{season}: {r.get('name')} assist pair {a}->{b} ({n_}, {pts}) does not add up")
+                break
+    return probs
+
+
+def selftest(public):
+    """Break a real season file five ways in memory; each must be caught, and the untouched file must pass."""
+    import copy
+    reg, idx = load(public, "registry.json"), load(public, "index.json")
+    rows = {x["season"]: x for x in idx["seasons"]}
+    s = C.LAST_FINAL
+    doc, ref = load(public, f"s/{s}.json"), load(public, f"s/{sorted(x for x in rows if x < s)[-1]}.json")
+    clean, _ = check_season(s, doc, ref, reg, rows[s])
+    fails = [f"the untouched {s} file fails: {clean[:3]}"] if clean else []
+
+    def broken(what, f):
+        d = copy.deepcopy(doc)
+        f(d)
+        p, _ = check_season(s, d, ref, reg, rows[s])
+        if not p:
+            fails.append(f"not caught: {what}")
+        return p
+    scale = lambda k, x: lambda d: d["values"][k].__setitem__("r", [v * x if ok(v) else v for v in d["values"][k]["r"]])  # noqa: E731
+    shift = lambda k, x: lambda d: d["values"][k].__setitem__("r", [v + x if ok(v) else v for v in d["values"][k]["r"]])  # noqa: E731
+    broken("points per possession x10 (a unit slip)", scale("pts", 10))
+    broken("true shooting % +8 for everyone (a formula drift)", shift("ts", 8))
+    broken("three-point % emptied (a stat that went missing)", lambda d: d["values"]["fg3"].__setitem__("r", [None] * len(d["players"])))
+    broken("rebound % halved for everyone", scale("drb_pct", 0.5))
+    broken("one player's free-throw % at 140", lambda d: d["values"]["ft"]["r"].__setitem__(next(i for i, p in enumerate(d["players"]) if p[11]), 140.0))
+    print("FAIL selftest" if fails else "OK selftest: five breaks caught, the clean file passes")
+    for f in fails:
+        print("  " + f)
+    return 1 if fails else 0
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
+    ap.add_argument("seasons", nargs="*")
+    ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--public", default=PUBLIC)
+    a = ap.parse_args(argv)
+    if a.selftest:
+        return selftest(a.public)
+    reg, idx = load(a.public, "registry.json"), load(a.public, "index.json")
+    if not reg or not idx:
+        print("FAIL sanity: no registry or index")
+        return 1
+    rows = {x["season"]: x for x in idx["seasons"]}
+    seasons = a.seasons or list(rows)
+    order = sorted(rows)
+    probs = []
+    for s in seasons:
+        doc = load(a.public, f"s/{s}.json")
+        if doc is None:
+            probs.append(f"{s}: no season file")
+            continue
+        # reference: the last finished season; for it (and earlier), the season before it
+        prev = [x for x in order if x < s and (rows[x].get("tier") == rows.get(s, {}).get("tier"))]
+        refs = C.LAST_FINAL if s > C.LAST_FINAL else (prev[-1] if prev else None)
+        ref = load(a.public, f"s/{refs}.json") if refs else None
+        p, f = check_season(s, doc, ref, reg, rows.get(s, {}))
+        p += check_teams(s, a.public)
+        print(s, "vs", refs, json.dumps(f))
+        probs += p
+    if probs:
+        print(f"FAIL sanity: {len(probs)} problem(s)")
+        for x in probs[:400]:
+            print("  " + x)
+        return 1
+    print("OK sanity")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

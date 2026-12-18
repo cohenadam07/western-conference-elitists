@@ -49,8 +49,18 @@ def fetch(season):
                   if str(r.get("pollType", "")).lower().startswith("ap") and r.get("ranking") and r.get("teamId") in ids and r.get("pollDate")})
     os.makedirs(DIR, exist_ok=True)
     json.dump([list(x) for x in out], open(path(season), "w"))
-    weeks = len({x[0] for x in out})
-    print(f"{season}: {weeks} AP polls, {len(out)} rows")
+    weeks = sorted({x[0] for x in out})
+    print(f"{season}: {len(weeks)} AP polls, {len(out)} rows")
+    # every poll has 25 teams (ties can add one), and polls come weekly: a gap means CBBD lacks a week,
+    # and the games in it are read against the poll before
+    import datetime as dt
+    for w in weeks:
+        n = sum(1 for x in out if x[0] == w)
+        if not 25 <= n <= 27:
+            print(f"::warning::{season}: the AP poll of {w} has {n} teams")
+    for a, b in zip(weeks, weeks[1:]):
+        if (dt.date.fromisoformat(b) - dt.date.fromisoformat(a)).days > 8:
+            print(f"::warning::{season}: no AP poll between {a} and {b}")
     return out
 
 

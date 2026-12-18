@@ -68,6 +68,12 @@ audit_gate() {
     echo "$out" | tail -20
   fi
   if [ $rc -eq 0 ]; then
+    # 1.7.0: could every published number be true? bounds, coverage, drift against the last finished season
+    local S0; S0=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
+    out=$(python3 -W ignore $CC/sanity.py "$S0" --public public 2>&1); rc=$?
+    echo "$out" | tail -30
+  fi
+  if [ $rc -eq 0 ]; then
     local S; S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
     out=$(python3 -W ignore $CC/determinism.py "$S" --parallel --work "$RUNNER_TEMP" 2>&1); rc=$?
     echo "$out" | tail -34

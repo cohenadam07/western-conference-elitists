@@ -528,6 +528,10 @@ def player_season(season, gen, public, teams_cache, log):
         src_n = tb_nog.ast_to if k == "ast_to" else tb_nog[k]
         V[k] = {"r": [rnd(x, 4 if k in PER4 else 2) for x in src_n.values],
                 "rg": [rnd(x, 4 if k in PER4 else 2) for x in tb_all[k].values]}
+    if season in C.BOX_TIER:       # a play-by-play stat a box-score season does not track has no value, never a zero
+        for k in RAW:
+            if C.BY_KEY[k].family == "pbp":
+                V[k] = {"r": [None] * len(idx), "rg": [None] * len(idx)}
     for k in adj_keys:
         if k in V:
             s = scale_of(k)
