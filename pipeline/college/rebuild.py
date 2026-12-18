@@ -53,6 +53,7 @@ game: (lead - 3 ± 0.5)² > seconds left, +0.5 if the leader has the ball. Flagg
 tallied separately: they stay in totals and leave the default percentiles.
 """
 import math
+import re
 from collections import defaultdict
 
 SUB, JUMP, OREB, DREB, DEADREB, STEAL, BLOCK, FT = "584", "615", "586", "587", "449", "607", "618", "540"
@@ -116,17 +117,26 @@ def distance(x, y):
     return math.hypot(x - 25.0, y)
 
 
+# The play text carries the players' names ("Jalik Dunkley made Layup."), so it is read only where it
+# describes the shot: the words after made/missed, up to the end of that sentence. Whole words only.
+_SHOT_WORDS = re.compile(r"\b(?:made|makes|missed|misses)\b(.*?)(?:\.|$)")
+_FAMS = (("dunk", re.compile(r"\bdunk(?:s|ed)?\b")), ("tip", re.compile(r"\btip(?:s|ped|-?ins?|\s?shot)?\b")),
+         ("layup", re.compile(r"\blay[\s-]?ups?\b")), ("hook", re.compile(r"\bhook(?:\s?shot)?\b")))
+
+
+def shot_words(text):
+    """The part of the play text that describes the shot, never the names around it."""
+    txt = (text or "").lower()
+    m = _SHOT_WORDS.search(txt)
+    return m.group(1) if m else ""
+
+
 def shot_family(p):
     t = (p["type"] or "").lower()
-    txt = (p["text"] or "").lower()
-    if "dunk" in t or "dunk" in txt:
-        return "dunk"
-    if "tip" in t or "tip" in txt:
-        return "tip"
-    if "layup" in t or "layup" in txt:
-        return "layup"
-    if "hook" in txt:
-        return "hook"
+    txt = shot_words(p["text"])
+    for fam, rx in _FAMS:
+        if (fam != "hook" and fam in t) or rx.search(txt):
+            return fam
     return "jumper"
 
 
@@ -669,6 +679,19 @@ def rebuild_game(g):
     return r
 
 
+def rebound_first(plays):
+    """ESPN sometimes logs an offensive rebound one line after the basket it led to, at the same clock. A
+    team cannot rebound its own made basket, so the rebound goes back in front of the shot: the putback
+    counts, and the made basket no longer ends a possession the rebound then reopens."""
+    out = list(plays)
+    for i in range(1, len(out)):
+        a, b = out[i - 1], out[i]
+        if (b["tid"] == OREB and a.get("shooting") and a.get("scoring") and a["tid"] != FT and b["team"] == a["team"]
+                and b["period"] == a["period"] and b["clock"] == a["clock"]):
+            out[i - 1], out[i] = b, a
+    return out
+
+
 def _rebuild_game(g, need=None, reseed=True):
     home, away = g["home"], g["away"]
     teams = (home, away)
@@ -679,6 +702,7 @@ def _rebuild_game(g, need=None, reseed=True):
     plays = sorted((p for p in g["plays"] if p["period"]), key=lambda p: (p["period"], -p["clock"]))
     if not plays:
         return box_only(g, team_of)
+    plays = rebound_first(plays)
 
     if g.get("fives"):
         fives, lfix = {}, {"fixes": 0, "seed_over": 0}
@@ -945,7 +969,7 @@ def _rebuild_game(g, need=None, reseed=True):
                 shooter = p["ath"][0] if p["ath"] else None
                 ast = p["ath"][1] if made and len(p["ath"]) > 1 else None
                 x, y = p["x"], p["y"]
-                if x is not None and y is not None and x == 25 and y == 0 and not made and fam == "jumper":
+                if x is not None and y is not None and x == 25 and y == 0 and fam == "jumper":
                     x = y = None                     # ESPN's "no location" sits on the hoop
                 z = zone(three, fam, x, y)
                 d = distance(x, y)
@@ -1030,7 +1054,7 @@ def _rebuild_game(g, need=None, reseed=True):
                     box(a, "pts")
                     if p["i"] in last_ft and not is_tech:
                         close(p)
-                        last_change = (clock, other)
+                        last_change = None               # an inbound after a made free throw is not transition
                         why, why_at = "ft", clock
             elif tid == OREB:
                 count(team, "oreb")
@@ -1067,12 +1091,13 @@ def _rebuild_game(g, need=None, reseed=True):
                 if p["ath"]:
                     box(p["ath"][0], "tov")
                 close(p)
-                last_change = (clock, other)
+                last_change = None                       # transition only if a steal follows at this clock
                 last_oreb = None
                 why, why_at = "tov", clock
             elif tid == STEAL:
                 if why == "tov" and why_at == clock:
                     why = "steal"
+                    last_change = (clock, team)          # a live-ball turnover: the stealing team can run
                     if cur_p is not None and cur_p["team"] == team and cur_p["start"] == clock:
                         cur_p["kind"] = "steal"
                 count(team, "stl")

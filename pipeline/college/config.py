@@ -86,7 +86,7 @@ STATS = [
     R("efg", "Effective FG%", "Scoring", "skill", "pct1", "Field-goal percentage with a three worth one and a half twos.", "(FGM + 0.5 3PM) ÷ FGA", ESPN, "", n="n_fga"),
     R("fg2", "2-point FG%", "Scoring", "skill", "pct1", "Accuracy inside the arc.", "2PM ÷ 2PA", ESPN, "", n="n_fg2a"),
     R("dunk70", "Dunks", "Scoring", "skill", "per", "Dunks made, per 70 possessions (about one college game) or per 100.",
-      "Made dunks ÷ the player's possessions in games with play-by-play. A dunk is a shot ESPN's play type or text calls one", PBP, PER, family="pbp", settle="dunk70", n="n_pposs"),
+      "Made dunks ÷ the player's possessions in games with play-by-play. A dunk is a shot ESPN's play type, or the words describing the shot (never the names in the play), call one", PBP, PER, family="pbp", settle="dunk70", n="n_pposs"),
     R("pbm70", "Putbacks", "Scoring", "skill", "per", "Putbacks made: baskets within 4 seconds of an offensive rebound by his team, his own or a teammate's.",
       "Made shots within 4 seconds of a team offensive rebound ÷ possessions in games with play-by-play", PBP, PER, family="pbp", settle="pbm70", n="n_pposs"),
     R("trpts70", "Transition scoring", "Scoring", "skill", "per", "Points from shots in transition: within 8 seconds of a steal, live-ball turnover or defensive rebound. Free throws are not counted.",
@@ -155,5 +155,5 @@ BY_KEY = {s.key: s for s in STATS}
 # for RAPM, given per stat). On/off splits swing wildly on a few hundred possessions.
 COURT_FLOOR = 300
 FLOORS = {**{k: COURT_FLOOR for k in ("oc_efg", "oc_tov", "oc_orb", "oc_ftr", "oc_oefg", "oc_otov", "oc_drb", "oc_oftr")},
-          "rimp_fg": 150, "rimp_rate": 150}
+          "rimp_fg": 150, "rimp_rate": 150, "xefg": 50}
 GROUPS = ["Impact", "Scoring", "Shooting", "Playmaking", "Rebounding", "Defense", "Context"]

@@ -497,7 +497,7 @@
     },
     {
       "id": "cbb.dunk70",
-      "definition": "Made dunks per possession, shown per 70 or 100. A dunk is a made shot whose ESPN play type or text says dunk (rebuild.shot_family). Denominator: his possessions in D1 games with play-by-play.",
+      "definition": "Made dunks per possession, shown per 70 or 100. A dunk is a made shot whose ESPN play type says dunk, or whose shot words (after made/missed, whole words) do (rebuild.shot_family); the players' names in the text never count. Denominator: his possessions in D1 games with play-by-play.",
       "covers": "2022-23 on, men's D1 games against D1 teams whose play-by-play passes its gate, garbage time out (the 'with garbage time' toggle adds it back); pools as every CBB Savant stat",
       "inputs": "ESPN play-by-play (play type and text); possessions as every per-70 stat",
       "second_calc": "audit_shotstats.py sums shots.pkl (one row per shot, written separately by rebuild.py) per player-game and holds every pg.pkl count to it exactly, in and out of garbage time; the published per-70 value times its published sample gives back the shots' count",
@@ -510,7 +510,7 @@
     },
     {
       "id": "cbb.pbm70",
-      "definition": "Made putbacks per possession: a made shot within 4 seconds of an offensive rebound by the shooter's team (rebuild.PUTBACK_SECONDS), anyone's on that team.",
+      "definition": "Made putbacks per possession: a made shot within 4 seconds of an offensive rebound by the shooter's team (rebuild.PUTBACK_SECONDS), anyone's on that team. An offensive rebound ESPN logs one line after the basket it led to, at the same clock, is put back in front of it (rebuild.rebound_first).",
       "covers": "2022-23 on, men's D1 games against D1 teams whose play-by-play passes its gate, garbage time out (the 'with garbage time' toggle adds it back); pools as every CBB Savant stat",
       "inputs": "ESPN play-by-play: rebound and shot events with their clocks",
       "second_calc": "audit_shotstats.py sums shots.pkl (one row per shot, written separately by rebuild.py) per player-game and holds every pg.pkl count to it exactly, in and out of garbage time; the published per-70 value times its published sample gives back the shots' count",
@@ -523,7 +523,7 @@
     },
     {
       "id": "cbb.trpts70",
-      "definition": "Field-goal points in transition per possession: shots within 8 seconds of a steal, live-ball turnover or defensive rebound (rebuild.TRANSITION_SECONDS). Free throws not counted.",
+      "definition": "Field-goal points in transition per possession: shots within 8 seconds of a steal (a turnover with a steal at its clock) or defensive rebound (rebuild.TRANSITION_SECONDS), the same rule as play context's transition. Dead-ball turnovers and made free throws do not start transition. Free throws not counted.",
       "covers": "2022-23 on, men's D1 games against D1 teams whose play-by-play passes its gate, garbage time out (the 'with garbage time' toggle adds it back); pools as every CBB Savant stat",
       "inputs": "ESPN play-by-play: shot clocks against the last change of possession",
       "second_calc": "audit_shotstats.py sums shots.pkl (one row per shot, written separately by rebuild.py) per player-game and holds every pg.pkl count to it exactly, in and out of garbage time; the published per-70 value times its published sample gives back the shots' count",

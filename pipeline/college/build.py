@@ -284,7 +284,10 @@ def rim_protection(season, d):
     m = m[[len(f) == 5 for f in m.dfive]]
     m["rim_a"] = (m.zone == "rim").astype(float)
     m["rim_m"] = m.rim_a * m.made.astype(float)
-    team_of = {(g, str(e)): t for g, e, t in d[["gid", "eid", "team"]].itertuples(index=False)}
+    # who is on which side comes from every player-game row: the box can list 0 minutes for a man the
+    # substitution log has on the floor, and the frame drops those rows
+    PG = pd.read_pickle(os.path.join(base, "pg.pkl"))[["gid", "eid", "team"]]
+    team_of = {(g, str(e)): t for g, e, t in PG[PG.gid.isin(ok)].itertuples(index=False)}
     rows = []
     for g, f, ra, rm in zip(m.gid.values, m.dfive.values, m.rim_a.values, m.rim_m.values):
         for e in f:
@@ -593,6 +596,11 @@ def player_season(season, gen, public, teams_cache, log):
     # 1.7.0: height and weight as context bars (the profile already lists them)
     V["height"] = {"r": [rnd(p[6], 0) if p[6] and 60 <= float(p[6]) <= 96 else None for p in P]}
     V["weight"] = {"r": [rnd(p[7], 0) if p[7] and 120 <= float(p[7]) <= 400 else None for p in P]}
+    # a stat a season does not track has no value, never a number its data happens to allow (the registry's
+    # start is what the page and the connector say)
+    for st in C.STATS:
+        if st.start and season < st.start and st.key in V:
+            V[st.key] = {k: [None] * len(idx) for k in V[st.key]}
     means = {}
     q = [i for i, p in enumerate(P) if p[11]]
     doc = {"season": season, "through": str(d.date.max()) if len(d) else None, "generated": gen, "cols": ["id", "name", "team", "pos", "cls", "age", "ht", "wt", "gp", "gs", "min", "qual", "conf", "head", "jersey", "hometown", "stars", "recruit_rank", "high_school"],

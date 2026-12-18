@@ -331,6 +331,9 @@ def build(season, public=PUBLIC, log=print):
             for t, v in vals.items():
                 ranks.setdefault(t, {})[k] = [r3(v), 1 + sum(1 for x in order if (x < v if low else x > v)), len(order)]
         league["ranks"] = ranks
+    if not team_docs:                   # nothing to show (no rotations, no play-by-play): write nothing, so the
+        log(f"context {season}: no teams, nothing written")   # index does not call the season "rotation"
+        return {"teams": 0, "pbp": has_pbp, "through": through}
     n = 0
     for team, doc in team_docs.items():
         if has_pbp:

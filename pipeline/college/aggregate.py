@@ -42,6 +42,30 @@ PBPK = ("rim_a", "rim_m", "pnt_a", "pnt_m", "mid_a", "mid_m", "c3_a", "c3_m", "a
 ONK = ("poss", "pts", "fg3a", "fg3m", "fta", "ftm", "oreb", "dreb", "tov", "fga", "fgm")
 
 
+CLASH_GAMES = 3      # games each team played inside the other's span before one id on two teams is two men
+
+
+def id_collisions(pg):
+    """ESPN ids that play for two teams at the same time. A player who changes schools mid-season plays
+    for one, then the other; two men sharing an id (seen in 2016-21 box scores) play both schedules at
+    once: CLASH_GAMES games of one team dated inside the other's first-to-last span."""
+    out = set()
+    two = pg.groupby(pg.eid.astype(str)).team.nunique()
+    for e in two[two > 1].index:
+        r = pg[pg.eid.astype(str) == e]
+        span = r.groupby("team").date.agg(["min", "max"])
+        ts = list(span.index)
+        for i in range(len(ts)):
+            for j in range(i + 1, len(ts)):
+                a, b = ts[i], ts[j]
+                da, db = r[r.team == a].date, r[r.team == b].date
+                ina = ((da >= span.loc[b, "min"]) & (da <= span.loc[b, "max"])).sum()
+                inb = ((db >= span.loc[a, "min"]) & (db <= span.loc[a, "max"])).sum()
+                if ina >= CLASH_GAMES or inb >= CLASH_GAMES:
+                    out.add(e)
+    return out
+
+
 def frame(season):
     d = os.path.join(SZ.OUT, season)
     pg = pd.read_pickle(os.path.join(d, "pg.pkl"))
@@ -57,6 +81,10 @@ def frame(season):
     for c in ("date", "neutral", "confgame", "stype", "note", "pbp_ok", "lineup_ok", "non_d1"):
         pg[c] = pg.gid.map(G[c])
     pg = pg[pg["min"].gt(0) | pg.sec.gt(0)].copy()
+    clash = id_collisions(pg)
+    if clash:                              # two men under one ESPN id: no row beats a wrong one
+        print(f"{season}: ESPN id shared by two players on different teams at once, left out: {', '.join(sorted(clash))}")
+        pg = pg[~pg.eid.astype(str).isin(clash)].copy()
     pg["box_ok"] = pg.gid.map(G.box_ok).fillna(False).astype(bool)
     if season in BOX_TIER:                 # box scores only, and only the ones that add up
         pg = pg[pg.box_ok].copy()
