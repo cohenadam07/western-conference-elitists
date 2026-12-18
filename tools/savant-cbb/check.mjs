@@ -381,3 +381,59 @@ test('B53: no qualified player lacks an age an earlier season gives him', () => 
   }
   assert.equal(miss.length, 0, `${miss.length}: ${miss.slice(0, 4).join('; ')}`)
 })
+
+// ---- overnight squash, Dec 18 2026: on/off's samples and the toggles (B102, B107, B113, B114) ----------
+const COURT_FINISHED = ['2024-25', '2025-26']
+test('B114: on/off, luck-adjusted on/off and shot-making have a garbage-time-in side that differs', () => {
+  for (const s of COURT_FINISHED) {
+    const d = read(`s/${s}.json`)
+    for (const k of ['onoff', 'onoff_luck', 'shotmk']) {
+      const c = d.values[k]
+      assert.ok(c.rg, `${s} ${k}: no garbage-time-in column, so the toggle falls back to the same numbers`)
+      const filled = c.r.filter((v) => v !== null).length, moved = c.r.filter((v, i) => v !== null && c.rg[i] !== null && v !== c.rg[i]).length
+      assert.ok(moved > filled * 0.3, `${s} ${k}: only ${moved} of ${filled} differ with garbage time in`)
+    }
+  }
+})
+test('B114: a stat the toggles cannot move says so, and says which side it uses', () => {
+  const d = read('s/2025-26.json'), i = d.players.findIndex((p) => p[M.COL.qual])
+  for (const [k, side] of [['rapm', 'out'], ['bi', 'in'], ['value', 'in'], ['pace', 'in']]) {
+    assert.equal(byKey[k].gt_side, side, `${k}: registry side`)
+    assert.equal(M.row(d, reg, byKey[k], i, { gt: true }).fixed.gt, side, `${k}: row`)
+  }
+  assert.equal(M.row(d, reg, byKey.onoff, i, { gt: true }).fixed.gt, null)
+  assert.equal(M.row(d, reg, byKey.onoff, i, { adj: true }).fixed.adj, 'raw')
+})
+test('B113: on/off is judged by its thinner side against a measured settle point, and shows both sides', () => {
+  for (const k of ['onoff', 'onoff_luck']) { assert.equal(byKey[k].sample, 'oo_n'); assert.ok(byKey[k].k > 1000, `${k}: settle point ${byKey[k].k}`) }
+  for (const s of COURT_FINISHED) {
+    const d = read(`s/${s}.json`)
+    let n = 0
+    for (let i = 0; i < d.players.length; i++) {
+      if (!d.players[i][M.COL.qual] || d.values.onoff.r[i] === null) continue
+      const on = d.samples.on_poss[i], off = d.samples.off_poss[i], thin = d.samples.oo_n[i]
+      assert.equal(thin, Math.min(on, off), `${s} ${d.players[i][1]}: thinner side`)
+      const r = M.row(d, reg, byKey.onoff, i, {})
+      assert.deepEqual(r.sides, { on, off })
+      if (thin < byKey.onoff.k) { assert.ok(r.settling, `${s} ${d.players[i][1]}: ${thin} possessions on the thinner side and not marked settling`); n++ }
+    }
+    assert.ok(n > 1000, `${s}: ${n} settling`)
+  }
+})
+test('B102: the attempts under a rate move with the garbage-time toggle', () => {
+  const d = read('s/2025-26.json')
+  let moved = 0
+  for (let i = 0; i < d.players.length; i++) {
+    const a = M.row(d, reg, byKey.fg3, i, {}), b = M.row(d, reg, byKey.fg3, i, { gt: true })
+    if (!a.tracked || !b.tracked) continue
+    assert.equal(b.n, d.samples.n_fg3a_g[i]); assert.ok(b.n >= a.n, d.players[i][1])
+    if (b.n > a.n) moved++
+  }
+  assert.ok(moved > 500, `only ${moved} players' 3PA move with garbage time`)
+})
+test('B107: no leader is ranked on a rate with no attempts behind it', async () => {
+  for (const [stat, gt] of [['fg2', false], ['fg2', true], ['fg3', false], ['ft', true]]) {
+    const r = await call('cbb_leaderboard', { stat, season: '2025-26', min_possessions: 0, garbage_time: gt, limit: 100 })
+    for (const x of r.rows) assert.ok(x.sample > 0, `${stat} gt=${gt}: ${x.name} ranked on ${x.sample} attempts`)
+  }
+})

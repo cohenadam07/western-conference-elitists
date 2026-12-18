@@ -523,7 +523,7 @@ def main():
         try:
             sys.path.insert(0, os.path.join(HERE, "..", "dataroom"))
             import nba as DR
-            for r in DR.build_current(season, out_hosted=os.environ["DATAROOM_HOSTED"]):
+            for r in DR.build_current(season, out_hosted=os.environ["DATAROOM_HOSTED"], tracking=tracking):
                 print(f"  data room: {os.path.basename(os.path.dirname(r['path']))} {season}: {r['rows']} rows through {r['through']}")
         except Exception as e:  # noqa
             print(f"::warning::the Data Room's NBA tables failed: {repr(e)[:160]}")

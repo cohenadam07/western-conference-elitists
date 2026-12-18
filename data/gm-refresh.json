@@ -1,17 +1,23 @@
 {
- "last_ok": "2026-12-18T04:59:08+00:00",
- "asof": "2026-12-17",
+ "last_ok": "2026-12-18T16:26:25+00:00",
+ "asof": "2026-12-18",
  "through": "2026-12-13",
  "decisions": 32563,
  "sources": [
   "site.api.espn.com 200"
  ],
- "games_through": "2026-12-16",
- "held": 1,
- "unconfirmed_over_48h": [],
+ "games_through": "2026-12-17",
+ "held": 2,
+ "unconfirmed_over_48h": [
+  {
+   "date": "2026-12-11",
+   "text": "The traded to the for . 2029 1st-rd pick is a swap 2027 1st-rd pick is NYK own 2027 2nd-rd pick is LAL own 2028 2nd-rd pick is BRK own New Orleans received a trade exception",
+   "first_seen": "2026-12-16T11:12:20+00:00"
+  }
+ ],
  "front_office_pending": [],
  "front_office_over_48h": 0,
  "window": null,
  "br_execs_through": "2026-12-10",
- "br_execs_lag_days": 7
+ "br_execs_lag_days": 8
 }

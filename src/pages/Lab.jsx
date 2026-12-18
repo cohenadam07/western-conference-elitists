@@ -16,11 +16,12 @@ import '../lab/lab.css'
 import usePageMeta from '../lib/usePageMeta.js'
 import {
   SPORT_NAMES, SPORT_ORDER, colorAt, decodeState, encodeState, faceOf, filterRows, fmt, loadIndex, loadMeta,
-  loadSeason, makeRanker, miss, ordinal, parseFormula, toCSV, trackedIn, lowSet,
+  loadSeason, makeRanker, miss, norm, ordinal, parseFormula, toCSV, trackedIn, lowSet,
 } from '../lab/engine.js'
-import { Bars, Defs, Dumbbell, POS_COLORS, Scatter, Spark, Swarm, Trend } from '../lab/charts.jsx'
+import { Bars, Defs, Dumbbell, POS_COLORS, RollChart, Scatter, Spark, Swarm, Trend } from '../lab/charts.jsx'
 import { renderShare } from '../lab/share.js'
 import { ZoomScatter } from '../lab/zoom.jsx'
+import { ROLL_GROUPS, ROLL_SPORTS, ROLL_STATS, ROLL_WINDOWS, FMT as ROLL_FMT, baseline, hotCold, leagueLine, loadRollIndex, loadRollSeason, peaks, rollWindows, unpack } from '../lab/roll.js'
 
 const MAX_COLS = 10
 // a season in progress with estimates to settle small samples on (coaches and teams have none)
@@ -34,12 +35,16 @@ const CHARTS = [
   ['dumbbell', 'Then vs now', 'Who moved most since a past season'],
   ['trend', 'Careers', '{Nouns} across their seasons'],
 ]
+// players only, where the build wrote per-game files (src/lab/roll.js)
+const ROLL_TYPE = ['roll', 'Rolling', 'Hot and cold stretches over the last N games, shots, minutes or days']
+const ROLL_GROUP_NAMES = Object.fromEntries(ROLL_GROUPS)
+const PER_WORDS = { g: ' a game', 36: ' per 36 minutes', 100: ' per 100 possessions' }
 const BASES = [['league', 'League'], ['pos', 'Position'], ['cohort', 'Your filters']]
 const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap'
 
 const toNum = (v) => (v == null || v === '' ? null : Number.isFinite(+v) ? +v : null)
 const short = (n) => { const p = String(n).split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n }
-const chartType = (E, ct) => { const types = E.chartTypes ? CHARTS.filter((c) => E.chartTypes.includes(c[0])) : CHARTS; return [types, types.some((c) => c[0] === ct) ? ct : 'scatter'] }
+const chartType = (E, ct, canRoll) => { const types = [...(E.chartTypes ? CHARTS.filter((c) => E.chartTypes.includes(c[0])) : CHARTS), ...(canRoll ? [ROLL_TYPE] : [])]; return [types, types.some((c) => c[0] === ct) ? ct : 'scatter'] }
 
 function useLabState() {
   const loc = useLocation()
@@ -63,6 +68,7 @@ const I = {
   dist: <path d="M3 13V9M6 13V5M9 13V3M12 13V8" />,
   dumb: <><path d="M4 5v6M12 5v6M4 8h8" /></>,
   line: <path d="M2 12l4-4 3 2 5-6" />,
+  wave: <path d="M1.5 9.5c1.6-5 3.4-5 5 0s3.4 5 5 0 2-3 3-3" />,
   share: <><path d="M8 10V2M5 5l3-3 3 3" /><path d="M3 9v4h10V9" /></>,
   plus: <path d="M8 3v10M3 8h10" />,
   filter: <path d="M2 4h12M4.5 8h7M7 12h2" />,
@@ -349,7 +355,20 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     minVal: toNum(st.mpg) || 0,
     search: st.q || '',
   }
-  const [types, ct] = chartType(E, st.ct)
+  const canRoll = ROLL_SPORTS.includes(sport) && entity === 'player'
+  const [types, ct] = chartType(E, st.ct, canRoll)
+  const isRoll = mode === 'chart' && ct === 'roll'
+  // rolling: the stat, the window and how counts are shown (a game or per 36)
+  const rollStats = ROLL_STATS[sport] || []
+  const rStat = rollStats.find((x) => x.key === st.rs) || rollStats[0]
+  const rWin = ROLL_WINDOWS.find((w) => w[0] === st.rw) || ROLL_WINDOWS[0]
+  const rN = Math.max(1, Math.min(rWin[0] === 'days' ? 365 : rWin[0] === 'g' ? 82 : 3000, Math.round(toNum(st.rn) || rWin[3])))
+  const rPer = (st.rp === '36' || st.rp === '100') && rStat && rStat.kind === 'count' && rStat.per !== false ? st.rp : 'g'
+  const [rollIndex, setRollIndex] = useState(null)
+  useEffect(() => { if (isRoll && !rollIndex) loadRollIndex(sport).then(setRollIndex, () => setRollIndex({ seasons: [], failed: true })) }, [isRoll, sport]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rollSpan = Math.min(3, Math.max(1, toNum(st.ry) || 1))
+  const rollSeasons = rollIndex && rollIndex.seasons ? rollIndex.seasons.filter((x) => x <= season).slice(0, rollSpan).reverse() : []
+  const rollLabel = rStat ? rStat.label + (rStat.kind === 'count' ? PER_WORDS[rPer] : '') : ''
   const xk = byKey.has(st.x) ? st.x : (E.charts[0] || [])[0] || rank
   const yk = byKey.has(st.y) ? st.y : (E.charts[0] || [])[1] || rank
   const scatter = mode === 'chart' && ct === 'scatter'
@@ -419,6 +438,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     const b = basis === 'league' ? `${E.pool}` : basis === 'pos' ? (posReq ? `qualified ${E.posNoun[curPos] || curPos}` : `qualified ${plural(E.noun)} in the same ${(E.posWord || 'position').toLowerCase()}`) : `the ${ranked.length.toLocaleString()} ${plural(E.noun)} that match your filters`
     const winW = win !== 'season' ? `, ${E.windowLabels[win]}` : ''
     const settleW = canSettle(files[season]) && settled && win === 'season' ? '. Season in progress: small samples ranked where they are likely to settle (◆)' : ''
+    if (isRoll) return `Each point is a window of a player's last ${rN} ${rWin[1]}${rWin[0] === 'fga' ? ' (field-goal attempts)' : ''}, ${rollSeasons.length > 1 ? rollSeasons[0] + ' to ' + rollSeasons[rollSeasons.length - 1] : sLab(season)}. Values are totals over the window. Hot and cold are his best and worst fifth of his own windows.`
     return `Percentiles vs ${b}${whenW}${winW}${posWord && basis !== 'cohort' && !posReq ? `. Showing ${posWord}` : ''}${settleW}.`
   })()
 
@@ -435,7 +455,8 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const [boxRef, boxW] = useWidth()
   const narrow = boxW > 0 && boxW < 640
 
-  const throughW = files[season] && files[season].through ? `Data through ${files[season].through}.` : ''
+  const rollThrough = isRoll && rollIndex && rollIndex.info && rollIndex.info[season] ? rollIndex.info[season].through : null
+  const throughW = rollThrough ? `Games through ${rollThrough}.` : files[season] && files[season].through ? `Data through ${files[season].through}.` : ''
 
   const pick = (row) => { if (E.link) window.location.href = E.link.replace('{id}', encodeURIComponent(row.id)).replace('{season}', encodeURIComponent(row.season || season)) }
 
@@ -469,12 +490,16 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     if (ct === 'bars') return `Who leads in ${byKey.get(rank).label.toLowerCase()}?`
     if (ct === 'swarm') return `Where everyone sits in ${byKey.get(rank).label.toLowerCase()}`
     if (ct === 'dumbbell') return `Who moved most in ${byKey.get(rank).label.toLowerCase()}?`
+    if (ct === 'roll') return `${rollLabel}, rolling ${rN} ${rWin[1]}`
     return `${byKey.get(rank).label} over time`
   }
   const posLegend = !posReq && E.positions && E.positions.every((p) => POS_COLORS[p])
 
-  const share = async (size) => {
-    setShareMsg('Making image…')
+  // how: 'share' opens the phone's share sheet (its Save Image puts the picture in Photos); 'save'
+  // downloads the PNG; 'copy' puts it on the clipboard to paste into a post or a message. A laptop
+  // never gets the share sheet: macOS's is a fixed popover with no Save in it (Adam, Dec 18 2026).
+  const share = async (size, how = 'share') => {
+    setShareMsg(how === 'copy' ? 'Copying image…' : 'Making image…')
     try {
       const sub = poolLine.replace(/\.$/, '')
       let body
@@ -498,17 +523,25 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
       else if (shareRef.current) body = shareRef.current(nRows)
       else throw new Error('no table')
       body.product = E.product || meta.product
-      let blob
-      try { blob = await renderShare({ size, title, sub, body, foot: `${meta.product} · ${throughW || season}` }) } finally { if (cleanup) cleanup() }
+      const made = renderShare({ size, title, sub, body, foot: `${meta.product} · ${throughW || season}` }).finally(() => { if (cleanup) cleanup() })
+      if (how === 'copy') {
+        // Safari only lets a page write the clipboard inside the click, so the item is handed over
+        // now, with the picture still being drawn
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': made })])
+        setShareMsg('Image copied')
+        setTimeout(() => setShareMsg(''), 2000)
+        return
+      }
+      const blob = await made
       const name = `wce-lab-${sport}-${size}.png`
       const file = new File([blob], name, { type: 'image/png' })
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title }); setShareMsg(''); return } catch (e) { if (e && e.name === 'AbortError') { setShareMsg(''); return } } }
+      if (how === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title }); setShareMsg(''); return } catch (e) { if (e && e.name === 'AbortError') { setShareMsg(''); return } } }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 1000)
       setShareMsg('Image saved')
     } catch (e) {
       console.error(e)
-      setShareMsg('Could not make the image')
+      setShareMsg(how === 'copy' ? 'Could not copy the image' : 'Could not make the image')
     }
     setTimeout(() => setShareMsg(''), 2000)
   }
@@ -516,6 +549,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   // Popular right now: count this view once a visit, after the reader has looked at it for a few
   // seconds. Only published stats (never a reader's own formula) and never the untouched default.
   const viewId = (() => {
+    if (isRoll) return null
     const m = mode === 'lb' ? 'lb' : ct === 'scatter' ? 'sc' : ct
     const a = scatter ? yk : rank, b = scatter ? xk : ''
     if (/^my\d/.test(a) || /^my\d/.test(b)) return null
@@ -556,10 +590,16 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
         {mode === 'lb' && <>Rank {entityTok} in {seasonTok} by {statTok(rank, 'rank')} compared with {basisTok}</>}
         {scatter && <>Plot {entityTok} in {seasonTok}: {statTok(yk, 'y')} against {statTok(xk, 'x')}
           <button type="button" className="lab-iconbtn" aria-label="Swap the axes" title="Swap the axes" onClick={() => set({ x: yk, y: xk })}><Icon n="swap" /></button></>}
-        {mode === 'chart' && !scatter && <>Chart {entityTok} in {seasonTok}: {statTok(rank, 'rank')} compared with {basisTok}</>}
+        {mode === 'chart' && !scatter && !isRoll && <>Chart {entityTok} in {seasonTok}: {statTok(rank, 'rank')} compared with {basisTok}</>}
+        {isRoll && <>Roll {entityTok} in {seasonTok}: <SelTok value={rStat.key} onChange={(v) => set({ rs: v === rollStats[0].key ? null : v, t: null })} options={rollStats.map((x) => [x.key, x.label, ROLL_GROUP_NAMES[x.group]])} />
+          {rStat.kind === 'count' && rStat.per !== false
+            ? <SelTok value={rPer} onChange={(v) => set({ rp: v === 'g' ? null : v, t: null })} options={[['g', 'a game'], ['36', 'per 36 minutes'], ['100', 'per 100 possessions']]} />
+            : rStat.kind === 'count' ? ' a game' : ''}
+          {' '}over each player's last <input className="lab-tok num" type="number" min="1" aria-label="Window size" value={st.rn || rN} onChange={(e) => set({ rn: e.target.value || null, t: null })} />
+          <SelTok value={rWin[0]} onChange={(v) => set({ rw: v === 'g' ? null : v, rn: null, t: null })} options={ROLL_WINDOWS.map((w) => [w[0], w[1]])} /></>}
       </div>
 
-      {ideaList.length > 0 && (
+      {ideaList.length > 0 && !isRoll && (
         <div className="lab-ideas">
           <span>Ideas:</span>
           {ideaList.map((p) => (
@@ -591,7 +631,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
           <div className="lab-ctabs" role="tablist" aria-label="Chart type">
             {types.map(([k, l, sub]) => (
               <button key={k} role="tab" aria-selected={ct === k} type="button" title={sub.replace('{Nouns}', cap(plural(E.noun)))} className={ct === k ? 'on' : ''} onClick={() => set({ ct: k === 'scatter' ? null : k, t: null })}>
-                <Icon n={{ scatter: 'dots', bars: 'bars', swarm: 'dist', dumbbell: 'dumb', trend: 'line' }[k]} />{l}
+                <Icon n={{ scatter: 'dots', bars: 'bars', swarm: 'dist', dumbbell: 'dumb', trend: 'line', roll: 'wave' }[k]} />{l}
               </button>
             ))}
             {ct === 'scatter' && posLegend && <span className="lab-poslg">{E.positions.map((p) => <span key={p}><i style={{ background: POS_COLORS[p] }} />{E.posLabels ? E.posLabels[p] : p}</span>)}</span>}
@@ -671,12 +711,14 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
             onAdd={() => setPicker('col')} onPick={pick} onAll={() => set({ n: 'all' })} />
         )}
         {ready && mode === 'chart' && (
-          <ChartView {...{ home, posOnly: posReq ? curPos : null, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, cohortBySeason, rankers, title, poolLine, ct, xk, yk, full, setFull, shareChartRef }} onPick={pick} />
+          <ChartView {...{ home, posOnly: posReq ? curPos : null, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, cohortBySeason, rankers, title, poolLine, ct, xk, yk, full, setFull, shareChartRef }} roll={isRoll ? { stat: rStat, win: rWin, n: rN, per: rPer, index: rollIndex, seasons: rollSeasons, span: rollSpan } : null} onPick={pick} />
         )}
       </section>
 
-      {(scatter ? [xk, yk] : [rank]).filter((k, j, a) => k && a.indexOf(k) === j).map((k) => <StatGuide key={k} stat={byKey.get(k)} season={season} E={E} />)}
-      <p className="lab-foot">{E.product || meta.product} data. {E.qualify} Source: {E.source || meta.source} Every value here is the one on the {E.product || meta.product} cards; percentiles use the same rule as the cards. A blank is not tracked or not available, never zero. Hatched bars and outlined percentile tags are under the stat's settle point.</p>
+      {!isRoll && (scatter ? [xk, yk] : [rank]).filter((k, j, a) => k && a.indexOf(k) === j).map((k) => <StatGuide key={k} stat={byKey.get(k)} season={season} E={E} />)}
+      {isRoll && <RollGuide stat={rStat} per={rPer} win={rWin} n={rN} index={rollIndex} />}
+      {isRoll && <p className="lab-foot">Per-game box scores from the WCE Data Room (nba.player_games, from NBA.com box scores), checked game for game against the games and minutes on the {E.product || meta.product} cards before they are published. Rolling charts cover {rollIndex && rollIndex.seasons && rollIndex.seasons.length ? rollIndex.seasons[rollIndex.seasons.length - 1] + ' to ' + rollIndex.seasons[0] : 'recent seasons'}, regular season only. A window always holds whole games. Not a Savant percentile: there is no per-game Savant value.</p>}
+      {!isRoll && <p className="lab-foot">{E.product || meta.product} data. {E.qualify} Source: {E.source || meta.source} Every value here is the one on the {E.product || meta.product} cards; percentiles use the same rule as the cards. A blank is not tracked or not available, never zero. Hatched bars and outlined percentile tags are under the stat's settle point.</p>}
 
       {picker && (
         <StatPicker stats={statList} E={E} season={season} current={picker === 'x' ? xk : picker === 'y' ? yk : picker === 'rank' ? rank : null}
@@ -712,7 +754,9 @@ function SelTok({ value, onChange, options, label }) {
     <span className="lab-tok">
       {label || (cur ? cur[1] : value)}
       <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label || (cur ? cur[1] : value)}>
-        {options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        {options.some((o) => o[2])
+          ? [...new Set(options.map((o) => o[2]))].map((g) => <optgroup key={g} label={g}>{options.filter((o) => o[2] === g).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</optgroup>)
+          : options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>
     </span>
   )
@@ -734,8 +778,13 @@ function Field({ label, children }) {
   return <label className="lab-field"><span>{label}</span>{children}</label>
 }
 
+const SIZES = [['x', 'Image for X (1600×900)'], ['ig', 'Image for Instagram (1080×1350)'], ['sq', 'Square image (1080×1080)']]
+
 function ShareMenu({ onPick, onCopy, onCsv }) {
   const [open, setOpen] = useState(false)
+  // a phone or tablet shares through its own sheet; a laptop saves the file (a fine pointer means a mouse or trackpad)
+  const phone = typeof window !== 'undefined' && !!navigator.share && !window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  const canCopy = typeof window !== 'undefined' && !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem)
   const ref = useRef(null)
   useEffect(() => {
     if (!open) return
@@ -749,9 +798,13 @@ function ShareMenu({ onPick, onCopy, onCsv }) {
       <button type="button" className={"lab-btn" + (open ? " on" : "")} aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="share" />Share</button>
       {open && (
         <span className="lab-menu" role="menu">
-          {[['x', 'Image for X (1600×900)'], ['ig', 'Image for Instagram (1080×1350)'], ['sq', 'Square image (1080×1080)']].map(([k, l]) => (
-            <button key={k} type="button" role="menuitem" onClick={go(() => onPick(k))}>{l}</button>
+          {SIZES.map(([k, l]) => (
+            <span key={k} className="lab-menurow">
+              <button type="button" role="menuitem" onClick={go(() => onPick(k, phone ? 'share' : 'save'))}>{phone ? l : `Save ${l[0].toLowerCase()}${l.slice(1)}`}</button>
+              {canCopy && <button type="button" role="menuitem" className="lab-menuside" aria-label={`Copy ${l}`} onClick={go(() => onPick(k, 'copy'))}>Copy</button>}
+            </span>
           ))}
+          {phone && <span className="lab-menunote">To keep one in Photos, pick Save Image.</span>}
           <button type="button" role="menuitem" onClick={go(onCopy)}>Copy link</button>
           {onCsv && <button type="button" role="menuitem" onClick={go(onCsv)}>Download CSV (every row)</button>}
         </span>
@@ -958,7 +1011,7 @@ export function Face({ src, kind = 'person', size = 36 }) {
 
 // ---- charts ------------------------------------------------------------------------------
 
-function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, onPick, rankers, cohortBySeason, title, poolLine, ct, xk, yk, full, setFull, shareChartRef }) {
+function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, onPick, rankers, cohortBySeason, title, poolLine, ct, xk, yk, full, setFull, shareChartRef, roll }) {
   // ranked bars grow as the reader scrolls: 60 rows, then 120 more each time the end comes into view
   const [barsN, setBarsN] = useState(60)
   const moreRef = useRef(null)
@@ -1050,6 +1103,8 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
     )
   } else if (ct === 'trend') {
     body = <TrendView {...{ home, posOnly, E, st, set, sport, entity, rank, byKey, stat, season, chartRef, ranked, rowInfo, width, narrow }} />
+  } else if (ct === 'roll' && roll) {
+    body = <RollView {...{ E, st, set, sport, season, files, ranked, rowInfo, chartRef, width, narrow, roll }} />
   }
 
   // search to highlight
@@ -1057,7 +1112,7 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
 
   return (
     <div ref={boxRef} className="lab-chartwrap">
-      {ct !== 'trend' && (
+      {ct !== 'trend' && ct !== 'roll' && (
         <div className="lab-inline">
           <div className="lab-hlsearch">
             <span className="lab-searchin"><Icon n="search" /><input type="search" value={q} placeholder={`Highlight a ${E.noun}`} aria-label={`Highlight a ${E.noun}`} onChange={(e) => setQ(e.target.value)} /></span>
@@ -1070,6 +1125,189 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
       )}
       {body}
     </div>
+  )
+}
+
+// Rolling windows over each player's games (src/lab/roll.js). Players are shared with the other
+// charts through hl; the default is the top three of the stat the Lab is ranked on.
+const ROLL_COLORS = ['#22395A', '#BC3A2C', '#C2A263', '#3A6B54', '#6B4E8C', '#1C4E86']
+function RollView({ E, st, set, sport, season, files, ranked, rowInfo, chartRef, width, narrow, roll }) {
+  const { stat, win, n, per, index, seasons, span } = roll
+  const [data, setData] = useState({})
+  const [err, setErr] = useState(null)
+  const [q, setQ] = useState('')
+  useEffect(() => {
+    let live = true
+    seasons.filter((s) => !data[s]).forEach((s) => loadRollSeason(sport, s).then((f) => {
+      if (live) setData((d) => ({ ...d, [s]: { f, games: unpack(f), ix: new Map(f.id.map((id, i) => [id, i])) } }))
+    }, (e) => { if (live) setErr(e.message) }))
+    return () => { live = false }
+  }, [seasons.join(), sport]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ready = seasons.length > 0 && seasons.every((s) => data[s])
+  const cur = data[season]
+  const byGames = st.rx === 'game'
+  const longDate = span > 1
+  const dfmt = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(longDate ? { year: 'numeric' } : {}), timeZone: 'UTC' })
+
+  // the calendar: every date with a game in the loaded seasons, in order
+  const cal = useMemo(() => {
+    if (!ready) return null
+    const dates = [...new Set(seasons.flatMap((s) => data[s].f.dates))].sort()
+    const at = new Map(dates.map((d, i) => [d, i]))
+    const ticks = [], breaks = []
+    // a tick at the first game day of each half month (one season) or each month (more than
+    // one), labelled with its real date
+    let lastK = null
+    dates.forEach((d, i) => {
+      const k = seasons.length > 1 ? d.slice(0, 7) : d.slice(0, 7) + (+d.slice(8) >= 15 ? 'b' : 'a')
+      if (k !== lastK) {
+        const md = new Date(d + 'T12:00:00Z')
+        ticks.push({ x: i, label: md.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) + (seasons.length > 1 ? (md.getUTCMonth() === 0 ? ' ' + d.slice(2, 4) : '') : ' ' + md.getUTCDate()) })
+        lastK = k
+      }
+    })
+    seasons.slice(1).forEach((s) => { const d0 = data[s].f.dates[0]; if (at.has(d0)) breaks.push({ x: at.get(d0) - 0.5, label: s }) })
+    return { at, ticks, breaks }
+  }, [ready, seasons.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const gamesOf = (id) => seasons.flatMap((s) => { const h = data[s]; const i = h && h.ix.get(id); return i == null ? [] : h.games[i] })
+  const defaults = useMemo(() => {
+    if (!cur) return []
+    const out = []
+    for (const r of ranked) { const id = rowInfo(r).id; if (cur.ix.has(id) && !out.includes(id)) out.push(id); if (out.length === 3) break }
+    return out
+  }, [cur, ranked]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ids = (st.hl && st.hl.length ? st.hl : defaults).filter((id) => seasons.some((s) => data[s] && data[s].ix.has(id))).slice(0, 6)
+  const focus = st.rf && ids.includes(st.rf) ? st.rf : null
+  const labFile = files[season]
+  const labIx = useMemo(() => (labFile ? new Map(labFile.id.map((id, i) => [String(id), i])) : new Map()), [labFile])
+  const sfmt = ROLL_FMT[stat.unit] || ROLL_FMT.f1
+  const statC = { label: stat.label + (stat.kind === 'count' ? (per === '36' ? ' per 36' : per === '100' ? ' per 100' : ' a game') : ''), fmt: sfmt, lower: stat.lower }
+
+  const series = useMemo(() => {
+    if (!ready) return []
+    return ids.map((id, k) => {
+      const games = gamesOf(id)
+      const pts = rollWindows(games, stat, { by: win[0], n }, per)
+      const hc = hotCold(pts, stat.lower)
+      const pk = peaks(pts, stat.lower)
+      const xOf = (p) => (byGames ? p.e + 1 : cal.at.get(games[p.e].date))
+      const range = (p) => p.n === 1 ? dfmt(games[p.e].date) : `${dfmt(games[p.s].date)} to ${dfmt(games[p.e].date)}`
+      const pt = (p) => ({
+        x: xOf(p), v: p.v, low: p.low, hot: !!(hc.hot && !p.low && hc.hot(p.v)), cold: !!(hc.cold && !p.low && hc.cold(p.v)),
+        tip: `${p.n} game${p.n === 1 ? '' : 's'}, ${range(p)}${win[0] === 'fga' ? ` · ${p.sums.fga} FGA` : win[0] === 'min' ? ` · ${Math.round(p.sums.min)} min` : ''}`,
+      })
+      const points = pts.map(pt)
+      const h = data[season]
+      const nm = h && h.ix.has(id) ? h.f.name[h.ix.get(id)] : seasons.map((s) => data[s].ix.has(id) && data[s].f.name[data[s].ix.get(id)]).filter(Boolean).pop()
+      const li = labIx.get(String(id))
+      const last = points[points.length - 1]
+      return {
+        id, name: nm || id, color: ROLL_COLORS[k % ROLL_COLORS.length], img: li != null ? faceOf(E, labFile, li) : null,
+        team: games.length ? games[games.length - 1].team : '',
+        pts: points, base: baseline(games, stat, per), games: games.length,
+        best: pk.best ? { ...pt(pk.best), when: range(pk.best) } : null,
+        worst: pk.worst ? { ...pt(pk.worst), when: range(pk.worst) } : null,
+        now: last ? (last.hot ? 'hot' : last.cold ? 'cold' : 'mid') : null,
+        hasBands: !!hc.hot,
+      }
+    })
+  }, [ready, ids.join(), stat.key, win[0], n, per, byGames, cal, labIx]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const league = useMemo(() => {
+    if (!ready || byGames) return null
+    const line = leagueLine(seasons.flatMap((s) => data[s].games), stat, per)
+    return line ? line.map((p) => ({ ...p, x: cal.at.get(p.date) })) : null
+  }, [ready, seasons.join(), stat.key, per, byGames, cal]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const gameTicks = useMemo(() => {
+    const maxG = Math.max(1, ...series.map((s) => s.games))
+    const stepG = [5, 10, 20, 25, 50, 100].find((x) => maxG / x <= (narrow ? 5 : 9)) || 100
+    const out = []; for (let g = stepG; g <= maxG; g += stepG) out.push({ x: g, label: 'G' + g })
+    return out
+  }, [series, narrow])
+
+  const found = q.length > 1 && cur ? cur.f.name.map((nm, i) => [nm, i]).filter(([nm]) => norm(nm).includes(norm(q))).slice(0, 6) : []
+  if (index && index.failed) return <p className="lab-error">Rolling charts could not load right now.</p>
+  if (index && !index.seasons.includes(season)) {
+    const s0 = index.seasons[0]
+    return <p className="lab-empty">Rolling charts cover {index.seasons[index.seasons.length - 1]} to {s0}. {s0 && <button type="button" className="lab-linkbtn" onClick={() => set({ s: s0 })}>Show {s0}</button>}</p>
+  }
+  if (err) return <p className="lab-error">Could not load the games ({err}).</p>
+  if (!ready || !cal) return <p className="lab-loading">Loading every game of {seasons.join(', ') || season}…</p>
+
+  const xTicks = byGames ? gameTicks : narrow ? cal.ticks.filter((_, j) => j % 2 === 0) : cal.ticks
+  // a stat a season does not record: say so, never draw it as zero
+  const need = (stat.needs || [])[0]
+  const recorded = !need || seasons.some((s) => data[s].games.some((gs) => gs.some((g) => g[need] != null)))
+  const trackThrough = seasons.map((s) => index && index.info && index.info[s] && index.info[s].tracking ? [s, index.info[s].tracking.through] : null).filter(Boolean)
+  const off = seasons.map((s) => index && index.info && index.info[s] && index.info[s].shots && index.info[s].shots.off ? [s, index.info[s].shots.off, index.info[s].games] : null).filter(Boolean)
+  return (
+    <div>
+      <div className="lab-inline">
+        <div className="lab-hlsearch">
+          <span className="lab-searchin"><Icon n="search" /><input type="search" value={q} placeholder={ids.length >= 6 ? 'Six players at most' : 'Add a player'} disabled={ids.length >= 6} aria-label="Add a player" onChange={(e) => setQ(e.target.value)} /></span>
+          {found.length > 0 && <div className="lab-found">{found.map(([nm, i]) => { const id = cur.f.id[i]; const li = labIx.get(id); return <button key={id} type="button" onClick={() => { set({ hl: [...new Set([...ids, id])].slice(0, 6) }); setQ('') }}><Face src={li != null ? faceOf(E, labFile, li) : null} kind="person" size={24} />{nm} <small>{li != null ? labFile.team[li] : ''}</small></button> })}</div>}
+        </div>
+        <Field label="Seasons"><select value={span} onChange={(e) => set({ ry: e.target.value === '1' ? null : e.target.value })}>{[1, 2, 3].map((k) => <option key={k} value={k}>{k === 1 ? season + ' only' : `Last ${k}, windows run across`}</option>)}</select></Field>
+        <div className="lab-seg sm" role="group" aria-label="Across">
+          <button type="button" className={!byGames ? 'on' : ''} onClick={() => set({ rx: null })}>Calendar</button>
+          <button type="button" className={byGames ? 'on' : ''} onClick={() => set({ rx: 'game' })}>His games</button>
+        </div>
+      </div>
+      <p className="lab-legend">
+        {league && <span><i className="dash grey" />League, season to date</span>}
+        <span><i className="band" style={{ background: 'rgba(188,58,44,.18)' }} />Hot stretch</span>
+        <span><i className="band" style={{ background: 'rgba(28,78,134,.18)' }} />Cold stretch</span>
+        <span><i className="hollow" />Peak window</span>
+        {stat.kind === 'rate' && <span><i className="dash" style={{ borderTopColor: 'var(--navy)' }} />Under {stat.minDen} attempts in the window</span>}
+        <span className="lab-faint">{series.length > 1 ? 'Tap a line or a card to focus one player' : ''}</span>
+      </p>
+      {!recorded && <p className="lab-empty">{stat.label} is not recorded for {seasons.join(' or ')}. {need === 'sh' ? 'Shot-chart stats need the NBA shot chart for the season.' : need === 'as_m' ? 'Assisted makes are recorded from 2026-27 on.' : need === 'pfd' ? 'Fouls drawn are not in the season in progress (its box scores come from ESPN, which does not list them); finished seasons have them.' : stat.track ? 'NBA.com publishes its tracking and hustle numbers only as season totals, so WCE saves them game by game, starting in 2026-27.' : ''}</p>}
+      {recorded && stat.track && trackThrough.length > 0 && <p className="lab-faint">NBA tracking, saved game by game: {trackThrough.map(([s0, t]) => `${s0} through ${t}`).join('; ')}. Games NBA.com did not track are skipped, so a window holds his last tracked games.</p>}
+      {recorded && need === 'sh' && off.length > 0 && <p className="lab-faint">In {off.map(([s0, k, n0]) => `${s0} the shot chart and the box score disagree on ${k} of ${n0.toLocaleString()} player-games`).join('; ')}. Shot-chart stats follow the shot chart.</p>}
+      {recorded && <RollChart svgRef={chartRef} width={width} height={narrow ? 380 : Math.round(Math.min(520, width * 0.5))} series={series} league={league}
+        xTicks={xTicks} breaks={byGames ? [] : cal.breaks} stat={statC} focus={focus} xName={byGames ? 'His games' : 'Date'}
+        onFocus={(id) => set({ rf: id })} />}
+      {recorded && <div className="lab-rollcards">
+        {series.map((s) => {
+          const last = s.pts[s.pts.length - 1]
+          return (
+            <button key={s.id} type="button" className={'lab-rollcard' + (focus === s.id ? ' on' : '')} onClick={() => set({ rf: focus === s.id ? null : s.id })}>
+              <Face src={s.img} kind="person" size={34} />
+              <b><i style={{ background: s.color }} />{s.name}</b>
+              <span>{s.now && s.hasBands ? <span className={'lab-now ' + s.now}>{s.now === 'hot' ? 'HOT NOW' : s.now === 'cold' ? 'COLD NOW' : 'STEADY'}</span> : <span className="lab-faint">{s.games} games</span>}
+                <span role="button" tabIndex={0} className="lab-linkbtn" style={{ marginLeft: 8 }} onClick={(e) => { e.stopPropagation(); set({ hl: ids.filter((x) => x !== s.id), rf: focus === s.id ? null : st.rf }) }}>remove</span></span>
+              {last ? (
+                <dl>
+                  <dt>Latest</dt><dd>{sfmt(last.v)}</dd>
+                  <dt>Peak</dt><dd>{s.best ? `${sfmt(s.best.v)} · ${s.best.when}` : '—'}</dd>
+                  <dt>Low</dt><dd>{s.worst ? `${sfmt(s.worst.v)} · ${s.worst.when}` : '—'}</dd>
+                  <dt>His level</dt><dd>{sfmt(s.base)} over {s.games} games</dd>
+                </dl>
+              ) : <dl><dt>Windows</dt><dd>none full yet ({s.games} games)</dd></dl>}
+            </button>
+          )
+        })}
+      </div>}
+    </div>
+  )
+}
+
+function RollGuide({ stat, per, win, n, index }) {
+  const how = {
+    g: `his last ${n} games`,
+    fga: `the fewest recent games that hold his last ${n} field-goal attempts`,
+    min: `the fewest recent games that hold his last ${n} minutes`,
+    days: `every game he played in the last ${n} days, counting the game day`,
+  }[win[0]]
+  const formula = stat.kind === 'rate' ? (stat.what || stat.label + ', worked out on the window\'s totals.') : per === '36' ? `${stat.label} over the window x 36 / his minutes over the window.` : per === '100' ? `${stat.label} over the window x 100 / his on-court possessions over the window (a box-score estimate).` : `${stat.label} over the window / games in the window.${stat.what ? ' ' + stat.what : ''}`
+  return (
+    <aside className="lab-guide">
+      <h2>How rolling works</h2>
+      <p>Each point ends at one game and looks back over {how}. A window always holds whole games, and only full windows are drawn. {formula} Hot and cold stretches are a player's own best and worst fifth of his windows in what is shown (10 or more windows needed), so they say when he was at his best, not how he compares with others.{stat.kind === 'rate' ? ` A dashed line marks a window with fewer than ${stat.minDen} attempts.` : ''}</p>
+      <p className="lab-faint">Source: {stat && stat.track ? 'NBA.com player tracking and hustle, saved one game day at a time by WCE and checked against NBA.com\'s own season totals, 2026-27 on (Data Room nba.tracking_games)' : `NBA.com box scores through the WCE Data Room${index && index.seasons && index.seasons.length ? `, ${index.seasons[index.seasons.length - 1]} to ${index.seasons[0]}` : ''}`}, regular season.</p>
+    </aside>
   )
 }
 

@@ -45,6 +45,7 @@ import { writeFootballApi } from './savant-api-football.mjs'
 import { writeSiteApi } from './savant-api-site.mjs'
 import { writeUfcApi } from './savant-api-ufc.mjs'
 import { writeLabData } from './lab-data.mjs'
+import { writeLabGames } from './lab-games.mjs'
 import { readSavantData } from './savant-merge.mjs'
 import { makeSettle, readSettleK } from './savant-settle.mjs'
 import { allSavantRule, readAllSavantSlots, readValueModel, seasonValue, valueMeta } from './savant-value.mjs'
@@ -563,6 +564,15 @@ export default function savantApiPlugin() {
       dist = path.resolve(c.root, c.build.outDir)
       publicDir = c.publicDir
     },
-    closeBundle() { writeAll({ publicDir, dist }) },
+    async closeBundle() {
+      writeAll({ publicDir, dist })
+      // Rolling charts read the Lab's player files written above, and download the Data Room's
+      // per-game tables, so they go last and never stop the build.
+      try {
+        await writeLabGames({ publicDir, dist })
+      } catch (e) {
+        console.warn(`  lab-roll: SKIPPED, not written — ${e.message}`)
+      }
+    },
   }
 }
