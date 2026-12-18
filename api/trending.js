@@ -7,7 +7,9 @@
 //   GET  ?ns=        -> most-searched ids over the last 7 days, recency-weighted, + momentum
 //
 // ns namespaces the two savants: 'bs' (NBA Savant, numeric ids) and 'dr' (NBA Draft Savant,
-// slug ids). Storage: one sorted set per UTC day, <ns>:trend:<YYYYMMDD>, member = id, score =
+// slug ids), plus 'lab': the views readers build in the WCE Lab, one member a view
+// (sport.entity.mode.statA.statB.position, see LAB_RE), for its "Popular right now" row.
+// Storage: one sorted set per UTC day, <ns>:trend:<YYYYMMDD>, member = id, score =
 // count. Keys expire after 12 days. GET unions the last 7 days (recency-weighted) for ranking
 // and compares a recent vs prior window for the up/down (fire/ice) momentum.
 
@@ -17,8 +19,13 @@ const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TO
 const DAYS = 7
 const TOP = 12
 const ID_RE = /^[A-Za-z0-9_.-]{1,48}$/          // numeric NBA ids and draft slugs both fit
+// a Lab view: sport . entity . mode . stat . second stat (scatter) . position (all optional after stat)
+const LAB_RE = /^(nba|cbb|nfl|cfb|ufc|intl)\.[a-z_]{1,20}\.(lb|sc|bars|swarm|dumbbell|trend)\.[A-Za-z0-9_]{1,32}\.[A-Za-z0-9_]{0,32}\.[A-Za-z0-9_]{0,16}$/
+const LAB_TOP = 40          // across six sports, so each sport's row has enough to draw from
+const LAB_DAY_CAP = 3000    // most distinct views kept a day; the rarest are trimmed
 
-function nsOf(v) { return v === 'dr' ? 'dr' : 'bs' }   // whitelist; default basketball savant
+function nsOf(v) { return v === 'dr' ? 'dr' : v === 'lab' ? 'lab' : 'bs' }   // whitelist; default basketball savant
+const okId = (ns, id) => (ns === 'lab' ? LAB_RE.test(id) : ID_RE.test(id))
 
 async function redis(cmd) {
   const r = await fetch(URL, {
@@ -50,10 +57,11 @@ export default async function handler(req, res) {
       const b = req.body || {}
       const ns = nsOf(String(b.ns || 'bs'))
       const id = String(b.id == null ? '' : b.id).trim()
-      if (!ID_RE.test(id)) { res.status(400).json({ error: 'bad id' }); return }
+      if (!okId(ns, id)) { res.status(400).json({ error: 'bad id' }); return }
       const key = dayKeys(1, ns)[0]
       await redis(['ZINCRBY', key, 1, id])
       await redis(['EXPIRE', key, 12 * 86400])
+      if (ns === 'lab') await redis(['ZREMRANGEBYRANK', key, 0, -(LAB_DAY_CAP + 1)])
       res.status(200).json({ ok: true }); return
     }
 
@@ -64,10 +72,10 @@ export default async function handler(req, res) {
       const weights = keys.map((_, i) => DAYS - i)            // today heaviest -> ranking
       await redis(['ZUNIONSTORE', dest, keys.length, ...keys, 'WEIGHTS', ...weights])
       await redis(['EXPIRE', dest, 300])
-      const flat = (await redis(['ZREVRANGE', dest, 0, TOP - 1, 'WITHSCORES'])) || []
+      const flat = (await redis(['ZREVRANGE', dest, 0, (ns === 'lab' ? LAB_TOP : TOP) - 1, 'WITHSCORES'])) || []
       const top = []
       for (let i = 0; i + 1 < flat.length; i += 2) {
-        if (ID_RE.test(String(flat[i]))) top.push({ id: String(flat[i]), score: Number(flat[i + 1]) || 0 })
+        if (okId(ns, String(flat[i]))) top.push({ id: String(flat[i]), score: Number(flat[i + 1]) || 0 })
       }
 
       // Momentum: recent (last 3 days) vs prior (days 3-6), per-day averages.

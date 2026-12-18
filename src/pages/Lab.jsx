@@ -2,13 +2,18 @@
 //
 // Everything a reader builds is in the address bar, so every view is a link. Values come from
 // lab-data/ (scripts/lib/lab-data.mjs); ranking and custom stats are in src/lab/engine.js.
+//
+// Layout (Lab 1.1): a start screen with three ways in and what readers ran this week; then one
+// sentence that sets the view ("Rank players in 2026-27 by Savant value compared with all
+// players"), one card holding the refinements, and the table or chart. Every 1.0 feature is
+// still here, behind Filters, Share and the stat picker.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import '../lab/lab.css'
 import usePageMeta from '../lib/usePageMeta.js'
 import {
-  SPORT_NAMES, SPORT_ORDER, colorAt, decodeState, encodeState, filterRows, fmt, loadIndex, loadMeta,
+  SPORT_NAMES, SPORT_ORDER, colorAt, decodeState, encodeState, faceOf, filterRows, fmt, loadIndex, loadMeta,
   loadSeason, makeRanker, miss, ordinal, parseFormula, toCSV, trackedIn, lowSet,
 } from '../lab/engine.js'
 import { Bars, Defs, Dumbbell, POS_COLORS, Scatter, Spark, Swarm, Trend } from '../lab/charts.jsx'
@@ -19,17 +24,20 @@ const MAX_COLS = 10
 // a season in progress with estimates to settle small samples on (coaches and teams have none)
 const canSettle = (f) => !!(f && f.in_progress && f.est && Object.keys(f.est).length)
 const plural = (n) => (/(ch|sh|s|x)$/.test(n) ? n + 'es' : n + 's')
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 const CHARTS = [
   ['scatter', 'Scatter', 'Any stat against any stat'],
   ['bars', 'Ranked bars', 'The top of one stat'],
   ['swarm', 'Distribution', 'Where everyone sits'],
   ['dumbbell', 'Then vs now', 'Who moved most since a past season'],
-  ['trend', 'Over time', '{Nouns} across their seasons'],
+  ['trend', 'Careers', '{Nouns} across their seasons'],
 ]
 const BASES = [['league', 'League'], ['pos', 'Position'], ['cohort', 'Your filters']]
+const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap'
 
 const toNum = (v) => (v == null || v === '' ? null : Number.isFinite(+v) ? +v : null)
 const short = (n) => { const p = String(n).split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n }
+const chartType = (E, ct) => { const types = E.chartTypes ? CHARTS.filter((c) => E.chartTypes.includes(c[0])) : CHARTS; return [types, types.some((c) => c[0] === ct) ? ct : 'scatter'] }
 
 function useLabState() {
   const loc = useLocation()
@@ -44,6 +52,29 @@ function useLabState() {
   return [st, set]
 }
 
+// ---- small icons (stroke icons, 16px) ---------------------------------------------------------
+
+const I = {
+  list: <path d="M3 4h10M3 8h10M3 12h10" />,
+  dots: <><circle cx="4" cy="11" r="1.3" /><circle cx="7.5" cy="6.5" r="1.3" /><circle cx="12" cy="4" r="1.3" /><circle cx="10.5" cy="9" r="1.3" /></>,
+  bars: <path d="M3 4h9M3 8h6M3 12h4" />,
+  dist: <path d="M3 13V9M6 13V5M9 13V3M12 13V8" />,
+  dumb: <><path d="M4 5v6M12 5v6M4 8h8" /></>,
+  line: <path d="M2 12l4-4 3 2 5-6" />,
+  share: <><path d="M8 10V2M5 5l3-3 3 3" /><path d="M3 9v4h10V9" /></>,
+  plus: <path d="M8 3v10M3 8h10" />,
+  filter: <path d="M2 4h12M4.5 8h7M7 12h2" />,
+  spark: <path d="M8 2v3M8 11v3M2 8h3M11 8h3M4 4l2 2M10 10l2 2M12 4l-2 2M6 10l-2 2" />,
+  search: <><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></>,
+  full: <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" />,
+  swap: <path d="M4 3v10M4 13l-2-2M4 13l2-2M12 13V3M12 3l-2 2M12 3l2 2" />,
+  arrow: <path d="M3 8h10M9 4l4 4-4 4" />,
+  x: <path d="M4 4l8 8M12 4l-8 8" />,
+}
+const Icon = ({ n }) => <svg className="lab-ic" viewBox="0 0 16 16" aria-hidden="true">{I[n]}</svg>
+
+// ---- the page ---------------------------------------------------------------------------------
+
 export default function Lab() {
   const [st, set] = useLabState()
   const [index, setIndex] = useState(null)
@@ -56,6 +87,13 @@ export default function Lab() {
     "Build any leaderboard and chart any stat from WCE's Savants: rank against the league, a position or your own filters, make your own stats and share the image. Free.",
   )
   useEffect(() => { loadIndex().then(setIndex).catch((e) => setErr(e.message)) }, [])
+  // the Lab's typeface, loaded only on this page
+  useEffect(() => {
+    if (document.querySelector('link[data-lab-font]')) return
+    const l = document.createElement('link')
+    l.rel = 'stylesheet'; l.href = FONT_HREF; l.dataset.labFont = '1'
+    document.head.appendChild(l)
+  }, [])
 
   const sports = index ? SPORT_ORDER.map((s) => index.sports.find((x) => x.sport === s) || { sport: s, soon: true }) : []
   const sport = st.sport && index && index.sports.some((x) => x.sport === st.sport) ? st.sport : (index && index.sports[0] && index.sports[0].sport)
@@ -69,31 +107,200 @@ export default function Lab() {
   const entityKeys = meta ? Object.keys(meta.entities) : []
   const entity = meta ? (meta.entities[st.e] ? st.e : entityKeys[0]) : null
   const E = meta && entity ? meta.entities[entity] : null
+  // the start screen: nothing chosen yet but (maybe) a sport
+  const atStart = Object.keys(st).every((k) => k === 'sport')
+  const mode = st.m === 'chart' ? 'chart' : 'lb'
 
   return (
     <div className="lab">
-      <header className="lab-hero">
-        <div className="lab-wrap">
-          <p className="lab-kicker">WCE Lab</p>
-          <h1 className="lab-h1">Build any leaderboard. <em>Chart any stat.</em></h1>
-          <p className="lab-dek">Every stat on every Savant, ranked against the pool you choose, in a table or a chart you can share. Free.</p>
-          <nav className="lab-sports" aria-label="Sport">
-            {sports.map((s) => (
-              <button key={s.sport} type="button" disabled={s.soon} aria-pressed={s.sport === sport}
-                className={'lab-sport' + (s.sport === sport ? ' on' : '')}
-                onClick={() => set({ sport: s.sport, e: null, s: null, s0: null, r: null, c: null, x: null, y: null, hl: null, cx: null, pos: null, tm: null }, true)}>
-                {SPORT_NAMES[s.sport]}{s.soon && <span className="lab-soon">soon</span>}
-              </button>
-            ))}
-          </nav>
-        </div>
-      </header>
-      {err && <div className="lab-wrap"><p className="lab-error">The Lab could not load its data ({err}). Try again in a minute.</p></div>}
-      {!err && !E && <div className="lab-wrap"><p className="lab-loading">Loading…</p></div>}
-      {E && <Builder key={sport + entity} sport={sport} meta={meta} entity={entity} E={E} st={st} set={set} entityKeys={entityKeys} />}
+      <div className="lab-wrap">
+        <header className="lab-top">
+          <div>
+            <h1 className="lab-h1">Lab</h1>
+            <p className="lab-dek">Rank or chart any stat on every Savant, against the pool you choose.{atStart ? ' Pick a starting point; you can change anything after.' : ''}</p>
+          </div>
+          {!atStart && (
+            <div className="lab-seg" role="group" aria-label="Mode">
+              <button type="button" className={mode === 'lb' ? 'on' : ''} onClick={() => set({ m: null }, true)}><Icon n="list" />Leaderboard</button>
+              <button type="button" className={mode === 'chart' ? 'on' : ''} onClick={() => set({ m: 'chart' }, true)}><Icon n="dots" />Chart</button>
+            </div>
+          )}
+        </header>
+        <nav className="lab-tabs" aria-label="Sport">
+          {sports.map((s) => (
+            <button key={s.sport} type="button" disabled={s.soon} aria-pressed={s.sport === sport} className={s.sport === sport ? 'on' : ''}
+              onClick={() => set(atStart ? { sport: s.sport } : { sport: s.sport, e: null, s: null, s0: null, r: null, c: null, x: null, y: null, hl: null, cx: null, pos: null, tm: null, cf: null }, true)}>
+              {SPORT_NAMES[s.sport]}{s.soon && <span className="lab-soon">soon</span>}
+            </button>
+          ))}
+        </nav>
+        {err && <p className="lab-error">The Lab could not load its data ({err}). Try again in a minute.</p>}
+        {!err && !E && <p className="lab-loading">Loading…</p>}
+        {E && atStart && <Start key={sport} sport={sport} meta={meta} entity={entity} E={E} set={set} />}
+        {E && !atStart && <Builder key={sport + entity} sport={sport} meta={meta} entity={entity} E={E} st={st} set={set} entityKeys={entityKeys} />}
+      </div>
     </div>
   )
 }
+
+// ---- start screen -------------------------------------------------------------------------------
+
+// What readers ran in the last 7 days (api/trending.js, ns=lab), fetched once a visit.
+let popularP = null
+const loadPopular = () => (popularP || (popularP = fetch('/api/trending?ns=lab').then((r) => (r.ok ? r.json() : null)).catch(() => null)))
+
+// one Lab view as recorded: sport.entity.mode.a.b.pos
+function parseView(id) {
+  const [sport, entity, mode, a, b, pos] = String(id).split('.')
+  return { sport, entity, mode, a, b: b || null, pos: pos || null }
+}
+
+function Start({ sport, meta, entity, E, set }) {
+  const [d, setD] = useState(null)
+  const [pop, setPop] = useState(null)
+  useEffect(() => { let live = true; loadSeason(sport, entity, E.open).then((x) => live && setD(x)).catch(() => {}); return () => { live = false } }, [sport, entity, E.open])
+  useEffect(() => { let live = true; loadPopular().then((x) => live && setPop(x || { ids: [] })); return () => { live = false } }, [])
+  const ranker = useMemo(() => (d ? makeRanker(d, E.stats, { settled: canSettle(d) }) : null), [d, E.stats])
+  const byKey = useMemo(() => new Map(E.stats.map((s) => [s.key, s])), [E.stats])
+  const rankKey = E.defaults.rank
+  const top = useMemo(() => {
+    if (!ranker) return []
+    const col = ranker.values(rankKey) || []
+    const lower = byKey.get(rankKey) && byKey.get(rankKey).lower
+    return col.map((v, i) => [v, i]).filter(([v, i]) => !miss(v) && d.q[i] && (!E.posRequired || d.pos[i] === E.defaults.pos)).sort((a, b) => (lower ? a[0] - b[0] : b[0] - a[0])).slice(0, 5).map(([v, i]) => ({ v, i, pct: ranker.pct(rankKey, i, (E.bases || BASES)[0][0]) }))
+  }, [ranker, rankKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const pair = E.charts[0] || []
+  const dots = useMemo(() => {
+    if (!ranker || !pair[0]) return []
+    const X = ranker.values(pair[0]) || [], Y = ranker.values(pair[1]) || []
+    const pts = []
+    X.forEach((x, i) => { if (d.q[i] && !miss(x) && !miss(Y[i])) pts.push([x, Y[i], d.pos[i]]) })
+    return pts.slice(0, 400)
+  }, [ranker]) // eslint-disable-line react-hooks/exhaustive-deps
+  const max = top.length ? Math.max(...top.map((t) => Math.abs(t.v))) || 1 : 1
+  const fmtR = (v, p) => fmt(byKey.get(rankKey) ? byKey.get(rankKey).unit : 'num1', v, p)
+
+  // Popular right now: this sport's views that still exist, best first
+  const popular = useMemo(() => {
+    if (!pop || !pop.ids) return []
+    const out = []
+    for (const id of pop.ids) {
+      const v = parseView(id)
+      if (v.sport !== sport || !meta.entities[v.entity]) continue
+      const E2 = meta.entities[v.entity]
+      const has = (k) => E2.stats.some((s) => s.key === k)
+      if (!has(v.a) || (v.b && !has(v.b))) continue
+      if (v.pos && !(E2.positions || []).includes(v.pos)) continue
+      out.push({ id, ...v, E: E2 })
+      if (out.length >= 4) break
+    }
+    return out
+  }, [pop, sport, meta])
+  const noun = plural(E.noun)
+  const viewLabel = (v) => {
+    const lab = (k) => (v.E.stats.find((s) => s.key === k) || {}).label || k
+    const posW = v.pos ? ', ' + ((v.E.posNoun && v.E.posNoun[v.pos]) || v.pos) + ' only' : ''
+    if (v.mode === 'sc') {
+      const hit = (v.E.charts || []).find((c) => c[0] === v.b && c[1] === v.a)
+      return (hit ? hit[2] : `${lab(v.a)} against ${lab(v.b)}`) + posW
+    }
+    const pre = v.mode === 'lb' && (v.E.presets || []).find((p) => p.rank === v.a && (p.pos || null) === v.pos)
+    return pre ? pre.name : `${lab(v.a)} leaders${posW}`
+  }
+  const MODE_NAMES = { lb: 'Leaderboard', sc: 'Scatter', bars: 'Ranked bars', swarm: 'Distribution', dumbbell: 'Then vs now', trend: 'Careers' }
+  const openView = (v) => {
+    if (v.mode === 'lb') set({ e: v.entity, r: v.a, pos: v.pos }, true)
+    else if (v.mode === 'sc') set({ e: v.entity, m: 'chart', y: v.a, x: v.b, pos: v.pos }, true)
+    else set({ e: v.entity, m: 'chart', ct: v.mode, r: v.a, pos: v.pos }, true)
+  }
+  const ideas = (E.presets || []).slice(0, 4)
+
+  return (
+    <div className="lab-start">
+      <div className="lab-starts">
+        <button type="button" className="lab-startcard" onClick={() => set({ e: entity, r: rankKey }, true)}>
+          <div className="lab-ill">
+            {top.map((t) => (
+              <div key={t.i} className="lab-illrow">
+                <Face src={faceOf(E, d, t.i)} kind={E.faceKind} size={28} />
+                <span className="lab-illbar" style={{ width: `${Math.max(18, (Math.abs(t.v) / max) * 62)}%`, background: colorAt(t.pct) }}>{fmtR(t.v, t.pct)}</span>
+                <span className="lab-illname">{d.name[t.i].split(' ').slice(-1)[0]}</span>
+              </div>
+            ))}
+          </div>
+          <div className="lab-starttx">
+            <h3>Who's the best at something?</h3>
+            <p>Rank every {SPORT_NAMES[sport] === 'UFC' ? 'UFC' : SPORT_NAMES[sport]} {E.noun} on any of {E.stats.length} stats, or on several at once.</p>
+            <span className="lab-go">Build a leaderboard <Icon n="arrow" /></span>
+          </div>
+        </button>
+        <button type="button" className="lab-startcard" onClick={() => set({ e: entity, m: 'chart' }, true)}>
+          <div className="lab-ill"><MiniScatter pts={dots} /></div>
+          <div className="lab-starttx">
+            <h3>Plot any stat against any other</h3>
+            <p>See every {E.noun} at once, then zoom in on anyone.</p>
+            <span className="lab-go">Make a chart <Icon n="arrow" /></span>
+          </div>
+        </button>
+        <button type="button" className="lab-startcard" onClick={() => set({ e: entity, r: rankKey, mk: '1' }, true)}>
+          <div className="lab-ill">
+            <div className="lab-illmaker">
+              <small>Your stat</small>
+              <b>Efficient volume</b>
+              <code>{(pair[0] || 'a') + ' × ' + (pair[1] || 'b')}</code>
+              <span><i>Blend</i><i className="on">Formula</i></span>
+            </div>
+          </div>
+          <div className="lab-starttx">
+            <h3>Invent your own stat</h3>
+            <p>Blend percentiles or write a formula, then rank everyone on it.</p>
+            <span className="lab-go">Open the stat maker <Icon n="arrow" /></span>
+          </div>
+        </button>
+      </div>
+
+      {popular.length >= 2 ? (
+        <section className="lab-pop">
+          <h2>Popular right now <span className="lab-live"><i />From what readers built in the last 7 days</span></h2>
+          <div className="lab-popgrid">
+            {popular.map((v) => (
+              <button key={v.id} type="button" className="lab-popcard" onClick={() => openView(v)}>
+                <b>{viewLabel(v)}</b>
+                <small>{SPORT_NAMES[sport]} · {v.E.label} · {MODE_NAMES[v.mode]}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : ideas.length > 0 && (
+        <section className="lab-pop">
+          <h2>Ideas to start with</h2>
+          <div className="lab-popgrid">
+            {ideas.map((p) => (
+              <button key={p.name} type="button" className="lab-popcard" onClick={() => set({ e: entity, r: p.rank, c: p.cols, pos: p.pos || null, amax: p.ageMax || null, mpg: p.min || null }, true)}>
+                <b>{p.name}</b>
+                <small>{SPORT_NAMES[sport]} · {E.label} · Leaderboard</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      <p className="lab-foot">{noun[0].toUpperCase() + noun.slice(1)}, teams{Object.keys(meta.entities).some((k) => /coach/.test(k)) ? ', coaches' : ''}{meta.entities.gm ? ' and GMs' : ''} from {meta.product}. Every number is the one on the {meta.product} cards.</p>
+    </div>
+  )
+}
+
+function MiniScatter({ pts }) {
+  if (!pts.length) return null
+  const X = pts.map((p) => p[0]), Y = pts.map((p) => p[1])
+  const x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y)
+  return (
+    <svg viewBox="0 0 300 150" className="lab-miniscatter" aria-hidden="true">
+      {pts.map((p, i) => <circle key={i} cx={10 + ((p[0] - x0) / (x1 - x0 || 1)) * 280} cy={140 - ((p[1] - y0) / (y1 - y0 || 1)) * 130} r="3.2" fill={POS_COLORS[p[2]] || '#22395A'} fillOpacity=".7" />)}
+    </svg>
+  )
+}
+
+// ---- the builder ------------------------------------------------------------------------------
 
 function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   // A sport that ranks one position at a time (NFL) narrows the whole builder to it: its stats,
@@ -117,7 +324,6 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const multi = st.s0 && E.seasons.includes(st.s0) && st.s0 < season ? st.s0 : null
   const seasonsIn = multi ? E.seasons.filter((s) => s >= multi && s <= season).slice(0, 30) : [season]
   const sLab = (s) => (E.seasonLabels && E.seasonLabels[s]) || s
-  const posLegend = !posReq && E.positions && E.positions.every((p) => POS_COLORS[p])
   const win = E.windows && E.windows.includes(st.w) && season === E.seasons[0] && !multi ? st.w : 'season'
   const customs = useMemo(() => (Array.isArray(st.cx) ? st.cx : []).map((c, i) => ({ ...c, key: 'my' + (i + 1) })), [st.cx])
   const statList = useMemo(() => [
@@ -130,7 +336,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const basis = bases.some((b) => b[0] === st.b) ? st.b : home
   const display = st.d === 'pct' ? 'pct' : 'value'
   const settled = st.raw !== '1'
-  const topN = toNum(st.n) || 25
+  const topN = st.n === 'all' ? Infinity : toNum(st.n) || 25
   const filters = {
     qualOnly: st.all !== '1',
     pos: curPos,
@@ -141,15 +347,19 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     minVal: toNum(st.mpg) || 0,
     search: st.q || '',
   }
+  const [types, ct] = chartType(E, st.ct)
+  const xk = byKey.has(st.x) ? st.x : (E.charts[0] || [])[0] || rank
+  const yk = byKey.has(st.y) ? st.y : (E.charts[0] || [])[1] || rank
+  const scatter = mode === 'chart' && ct === 'scatter'
 
   // ---- data ----
   const [files, setFiles] = useState({})
   const [loadErr, setLoadErr] = useState(null)
   const need = useMemo(() => {
     const out = new Set(seasonsIn)
-    if (mode === 'chart' && st.ct === 'dumbbell') out.add(E.seasons.includes(st.s1) ? st.s1 : E.seasons[E.seasons.indexOf(season) + 1] || season)
+    if (mode === 'chart' && ct === 'dumbbell') out.add(E.seasons.includes(st.s1) ? st.s1 : E.seasons[E.seasons.indexOf(season) + 1] || season)
     return [...out]
-  }, [seasonsIn.join(), mode, st.ct, st.s1]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [seasonsIn.join(), mode, ct, st.s1]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let live = true
     need.filter((s) => !files[s]).forEach((s) => loadSeason(sport, entity, s)
@@ -211,10 +421,15 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   })()
 
   const [picker, setPicker] = useState(null) // 'rank' | 'col' | 'x' | 'y'
-  const [builder, setBuilder] = useState(null)
-  const [more, setMore] = useState(!!(st.amin || st.amax || st.xmin || st.xmax || st.mpg || st.tm))
+  const [builder, setBuilder] = useState(st.mk ? {} : null)
+  useEffect(() => { if (st.mk) set({ mk: null }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const nFilters = [st.s0, st.tm, st.cf, st.w, st.mpg, st.amin, st.amax, st.xmin, st.xmax, st.all, st.q, st.raw, st.d].filter(Boolean).length
+  const [more, setMore] = useState(false)
   const [shareMsg, setShareMsg] = useState('')
+  const [full, setFull] = useState(false)
   const chartRef = useRef(null)
+  const [boxRef, boxW] = useWidth()
+  const narrow = boxW > 0 && boxW < 640
 
   const throughW = files[season] && files[season].through ? `Data through ${files[season].through}.` : ''
 
@@ -228,7 +443,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     const d = files[r.s]
     // bubble size in the full-screen scatter: minutes where the file has them, else games
     const size = d.min && !miss(d.min[r.i]) ? d.min[r.i] : d.gp && !miss(d.gp[r.i]) && !(d.min && d.min.some((x) => !miss(x))) ? d.gp[r.i] : null
-    return { id: d.id[r.i], name: d.name[r.i], team: d.team[r.i], pos: d.pos[r.i], q: d.q[r.i], season: r.s, size, img: d.img ? d.img[r.i] : null }
+    return { id: d.id[r.i], name: d.name[r.i], team: d.team[r.i], pos: d.pos[r.i], q: d.q[r.i], season: r.s, size, img: faceOf(E, d, r.i) }
   }
 
   const csv = () => {
@@ -245,23 +460,22 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
 
   const title = st.t || (mode === 'lb' ? `${byKey.get(rank).label} leaders` : chartTitle())
   function chartTitle() {
-    const ct = st.ct || 'scatter'
-    const x = byKey.get(st.x) || byKey.get((E.charts[0] || [])[0]) || byKey.get(rank)
-    const y = byKey.get(st.y) || byKey.get((E.charts[0] || [])[1]) || byKey.get(rank)
+    const x = byKey.get(xk), y = byKey.get(yk)
     if (ct === 'scatter') { const hit = E.charts.find((c) => c[0] === x.key && c[1] === y.key); return hit ? hit[2] : `${y.label} against ${x.label}` }
     if (ct === 'bars') return `Who leads in ${byKey.get(rank).label.toLowerCase()}?`
     if (ct === 'swarm') return `Where everyone sits in ${byKey.get(rank).label.toLowerCase()}`
     if (ct === 'dumbbell') return `Who moved most in ${byKey.get(rank).label.toLowerCase()}?`
     return `${byKey.get(rank).label} over time`
   }
+  const posLegend = !posReq && E.positions && E.positions.every((p) => POS_COLORS[p])
 
   const share = async (size) => {
     setShareMsg('Making image…')
     try {
       const sub = poolLine.replace(/\.$/, '')
       let body
-      if (mode === 'chart') body = { kind: 'svg', svg: chartRef.current, legend: (st.ct || 'scatter') === 'scatter' && posLegend ? Object.entries(POS_COLORS) : null }
-      else body = { kind: 'table', head: ['#', (E.noun[0].toUpperCase() + E.noun.slice(1)), ...[rank, ...cols].map((k) => byKey.get(k).label)], rows: ranked.slice(0, Math.min(topN, size === 'x' ? 12 : 18)).map((r, n) => { const p = rowInfo(r); return [String(n + 1), p.name + (multi ? ' ' + r.s.slice(2) : ''), ...[rank, ...cols].map((k) => { const v = valOf(r.s, k, r.i); const pc = pctOf(r.s, k, r.i); return { t: display === 'pct' ? (pc == null ? '—' : String(pc)) : fmtOf(k)(v, pc), p: byKey.get(k).ctx ? null : pc } })] }) }
+      if (mode === 'chart') body = { kind: 'svg', svg: chartRef.current, legend: ct === 'scatter' && posLegend ? Object.entries(POS_COLORS).filter(([p]) => E.positions.includes(p)) : null }
+      else body = { kind: 'table', head: ['#', cap(E.noun), ...[rank, ...cols].map((k) => byKey.get(k).label)], rows: ranked.slice(0, Math.min(topN, size === 'x' ? 12 : 18)).map((r, n) => { const p = rowInfo(r); return [String(n + 1), p.name + (multi ? ' ' + r.s.slice(2) : ''), ...[rank, ...cols].map((k) => { const v = valOf(r.s, k, r.i); const pc = pctOf(r.s, k, r.i); return { t: display === 'pct' ? (pc == null ? '—' : String(pc)) : fmtOf(k)(v, pc), p: byKey.get(k).ctx ? null : pc } })] }) }
       const blob = await renderShare({ size, title, sub, body, foot: `wcehoops.com/lab · ${meta.product} · ${throughW || season}` })
       const name = `wce-lab-${sport}-${size}.png`
       const file = new File([blob], name, { type: 'image/png' })
@@ -276,73 +490,117 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     setTimeout(() => setShareMsg(''), 2000)
   }
 
+  // Popular right now: count this view once a visit, after the reader has looked at it for a few
+  // seconds. Only published stats (never a reader's own formula) and never the untouched default.
+  const viewId = (() => {
+    const m = mode === 'lb' ? 'lb' : ct === 'scatter' ? 'sc' : ct
+    const a = scatter ? yk : rank, b = scatter ? xk : ''
+    if (/^my\d/.test(a) || /^my\d/.test(b)) return null
+    const pos = curPos !== 'All' ? curPos : ''
+    const isDefault = (mode === 'lb' && a === E.defaults.rank) || (scatter && E.charts[0] && a === E.charts[0][1] && b === E.charts[0][0])
+    if (isDefault && (!pos || (posReq && pos === E0.defaults.pos))) return null
+    return [sport, entity, m, a, b, pos].join('.')
+  })()
+  useEffect(() => {
+    if (!viewId || !ready) return
+    let seen = []
+    try { seen = JSON.parse(sessionStorage.getItem('labViews') || '[]') } catch { /* private mode */ }
+    if (seen.includes(viewId)) return
+    const t = setTimeout(() => {
+      fetch('/api/trending', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ns: 'lab', id: viewId }) }).catch(() => {})
+      try { sessionStorage.setItem('labViews', JSON.stringify([...seen, viewId].slice(-50))) } catch { /* private mode */ }
+    }, 4000)
+    return () => clearTimeout(t)
+  }, [viewId, ready])
+
+  const statTok = (k, which) => (
+    <button type="button" className="lab-tok hot" onClick={() => setPicker(which)}>{byKey.get(k).label}</button>
+  )
+  const basisWord = (k, l) => (k === 'league' ? (E.bases ? l.charAt(0).toLowerCase() + l.slice(1) : `all ${plural(E.noun)}`) : k === 'pos' ? `their ${(E.posWord || 'position').toLowerCase()}` : k === 'cohort' ? 'your filtered group' : l)
+  const entityTok = entityKeys.length > 1
+    ? <SelTok value={entity} onChange={(v) => set({ e: v, r: null, c: null, pos: null, x: null, y: null }, true)} options={entityKeys.map((k) => [k, meta.entities[k].label])} />
+    : <span className="lab-tok static">{E.label}</span>
+  const seasonTok = <SelTok value={season} onChange={(v) => set({ s: v, s0: multi && multi < v ? multi : null, tm: null })} options={E.seasons.map((s) => [s, sLab(s) + (E.info[s] && E.info[s].in_progress ? ' (in progress)' : '')])} label={sLab(season)} />
+  const basisTok = <SelTok value={basis} onChange={(v) => set({ b: v === home ? null : v })} options={bases.map(([k, l]) => [k, basisWord(k, l)])} />
+  const ideaList = mode === 'lb' ? E.presets : E.charts.map((c) => ({ name: c[2], x: c[0], y: c[1] }))
+  const ideaOn = (p) => (mode === 'lb'
+    ? p.rank === rank && (p.pos || 'All') === (posReq ? p.pos || curPos : curPos) && (p.ageMax || null) === toNum(st.amax) && (p.min || null) === toNum(st.mpg)
+    : scatter && p.x === xk && p.y === yk)
+
   return (
-    <div className="lab-wrap lab-body">
-      <div className="lab-bar">
-        <div className="lab-seg" role="group" aria-label="Mode">
-          <button type="button" className={mode === 'lb' ? 'on' : ''} onClick={() => set({ m: null }, true)}>Leaderboard</button>
-          <button type="button" className={mode === 'chart' ? 'on' : ''} onClick={() => set({ m: 'chart' }, true)}>Chart</button>
+    <div className="lab-body" ref={boxRef}>
+      <div className="lab-query" aria-label="What to show">
+        {mode === 'lb' && <>Rank {entityTok} in {seasonTok} by {statTok(rank, 'rank')} compared with {basisTok}</>}
+        {scatter && <>Plot {entityTok} in {seasonTok}: {statTok(yk, 'y')} against {statTok(xk, 'x')}
+          <button type="button" className="lab-iconbtn" aria-label="Swap the axes" title="Swap the axes" onClick={() => set({ x: yk, y: xk })}><Icon n="swap" /></button></>}
+        {mode === 'chart' && !scatter && <>Chart {entityTok} in {seasonTok}: {statTok(rank, 'rank')} compared with {basisTok}</>}
+      </div>
+
+      {ideaList.length > 0 && (
+        <div className="lab-ideas">
+          <span>Ideas:</span>
+          {ideaList.map((p) => (
+            <button key={p.name} type="button" className={'lab-idea' + (ideaOn(p) ? ' on' : '')} onClick={() => {
+              if (mode === 'lb') set({ r: p.rank, c: p.cols, pos: p.pos || null, amax: p.ageMax || null, mpg: p.min || null, t: null })
+              else set({ ct: null, x: p.x, y: p.y, t: null })
+            }}>{p.name}</button>
+          ))}
         </div>
-        {entityKeys.length > 1 && (
-          <div className="lab-seg" role="group" aria-label="Who">
-            {entityKeys.map((k) => <button key={k} type="button" className={k === entity ? 'on' : ''} onClick={() => set({ e: k, r: null, c: null, pos: null }, true)}>{meta.entities[k].label}</button>)}
+      )}
+
+      {customs.length > 0 && (
+        <div className="lab-customs">
+          {customs.map((c, i) => (
+            <span key={c.key} className="lab-custom">
+              <Icon n="spark" />
+              <button type="button" className="lab-linkbtn" onClick={() => set({ r: c.key })}><b>{c.name}</b></button>
+              <span className="lab-faint">{c.kind === 'blend' ? c.parts.map((p) => `${p.w}× ${(byKey.get(p.key) || {}).label}`).join(' + ') : c.expr}</span>
+              <button type="button" className="lab-x" aria-label={'Edit ' + c.name} onClick={() => setBuilder({ ...c, idx: i })}>edit</button>
+              <button type="button" className="lab-x" aria-label={'Remove ' + c.name} onClick={() => { const cx = st.cx.filter((_, j) => j !== i); set({ cx, r: rank === c.key ? null : rank, c: cols.filter((k) => k !== c.key) }) }}><Icon n="x" /></button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <section className="lab-card">
+        {mode === 'chart' && (
+          <div className="lab-ctabs" role="tablist" aria-label="Chart type">
+            {types.map(([k, l, sub]) => (
+              <button key={k} role="tab" aria-selected={ct === k} type="button" title={sub.replace('{Nouns}', cap(plural(E.noun)))} className={ct === k ? 'on' : ''} onClick={() => set({ ct: k === 'scatter' ? null : k, t: null })}>
+                <Icon n={{ scatter: 'dots', bars: 'bars', swarm: 'dist', dumbbell: 'dumb', trend: 'line' }[k]} />{l}
+              </button>
+            ))}
+            {ct === 'scatter' && posLegend && <span className="lab-poslg">{E.positions.map((p) => <span key={p}><i style={{ background: POS_COLORS[p] }} />{E.posLabels ? E.posLabels[p] : p}</span>)}</span>}
           </div>
         )}
-        <div className="lab-actions">
-          <button type="button" className="lab-act" onClick={copyLink}>Copy link</button>
-          <ShareMenu onPick={share} />
-          {mode === 'lb' && <button type="button" className="lab-act" onClick={csv}>CSV</button>}
-          {shareMsg && <span className="lab-msg" role="status">{shareMsg}</span>}
+        <div className="lab-cardh">
+          <div className="lab-cardt">
+            <EditTitle value={title} onChange={(v) => set({ t: v || null })} />
+            <p className="lab-pool">{poolLine} {throughW}</p>
+          </div>
+          <div className="lab-tools">
+            {E.positions && (
+              <SelBtn label={E.posWord || 'Position'} value={filters.pos} onChange={(v) => set({ pos: v === 'All' ? null : v, ...(posReq ? { r: null, c: null, x: null, y: null, hl: null } : {}) })}
+                options={[...(posReq ? [] : [['All', 'All']]), ...E.positions.map((p) => [p, E.posLabels ? E.posLabels[p] : p])]} />
+            )}
+            {mode === 'lb' && <SelBtn label="Show" value={st.n === 'all' ? 'all' : String(topN)} onChange={(v) => set({ n: v === '25' ? null : v })} options={[['10', 'Top 10'], ['25', 'Top 25'], ['50', 'Top 50'], ['100', 'Top 100'], ['all', 'Everyone']]} />}
+            <button type="button" className={'lab-btn' + (more ? ' on' : '')} aria-expanded={more} onClick={() => setMore(!more)}><Icon n="filter" />Filters{nFilters > 0 && <em className="lab-count">{nFilters}</em>}</button>
+            <button type="button" className="lab-btn" onClick={() => setBuilder({})}><Icon n="spark" />Your own stat</button>
+            {scatter && <button type="button" className="lab-btn" onClick={() => setFull(true)}><Icon n="full" />Full screen</button>}
+            <ShareMenu onPick={share} onCopy={copyLink} onCsv={mode === 'lb' ? csv : null} />
+            {shareMsg && <span className="lab-msg" role="status">{shareMsg}</span>}
+          </div>
         </div>
-      </div>
 
-      <div className="lab-presets">
-        <span className="lab-lab">Start from</span>
-        {(mode === 'lb' ? E.presets : E.charts.map((c) => ({ name: c[2], x: c[0], y: c[1] }))).map((p) => (
-          <button key={p.name} type="button" className="lab-chip" onClick={() => {
-            if (mode === 'lb') set({ r: p.rank, c: p.cols, pos: p.pos || null, amax: p.ageMax || null, mpg: p.min || null, t: null })
-            else set({ ct: 'scatter', x: p.x, y: p.y, t: null })
-          }}>{p.name}</button>
-        ))}
-      </div>
-
-      <section className="lab-controls" aria-label="Filters">
-        <Field label={E.seasonWord || 'Season'}>
-          <select value={season} onChange={(e) => set({ s: e.target.value, s0: multi && multi < e.target.value ? multi : null, tm: null })}>
-            {E.seasons.map((s) => <option key={s} value={s}>{sLab(s)}{E.info[s] && E.info[s].in_progress ? ' (in progress)' : ''}</option>)}
-          </select>
-        </Field>
-        {!E.noRange && <Field label="Back to">
-          <select value={multi || ''} onChange={(e) => set({ s0: e.target.value || null, w: null })}>
-            <option value="">This season only</option>
-            {E.seasons.filter((s) => s < season).slice(0, 29).map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </Field>}
-        {!(mode === 'chart' && (st.ct || 'scatter') === 'scatter') && (
-          <Field label={mode === 'chart' ? 'Stat' : 'Rank by'}>
-            <button type="button" className="lab-statbtn" onClick={() => setPicker('rank')}>{byKey.get(rank).label}<span aria-hidden="true">▾</span></button>
-          </Field>
-        )}
-        {E.positions && (
-          <Field label={E.posWord || 'Position'}>
-            <select value={filters.pos} onChange={(e) => set({ pos: e.target.value === 'All' ? null : e.target.value, ...(posReq ? { r: null, c: null, x: null, y: null, hl: null } : {}) })}>
-              {!posReq && <option>All</option>}{E.positions.map((p) => <option key={p} value={p}>{E.posLabels ? E.posLabels[p] : p}</option>)}
-            </select>
-          </Field>
-        )}
-        {mode === 'lb' && (
-          <Field label="Show">
-            <select value={topN} onChange={(e) => set({ n: e.target.value === '25' ? null : e.target.value })}>
-              {[10, 25, 50, 100, 250].map((n) => <option key={n} value={n}>Top {n}</option>)}
-            </select>
-          </Field>
-        )}
-        <Field label="Find">
-          <input type="search" placeholder="Name or team" value={filters.search} onChange={(e) => set({ q: e.target.value || null })} />
-        </Field>
-        <button type="button" className="lab-more" onClick={() => setMore(!more)} aria-expanded={more}>{more ? '− Fewer filters' : '+ More filters'}</button>
         {more && (
-          <div className="lab-adv">
+          <div className="lab-drawer">
+            {!E.noRange && <Field label="Seasons">
+              <select value={multi || ''} onChange={(e) => set({ s0: e.target.value || null, w: null })}>
+                <option value="">{sLab(season)} only</option>
+                {E.seasons.filter((s) => s < season).slice(0, 29).map((s) => <option key={s} value={s}>{s} to {season}</option>)}
+              </select>
+            </Field>}
+            <Field label="Find"><input type="search" placeholder="Name or team" value={filters.search} onChange={(e) => set({ q: e.target.value || null })} /></Field>
             {E.filters.includes('team') && (
               <Field label="Team"><select value={filters.team} onChange={(e) => set({ tm: e.target.value || null })}><option value="">All teams</option>{teams.map((t) => <option key={t}>{t}</option>)}</select></Field>
             )}
@@ -359,74 +617,46 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
             {E.minStat && <Field label={E.minStat.label}><input type="number" min="0" value={st.mpg || ''} onChange={(e) => set({ mpg: e.target.value || null })} /></Field>}
             {E.filters.includes('age') && <Field label="Age"><span className="lab-pair"><input type="number" placeholder="min" value={st.amin || ''} onChange={(e) => set({ amin: e.target.value || null })} /><input type="number" placeholder="max" value={st.amax || ''} onChange={(e) => set({ amax: e.target.value || null })} /></span></Field>}
             {E.filters.includes('exp') && <Field label={E.expLabel || 'Years in league'}><span className="lab-pair"><input type="number" placeholder="min" value={st.xmin || ''} onChange={(e) => set({ xmin: e.target.value || null })} /><input type="number" placeholder="max" value={st.xmax || ''} onChange={(e) => set({ xmax: e.target.value || null })} /></span></Field>}
+            {mode === 'lb' && (
+              <Field label="Cells show">
+                <span className="lab-seg sm" role="group" aria-label="Display">
+                  <button type="button" className={display === 'value' ? 'on' : ''} onClick={() => set({ d: null })}>Values</button>
+                  <button type="button" className={display === 'pct' ? 'on' : ''} onClick={() => set({ d: 'pct' })}>Percentiles</button>
+                </span>
+              </Field>
+            )}
+            {canSettle(files[season]) && win === 'season' && (
+              <Field label="Small samples">
+                <span className="lab-seg sm" role="group" aria-label="Settled or raw">
+                  <button type="button" className={settled ? 'on' : ''} onClick={() => set({ raw: null })}>Settled</button>
+                  <button type="button" className={!settled ? 'on' : ''} onClick={() => set({ raw: '1' })}>Raw</button>
+                </span>
+              </Field>
+            )}
             <label className="lab-check"><input type="checkbox" checked={!filters.qualOnly} onChange={(e) => set({ all: e.target.checked ? '1' : null })} /> Include {E.label.toLowerCase()} under the qualifying bar</label>
+            {nFilters > 0 && <button type="button" className="lab-linkbtn" onClick={() => set({ s0: null, tm: null, cf: null, w: null, mpg: null, amin: null, amax: null, xmin: null, xmax: null, all: null, q: null, raw: null, d: null })}>Clear filters</button>}
           </div>
         )}
-      </section>
 
-      <div className="lab-toggles">
-        <span className="lab-lab">Percentiles vs</span>
-        <div className="lab-seg sm" role="group" aria-label="Percentile pool">
-          {bases.map(([k, l]) => <button key={k} type="button" className={basis === k ? 'on' : ''} onClick={() => set({ b: k === home ? null : k })}>{l}</button>)}
-        </div>
-        {mode === 'lb' && <>
-          <span className="lab-lab">Show</span>
-          <div className="lab-seg sm" role="group" aria-label="Display">
-            <button type="button" className={display === 'value' ? 'on' : ''} onClick={() => set({ d: null })}>Values</button>
-            <button type="button" className={display === 'pct' ? 'on' : ''} onClick={() => set({ d: 'pct' })}>Percentiles</button>
-          </div>
-        </>}
-        {canSettle(files[season]) && win === 'season' && (
-          <>
-            <span className="lab-lab">Small samples</span>
-            <div className="lab-seg sm" role="group" aria-label="Settled or raw">
-              <button type="button" className={settled ? 'on' : ''} onClick={() => set({ raw: null })}>Settled</button>
-              <button type="button" className={!settled ? 'on' : ''} onClick={() => set({ raw: '1' })}>Raw</button>
-            </div>
-          </>
-        )}
-        <button type="button" className="lab-mine" onClick={() => setBuilder({})}>+ Make your own stat</button>
-      </div>
-
-      {customs.length > 0 && (
-        <div className="lab-customs">
-          {customs.map((c, i) => (
-            <span key={c.key} className="lab-custom">
-              <button type="button" className="lab-linkbtn" onClick={() => set({ r: c.key })}><b>{c.name}</b></button>
-              <span className="lab-faint">{c.kind === 'blend' ? c.parts.map((p) => `${p.w}× ${(byKey.get(p.key) || {}).label}`).join(' + ') : c.expr}</span>
-              <button type="button" className="lab-x" aria-label={'Edit ' + c.name} onClick={() => setBuilder({ ...c, idx: i })}>edit</button>
-              <button type="button" className="lab-x" aria-label={'Remove ' + c.name} onClick={() => { const cx = st.cx.filter((_, j) => j !== i); set({ cx, r: rank === c.key ? null : rank, c: cols.filter((k) => k !== c.key) }) }}>×</button>
-            </span>
-          ))}
-        </div>
-      )}
-
-      <div className="lab-panel">
-        <div className="lab-panel-h">
-          <EditTitle value={title} onChange={(v) => set({ t: v || null })} />
-          <p className="lab-pool">{poolLine} {throughW}</p>
-        </div>
         {loadErr && <p className="lab-error">Could not load a season ({loadErr}).</p>}
         {!ready && !loadErr && <p className="lab-loading">Loading {need.join(', ')}…</p>}
         {ready && mode === 'lb' && (
-          <Table {...{ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf, valOf, fmtOf, rowInfo, multi, season, sport, entity, win, basis, cohortBySeason }}
+          <Table {...{ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf, valOf, fmtOf, rowInfo, multi, season, sport, entity, win, narrow }}
             onSort={(k) => set({ r: k, c: [rank, ...cols.filter((x) => x !== k)].slice(0, MAX_COLS) })}
             onRemove={(k) => set({ c: cols.filter((x) => x !== k) })}
-            onAdd={() => setPicker('col')} onPick={pick} />
+            onAdd={() => setPicker('col')} onPick={pick} onAll={() => set({ n: 'all' })} />
         )}
         {ready && mode === 'chart' && (
-          <ChartView {...{ home, posOnly: posReq ? curPos : null, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, setPicker, chartRef, basis, cohortBySeason, rankers, title, poolLine }} onPick={pick} />
+          <ChartView {...{ home, posOnly: posReq ? curPos : null, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, cohortBySeason, rankers, title, poolLine, ct, xk, yk, full, setFull }} onPick={pick} />
         )}
-      </div>
+      </section>
 
-      {(mode === 'chart' && (st.ct || 'scatter') === 'scatter'
-        ? [byKey.has(st.x) ? st.x : (E.charts[0] || [])[0], byKey.has(st.y) ? st.y : (E.charts[0] || [])[1]]
-        : [rank]).filter((k, j, a) => k && a.indexOf(k) === j).map((k) => <StatGuide key={k} stat={byKey.get(k)} season={season} E={E} />)}
-      <p className="lab-foot">{E.product || meta.product} data. {E.qualify} Source: {E.source || meta.source} Every value here is the one on the {E.product || meta.product} cards; percentiles use the same rule as the cards. A blank is not tracked or not available, never zero. Hatched cells are under the stat's settle point.</p>
+      {(scatter ? [xk, yk] : [rank]).filter((k, j, a) => k && a.indexOf(k) === j).map((k) => <StatGuide key={k} stat={byKey.get(k)} season={season} E={E} />)}
+      <p className="lab-foot">{E.product || meta.product} data. {E.qualify} Source: {E.source || meta.source} Every value here is the one on the {E.product || meta.product} cards; percentiles use the same rule as the cards. A blank is not tracked or not available, never zero. Hatched bars and outlined percentile tags are under the stat's settle point.</p>
 
       {picker && (
-        <StatPicker stats={statList} E={E} season={season}
-          title={picker === 'col' ? 'Add a column' : picker === 'x' ? 'Across (x axis)' : picker === 'y' ? 'Up (y axis)' : 'Rank by'}
+        <StatPicker stats={statList} E={E} season={season} current={picker === 'x' ? xk : picker === 'y' ? yk : picker === 'rank' ? rank : null}
+          title={picker === 'col' ? 'Add a column' : picker === 'x' ? 'Across (x axis)' : picker === 'y' ? 'Up (y axis)' : mode === 'lb' ? 'Rank by' : 'Chart'}
           onClose={() => setPicker(null)}
           onPick={(k) => {
             if (picker === 'rank') set({ r: k })
@@ -443,7 +673,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
             const clean = c.kind === 'blend' ? { name: c.name, kind: 'blend', pool: c.pool, parts: c.parts } : { name: c.name, kind: 'formula', expr: c.expr }
             let idx
             if (builder.idx != null) { list[builder.idx] = clean; idx = builder.idx } else { list.push(clean); idx = list.length - 1 }
-            set({ cx: list.slice(0, 6), r: 'my' + (idx + 1) })
+            set({ cx: list.slice(0, 6), r: 'my' + (idx + 1), m: null })
             setBuilder(null)
           }} />
       )}
@@ -451,20 +681,55 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   )
 }
 
+// a native select drawn as a token in the sentence
+function SelTok({ value, onChange, options, label }) {
+  const cur = options.find((o) => o[0] === value)
+  return (
+    <span className="lab-tok">
+      {label || (cur ? cur[1] : value)}
+      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label || (cur ? cur[1] : value)}>
+        {options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      </select>
+    </span>
+  )
+}
+// a native select drawn as a small toolbar button: "Position  All"
+function SelBtn({ label, value, onChange, options }) {
+  const cur = options.find((o) => o[0] === value)
+  return (
+    <span className="lab-btn sel">
+      <em>{label}</em>{cur ? cur[1] : value}
+      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
+        {options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      </select>
+    </span>
+  )
+}
+
 function Field({ label, children }) {
   return <label className="lab-field"><span>{label}</span>{children}</label>
 }
 
-function ShareMenu({ onPick }) {
+function ShareMenu({ onPick, onCopy, onCsv }) {
   const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const off = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
+    document.addEventListener('pointerdown', off)
+    return () => document.removeEventListener('pointerdown', off)
+  }, [open])
+  const go = (f) => () => { setOpen(false); f() }
   return (
-    <span className="lab-sharewrap">
-      <button type="button" className="lab-act" aria-expanded={open} onClick={() => setOpen(!open)}>Share image ▾</button>
+    <span className="lab-sharewrap" ref={ref}>
+      <button type="button" className="lab-btn navy" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="share" />Share</button>
       {open && (
         <span className="lab-menu" role="menu">
-          {[['x', 'For X (1600×900)'], ['ig', 'For Instagram (1080×1350)'], ['sq', 'Square (1080×1080)']].map(([k, l]) => (
-            <button key={k} type="button" role="menuitem" onClick={() => { setOpen(false); onPick(k) }}>{l}</button>
+          {[['x', 'Image for X (1600×900)'], ['ig', 'Image for Instagram (1080×1350)'], ['sq', 'Square image (1080×1080)']].map(([k, l]) => (
+            <button key={k} type="button" role="menuitem" onClick={go(() => onPick(k))}>{l}</button>
           ))}
+          <button type="button" role="menuitem" onClick={go(onCopy)}>Copy link</button>
+          {onCsv && <button type="button" role="menuitem" onClick={go(onCsv)}>Download CSV (every row)</button>}
         </span>
       )}
     </span>
@@ -473,12 +738,12 @@ function ShareMenu({ onPick }) {
 
 // ---- the table ---------------------------------------------------------------------------
 
-function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf, valOf, fmtOf, rowInfo, multi, season, sport, entity, win, onSort, onRemove, onAdd, onPick }) {
+function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf, valOf, fmtOf, rowInfo, multi, season, sport, entity, win, narrow, onSort, onRemove, onAdd, onPick, onAll }) {
   const keys = [rank, ...cols]
   const top = ranked.slice(0, topN)
   const d0 = files[season]
-  // Five-season sparkline of the rank stat (single season, players): the previous four seasons
-  // load quietly after the table.
+  // Five-season trend of the rank stat (single season): the previous four seasons load quietly
+  // after the table.
   const [hist, setHist] = useState({})
   const prev = useMemo(() => { const i = E.seasons.indexOf(season); return multi ? [] : E.seasons.slice(i + 1, i + 5).reverse() }, [season, multi, E.seasons])
   const custom = byKey.get(rank) && byKey.get(rank).custom
@@ -502,6 +767,7 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
     pts.push(i0 >= 0 ? makeRankerCache(files[season], E.stats).pct(rank, i0, home) : null)
     return pts
   }
+  const [open, setOpen] = useState(null) // phone: the row whose other stats are showing
 
   if (!top.length) return <p className="lab-empty">Nobody matches these filters.</p>
   const notTracked = (k) => { const s = byKey.get(k); return s && !s.custom && !trackedIn(s, multi || season) ? `${s.label} starts in ${s.since}` : null }
@@ -509,6 +775,63 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
   const lows = {}
   const lowOf = (s, k) => { const id = s + k; if (!lows[id]) lows[id] = lowSet(files[s], k, s === season ? win : 'season'); return lows[id] }
   const sparkOn = !E.noRange && !multi && !custom && prev.length > 0
+  const rs = byKey.get(rank)
+  // the ranked column's bar: length by percentile, colour by percentile (grey for context stats)
+  const cellOf = (r, k) => {
+    const s = byKey.get(k)
+    const v = valOf(r.s, k, r.i)
+    if (miss(v)) return { miss: true, why: notTracked(k) || withheld(k) || 'No value' }
+    const pc = pctOf(r.s, k, r.i)
+    const low = !s.custom && lowOf(r.s, k).has(r.i)
+    const est = files[r.s].in_progress && files[r.s].est && files[r.s].est[k] && !miss(files[r.s].est[k][r.i]) && win === 'season'
+    return { v, pc, low, est, ctx: !!s.ctx, text: display === 'pct' ? (pc == null ? '—' : String(pc)) : fmtOf(k)(v, pc) }
+  }
+  // a small sample: the same colour as an outline, so the number stays readable
+  const tag = (c) => c.pc == null ? null : <span className={'lab-pc' + (c.low ? ' low' : '')} style={c.low ? { color: c.ctx ? '#71717A' : colorAt(c.pc), boxShadow: `inset 0 0 0 1.5px ${c.ctx ? '#A1A1AA' : colorAt(c.pc)}` } : { background: c.ctx ? '#A1A1AA' : colorAt(c.pc) }} title={`${ordinal(c.pc)} percentile${c.low ? ', small sample' : ''}${c.ctx ? ' (context: how much, not how good)' : ''}`}>{c.pc}</span>
+  const foot = (
+    <div className="lab-tfoot">
+      <span>Showing {top.length.toLocaleString()} of {ranked.length.toLocaleString()}{narrow ? '' : ' · small tags are percentiles'}{files[season] && canSettle(files[season]) ? ' · ◆ small sample, shown where it is likely to settle' : ''}</span>
+      <span className="lab-ramp"><em>Low</em><i /><em>High</em></span>
+      {ranked.length > top.length && <button type="button" className="lab-linkbtn" onClick={onAll}>Show all {ranked.length.toLocaleString()}</button>}
+    </div>
+  )
+
+  if (narrow) {
+    return (
+      <div className="lab-list">
+        {top.map((r, n) => {
+          const p = rowInfo(r)
+          const c = cellOf(r, rank)
+          const isOpen = open === p.id + r.s
+          return (
+            <div key={p.id + r.s} className={'lab-lrow' + (isOpen ? ' open' : '')}>
+              <button type="button" className="lab-lmain" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : p.id + r.s)}>
+                <span className="lab-rkn">{n + 1}</span>
+                <Face src={p.img} kind={E.faceKind} size={40} />
+                <span className="lab-lwho">
+                  <b>{p.name}</b>
+                  <small>{[p.team, p.pos, multi ? r.s : null].filter(Boolean).join(' · ')}</small>
+                  {!c.miss && <span className="lab-lbar"><i style={{ width: (c.pc || 0) + '%', background: c.ctx ? '#A1A1AA' : colorAt(c.pc) }} /></span>}
+                </span>
+                <span className="lab-lval">
+                  <b>{c.miss ? '—' : c.text}{c.est && <i className="lab-est">◆</i>}</b>
+                  {!c.miss && c.pc != null && <small>{ordinal(c.pc)}</small>}
+                </span>
+              </button>
+              {isOpen && (
+                <div className="lab-ldetail">
+                  {sparkOn && <div className="lab-ldrow"><span>{rs.label}, last {prev.length + 1} seasons</span><Spark pts={spark(p.id, p.pos) || []} /></div>}
+                  {cols.map((k) => { const cc = cellOf(r, k); return <div key={k} className="lab-ldrow"><span>{byKey.get(k).label}</span><span className="lab-cellv">{cc.miss ? <span className="lab-na">—</span> : <>{cc.text}{cc.est && <i className="lab-est">◆</i>}{tag(cc)}</>}</span></div> })}
+                  <div className="lab-ldrow"><button type="button" className="lab-linkbtn" onClick={onAdd}>+ Add a stat</button><button type="button" className="lab-linkbtn" onClick={() => onPick(p)}>Open the card</button></div>
+                </div>
+              )}
+            </div>
+          )
+        })}
+        {foot}
+      </div>
+    )
+  }
 
   return (
     <div className="lab-tablewrap">
@@ -517,19 +840,19 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
         <thead>
           <tr>
             <th className="lab-rk">#</th>
-            <th className="lab-who">{(E.noun[0].toUpperCase() + E.noun.slice(1))}</th>
-            {sparkOn && <th className="lab-sp" title={`${byKey.get(rank).label}, league percentile, last five seasons`}>5 yrs</th>}
+            <th className="lab-who">{cap(E.noun)}</th>
+            {sparkOn && <th className="lab-sp" title={`${rs.label}, percentile, last ${prev.length + 1} seasons`}>Last {prev.length + 1} yrs</th>}
             {keys.map((k, j) => {
               const s = byKey.get(k)
               const why = notTracked(k) || withheld(k)
               return (
-                <th key={k} className={'lab-num' + (j === 0 ? ' on' : '')} title={(why ? why + '. ' : '') + (s.what || '')}>
+                <th key={k} className={'lab-num' + (j === 0 ? ' main' : '')} title={(why ? why + '. ' : '') + (s.what || '')}>
                   <button type="button" onClick={() => j && onSort(k)} className="lab-thbtn">{s.label}{s.lower ? ' ↓' : ''}</button>
-                  {j > 0 && <button type="button" className="lab-thx" aria-label={'Remove ' + s.label} onClick={() => onRemove(k)}>×</button>}
+                  {j > 0 && <button type="button" className="lab-thx" aria-label={'Remove ' + s.label} onClick={() => onRemove(k)}><Icon n="x" /></button>}
                 </th>
               )
             })}
-            {cols.length < MAX_COLS && <th className="lab-add"><button type="button" onClick={onAdd}>+ Stat</button></th>}
+            {cols.length < MAX_COLS && <th className="lab-add"><button type="button" onClick={onAdd}><Icon n="plus" />Stat</button></th>}
           </tr>
         </thead>
         <tbody>
@@ -540,26 +863,31 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
                 <td className="lab-rk">{n + 1}</td>
                 <td className="lab-who">
                   <button type="button" className="lab-name" onClick={() => onPick(p)}>
-                    <Face id={p.id} name={p.name} pos={p.pos} sport={sport} img={p.img} />
+                    <Face src={p.img} kind={E.faceKind} size={36} />
                     <span><b>{p.name}</b><small>{[p.team, p.pos, multi ? r.s : null, p.q ? null : 'under qualifying bar'].filter(Boolean).join(' · ')}</small></span>
                   </button>
                 </td>
                 {sparkOn && <td className="lab-sp"><Spark pts={spark(p.id, p.pos) || []} /></td>}
-                {keys.map((k) => {
-                  const s = byKey.get(k)
-                  const v = valOf(r.s, k, r.i)
-                  const pc = pctOf(r.s, k, r.i)
-                  if (miss(v)) return <td key={k} className="lab-num"><span className="lab-na" title={notTracked(k) || withheld(k) || 'No value'}>—</span></td>
-                  const low = !s.custom && lowOf(r.s, k).has(r.i)
-                  const est = files[r.s].in_progress && files[r.s].est && files[r.s].est[k] && !miss(files[r.s].est[k][r.i]) && win === 'season'
-                  const text = display === 'pct' ? (pc == null ? '—' : String(pc)) : fmtOf(k)(v, pc)
+                {keys.map((k, j) => {
+                  const c = cellOf(r, k)
+                  if (c.miss) return <td key={k} className="lab-num"><span className="lab-na" title={c.why}>—</span></td>
+                  if (j === 0) {
+                    return (
+                      <td key={k} className="lab-num main">
+                        <span className="lab-mbw" title={c.pc != null ? `${ordinal(c.pc)} percentile${c.low ? ', small sample' : ''}` : ''}>
+                          <span className="lab-mb">
+                            <i style={{ width: Math.max(c.pc || 0, 16) + '%', background: c.ctx ? '#A1A1AA' : colorAt(c.pc) }} />
+                            {c.low && <i className="lab-hatch" style={{ width: Math.max(c.pc || 0, 16) + '%' }} />}
+                            <b>{c.text}{c.est && <i className="lab-est" title="Still settling: ranked where it is likely to land">◆</i>}</b>
+                          </span>
+                          {c.pc != null && display !== 'pct' && <s>{ordinal(c.pc)}</s>}
+                        </span>
+                      </td>
+                    )
+                  }
                   return (
                     <td key={k} className="lab-num">
-                      <span className={'lab-cell' + (s.ctx ? ' ctx' : '') + (!s.ctx && pc != null && pc >= 72 && !low ? ' strong' : '')} title={pc != null ? `${ordinal(pc)} percentile${low ? ', small sample' : ''}` : ''}>
-                        <span className="lab-fill" style={{ width: (pc || 0) + '%', background: s.ctx ? '#C2C0B6' : colorAt(pc) }} />
-                        {low && <span className="lab-hatch" style={{ width: (pc || 0) + '%' }} />}
-                        <span className="lab-v">{text}{est && <i className="lab-est" title="Still settling: ranked where it is likely to land">◆</i>}</span>
-                      </span>
+                      <span className="lab-cellv">{c.text}{c.est && <i className="lab-est" title="Still settling: ranked where it is likely to land">◆</i>}{display !== 'pct' && tag(c)}</span>
                     </td>
                   )
                 })}
@@ -569,7 +897,7 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
           })}
         </tbody>
       </table>
-      {ranked.length > topN && <p className="lab-faint lab-more-note">Showing {topN} of {ranked.length.toLocaleString()}. CSV has them all.</p>}
+      {foot}
     </div>
   )
 }
@@ -577,18 +905,24 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
 const rankerCache = new WeakMap()
 function makeRankerCache(d, stats) { if (!rankerCache.has(d)) rankerCache.set(d, makeRanker(d, stats, {})); return rankerCache.get(d) }
 
-function Face({ id, name, pos, sport, img }) {
+// A photo, or a plain silhouette (people) or shield (teams) where the row's own Savant page has
+// none. Never initials.
+export function Face({ src, kind = 'person', size = 36 }) {
   const [bad, setBad] = useState(false)
-  const ini = name.split(' ').map((w) => w[0]).slice(0, 2).join('')
-  const src = sport === 'nba' && /^\d+$/.test(id) ? `https://cdn.nba.com/headshots/nba/latest/260x190/${id}.png` : img || null
-  if (!src || bad) return <span className="lab-face ini" style={{ background: POS_COLORS[pos] || '#4E535B' }} aria-hidden="true">{ini}</span>
-  return <img className="lab-face" src={src} alt="" loading="lazy" onError={() => setBad(true)} />
+  useEffect(() => { setBad(false) }, [src])
+  return (
+    <span className={'lab-face' + (kind === 'team' ? ' team' : '')} style={{ width: size, height: size }} aria-hidden="true">
+      {kind === 'team'
+        ? <svg viewBox="0 0 40 40"><path d="M20 8l10 4v8c0 6-4.4 10.4-10 12-5.6-1.6-10-6-10-12v-8z" fill="#D4D4D8" /></svg>
+        : <svg viewBox="0 0 40 40"><circle cx="20" cy="15.5" r="7" fill="#D4D4D8" /><path d="M6 40c1.5-8.5 7-13 14-13s12.5 4.5 14 13z" fill="#D4D4D8" /></svg>}
+      {src && !bad && <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} />}
+    </span>
+  )
 }
 
 // ---- charts ------------------------------------------------------------------------------
 
-function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, setPicker, chartRef, onPick, rankers, cohortBySeason, title, poolLine }) {
-  const [full, setFull] = useState(false)
+function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, onPick, rankers, cohortBySeason, title, poolLine, ct, xk, yk, full, setFull }) {
   // ranked bars grow as the reader scrolls: 60 rows, then 120 more each time the end comes into view
   const [barsN, setBarsN] = useState(60)
   const moreRef = useRef(null)
@@ -600,16 +934,11 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
     io.observe(el)
     return () => io.disconnect()
   })
-  const types = E.chartTypes ? CHARTS.filter((c) => E.chartTypes.includes(c[0])) : CHARTS
-  const ct = types.some((c) => c[0] === st.ct) ? st.ct : 'scatter'
-  const posLegend = !posOnly && E.positions && E.positions.every((p) => POS_COLORS[p])
-  const xk = byKey.has(st.x) ? st.x : (E.charts[0] || [])[0] || rank
-  const yk = byKey.has(st.y) ? st.y : (E.charts[0] || [])[1] || rank
   const hl = new Set(st.hl || [])
   const stat = (k) => ({ ...byKey.get(k), fmt: fmtOf(k) })
   const [q, setQ] = useState('')
   const [boxRef, boxW] = useWidth()
-  const width = Math.max(340, Math.min(1100, boxW || 860))
+  const width = Math.max(320, Math.min(1180, boxW || 860))
   const narrow = width < 600
 
   const cohortRows = useMemo(() => {
@@ -624,11 +953,11 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
   if (ct === 'scatter') {
     const pts = cohortRows.map((r) => { const x = valOf(r.s, xk, r.i), y = valOf(r.s, yk, r.i); return miss(x) || miss(y) ? null : { ...nameOf(r), x, y } }).filter(Boolean)
     body = <>
-      <Scatter svgRef={chartRef} width={width} height={narrow ? Math.round(width * 1.05) : Math.round(width * 0.6)} labelsN={narrow ? 6 : 10} pts={pts} xs={stat(xk)} ys={stat(yk)} xLabel={byKey.get(xk).label} yLabel={byKey.get(yk).label} highlight={hl} onPick={onPick} />
+      <Scatter svgRef={chartRef} width={width} height={narrow ? Math.round(width * 1.05) : Math.round(width * 0.56)} labelsN={narrow ? 6 : 10} pts={pts} xs={stat(xk)} ys={stat(yk)} xLabel={byKey.get(xk).label} yLabel={byKey.get(yk).label} highlight={hl} onPick={onPick} faceKind={E.faceKind} />
       {full && pts.length > 0 && (
         <ZoomScatter pts={pts} xs={stat(xk)} ys={stat(yk)} xLabel={byKey.get(xk).label} yLabel={byKey.get(yk).label} highlight={hl}
           title={title} sub={poolLine} sizeLabel={E.sizeLabel || 'Minutes played'}
-          faceUrl={(p) => (sport === 'nba' && /^\d+$/.test(p.id) ? `https://cdn.nba.com/headshots/nba/latest/260x190/${p.id}.png` : p.img || null)}
+          faceUrl={(p) => p.img || null}
           onPick={onPick} onClose={() => setFull(false)} />
       )}
     </>
@@ -688,31 +1017,18 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
   const found = q.length > 1 ? cohortRows.map((r) => rowInfo(r)).filter((p) => p.name.toLowerCase().includes(q.toLowerCase())).slice(0, 6) : []
 
   return (
-    <div ref={boxRef}>
-      <div className="lab-charttypes" role="tablist" aria-label="Chart type">
-        {types.map(([k, l, sub]) => (
-          <button key={k} role="tab" aria-selected={ct === k} type="button" className={'lab-ctype' + (ct === k ? ' on' : '')} onClick={() => set({ ct: k === 'scatter' ? null : k, t: null })}>
-            <b>{l}</b><small>{sub.replace('{Nouns}', plural(E.noun)[0].toUpperCase() + plural(E.noun).slice(1))}</small>
-          </button>
-        ))}
-      </div>
-      <div className="lab-inline">
-        {ct === 'scatter' && <>
-          <Field label="Across (x)"><button type="button" className="lab-statbtn" onClick={() => setPicker('x')}>{byKey.get(xk).label}<span aria-hidden="true">▾</span></button></Field>
-          <Field label="Up (y)"><button type="button" className="lab-statbtn" onClick={() => setPicker('y')}>{byKey.get(yk).label}<span aria-hidden="true">▾</span></button></Field>
-          <button type="button" className="lab-linkbtn" onClick={() => set({ x: yk, y: xk })}>Swap axes</button>
-          <button type="button" className="lab-fullbtn" onClick={() => setFull(true)}><span aria-hidden="true">⤢</span> Full screen and zoom</button>
-        </>}
-        {ct !== 'trend' && (
+    <div ref={boxRef} className="lab-chartwrap">
+      {ct !== 'trend' && (
+        <div className="lab-inline">
           <div className="lab-hlsearch">
-            <Field label="Highlight"><input type="search" value={q} placeholder="Find a name" onChange={(e) => setQ(e.target.value)} /></Field>
-            {found.length > 0 && <div className="lab-found">{found.map((p) => <button key={p.id + p.season} type="button" onClick={() => { set({ hl: [...new Set([...(st.hl || []), p.id])] }); setQ('') }}>{p.name} <small>{p.team}</small></button>)}</div>}
+            <span className="lab-searchin"><Icon n="search" /><input type="search" value={q} placeholder={`Highlight a ${E.noun}`} aria-label={`Highlight a ${E.noun}`} onChange={(e) => setQ(e.target.value)} /></span>
+            {found.length > 0 && <div className="lab-found">{found.map((p) => <button key={p.id + p.season} type="button" onClick={() => { set({ hl: [...new Set([...(st.hl || []), p.id])] }); setQ('') }}><Face src={p.img} kind={E.faceKind} size={24} />{p.name} <small>{p.team}</small></button>)}</div>}
           </div>
-        )}
-        {(st.hl || []).length > 0 && ct !== 'trend' && <button type="button" className="lab-linkbtn" onClick={() => set({ hl: null })}>Clear highlights</button>}
-      </div>
-      {ct === 'scatter' && <p className="lab-legend">{posLegend && Object.entries(POS_COLORS).map(([p, c]) => <span key={p}><i style={{ background: c }} />{p}</span>)}<span><i className="dash" />Median of the group shown</span></p>}
-      {(ct === 'bars' || ct === 'swarm') && <p className="lab-legend"><span><i style={{ background: colorAt(10) }} />Low percentile</span><span><i style={{ background: colorAt(50) }} />Middle</span><span><i style={{ background: colorAt(90) }} />High</span>{ct === 'bars' && <span><i className="hatch" />Small sample</span>}</p>}
+          {(st.hl || []).length > 0 && <button type="button" className="lab-linkbtn" onClick={() => set({ hl: null })}>Clear highlights</button>}
+          {ct === 'scatter' && <span className="lab-legend"><span><i className="dash" />Median of the group shown</span></span>}
+          {(ct === 'bars' || ct === 'swarm') && <span className="lab-legend"><span className="lab-ramp"><em>Low percentile</em><i /><em>High</em></span>{ct === 'bars' && <span><i className="hatch" />Small sample</span>}</span>}
+        </div>
+      )}
       {body}
     </div>
   )
@@ -756,16 +1072,16 @@ function TrendView({ home, posOnly, E, st, set, sport, entity, rank, byKey, stat
   // league median line, qualified players
   const med = { id: '_med', name: posOnly ? 'Median' : 'League median', dash: true, color: '#8B9099', points: seasons.map((s) => { const h = data[s]; if (!h || custom) return { season: s, v: null }; const col = h.r.values(rank); if (!col) return { season: s, v: null }; const a = []; col.forEach((v, i) => { if (h.d.q[i] && !miss(v) && (!posOnly || h.d.pos[i] === posOnly)) a.push(v) }); a.sort((x, y) => x - y); return { season: s, v: a.length ? a[Math.floor(a.length / 2)] : null } }) }
   const found = q.length > 1 && data[season] ? data[season].d.name.map((n, i) => [n, i]).filter(([n]) => n.toLowerCase().includes(q.toLowerCase())).slice(0, 6) : []
-  if (custom) return <p className="lab-empty">Over time works on published stats. Pick one in Rank by.</p>
+  if (custom) return <p className="lab-empty">Careers work on published stats. Pick one in the sentence above.</p>
   return (
     <div>
       <div className="lab-inline">
         <Field label="Seasons"><select value={span} onChange={(e) => set({ yrs: e.target.value })}>{[5, 10, 15, 20, 30].map((n) => <option key={n} value={n}>Last {n}</option>)}</select></Field>
         <div className="lab-hlsearch">
-          <Field label={`Add a ${E.noun}`}><input type="search" value={q} placeholder={`Find in ${season}`} onChange={(e) => setQ(e.target.value)} /></Field>
-          {found.length > 0 && <div className="lab-found">{found.map(([n, i]) => <button key={i} type="button" onClick={() => { set({ hl: [...new Set([...ids, data[season].d.id[i]])].slice(0, 6) }); setQ('') }}>{n} <small>{data[season].d.team[i]}</small></button>)}</div>}
+          <span className="lab-searchin"><Icon n="search" /><input type="search" value={q} placeholder={`Add a ${E.noun} from ${season}`} aria-label={`Add a ${E.noun}`} onChange={(e) => setQ(e.target.value)} /></span>
+          {found.length > 0 && <div className="lab-found">{found.map(([n, i]) => <button key={i} type="button" onClick={() => { set({ hl: [...new Set([...ids, data[season].d.id[i]])].slice(0, 6) }); setQ('') }}><Face src={faceOf(E, data[season].d, i)} kind={E.faceKind} size={24} />{n} <small>{data[season].d.team[i]}</small></button>)}</div>}
         </div>
-        <span className="lab-tags">{ids.map((id) => <span key={id} className="lab-tag">{names[id] || id}<button type="button" aria-label="Remove" onClick={() => set({ hl: ids.filter((x) => x !== id) })}>×</button></span>)}</span>
+        <span className="lab-tags">{ids.map((id) => <span key={id} className="lab-tag">{names[id] || id}<button type="button" aria-label="Remove" onClick={() => set({ hl: ids.filter((x) => x !== id) })}><Icon n="x" /></button></span>)}</span>
       </div>
       <p className="lab-legend"><span><i className="dash grey" />{posOnly ? 'Median, qualified ' + (E.posNoun[posOnly] || posOnly) : `League median, qualified ${plural(E.noun)}`}</span><span><i className="hollow" />Small sample</span></p>
       <Trend svgRef={chartRef} width={width} height={narrow ? 380 : Math.round(width * 0.48)} series={[med, ...series]} seasons={seasons} stat={stat(rank)} />
@@ -775,23 +1091,34 @@ function TrendView({ home, posOnly, E, st, set, sport, entity, rank, byKey, stat
 
 // ---- stat picker -------------------------------------------------------------------------
 
-function StatPicker({ stats, E, season, title, onClose, onPick }) {
+function StatPicker({ stats, E, season, title, current, onClose, onPick }) {
   const [q, setQ] = useState('')
+  const [grp, setGrp] = useState('')
   const ref = useRef(null)
-  useEffect(() => { if (ref.current) ref.current.focus(); const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
+  useEffect(() => { if (ref.current && window.innerWidth > 640) ref.current.focus(); const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
+  const gname = (s) => (s.group === 'mine' ? 'Your stats' : E.groups[s.group] || s.group)
+  const allGroups = [...new Set(stats.map(gname))]
   const groups = {}
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   for (const s of stats) {
     const hay = (s.label + ' ' + s.key + ' ' + (s.sub || '') + ' ' + (s.what || '')).toLowerCase()
     if (words.length && !words.every((w) => hay.includes(w))) continue
-    const g = s.group === 'mine' ? 'Your stats' : (E.groups[s.group] || s.group) + (s.sub ? ' · ' + s.sub : '')
+    if (grp && gname(s) !== grp) continue
+    const g = gname(s) + (s.sub && s.group !== 'mine' ? ' · ' + s.sub : '')
     ;(groups[g] || (groups[g] = [])).push(s)
   }
   return (
     <div className="lab-modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="lab-sheet">
-        <div className="lab-sheet-h"><h2>{title}</h2><button type="button" className="lab-x" onClick={onClose} aria-label="Close">×</button></div>
-        <input ref={ref} className="lab-search" type="search" placeholder={`Search ${stats.length} stats: "three", "rim", "turnover"…`} value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="lab-grab" aria-hidden="true" />
+        <div className="lab-sheet-h"><h2>{title}</h2><button type="button" className="lab-x" onClick={onClose} aria-label="Close"><Icon n="x" /></button></div>
+        <span className="lab-searchin big"><Icon n="search" /><input ref={ref} type="search" placeholder={`Search ${stats.length} stats: "three", "rim", "turnover"…`} value={q} onChange={(e) => setQ(e.target.value)} /></span>
+        {allGroups.length > 1 && (
+          <div className="lab-gchips">
+            <button type="button" className={grp ? '' : 'on'} onClick={() => setGrp('')}>All</button>
+            {allGroups.map((g) => <button key={g} type="button" className={grp === g ? 'on' : ''} onClick={() => setGrp(g)}>{g}</button>)}
+          </div>
+        )}
         <div className="lab-statlist">
           {Object.entries(groups).map(([g, list]) => (
             <div key={g} className="lab-sgroup">
@@ -799,9 +1126,12 @@ function StatPicker({ stats, E, season, title, onClose, onPick }) {
               {list.map((s) => {
                 const off = !s.custom && !trackedIn(s, season)
                 return (
-                  <button key={s.key} type="button" className="lab-sopt" onClick={() => onPick(s.key)}>
-                    <b>{s.label}{s.ctx && <em className="lab-ctx">context</em>}{off && <em className="lab-off">from {s.since}</em>}</b>
-                    <small>{s.what}</small>
+                  <button key={s.key} type="button" className={'lab-sopt' + (s.key === current ? ' on' : '')} onClick={() => onPick(s.key)}>
+                    <span>
+                      <b>{s.label}{s.ctx && <em className="lab-ctx">context</em>}{off && <em className="lab-off">from {s.since}</em>}</b>
+                      <small>{s.what}</small>
+                    </span>
+                    {s.key === current && <i className="lab-ck" aria-label="Current">✓</i>}
                   </button>
                 )
               })}
@@ -831,7 +1161,8 @@ function CustomBuilder({ init, stats, posOnly, onClose, onSave }) {
   return (
     <div className="lab-modal" role="dialog" aria-modal="true" aria-label="Make your own stat" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="lab-sheet">
-        <div className="lab-sheet-h"><h2>Make your own stat</h2><button type="button" className="lab-x" onClick={onClose} aria-label="Close">×</button></div>
+        <div className="lab-grab" aria-hidden="true" />
+        <div className="lab-sheet-h"><h2>Invent your own stat</h2><button type="button" className="lab-x" onClick={onClose} aria-label="Close"><Icon n="x" /></button></div>
         <p className="lab-faint">Your stat lives in the link, so anyone you send it to sees the same thing. It is always labelled as yours, not ours.</p>
         <Field label="Name"><input value={name} maxLength={40} placeholder="Two-way wing score" onChange={(e) => setName(e.target.value)} /></Field>
         <div className="lab-seg sm" role="group" aria-label="Kind">
@@ -848,12 +1179,12 @@ function CustomBuilder({ init, stats, posOnly, onClose, onSave }) {
                 </select>
                 <input type="range" min="1" max="5" value={p.w} onChange={(e) => setParts(parts.map((x, j) => (j === i ? { ...x, w: +e.target.value } : x)))} aria-label="Weight" />
                 <span className="lab-w">×{p.w}</span>
-                <button type="button" className="lab-x" aria-label="Remove" onClick={() => setParts(parts.filter((_, j) => j !== i))}>×</button>
+                <button type="button" className="lab-x" aria-label="Remove" onClick={() => setParts(parts.filter((_, j) => j !== i))}><Icon n="x" /></button>
               </div>
             ))}
             {parts.length < 8 && <button type="button" className="lab-linkbtn" onClick={() => setParts([...parts, { key: stats.find((s) => !s.ctx).key, w: 1 }])}>+ Add a stat</button>}
             {!posOnly && <div className="lab-inline">
-              <span className="lab-lab">Percentiles vs</span>
+              <span className="lab-faint">Percentiles vs</span>
               <div className="lab-seg sm" role="group">
                 <button type="button" className={pool === 'league' ? 'on' : ''} onClick={() => setPool('league')}>League</button>
                 <button type="button" className={pool === 'pos' ? 'on' : ''} onClick={() => setPool('pos')}>Own position</button>
@@ -863,15 +1194,15 @@ function CustomBuilder({ init, stats, posOnly, onClose, onSave }) {
         ) : (
           <>
             <p className="lab-faint">Arithmetic on the values: + − × ÷ and brackets, with stat keys. Example: <code>pts / tov</code> or <code>(ast + stl) * 2</code>.</p>
-            <input className="lab-search" value={expr} placeholder="ast / tov" onChange={(e) => setExpr(e.target.value)} aria-label="Formula" />
+            <input className="lab-input" value={expr} placeholder="ast / tov" onChange={(e) => setExpr(e.target.value)} aria-label="Formula" />
             {error && <p className="lab-error">{error}</p>}
             <Field label="Look up a key"><input type="search" value={q} placeholder="Search stats" onChange={(e) => setQ(e.target.value)} /></Field>
             <div className="lab-keys">{matches.map((s) => <button key={s.key} type="button" onClick={() => { setExpr((expr ? expr + ' ' : '') + s.key); setQ('') }}><code>{s.key}</code> {s.label}</button>)}</div>
           </>
         )}
         <div className="lab-sheet-f">
-          <button type="button" className="lab-act" onClick={onClose}>Cancel</button>
-          <button type="button" className="lab-go" disabled={!can} onClick={() => onSave({ name: name.trim(), kind, pool, parts, expr })}>Save and rank by it</button>
+          <button type="button" className="lab-btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="lab-btn navy" disabled={!can} onClick={() => onSave({ name: name.trim(), kind, pool, parts, expr })}>Save and rank by it</button>
         </div>
       </div>
     </div>
@@ -912,6 +1243,6 @@ function EditTitle({ value, onChange }) {
   const [edit, setEdit] = useState(false)
   if (edit) return <input className="lab-title" autoFocus value={value} aria-label="Title" onChange={(e) => onChange(e.target.value)} onBlur={() => setEdit(false)} onKeyDown={(e) => e.key === 'Enter' && setEdit(false)} />
   return (
-    <h2 className="lab-titleh">{value} <button type="button" className="lab-x" onClick={() => setEdit(true)} aria-label="Rename this view">rename</button></h2>
+    <h2 className="lab-titleh"><button type="button" className="lab-titlebtn" onClick={() => setEdit(true)} title="Rename this view">{value}</button></h2>
   )
 }

@@ -390,3 +390,18 @@ export function toCSV(head, rows) {
   const cell = (x) => { const s = x == null ? '' : String(x); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }
   return [head, ...rows].map((r) => r.map(cell).join(',')).join('\n')
 }
+
+// ---- photos -------------------------------------------------------------------------------
+
+// A row's photo: the file's own img, else its photo key through the entity's templates (see
+// scripts/lib/lab-faces.mjs, which writes both and holds the same rule). null means no photo on
+// the row's own Savant page either; the Lab then draws a plain silhouette or shield.
+export function faceUrl(faces, k) {
+  if (!faces || !k) return null
+  for (const [pre, tpl] of faces) if (String(k).startsWith(pre)) return tpl.replace('{k}', String(k).slice(pre.length))
+  return null
+}
+export function faceOf(E, d, i) {
+  if (d.img && d.img[i]) return d.img[i]
+  return faceUrl(E.faces, d.hk && d.hk[i])
+}

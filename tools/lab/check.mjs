@@ -13,6 +13,8 @@
 //   4. a missing stat stays blank (never 0), presets name real stats, custom stats behave
 //   5. the failure case: with no connector files the Lab is skipped, not half-written, and the
 //      build is not failed
+//   6. photos: each row's photo is the one its own Savant page shows (same source, same rule),
+//      no photo where the page has none, and the page and the build read keys the same way
 
 import vm from 'node:vm'
 import { test } from 'node:test'
@@ -26,7 +28,8 @@ import '../../public/savant-cbb.js'
 import '../../public/savant-cfb.js'
 import { writeAll } from '../../scripts/lib/savant-api.mjs'
 import { writeLabData } from '../../scripts/lib/lab-data.mjs'
-import { evalFormula, filterRows, makeRanker, parseFormula, percentile } from '../../src/lab/engine.js'
+import { evalFormula, faceOf, faceUrl as faceUrlClient, filterRows, makeRanker, parseFormula, percentile } from '../../src/lab/engine.js'
+import { faceUrl as faceUrlBuild } from '../../scripts/lib/lab-faces.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PUB = path.join(ROOT, 'public')
@@ -626,6 +629,90 @@ test('International teams: the page\'s rank (net, offense, defense) and a plain 
     }
   }
   assert.ok(n > 10000, `only ${n}`)
+})
+
+// ---- photos ---------------------------------------------------------------------------------
+
+const labMeta = (sp) => J(path.join(dist, `lab-data/${sp}/meta.json`))
+const labFile = (sp, ek, s) => J(path.join(dist, `lab-data/${sp}/${ek}/${s}.json.gz`))
+
+test('photos: the page reads a key exactly as the build writes it', () => {
+  const faces = [['/', '/{k}'], ['br/', 'https://br/{k}.jpg'], ['', 'https://x/{k}.png']]
+  for (const k of ['/goat.png', 'br/adelmri01c', '1630173', 'n/1/2/260x190/3']) assert.equal(faceUrlClient(faces, k), faceUrlBuild(faces, k), k)
+  assert.equal(faceUrlClient(faces, null), null)
+  assert.equal(faceUrlClient(null, '123'), null)
+})
+
+test('photos: every photo key lines up with its row, and a row\'s photo is its page\'s', () => {
+  let checked = 0
+  for (const sp of ['nba', 'cbb', 'nfl', 'cfb', 'ufc', 'intl']) {
+    const M = labMeta(sp)
+    for (const [ek, E2] of Object.entries(M.entities)) {
+      assert.ok(['person', 'team'].includes(E2.faceKind), `${sp}/${ek} kind`)
+      for (const s of E2.seasons.slice(0, 3)) {
+        const d = labFile(sp, ek, s)
+        if (d.hk) assert.equal(d.hk.length, d.id.length, `${sp}/${ek}/${s}`)
+        if (d.hk) assert.ok(E2.faces, `${sp}/${ek} has keys but no templates`)
+        for (let i = 0; i < d.id.length; i++) { const u = faceOf(E2, d, i); if (u) { assert.match(u, /^(https:\/\/|\/goat\.png$)/, `${sp}/${ek} ${d.name[i]}`); checked++ } }
+      }
+    }
+  }
+  assert.ok(checked > 10000, `only ${checked}`)
+})
+
+test('photos: hand-checked rows match each Savant page\'s own rule', () => {
+  // NBA player: NBA Savant's cdn.nba.com headshot by player id
+  const nbaE = labMeta('nba').entities.player
+  const nba = labFile('nba', 'player', nbaE.open)
+  const curry = nba.name.indexOf('Stephen Curry')
+  assert.equal(faceOf(nbaE, nba, curry), 'https://cdn.nba.com/headshots/nba/latest/260x190/201939.png')
+  // NBA coach: the Coaching page's headEntry/headSrc for that season
+  const H = J(path.join(PUB, 'bcs/heads.json'))
+  const cE = labMeta('nba').entities.coach
+  const c = labFile('nba', 'coach', cE.open)
+  let coachChecked = 0
+  for (let i = 0; i < c.id.length; i++) {
+    const L = H.p[c.id[i]]; if (!L) continue
+    let e = null; for (const x of L) { if (x[0] <= parseInt(cE.open, 10)) e = x; else break } e = e || L[0]
+    const want = !e || e[2] === 2 || !e[1] ? null : e[1].startsWith('br/') ? `https://www.basketball-reference.com/req/202106291/images/headshots/${e[1].slice(3)}.jpg` : /^(\d+)\/(\d+)\/(\d+)$/.test(e[1]) ? e[1].replace(/^(\d+)\/(\d+)\/(\d+)$/, 'https://cdn.nba.com/headshots/nba/$1/$2/260x190/$3.png') : `https://cdn.nba.com/headshots/nba/latest/260x190/${e[1]}.png`
+    assert.equal(faceOf(cE, c, i), want, c.name[i]); coachChecked++
+  }
+  assert.ok(coachChecked >= 25)
+  // CBB and CFB players: the card's own photo flag (M.COL.head), ESPN by id; none without it
+  for (const [sp, M, sub] of [['cbb', globalThis.SavantCBB, 'mens-college-basketball'], ['cfb', globalThis.SavantCFB, 'college-football']]) {
+    const E2 = labMeta(sp).entities.player
+    const d = labFile(sp, 'player', E2.open)
+    const doc = J(path.join(PUB, sp, 's', `${E2.open}.json.gz`))
+    const head = new Map(doc.players.map((r) => [String(r[M.COL.id]), !!r[M.COL.head]]))
+    let yes = 0, no = 0
+    d.id.forEach((id, i) => {
+      const u = faceOf(E2, d, i)
+      if (head.get(id)) { assert.equal(u, `https://a.espncdn.com/i/headshots/${sub}/players/full/${id}.png`); yes++ } else { assert.equal(u, null, `${sp} ${d.name[i]} has no photo on the card`); no++ }
+    })
+    assert.ok(yes > 1000 && no > 0, `${sp} ${yes}/${no}`)
+  }
+  // NFL players: NFL Savant's season photo, none where it shows only the blank helmet
+  const nflE = labMeta('nfl').entities.player
+  const nfl = labFile('nfl', 'player', nflE.open)
+  const NH = J(path.join(PUB, 'football-savant-heads.json')).p
+  let blank = 0
+  nfl.id.forEach((id, i) => {
+    const L = NH[id]; if (!L || id === '00-0019596') return
+    let e = null; for (const x of L) { if (x[0] <= parseInt(nflE.open, 10)) e = x; else break } e = e || L[0]
+    if (e[2] === 2 || !e[1]) { assert.equal(faceOf(nflE, nfl, i), null); blank++ } else { const k = String(e[1]); const want = k.startsWith('http') ? k : 'https://static.www.nfl.com/image/' + (k.startsWith('u/') ? 'upload' : 'private') + '/f_auto,q_auto,w_420/league/' + k.replace(/^u\//, ''); assert.equal(faceOf(nflE, nfl, i), want, nfl.name[i]) }
+  })
+  assert.ok(blank > 0, 'NFL players with only the blank helmet get no photo')
+  // UFC: UFC Savant's ESPN id for the fighter
+  const uE = labMeta('ufc').entities.player
+  const u = labFile('ufc', 'player', uE.open)
+  const F = J(path.join(PUB, 'ufc-savant-data.json')).fighters
+  u.id.forEach((id, i) => { const h = F[id] && F[id].h; assert.equal(faceOf(uE, u, i), h ? `https://a.espncdn.com/combiner/i?img=/i/headshots/mma/players/full/${h}.png&w=120&h=88&scale=crop` : null, u.name[i]) })
+  // pages with no photos at all: no photo here either
+  for (const [sp, ek] of [['nba', 'gm'], ['nfl', 'coach'], ['nfl', 'caller'], ['intl', 'nextgen']]) {
+    const E2 = labMeta(sp).entities[ek]
+    const d = labFile(sp, ek, E2.open)
+    assert.ok(d.id.every((_, i) => faceOf(E2, d, i) == null), `${sp}/${ek}`)
+  }
 })
 
 test.after(() => rmSync(dist, { recursive: true, force: true }))
