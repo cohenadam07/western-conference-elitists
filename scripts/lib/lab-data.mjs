@@ -1079,8 +1079,185 @@ export function buildCbbCoaches({ publicDir }) {
   return buildCoachEntity({ dir: path.join(publicDir, 'cbcs'), ext: '.gz', who: 'D1 head coaches', product: 'CBB Coaching Savant', link: '/cbb-coaching-savant#c={id}', teamName: (t) => school[String(t)] || String(t) })
 }
 
+// ---- NFL Coaching Savant ---------------------------------------------------------------
+//
+// Two entities, both from the connector files savant-api-coaching.mjs writes from the page's
+// data (dist/savant-api/coaching/v1), with the page's own stored percentiles:
+//   coach   head coaches' careers since 1999, against the head coaches with 3+ seasons
+//           (fourth-down stats: 48+ games in the model's seasons). A coach under the line
+//           is listed with his record and has no percentile, as on the page.
+//   caller  play-callers' unit seasons from 2018: one row per team, side and caller, ranked
+//           against that season's units on the same side with enough snaps.
+const NFL_COACH_UNITS = { pct1: 'pct1', num0: 'num0', num1: 'f1', num2: 'f2', sgn1: 'fs1', sgn2: 'us2', sgn3: 'fs3', sec: 'sec' }
+const nflCoachStat = (m, extra) => ({
+  key: m.key, label: m.label, group: m.group, sub: '', unit: NFL_COACH_UNITS[m.unit] || m.unit, lower: !!m.lowerIsBetter,
+  since: m.since ? String(m.since) : '', thr: 0, what: m.what || '', formula: '', source: '', sample: '', ...extra,
+})
+
+export function buildNflCoaches({ dist }) {
+  const dir = path.join(dist, 'savant-api', 'coaching', 'v1')
+  const meta = readJson(path.join(dir, 'meta.json'))
+  const people = readJson(path.join(dir, 'profiles', 'all.json.gz')).people
+  const stats = meta.metrics.map((m) => nflCoachStat(m, { ctx: m.group === 'Style', source: meta.source }))
+  // a coach the page does not rank still shows his record (the profile's own fields)
+  const plain = { winpct: 'winpct', waa: 'waa', pw: 'pw' }
+  const R = Object.values(people).filter((x) => x.hc).map((x) => ({ name: x.name, hc: x.hc }))
+    .sort((a, b) => (b.hc.w + b.hc.l + b.hc.t) - (a.hc.w + a.hc.l + a.hc.t) || a.name.localeCompare(b.name))
+  const v = {}, xp = {}, pc = { league: {} }
+  for (const st of stats) {
+    const out = R.map((r) => {
+      const m = r.hc.m[st.key]
+      if (m && !miss(m[0])) return +m[0]
+      if (!r.hc.qualified && plain[st.key] && !miss(r.hc[plain[st.key]])) return +r.hc[plain[st.key]]
+      return null
+    })
+    if (!out.some((x) => x != null)) continue
+    v[st.key] = out
+    pc.league[st.key] = R.map((r) => (r.hc.m[st.key] ? r.hc.m[st.key][1] ?? null : null))
+    // a value with no stored percentile is outside the stat's pool (not ranked, as on the page)
+    const out2 = R.map((r, i) => i).filter((i) => out[i] != null && pc.league[st.key][i] == null)
+    if (out2.length) xp[st.key] = out2
+  }
+  const g = R.map((r) => r.hc.w + r.hc.l + r.hc.t)
+  v.g = g
+  const file = {
+    schema: LAB_SCHEMA, sport: 'nfl', entity: 'coach', season: 'career', through: meta.through || null, in_progress: false,
+    id: R.map((r) => r.name), name: R.map((r) => r.name), team: R.map((r) => r.hc.teams.join('/')), pos: R.map(() => ''),
+    age: R.map(() => null), exp: R.map((r) => r.hc.seasons), q: R.map((r) => (r.hc.qualified ? 1 : 0)), gp: g, min: g,
+    rec: R.map((r) => `${r.hc.w}-${r.hc.l}${r.hc.t ? '-' + r.hc.t : ''}`), v, xp, pc,
+  }
+  const has = (k) => stats.some((s) => s.key === k)
+  const firstHas = (...ks) => ks.filter(has)
+  const entity = {
+    label: 'Head coaches',
+    noun: 'coach',
+    product: meta.name,
+    source: meta.source + '.',
+    sizeLabel: 'Games coached',
+    seasons: ['career'],
+    seasonLabels: { career: `Career, ${meta.firstSeason} on` },
+    seasonWord: 'Span',
+    noRange: true,
+    chartTypes: ['scatter', 'bars', 'swarm'],
+    info: { career: { rows: R.length, qualified: R.filter((r) => r.hc.qualified).length, in_progress: false } },
+    open: 'career',
+    windows: [],
+    windowLabels: {},
+    bases: [['league', `Head coaches with ${meta.rules.minSeasons}+ seasons`], ['cohort', 'Your filters']],
+    pool: `head coaches with ${meta.rules.minSeasons}+ seasons since ${meta.firstSeason}`,
+    qualify: `Ranked: ${meta.rules.minSeasons}+ seasons as a head coach since ${meta.firstSeason}; fourth-down stats need ${meta.rules.d4MinGames}+ games from ${meta.rules.d4From}. Coaches under the line show their record, unranked. Grey bars are tendencies (how much, not how good).`,
+    groups: meta.groups,
+    filters: ['exp', 'min'],
+    expLabel: 'Seasons as a head coach',
+    minStat: { key: 'g', label: 'Min games' },
+    link: '/nfl-coaching-savant#c={id}',
+    stats,
+    presets: [
+      { name: 'Best coaches', rank: 'waa', cols: firstHas('winpct', 'porate', 'pw', 'mov_oe', 'off_epa', 'def_epa') },
+      { name: 'Best offences', rank: 'off_epa', cols: firstHas('winpct', 'pass_rate', 'proe', 'early_pass', 'sec_play') },
+      { name: 'Best defences', rank: 'def_epa', cols: firstHas('winpct', 'waa', 'st_epa') },
+      { name: 'Fourth-down aggression', rank: 'go_oe', cols: firstHas('go_rate', 'd4_follow', 'd4_follow_p', 'd4_lost_g', 'd4_rash') },
+      { name: 'Pass-happy', rank: 'proe', cols: firstHas('pass_rate', 'early_pass', 'shotgun', 'nohuddle', 'sec_play') },
+    ].filter((p) => has(p.rank)).map((p) => ({ ...p, cols: p.cols.filter((k) => k !== p.rank).slice(0, 5) })),
+    charts: [['off_epa', 'def_epa', 'Whose offences score, and whose defences stop people?'], ['proe', 'go_oe', 'Who throws more, and who goes for it?'], ['waa', 'winpct', 'Who beats the market?']].filter((c) => has(c[0]) && has(c[1])),
+    defaults: { rank: 'winpct', cols: firstHas('waa', 'porate', 'pw', 'off_epa', 'def_epa', 'proe') },
+  }
+  return { entity, files: { 'coach/career.json.gz': file } }
+}
+
+export function buildNflCallers({ dist }) {
+  const dir = path.join(dist, 'savant-api', 'coaching', 'v1')
+  const meta = readJson(path.join(dir, 'meta.json'))
+  const oKeys = new Set(meta.unitMetrics.O.map((m) => m.key))
+  // a defensive stat that shares a key with an offensive one (pass_epa, success...) is its own
+  // stat here: it means the other thing and runs the other way
+  const dKey = (k) => (oKeys.has(k) ? 'd_' + k : k)
+  const stats = [
+    ...meta.unitMetrics.O.map((m) => ({ ...nflCoachStat(m, { ctx: !!m.style, positions: ['OFF'] }), group: 'Offence: ' + m.group })),
+    ...meta.unitMetrics.D.map((m) => ({ ...nflCoachStat(m, { ctx: !!m.style, positions: ['DEF'] }), key: dKey(m.key), group: 'Defence: ' + m.group })),
+  ]
+  const srcKey = (st) => (st.positions[0] === 'DEF' && st.key.startsWith('d_') && oKeys.has(st.key.slice(2)) ? st.key.slice(2) : st.key)
+  const seasons = meta.rules.unitSeasons.map(String).sort().reverse()
+  const files = {}, info = {}
+  const seen = {}
+  const all = {}
+  for (const s of seasons.slice().reverse()) {
+    const f = path.join(dir, 'units', `${s}.json.gz`)
+    if (!existsSync(f)) continue
+    const doc = readJson(f)
+    const U = Object.values(doc.units).sort((a, b) => (a.side < b.side ? -1 : a.side > b.side ? 1 : b.plays - a.plays))
+    // season number as a play-caller on that side, counted from the first unit season
+    const exp = U.map((u) => {
+      const k = u.caller + '|' + u.side
+      if (!seen[k] || seen[k].last !== s) seen[k] = { n: (seen[k] ? seen[k].n : 0) + 1, last: s }
+      return seen[k].n
+    })
+    const v = {}, pc = { pos: {} }
+    for (const st of stats) {
+      const sk = srcKey(st), side = st.positions[0] === 'DEF' ? 'D' : 'O'
+      const out = U.map((u) => (u.side === side && u.m[sk] && !miss(u.m[sk][0]) ? +u.m[sk][0] : null))
+      if (!out.some((x) => x != null)) continue
+      v[st.key] = out
+      pc.pos[st.key] = U.map((u, i) => (out[i] == null ? null : u.m[sk][1] ?? null))
+    }
+    v.plays = U.map((u) => u.plays)
+    all[s] = {
+      schema: LAB_SCHEMA, sport: 'nfl', entity: 'caller', season: s, through: doc.week ? `Week ${doc.week}` : null, in_progress: doc.week != null,
+      id: U.map((u) => u.caller), name: U.map((u) => u.caller + (u.sure ? '' : ' (?)')), team: U.map((u) => u.team), pos: U.map((u) => (u.side === 'D' ? 'DEF' : 'OFF')),
+      age: U.map(() => null), exp, q: U.map((u) => (u.small ? 0 : 1)), gp: U.map((u) => u.games), min: U.map((u) => u.plays), v, pc,
+    }
+    info[s] = { rows: U.length, qualified: U.filter((u) => !u.small).length, in_progress: doc.week != null }
+  }
+  for (const s of seasons) if (all[s]) files[`caller/${s}.json.gz`] = all[s]
+  const live = seasons.filter((s) => all[s])
+  const has = (k) => stats.some((x) => x.key === k)
+  const pick = (...ks) => ks.filter(has)
+  const byPos = {
+    OFF: { rank: 'off_epa', cols: pick('pass_epa', 'run_epa', 'success', 'explosive', 'proe', 'motion'), chart: ['pass_epa', 'run_epa', 'Who can throw it, and who can run it?'] },
+    DEF: { rank: 'def_epa', cols: pick('d_pass_epa', 'd_run_epa', 'd_success', 'pressure', 'blitz', 'man'), chart: ['d_pass_epa', 'd_run_epa', 'Who stops the pass, and who stops the run?'] },
+  }
+  const entity = {
+    label: 'Play-callers',
+    noun: 'play-caller',
+    product: meta.name,
+    source: meta.source + '.',
+    sizeLabel: 'Snaps',
+    seasons: live,
+    info,
+    open: info[live[0]].in_progress && info[live[0]].qualified < 20 && live[1] ? live[1] : live[0],
+    windows: [],
+    windowLabels: {},
+    positions: ['OFF', 'DEF'],
+    posLabels: { OFF: 'Offence', DEF: 'Defence' },
+    posNoun: { OFF: 'offensive play-callers', DEF: 'defensive play-callers' },
+    posWord: 'Side',
+    posRequired: true,
+    bases: [['pos', 'That season, same side'], ['cohort', 'Your filters']],
+    pool: "that season's play-callers on the same side",
+    qualify: 'Ranked: units with enough snaps to rank, against the same season and side. A name marked (?) is a play-caller the record does not confirm. Grey bars are tendencies (how much, not how good).',
+    groups: [...meta.unitGroups.O.map((g) => 'Offence: ' + g), ...meta.unitGroups.D.map((g) => 'Defence: ' + g)],
+    filters: ['team', 'pos', 'exp', 'min'],
+    expLabel: 'Season calling plays on that side, from 2018 (1 = first)',
+    minStat: { key: 'plays', label: 'Min snaps' },
+    link: '/nfl-coaching-savant#c={id}',
+    stats,
+    presets: [
+      { name: 'Best offences', pos: 'OFF', rank: 'off_epa', cols: byPos.OFF.cols },
+      { name: 'Pass-happy', pos: 'OFF', rank: 'proe', cols: pick('pass_rate', 'early_proe', 'sec_play', 'nohuddle', 'off_epa') },
+      { name: 'Motion and play-action', pos: 'OFF', rank: 'motion', cols: pick('pa', 'rpo', 'screen', 'pass_epa', 'off_epa') },
+      { name: 'Best defences', pos: 'DEF', rank: 'def_epa', cols: byPos.DEF.cols },
+      { name: 'Blitz-heavy', pos: 'DEF', rank: 'blitz', cols: pick('pressure', 'rush5', 'c0', 'man', 'def_epa') },
+      { name: 'Man coverage', pos: 'DEF', rank: 'man', cols: pick('c1', 'c0', 'two_high', 'd_pass_epa', 'def_epa') },
+    ].filter((p) => has(p.rank)),
+    charts: [],
+    byPos,
+    defaults: { pos: 'OFF', rank: 'off_epa', cols: byPos.OFF.cols },
+  }
+  return { entity, files }
+}
+
 // Extra entities hang off a sport already built; one that fails is left out, the sport stays.
-const LAB_EXTRAS = { nba: [['coach', buildNbaCoaches]], cbb: [['coach', buildCbbCoaches]] }
+const LAB_EXTRAS = { nba: [['coach', buildNbaCoaches]], cbb: [['coach', buildCbbCoaches]], nfl: [['coach', buildNflCoaches], ['caller', buildNflCallers]] }
 
 // ---- writing --------------------------------------------------------------------------
 

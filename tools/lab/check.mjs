@@ -398,4 +398,50 @@ test('Coaches: stored percentiles pass through; the Lab\'s own ranking agrees wi
   }
 })
 
+test('NFL coaches and play-callers: the page\'s stored percentiles, and the Lab\'s own ranking agrees', () => {
+  const E0 = J(path.join(dist, 'lab-data/nfl/meta.json')).entities
+  const api = path.join(dist, 'savant-api/coaching/v1')
+  const people = J(path.join(api, 'profiles/all.json.gz')).people
+  // hand cases straight from the connector files
+  const reid = people['Andy Reid'].hc
+  const d = J(path.join(dist, 'lab-data/nfl/coach/career.json.gz'))
+  const i = d.id.indexOf('Andy Reid')
+  assert.ok(i >= 0 && d.q[i] === 1)
+  assert.equal(d.v.winpct[i], reid.m.winpct[0])
+  assert.equal(d.rec[i], `${reid.w}-${reid.l}-${reid.t}`)
+  const unranked = Object.values(people).find((x) => x.hc && !x.hc.qualified)
+  const j = d.id.indexOf(unranked.name)
+  assert.ok(j >= 0 && d.q[j] === 0 && d.v.winpct[j] === unranked.hc.winpct, 'an unranked coach keeps his record')
+  for (const [ent, pool] of [['coach', 'league'], ['caller', 'pos']]) {
+    const E = E0[ent]
+    assert.ok(E && E.seasons.length, `nfl ${ent} missing`)
+    let n = 0, off = 0, through = 0
+    for (const s of E.seasons) {
+      const f = J(path.join(dist, `lab-data/nfl/${ent}/${s}.json.gz`))
+      const R = makeRanker(f, E.stats, {})
+      for (const st of E.stats) {
+        if (!f.v[st.key]) continue
+        for (let k = 0; k < f.id.length; k++) {
+          const want = f.pc[pool][st.key][k]
+          if (want == null) continue
+          n++
+          if (R.pct(st.key, k, pool) !== want) through++
+          const coh = filterRows(f, { qualOnly: true, pos: pool === 'pos' ? f.pos[k] : 'All' })
+          if (R.pct(st.key, k, 'cohort', coh) !== want) off++
+        }
+      }
+    }
+    assert.ok(n > 1000, `nfl ${ent}: only ${n} percentiles`)
+    assert.equal(through, 0, `nfl ${ent}: ${through} stored percentiles not passed through`)
+    assert.equal(off, 0, `nfl ${ent}: ${off} of ${n} recomputed percentiles differ`)
+  }
+  // a 2025 unit straight from its file: a defensive stat that shares an offensive key
+  const u = Object.values(J(path.join(api, 'units/2025.json.gz')).units).find((x) => x.side === 'D' && !x.small)
+  const c = J(path.join(dist, 'lab-data/nfl/caller/2025.json.gz'))
+  const r = c.id.findIndex((id, k) => id === u.caller && c.team[k] === u.team && c.pos[k] === 'DEF')
+  assert.equal(c.v.d_pass_epa[r], u.m.pass_epa[0])
+  assert.equal(c.pc.pos.d_pass_epa[r], u.m.pass_epa[1])
+  assert.equal(c.v.pass_epa[r], null, 'an offensive stat is blank for a defence')
+})
+
 test.after(() => rmSync(dist, { recursive: true, force: true }))

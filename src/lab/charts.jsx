@@ -83,8 +83,8 @@ export function Scatter({ pts, xs, ys, xLabel, yLabel, width = 860, height = 520
         {yt.map((t) => <g key={'y' + t}><line x1={m.l} x2={m.l + W} y1={sy(t)} y2={sy(t)} stroke={LINE} /><text x={m.l - 8} y={sy(t) + 4} textAnchor="end" fontFamily={MONO} fontSize="11" fill={FAINT}>{ys.fmt(t)}</text></g>)}
         <line x1={sx(model.mx)} x2={sx(model.mx)} y1={m.t} y2={m.t + H} stroke="#C2A263" strokeDasharray="4 4" strokeWidth="1.5" />
         <line x1={m.l} x2={m.l + W} y1={sy(model.my)} y2={sy(model.my)} stroke="#C2A263" strokeDasharray="4 4" strokeWidth="1.5" />
-        <text x={m.l + W - 4} y={16} textAnchor="end" fontFamily={MONO} fontSize="10" fill={MUTED} letterSpacing=".08em">{(xs.lower ? 'BETTER ' : 'MORE ') + xLabel.toUpperCase().slice(0, 22) + ' →'}</text>
-        <text x={m.l + 6} y={16} fontFamily={MONO} fontSize="10" fill={MUTED} letterSpacing=".08em">{'↑ ' + yLabel.toUpperCase().slice(0, 26)}</text>
+        <text x={m.l + W - 4} y={16} textAnchor="end" fontFamily={MONO} fontSize="10" fill={MUTED} letterSpacing=".08em">{(xs.lower ? '' : 'MORE ') + xLabel.toUpperCase().slice(0, 22) + ' →' + (xs.lower ? ' (LOWER IS BETTER)' : '')}</text>
+        <text x={m.l + 6} y={16} fontFamily={MONO} fontSize="10" fill={MUTED} letterSpacing=".08em">{'↑ ' + yLabel.toUpperCase().slice(0, 26) + (ys.lower ? ' (LOWER IS BETTER)' : '')}</text>
         {pts.map((p) => {
           const hl = highlight.has(p.id)
           return (
@@ -178,7 +178,7 @@ export function Swarm({ pts, stat, width = 860, height = 260, highlight = new Se
             onMouseLeave={() => setTip(null)} onClick={() => onPick && onPick(o.p)} />
         })}
         {labels.map((l) => <text key={l.id} x={l.lx} y={l.ly} fontFamily={SANS} fontSize="11.5" fontWeight="600" fill={INK} stroke="#fff" strokeWidth="3" paintOrder="stroke">{l.text}</text>)}
-        <text x={width - m.r} y={16} textAnchor="end" fontFamily={MONO} fontSize="10" fill={MUTED} letterSpacing=".08em">{(stat.lower ? 'BETTER' : 'HIGHER') + ' →'}</text>
+        <text x={width - m.r} y={16} textAnchor="end" fontFamily={MONO} fontSize="10" fill={MUTED} letterSpacing=".08em">{'HIGHER →' + (stat.lower ? ' (LOWER IS BETTER)' : '')}</text>
       </svg>
       <Tip tip={tip} />
     </div>
