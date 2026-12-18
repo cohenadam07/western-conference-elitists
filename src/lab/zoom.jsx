@@ -13,6 +13,7 @@ const BG = '#F6F4EF', INK = '#191B1F', MUTED = '#4E535B', FAINT = '#8B9099', LIN
 const MONO = '"IBM Plex Mono", ui-monospace, monospace'
 const SANS = '"IBM Plex Sans", system-ui, sans-serif'
 const K_MAX = 60
+const PAN_KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], a: [-1, 0], d: [1, 0], w: [0, 1], s: [0, -1], A: [-1, 0], D: [1, 0], W: [0, 1], S: [0, -1] }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t) }
 
@@ -63,7 +64,7 @@ export function ZoomScatter({ pts, xs, ys, xLabel, yLabel, title, sub, sizeLabel
     const maxSize = Math.max(1, ...pts.map((p) => (miss(p.size) ? 0 : p.size)))
     const order = pts.map((p, i) => ({ i, z: (highlight.has(p.id) ? 100 : 0) + Math.hypot((p.x - mx) / sdx, (p.y - my) / sdy) })).sort((a, b) => b.z - a.z).map((o) => o.i)
     const view = { k: 1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }
-    S.current = { pts, x0, x1, y0, y1, mx, my, maxSize, order, cur: { ...view }, tgt: { ...view }, w: 0, h: 0, dirty: true, raf: 0, last: 0, drag: null, pointers: new Map(), pinch: null }
+    S.current = { pts, x0, x1, y0, y1, mx, my, maxSize, order, cur: { ...view }, tgt: { ...view }, keys: new Set(), fast: false, panRaf: 0, panLast: 0, w: 0, h: 0, dirty: true, raf: 0, last: 0, drag: null, pointers: new Map(), pinch: null }
   }
 
   const M = { l: 64, r: 24, t: 24, b: 52 }
@@ -258,12 +259,28 @@ export function ZoomScatter({ pts, xs, ys, xLabel, yLabel, title, sub, sizeLabel
     const onKey = (e) => {
       if (e.key === 'Escape') onClose()
       if (e.key === '+' || e.key === '=') zoomBy(1.6)
-      if (e.key === '-') zoomBy(1 / 1.6)
+      if (e.key === '-' || e.key === '_') zoomBy(1 / 1.6)
+      if (e.key === '0') reset()
+      const dir = PAN_KEYS[e.key]
+      if (dir) {
+        e.preventDefault()
+        const s = S.current
+        s.keys.add(e.key)
+        s.fast = e.shiftKey
+        if (!s.panRaf) { s.panLast = 0; s.panRaf = requestAnimationFrame(pan) }
+      }
     }
+    const onKeyUp = (e) => { const s = S.current; s.keys.delete(e.key); s.fast = e.shiftKey }
+    const onBlur = () => S.current.keys.clear()
     const onFs = () => { if (!document.fullscreenElement) onClose() }
     window.addEventListener('keydown', onKey)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onBlur)
     document.addEventListener('fullscreenchange', onFs)
     return () => {
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onBlur)
+      cancelAnimationFrame(S.current.panRaf); S.current.panRaf = 0
       document.body.style.overflow = prev
       window.removeEventListener('keydown', onKey)
       document.removeEventListener('fullscreenchange', onFs)
@@ -280,6 +297,23 @@ export function ZoomScatter({ pts, xs, ys, xLabel, yLabel, title, sub, sizeLabel
     v.cx += ax - g1.dx(px); v.cy += ay - g1.dy(py)
     s.tgt = clampView(v)
     kick()
+  }
+  // arrow keys (or WASD) glide the view while held: about 70% of the screen a second, Shift
+  // doubles it. Moving the target each frame lets the usual easing keep it smooth.
+  const pan = (now) => {
+    const s = S.current
+    s.panRaf = 0
+    if (!s.keys.size) return
+    const dt = s.panLast ? Math.min(50, now - s.panLast) : 16
+    s.panLast = now
+    let dx = 0, dy = 0
+    for (const k of s.keys) { const d = PAN_KEYS[k]; if (d) { dx += d[0]; dy += d[1] } }
+    const g = geo(s.tgt)
+    const sp = (s.fast ? 1.4 : 0.7) * dt / 1000
+    s.tgt = clampView({ ...s.tgt, cx: s.tgt.cx + dx * g.spanX * sp, cy: s.tgt.cy + dy * g.spanY * sp })
+    kick()
+    setTip(null)
+    s.panRaf = requestAnimationFrame(pan)
   }
   const zoomBy = (f) => { const s = S.current; zoomAt(M.l + (s.w - M.l - M.r) / 2, M.t + (s.h - M.t - M.b) / 2, f) }
   const reset = () => { const s = S.current; s.tgt = clampView({ k: 1, cx: (s.x0 + s.x1) / 2, cy: (s.y0 + s.y1) / 2 }); kick() }
@@ -386,7 +420,7 @@ export function ZoomScatter({ pts, xs, ys, xLabel, yLabel, title, sub, sizeLabel
       </div>
       <div className="lab-zoom-f">
         <span>{Object.entries(POS).filter(([k]) => pts.some((p) => p.pos === k)).map(([k, c]) => <span key={k} className="lab-zoom-key"><i style={{ background: c }} />{k}</span>)}<span className="lab-zoom-key"><i className="dash" />Median</span></span>
-        <span className="lab-faint">{stage} · scroll or pinch to zoom, drag to move, double-click to dive in, Esc to close</span>
+        <span className="lab-faint">{stage} · scroll or pinch to zoom, drag or arrow keys to move (Shift is faster), +/− to zoom, double-click to dive in, Esc to close</span>
       </div>
     </div>
   )
