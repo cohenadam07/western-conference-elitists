@@ -349,7 +349,7 @@ test('the handshake and tool list are what a directory reviewer expects', async 
     'nfl_player_games', 'nfl_player_splits', 'nfl_search_coaches', 'nfl_search_players', 'nfl_team_profile',
     'savant_data', 'savant_dictionary',
     'ufc_get_fighter_profile', 'ufc_get_upcoming_cards', 'ufc_leaderboard', 'ufc_matchup', 'ufc_search_fighters',
-    'wce_get_article', 'wce_get_big_board', 'wce_get_dynasty_rankings', 'wce_get_news', 'wce_get_trending', 'wce_search_articles', 'wce_whats_new',
+    'wce_check_numbers', 'wce_get_article', 'wce_get_big_board', 'wce_get_dynasty_rankings', 'wce_get_news', 'wce_get_trending', 'wce_search_articles', 'wce_whats_new',
   ])
   // What an assistant is handed before anyone asks anything: names, descriptions and input
   // shapes. Kept in check, because every conversation with the connector on pays for it.

@@ -40,3 +40,5 @@ Use this shape, in plain sentences:
 8. **Data through** date and the wcehoops.com link.
 
 Leave a section out rather than fill it with a low-sample or untracked number, and say why it's missing.
+
+Before sending, run the `check-numbers` skill on the report.

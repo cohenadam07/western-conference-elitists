@@ -155,6 +155,7 @@ import { tools as pro } from './_query.js'
 import { tools as analysis, ANALYSIS_TOOLS, REPLACED } from './_analysis.js'
 import { nbaOnly, teamNote, notFoundNote } from './_ambiguous.js'
 import { skillsFor } from './_skills.js'
+import { checkTool } from './_check.js'
 
 const SECTIONS = [basketball, basketballLists, fantasy, bcoaching, gm, football, footballLists, footballGames, coaching, ufc, draft, cbb, cbcoaching, cfb, intl, dataroom, site]
 const PRO_SECTIONS = [pro]
@@ -204,7 +205,7 @@ function keyIn(req) {
   }
 }
 
-const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.12.0' }
+const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.13.1' }
 
 // Claude's client keeps only the first 4,096 characters of a server's instructions (Nov 25 2026: the text
 // was cut at "...listed as not tracked rat", character 4,096). So the rules a model must follow come first,
@@ -213,8 +214,8 @@ const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops
 const INSTRUCTIONS = [
   'Western Conference Elitists (wcehoops.com): sports analytics in the style of Baseball Savant, plus the site\'s own news, articles and rankings.',
   'Rules. Some names belong to both an NBA team and a D1 college team: Oklahoma (the Thunder or the Sooners), Memphis, Utah, Houston, Indiana, Miami, Charlotte, Denver, Portland, Washington, Minnesota, Milwaukee and others; when the league is not clear from the person or the conversation, ask them which team they mean before answering; do not assume.',
-  'Every percentile belongs to a pool, and each result names it: a percentile is only meaningful with its pool.',
-  'Low sample means below the stat\'s stabilization threshold. A stat a season did not track is listed as not tracked, never as zero. Results give the date of their data and link the matching wcehoops.com page. Name searches ignore accents and punctuation and tolerate small typos.',
+  'Every percentile belongs to a pool, which each result names. Check every number with wce_check_numbers before sending; never one from memory.',
+  'Low sample means below the stat\'s stabilization threshold. A stat a season did not track is listed as not tracked, never as zero. Results give the date of their data and link the matching wcehoops.com page. Name searches ignore accents and punctuation and tolerate typos.',
   'Tools by prefix. nba_: NBA Savant, players 1979-80 on as percentiles vs the league and vs their position; leaderboards, All-Savant Team, careers, splits, the 30-team table; nba_team_profile and nba_lineups rate teams and lineups; nba_fantasy_, nba_injury_report and nba_schedule are its fantasy side.',
   'NBA Coaching Savant (the nba_ coach and coaching tools): every head coach since 1946-47; Rotation Map, lineups from their parts, timeouts, challenges, wins vs talent and the market, coaching tree.',
   'NBA GM Savant (the nba_ gm tools): every front-office head since 1979-80; GM Value Added, decisions graded then and in hindsight, asset trees.',
@@ -236,7 +237,7 @@ const ABOUT_KEY = {
   unknown: 'The key in this connection\'s address is not one wcehoops.com knows, so it is being served like the public address. If the person asks, a working key is emailed free from https://wcehoops.com/#ai.',
   unchecked: '',
 }
-const ABOUT_ANALYSIS = 'It also opens WCE Pro analysis: savant_sql (read-only SQL over every Data Room table and season) and savant_analyze (studies), for whole-league, multi-season or interval questions. Here savant_sql replaces savant_data and savant_dictionary: where a tool says savant_dictionary, call savant_sql with dictionary: {sport, table}, and read a table\'s columns that way before writing SQL.'
+const ABOUT_ANALYSIS = 'It also opens WCE Pro analysis: savant_sql (read-only SQL over every Data Room table) and savant_analyze (studies), for whole-league, multi-season or interval questions. Here savant_sql replaces savant_data and savant_dictionary: where a tool says savant_dictionary, call savant_sql with dictionary: {sport, table}, and read a table\'s columns before writing SQL.'
 export const instructionsFor = (state, { analysis: withAnalysis = false } = {}) => [INSTRUCTIONS, ABOUT_KEY[state] || '', withAnalysis ? ABOUT_ANALYSIS : ''].filter(Boolean).join(' ')
 
 // Run a tool and turn what it returns, or throws, into an MCP result. A SavantError carries
@@ -264,7 +265,9 @@ export function buildServer(key = { state: 'none' }) {
   // season; dictionary: {sport, table}), so they are not listed twice: that keeps the listing under the
   // 90,000-character cap (tools/analysis/check.mjs).
   const base = key.state === 'valid' ? [...SECTIONS, ...PRO_SECTIONS] : SECTIONS
-  const sections = withAnalysis ? [...base.map((sec) => sec.filter((t) => !REPLACED.includes(t.name))), analysis] : base
+  const listed = withAnalysis ? [...base.map((sec) => sec.filter((t) => !REPLACED.includes(t.name))), analysis] : base
+  // wce_check_numbers re-runs the tools this address lists, and no others (api/_check.js).
+  const sections = [...listed, [checkTool(listed.flat())]]
   for (const section of sections) {
     for (const tool of section) {
       server.registerTool(tool.name, tool.config, async (args) => {
@@ -285,17 +288,26 @@ export function buildServer(key = { state: 'none' }) {
       })
     }
   }
+  // Nothing here ever changes while a function runs: the tool list and the skills change only with a deploy,
+  // which a new conversation picks up. Saying so keeps apps from holding a subscriptions/listen stream open
+  // to wait for changes: on Vercel each one ran until the 30-second limit and was opened again, about twice
+  // a minute for every open chat (Dec 17 2026, connector 3.12.0). With nothing to listen for, the SDK
+  // acknowledges a listen request and closes it at once (tools/savant-mcp/listen.mjs).
+  server.server.registerCapabilities({ tools: { listChanged: false }, resources: { listChanged: false } })
   return server
 }
 
-// The tool list exactly as SDK v1 sent it. SDK v2 labels each schema JSON Schema 2020-12 where v1 said
-// draft-07; the schemas themselves are the same, byte for byte. The longer label would add about 800
-// characters across the listing and push the founder listing past the 90,000 cap, and the label is
-// all that changed, so the listing keeps v1's (tools/analysis/check.mjs holds it to main's hashes).
+// The tool list without a $schema label (connector 3.13.0, Dec 2026). SDK v1 labelled every schema JSON
+// Schema draft-07 and SDK v2 labels it 2020-12; the schemas themselves are the same, byte for byte, and use
+// nothing the two dialects read differently (no $ref, $defs or tuple items: tools/savant-mcp/checknumbers.mjs
+// holds that). With no label a schema is read as 2020-12, the MCP default, so dropping it changes nothing an
+// app sees except about 5,000 characters of listing, under the 90,000-character cap (tools/analysis/check.mjs).
 // The SDK sets its tools/list handler through setRequestHandler; this wraps that one handler.
-const V2_DIALECT = 'https://json-schema.org/draft/2020-12/schema'
-const V1_DIALECT = 'http://json-schema.org/draft-07/schema#'
-const relabel = (schema) => (schema && schema.$schema === V2_DIALECT ? { ...schema, $schema: V1_DIALECT } : schema)
+const unlabel = (schema) => {
+  if (!schema || !('$schema' in schema)) return schema
+  const { $schema, ...rest } = schema
+  return rest
+}
 function keepListing(server) {
   const set = server.server.setRequestHandler.bind(server.server)
   server.server.setRequestHandler = (method, ...rest) => {
@@ -303,7 +315,7 @@ function keepListing(server) {
     const list = rest[0]
     return set(method, async (...args) => {
       const out = await list(...args)
-      return { ...out, tools: out.tools.map((t) => ({ ...t, inputSchema: relabel(t.inputSchema), ...(t.outputSchema && { outputSchema: relabel(t.outputSchema) }) })) }
+      return { ...out, tools: out.tools.map((t) => ({ ...t, inputSchema: unlabel(t.inputSchema), ...(t.outputSchema && { outputSchema: unlabel(t.outputSchema) }) })) }
     })
   }
 }
