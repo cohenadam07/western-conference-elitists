@@ -66,7 +66,7 @@ def from_listed(listed, label=None):
     if "C" in toks:
         out += "C"
     if not out:                                  # no listed position: the site's own label
-        out = {"Guard": "G", "Big": "C"}.get(label, "F")
+        out = {"Guard": "G", "Big": "C", "Center": "C"}.get(label, "F")
     return out
 
 

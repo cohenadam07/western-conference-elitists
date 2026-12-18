@@ -67,8 +67,8 @@ all of them it agrees with today's three labels). A row can also carry it as `br
 either, Guard stays Guard, Big becomes Center, and a Wing stays a Wing, because the three labels
 can't say whether he was a three or a four.
 
-It is off until the pools, the All-Savant Team (Guard, Guard, Wing, Forward, Center), the pages and
-the connector read four labels: WCE_FOUR_POSITIONS=1 or `--four` turns it on.
+On by default (WCE_FOUR_POSITIONS=0 goes back to three). Rows keep the three-label answer in `pos3`
+for what still reads three labels (GM Savant's draft-style and contract models, learned on them).
 """
 import argparse
 import csv
@@ -87,7 +87,7 @@ WING_SLOTS = (2, 3)        # SF, PF
 MIN_MINUTES = 400          # a season's own estimate stands from here (see the docstring)
 COMBO_KEEP = 30.0          # a combo keeps today's label only if that group holds this much of him
 
-FOUR = os.environ.get("WCE_FOUR_POSITIONS") == "1"   # off until everything downstream reads four
+FOUR = os.environ.get("WCE_FOUR_POSITIONS", "1") == "1"   # on; WCE_FOUR_POSITIONS=0 goes back to three
 LABELS4 = ("Guard", "Wing", "Forward", "Center")
 WING_AVG, CENTER_AVG = 3.5, 4.5     # average-slot edges (see the docstring)
 BR_POS = {"PG": "Guard", "SG": "Guard", "G": "Guard", "SF": "Wing", "PF": "Forward", "C": "Center"}
@@ -206,6 +206,7 @@ def label_row(p, hist_rows, season, own=None, four=None):
     today = p.get("pos0") or p.get("pos")
     p.pop("pos0", None)
     p.pop("posx", None)
+    p.pop("pos3", None)
     r = resolve(hist_rows, season, own)
     if r is None:
         brpos = p.get("brpos") or br_season_pos(season, p.get("br_id"))
@@ -213,11 +214,14 @@ def label_row(p, hist_rows, season, own=None, four=None):
         p["pos"] = lab
         if lab != today:
             p["pos0"] = today
+        if four:
+            p["pos3"] = today
         src = "brpos" if four and brpos else "today"
         return dict(today=today, pos=lab, src=src, combo=False, pe=None, mp=0)
     pe, mp, first, n = r
     if four:
         lab, combo = classify4(pe, today), False
+        p["pos3"] = classify(pe, today) or combo_label(pe, today)
     else:
         lab = classify(pe, today)
         combo = lab is None
@@ -232,16 +236,20 @@ def label_row(p, hist_rows, season, own=None, four=None):
     return dict(today=today, pos=lab, src="pooled" if n > 1 else "season", combo=combo, pe=pe, mp=mp)
 
 
-def apply_season(season, players, seed=SEED, hist=None, four=None):
+def apply_season(season, players, seed=SEED, hist=None, four=None, used=None):
     """The season in progress (refresh_current.py). `pe` is what ext_engine.br_pass left on the
-    rows; a night Basketball Reference doesn't answer falls back to prior seasons."""
+    rows; a night Basketball Reference doesn't answer falls back to prior seasons. `used`, when
+    given, is filled with the estimate each label came from, for position_check's gate."""
     hist = hist if hist is not None else history(seed)
     changed = 0
     for p in players:
         pe = p.get("pe")
         mp = (((p.get("m") or {}).get("minshare") or {}).get("season") or {}).get("n")
         own = (pe, float(mp or 0)) if pe and sum(pe) > 0 else None
-        if label_row(p, hist.get(p["id"]), season, own, four)["pos"] != p.get("pos0", p["pos"]):
+        res = label_row(p, hist.get(p["id"]), season, own, four)
+        if used is not None:
+            used[p["id"]] = res["pe"]
+        if res["pos"] != p.get("pos0", p["pos"]):
             changed += 1
     return changed
 

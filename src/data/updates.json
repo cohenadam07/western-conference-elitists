@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-18",
+    "product": "NBA Savant",
+    "version": "2.12.0",
+    "text": "Four positions instead of three: every player is now a Guard, Wing, Forward or Center, read off Basketball Reference's position estimate, and every percentile against his position, same-age pool and Savant value is measured inside the new groups",
+    "href": "/nba-savant"
+  },
+  {
     "date": "2026-12-17",
     "product": "WCE connector",
     "version": "3.12.0",

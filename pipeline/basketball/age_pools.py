@@ -34,7 +34,7 @@ FIRST = "1996-97"
 MIN_AGE = 30
 MIN_AGE_POS = 50
 MIN_STAT = 20      # a stat tracked for only part of the history can run thin inside a good pool
-POS = ["Guard", "Wing", "Big"]
+POS = ["Guard", "Wing", "Forward", "Center"]
 SINCE = {m["key"]: C.since_of(m) for m in C.METRICS}
 DATA_ONLY = {m["key"] for m in XC.EXT_METRICS if m.get("scope") == "data"}   # never on the page
 
@@ -71,12 +71,12 @@ def build(public, log=print):
             for k, cell in (p.get("m") or {}).items():
                 v = ((cell or {}).get("season") or {}).get("v")
                 if _ok(v) and season >= SINCE.get(k, FIRST):
-                    b["v"].setdefault(k, [[], [], []])[ix].append(v)
+                    b["v"].setdefault(k, [[] for _ in POS])[ix].append(v)
             row = ((ext or {}).get("players", {}).get(str(p["id"])) or {}).get("season")
             if row:
                 for k, c in zip(ext["keys"], row):
                     if c is not None and _ok(c[0]) and k not in DATA_ONLY:
-                        b["v"].setdefault(k, [[], [], []])[ix].append(c[0])
+                        b["v"].setdefault(k, [[] for _ in POS])[ix].append(c[0])
 
     out = os.path.join(public, "savant-ext", "age")
     os.makedirs(out, exist_ok=True)

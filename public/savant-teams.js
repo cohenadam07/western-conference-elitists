@@ -295,7 +295,7 @@ function rosterRows(abbr,season){
   }).sort(function(a,b){ var x=a.v?a.v.value:null, y=b.v?b.v.value:null;
     if(x==null&&y==null) return b.mpg-a.mpg; if(x==null) return 1; if(y==null) return -1; return y-x; })};
 }
-var POS_WORD={Guard:'guards',Wing:'wings',Big:'bigs'};
+var POS_WORD={Guard:'guards',Wing:'wings',Forward:'forwards',Center:'centers',Big:'bigs'};
 function valFmt(v){ var r=Math.round(v); return (r>0?'+':r<0?'−':'')+Math.abs(r).toLocaleString('en-US'); }
 function headImg(p,season){
   var hs=(typeof headSrc==='function')?headSrc(p.id,season,p.team):null;
@@ -308,7 +308,7 @@ function rosterSec(abbr,season,live){
     +'<p class="sv-note">Every player NBA Savant has on '+esc(abbr)+' in '+esc(season)+(live?' so far':'')+', by '+xk('Savant value','tm_value')+'. '
     +'A player traded during the season is listed with the team he finished it with, and his numbers are his whole season. '
     +xk('Position rank','tm_posrank')+' is his value among every qualified player at his position in '+esc(season)+', all 30 teams'
-    +(R.hasValue?' ('+['Guard','Wing','Big'].filter(function(k){ return R.pools[k]; }).map(function(k){ return R.pools[k].length+' '+POS_WORD[k]; }).join(', ')+').':'.')
+    +(R.hasValue?' ('+['Guard','Wing','Forward','Center'].filter(function(k){ return R.pools[k]; }).map(function(k){ return R.pools[k].length+' '+POS_WORD[k]; }).join(', ')+').':'.')
     +' Click a name for his card.</p>';
   h+='<div class="sv-tw"><table class="sv-t tp-ros"><tr><th>#</th><th class="l">Player</th>'+th('Pos','tm_rpos','l')+th('GP','tm_gp')+th('MPG','mpg')+(R.hasValue?th('Savant value','tm_value')+th('Pos. rank','tm_posrank'):'')+'</tr>'
     +R.rows.map(function(x,i){ var p=x.p;

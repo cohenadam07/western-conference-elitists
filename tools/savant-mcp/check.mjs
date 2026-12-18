@@ -157,7 +157,7 @@ test('a profile says what the Savant API files say, for every player in every se
       assert.equal(s.player.position, row.pos)
       assert.equal(s.player.qualified, row.qualified)
       assert.equal(s.season, season)
-      assert.deepEqual(s.pools, { league: file.qualified.league, position: file.qualified[row.pos], position_label: { Guard: 'guards', Wing: 'wings', Big: 'bigs' }[row.pos] })
+      assert.deepEqual(s.pools, { league: file.qualified.league, position: file.qualified[row.pos], position_label: { Guard: 'guards', Wing: 'wings', Forward: 'forwards', Center: 'centers' }[row.pos] })
       // Every stat in the file is in the profile, and nothing else is.
       assert.deepEqual(s.stats.filter((x) => !x.added).map((x) => x.key), tracked.map((m) => m.key).filter((k) => row.m[k]), `${season} ${row.name}: stat list`)
       for (const x of s.stats.filter((y) => !y.added)) {
@@ -312,7 +312,15 @@ test('the latest season carries comps, flaws and matchups, with their own pool n
   assert.deepEqual(s.comps.map((c) => [c.id, c.match]), row.comps.map((c) => [String(c.id), c.score]))
   assert.deepEqual(s.weakest.map((f) => [f.key, f.percentile]), row.wflaws.map((f) => [f.k, f.pct]))
   assert.deepEqual(s.weakness_comps.map((c) => c.id), row.wcomps.map((c) => String(c.id)))
-  assert.deepEqual([s.defensive_matchups.guards, s.defensive_matchups.wings, s.defensive_matchups.bigs], [row.guard.g, row.guard.w, row.guard.b])
+  // Four groups once the season is rebuilt with four labels; until then the file still holds guards,
+  // wings and bigs, and the profile passes the three through as they are.
+  if (row.guard.f != null) {
+    assert.deepEqual([s.defensive_matchups.guards, s.defensive_matchups.wings, s.defensive_matchups.forwards, s.defensive_matchups.centers], [row.guard.g, row.guard.w, row.guard.f, row.guard.c])
+    assert.equal(s.defensive_matchups.bigs, undefined)
+  } else {
+    assert.deepEqual([s.defensive_matchups.guards, s.defensive_matchups.wings, s.defensive_matchups.bigs], [row.guard.g, row.guard.w, row.guard.b])
+    assert.equal(s.defensive_matchups.forwards, undefined)
+  }
   assert.match(text, /with 500\+ minutes/)
   // Asking for one group is asking for less: the season extras stay home.
   const only = await savant.playerProfile({ player: String(row.id), group: 'defense' })
@@ -386,7 +394,7 @@ test('search and profile work through a real client, and results fit their decla
   // his most recent season: the newest he has played in (a new season may not have reached him yet)
   assert.equal(p.structuredContent.season, files.players.players.find((x) => String(x.id) === '203999').to)
   assert.equal(p.structuredContent.player.id, '203999')
-  assert.match(textOf(p), /True shooting %: \.\d{3} \(league \d+(st|nd|rd|th), vs\. bigs \d+(st|nd|rd|th)\)/)
+  assert.match(textOf(p), /True shooting %: \.\d{3} \(league \d+(st|nd|rd|th), vs\. centers \d+(st|nd|rd|th)\)/)
 
   // A profile of every kind of player fits the schema: old, unqualified, "br:" id, windowed.
   const old = files.seasons['1985-86'].players[0]
@@ -916,7 +924,7 @@ test('every tool of every section answers through the endpoint', async () => {
     return r.structuredContent
   }
   await ok('nba_search_players', { query: 'jokic' }, /Nikola Jokić/)
-  await ok('nba_get_player_profile', { player: 'Nikola Jokic' }, /vs\. bigs/)
+  await ok('nba_get_player_profile', { player: 'Nikola Jokic' }, /vs\. centers/)
   // The All-Savant Team (2.9.0, All-NBA's rules by era): the page's own savant-value.js, read off the season file
   const ast = await ok('nba_all_savant_team', { season: '2025-26' }, /All-Savant Team, 2025-26.*Rule for 2025-26: Positionless/s)
   assert.equal(ast.teams.length, 2)
@@ -938,7 +946,7 @@ test('every tool of every section answers through the endpoint', async () => {
   const manu = await ok('nba_get_player_profile', { player: 'Manu Ginobili', season: '2010-11' }, /All-Savant 1st Team \(forward\)/)
   assert.equal(manu.savant_value.all_savant_slot, 'F')
   const first = ast.teams[0].players[0]
-  const prof = await ok('nba_get_player_profile', { player: first.id, season: '2025-26' }, /Savant value: \+[\d,]+ points over a replacement (guard|wing|big) in 2025-26.*All-Savant 1st Team\./s)
+  const prof = await ok('nba_get_player_profile', { player: first.id, season: '2025-26' }, /Savant value: \+[\d,]+ points over a replacement (guard|wing|forward|center) in 2025-26.*All-Savant 1st Team\./s)
   assert.equal(prof.savant_value.all_savant_team, '1st')
   assert.equal(prof.savant_value.all_savant_slot, null)
   assert.equal(prof.savant_value.points_over_replacement, first.points_over_replacement)

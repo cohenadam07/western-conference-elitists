@@ -252,7 +252,7 @@ def rows_from(players, ext=None):
         if ext is not None:
             for k in EXT_INPUTS:
                 v[k] = (ext.get(p["id"]) or {}).get(k)
-        rows[p["id"]] = {"min": cell("minshare").get("n") or 0, "pos": p.get("pos"),
+        rows[p["id"]] = {"min": cell("minshare").get("n") or 0, "pos": p.get("pos3") or p.get("pos"),
                          "tsa": cell("ts").get("n"), "v": v}
     return rows
 

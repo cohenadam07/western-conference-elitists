@@ -16,6 +16,7 @@ sys.path.insert(0, HERE)
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 
 import position_labels as PL   # noqa: E402
+import position_check as PC     # noqa: E402
 
 SEED_2526 = json.load(open(os.path.join(PL.SEED, '2025-26.json')))
 
@@ -25,19 +26,9 @@ def seed_pe(pid):
     return [float(b[f'pct_{i}']) for i in range(1, 6)]
 
 
-def second_opinion(pe, three):
-    """The non-guard cut again, from its definition and nothing in position_labels.py: a minute at
-    slot k counts k (PG 1 .. C 5); cut the average at 3.5 and 4.5. `three` is the three-label
-    result, whose Guard stands."""
-    if three == 'Guard':
-        return 'Guard'
-    total = pe[0] + pe[1] + pe[2] + pe[3] + pe[4]
-    weighted = 1 * pe[0] + 2 * pe[1] + 3 * pe[2] + 4 * pe[3] + 5 * pe[4]
-    average = weighted / total
-    for edge, name in ((3.5, 'Wing'), (4.5, 'Forward')):
-        if average < edge:
-            return name
-    return 'Center'
+# The second calculation lives in position_check.py, written apart from position_labels.py, so the
+# refresh gate and these tests run the same code.
+second_opinion = PC.second_opinion
 
 
 class HandChecked(unittest.TestCase):
@@ -83,7 +74,8 @@ class SecondCalculation(unittest.TestCase):
         hist = PL.history()
         for season, blk in archive['data'].items():
             for p in blk['players']:
-                shown, q = p['pos'], dict(p)
+                q = dict(p)
+                shown = p.get('pos3') or p['pos']      # the three-label answer, kept on the row
                 own = hist.get(q['id']) if isinstance(q.get('id'), int) else None
                 lab = PL.label_row(q, own, season, four=True)['pos']
                 if shown == 'Wing' and season < '1996-97':
@@ -147,13 +139,18 @@ class BeforeTheEstimate(unittest.TestCase):
 
 
 class Switch(unittest.TestCase):
-    def test_off_by_default(self):
-        if os.environ.get('WCE_FOUR_POSITIONS') == '1':
-            self.skipTest('turned on in this shell')
-        self.assertFalse(PL.FOUR)
+    def test_on_by_default_and_three_on_request(self):
+        if os.environ.get('WCE_FOUR_POSITIONS') == '0':
+            self.skipTest('turned off in this shell')
+        self.assertTrue(PL.FOUR)
         p = dict(id=1627783, pos='Wing')
         PL.label_row(p, {'2025-26': (seed_pe(1627783), 2057.0)}, '2025-26')
-        self.assertIn(p['pos'], ('Guard', 'Wing', 'Big'))
+        self.assertEqual(p['pos'], 'Forward')
+        self.assertEqual(p['pos3'], 'Wing')
+        p = dict(id=1627783, pos='Wing')
+        PL.label_row(p, {'2025-26': (seed_pe(1627783), 2057.0)}, '2025-26', four=False)
+        self.assertEqual(p['pos'], 'Wing')
+        self.assertNotIn('pos3', p)
 
     def test_rerun_is_stable(self):
         p = dict(id=1627783, pos='Wing')
@@ -174,6 +171,73 @@ class Switch(unittest.TestCase):
         self.assertEqual(f('Big', None), 'Center')
         self.assertEqual(f('Guard', None), 'Guard')
         self.assertEqual(f('Wing', None), 'Wing')     # three labels can't split a three from a four
+
+
+class RefreshGate(unittest.TestCase):
+    """position_check.label_and_check is the step refresh_current.py runs on the season in progress:
+    run it on the real 2026-27 rows and the estimates the card shows, then break the labeller and
+    the gate has to stop it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cur = json.load(open(os.path.join(ROOT, 'public', 'savant-current.json')))
+        cls.season = cur['seasons'][0]
+        cls.rows = cur['data'][cls.season]['players']
+        cls.panels = json.load(open(os.path.join(ROOT, 'public', 'savant-ext', 'panels', f'{cls.season}.json')))['players']
+
+    def fresh(self):
+        out = []
+        for r in self.rows:
+            p = json.loads(json.dumps(r))
+            p['pos'] = p.get('pos0') or p.get('pos3') or p['pos']   # the career string, as the engine hands it over
+            for k in ('pos0', 'pos3', 'posx'):
+                p.pop(k, None)
+            pe = (self.panels.get(str(p['id'])) or {}).get('pe')
+            if pe:
+                p['pe'] = pe
+            out.append(p)
+        return out
+
+    def test_passes_on_the_real_season(self):
+        rows = self.fresh()
+        moved, bad = PC.label_and_check(self.season, rows)
+        self.assertEqual(bad, [])
+        self.assertGreater(sum(1 for p in rows if p.get('pe')), 250)
+        # and it lands where the published file is
+        want = {r['id']: r['pos'] for r in self.rows}
+        self.assertEqual({p['id']: p['pos'] for p in rows}, want)
+
+    def test_a_broken_cut_is_stopped(self):
+        old = PL.CENTER_AVG
+        try:
+            PL.CENTER_AVG = 4.2         # a labeller bug: too many centers
+            moved, bad = PC.label_and_check(self.season, self.fresh())
+        finally:
+            PL.CENTER_AVG = old
+        self.assertTrue(any('the second calculation says Forward' in b for b in bad), bad[:3])
+
+    def test_old_and_crossing_labels_are_stopped(self):
+        rows = self.fresh()
+        moved, bad = PC.label_and_check(self.season, rows)
+        self.assertEqual(bad, [])
+        g = next(p for p in rows if p['pos'] == 'Guard')
+        c = next(p for p in rows if p['pos'] == 'Center')
+        g['pos'], c['pos'] = 'Wing', 'Big'
+        bad = PC.check_season(self.season, rows, {})
+        self.assertTrue(any('Guard became Wing' in b for b in bad), bad)
+        self.assertTrue(any("label 'Big'" in b for b in bad), bad)
+
+    def test_a_lopsided_pool_is_stopped(self):
+        rows = [dict(id=i, name=f'p{i}', qualified=True, pos='Center', pos3='Big') for i in range(200)]
+        bad = PC.check_season('2030-31', rows, {})
+        self.assertTrue(any('Center is 100.0%' in b for b in bad), bad)
+        self.assertTrue(any('Guard is 0.0%' in b for b in bad), bad)
+
+    def test_the_refresh_runs_the_gate(self):
+        src = open(os.path.join(HERE, 'refresh_current.py')).read()
+        self.assertIn('PC.label_and_check(season, players)', src)
+        self.assertIn('refusing to write the season', src)
+        self.assertNotIn('PL.apply_season(', src)
 
 
 if __name__ == '__main__':
