@@ -533,7 +533,7 @@ export const tools = [
         scoring: scoringArg,
         window: z.enum(['ros', 'next7', 'week', 'pre', 'dyn']).default('ros').describe('ros = rest of season; next7; week = rest of this Mon-Sun week; pre = full 82-game season; dyn = three seasons weighted 1/0.8/0.6.'),
         per_game: z.boolean().default(false).describe('Rank per game instead of totals.'),
-        position: z.enum(['Guard', 'Wing', 'Big']).optional().describe('Only this position group.'),
+        position: z.enum(['Guard', 'Wing', 'Forward', 'Center']).optional().describe('Only this position group.'),
         team: z.string().trim().max(40).optional().describe('Team, e.g. "BOS" or "Celtics".'),
         players: z.array(z.string().trim().min(1).max(80)).max(30).optional().describe('Only these players (names or ids).'),
         punt: z.array(z.enum(['pts', 'reb', 'ast', 'stl', 'blk', 'fg3m', 'tov', 'fg_pct', 'ft_pct'])).max(4).default([]).describe('9-cat only: categories to punt (left out of the value), e.g. ["fg_pct", "tov"].'),

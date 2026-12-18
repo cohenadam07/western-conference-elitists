@@ -66,6 +66,7 @@
         ],
       },
       { label: 'UFC Savant', href: '/ufc-savant' },
+      { label: 'Lab', href: '/lab', spa: true },
       { label: 'Dynasty', href: '/dynasty', spa: true },
       {
         label: 'Read',

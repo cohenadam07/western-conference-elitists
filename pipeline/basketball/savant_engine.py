@@ -597,7 +597,7 @@ def derive_role(season, universe, box):
 
     n = 0
     for pid, p in universe.items():
-        if p["pos"] != "Big" or pid not in ov.index: continue
+        if p["pos"] not in ("Forward", "Center", "Big") or pid not in ov.index: continue
         dfga = float(ov.loc[pid, "D_FGA"] or 0)
         if dfga < ROLE_MIN_DFGA or mpg(pid) < ROLE_MIN_MPG: continue
         tot = poss_tot.get(pid, 0.0)
@@ -611,28 +611,28 @@ def derive_role(season, universe, box):
             "dfga":    round(dfga),
         }
         n += 1
-    print(f"  role: attached to {n} eligible bigs (MPG>={ROLE_MIN_MPG:.0f}, D_FGA>={ROLE_MIN_DFGA})")
+    print(f"  role: attached to {n} eligible forwards and centers (MPG>={ROLE_MIN_MPG:.0f}, D_FGA>={ROLE_MIN_DFGA})")
 
 # --------------------------------------------------------------------------
 # Guardometer — distribution of a player's defensive matchups across the site's
-# three position buckets (Guard/Wing/Big). A near-free extension of the same
+# four position buckets (Guard/Wing/Forward/Center). A near-free extension of the same
 # matchup pass the Perimeter Assignment Rate uses: same cached LeagueSeasonMatchups
 # fetch, same site position source (universe[pid]["pos"]). No new endpoints, no
 # second position derivation. Denominator = classified matchup PARTIAL_POSS, so the
-# three shares sum to 100 (a few possessions vs off players missing from the roster
+# four shares sum to 100 (a few possessions vs off players missing from the roster
 # are dropped rather than left as an "unclassified" remainder).
 GUARD_MIN_MPG = 15.0    # minutes floor for showing the module
 
 def derive_guard(season, universe, box):
     fm = C.FIELD_MAP["matchups"]
     pos = {pid: p["pos"] for pid, p in universe.items()}
-    agg = {}  # def_pid -> {"Guard":poss, "Wing":poss, "Big":poss, "tot":poss}
+    agg = {}  # def_pid -> {"Guard":poss, "Wing":poss, "Forward":poss, "Center":poss, "tot":poss}
     for _, r in load_matchups(season).iterrows():        # cached (already fetched for mtch/oppfg)
         w = float(r.get(fm["partial_poss"], 0) or 0)
         if w <= 0: continue
         opos = pos.get(int(r[fm["off_id"]]))
-        if opos not in ("Guard", "Wing", "Big"): continue
-        gb = agg.setdefault(int(r[fm["def_id"]]), {"Guard": 0.0, "Wing": 0.0, "Big": 0.0, "tot": 0.0})
+        if opos not in ("Guard", "Wing", "Forward", "Center"): continue
+        gb = agg.setdefault(int(r[fm["def_id"]]), {"Guard": 0.0, "Wing": 0.0, "Forward": 0.0, "Center": 0.0, "tot": 0.0})
         gb[opos] += w; gb["tot"] += w
 
     def mpg(pid):
@@ -648,7 +648,8 @@ def derive_guard(season, universe, box):
         universe[pid]["guard"] = {
             "g": round(100 * gb["Guard"] / t, 1),
             "w": round(100 * gb["Wing"] / t, 1),
-            "b": round(100 * gb["Big"] / t, 1),
+            "f": round(100 * gb["Forward"] / t, 1),
+            "c": round(100 * gb["Center"] / t, 1),
             "poss": round(t),
         }
         n += 1

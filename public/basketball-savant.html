@@ -220,7 +220,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .hatchswatch{width:18px;height:11px;border-radius:3px;background:var(--track);position:relative;overflow:hidden}
 .hatchswatch::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--hatch) 3px 5px)}
 .ctxrow{margin:0 2px 18px}
-.panels{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+/* One card per row, every card full width, so every bar on the page has the same length and its
+   ticks sit at the same places (Dec 2026: Offense and Defense used to share a row at half width). */
+.panels{display:grid;grid-template-columns:1fr;gap:14px;margin:0 0 18px}
 .col{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px 18px}
 .col-h{font-family:var(--disp);font-weight:600;font-size:25px;letter-spacing:0;margin:2px 0 10px;display:inline-block;border-bottom:3px solid var(--gold);padding-bottom:3px;line-height:1}
 .group-h{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:16px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
@@ -278,6 +280,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .anim .controls{animation:rise .5s .22s cubic-bezier(.22,.61,.36,1) both}
 .anim .ctxrow{animation:rise .5s .28s cubic-bezier(.22,.61,.36,1) both}
 .anim .panels .col:first-child{animation:rise .55s .34s cubic-bezier(.22,.61,.36,1) both}
+.anim .panels .col:nth-child(2){animation:rise .55s .39s cubic-bezier(.22,.61,.36,1) both}
 .anim .panels .col:last-child{animation:rise .55s .44s cubic-bezier(.22,.61,.36,1) both}
 .chip,.seg button,.playbtn,.res,.trow,.cmp-add,.season-sel{transition:transform .16s ease,background .16s ease,color .16s ease,border-color .16s ease,filter .16s ease}
 .chip:hover,.cmp-add:hover{transform:translateY(-1px)}
@@ -288,7 +291,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .headshot{transition:transform .35s ease}
 .headwrap:hover .headshot{transform:scale(1.05)}
 @media (prefers-reduced-motion:reduce){
-  .anim .top,.anim .chips,.anim .id,.anim .controls,.anim .ctxrow,.anim .panels .col:first-child,.anim .panels .col:last-child{animation:none}
+  .anim .top,.anim .chips,.anim .id,.anim .controls,.anim .ctxrow,.anim .panels .col:first-child,.anim .panels .col:nth-child(2),.anim .panels .col:last-child{animation:none}
   .chip,.seg button,.playbtn,.res,.trow,.cmp-add,.season-sel,.id,.col,.headshot{transition:none}
 }
 .id-head{display:flex;gap:18px;align-items:flex-start}
@@ -1077,6 +1080,7 @@ body:not(.ct-open) #ctab{display:none}
   <div class="ctxrow"><div class="col" style="padding:12px 18px"><div id="ctx"></div></div></div>
   <div class="panels">
     <div class="col"><h2 class="col-h">Offense</h2><div id="off"></div></div>
+    <div class="col"><h2 class="col-h">Rebounding</h2><div id="reb"></div></div>
     <div class="col"><h2 class="col-h">Defense</h2><div id="def"></div></div>
   </div>
   <div class="col shotchart" id="shots" hidden></div>
@@ -1096,7 +1100,7 @@ body:not(.ct-open) #ctab{display:none}
     <div>
       <button class="lb-back" id="lbBack" type="button">← Back to Savant</button>
       <h1 class="lb-title">Leaderboard <em>Builder</em></h1>
-      <div class="lb-actions"><button class="lb-act" id="lbCopy" type="button">Copy link</button><button class="lb-act" id="lbExport" type="button">Share image</button></div>
+      <div class="lb-actions"><button class="lb-act" id="lbCopy" type="button">Copy link</button><button class="lb-act" id="lbExport" type="button">Share image</button><a class="lb-act" style="text-decoration:none" href="/lab" title="The new builder: charts, every season, your own stats">Try WCE Lab (new) →</a></div>
     </div>
     <div class="lb-toggles">
       <span>Display</span>
@@ -1111,7 +1115,7 @@ body:not(.ct-open) #ctab{display:none}
   <div class="lb-controls" id="lbControls">
     <div class="lb-field"><label>Season</label><select id="lbSeason"></select></div>
     <div class="lb-field"><label>Rank by</label><select id="lbRank"></select></div>
-    <div class="lb-field"><label>Position</label><select id="lbPos"><option>All</option><option>Guard</option><option>Wing</option><option>Big</option></select></div>
+    <div class="lb-field"><label>Position</label><select id="lbPos"><option>All</option><option>Guard</option><option>Wing</option><option>Forward</option><option>Center</option></select></div>
     <div class="lb-field"><label>Show top</label><select id="lbTopN"><option>10</option><option selected>25</option><option>50</option><option value="999">All</option></select></div>
     <button type="button" class="lb-morefilters" id="lbMoreFilters">+ More filters</button>
     <div class="lb-field adv"><label>Form window</label><select id="lbWindow"></select></div>
@@ -1155,7 +1159,7 @@ const CFG  = {
       "key": "mpg",
       "label": "Minutes / game",
       "group": "ctx",
-      "sub": "",
+      "sub": "Playing time",
       "layer": "context",
       "unit": "num1",
       "thr": 0,
@@ -1167,7 +1171,7 @@ const CFG  = {
       "key": "minshare",
       "label": "Minutes share",
       "group": "ctx",
-      "sub": "",
+      "sub": "Playing time",
       "layer": "context",
       "unit": "pct1",
       "thr": 0,
@@ -1179,9 +1183,81 @@ const CFG  = {
       "key": "avail",
       "label": "Availability",
       "group": "ctx",
-      "sub": "",
+      "sub": "Playing time",
       "layer": "context",
       "unit": "pct1",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "height",
+      "label": "Height",
+      "group": "ctx",
+      "sub": "Body & athleticism",
+      "layer": "ingredient",
+      "unit": "ftin",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "length",
+      "label": "Length (wingspan)",
+      "group": "ctx",
+      "sub": "Body & athleticism",
+      "layer": "ingredient",
+      "unit": "ftin",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "reach",
+      "label": "Standing reach",
+      "group": "ctx",
+      "sub": "Body & athleticism",
+      "layer": "ingredient",
+      "unit": "ftin",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "strength",
+      "label": "Strength (weight)",
+      "group": "ctx",
+      "sub": "Body & athleticism",
+      "layer": "ingredient",
+      "unit": "lb",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "lateral",
+      "label": "Lateral agility",
+      "group": "ctx",
+      "sub": "Body & athleticism",
+      "layer": "ingredient",
+      "unit": "sec",
+      "thr": 0,
+      "lower": true,
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "vert",
+      "label": "Vertical",
+      "group": "ctx",
+      "sub": "Body & athleticism",
+      "layer": "ingredient",
+      "unit": "inch",
       "thr": 0,
       "lower": false,
       "tier": 1,
@@ -1191,7 +1267,7 @@ const CFG  = {
       "key": "ts",
       "label": "True shooting %",
       "group": "off",
-      "sub": "Shooting",
+      "sub": "Shooting efficiency",
       "layer": "output",
       "unit": "pct3",
       "thr": 280,
@@ -1209,7 +1285,7 @@ const CFG  = {
       "key": "efg",
       "label": "Effective FG%",
       "group": "off",
-      "sub": "Shooting",
+      "sub": "Shooting efficiency",
       "layer": "output",
       "unit": "pct3",
       "thr": 250,
@@ -1227,7 +1303,7 @@ const CFG  = {
       "key": "pps",
       "label": "Points per shot",
       "group": "off",
-      "sub": "Shooting",
+      "sub": "Shooting efficiency",
       "layer": "output",
       "unit": "num2",
       "thr": 150,
@@ -1242,10 +1318,22 @@ const CFG  = {
       }
     },
     {
+      "key": "syn",
+      "label": "Shot-making (PPP %ile)",
+      "group": "off",
+      "sub": "Shooting efficiency",
+      "layer": "expected",
+      "unit": "num0",
+      "thr": 100,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17"
+    },
+    {
       "key": "tp3",
       "label": "3-point %",
       "group": "off",
-      "sub": "Shooting",
+      "sub": "Shooting efficiency",
       "layer": "output",
       "unit": "pct1",
       "thr": 94,
@@ -1260,40 +1348,10 @@ const CFG  = {
       }
     },
     {
-      "key": "tp3a",
-      "label": "3-point attempts / g",
-      "group": "off",
-      "sub": "Shooting",
-      "layer": "output",
-      "unit": "num1",
-      "thr": 100,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80"
-    },
-    {
-      "key": "tp3r",
-      "label": "3PA rate (of FGA)",
-      "group": "off",
-      "sub": "Shooting",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 9,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80",
-      "settle": {
-        "last": 42,
-        "mean": 9,
-        "unit": "field-goal attempts",
-        "how": "within seasons"
-      }
-    },
-    {
       "key": "tp2",
       "label": "2-point %",
       "group": "off",
-      "sub": "Shooting",
+      "sub": "Shooting efficiency",
       "layer": "output",
       "unit": "pct1",
       "thr": 150,
@@ -1311,7 +1369,7 @@ const CFG  = {
       "key": "ft",
       "label": "Free throw %",
       "group": "off",
-      "sub": "Shooting",
+      "sub": "Shooting efficiency",
       "layer": "output",
       "unit": "pct1",
       "thr": 38,
@@ -1326,76 +1384,10 @@ const CFG  = {
       }
     },
     {
-      "key": "fta",
-      "label": "FT attempts / g",
-      "group": "off",
-      "sub": "Shooting",
-      "layer": "output",
-      "unit": "num1",
-      "thr": 300,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80"
-    },
-    {
-      "key": "ftr",
-      "label": "FT rate (of FGA)",
-      "group": "off",
-      "sub": "Shooting",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 60,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80",
-      "settle": {
-        "last": 150,
-        "mean": 60,
-        "unit": "field-goal attempts",
-        "how": "within seasons"
-      }
-    },
-    {
-      "key": "p3pt",
-      "label": "% points from 3",
-      "group": "off",
-      "sub": "Shooting",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 22,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80",
-      "settle": {
-        "last": 79,
-        "mean": 22,
-        "unit": "points",
-        "how": "within seasons"
-      }
-    },
-    {
-      "key": "ppaint",
-      "label": "% points in the paint",
-      "group": "off",
-      "sub": "Shooting",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 27,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "settle": {
-        "last": 89,
-        "mean": 27,
-        "unit": "points",
-        "how": "within seasons"
-      }
-    },
-    {
       "key": "xefg",
       "label": "Shot quality (expected eFG%)",
       "group": "off",
-      "sub": "Shooting",
+      "sub": "Shot quality",
       "layer": "expected",
       "unit": "pct3",
       "thr": 56,
@@ -1413,7 +1405,7 @@ const CFG  = {
       "key": "shotmk",
       "label": "Shot-making over expected",
       "group": "off",
-      "sub": "Shooting",
+      "sub": "Shot quality",
       "layer": "output",
       "unit": "sgn",
       "thr": 210,
@@ -1428,10 +1420,124 @@ const CFG  = {
       }
     },
     {
+      "key": "ddiff",
+      "label": "Defender difficulty",
+      "group": "off",
+      "sub": "Shot quality",
+      "layer": "ingredient",
+      "unit": "wsgn",
+      "thr": 940,
+      "lower": false,
+      "tier": 4,
+      "since": "2017-18",
+      "settle": {
+        "last": 2700,
+        "mean": 940,
+        "unit": "matchup possessions",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "tp3a",
+      "label": "3-point attempts / g",
+      "group": "off",
+      "sub": "Shot diet",
+      "layer": "output",
+      "unit": "num1",
+      "thr": 100,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "tp3r",
+      "label": "3PA rate (of FGA)",
+      "group": "off",
+      "sub": "Shot diet",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 9,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80",
+      "settle": {
+        "last": 42,
+        "mean": 9,
+        "unit": "field-goal attempts",
+        "how": "within seasons"
+      }
+    },
+    {
+      "key": "fta",
+      "label": "FT attempts / g",
+      "group": "off",
+      "sub": "Shot diet",
+      "layer": "output",
+      "unit": "num1",
+      "thr": 300,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "ftr",
+      "label": "FT rate (of FGA)",
+      "group": "off",
+      "sub": "Shot diet",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 60,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80",
+      "settle": {
+        "last": 150,
+        "mean": 60,
+        "unit": "field-goal attempts",
+        "how": "within seasons"
+      }
+    },
+    {
+      "key": "p3pt",
+      "label": "% points from 3",
+      "group": "off",
+      "sub": "Shot diet",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 22,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80",
+      "settle": {
+        "last": 79,
+        "mean": 22,
+        "unit": "points",
+        "how": "within seasons"
+      }
+    },
+    {
+      "key": "ppaint",
+      "label": "% points in the paint",
+      "group": "off",
+      "sub": "Shot diet",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 27,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "settle": {
+        "last": 89,
+        "mean": 27,
+        "unit": "points",
+        "how": "within seasons"
+      }
+    },
+    {
       "key": "pts",
       "label": "Points / 75",
       "group": "off",
-      "sub": "Creation & playmaking",
+      "sub": "Scoring & creation",
       "layer": "output",
       "unit": "num1",
       "thr": 190,
@@ -1446,76 +1552,10 @@ const CFG  = {
       }
     },
     {
-      "key": "ast",
-      "label": "Assist %",
-      "group": "off",
-      "sub": "Creation & playmaking",
-      "layer": "output",
-      "unit": "pct1",
-      "thr": 140,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80",
-      "settle": {
-        "last": 500,
-        "mean": 140,
-        "unit": "possessions",
-        "how": "within seasons"
-      }
-    },
-    {
-      "key": "ast75",
-      "label": "Assists / 75",
-      "group": "off",
-      "sub": "Creation & playmaking",
-      "layer": "output",
-      "unit": "num1",
-      "thr": 190,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80",
-      "settle": {
-        "last": 600,
-        "mean": 190,
-        "unit": "possessions",
-        "how": "within seasons"
-      }
-    },
-    {
-      "key": "asttov",
-      "label": "Assist / turnover",
-      "group": "off",
-      "sub": "Creation & playmaking",
-      "layer": "output",
-      "unit": "num2",
-      "thr": 300,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80"
-    },
-    {
-      "key": "potast",
-      "label": "Potential assists / 75",
-      "group": "off",
-      "sub": "Creation & playmaking",
-      "layer": "ingredient",
-      "unit": "num1",
-      "thr": 130,
-      "lower": false,
-      "tier": 3,
-      "since": "2013-14",
-      "settle": {
-        "last": 420,
-        "mean": 130,
-        "unit": "possessions",
-        "how": "within seasons"
-      }
-    },
-    {
       "key": "usg",
       "label": "Usage %",
       "group": "off",
-      "sub": "Creation & playmaking",
+      "sub": "Scoring & creation",
       "layer": "ingredient",
       "unit": "pct1",
       "thr": 110,
@@ -1524,90 +1564,6 @@ const CFG  = {
       "since": "1979-80",
       "settle": {
         "last": 420,
-        "mean": 110,
-        "unit": "possessions",
-        "how": "within seasons"
-      }
-    },
-    {
-      "key": "tov",
-      "label": "Turnover %",
-      "group": "off",
-      "sub": "Creation & playmaking",
-      "layer": "output",
-      "unit": "pct1",
-      "thr": 630,
-      "lower": true,
-      "tier": 1,
-      "since": "1979-80",
-      "settle": {
-        "last": 1300,
-        "mean": 630,
-        "unit": "possessions",
-        "how": "within seasons"
-      }
-    },
-    {
-      "key": "tov75",
-      "label": "Turnovers / 75",
-      "group": "off",
-      "sub": "Creation & playmaking",
-      "layer": "ingredient",
-      "unit": "num1",
-      "thr": 400,
-      "lower": true,
-      "tier": 1,
-      "since": "1979-80",
-      "settle": {
-        "last": 1000,
-        "mean": 400,
-        "unit": "possessions",
-        "how": "within seasons"
-      }
-    },
-    {
-      "key": "oreb",
-      "label": "Offensive rebound %",
-      "group": "off",
-      "sub": "Creation & playmaking",
-      "layer": "output",
-      "unit": "pct1",
-      "thr": 270,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80",
-      "settle": {
-        "last": 710,
-        "mean": 270,
-        "unit": "possessions",
-        "how": "within seasons"
-      }
-    },
-    {
-      "key": "grav",
-      "label": "Off-ball gravity",
-      "group": "off",
-      "sub": "Creation & playmaking",
-      "layer": "ingredient",
-      "unit": "num1",
-      "thr": 5000,
-      "lower": false,
-      "tier": 4,
-      "since": "2016-17"
-    },
-    {
-      "key": "drv",
-      "label": "Drive rate / 75",
-      "group": "off",
-      "sub": "Creation & playmaking",
-      "layer": "ingredient",
-      "unit": "num1",
-      "thr": 110,
-      "lower": false,
-      "tier": 3,
-      "since": "2013-14",
-      "settle": {
-        "last": 450,
         "mean": 110,
         "unit": "possessions",
         "how": "within seasons"
@@ -1617,7 +1573,7 @@ const CFG  = {
       "key": "selfcr",
       "label": "Self-creation",
       "group": "off",
-      "sub": "Creation & playmaking",
+      "sub": "Scoring & creation",
       "layer": "ingredient",
       "unit": "word",
       "thr": 5,
@@ -1635,7 +1591,7 @@ const CFG  = {
       "key": "uast",
       "label": "Unassisted makes %",
       "group": "off",
-      "sub": "Creation & playmaking",
+      "sub": "Scoring & creation",
       "layer": "ingredient",
       "unit": "pct1",
       "thr": 13,
@@ -1653,7 +1609,7 @@ const CFG  = {
       "key": "uast3",
       "label": "Unassisted 3s %",
       "group": "off",
-      "sub": "Creation & playmaking",
+      "sub": "Scoring & creation",
       "layer": "ingredient",
       "unit": "pct1",
       "thr": 8,
@@ -1668,76 +1624,142 @@ const CFG  = {
       }
     },
     {
-      "key": "syn",
-      "label": "Shot-making (PPP %ile)",
+      "key": "drv",
+      "label": "Drive rate / 75",
       "group": "off",
-      "sub": "Creation & playmaking",
-      "layer": "expected",
-      "unit": "num0",
-      "thr": 100,
+      "sub": "Scoring & creation",
+      "layer": "ingredient",
+      "unit": "num1",
+      "thr": 110,
+      "lower": false,
+      "tier": 3,
+      "since": "2013-14",
+      "settle": {
+        "last": 450,
+        "mean": 110,
+        "unit": "possessions",
+        "how": "within seasons"
+      }
+    },
+    {
+      "key": "grav",
+      "label": "Off-ball gravity",
+      "group": "off",
+      "sub": "Scoring & creation",
+      "layer": "ingredient",
+      "unit": "num1",
+      "thr": 5000,
       "lower": false,
       "tier": 4,
       "since": "2016-17"
     },
     {
-      "key": "ddiff",
-      "label": "Defender difficulty",
+      "key": "ast",
+      "label": "Assist %",
       "group": "off",
-      "sub": "Creation & playmaking",
+      "sub": "Playmaking",
+      "layer": "output",
+      "unit": "pct1",
+      "thr": 140,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80",
+      "settle": {
+        "last": 500,
+        "mean": 140,
+        "unit": "possessions",
+        "how": "within seasons"
+      }
+    },
+    {
+      "key": "ast75",
+      "label": "Assists / 75",
+      "group": "off",
+      "sub": "Playmaking",
+      "layer": "output",
+      "unit": "num1",
+      "thr": 190,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80",
+      "settle": {
+        "last": 600,
+        "mean": 190,
+        "unit": "possessions",
+        "how": "within seasons"
+      }
+    },
+    {
+      "key": "potast",
+      "label": "Potential assists / 75",
+      "group": "off",
+      "sub": "Playmaking",
       "layer": "ingredient",
-      "unit": "wsgn",
-      "thr": 940,
+      "unit": "num1",
+      "thr": 130,
       "lower": false,
-      "tier": 4,
-      "since": "2017-18",
+      "tier": 3,
+      "since": "2013-14",
       "settle": {
-        "last": 2700,
-        "mean": 940,
-        "unit": "matchup possessions",
-        "how": "season to season"
+        "last": 420,
+        "mean": 130,
+        "unit": "possessions",
+        "how": "within seasons"
       }
     },
     {
-      "key": "onoff",
-      "label": "On/Off net",
+      "key": "asttov",
+      "label": "Assist / turnover",
       "group": "off",
-      "sub": "Impact",
-      "layer": "context",
-      "unit": "num1",
-      "thr": 1500,
+      "sub": "Playmaking",
+      "layer": "output",
+      "unit": "num2",
+      "thr": 300,
       "lower": false,
-      "tier": 2,
-      "since": "2007-08",
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "tov",
+      "label": "Turnover %",
+      "group": "off",
+      "sub": "Ball security",
+      "layer": "output",
+      "unit": "pct1",
+      "thr": 630,
+      "lower": true,
+      "tier": 1,
+      "since": "1979-80",
       "settle": {
-        "last": 4200,
-        "mean": 1500,
-        "unit": "minutes",
-        "how": "season to season"
+        "last": 1300,
+        "mean": 630,
+        "unit": "possessions",
+        "how": "within seasons"
       }
     },
     {
-      "key": "onoffadj",
-      "label": "On/Off net (luck-adjusted)",
+      "key": "tov75",
+      "label": "Turnovers / 75",
       "group": "off",
-      "sub": "Impact",
-      "layer": "context",
+      "sub": "Ball security",
+      "layer": "ingredient",
       "unit": "num1",
-      "thr": 1100,
-      "lower": false,
-      "tier": 2,
-      "since": "2007-08",
+      "thr": 400,
+      "lower": true,
+      "tier": 1,
+      "since": "1979-80",
       "settle": {
-        "last": 3200,
-        "mean": 1100,
-        "unit": "minutes",
-        "how": "season to season"
+        "last": 1000,
+        "mean": 400,
+        "unit": "possessions",
+        "how": "within seasons"
       }
     },
     {
       "key": "reb75",
       "label": "Rebounds / 75",
-      "group": "def",
-      "sub": "Rebounding",
+      "group": "reb",
+      "sub": "Box score",
       "layer": "output",
       "unit": "num1",
       "thr": 220,
@@ -1752,10 +1774,28 @@ const CFG  = {
       }
     },
     {
+      "key": "oreb",
+      "label": "Offensive rebound %",
+      "group": "reb",
+      "sub": "Box score",
+      "layer": "output",
+      "unit": "pct1",
+      "thr": 270,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80",
+      "settle": {
+        "last": 710,
+        "mean": 270,
+        "unit": "possessions",
+        "how": "within seasons"
+      }
+    },
+    {
       "key": "dreb",
       "label": "Def. rebound %",
-      "group": "def",
-      "sub": "Rebounding",
+      "group": "reb",
+      "sub": "Box score",
       "layer": "output",
       "unit": "pct1",
       "thr": 320,
@@ -1773,7 +1813,7 @@ const CFG  = {
       "key": "stl",
       "label": "Steals / 75",
       "group": "def",
-      "sub": "Activity & outcomes",
+      "sub": "Activity",
       "layer": "output",
       "unit": "num1",
       "thr": 750,
@@ -1791,7 +1831,7 @@ const CFG  = {
       "key": "blk",
       "label": "Blocks / 75",
       "group": "def",
-      "sub": "Activity & outcomes",
+      "sub": "Activity",
       "layer": "output",
       "unit": "num1",
       "thr": 340,
@@ -1809,7 +1849,7 @@ const CFG  = {
       "key": "stk75",
       "label": "Stocks / 75",
       "group": "def",
-      "sub": "Activity & outcomes",
+      "sub": "Activity",
       "layer": "output",
       "unit": "num1",
       "thr": 450,
@@ -1827,7 +1867,7 @@ const CFG  = {
       "key": "stlpct",
       "label": "Steal %",
       "group": "def",
-      "sub": "Activity & outcomes",
+      "sub": "Activity",
       "layer": "ingredient",
       "unit": "pct1",
       "thr": 220,
@@ -1845,7 +1885,7 @@ const CFG  = {
       "key": "blkpct",
       "label": "Block %",
       "group": "def",
-      "sub": "Activity & outcomes",
+      "sub": "Activity",
       "layer": "ingredient",
       "unit": "pct1",
       "thr": 130,
@@ -1860,64 +1900,10 @@ const CFG  = {
       }
     },
     {
-      "key": "rim",
-      "label": "Rim FG% def. diff",
-      "group": "def",
-      "sub": "Activity & outcomes",
-      "layer": "output",
-      "unit": "sgn",
-      "thr": 240,
-      "lower": true,
-      "tier": 3,
-      "since": "2013-14",
-      "settle": {
-        "last": 300,
-        "mean": 240,
-        "unit": "contested shots at the rim",
-        "how": "within seasons"
-      }
-    },
-    {
-      "key": "mtch",
-      "label": "Matchup difficulty",
-      "group": "def",
-      "sub": "Activity & outcomes",
-      "layer": "ingredient",
-      "unit": "wnum",
-      "thr": 530,
-      "lower": false,
-      "tier": 4,
-      "since": "2017-18",
-      "settle": {
-        "last": 1500,
-        "mean": 530,
-        "unit": "matchup possessions",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "oppfg",
-      "label": "Opp FG% on matchups",
-      "group": "def",
-      "sub": "Activity & outcomes",
-      "layer": "output",
-      "unit": "sgn",
-      "thr": 790,
-      "lower": true,
-      "tier": 4,
-      "since": "2017-18",
-      "settle": {
-        "last": 2000,
-        "mean": 790,
-        "unit": "shots defended",
-        "how": "season to season"
-      }
-    },
-    {
       "key": "defl",
       "label": "Deflections / 75",
       "group": "def",
-      "sub": "Activity & outcomes",
+      "sub": "Activity",
       "layer": "ingredient",
       "unit": "num1",
       "thr": 210,
@@ -1932,142 +1918,64 @@ const CFG  = {
       }
     },
     {
-      "key": "length",
-      "label": "Length (wingspan)",
+      "key": "rim",
+      "label": "Rim FG% def. diff",
       "group": "def",
-      "sub": "Physical ingredients",
-      "layer": "ingredient",
-      "unit": "ftin",
-      "thr": 0,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80"
-    },
-    {
-      "key": "height",
-      "label": "Height",
-      "group": "def",
-      "sub": "Physical ingredients",
-      "layer": "ingredient",
-      "unit": "ftin",
-      "thr": 0,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80"
-    },
-    {
-      "key": "strength",
-      "label": "Strength (weight)",
-      "group": "def",
-      "sub": "Physical ingredients",
-      "layer": "ingredient",
-      "unit": "lb",
-      "thr": 0,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80"
-    },
-    {
-      "key": "reach",
-      "label": "Standing reach",
-      "group": "def",
-      "sub": "Physical ingredients",
-      "layer": "ingredient",
-      "unit": "ftin",
-      "thr": 0,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80"
-    },
-    {
-      "key": "lateral",
-      "label": "Lateral agility",
-      "group": "def",
-      "sub": "Physical ingredients",
-      "layer": "ingredient",
-      "unit": "sec",
-      "thr": 0,
+      "sub": "Shot defense",
+      "layer": "output",
+      "unit": "sgn",
+      "thr": 240,
       "lower": true,
-      "tier": 1,
-      "since": "1979-80"
+      "tier": 3,
+      "since": "2013-14",
+      "settle": {
+        "last": 300,
+        "mean": 240,
+        "unit": "contested shots at the rim",
+        "how": "within seasons"
+      }
     },
     {
-      "key": "vert",
-      "label": "Vertical",
+      "key": "oppfg",
+      "label": "Opp FG% on matchups",
       "group": "def",
-      "sub": "Physical ingredients",
+      "sub": "Shot defense",
+      "layer": "output",
+      "unit": "sgn",
+      "thr": 790,
+      "lower": true,
+      "tier": 4,
+      "since": "2017-18",
+      "settle": {
+        "last": 2000,
+        "mean": 790,
+        "unit": "shots defended",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "mtch",
+      "label": "Matchup difficulty",
+      "group": "def",
+      "sub": "Matchups",
       "layer": "ingredient",
-      "unit": "inch",
-      "thr": 0,
+      "unit": "wnum",
+      "thr": 530,
       "lower": false,
-      "tier": 1,
-      "since": "1979-80"
+      "tier": 4,
+      "since": "2017-18",
+      "settle": {
+        "last": 1500,
+        "mean": 530,
+        "unit": "matchup possessions",
+        "how": "season to season"
+      }
     },
     {
       "key": "per",
       "label": "PER",
       "group": "val",
-      "sub": "Overall value",
-      "layer": "output",
-      "unit": "num1",
-      "thr": 0,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80"
-    },
-    {
-      "key": "ws48",
-      "label": "Win Shares / 48",
-      "group": "val",
-      "sub": "Overall value",
-      "layer": "output",
-      "unit": "num3",
-      "thr": 0,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80"
-    },
-    {
-      "key": "bpm",
-      "label": "Box Plus/Minus",
-      "group": "val",
-      "sub": "Overall value",
-      "layer": "output",
-      "unit": "sgn",
-      "thr": 0,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80"
-    },
-    {
-      "key": "obpm",
-      "label": "Offensive BPM",
-      "group": "val",
-      "sub": "Overall value",
-      "layer": "ingredient",
-      "unit": "sgn",
-      "thr": 0,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80"
-    },
-    {
-      "key": "dbpm",
-      "label": "Defensive BPM",
-      "group": "val",
-      "sub": "Overall value",
-      "layer": "ingredient",
-      "unit": "sgn",
-      "thr": 0,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80"
-    },
-    {
-      "key": "vorp",
-      "label": "VORP",
-      "group": "val",
-      "sub": "Overall value",
+      "sub": "Box-score composites",
       "layer": "output",
       "unit": "num1",
       "thr": 0,
@@ -2079,7 +1987,7 @@ const CFG  = {
       "key": "gmsc",
       "label": "Game Score / g",
       "group": "val",
-      "sub": "Overall value",
+      "sub": "Box-score composites",
       "layer": "output",
       "unit": "num1",
       "thr": 4,
@@ -2094,86 +2002,98 @@ const CFG  = {
       }
     },
     {
-      "key": "tmpts",
-      "label": "Share of team points",
-      "group": "ctx",
-      "sub": "Role & load",
+      "key": "ws48",
+      "label": "Win Shares / 48",
+      "group": "val",
+      "sub": "Box-score composites",
+      "layer": "output",
+      "unit": "num3",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "bpm",
+      "label": "Box Plus/Minus",
+      "group": "val",
+      "sub": "Plus-minus",
+      "layer": "output",
+      "unit": "sgn",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "obpm",
+      "label": "Offensive BPM",
+      "group": "val",
+      "sub": "Plus-minus",
       "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 250,
+      "unit": "sgn",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "dbpm",
+      "label": "Defensive BPM",
+      "group": "val",
+      "sub": "Plus-minus",
+      "layer": "ingredient",
+      "unit": "sgn",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "vorp",
+      "label": "VORP",
+      "group": "val",
+      "sub": "Plus-minus",
+      "layer": "output",
+      "unit": "num1",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80"
+    },
+    {
+      "key": "onoff",
+      "label": "On/Off net",
+      "group": "val",
+      "sub": "On/off",
+      "layer": "context",
+      "unit": "num1",
+      "thr": 1500,
       "lower": false,
       "tier": 2,
-      "since": "1996-97",
-      "first": "1996-97",
-      "win": true,
-      "ext": true,
+      "since": "2007-08",
       "settle": {
-        "last": 710,
-        "mean": 250,
-        "unit": "possessions",
+        "last": 4200,
+        "mean": 1500,
+        "unit": "minutes",
         "how": "season to season"
       }
     },
     {
-      "key": "tmast",
-      "label": "Share of team assists",
-      "group": "ctx",
-      "sub": "Role & load",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 200,
+      "key": "onoffadj",
+      "label": "On/Off net (luck-adjusted)",
+      "group": "val",
+      "sub": "On/off",
+      "layer": "context",
+      "unit": "num1",
+      "thr": 1100,
       "lower": false,
       "tier": 2,
-      "since": "1996-97",
-      "first": "1996-97",
-      "win": true,
-      "ext": true,
+      "since": "2007-08",
       "settle": {
-        "last": 560,
-        "mean": 200,
-        "unit": "possessions",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "tmreb",
-      "label": "Share of team rebounds",
-      "group": "ctx",
-      "sub": "Role & load",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 210,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "1996-97",
-      "win": true,
-      "ext": true,
-      "settle": {
-        "last": 600,
-        "mean": 210,
-        "unit": "possessions",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "tmblk",
-      "label": "Share of team blocks",
-      "group": "ctx",
-      "sub": "Role & load",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 340,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "1996-97",
-      "win": true,
-      "ext": true,
-      "settle": {
-        "last": 940,
-        "mean": 340,
-        "unit": "possessions",
+        "last": 3200,
+        "mean": 1100,
+        "unit": "minutes",
         "how": "season to season"
       }
     },
@@ -2181,7 +2101,7 @@ const CFG  = {
       "key": "startp",
       "label": "Starts %",
       "group": "ctx",
-      "sub": "Role & load",
+      "sub": "Playing time",
       "layer": "ingredient",
       "unit": "pct1",
       "thr": 22,
@@ -2202,7 +2122,7 @@ const CFG  = {
       "key": "stint",
       "label": "Average stint",
       "group": "ctx",
-      "sub": "Role & load",
+      "sub": "Playing time",
       "layer": "ingredient",
       "unit": "num1",
       "thr": 18,
@@ -2223,7 +2143,7 @@ const CFG  = {
       "key": "closep",
       "label": "Closing rate",
       "group": "ctx",
-      "sub": "Role & load",
+      "sub": "Playing time",
       "layer": "ingredient",
       "unit": "pct1",
       "thr": 11,
@@ -2244,7 +2164,7 @@ const CFG  = {
       "key": "q4sh",
       "label": "Fourth-quarter minutes share",
       "group": "ctx",
-      "sub": "Role & load",
+      "sub": "Playing time",
       "layer": "ingredient",
       "unit": "pct1",
       "thr": 45,
@@ -2258,6 +2178,90 @@ const CFG  = {
         "last": 110,
         "mean": 45,
         "unit": "games",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "tmpts",
+      "label": "Share of team points",
+      "group": "ctx",
+      "sub": "Share of team",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 250,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "1996-97",
+      "win": true,
+      "ext": true,
+      "settle": {
+        "last": 710,
+        "mean": 250,
+        "unit": "possessions",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "tmast",
+      "label": "Share of team assists",
+      "group": "ctx",
+      "sub": "Share of team",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 200,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "1996-97",
+      "win": true,
+      "ext": true,
+      "settle": {
+        "last": 560,
+        "mean": 200,
+        "unit": "possessions",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "tmreb",
+      "label": "Share of team rebounds",
+      "group": "ctx",
+      "sub": "Share of team",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 210,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "1996-97",
+      "win": true,
+      "ext": true,
+      "settle": {
+        "last": 600,
+        "mean": 210,
+        "unit": "possessions",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "tmblk",
+      "label": "Share of team blocks",
+      "group": "ctx",
+      "sub": "Share of team",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 340,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "1996-97",
+      "win": true,
+      "ext": true,
+      "settle": {
+        "last": 940,
+        "mean": 340,
+        "unit": "possessions",
         "how": "season to season"
       }
     },
@@ -2362,6 +2366,159 @@ const CFG  = {
       "first": "1996-97",
       "win": false,
       "ext": true
+    },
+    {
+      "key": "svert",
+      "label": "Standing vertical",
+      "group": "ctx",
+      "sub": "Body & athleticism",
+      "layer": "ingredient",
+      "unit": "inch",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80",
+      "first": "2000-01",
+      "win": true,
+      "ext": true
+    },
+    {
+      "key": "sprint",
+      "label": "Three-quarter sprint",
+      "group": "ctx",
+      "sub": "Body & athleticism",
+      "layer": "ingredient",
+      "unit": "sec",
+      "thr": 0,
+      "lower": true,
+      "tier": 1,
+      "since": "1979-80",
+      "first": "2000-01",
+      "win": true,
+      "ext": true
+    },
+    {
+      "key": "bench",
+      "label": "Bench press reps",
+      "group": "ctx",
+      "sub": "Body & athleticism",
+      "layer": "ingredient",
+      "unit": "num0",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80",
+      "first": "2000-01",
+      "win": true,
+      "ext": true
+    },
+    {
+      "key": "handl",
+      "label": "Hand length",
+      "group": "ctx",
+      "sub": "Body & athleticism",
+      "layer": "ingredient",
+      "unit": "inch",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80",
+      "first": "2000-01",
+      "win": true,
+      "ext": true
+    },
+    {
+      "key": "handw",
+      "label": "Hand width",
+      "group": "ctx",
+      "sub": "Body & athleticism",
+      "layer": "ingredient",
+      "unit": "inch",
+      "thr": 0,
+      "lower": false,
+      "tier": 1,
+      "since": "1979-80",
+      "first": "2000-01",
+      "win": true,
+      "ext": true
+    },
+    {
+      "key": "bfat",
+      "label": "Body fat %",
+      "group": "ctx",
+      "sub": "Body & athleticism",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 0,
+      "lower": true,
+      "tier": 1,
+      "since": "1979-80",
+      "first": "2000-01",
+      "win": true,
+      "ext": true
+    },
+    {
+      "key": "mi48",
+      "label": "Miles / 48",
+      "group": "ctx",
+      "sub": "Movement",
+      "layer": "ingredient",
+      "unit": "num2",
+      "thr": 94,
+      "lower": false,
+      "tier": 3,
+      "since": "2013-14",
+      "first": "2013-14",
+      "win": true,
+      "ext": true,
+      "settle": {
+        "last": 270,
+        "mean": 94,
+        "unit": "minutes",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "spdo",
+      "label": "Average speed on offense",
+      "group": "ctx",
+      "sub": "Movement",
+      "layer": "ingredient",
+      "unit": "num2",
+      "thr": 140,
+      "lower": false,
+      "tier": 3,
+      "since": "2013-14",
+      "first": "2013-14",
+      "win": true,
+      "ext": true,
+      "settle": {
+        "last": 400,
+        "mean": 140,
+        "unit": "minutes",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "spdd",
+      "label": "Average speed on defense",
+      "group": "ctx",
+      "sub": "Movement",
+      "layer": "ingredient",
+      "unit": "num2",
+      "thr": 94,
+      "lower": false,
+      "tier": 3,
+      "since": "2013-14",
+      "first": "2013-14",
+      "win": true,
+      "ext": true,
+      "settle": {
+        "last": 270,
+        "mean": 94,
+        "unit": "minutes",
+        "how": "season to season"
+      }
     },
     {
       "key": "rimfreq",
@@ -2616,10 +2773,73 @@ const CFG  = {
       }
     },
     {
+      "key": "blka",
+      "label": "Shots blocked %",
+      "group": "off",
+      "sub": "Shot profile",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 94,
+      "lower": true,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "1996-97",
+      "win": false,
+      "ext": true,
+      "settle": {
+        "last": 240,
+        "mean": 94,
+        "unit": "attempts",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "trfreq",
+      "label": "Transition shot share",
+      "group": "off",
+      "sub": "Shot profile",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 130,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "2002-03",
+      "win": false,
+      "ext": true,
+      "settle": {
+        "last": 320,
+        "mean": 130,
+        "unit": "attempts",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "trefg",
+      "label": "Transition eFG%",
+      "group": "off",
+      "sub": "Shot profile",
+      "layer": "output",
+      "unit": "pct1",
+      "thr": 89,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "2002-03",
+      "win": false,
+      "ext": true,
+      "settle": {
+        "last": 220,
+        "mean": 89,
+        "unit": "transition attempts",
+        "how": "season to season"
+      }
+    },
+    {
       "key": "pu_fga",
       "label": "Pull-up FGA / 75",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "ingredient",
       "unit": "num1",
       "thr": 170,
@@ -2640,7 +2860,7 @@ const CFG  = {
       "key": "pu_3pa",
       "label": "Pull-up 3PA / 75",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "ingredient",
       "unit": "num1",
       "thr": 180,
@@ -2661,7 +2881,7 @@ const CFG  = {
       "key": "pu_efg",
       "label": "Pull-up eFG%",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "output",
       "unit": "pct1",
       "thr": 84,
@@ -2682,7 +2902,7 @@ const CFG  = {
       "key": "pu_3p",
       "label": "Pull-up 3P%",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "output",
       "unit": "pct1",
       "thr": 63,
@@ -2703,7 +2923,7 @@ const CFG  = {
       "key": "cs_3pa",
       "label": "Catch-and-shoot 3PA / 75",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "ingredient",
       "unit": "num1",
       "thr": 200,
@@ -2724,7 +2944,7 @@ const CFG  = {
       "key": "cs_3p",
       "label": "Catch-and-shoot 3P%",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "output",
       "unit": "pct1",
       "thr": 89,
@@ -2745,7 +2965,7 @@ const CFG  = {
       "key": "cs_efg",
       "label": "Catch-and-shoot eFG%",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "output",
       "unit": "pct1",
       "thr": 94,
@@ -2766,7 +2986,7 @@ const CFG  = {
       "key": "pushare",
       "label": "Pull-up share of jumpers",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "ingredient",
       "unit": "pct1",
       "thr": 8,
@@ -2787,7 +3007,7 @@ const CFG  = {
       "key": "ltc_freq",
       "label": "Late-clock share",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "ingredient",
       "unit": "pct1",
       "thr": 400,
@@ -2808,7 +3028,7 @@ const CFG  = {
       "key": "ltc_efg",
       "label": "Late-clock eFG%",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "output",
       "unit": "pct1",
       "thr": 220,
@@ -2829,7 +3049,7 @@ const CFG  = {
       "key": "wo3p",
       "label": "Wide-open 3P%",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "output",
       "unit": "pct1",
       "thr": 80,
@@ -2850,7 +3070,7 @@ const CFG  = {
       "key": "op3p",
       "label": "Open 3P%",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "output",
       "unit": "pct1",
       "thr": 84,
@@ -2871,7 +3091,7 @@ const CFG  = {
       "key": "tg3p",
       "label": "Contested 3P%",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "output",
       "unit": "pct1",
       "thr": 53,
@@ -2892,7 +3112,7 @@ const CFG  = {
       "key": "nxfg",
       "label": "NBA expected FG%",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "ingredient",
       "unit": "pct1",
       "thr": 150,
@@ -2907,7 +3127,7 @@ const CFG  = {
       "key": "nfgx",
       "label": "NBA FG% over expected",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "output",
       "unit": "sgn",
       "thr": 150,
@@ -2922,7 +3142,7 @@ const CFG  = {
       "key": "n3px",
       "label": "NBA 3P% over expected",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "output",
       "unit": "sgn",
       "thr": 100,
@@ -2937,7 +3157,7 @@ const CFG  = {
       "key": "ndd",
       "label": "Defender distance on his shots",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "ingredient",
       "unit": "num1",
       "thr": 150,
@@ -2952,7 +3172,7 @@ const CFG  = {
       "key": "ndp",
       "label": "Defender pressure on his shots",
       "group": "off",
-      "sub": "Shot creation",
+      "sub": "Shot types & difficulty",
       "layer": "ingredient",
       "unit": "num2",
       "thr": 150,
@@ -2962,6 +3182,132 @@ const CFG  = {
       "first": "2025-26",
       "win": false,
       "ext": true
+    },
+    {
+      "key": "pmr",
+      "label": "% points from mid-range",
+      "group": "off",
+      "sub": "Scoring sources",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 56,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "1996-97",
+      "win": true,
+      "ext": true,
+      "settle": {
+        "last": 140,
+        "mean": 56,
+        "unit": "points",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "pft",
+      "label": "% points from free throws",
+      "group": "off",
+      "sub": "Scoring sources",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 94,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "1996-97",
+      "win": true,
+      "ext": true,
+      "settle": {
+        "last": 240,
+        "mean": 94,
+        "unit": "points",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "pfb",
+      "label": "% points on the break",
+      "group": "off",
+      "sub": "Scoring sources",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 160,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "1996-97",
+      "win": true,
+      "ext": true,
+      "settle": {
+        "last": 400,
+        "mean": 160,
+        "unit": "points",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "fbp75",
+      "label": "Fast-break points / 75",
+      "group": "off",
+      "sub": "Scoring sources",
+      "layer": "ingredient",
+      "unit": "num1",
+      "thr": 470,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "1996-97",
+      "win": true,
+      "ext": true,
+      "settle": {
+        "last": 1300,
+        "mean": 470,
+        "unit": "possessions",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "ptov75",
+      "label": "Points off turnovers / 75",
+      "group": "off",
+      "sub": "Scoring sources",
+      "layer": "ingredient",
+      "unit": "num1",
+      "thr": 670,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "1996-97",
+      "win": true,
+      "ext": true,
+      "settle": {
+        "last": 1900,
+        "mean": 670,
+        "unit": "possessions",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "scp75",
+      "label": "Second-chance points / 75",
+      "group": "off",
+      "sub": "Scoring sources",
+      "layer": "ingredient",
+      "unit": "num1",
+      "thr": 530,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "1996-97",
+      "win": true,
+      "ext": true,
+      "settle": {
+        "last": 1500,
+        "mean": 530,
+        "unit": "possessions",
+        "how": "season to season"
+      }
     },
     {
       "key": "tch75",
@@ -3489,10 +3835,70 @@ const CFG  = {
       }
     },
     {
+      "key": "gravall",
+      "label": "Gravity (overall)",
+      "group": "off",
+      "sub": "Gravity",
+      "layer": "ingredient",
+      "unit": "num1",
+      "thr": 5000,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true
+    },
+    {
+      "key": "gravonp",
+      "label": "On-ball perimeter gravity",
+      "group": "off",
+      "sub": "Gravity",
+      "layer": "ingredient",
+      "unit": "num1",
+      "thr": 5000,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true
+    },
+    {
+      "key": "gravoni",
+      "label": "On-ball interior gravity",
+      "group": "off",
+      "sub": "Gravity",
+      "layer": "ingredient",
+      "unit": "num1",
+      "thr": 2000,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true
+    },
+    {
+      "key": "gravoffi",
+      "label": "Off-ball interior gravity",
+      "group": "off",
+      "sub": "Gravity",
+      "layer": "ingredient",
+      "unit": "num1",
+      "thr": 2000,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true
+    },
+    {
       "key": "scrast75",
       "label": "Screen assists / 75",
       "group": "off",
-      "sub": "Off-ball & screening",
+      "sub": "Screening",
       "layer": "ingredient",
       "unit": "num1",
       "thr": 300,
@@ -3513,7 +3919,7 @@ const CFG  = {
       "key": "scrpts75",
       "label": "Screen-assist points / 75",
       "group": "off",
-      "sub": "Off-ball & screening",
+      "sub": "Screening",
       "layer": "ingredient",
       "unit": "num1",
       "thr": 300,
@@ -3527,108 +3933,6 @@ const CFG  = {
         "last": 840,
         "mean": 300,
         "unit": "possessions",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "gravall",
-      "label": "Gravity (overall)",
-      "group": "off",
-      "sub": "Off-ball & screening",
-      "layer": "ingredient",
-      "unit": "num1",
-      "thr": 5000,
-      "lower": false,
-      "tier": 4,
-      "since": "2016-17",
-      "first": "2025-26",
-      "win": false,
-      "ext": true
-    },
-    {
-      "key": "gravonp",
-      "label": "On-ball perimeter gravity",
-      "group": "off",
-      "sub": "Off-ball & screening",
-      "layer": "ingredient",
-      "unit": "num1",
-      "thr": 5000,
-      "lower": false,
-      "tier": 4,
-      "since": "2016-17",
-      "first": "2025-26",
-      "win": false,
-      "ext": true
-    },
-    {
-      "key": "gravoni",
-      "label": "On-ball interior gravity",
-      "group": "off",
-      "sub": "Off-ball & screening",
-      "layer": "ingredient",
-      "unit": "num1",
-      "thr": 2000,
-      "lower": false,
-      "tier": 4,
-      "since": "2016-17",
-      "first": "2025-26",
-      "win": false,
-      "ext": true
-    },
-    {
-      "key": "gravoffi",
-      "label": "Off-ball interior gravity",
-      "group": "off",
-      "sub": "Off-ball & screening",
-      "layer": "ingredient",
-      "unit": "num1",
-      "thr": 2000,
-      "lower": false,
-      "tier": 4,
-      "since": "2016-17",
-      "first": "2025-26",
-      "win": false,
-      "ext": true
-    },
-    {
-      "key": "mi48",
-      "label": "Miles / 48",
-      "group": "off",
-      "sub": "Off-ball & screening",
-      "layer": "ingredient",
-      "unit": "num2",
-      "thr": 94,
-      "lower": false,
-      "tier": 3,
-      "since": "2013-14",
-      "first": "2013-14",
-      "win": true,
-      "ext": true,
-      "settle": {
-        "last": 270,
-        "mean": 94,
-        "unit": "minutes",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "spdo",
-      "label": "Average speed on offense",
-      "group": "off",
-      "sub": "Off-ball & screening",
-      "layer": "ingredient",
-      "unit": "num2",
-      "thr": 140,
-      "lower": false,
-      "tier": 3,
-      "since": "2013-14",
-      "first": "2013-14",
-      "win": true,
-      "ext": true,
-      "settle": {
-        "last": 400,
-        "mean": 140,
-        "unit": "minutes",
         "how": "season to season"
       }
     },
@@ -3717,27 +4021,6 @@ const CFG  = {
       }
     },
     {
-      "key": "blka",
-      "label": "Shots blocked %",
-      "group": "off",
-      "sub": "Fouls & free throws",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 94,
-      "lower": true,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "1996-97",
-      "win": false,
-      "ext": true,
-      "settle": {
-        "last": 240,
-        "mean": 94,
-        "unit": "attempts",
-        "how": "season to season"
-      }
-    },
-    {
       "key": "tovbp75",
       "label": "Bad-pass turnovers / 75",
       "group": "off",
@@ -3822,174 +4105,6 @@ const CFG  = {
       }
     },
     {
-      "key": "fbp75",
-      "label": "Fast-break points / 75",
-      "group": "off",
-      "sub": "Transition & sources",
-      "layer": "ingredient",
-      "unit": "num1",
-      "thr": 470,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "1996-97",
-      "win": true,
-      "ext": true,
-      "settle": {
-        "last": 1300,
-        "mean": 470,
-        "unit": "possessions",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "ptov75",
-      "label": "Points off turnovers / 75",
-      "group": "off",
-      "sub": "Transition & sources",
-      "layer": "ingredient",
-      "unit": "num1",
-      "thr": 670,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "1996-97",
-      "win": true,
-      "ext": true,
-      "settle": {
-        "last": 1900,
-        "mean": 670,
-        "unit": "possessions",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "scp75",
-      "label": "Second-chance points / 75",
-      "group": "off",
-      "sub": "Transition & sources",
-      "layer": "ingredient",
-      "unit": "num1",
-      "thr": 530,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "1996-97",
-      "win": true,
-      "ext": true,
-      "settle": {
-        "last": 1500,
-        "mean": 530,
-        "unit": "possessions",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "pfb",
-      "label": "% points on the break",
-      "group": "off",
-      "sub": "Transition & sources",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 160,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "1996-97",
-      "win": true,
-      "ext": true,
-      "settle": {
-        "last": 400,
-        "mean": 160,
-        "unit": "points",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "pft",
-      "label": "% points from free throws",
-      "group": "off",
-      "sub": "Transition & sources",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 94,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "1996-97",
-      "win": true,
-      "ext": true,
-      "settle": {
-        "last": 240,
-        "mean": 94,
-        "unit": "points",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "pmr",
-      "label": "% points from mid-range",
-      "group": "off",
-      "sub": "Transition & sources",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 56,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "1996-97",
-      "win": true,
-      "ext": true,
-      "settle": {
-        "last": 140,
-        "mean": 56,
-        "unit": "points",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "trfreq",
-      "label": "Transition shot share",
-      "group": "off",
-      "sub": "Transition & sources",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 130,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "2002-03",
-      "win": false,
-      "ext": true,
-      "settle": {
-        "last": 320,
-        "mean": 130,
-        "unit": "attempts",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "trefg",
-      "label": "Transition eFG%",
-      "group": "off",
-      "sub": "Transition & sources",
-      "layer": "output",
-      "unit": "pct1",
-      "thr": 89,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "2002-03",
-      "win": false,
-      "ext": true,
-      "settle": {
-        "last": 220,
-        "mean": 89,
-        "unit": "transition attempts",
-        "how": "season to season"
-      }
-    },
-    {
       "key": "onoffo",
       "label": "On/Off offensive rating",
       "group": "off",
@@ -4013,8 +4128,8 @@ const CFG  = {
     {
       "key": "pb75",
       "label": "Putback attempts / 75",
-      "group": "def",
-      "sub": "Rebounding",
+      "group": "reb",
+      "sub": "Tracking",
       "layer": "ingredient",
       "unit": "num1",
       "thr": 300,
@@ -4034,8 +4149,8 @@ const CFG  = {
     {
       "key": "crebp",
       "label": "Contested rebound %",
-      "group": "def",
-      "sub": "Rebounding",
+      "group": "reb",
+      "sub": "Tracking",
       "layer": "ingredient",
       "unit": "pct1",
       "thr": 40,
@@ -4055,8 +4170,8 @@ const CFG  = {
     {
       "key": "creb75",
       "label": "Contested rebounds / 75",
-      "group": "def",
-      "sub": "Rebounding",
+      "group": "reb",
+      "sub": "Tracking",
       "layer": "output",
       "unit": "num1",
       "thr": 180,
@@ -4076,8 +4191,8 @@ const CFG  = {
     {
       "key": "rebch75",
       "label": "Rebound chances / 75",
-      "group": "def",
-      "sub": "Rebounding",
+      "group": "reb",
+      "sub": "Tracking",
       "layer": "ingredient",
       "unit": "num1",
       "thr": 220,
@@ -4097,8 +4212,8 @@ const CFG  = {
     {
       "key": "rebconv",
       "label": "Rebound chance %",
-      "group": "def",
-      "sub": "Rebounding",
+      "group": "reb",
+      "sub": "Tracking",
       "layer": "output",
       "unit": "pct1",
       "thr": 180,
@@ -4118,8 +4233,8 @@ const CFG  = {
     {
       "key": "rebadj",
       "label": "Adjusted rebound chance %",
-      "group": "def",
-      "sub": "Rebounding",
+      "group": "reb",
+      "sub": "Tracking",
       "layer": "output",
       "unit": "pct1",
       "thr": 210,
@@ -4139,8 +4254,8 @@ const CFG  = {
     {
       "key": "rebdef75",
       "label": "Deferred rebound chances / 75",
-      "group": "def",
-      "sub": "Rebounding",
+      "group": "reb",
+      "sub": "Tracking",
       "layer": "ingredient",
       "unit": "num2",
       "thr": 750,
@@ -4160,8 +4275,8 @@ const CFG  = {
     {
       "key": "rebdist",
       "label": "Average rebound distance",
-      "group": "def",
-      "sub": "Rebounding",
+      "group": "reb",
+      "sub": "Tracking",
       "layer": "ingredient",
       "unit": "num1",
       "thr": 24,
@@ -4181,8 +4296,8 @@ const CFG  = {
     {
       "key": "box75",
       "label": "Box outs / 75",
-      "group": "def",
-      "sub": "Rebounding",
+      "group": "reb",
+      "sub": "Tracking",
       "layer": "ingredient",
       "unit": "num1",
       "thr": 670,
@@ -4202,8 +4317,8 @@ const CFG  = {
     {
       "key": "boxtm",
       "label": "Box-out team rebound %",
-      "group": "def",
-      "sub": "Rebounding",
+      "group": "reb",
+      "sub": "Tracking",
       "layer": "output",
       "unit": "pct1",
       "thr": 530,
@@ -4217,6 +4332,48 @@ const CFG  = {
         "last": 1300,
         "mean": 530,
         "unit": "box outs",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "stlint",
+      "label": "Interception share of steals",
+      "group": "def",
+      "sub": "Activity",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 32,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "2002-03",
+      "win": false,
+      "ext": true,
+      "settle": {
+        "last": 79,
+        "mean": 32,
+        "unit": "steals",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "blkret",
+      "label": "Block retention",
+      "group": "def",
+      "sub": "Activity",
+      "layer": "output",
+      "unit": "pct1",
+      "thr": 210,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "2002-03",
+      "win": false,
+      "ext": true,
+      "settle": {
+        "last": 530,
+        "mean": 210,
+        "unit": "blocks",
         "how": "season to season"
       }
     },
@@ -4389,6 +4546,33 @@ const CFG  = {
       }
     },
     {
+      "key": "mtchc",
+      "label": "Matchup difficulty (creation-weighted)",
+      "group": "def",
+      "sub": "Matchups & help",
+      "layer": "ingredient",
+      "unit": "num2",
+      "thr": 560,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2017-18",
+      "win": false,
+      "ext": true,
+      "beside": "mtch",
+      "lead": "pct",
+      "parts": [
+        "mtchc_score",
+        "mtchc_create"
+      ],
+      "settle": {
+        "last": 1600,
+        "mean": 560,
+        "unit": "matchup possessions",
+        "how": "season to season"
+      }
+    },
+    {
       "key": "vers",
       "label": "Positional versatility",
       "group": "def",
@@ -4450,6 +4634,21 @@ const CFG  = {
         "unit": "matchup possessions",
         "how": "season to season"
       }
+    },
+    {
+      "key": "swr",
+      "label": "Switches / 100 matchup possessions",
+      "group": "def",
+      "sub": "Matchups & help",
+      "layer": "ingredient",
+      "unit": "num1",
+      "thr": 300,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2017-18",
+      "win": false,
+      "ext": true
     },
     {
       "key": "mhunt",
@@ -4524,19 +4723,48 @@ const CFG  = {
       }
     },
     {
-      "key": "swr",
-      "label": "Switches / 100 matchup possessions",
+      "key": "mtchc_score",
+      "label": "Matchup difficulty: scoring part",
       "group": "def",
       "sub": "Matchups & help",
       "layer": "ingredient",
-      "unit": "num1",
-      "thr": 300,
+      "unit": "num2",
+      "thr": 600,
       "lower": false,
       "tier": 4,
       "since": "2016-17",
       "first": "2017-18",
       "win": false,
-      "ext": true
+      "ext": true,
+      "scope": "board",
+      "settle": {
+        "last": 1700,
+        "mean": 600,
+        "unit": "matchup possessions",
+        "how": "season to season"
+      }
+    },
+    {
+      "key": "mtchc_create",
+      "label": "Matchup difficulty: creation part",
+      "group": "def",
+      "sub": "Matchups & help",
+      "layer": "ingredient",
+      "unit": "num2",
+      "thr": 500,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2017-18",
+      "win": false,
+      "ext": true,
+      "scope": "board",
+      "settle": {
+        "last": 1400,
+        "mean": 500,
+        "unit": "matchup possessions",
+        "how": "season to season"
+      }
     },
     {
       "key": "offd75",
@@ -4598,161 +4826,6 @@ const CFG  = {
         "last": 3300,
         "mean": 1200,
         "unit": "possessions",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "stlint",
-      "label": "Interception share of steals",
-      "group": "def",
-      "sub": "Hustle",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 32,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "2002-03",
-      "win": false,
-      "ext": true,
-      "settle": {
-        "last": 79,
-        "mean": 32,
-        "unit": "steals",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "blkret",
-      "label": "Block retention",
-      "group": "def",
-      "sub": "Hustle",
-      "layer": "output",
-      "unit": "pct1",
-      "thr": 210,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "2002-03",
-      "win": false,
-      "ext": true,
-      "settle": {
-        "last": 530,
-        "mean": 210,
-        "unit": "blocks",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "spdd",
-      "label": "Average speed on defense",
-      "group": "def",
-      "sub": "Hustle",
-      "layer": "ingredient",
-      "unit": "num2",
-      "thr": 94,
-      "lower": false,
-      "tier": 3,
-      "since": "2013-14",
-      "first": "2013-14",
-      "win": true,
-      "ext": true,
-      "settle": {
-        "last": 270,
-        "mean": 94,
-        "unit": "minutes",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "onoffd",
-      "label": "On/Off defensive rating",
-      "group": "def",
-      "sub": "Activity & outcomes",
-      "layer": "context",
-      "unit": "snum",
-      "thr": 2000,
-      "lower": true,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "2007-08",
-      "win": false,
-      "ext": true,
-      "settle": {
-        "last": 5600,
-        "mean": 2000,
-        "unit": "minutes",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "mtchc",
-      "label": "Matchup difficulty (creation-weighted)",
-      "group": "def",
-      "sub": "Activity & outcomes",
-      "layer": "ingredient",
-      "unit": "num2",
-      "thr": 560,
-      "lower": false,
-      "tier": 4,
-      "since": "2016-17",
-      "first": "2017-18",
-      "win": false,
-      "ext": true,
-      "beside": "mtch",
-      "lead": "pct",
-      "parts": [
-        "mtchc_score",
-        "mtchc_create"
-      ],
-      "settle": {
-        "last": 1600,
-        "mean": 560,
-        "unit": "matchup possessions",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "mtchc_score",
-      "label": "Matchup difficulty: scoring part",
-      "group": "def",
-      "sub": "Activity & outcomes",
-      "layer": "ingredient",
-      "unit": "num2",
-      "thr": 600,
-      "lower": false,
-      "tier": 4,
-      "since": "2016-17",
-      "first": "2017-18",
-      "win": false,
-      "ext": true,
-      "scope": "board",
-      "settle": {
-        "last": 1700,
-        "mean": 600,
-        "unit": "matchup possessions",
-        "how": "season to season"
-      }
-    },
-    {
-      "key": "mtchc_create",
-      "label": "Matchup difficulty: creation part",
-      "group": "def",
-      "sub": "Activity & outcomes",
-      "layer": "ingredient",
-      "unit": "num2",
-      "thr": 500,
-      "lower": false,
-      "tier": 4,
-      "since": "2016-17",
-      "first": "2017-18",
-      "win": false,
-      "ext": true,
-      "scope": "board",
-      "settle": {
-        "last": 1400,
-        "mean": 500,
-        "unit": "matchup possessions",
         "how": "season to season"
       }
     },
@@ -4835,100 +4908,31 @@ const CFG  = {
       "ext": true
     },
     {
-      "key": "svert",
-      "label": "Standing vertical",
+      "key": "onoffd",
+      "label": "On/Off defensive rating",
       "group": "def",
-      "sub": "Physical ingredients",
-      "layer": "ingredient",
-      "unit": "inch",
-      "thr": 0,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80",
-      "first": "2000-01",
-      "win": true,
-      "ext": true
-    },
-    {
-      "key": "sprint",
-      "label": "Three-quarter sprint",
-      "group": "def",
-      "sub": "Physical ingredients",
-      "layer": "ingredient",
-      "unit": "sec",
-      "thr": 0,
+      "sub": "Impact",
+      "layer": "context",
+      "unit": "snum",
+      "thr": 2000,
       "lower": true,
-      "tier": 1,
-      "since": "1979-80",
-      "first": "2000-01",
-      "win": true,
-      "ext": true
-    },
-    {
-      "key": "bench",
-      "label": "Bench press reps",
-      "group": "def",
-      "sub": "Physical ingredients",
-      "layer": "ingredient",
-      "unit": "num0",
-      "thr": 0,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80",
-      "first": "2000-01",
-      "win": true,
-      "ext": true
-    },
-    {
-      "key": "handl",
-      "label": "Hand length",
-      "group": "def",
-      "sub": "Physical ingredients",
-      "layer": "ingredient",
-      "unit": "inch",
-      "thr": 0,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80",
-      "first": "2000-01",
-      "win": true,
-      "ext": true
-    },
-    {
-      "key": "handw",
-      "label": "Hand width",
-      "group": "def",
-      "sub": "Physical ingredients",
-      "layer": "ingredient",
-      "unit": "inch",
-      "thr": 0,
-      "lower": false,
-      "tier": 1,
-      "since": "1979-80",
-      "first": "2000-01",
-      "win": true,
-      "ext": true
-    },
-    {
-      "key": "bfat",
-      "label": "Body fat %",
-      "group": "def",
-      "sub": "Physical ingredients",
-      "layer": "ingredient",
-      "unit": "pct1",
-      "thr": 0,
-      "lower": true,
-      "tier": 1,
-      "since": "1979-80",
-      "first": "2000-01",
-      "win": true,
-      "ext": true
+      "tier": 2,
+      "since": "1996-97",
+      "first": "2007-08",
+      "win": false,
+      "ext": true,
+      "settle": {
+        "last": 5600,
+        "mean": 2000,
+        "unit": "minutes",
+        "how": "season to season"
+      }
     },
     {
       "key": "wpa",
       "label": "Win probability added",
       "group": "val",
-      "sub": "Overall value",
+      "sub": "Win probability & leverage",
       "layer": "output",
       "unit": "snum",
       "thr": 0,
@@ -4943,7 +4947,7 @@ const CFG  = {
       "key": "lev",
       "label": "Leverage (total)",
       "group": "val",
-      "sub": "Overall value",
+      "sub": "Win probability & leverage",
       "layer": "output",
       "unit": "num2",
       "thr": 0,
@@ -4958,7 +4962,7 @@ const CFG  = {
       "key": "levo",
       "label": "Leverage: offense",
       "group": "val",
-      "sub": "Overall value",
+      "sub": "Win probability & leverage",
       "layer": "ingredient",
       "unit": "num2",
       "thr": 0,
@@ -4973,7 +4977,7 @@ const CFG  = {
       "key": "levd",
       "label": "Leverage: defense",
       "group": "val",
-      "sub": "Overall value",
+      "sub": "Win probability & leverage",
       "layer": "ingredient",
       "unit": "num2",
       "thr": 0,
@@ -4988,7 +4992,7 @@ const CFG  = {
       "key": "levob",
       "label": "Leverage: on-ball defense",
       "group": "val",
-      "sub": "Overall value",
+      "sub": "Win probability & leverage",
       "layer": "ingredient",
       "unit": "num2",
       "thr": 0,
@@ -5003,7 +5007,7 @@ const CFG  = {
       "key": "levsh",
       "label": "Leverage: shooting",
       "group": "val",
-      "sub": "Overall value",
+      "sub": "Win probability & leverage",
       "layer": "ingredient",
       "unit": "num2",
       "thr": 0,
@@ -5018,7 +5022,7 @@ const CFG  = {
       "key": "levcr",
       "label": "Leverage: creation",
       "group": "val",
-      "sub": "Overall value",
+      "sub": "Win probability & leverage",
       "layer": "ingredient",
       "unit": "num2",
       "thr": 0,
@@ -5033,7 +5037,7 @@ const CFG  = {
       "key": "levrb",
       "label": "Leverage: rebounds",
       "group": "val",
-      "sub": "Overall value",
+      "sub": "Win probability & leverage",
       "layer": "ingredient",
       "unit": "num2",
       "thr": 0,
@@ -5048,7 +5052,7 @@ const CFG  = {
       "key": "levto",
       "label": "Leverage: turnovers",
       "group": "val",
-      "sub": "Overall value",
+      "sub": "Win probability & leverage",
       "layer": "ingredient",
       "unit": "num2",
       "thr": 0,
@@ -5164,7 +5168,7 @@ function miss(v){return v==null || (typeof v==='number' && !isFinite(v));}  // n
    sit in savant-ext/age/<age>.json (pipeline/basketball/age_pools.py), which the connector reads
    too. A stat tracked for only part of that history can run under index.min_stat inside a good
    pool, and then it has no percentile here rather than a noisy one. */
-let AGEIDX=null; const AGEDOC={}, AGE_POS=['Guard','Wing','Big'], AGE_WORD={Guard:'guards',Wing:'wings',Big:'bigs'};
+let AGEIDX=null; const AGEDOC={}, AGE_POS=['Guard','Wing','Forward','Center'], AGE_WORD={Guard:'guards',Wing:'wings',Forward:'forwards',Center:'centers',Big:'bigs'};
 function agePop(){return pop==='age'||pop==='agepos';}
 function rowAge(p,season){
   if(p&&p.birthdate){const d=String(p.birthdate).split('-').map(Number);return parseInt(season,10)+1-d[0]-((d[1]>2||(d[1]===2&&d[2]>1))?1:0);}
@@ -5196,7 +5200,7 @@ function ageInfo(p,season,mode){
 function ageVals(key,p,season,mode){
   const age=rowAge(p,season), d=age==null?null:ageDoc(age), L=d&&d.v[key];
   if(!L) return [];
-  const vals=mode==='agepos'?(L[AGE_POS.indexOf(p.pos)]||[]):(L.all||(L.all=L[0].concat(L[1],L[2]).sort(function(a,b){return a-b;})));
+  const vals=mode==='agepos'?(L[AGE_POS.indexOf(p.pos)]||[]):(L.all||(L.all=[].concat.apply([],L).sort(function(a,b){return a-b;})));
   return vals.length<(AGEIDX.min_stat||20)?[]:vals;
 }
 function syncPopSeg(){                                   // hide what this player's age can't support
@@ -5470,8 +5474,8 @@ const EXPL={
  tm_poss:{"what": "Possessions played, the sample behind every rating on the page. Context: more games and a faster pace both raise it.", "formula": "The NBA's estimate: FGA + 0.44 x FTA - ORB + TOV, averaged over both teams.", "source": "NBA.com stats (stats.nba.com) team stats, 2018-19 on (on NBA Savant).", "sample": "None: a count."},
  tm_roster:{"what": "Every player NBA Savant has on the team that season, by Savant value, each linking to his card in that season. A player traded during the season is listed with the team he finished it with, and his numbers are his whole season, as on his card.", "formula": "NBA Savant's player rows for the season whose team is this one, sorted by Savant value (players without one last, by minutes).", "source": "NBA.com stats (stats.nba.com) (NBA Savant's player data). NBA Savant's own Savant value model: public/savant-value.js applying savant-value.json (learned by tools/savant-value/value.py), the same numbers the All-Savant Team is picked on.", "sample": "Early in a season values and ranks move a lot."},
  tm_value:{"what": "Savant value: the points he added to his team this season above a replacement-level player at his position, on the stats that are his own and the possessions he played. Missed games cost him: he adds nothing on nights he doesn't play.", "formula": "Value = (rate - replacement rate) x possessions / 100. Rate = points per 100 possessions vs. an average player at his position, from his box-score skills each pulled toward the position average by its settle point and, from 2007-08, part of his luck-adjusted on/off. Replacement = the 25th-percentile qualified player at his position that season. The All-Savant Team's explainer has the full method.", "source": "NBA Savant's own Savant value model: public/savant-value.js applying savant-value.json (learned by tools/savant-value/value.py), the same numbers the All-Savant Team is picked on.", "sample": "On the held-out 2025-26 season a player's 2024-25 rate correlated .37 with his 2025-26 luck-adjusted on/off (BPM .35). The model's view, not a verdict."},
- tm_posrank:{"what": "Where his Savant value ranks among every qualified player at his position that season, on all 30 teams: guards against guards, wings against wings, bigs against bigs. The pool is in the cell (4th of 98 guards).", "formula": "Rank = 1 + the number of qualified players at his position with more Savant value. Players under the qualifier (20 games and 15 minutes a game, pro-rated in the season in progress) have a value but no rank.", "source": "NBA Savant's own Savant value model: public/savant-value.js applying savant-value.json (learned by tools/savant-value/value.py), the same numbers the All-Savant Team is picked on.", "sample": "The pool is that season's qualified players; early in a season it is small."},
- tm_rpos:{"what": "His position on NBA Savant: Guard, Wing or Big, the pool his card's percentiles and his Savant value are measured in.", "formula": "From his position on the card (with NBA Savant's position estimate fixes).", "source": "NBA.com stats (stats.nba.com)", "sample": "None: a label."},
+ tm_posrank:{"what": "Where his Savant value ranks among every qualified player at his position that season, on all 30 teams: guards against guards, wings against wings, forwards against forwards, centers against centers. The pool is in the cell (4th of 98 guards).", "formula": "Rank = 1 + the number of qualified players at his position with more Savant value. Players under the qualifier (20 games and 15 minutes a game, pro-rated in the season in progress) have a value but no rank.", "source": "NBA Savant's own Savant value model: public/savant-value.js applying savant-value.json (learned by tools/savant-value/value.py), the same numbers the All-Savant Team is picked on.", "sample": "The pool is that season's qualified players; early in a season it is small."},
+ tm_rpos:{"what": "His position on NBA Savant: Guard, Wing, Forward or Center, the pool his card's percentiles and his Savant value are measured in.", "formula": "From his position on the card (with NBA Savant's position estimate fixes).", "source": "NBA.com stats (stats.nba.com)", "sample": "None: a label."},
  tm_gp:{"what": "Games he played that season, for every team he played for.", "formula": "Games with at least one second played.", "source": "NBA.com stats (stats.nba.com)", "sample": "None: a count."},
  tm_lineups:{"what": "The team's best and most-used five-man units and two-man pairs that season, from the Lineups tab's own numbers. Best is the highest sample-adjusted net among units over the tab's default minutes floor (50 for five-man, 200 for pairs; pro-rated in the season in progress); most used is the most minutes together.", "formula": "Sample-adjusted net = (possessions x luck-adjusted net + k x team luck-adjusted net) / (possessions + k), k measured from split-season reliability.", "source": "NBA.com stats (stats.nba.com) lineup stats (LeagueDashLineups, per team), 2018-19 on (on NBA Savant).", "sample": "Most five-man units play under 100 minutes all season: lean on the sample-adjusted column."},
  tm_coach:{"what": "The team's head coach that season, or each of them when it changed hands, with his games and the dates of his first and last, linked to his NBA Coaching Savant page: the Rotation Map, lineups judged from their parts, timeouts, challenges and his record against the roster's talent.", "formula": "NBA Coaching Savant's team-season file (bcs/t/<team>-<season>.json): every head coach of the season in order, from the play-by-play.", "source": "NBA Coaching Savant (pipeline/basketball/coaching/build.py): Basketball-Reference coach records and NBA.com play-by-play, 2002-03 on.", "sample": "None: who coached."},
@@ -5863,7 +5867,7 @@ function render(){
   const p=cur, S='season';
   loadAgeIndex(); syncPopSeg();
   if(!p){ document.getElementById('idbody').innerHTML='<div class="id-meta">No player data for '+curSeason+'.</div>';
-          document.getElementById('ctx').innerHTML=document.getElementById('off').innerHTML=document.getElementById('def').innerHTML=document.getElementById('val').innerHTML='';
+          document.getElementById('ctx').innerHTML=document.getElementById('off').innerHTML=document.getElementById('reb').innerHTML=document.getElementById('def').innerHTML=document.getElementById('val').innerHTML='';
           document.getElementById('peakflag').hidden=true;
           document.getElementById('arcrail').hidden=true;
           document.getElementById('arcBtn').hidden=true;
@@ -5909,11 +5913,12 @@ function render(){
   rcClose();   // any open per-stat chart belongs to the rows we are about to replace
   document.getElementById('ctx').innerHTML=groupBlocks('ctx')+extBlock('ctx');
   document.getElementById('off').innerHTML=groupBlocks('off')+extBlock('off');
+  document.getElementById('reb').innerHTML=groupBlocks('reb')+extBlock('reb');
   document.getElementById('def').innerHTML=groupBlocks('def')+extBlock('def');
   document.getElementById('val').innerHTML=groupBlocks('val')+extBlock('val');
   // Reformat around what exists: collapse a column/section whose bars were all hidden.
   const hideEmpty=(id,sel)=>{const el=document.getElementById(id);if(!el)return;const anc=el.closest(sel);if(anc)anc.style.display=el.innerHTML.trim()?'':'none';};
-  hideEmpty('ctx','.ctxrow'); hideEmpty('off','.col'); hideEmpty('def','.col'); hideEmpty('val','.ctxrow');
+  hideEmpty('ctx','.ctxrow'); hideEmpty('off','.col'); hideEmpty('reb','.col'); hideEmpty('def','.col'); hideEmpty('val','.ctxrow');
   const lgS=document.getElementById('legSettle'); if(lgS) lgS.hidden=!document.querySelector('.setmark');
   renderGuard(); renderPlayTypes(); renderXPanels(); renderWW(); if(window.svCardHook) window.svCardHook(cur);
   renderComps();
@@ -6097,7 +6102,7 @@ function renderComps(){
    flaws look like his, which is a different question because the vector behind it is
    hinged at the median — everything a player is GOOD at contributes exactly zero, so
    two players who share one real weakness match even when their full profiles never
-   would. Percentiles are ranked inside his own Guard/Wing/Big bucket, so a named flaw
+   would. Percentiles are ranked inside his own Guard/Wing/Forward/Center bucket, so a named flaw
    always means "worse than his peers at this", never "small number for a guard".
    Both halves are optional and independent: a player short of the shared-dimension
    floor gets no neighbours but keeps his diagnosis, which is the more useful half. */
@@ -6105,7 +6110,7 @@ function wkOrd(n){
   const t=n%100; if(t>=11&&t<=13) return n+'th';
   return n+({1:'st',2:'nd',3:'rd'}[n%10]||'th');
 }
-function wkPeers(pos){ return pos==='Big'?'bigs':pos==='Wing'?'wings':'guards'; }
+function wkPeers(pos){ return ({Guard:'guards',Wing:'wings',Forward:'forwards',Center:'centers',Big:'bigs'})[pos]||'players'; }
 function renderWeak(){
   const el=document.getElementById('wcomps'); if(!el) return;
   const fl=(cur&&cur.wflaws&&cur.wflaws.length)?cur.wflaws:null;
@@ -6210,10 +6215,10 @@ function renderRotStrip(){
 }
 function renderRole(){
   const el=document.getElementById('role'); if(!el) return;
-  if(!(cur&&cur.pos==='Big'&&cur.role)){ el.hidden=true; el.innerHTML=''; return; }   // bigs with data only
+  if(!(cur&&(cur.pos==='Forward'||cur.pos==='Center'||cur.pos==='Big')&&cur.role)){ el.hidden=true; el.innerHTML=''; return; }   // forwards and centers with data only
   const n=roleCohort().length;
   el.innerHTML='<h2 class="col-h">Inferred Defensive Role</h2>'
-    +'<div class="role-cap">Inferred from public matchup &amp; shot-defense tracking. <b>Reflects role, not ability</b> — team scheme drives much of it. Percentiled against the '+n+' qualified bigs this season, not the league. Matchup data is least reliable during switches — the very action being inferred.</div>'
+    +'<div class="role-cap">Inferred from public matchup &amp; shot-defense tracking. <b>Reflects role, not ability</b> — team scheme drives much of it. Percentiled against the '+n+' qualified forwards and centers this season, not the league. Matchup data is least reliable during switches — the very action being inferred.</div>'
     +ROLE_BARS.map(roleBar).join('')
     +'<div class="role-foot">'+curSeason+' &middot; '+cur.role.poss+' matchup poss &middot; '+cur.role.dfga+' shots defended</div>';
   el.hidden=false;
@@ -6750,8 +6755,9 @@ function guardColor(t){
   return 'rgb('+c[0]+','+c[1]+','+c[2]+')';
 }
 function guardStrip(p){
-  const g=p.guard, mx=Math.max(g.g,g.w,g.b,0.001);
-  return '<div class="guard-strip">'+[['Guards',g.g],['Wings',g.w],['Bigs',g.b]].map(function(s){
+  const g=p.guard, segs=g.f!=null?[['Guards',g.g],['Wings',g.w],['Forwards',g.f],['Centers',g.c]]:[['Guards',g.g],['Wings',g.w],['Bigs',g.b]];
+  const mx=Math.max.apply(null,segs.map(function(s){return s[1]||0;}).concat([0.001]));
+  return '<div class="guard-strip">'+segs.map(function(s){
     const t=Math.max(0,Math.min(1,s[1]/mx));   // small shares stay near-empty (no floor color)
     return '<div class="guard-seg" style="background:'+guardColor(t)+';color:'+(t>0.55?'#fff':'var(--ink)')+'">'
       +'<span class="guard-lab">'+s[0]+'</span><span class="guard-pct">'+Math.round(s[1])+'%</span></div>';
@@ -7018,7 +7024,7 @@ function extNeed(){
 /* Redraw only what the new files feed: the More blocks, the breakdown panels, the play-type
    columns and any open chart. render() would also close the chart and replay the bar animation. */
 function extRefresh(){
-  ['ctx','off','def','val'].forEach(function(g){
+  ['ctx','off','reb','def','val'].forEach(function(g){
     const el=document.querySelector('.xmore[data-g="'+g+'"]');
     const host=document.getElementById(g); if(!host) return;
     const html=extBlock(g);
@@ -7047,14 +7053,14 @@ function extRefresh(){
     });
   });
   const anc=function(id,sel){const el=document.getElementById(id);if(!el)return;const a=el.closest(sel);if(a)a.style.display=el.innerHTML.trim()?'':'none';};
-  anc('ctx','.ctxrow'); anc('off','.col'); anc('def','.col'); anc('val','.ctxrow');
+  anc('ctx','.ctxrow'); anc('off','.col'); anc('reb','.col'); anc('def','.col'); anc('val','.ctxrow');
   renderXPanels(); renderPlayTypes();
   const h=document.querySelector('.statchart'); if(h) rcRender(h,h.dataset.stat);
   animateFills();
 }
 
 /* ---- the More disclosure under each column ---------------------------------------------- */
-const XGROUP_WORD={ctx:'context',off:'offense',def:'defense',val:'value'};
+const XGROUP_WORD={ctx:'context',off:'offense',reb:'rebounding',def:'defense',val:'value'};
 let XOPEN={};
 try{ XOPEN=JSON.parse(localStorage.getItem('sv-xopen')||'{}')||{}; }catch(e){ XOPEN={}; }
 function extBlock(group){
@@ -7277,7 +7283,7 @@ function renderGuard(){
 }
 function featured(){
   const ps=seasonPlayers(), out=[];
-  for(const pos of ['Guard','Wing','Big']){const f=ps.find(p=>p.qualified&&p.pos===pos);if(f)out.push(f);}
+  for(const pos of ['Guard','Wing','Forward','Center']){const f=ps.find(p=>p.qualified&&p.pos===pos);if(f)out.push(f);}
   for(const p of ps){ if(out.length>=6)break; if(p.qualified&&!out.includes(p))out.push(p); }
   return out;
 }
@@ -7313,14 +7319,14 @@ function openTeam(t){
   const panel=document.getElementById('teamPanel');
   if(!t){panel.hidden=true;panel.innerHTML='';return;}
   const ps=seasonPlayers().filter(function(p){return p.team===t;});
-  const grp={Guard:[],Wing:[],Big:[],Other:[]};
+  const grp={Guard:[],Wing:[],Forward:[],Center:[],Other:[]};
   ps.forEach(function(p){(grp[p.pos]||grp.Other).push(p);});
   const mp=function(p){const v=val(p,'mpg','season');return miss(v)?0:v;};
   let html='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">'
     +'<h2 class="col-h" style="margin-bottom:4px">'+t+' depth chart</h2>'
     +'<button class="chip" id="tpClose">Close</button></div>'
     +'<div style="font-family:var(--mono);font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px">Ordered by minutes per game &middot; click a player to open his card</div>';
-  ['Guard','Wing','Big','Other'].forEach(function(g){
+  ['Guard','Wing','Forward','Center','Other'].forEach(function(g){
     const list=grp[g].slice().sort(function(a,b){return mp(b)-mp(a);});
     if(!list.length) return;
     html+='<div class="group-h">'+(g==='Other'?'Other':g+'s')+'</div>';
@@ -7473,10 +7479,11 @@ function scRow(m,cls){
     +'<div class="sc-pct">'+(pct==null?'·':pct)+'</div>'
     +'<div class="sc-val">'+fmt(m.unit,v,pct)+'</div></div>';
 }
-function scGroup(group){
+function scGroup(group,title){
   let html='',lastSub=null;
   for(const m of METRICS){ if(m.group!==group||m.ext) continue;   // the share card stays one frame
-    if(m.sub!==lastSub){ html+='<div class="sc-sub">'+m.sub+'</div>'; lastSub=m.sub; }
+    const sub=title||m.sub;   // a whole section shown as one subhead (Rebounding, in the Defense column)
+    if(sub!==lastSub){ html+='<div class="sc-sub">'+sub+'</div>'; lastSub=sub; }
     html+=scRow(m);
   }
   return html;
@@ -7507,7 +7514,7 @@ function buildShareShell(){
        +accoRow(curId,curSeason)+'</div></div>'
     +scRow(byKey('mpg'),'sc-mpg')
     +'<div class="sc-cols"><div class="sc-col"><div class="sc-coltitle">Offense</div>'+scGroup('off')+'</div>'
-       +'<div class="sc-col"><div class="sc-coltitle">Defense</div>'+scGroup('def')+'</div></div>'
+       +'<div class="sc-col"><div class="sc-coltitle">Defense</div>'+scGroup('reb','Rebounding')+scGroup('def')+'</div></div>'
     +'<div class="sc-foot"><span><b>wcehoops.com</b> · NBA Savant</span><span>'+p.name+' · '+curSeason+'</span></div>';
   return shell;
 }
@@ -7604,8 +7611,11 @@ async function exportCard(){
    2.11.0 (Nov 2026): the Contract tab on every player's card (savant-contract.js): every season's salary since
    1984-85 with how it was verified and its sources, his contract ahead, his team's cap and apron line and what it
    means for him in a trade, and extension eligibility, each rule with its CBA section; salary and share of the cap
-   in the Leaderboard Builder. */
-var VERSION='2.11.0';
+   in the Leaderboard Builder.
+   2.12.0 (Dec 2026): four positions, Guard, Wing, Forward and Center, from Basketball Reference's position
+   estimate (pipeline/basketball/position_labels.py); position percentiles, same-age pools, Savant value, the
+   Guardometer and the leaderboard filter use them. */
+var VERSION='2.12.0';
 function build(){
   const vc=document.getElementById('verchip');
   if(vc){ vc.textContent='v'+VERSION; vc.title='NBA Savant version '+VERSION+'. The number moves on big releases, not on the nightly data refresh.'; }
@@ -7789,7 +7799,7 @@ var VALUE_MODEL=null, AST={team:0,season:null,cache:{},userSeason:false};
 var AST_SLOTS=null;
 var AST_SLOT_WORD={G:'guard',F:'forward',C:'center'};
 function astEsc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-var AST_POS_WORD={Guard:'guard',Wing:'wing',Big:'big'};
+var AST_POS_WORD={Guard:'guard',Wing:'wing',Forward:'forward',Center:'center',Big:'big'};
 function astPosOf(p){ return p.pos; }                 // prepData() has already applied POS_FIX
 function astResults(season){
   if(!VALUE_MODEL||!window.SavantValue) return null;
@@ -8022,7 +8032,7 @@ var LB_COMMON=['pts','ts','tp3','ast','reb75','usg','stl','blk','bpm'];  // show
 var LB_PRESETS=[
   {name:'Best Shooters',rankKey:'ts',cols:['ts','tp3','tp3a','ft','efg'],pos:'All'},
   {name:'Top Playmakers',rankKey:'ast',cols:['ast','ast75','usg','asttov','tov'],pos:'All'},
-  {name:'Rim Protection',rankKey:'blk',cols:['blk','blkpct','dreb','stl','bpm'],pos:'Big'},
+  {name:'Rim Protection',rankKey:'blk',cols:['blk','blkpct','dreb','stl','bpm'],pos:'Center'},
   {name:'3-and-D Wings',rankKey:'tp3',cols:['tp3','tp3a','stl','dreb','bpm'],pos:'Wing'}
 ];
 function lbSeasonPlayers(){ return (DATA.data[LB.season]||{players:[]}).players; }
@@ -8184,7 +8194,7 @@ function lbOpt(id,items,valf,txtf,cur){ var s=document.getElementById(id); if(!s
 function lbSyncCols(){ var ch=document.getElementById('lbCols'); if(ch) ch.querySelectorAll('.lb-colchip').forEach(function(el){ el.classList.toggle('on',LB.cols.indexOf(el.dataset.k)>=0); }); }
 /* 204 stats in one dropdown need signposts: the card's own sections, then the additions by section. */
 function lbSection(m){
-  var g={ctx:'Context',off:'Offense',def:'Defense',val:'Value'}[m.group]||m.group;
+  var g={ctx:'Context',off:'Offense',reb:'Rebounding',def:'Defense',val:'Value'}[m.group]||m.group;
   return m.ext?('More '+g.toLowerCase()+' · '+m.sub):(g+(m.sub?' · '+m.sub:''));
 }
 function lbRankOptions(){

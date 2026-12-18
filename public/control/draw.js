@@ -145,7 +145,7 @@ export const CHECK_COLUMNS = [
     { head: 'COLLEGE HOOPS', chips: [['college-savant-freshness', 'Freshness alarm'], ['connector-freshness-cbb', 'Connector tables'], ['dataroom-cbb', 'Data Room upload'], ['cbb-copies', 'Mac vs cloud copies']] },
     { head: 'NFL', chips: [['football-rebuild', 'Full rebuild'], ['connector-freshness-nfl', 'Connector tables'], ['dataroom-nfl', 'Data Room upload']] },
     { head: 'COLLEGE FOOTBALL', chips: [['college-football-savant-freshness', 'Freshness alarm'], ['connector-freshness-cfb', 'Connector tables'], ['dataroom-cfb', 'Data Room upload']] },
-    { head: 'UFC', chips: [['connector-freshness-ufc', 'Connector tables'], ['dataroom-ufc', 'Data Room upload']] },
+    { head: 'UFC', chips: [['ufc-savant-freshness', 'Freshness alarm'], ['ufc-upcoming', 'Upcoming cards'], ['connector-freshness-ufc', 'Connector tables'], ['dataroom-ufc', 'Data Room upload']] },
     { head: 'SITE', chips: [['site-watch', 'Site watch'], ['deploy-batch', 'Deploy batch'], ['connector-coverage', 'Coverage test'], ['dataroom-live', 'Data Room = main'], ['bug-checks', 'Bug checks']] },
 ];
 export const WATCHERS = CHECK_COLUMNS.flatMap((c, i) => c.chips.map(([id, label], r) => node(id, CHECK_X + i * CHECK_COL, CHECK_Y + 46 + r * 30, CHECK_W, CHECK_H, label)));
@@ -491,6 +491,7 @@ export const TIMELINE_ORDER = [
     'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'international-savant-freshness', 'college-football-savant-freshness',
     'dataroom-nba', 'dataroom-cbb', 'dataroom-nfl', 'dataroom-cfb', 'dataroom-ufc', 'dataroom-live',
     'connector-freshness-nba', 'connector-freshness-cbb', 'connector-freshness-intl', 'connector-freshness-nfl', 'connector-freshness-cfb', 'connector-freshness-ufc',
+    'ufc-savant-freshness', 'ufc-upcoming',
     'connector-coverage', 'bug-checks', 'deploy-batch', 'site-watch',
     'muse-instagram', 'muse-threads', 'muse-facebook',
 ];

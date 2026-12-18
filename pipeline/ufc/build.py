@@ -139,8 +139,8 @@ def fighter_fight(f, i):
     )
     # rounds: [(r, secs, ss, oss)]
     rs = []
-    orounds = {r['r']: r for r in o.get('rounds', [])}
-    for r in x.get('rounds', []):
+    orounds = {r['r']: r for r in o.get('rounds') or []}
+    for r in x.get('rounds') or []:                     # None: not tracked (a fight from ESPN that rounds.py could not fill)
         rr = r['r']
         orr = orounds.get(rr, {})
         rs.append((rr, round_seconds(f, rr), r.get('ss'), orr.get('ss')))
@@ -221,7 +221,8 @@ def aggregate(rows, fighter, asof):
     )
     d = dict(n=n, min=rnd(mins, 1), ssa=S['ssa'], ss=S['ss'], oppssa=S['ossa'], oppss=S['oss'],
              tda=S['tda'], opptda=S['otda'], wins=wins, losses=losses,
-             r1min=rnd(r1min, 1), r3min=rnd(r3min, 1))
+             r1min=rnd(r1min, 1), r3min=rnd(r3min, 1),
+             rn=sum(1 for r in rows if r['rounds']))    # fights the round-by-round stats rest on (one from ESPN may have none)
     # the strike map: landed/attempted by target and by position, his and absorbed
     sm = dict(
         t=[[S['head'], S['heada'] if 'heada' in S else None], [S['body'], None], [S['leg'], None]],
@@ -516,6 +517,7 @@ def main():
             id=pid, name=name, nick=bio.get('nick') or '', ht=bio.get('ht'), wt=bio.get('wt'),
             reach=bio.get('reach'), stance=bio.get('stance'), dob=bio.get('dob'),
             rec=bio.get('rec'), h=heads.get(pid), last=last, first=rows[0]['date'],
+            **({'rec_src': bio['rec_src']} if bio.get('rec_src') else {}),
             active=last >= active_cut, age=age_at(bio.get('dob'), latest),
             w={}, log=[], belts=sorted(reigns.get(pid, []), key=lambda r: r['start']),
         )
@@ -526,7 +528,8 @@ def main():
                 id=r['id'], date=r['date'], opp=r['opp'], oppname=r['oppname'], res=r['res'],
                 method=f.get('method'), kind=r['kind'], rnd=r['rnd'], time=f.get('time'), wc=r['wc'],
                 title=bool(r['title']), ev=f['event'],
-                elo=r.get('elo'), oelo=r.get('oelo'), bonus=f.get('bonus') or [],
+                elo=r.get('elo'), oelo=r.get('oelo'), bonus=f.get('bonus') if f.get('src') else (f.get('bonus') or []),
+                **({'src': f['src']} if f.get('src') else {}), **({'rsrc': f['rsrc']} if f.get('rsrc') else {}),
                 ss=r['ss'], oss=r['oss'], kd=r['kd'], td=r['td'], ctrl=r['ctrl'], secs=r['secs'],
             ))
         for wkey, _ in WINDOWS:
@@ -569,7 +572,8 @@ def main():
                 bouts.append(dict(id=b['id'], wc=b.get('wc', ''), div=division_of(b.get('wc')),
                                   f=[dict(id=x['id'], name=x['name'], known=x['id'] in out_f) for x in b['f']]))
             cards.append(dict(id=c['id'], name=c['name'], date=c.get('date'), location=c.get('location'), bouts=bouts))
-        up = dict(generated=raw_up.get('generated'), cards=cards)
+        up = dict(generated=raw_up.get('generated'), cards=cards, source=raw_up.get('source') or 'ufcstats.com',
+                  stale=bool(raw_up.get('stale')), confirmed=raw_up.get('confirmed'))
 
     cfg = dict(metrics=METRICS, panels=PANELS, groupLabel=GROUP_LABEL, headline=HEADLINE,
                weakDims=WEAK_DIMS, qualify={k: list(v) for k, v in QUALIFY.items()},
@@ -592,8 +596,9 @@ def main():
         fd[fid] = dict(
             date=f['date'], ev=events.get(f['event'], {}).get('name', ''), wc=f.get('wc'), title=f.get('title'),
             method=f.get('method'), detail=f.get('detail'), rnd=f.get('round'), time=f.get('time'),
-            fmt=f.get('fmt'), ref=f.get('ref'), bonus=f.get('bonus') or [], stats=f.get('stats'),
-            f=[{k: v for k, v in x.items() if k != 'nick'} for x in f['f']],
+            fmt=f.get('fmt'), ref=f.get('ref'), bonus=f.get('bonus') if f.get('src') else (f.get('bonus') or []),
+            stats=f.get('stats'), f=[{k: v for k, v in x.items() if k != 'nick'} for x in f['f']],
+            **({'src': f['src']} if f.get('src') else {}), **({'rsrc': f['rsrc']} if f.get('rsrc') else {}),
         )
     p2 = os.path.join(a.out, 'ufc-savant-fights.json')
     with open(p2, 'w') as fh:

@@ -203,7 +203,7 @@ def aging_delta(curves, k, age):
 
 
 # ---------------------------------------------------------------- the projection
-def pos_means(by_season, pos_idx, season, positions=("Guard", "Wing", "Big")):
+def pos_means(by_season, pos_idx, season, positions=("Guard", "Wing", "Forward", "Center")):
     """Minutes-weighted league rates by position for one season (the regression target)."""
     acc = {p: defaultdict(lambda: [0.0, 0.0]) for p in positions}
     for pid, t in by_season.get(season, {}).items():
@@ -520,7 +520,8 @@ def build(season=None):
         name = E._ascii(f"{E._s(r.get(fi['first']))} {E._s(r.get(fi['last']))}".strip())
         team = E._s(r.get(fi["team"]))
         pre = preseason(pid, season, by_season, pos_idx, curves, means_cache)
-        pos = C.position_bucket(r.get(fi["pos"], "")) or pre["pos"]
+        listed = C.position_bucket(r.get(fi["pos"], ""))      # three labels from the career string
+        pos = {"Big": "Center"}.get(listed, listed) or pre["pos"]
         if not pre["history"]:
             rr = dict(rookie_rates.get(pos) or rookie_rates.get("Wing") or {})
             if not rr:

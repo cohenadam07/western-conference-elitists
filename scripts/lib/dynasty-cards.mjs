@@ -121,7 +121,7 @@ export function buildDynastyCards({ pool, meta, seasons, draft = null, generated
     const card = {
       n: p.name,
       t: (newest && newest.team) || p.team || null,
-      p: (newest && newest.pos) || null,                  // Guard | Wing | Big, Savant's call
+      p: (newest && newest.pos) || null,                  // Guard | Wing | Forward | Center, Savant's call
       a: newest && newest.age != null ? r1(newest.age) : (p.age ?? null),
       dp: p.pos || null,                                  // the board's own PG..C
     }

@@ -1,9 +1,58 @@
 [
   {
-    "date": "2026-12-09",
+    "date": "2026-12-18",
     "product": "WCE",
     "text": "Bug fixes",
     "to": "/"
+  },
+  {
+    "date": "2026-12-18",
+    "product": "WCE Lab",
+    "version": "1.2.0",
+    "text": "New chart type, Rolling: follow any NBA player over his last N games, shots, minutes or days in 98 stats, from the box score, the shot chart and, new to the site, NBA tracking and hustle saved game by game (drives, touches, potential assists, catch-and-shoot and pull-up shooting, rim defense, rebound chances, deflections, contests, miles run and more), a game, per 36 or per 100, with up to six players on one chart. See hot and cold stretches, each player's peak and low windows and the league line, back to 2017-18 (tracking from 2026-27)",
+    "to": "/lab?m=chart&ct=roll"
+  },
+  {
+    "date": "2026-12-18",
+    "product": "WCE Lab",
+    "version": "1.1.0",
+    "text": "A simpler, cleaner Lab: pick what you want to do, then build it in one sentence. Real photos on every leaderboard and chart, a Popular right now list of what readers are opening, one Filters panel, and a phone layout made for thumbs",
+    "to": "/lab"
+  },
+  {
+    "date": "2026-12-18",
+    "product": "WCE Lab",
+    "version": "1.0.0",
+    "text": "New: build any leaderboard and chart any stat, for every sport: players, teams, coaches and GMs from NBA, CBB, NFL, CFB, UFC and International Savant. Scatter plots you can zoom into, distributions, then vs now, careers over time, your own blended stats and formulas, and share images sized for X and Instagram",
+    "to": "/lab"
+  },
+  {
+    "date": "2026-12-18",
+    "product": "NBA Savant",
+    "version": "2.12.0",
+    "text": "Four positions instead of three: every player is now a Guard, Wing, Forward or Center, read off Basketball Reference's position estimate, and every percentile against his position, same-age pool and Savant value is measured inside the new groups",
+    "href": "/nba-savant"
+  },
+  {
+    "date": "2026-12-17",
+    "product": "WCE connector",
+    "version": "3.13.0",
+    "text": "The WCE connector now checks Claude's numbers: before an answer goes out, each stat and percentile is checked against the Savant data, and anything that doesn't match gets fixed or cut",
+    "href": "/#ai"
+  },
+  {
+    "date": "2026-12-17",
+    "product": "WCE connector",
+    "version": "3.12.0",
+    "text": "The WCE connector now gives Claude skills: playbooks for reading Savant numbers, a scouting report and a fantasy trade check, loaded only when a question needs them",
+    "href": "/#ai"
+  },
+  {
+    "date": "2026-12-17",
+    "product": "Flappy Hoops",
+    "version": "3.1.0",
+    "text": "A Leaders tab on the Records board: everyone who holds an all-time record right now, ranked by how many they hold across every city, the top five, live while it's open",
+    "to": "/hoops"
   },
   {
     "date": "2026-12-02",

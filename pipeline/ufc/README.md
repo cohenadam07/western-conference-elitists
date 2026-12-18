@@ -7,6 +7,7 @@ answers cloud IPs, so nothing here needs your Mac.
 
 ```
 scrape.py      ufcstats.com -> raw/{events,fights,fighters}.jsonl.gz + raw/upcoming.json
+rounds.py      round-by-round lines for the fights that came from ESPN (run by scrape.py)
 headshots.py   ESPN athlete ids for images -> raw/headshots.json
 rankings.py    official UFC rankings, parsed from Wikipedia's 'UFC rankings' page -> raw/rankings.json
 metrics.py     the metric table (label, panel, layer, unit, threshold, era, explanation)
@@ -35,6 +36,13 @@ names — the fighter index has duplicates.
 cookie lasts seven days. If the site ever changes the challenge, every request will come
 back as that page and the parsers will find nothing — `scrape.py` will report every page as
 a failure rather than writing empty rows.
+
+**Rounds for ESPN's fights.** When ufcstats won't answer, `espn_fights.py` supplies whole cards from ESPN, which has
+fight totals only. `rounds.py` (run by `scrape.py`) then fills in the round-by-round lines and tags the fight `rsrc`:
+`total` for a first-round finish (its totals are its round 1), or `mirror` for rounds read from
+[Greco1899/scrape_ufc_stats](https://github.com/Greco1899/scrape_ufc_stats), a public copy of ufcstats' tables. A fight
+takes the copy's rounds only if they add up to ESPN's totals on all 22 counting stats for both fighters. Otherwise it stays
+"not tracked" and is asked again next run. `python3 rounds.py` lists what is missing and why.
 
 **Windows.** A fighter has no season. `build.py` aggregates each fighter's fights into three
 windows — `career`, `l5`, `l3` — and emits one metric row per window. The page ranks each

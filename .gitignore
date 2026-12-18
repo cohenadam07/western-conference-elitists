@@ -53,3 +53,7 @@ pipeline/college/run/
 out/dataroom/
 out/parquet/
 out/logs/
+
+# Local secrets: never commit
+.env
+.env.*

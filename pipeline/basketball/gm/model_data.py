@@ -84,7 +84,7 @@ def build(current_only=False):
                 continue
             age, bd = ages.get((s, r['id']), (None, None))
             dr = draft.get(r['id'])
-            out.append({'season': s, 'y': int(s[:4]) + 1, 'id': r['id'], 'name': r['name'], 'team': r['team'], 'pos': r['pos'],
+            out.append({'season': s, 'y': int(s[:4]) + 1, 'id': r['id'], 'name': r['name'], 'team': r['team'], 'pos': r.get('pos3') or r['pos'],
                         'age': age, 'value': round(r['value'], 2), 'value82': round(r['value'] * 82 / g, 2), 'poss': r['poss'],
                         'poss82': round(r['poss'] * 82 / g), 'gp': r['gp'], 'min': r['min'], 'team_games': g,
                         'draft_year': dr[0] if dr else None, 'draft_pick': dr[1] if dr else None, 'br_id': dr[4] if dr else None})

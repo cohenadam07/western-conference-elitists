@@ -355,7 +355,7 @@ def ufc_stats(scope):
 
 
 UFC_FIGHTS = {
-    'fight_id': C('UFCStats fight id', 'id', UFCS, 1994), 'date': C('Event date', 'YYYY-MM-DD', UFCS, 1994), 'event': C('Event', 'text', UFCS, 1994),
+    'fight_id': C('UFCStats fight id, or espn:<id> for a fight from ESPN (see source)', 'id', UFCS, 1994), 'date': C('Event date', 'YYYY-MM-DD', UFCS, 1994), 'event': C('Event', 'text', UFCS, 1994),
     'division': C('Weight class', 'text', UFCS, 1994), 'title': flag('Title fight', UFCS, 1994),
     'fighter_id': C('This row\'s fighter (the id ufc_get_fighter_profile takes)', 'id', UFCS, 1994), 'fighter': C('Fighter', 'text', UFCS, 1994),
     'opponent_id': C('Opponent', 'id', UFCS, 1994), 'opponent': C('Opponent', 'text', UFCS, 1994),
@@ -368,6 +368,10 @@ UFC_FIGHTS = {
     'bonus': C('Bonuses (comma list: fight, perf, sub, ko)', 'text', UFCS, 1994), 'stats': flag('UFCStats has fight statistics for this fight', UFCS, 1994),
     'elo': C('This fighter\'s UFC Savant Elo going into the fight', 'rating', 'UFC Savant', 1994), 'opp_elo': C('Opponent\'s Elo going in', 'rating', 'UFC Savant', 1994),
     **ufc_stats('the fight'),
+    'source': C('Where this fight\'s numbers come from: "ufcstats", or "espn" for a card ufcstats.com would not give us '
+                '(Dec 2026 on). A fight from ESPN has the same official totals; its detail is the finish without position '
+                '(no judges\' scorecards), and its bonus is not tracked. Its round-by-round rows are filled in separately, only '
+                'when they add up to these totals; a fight with no rows in ufc.rounds is not tracked there', 'text', 'UFC Savant', 1994),
 }
 UFC_ROUNDS = {
     'fight_id': C('UFCStats fight id', 'id', UFCS, 1994), 'date': C('Event date', 'YYYY-MM-DD', UFCS, 1994), 'event': C('Event', 'text', UFCS, 1994),
@@ -375,6 +379,41 @@ UFC_ROUNDS = {
     'opponent_id': C('Opponent', 'id', UFCS, 1994), 'opponent': C('Opponent', 'text', UFCS, 1994), 'result': C('Fight result for this fighter', 'text', UFCS, 1994),
     'round': C('Round', 'round', UFCS, 1994), 'round_seconds': C('Seconds fought in the round', 'seconds', 'UFC Savant', 1994),
     'final_round': flag('The fight ended in this round', UFCS, 1994), **ufc_stats('the round'),
+}
+
+TRK = 'NBA.com player tracking and hustle (stats.nba.com), saved one game day at a time by WCE on Adam\'s Mac (pipeline/basketball/tracking_games.py)'
+_tk = lambda what, unit='count', caveat=None: C(what, unit, TRK, '2026-27', caveat)
+NBA_TRACKING = {
+    'game_id': C('Game id, as in player_games for the season', 'id', NBA, '2026-27'), 'date': C('Game date', 'YYYY-MM-DD', NBA, '2026-27'),
+    'player_id': C('NBA person id', 'id', NBA, '2026-27'), 'player': C('Player', 'text', NBA, '2026-27'),
+    'team': C('His team', 'team', NBA, '2026-27'), 'opponent': C('Opponent', 'team', NBA, '2026-27'),
+    'drives': _tk('Drives: touches that start 20+ feet out and are dribbled inside 10 feet'), 'drive_fgm': _tk('Field goals made on drives'),
+    'drive_fga': _tk('Field goal attempts on drives'), 'drive_ftm': _tk('Free throws made on drives'), 'drive_fta': _tk('Free throw attempts on drives'),
+    'drive_pts': _tk('Points on drives'), 'drive_passes': _tk('Passes out of drives'), 'drive_ast': _tk('Assists out of drives'),
+    'drive_tov': _tk('Turnovers on drives'), 'drive_pf': _tk('Fouls drawn on drives'),
+    'passes': _tk('Passes made'), 'passes_recv': _tk('Passes received'), 'pot_ast': _tk('Potential assists'), 'ast_pts': _tk('Points created by his assists'),
+    'sec_ast': _tk('Secondary assists'), 'ft_ast': _tk('Free-throw assists'),
+    'touches': _tk('Touches'), 'fc_touches': _tk('Front-court touches'), 'poss_min': _tk('Time of possession', 'minutes', 'NBA.com rounds it to 0.1 a game'),
+    'dribbles': _tk('Dribbles: NBA.com\'s dribbles per touch x touches', 'count (estimate)', 'the average comes to two decimals, so this is to about 0.1'),
+    'touch_sec': _tk('Seconds holding the ball: NBA.com\'s seconds per touch x touches', 'seconds (estimate)', 'the average comes to two decimals'),
+    'elbow_touches': _tk('Elbow touches'), 'post_touches': _tk('Post touches'), 'paint_touches': _tk('Paint touches'),
+    'elbow_pts': _tk('Points on elbow touches'), 'post_pts': _tk('Points on post touches'), 'paint_pts': _tk('Points on paint touches'),
+    'post_fgm': _tk('Field goals made on post touches'), 'post_fga': _tk('Field goal attempts on post touches'),
+    'paint_fgm': _tk('Field goals made on paint touches'), 'paint_fga': _tk('Field goal attempts on paint touches'),
+    'cs_fgm': _tk('Catch-and-shoot field goals made'), 'cs_fga': _tk('Catch-and-shoot attempts'), 'cs_fg3m': _tk('Catch-and-shoot threes made'),
+    'cs_fg3a': _tk('Catch-and-shoot three attempts'), 'cs_pts': _tk('Catch-and-shoot points'),
+    'pu_fgm': _tk('Pull-up field goals made'), 'pu_fga': _tk('Pull-up attempts'), 'pu_fg3m': _tk('Pull-up threes made'),
+    'pu_fg3a': _tk('Pull-up three attempts'), 'pu_pts': _tk('Pull-up points'),
+    'rim_dfgm': _tk('Opponent makes at the rim (within 6 feet) with him defending'), 'rim_dfga': _tk('Opponent attempts at the rim with him defending'),
+    'oreb_ch': _tk('Offensive rebound chances (within 3.5 feet)'), 'dreb_ch': _tk('Defensive rebound chances'), 'reb_ch': _tk('Rebound chances'),
+    'oreb_contest': _tk('Contested offensive rebounds'), 'dreb_contest': _tk('Contested defensive rebounds'), 'reb_ch_defer': _tk('Rebound chances deferred to a teammate'),
+    'feet': _tk('Distance covered', 'feet'), 'miles_off': _tk('Distance on offense', 'miles', 'rounded to 0.1 a game by NBA.com'),
+    'miles_def': _tk('Distance on defense', 'miles', 'rounded to 0.1 a game by NBA.com'),
+    'speed': _tk('Average speed', 'mph'), 'speed_off': _tk('Average speed on offense', 'mph'), 'speed_def': _tk('Average speed on defense', 'mph'),
+    'contests': _tk('Shots contested'), 'contests_2': _tk('Twos contested'), 'contests_3': _tk('Threes contested'), 'deflections': _tk('Deflections'),
+    'charges': _tk('Charges drawn'), 'screen_ast': _tk('Screen assists'), 'screen_ast_pts': _tk('Points from his screen assists'),
+    'loose_balls': _tk('Loose balls recovered'), 'loose_balls_off': _tk('Loose balls recovered on offense'), 'loose_balls_def': _tk('Loose balls recovered on defense'),
+    'box_outs': _tk('Box-outs'), 'box_outs_off': _tk('Offensive box-outs'), 'box_outs_def': _tk('Defensive box-outs'),
 }
 
 TABLES = {
@@ -391,6 +430,8 @@ TABLES = {
                          'note': 'Every regular-season player-game from the NBA\'s game logs, 1996-97 on (the first season the NBA\'s logs and shot charts cover), the season in progress from the ESPN feed the cloud refresh reads. Possessions and usage are box-score estimates.'},
         'shots': {'row': 'shot', 'first': '1996-97', 'columns': NBA_SHOTS, 'page': '/nba-savant', 'hosting': 'release',
                   'note': 'Every regular-season field-goal attempt with its location, zone, distance and type, from the NBA\'s shot charts (the ones NBA Savant\'s heat maps are drawn from).'},
+        'tracking_games': {'row': 'player-game', 'first': '2026-27', 'columns': NBA_TRACKING, 'page': '/nba-savant', 'hosting': 'release',
+                           'note': 'NBA.com camera tracking and hustle, game by game: drives, touches, passing, catch-and-shoot and pull-ups, rim defense, rebound chances, distance and speed, contests, deflections, screen assists, loose balls and box-outs. NBA.com publishes these only as season or date-range totals; WCE asks for one day at a time and keeps each day, from 2026-27. Every season is checked against NBA.com\'s own season totals before it is published (the checked field). A player-game with no row had no tracking saved; it is never a zero.'},
     },
     'cfb': {
         'plays': {'row': 'play', 'first': '2014', 'columns': CFB_PLAYS, 'page': '/cfb-savant', 'hosting': 'release',

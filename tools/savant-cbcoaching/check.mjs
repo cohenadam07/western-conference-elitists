@@ -86,6 +86,62 @@ test('every stat is in the registry, every percentile sits in 1..99 and names a 
   for (const s of index.stats) for (const f of ['what', 'formula', 'source', 'sample', 'first']) assert.ok(s[f], `${s.key}: no ${f}`)
 })
 
+// Python's round(): half to even. 100 * midrank / n lands on .5 often enough to matter.
+const roundHalfEven = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1) }
+// modules.pct_rank: midrank percentile, held to 1..99; fewer than two in the pool ranks nobody.
+export function pctRank(pairs) {
+  const vals = pairs.map(([, v]) => v).sort((a, b) => a - b), n = vals.length, out = new Map()
+  if (n < 2) return out
+  const lower = (v) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (vals[m] < v) lo = m + 1; else hi = m } return lo }
+  const upper = (v) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (vals[m] <= v) lo = m + 1; else hi = m } return lo }
+  for (const [id, v] of pairs) { const lo = lower(v), hi = upper(v); out.set(id, Math.min(99, Math.max(1, roundHalfEven((100 * (lo + 0.5 * (hi - lo))) / n)))) }
+  return out
+}
+
+// Added Dec 2026: every finished season's sec_poss percentiles ran backwards (built while the registry
+// still said lower = True). Recomputing every stored season percentile from the published values catches
+// any stat whose stored ranks disagree with the registry's direction, threshold or pool.
+test('finished seasons: every stored percentile is the registry\'s own ranking of the published values', () => {
+  const ming = index.meta.rules.min_season_games
+  const units = new Map()                                   // season -> [{ id, s }]
+  for (const [id, p] of Object.entries(pages)) {
+    for (const s of p.seasons || []) {
+      if (s.season === index.meta.current) continue
+      if (!units.has(s.season)) units.set(s.season, [])
+      units.get(s.season).push({ id: `${id}|${s.team}`, s })
+    }
+  }
+  const wrong = new Map()                                   // stat -> [count, first example]
+  const miss = (k, msg) => { const w = wrong.get(k) || [0, msg]; w[0]++; wrong.set(k, w) }
+  let cells = 0
+  for (const [season, us] of units) {
+    const pools = new Map()
+    for (const u of us) {
+      if ((u.s.g || 0) < ming) continue
+      for (const [k, vn] of Object.entries(u.s.values || {})) {
+        const st = stats.get(k)
+        if (!st || vn == null || vn[0] == null || vn[1] < st.thr) continue
+        if (!pools.has(k)) pools.set(k, [])
+        pools.get(k).push([u.id, st.lower ? -vn[0] : vn[0]])
+      }
+    }
+    const ranks = new Map([...pools].map(([k, pairs]) => [k, pctRank(pairs)]))
+    for (const u of us) {
+      const stored = u.s.pct || {}
+      for (const [k, r] of ranks) {
+        if (!r.has(u.id)) continue
+        cells++
+        if (stored[k] !== r.get(u.id)) miss(k, `${season} ${u.id} ${k}: stored ${stored[k]}, the values give ${r.get(u.id)}`)
+      }
+      for (const [k, p] of Object.entries(stored)) {
+        if (p != null && !ranks.get(k)?.has(u.id)) miss(k, `${season} ${u.id} ${k}: stored ${p}, but not in the pool`)
+      }
+    }
+  }
+  assert.ok(cells > 100000, `only ${cells} season percentiles checked`)
+  assert.equal(wrong.size, 0, [...wrong].map(([k, [n, ex]]) => `${k}: ${n} off (e.g. ${ex})`).join('\n'))
+})
+
 test('Leaders rows point at coaches with pages; every board names its pool; the tree is made of coaches', () => {
   for (const b of index.leaders) {
     assert.ok(b.pool && b.pool.length > 10, `${b.id}: pool`)
