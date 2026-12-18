@@ -1,8 +1,8 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-15",
- "moves_through": "2026-12-13",
- "moves_read": "2026-12-15",
+ "as_of": "2026-12-18",
+ "moves_through": "2026-12-16",
+ "moves_read": "2026-12-18",
  "red_after_days": 3,
  "filled": [
   {
@@ -14,7 +14,53 @@
   }
  ],
  "carried": [],
- "left": [],
+ "left": [
+  {
+   "player": "Michael Porter Jr.",
+   "team": "BKN",
+   "how": "now with NOP"
+  },
+  {
+   "player": "Terance Mann",
+   "team": "BKN",
+   "how": "now with NOP"
+  },
+  {
+   "player": "Aaron Gordon",
+   "team": "DEN",
+   "how": "now with LAC"
+  },
+  {
+   "player": "Zeke Nnaji",
+   "team": "DEN",
+   "how": "now with LAC"
+  },
+  {
+   "player": "Rui Hachimura",
+   "team": "LAC",
+   "how": "now with DEN"
+  },
+  {
+   "player": "Derrick Jones Jr.",
+   "team": "LAC",
+   "how": "now with DEN"
+  },
+  {
+   "player": "Kris Dunn",
+   "team": "LAC",
+   "how": "now with DEN"
+  },
+  {
+   "player": "Jordan Poole",
+   "team": "NOP",
+   "how": "now with BKN"
+  },
+  {
+   "player": "Trey Murphy III",
+   "team": "NOP",
+   "how": "now with BKN"
+  }
+ ],
  "teams": {
   "CHI": [
    {
@@ -26,7 +72,7 @@
     "kind": "left",
     "reason": "now with UTA 2026-07-01, and no source says what CHI still owes him",
     "since": "2026-12-13",
-    "days": 2
+    "days": 5
    },
    {
     "short": "waived Nov 23, what he is still owed not yet reported",
@@ -37,7 +83,7 @@
     "kind": "left",
     "reason": "waived 2026-11-23, and no source says what CHI still owes him",
     "since": "2026-11-29",
-    "days": 16
+    "days": 19
    }
   ],
   "OKC": [
@@ -50,10 +96,10 @@
     "kind": "left",
     "reason": "waived 2026-11-08 (rest of season deal signed 2026-11-04), and no source lists him or what is still owed",
     "since": "2026-11-08",
-    "days": 37
+    "days": 40
    }
   ]
  },
  "status": "failure",
- "line": "2 teams incomplete: CHI (Drew Peterson 2d, Orlando Robinson 16d); OKC (Dalen Terry 37d) | 1 filled, 0 carried forward"
+ "line": "2 teams incomplete: CHI (Drew Peterson 5d, Orlando Robinson 19d); OKC (Dalen Terry 40d) | 1 filled, 0 carried forward"
 }
