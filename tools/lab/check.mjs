@@ -315,9 +315,10 @@ test('CFB: values and percentiles equal the CFB Savant card (M.row), returners i
 test('International: values and percentiles equal the International Savant card, every competition', () => {
   const IN = path.join(PUB, 'intl')
   const im = J(path.join(dist, 'lab-data/intl/meta.json'))
-  assert.deepEqual(Object.keys(im.entities).sort(), ['eurocup', 'euroleague', 'nextgen'])
+  const players = Object.entries(im.entities).filter(([k]) => !k.endsWith('_team'))
+  assert.deepEqual(players.map(([k]) => k).sort(), ['eurocup', 'euroleague', 'nextgen'])
   let n = 0, recomputed = 0, recomputedOff = 0
-  for (const [lg, E] of Object.entries(im.entities)) {
+  for (const [lg, E] of players) {
     for (const s of E.seasons) {
       const d = J(path.join(dist, `lab-data/intl/${lg}/${s}.json.gz`))
       const doc = J(path.join(IN, lg, s, 'players.json.gz'))
@@ -591,6 +592,40 @@ test('CFB teams: every value and percentile is savant-cfb.js teamRow() (adjusted
     })
   }
   assert.ok(n > 100000, `only ${n}`)
+})
+
+test('International teams: the page\'s rank (net, offense, defense) and a plain count for every stat', () => {
+  const meta = J(path.join(dist, 'lab-data/intl/meta.json'))
+  const ents = Object.entries(meta.entities).filter(([k]) => k.endsWith('_team'))
+  assert.ok(ents.length >= 3)
+  let n = 0
+  for (const [key, E] of ents) {
+    const league = key.replace(/_team$/, '')
+    for (const s of E.seasons) {
+      const d = J(path.join(dist, `lab-data/intl/${key}/${s}.json.gz`))
+      const t = J(path.join(PUB, 'intl', league, s, 'teams.json.gz'))
+      const R = makeRanker(d, E.stats, {})
+      for (const x of t.teams) {
+        const i = d.id.indexOf(x.team)
+        // the team page's own rank (05d-lists.js): its place in the sorted table
+        for (const [k, lower] of [['net', 0], ['adjo', 0], ['adjd', 1]]) {
+          if (x[k] == null || t.teams.filter((y) => y[k] === x[k]).length > 1) continue
+          const r = t.teams.slice().sort((a, b) => (lower ? a[k] - b[k] : b[k] - a[k])).indexOf(x) + 1
+          assert.equal(R.pct(k, i, 'league'), Math.round((100 * (t.teams.length - r)) / (t.teams.length - 1)), `${league} ${s} ${x.name} ${k}`)
+        }
+        for (const st of E.stats) {
+          const col = d.v[st.key]
+          if (!col || col[i] == null) continue
+          const vals = col.filter((v) => v != null)
+          let better = 0
+          for (const v of vals) if (st.lower ? v < col[i] : v > col[i]) better++
+          n++
+          assert.equal(R.pct(st.key, i, 'league'), vals.length > 1 ? Math.round((100 * (vals.length - 1 - better)) / (vals.length - 1)) : 50, `${league} ${s} ${x.name} ${st.key}`)
+        }
+      }
+    }
+  }
+  assert.ok(n > 10000, `only ${n}`)
 })
 
 test.after(() => rmSync(dist, { recursive: true, force: true }))

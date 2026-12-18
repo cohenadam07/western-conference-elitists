@@ -1664,8 +1664,82 @@ export function buildCfbTeams({ publicDir }) {
   return { entity, files }
 }
 
+// ---- International teams ------------------------------------------------------------------
+//
+// International Savant's team tables (public/intl/<league>/<season>/teams.json.gz), one entity per
+// competition: WCE's schedule-adjusted ratings, the four factors and shot diet. Ranked within the
+// competition-season as the page and the connector rank them (1 + the teams with a better value),
+// on a 0 to 100 scale (`rule: 'rank'`).
+const INTL_TEAM_STATS = [
+  ['Ratings', [['net', 'Adjusted net', 'sg1', 'hi', 'Points per 100 possessions above an average team in the competition, schedule-adjusted.'], ['adjo', 'Adjusted offense', 'num1', 'hi', 'Points scored per 100 possessions, schedule-adjusted.'], ['adjd', 'Adjusted defense', 'num1', 'lo', 'Points allowed per 100 possessions, schedule-adjusted.'], ['ortg', 'Offensive rating', 'num1', 'hi', 'Points scored per 100 possessions.'], ['drtg', 'Defensive rating', 'num1', 'lo', 'Points allowed per 100 possessions.'], ['tempo', 'Pace', 'num1', 'ctx', 'Possessions per 40 minutes (context).'], ['sos', 'Schedule', 'sg1', 'ctx', "Opponents' average net rating (context: 1st = hardest)."], ['luck', 'Luck', 'sg1', 'ctx', 'Wins above or below what the margins expected (context).']]],
+  ['Four factors', [['efg', 'eFG%', 'num1', 'hi', 'Field-goal percentage with threes worth 1.5.'], ['tov', 'TOV%', 'num1', 'lo', 'Turnovers per 100 possessions.'], ['orb', 'OReb%', 'num1', 'hi', 'Share of its own misses it rebounds.'], ['ftr', 'FT rate', 'num1', 'hi', 'Free-throw attempts per field-goal attempt.'], ['oefg', 'Opp eFG%', 'num1', 'lo', "Opponents' effective field-goal percentage."], ['otov', 'Opp TOV%', 'num1', 'hi', 'Turnovers forced per 100 opponent possessions.'], ['drb', 'DReb%', 'num1', 'hi', "Share of opponents' misses it rebounds."], ['oftr', 'Opp FT rate', 'num1', 'lo', 'Opponent free-throw attempts per field-goal attempt.']]],
+  ['Shot diet', [['rim', 'Rim share', 'num1', 'ctx', 'Share of shots at the rim.'], ['smid', 'Short midrange share', 'num1', 'ctx', 'Share of shots from short midrange.'], ['lmid', 'Long midrange share', 'num1', 'ctx', 'Share of shots from long midrange.'], ['c3', 'Corner three share', 'num1', 'ctx', 'Share of shots from the corners.'], ['ab3', 'Above-the-break three share', 'num1', 'ctx', 'Share of shots from above the break.']]],
+]
+const intlTeamVal = (r, k) => (r.four && k in r.four ? r.four[k] : r.diet && k in r.diet ? r.diet[k] : r[k])
+
+export function buildIntlTeams({ publicDir }) {
+  const root = path.join(publicDir, 'intl')
+  const idx = readJson(path.join(root, 'index.json.gz'))
+  const stats = INTL_TEAM_STATS.flatMap(([group, rows]) => rows.map(([key, label, unit, dir, what]) => ({
+    key, label, group, sub: '', unit, lower: dir === 'lo', since: '', thr: 0, ctx: dir === 'ctx', what, formula: '', source: 'International Savant team tables', sample: '',
+  })))
+  const files = {}, entities = {}
+  for (const L of idx.leagues.filter((l) => l.publish)) {
+    const seasons = L.seasons.map((s) => s.season).filter((s) => existsSync(path.join(root, L.key, s, 'teams.json.gz'))).sort().reverse()
+    if (!seasons.length) continue
+    const info = {}
+    for (const s of seasons) {
+      const doc = readJson(path.join(root, L.key, s, 'teams.json.gz'))
+      const T = doc.teams.slice().sort((a, b) => (b.net ?? -999) - (a.net ?? -999))
+      const v = {}
+      for (const st of stats) {
+        const out = T.map((r) => { const x = intlTeamVal(r, st.key); return miss(x) ? null : +x })
+        if (out.some((x) => x != null)) v[st.key] = out
+      }
+      const row = L.seasons.find((x) => x.season === s) || {}
+      const inProg = s === L.seasons.map((x) => x.season).sort().reverse()[0] && !row.final
+      files[`${L.key}_team/${s}.json.gz`] = {
+        schema: LAB_SCHEMA, sport: 'intl', entity: `${L.key}_team`, season: s, through: row.through || null, in_progress: inProg,
+        id: T.map((r) => r.team), name: T.map((r) => r.name), team: T.map((r) => r.abbr || r.team), pos: T.map(() => ''),
+        age: T.map(() => null), exp: T.map(() => null), q: T.map(() => 1), gp: T.map((r) => r.gp ?? null), min: T.map((r) => r.gp ?? null),
+        rec: T.map((r) => `${r.w}-${r.l}`), rule: 'rank', v,
+      }
+      info[s] = { rows: T.length, qualified: T.length, in_progress: inProg }
+    }
+    entities[`${L.key}_team`] = {
+      label: `${L.name} teams`,
+      noun: 'team',
+      product: 'International Savant',
+      source: 'International Savant: the competitions’ own play-by-play and box scores, schedule-adjusted by WCE.',
+      sizeLabel: 'Games',
+      seasons,
+      info,
+      open: seasons[0],
+      windows: [],
+      windowLabels: {},
+      bases: [['league', `All of the ${L.name} that season`], ['cohort', 'Your filters']],
+      pool: `the ${L.name} teams that season`,
+      qualify: 'Every team ranks, as on the team pages (1 + the teams with a better value). The percentile is that rank on a 0 to 100 scale: 100 x (teams - rank) / (teams - 1). Grey bars are context (1st = most).',
+      groups: INTL_TEAM_STATS.map((g) => g[0]),
+      filters: ['team'],
+      minStat: null,
+      link: `/international-savant?league=${L.key}&season={season}&team={id}`,
+      stats,
+      presets: [
+        { name: 'Best teams', rank: 'net', cols: ['adjo', 'adjd', 'ortg', 'drtg', 'sos'] },
+        { name: 'Best offenses', rank: 'adjo', cols: ['efg', 'tov', 'orb', 'ftr', 'rim'] },
+        { name: 'Best defenses', rank: 'adjd', cols: ['oefg', 'otov', 'drb', 'oftr'] },
+        { name: 'Luckiest', rank: 'luck', cols: ['net', 'ortg', 'drtg'] },
+      ],
+      charts: [['adjo', 'adjd', 'Who scores, and who stops people?'], ['ab3', 'rim', 'Threes or the rim?']],
+      defaults: { rank: 'net', cols: ['adjo', 'adjd', 'tempo', 'efg', 'oefg', 'luck'] },
+    }
+  }
+  return { entities, files }
+}
+
 // Extra entities hang off a sport already built; one that fails is left out, the sport stays.
-const LAB_EXTRAS = { cfb: [['team', buildCfbTeams]], nba: [['team', buildNbaTeams], ['coach', buildNbaCoaches], ['gm', buildNbaGms]], cbb: [['team', buildCbbTeams], ['coach', buildCbbCoaches]], nfl: [['team', buildNflTeams], ['coach', buildNflCoaches], ['caller', buildNflCallers]] }
+const LAB_EXTRAS = { intl: [['teams', buildIntlTeams]], cfb: [['team', buildCfbTeams]], nba: [['team', buildNbaTeams], ['coach', buildNbaCoaches], ['gm', buildNbaGms]], cbb: [['team', buildCbbTeams], ['coach', buildCbbCoaches]], nfl: [['team', buildNflTeams], ['coach', buildNflCoaches], ['caller', buildNflCallers]] }
 
 // ---- writing --------------------------------------------------------------------------
 
@@ -1689,7 +1763,9 @@ export function writeLabData({ publicDir, dist, log = console.log, warn = consol
       for (const [key, extra] of LAB_EXTRAS[sport] || []) {
         try {
           const x = extra({ publicDir, dist })
-          meta.entities[key] = x.entity
+          // one builder may add several entities (International: one team table per competition)
+          if (x.entities) Object.assign(meta.entities, x.entities)
+          else meta.entities[key] = x.entity
           for (const [name, body] of Object.entries(x.files)) files[name] = { ...body, sport }
         } catch (e) {
           warn(`  lab-data/${sport}/${key}: SKIPPED, not written — ${e.message}`)
