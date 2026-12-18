@@ -22,6 +22,8 @@ def item(qid, label, aliases=(), sport=True, born=None, jobs=(), img=None, br=No
 class Match(unittest.TestCase):
     def test_accents_and_case(self):
         self.assertEqual(norm('Artūras Karnišovas'), norm('arturas karnisovas'))
+        self.assertEqual(norm('R. C. Buford'), norm('R.C. Buford'))
+        self.assertEqual(norm('M.L. Carr'), 'ml carr')
 
     def test_one_basketball_namesake_wins(self):
         got, why = pick([item('Q1', 'Bob Bass', sport=False), item('Q2', 'Bob Bass', born=1929)], 'Bob Bass', 1974)

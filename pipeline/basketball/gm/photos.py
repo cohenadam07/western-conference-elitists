@@ -54,7 +54,8 @@ FREE = re.compile(r'^(cc[ -]by(-sa)?( \d(\.\d)?)?( [a-z-]+)?|cc0( 1\.0)?|public 
 def norm(s):
     s = unicodedata.normalize('NFKD', s or '')
     s = ''.join(c for c in s if not unicodedata.combining(c))
-    return ' '.join(re.sub(r'[^a-z ]', '', s.lower().replace('-', ' ')).split())
+    s = re.sub(r'\b([a-z])\.\s*', r'\1', s.lower())        # 'R. C.' and 'R.C.' both become 'rc'
+    return ' '.join(re.sub(r'[^a-z ]', '', s.replace('-', ' ')).split())
 
 
 def claim_ids(item, prop):
