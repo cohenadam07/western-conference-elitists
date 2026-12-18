@@ -59,6 +59,14 @@ class Duplicates(unittest.TestCase):
         self.assertEqual(why, 'no item (Q5 not basketball)')
 
 
+class MulLabels(unittest.TestCase):
+    def test_name_only_under_mul(self):
+        it = {'id': 'Q190152', 'labels': {'mul': {'value': 'Larry Bird'}}, 'aliases': {'en': [{'value': 'Kodak'}]},
+              'claims': item('x', 'x')['claims']}
+        got, why = pick([it], 'Larry Bird', 2003)
+        self.assertEqual((got['id'], why), ('Q190152', None))
+
+
 class BasketballReference(unittest.TestCase):
     def test_ids(self):
         self.assertEqual(br_player('birdla01x'), 'birdla01')

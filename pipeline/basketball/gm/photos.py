@@ -45,7 +45,8 @@ WIDTH = 240
 
 BASKETBALL = 'Q5372'
 BASKETBALL_JOBS = {'Q3665646',   # basketball player
-                   'Q5137571'}   # basketball coach
+                   'Q5137571',   # basketball coach
+                   'Q26481809'}  # the executive occupation on Daryl Morey's item (his only P106, no P641)
 BBREF_IDS = ('P2685',)          # Basketball-Reference NBA player id
 FREE = re.compile(r'^(cc[ -]by(-sa)?( \d(\.\d)?)?( [a-z-]+)?|cc0( 1\.0)?|public domain|pd(-\S+)?)$', re.I)
 
@@ -74,8 +75,13 @@ def birth_year(item):
 
 
 def names_of(item):
-    lab = item.get('labels', {}).get('en', {}).get('value')
-    return {norm(n) for n in [lab] + [a.get('value') for a in item.get('aliases', {}).get('en', [])] if n}
+    """English and 'mul' (default for all languages) labels and aliases: Larry Bird's, Popovich's, Rivers' and Kerr's
+    items carry their name only under mul."""
+    out = set()
+    for lang in ('en', 'mul'):
+        out.add(item.get('labels', {}).get(lang, {}).get('value'))
+        out.update(a.get('value') for a in item.get('aliases', {}).get(lang, []))
+    return {norm(n) for n in out if n}
 
 
 def is_basketball(item):
@@ -197,7 +203,7 @@ def lookup(name, first_year, offline, gm_id=None):
     if not ids:
         return None, 'no item'
     q = urllib.parse.urlencode({'action': 'wbgetentities', 'ids': '|'.join(ids), 'props': 'labels|aliases|claims',
-                                'languages': 'en', 'format': 'json'})
+                                'languages': 'en|mul', 'format': 'json'})
     e = jget(f'{WD}?{q}', offline)
     return pick([e['entities'][i] for i in ids if i in e.get('entities', {})], name, first_year, gm_id)
 
