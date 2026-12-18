@@ -1,0 +1,31 @@
+{
+  "about": "Head coaches the registry does not have for the season in progress, each read by hand from the source named (B110, B111, Dec 18 2026). registry.py builds from Wikipedia and ESPN on the Mac; between its runs a change of coach, or a team whose 2026-27 coach no source listed when it last ran, comes from here. 'after_games' is the earlier coach's game count (his record at the change, checked against the games); without it the man coached every game. changes.py applies it; carry_current in build.py assigns the games.",
+  "rows": [
+    {"team": "2117", "season": "2026-27", "coach": "raymoan-mcafee", "name": "Raymoan McAfee", "interim": true,
+     "before": "andy-bronkema", "after_games": 1, "record_before": [1, 0],
+     "why": "Andy Bronkema put on leave Nov 5, 2026 after the opener at UL Monroe; assistant Raymoan McAfee named interim head coach before the home opener",
+     "src": ["https://en.wikipedia.org/wiki/Andy_Bronkema", "https://www.yourvalley.net/stories/central-michigan-places-basketball-coach-andy-bronkema-on-leave-without-announcing-explanation,738275"]},
+    {"team": "113", "season": "2026-27", "coach": "allen-edwards-basketball", "name": "Allen Edwards", "interim": true,
+     "before": "frank-martin-basketball", "after_games": 7, "record_before": [4, 3],
+     "why": "Frank Martin put on leave Dec 4, 2026 with UMass 4-3; associate head coach Allen Edwards (Wyoming head coach 2016-20) interim head coach",
+     "src": ["https://www.bostonglobe.com/2026/12/04/sports/umass-frank-martin-suspension/", "https://www.boston.com/sports/college-sports/2026/12/04/umass-places-mens-basketball-coach-frank-martin-on-leave/"]},
+    {"team": "2636", "season": "2026-27", "coach": "nick-bowman", "name": "Nick Bowman", "interim": true,
+     "why": "Austin Claunch suspended in late October 2026, before the opener, and parted ways with UTSA Nov 13; assistant Nick Bowman acting head coach; ESPN lists Bowman for the season",
+     "src": ["https://www.ksat.com/news/local/2026/10/28/utsa-head-mens-basketball-coach-arrested-on-dwi-suspicion-suspended-from-team-school-says/", "https://goutsa.com/staff/austin-claunch", "https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/seasons/2027/coaches"]},
+    {"team": "2561", "season": "2026-27", "coach": "nevada-smith", "name": "Nevada Smith", "interim": false,
+     "why": "named Siena's 20th head coach Apr 1, 2026, succeeding Gerry McNamara (Syracuse)",
+     "src": ["https://sienasaints.com/staff-directory/nevada-smith/6573", "https://www.thescore.com/ncaab/news/3512956/nevada-smith-to-succeed-mc-namara-at-siena"]},
+    {"team": "2447", "season": "2026-27", "coach": "darion-brown", "name": "Darion Brown", "interim": false,
+     "why": "named Nicholls' 14th head coach Jun 30, 2026, after Tevon Saddler resigned",
+     "src": ["https://geauxcolonels.com/staff-directory/darion-brown/496", "https://geauxcolonels.com/news/2026/6/29/saddler-resigns-as-nicholls-mens-basketball-head-coach.aspx"]},
+    {"team": "2815", "season": "2026-27", "coach": "kyle-gerdeman", "name": "Kyle Gerdeman", "interim": false,
+     "why": "ESPN's 2026-27 coaches list him at Lindenwood (as in 2025-26)",
+     "src": ["https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/seasons/2027/coaches"]},
+    {"team": "2511", "season": "2026-27", "coach": "grant-leonard", "name": "Grant Leonard", "interim": false,
+     "why": "ESPN's 2026-27 coaches list him at Queens (as in 2025-26)",
+     "src": ["https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/seasons/2027/coaches"]},
+    {"team": "2908", "season": "2026-27", "coach": "marty-richter", "name": "Marty Richter", "interim": false,
+     "why": "ESPN's 2026-27 coaches list him at South Carolina Upstate (as in 2025-26)",
+     "src": ["https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/seasons/2027/coaches"]}
+  ]
+}
