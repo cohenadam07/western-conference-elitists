@@ -139,6 +139,7 @@ def carry_current(reg):
 def inputs():
     I = {}
     I["reg"] = RG.load()
+    MOVED.clear(); MOVED.update(I["reg"].get("moved") or {})
     I["carried"] = carry_current(I["reg"])
     I["R"] = RS.load()
     I["nets"] = X.team_nets()
@@ -613,8 +614,12 @@ def save_bundle(B):
     dump(bundle_path(B["season"]), b, gz=True)
 
 
+MOVED = {}          # registry.load()'s old id -> kept id (B108), applied to every stored bundle
+
+
 def load_bundle(s):
-    b = json.loads(gzip.open(bundle_path(s)).read())
+    text = gzip.open(bundle_path(s)).read().decode()
+    b = json.loads(RG.remap_text(text, MOVED) if MOVED else text)
     b["cts"] = {tuple(k.split("|", 1)): v for k, v in b["cts"].items()}
     return b
 
@@ -758,6 +763,9 @@ def pass_two(bundles, I, public):
                              all_g=tot_w + tot_l, all_w=tot_w, all_l=tot_l, all_seasons=len({x["season"] for x in rs}), first=rs[0]["season"] if rs else None,
                              last=rs[-1]["season"] if rs else None, teams=sorted({x["team"] for x in rs}), active=any(x["season"] == CURRENT for x in rs),
                              eligible=cid in eligible, hc=bool(rs), assistant=cid in ast, ncaa=len(ncaa_apps), titles=titles, espn=info.get("espn")))
+    # an id merged into another (B108) keeps a page that sends its links to the kept one
+    for old_id, kept in sorted(MOVED.items()):
+        dump(os.path.join(public, "cbcs", "c", f"{old_id}.json.gz"), dict(id=old_id, moved_to=kept, name=coaches.get(kept, {}).get("name")), gz=True)
     # ------------------------------------------------ leaders
     leaders = leader_boards(careers, cpct, cpools, eligible, coaches, bundles, next_hc, I)
     produced = sorted(([coaches[c]["name"], c, [coaches[k]["name"] for k in kids[c] if k in coaches]] for c in kids if c in coaches), key=lambda x: (-len(x[2]), x[1]))[:40]
@@ -768,7 +776,7 @@ def pass_two(bundles, I, public):
                           spread_n=I["curve"].n, resources=I["res_b"], fit=I["fit_test"]),
                 model_note=MODEL_NOTE, credit=CREDIT, tree_note="One mentor per coach: the D1 head coach he served under most seasons before his first head job, from Wikipedia's team-season staffs and coach biographies. Ties are flagged; every other coach he served under is on his page.",
                 unconfirmed=sum(1 for rs in records.values() for x in rs if not x["confirmed"]), first_seasons=first_seasons())
-    idx = dict(meta=meta, coaches=sorted(idx_rows, key=lambda r: (-r["all_g"], r["id"])), leaders=leaders, tree=dict(nodes=nodes, roots=roots[:60], note=meta["tree_note"]),
+    idx = dict(meta=meta, moved=dict(sorted(MOVED.items())), coaches=sorted(idx_rows, key=lambda r: (-r["all_g"], r["id"])), leaders=leaders, tree=dict(nodes=nodes, roots=roots[:60], note=meta["tree_note"]),
                trends=trends, league={s: {k: v for k, v in L.items()} for s, L in league.items()}, teams={t: v for t, v in names.items()},
                stats=CF.STATS, groups=CF.GROUPS, group_labels=CF.GROUP_LABELS, fingerprint=CF.FINGERPRINT, produced=produced, next_hc=next_hc[:60])
     dump(os.path.join(public, "cbcs", "index.json.gz"), idx, gz=True)

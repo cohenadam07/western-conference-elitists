@@ -59,8 +59,9 @@ const candidateLine = (idx, r) => `${r.name} (id ${r.id}): head coach ${r.first}
 async function resolveCoach(input) {
   const idx = await loadIndex()
   const rows = await people()
-  const raw = String(input || '').trim()
-  if (!raw) throw new SavantError('Give a coach\'s name or id.')
+  const given = String(input || '').trim()
+  if (!given) throw new SavantError('Give a coach\'s name or id.')
+  const raw = (idx.moved && idx.moved[given]) || given     // an id merged into another (B108)
   const byId = rows.find((r) => r.id === raw)
   if (byId) return byId
   const ranked = rank(rows, raw, longer)
