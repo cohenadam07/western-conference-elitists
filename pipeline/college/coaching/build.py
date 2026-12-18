@@ -342,10 +342,13 @@ def pass_one(s, I):
     if live:
         lpct = MD.season_percentiles(vals, games, live=True, pools=lpools)
     for k, c in B["cts"].items():
-        c["pct"] = pct.get(k, {})
-        c["ranked"] = games[k] >= CF.MIN_SEASON_GAMES
-        c["live_pct"] = lpct.get(k) if live and not c["ranked"] else None
-        c["live_pools"] = lpools if live and not c["ranked"] else None
+        # B109 (Dec 18 2026): the season in progress is ranked provisionally all season, every coach in one pool. Until
+        # now a coach who reached MIN_SEASON_GAMES left that pool for the finished-season one, which in December held
+        # only the few coaches past 15 games ("75th percentile of 2"), and his career began counting the season.
+        c["ranked"] = games[k] >= CF.MIN_SEASON_GAMES and not live
+        c["pct"] = pct.get(k, {}) if c["ranked"] else {}
+        c["live_pct"] = lpct.get(k) if live else None
+        c["live_pools"] = lpools if live and lpct.get(k) else None
         c["in_progress"] = live
     med = {}
     for key in CF.BY_KEY:
@@ -631,7 +634,7 @@ def pass_two(bundles, I, public):
     # ------------------------------------------------ careers
     careers, eligible = {}, set()
     for cid, cs in by_coach.items():
-        careers[cid] = MD.career([(c["values"], c["g"]) for c in cs if c["season"] != CURRENT or c["g"] >= CF.MIN_SEASON_GAMES])
+        careers[cid] = MD.career([(c["values"], c["g"]) for c in cs if c["season"] != CURRENT])   # finished seasons only (B109)
         stat_seasons = [c for c in cs if c["season"] >= STATS_FROM and c["season"] != CURRENT]
         if len({c["season"] for c in stat_seasons}) >= CF.MIN_CAREER_SEASONS and sum(c["g"] for c in stat_seasons) >= CF.MIN_CAREER_GAMES:
             eligible.add(cid)

@@ -80,6 +80,9 @@ test('every stat is in the registry, every percentile sits in 1..99 and names a 
       const pools = s.ranked ? index.league[s.season]?.pools || {} : s.live_pools || {}
       for (const [k, pct] of Object.entries(s.ranked ? s.pct : s.live_pct || {})) { assert.ok(pct >= 1 && pct <= 99, `${id} ${s.season} ${k}: ${pct}`); assert.ok(pools[k] >= 2, `${id} ${s.season} ${k}: no pool`) }
       if (!s.ranked) assert.equal(Object.keys(s.pct || {}).length, 0, `${id} ${s.season}: ranked under the line`)
+      // B109: the season in progress is ranked provisionally all season, in one pool; a coach past 15 games used to
+      // leave it for the finished-season pool, a handful of coaches in December ("75th percentile of 2")
+      if (s.in_progress) assert.ok(!s.ranked, `${id} ${s.season}: the season in progress ranked as a finished one`)
     }
   }
   assert.ok(n > 10000, `only ${n} career stats`)
