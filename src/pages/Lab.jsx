@@ -495,8 +495,11 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   }
   const posLegend = !posReq && E.positions && E.positions.every((p) => POS_COLORS[p])
 
-  const share = async (size) => {
-    setShareMsg('Making image…')
+  // how: 'share' opens the phone's share sheet (its Save Image puts the picture in Photos); 'save'
+  // downloads the PNG; 'copy' puts it on the clipboard to paste into a post or a message. A laptop
+  // never gets the share sheet: macOS's is a fixed popover with no Save in it (Adam, Dec 18 2026).
+  const share = async (size, how = 'share') => {
+    setShareMsg(how === 'copy' ? 'Copying image…' : 'Making image…')
     try {
       const sub = poolLine.replace(/\.$/, '')
       let body
@@ -520,17 +523,25 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
       else if (shareRef.current) body = shareRef.current(nRows)
       else throw new Error('no table')
       body.product = E.product || meta.product
-      let blob
-      try { blob = await renderShare({ size, title, sub, body, foot: `${meta.product} · ${throughW || season}` }) } finally { if (cleanup) cleanup() }
+      const made = renderShare({ size, title, sub, body, foot: `${meta.product} · ${throughW || season}` }).finally(() => { if (cleanup) cleanup() })
+      if (how === 'copy') {
+        // Safari only lets a page write the clipboard inside the click, so the item is handed over
+        // now, with the picture still being drawn
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': made })])
+        setShareMsg('Image copied')
+        setTimeout(() => setShareMsg(''), 2000)
+        return
+      }
+      const blob = await made
       const name = `wce-lab-${sport}-${size}.png`
       const file = new File([blob], name, { type: 'image/png' })
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title }); setShareMsg(''); return } catch (e) { if (e && e.name === 'AbortError') { setShareMsg(''); return } } }
+      if (how === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title }); setShareMsg(''); return } catch (e) { if (e && e.name === 'AbortError') { setShareMsg(''); return } } }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 1000)
       setShareMsg('Image saved')
     } catch (e) {
       console.error(e)
-      setShareMsg('Could not make the image')
+      setShareMsg(how === 'copy' ? 'Could not copy the image' : 'Could not make the image')
     }
     setTimeout(() => setShareMsg(''), 2000)
   }
@@ -767,8 +778,13 @@ function Field({ label, children }) {
   return <label className="lab-field"><span>{label}</span>{children}</label>
 }
 
+const SIZES = [['x', 'Image for X (1600×900)'], ['ig', 'Image for Instagram (1080×1350)'], ['sq', 'Square image (1080×1080)']]
+
 function ShareMenu({ onPick, onCopy, onCsv }) {
   const [open, setOpen] = useState(false)
+  // a phone or tablet shares through its own sheet; a laptop saves the file (a fine pointer means a mouse or trackpad)
+  const phone = typeof window !== 'undefined' && !!navigator.share && !window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  const canCopy = typeof window !== 'undefined' && !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem)
   const ref = useRef(null)
   useEffect(() => {
     if (!open) return
@@ -782,9 +798,13 @@ function ShareMenu({ onPick, onCopy, onCsv }) {
       <button type="button" className={"lab-btn" + (open ? " on" : "")} aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="share" />Share</button>
       {open && (
         <span className="lab-menu" role="menu">
-          {[['x', 'Image for X (1600×900)'], ['ig', 'Image for Instagram (1080×1350)'], ['sq', 'Square image (1080×1080)']].map(([k, l]) => (
-            <button key={k} type="button" role="menuitem" onClick={go(() => onPick(k))}>{l}</button>
+          {SIZES.map(([k, l]) => (
+            <span key={k} className="lab-menurow">
+              <button type="button" role="menuitem" onClick={go(() => onPick(k, phone ? 'share' : 'save'))}>{phone ? l : `Save ${l[0].toLowerCase()}${l.slice(1)}`}</button>
+              {canCopy && <button type="button" role="menuitem" className="lab-menuside" aria-label={`Copy ${l}`} onClick={go(() => onPick(k, 'copy'))}>Copy</button>}
+            </span>
           ))}
+          {phone && <span className="lab-menunote">To keep one in Photos, pick Save Image.</span>}
           <button type="button" role="menuitem" onClick={go(onCopy)}>Copy link</button>
           {onCsv && <button type="button" role="menuitem" onClick={go(onCsv)}>Download CSV (every row)</button>}
         </span>
