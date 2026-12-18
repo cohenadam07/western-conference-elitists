@@ -7,7 +7,7 @@ from photos import author, br_player, credit, free_license, norm, pick
 def item(qid, label, aliases=(), sport=True, born=None, jobs=(), img=None, br=None):
     claims = {}
     if br:
-        claims['P2685'] = [{'mainsnak': {'datavalue': {'value': br}}}]
+        claims['P2685'] = [{'mainsnak': {'datavalue': {'value': f'{br[0]}/{br}'}}}]   # Wikidata's own form
     if img:
         claims['P18'] = [{'mainsnak': {'datavalue': {'value': img}}}]
     if sport:
@@ -70,6 +70,7 @@ class MulLabels(unittest.TestCase):
 class BasketballReference(unittest.TestCase):
     def test_ids(self):
         self.assertEqual(br_player('birdla01x'), 'birdla01')
+        self.assertEqual(br_player('espn:lennywilkens', 'wilkele01c'), 'wilkele01')
         self.assertEqual(br_player('pattest99x'), '')
         self.assertIsNone(br_player('espn:austinainge'))
 
@@ -78,12 +79,13 @@ class BasketballReference(unittest.TestCase):
                         'Larry Bird', 2003, 'birdla01x')
         self.assertEqual((got['id'], why), ('Q2', None))
 
-    def test_nba_player_namesake_of_a_non_player_executive(self):
-        # Steve Patterson the 1970s player is not Steve Patterson the executive (pattest99x: never played)
-        got, why = pick([item('Q3973381', 'Steve Patterson', born=1948, br='pattest01')], 'Steve Patterson', 1993,
-                        'pattest99x')
-        self.assertIsNone(got)
-        self.assertIn('never played', why)
+    def test_99x_with_an_nba_player_is_flagged_not_refused(self):
+        # Doc Rivers is riverdo99x yet played; Steve Patterson (pattest99x) has a player namesake: both go to the eye
+        from photos import weak
+        it = item('Q352093', 'Doc Rivers', born=1961, br='riverdo01')
+        got, why = pick([it], 'Doc Rivers', 2014, 'riverdo99x')
+        self.assertEqual((got['id'], why), ('Q352093', None))
+        self.assertIn('never played', weak(it, 'riverdo99x'))
 
 
 class License(unittest.TestCase):

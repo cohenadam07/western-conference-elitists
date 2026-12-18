@@ -65,6 +65,11 @@ def claim_ids(item, prop):
     return [v for v in out if v]
 
 
+def br_ids(item):
+    """Basketball-Reference ids on the item, without Wikidata's folder prefix ('b/birdla01' -> 'birdla01')."""
+    return [str(v).split('/')[-1] for v in claim_ids(item, 'P2685')]
+
+
 def birth_year(item):
     for c in item.get('claims', {}).get('P569', []):
         t = c.get('mainsnak', {}).get('datavalue', {}).get('value', {}).get('time', '')
@@ -89,29 +94,34 @@ def is_basketball(item):
             or bool(BASKETBALL_JOBS & set(claim_ids(item, 'P106'))))
 
 
-def br_player(gm_id):
-    """GM ids follow Basketball-Reference: 'birdla01x' is the executive page of player birdla01; '...99x' is a man who
-    never played in the NBA. Returns the player id, '' for a non-player, None when the id says nothing (espn:...)."""
-    m = re.match(r'^([a-z.\'-]+?)(\d\d)x$', gm_id or '')
-    if not m:
-        return None
-    return '' if m.group(2) == '99' else m.group(1) + m.group(2)
+def br_player(gm_id, coach_id=None):
+    """GM ids follow Basketball-Reference: 'birdla01x' is the executive page of player birdla01, and a coach id like
+    'wilkele01c' names the player too. '...99x' usually means he never played, but not always (Doc Rivers is
+    riverdo99x), so '' here means "no player id known", not "never played". None: the ids say nothing (espn:...)."""
+    for i, end in ((gm_id, 'x'), (coach_id, 'c')):
+        m = re.match(rf'^([a-z.\'-]+?)(\d\d){end}$', i or '')
+        if m and m.group(2) != '99':
+            return m.group(1) + m.group(2)
+    return '' if re.search(r'99x$', gm_id or '') else None
 
 
-def weak(item):
-    """True when the only basketball evidence is 'sports executive', which an NFL or MLB namesake would carry too."""
-    return not (BASKETBALL in claim_ids(item, 'P641') or any(claim_ids(item, p) for p in BBREF_IDS)
-                or (BASKETBALL_JOBS - {'Q26481809'}) & set(claim_ids(item, 'P106')))
+def weak(item, gm_id=None, coach_id=None):
+    """Why a match needs a closer look by eye, or None. 'sports executive' alone fits an NFL or MLB namesake too; an NBA
+    player matched to a '99x' GM by name may be a namesake (Steve Patterson) or right (Doc Rivers)."""
+    if br_player(gm_id, coach_id) == '' and br_ids(item):
+        return 'an NBA player matched by name to a GM id that says he never played'
+    if not (BASKETBALL in claim_ids(item, 'P641') or any(claim_ids(item, p) for p in BBREF_IDS)
+                or (BASKETBALL_JOBS - {'Q26481809'}) & set(claim_ids(item, 'P106'))):
+        return 'only "sports executive" ties him to basketball'
+    return None
 
 
-def passes(item, name, first_year, gm_id=None):
+def passes(item, name, first_year, gm_id=None, coach_id=None):
     """The reason this item is not the GM, or None when it passes every test."""
-    br = br_player(gm_id)
-    if br and br in claim_ids(item, 'P2685'):
+    br = br_player(gm_id, coach_id)
+    if br and br in br_ids(item):
         return None                       # the item names his own Basketball-Reference player page: proof enough
-    if br == '' and claim_ids(item, 'P2685'):
-        return 'an NBA player, and this GM never played'
-    if br and claim_ids(item, 'P2685'):
+    if br and br_ids(item):
         return 'a different NBA player'
     if norm(name) not in names_of(item):
         return 'name'
@@ -123,15 +133,15 @@ def passes(item, name, first_year, gm_id=None):
     return None
 
 
-def pick(items, name, first_year, gm_id=None):
+def pick(items, name, first_year, gm_id=None, coach_id=None):
     """(item, None) for exactly one passing candidate, else (None, reason).
 
     Wikidata often holds the same man twice (a bulk-imported stub beside the real entry). When every passing candidate
     has the same known birth year and exactly one of them has an image, that one is taken; anything else with two or
     more passing candidates is "ambiguous" and gets no photo."""
-    why = {it['id']: passes(it, name, first_year, gm_id) for it in items}
-    br = br_player(gm_id)
-    exact = [it for it in items if br and br in claim_ids(it, 'P2685')]
+    why = {it['id']: passes(it, name, first_year, gm_id, coach_id) for it in items}
+    br = br_player(gm_id, coach_id)
+    exact = [it for it in items if br and br in br_ids(it)]
     if len(exact) == 1:
         return exact[0], None
     ok = [it for it in items if why[it['id']] is None]
@@ -196,14 +206,14 @@ def jget(url, offline):
         raise Fail('lookup failed (not JSON)')
 
 
-def lookup(name, first_year, offline, gm_id=None):
+def lookup(name, first_year, offline, gm_id=None, coach_id=None):
     q = urllib.parse.urlencode({'action': 'wbsearchentities', 'search': name, 'language': 'en', 'type': 'item',
                                 'limit': 7, 'format': 'json'})
     s = jget(f'{WD}?{q}', offline)
     ids = [r['id'] for r in s.get('search', [])]
-    br = br_player(gm_id)
+    br = br_player(gm_id, coach_id)
     if br:                                # also the item that carries his Basketball-Reference id, whatever its label
-        q = urllib.parse.urlencode({'action': 'query', 'list': 'search', 'srsearch': f'haswbstatement:P2685={br}',
+        q = urllib.parse.urlencode({'action': 'query', 'list': 'search', 'srsearch': f'haswbstatement:P2685={br[0]}/{br}',
                                     'srlimit': 3, 'format': 'json'})
         ids += [r['title'] for r in jget(f'{WD}?{q}', offline).get('query', {}).get('search', []) if r['title'] not in ids]
     if not ids:
@@ -211,7 +221,7 @@ def lookup(name, first_year, offline, gm_id=None):
     q = urllib.parse.urlencode({'action': 'wbgetentities', 'ids': '|'.join(ids), 'props': 'labels|aliases|claims',
                                 'languages': 'en|mul', 'format': 'json'})
     e = jget(f'{WD}?{q}', offline)
-    return pick([e['entities'][i] for i in ids if i in e.get('entities', {})], name, first_year, gm_id)
+    return pick([e['entities'][i] for i in ids if i in e.get('entities', {})], name, first_year, gm_id, coach_id)
 
 
 def image(item, offline):
@@ -256,7 +266,7 @@ def run(people, report, credits, offline, dry):
             report.append({**row, 'status': 'kept (already in gm-photos)'})
             continue
         try:
-            item, why = lookup(p['name'], int(first[:4]) if first else None, offline, p['id'])
+            item, why = lookup(p['name'], int(first[:4]) if first else None, offline, p['id'], p.get('coach_id'))
             if item:
                 row['wikidata'] = item['id']
                 img, why = image(item, offline)
@@ -264,8 +274,8 @@ def run(people, report, credits, offline, dry):
                     row.update(img)
         except Fail as e:
             why = str(e)
-        row['status'] = why or ('matched (check: only "sports executive" ties him to basketball)'
-                                if item and weak(item) else 'matched')
+        flag = weak(item, p['id'], p.get('coach_id')) if item and not why else None
+        row['status'] = why or (f'matched (check: {flag})' if flag else 'matched')
         if row['status'].startswith('matched') and not dry:
             code, body = get(row['thumb'], delay=3.0, headers=UA, offline=offline)
             if code == 200 and body[:3] == b'\xff\xd8\xff':
