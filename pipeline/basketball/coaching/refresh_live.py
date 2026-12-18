@@ -131,6 +131,13 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant games {season}: {p}")
         return 4
     print(f"  Data Room games {season}: every game id on two rows, one per team, one date; regular season = the ESPN finals read")
+    problems, n = finals_check(os.path.join(public, "bcs", "data", "games", f"{season}.json.gz"), season)
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant finals {season}: {p}")
+        return 4
+    print(f"  Data Room games {season}: " + (f"every final equals Basketball Savant's settled box ({n} games) (B74)" if n
+                                            else "finals not compared, no Basketball Savant copy of the games here"))
     problems = stints_check(os.path.join(public, "bcs", "data", "stints", f"{season}.json.gz"),
                             os.path.join(public, "bcs", "data", "games", f"{season}.json.gz"))
     if problems:
@@ -613,6 +620,34 @@ def moves_check(public, season, moves=None):
     logs = {season: [dict(team=r[ix["team"]], date=r[ix["date"]]) for r in g["rows"] if r[ix["type"]] in ("RS", "PO")]}
     return [f"moves: {b['team']} {b['coach']} ({b['move']} {b['date']}): {b['note']}, {b['games_after']} game(s)"
             for b in RG.br_behind(tenures, logs, moves)]
+
+
+def finals_check(path, season, ref_root=None):
+    """B74: every team's final in the games table against the players' points in Basketball Savant's settled copy of the
+    same ESPN game (espn_games.ref_game). The fetch has already pulled again any game where the two disagreed, so what
+    is left is ESPN itself changing a box after Basketball Savant took it. -> (problems, games compared)."""
+    import gzip
+    import json
+    import espn_games as G
+    try:
+        d = json.loads(gzip.decompress(open(path, "rb").read()))
+    except FileNotFoundError:
+        return [], 0
+    ix = {c: i for i, c in enumerate(d["columns"])}
+    rows = {}
+    for r in d["rows"]:
+        rows.setdefault(str(r[ix["gid"]]), {})[r[ix["team"]]] = r[ix["pts"]]
+    out, n = [], 0
+    for gid, mine in sorted(rows.items()):
+        ref = G.ref_game(season, gid, ref_root)
+        if ref is None:
+            continue
+        n += 1
+        theirs = G.box_points(ref)
+        if any(theirs.get(t) != v for t, v in mine.items()):
+            out.append(f"{gid} ({ref.get('date')}): {mine} on the coaching pages, {theirs} in Basketball Savant's box "
+                       f"(ESPN's final there {ref.get('final')})")
+    return out, n
 
 
 def game_ids_check(path, proc):

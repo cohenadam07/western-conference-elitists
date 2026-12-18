@@ -8,6 +8,7 @@ Two faults with one cause: the registry (registry.py, a Mac step) is some days o
   * B83: a coaching change after the registry's last look never arrived. Sacramento fired Doug Christie on Dec 3 2026
     and named Mike Woodson interim (AP; the Kings were 2-19); two weeks on every Kings game was still Christie's.
 On the code before the fix build.late_moves, build.live_tenures and refresh_live.moves_check do not exist.
+Also B120 (ESPN's stray challenge copy, gamefile) and B74 (a box taken before it settled, espn_games.unsettled).
 """
 import gzip
 import json
@@ -127,6 +128,60 @@ class StrayChallenge(unittest.TestCase):
         ch = [(c["team"], c["per"], c["clock"], c["result"]) for c in GF.game(g)["challenges"]]
         self.assertEqual(ch, [("HOU", 3, 148.0, "overturned"), ("HOU", 4, 365.0, "supported")])
         self.assertTrue(all("seq" not in c for c in GF.game(g)["challenges"]))
+
+
+class SettledBox(unittest.TestCase):
+    """B74: this cache took a game the moment it was final and never pulled it again, so Brooklyn's 115 for 114 (Nov 4
+    2026, 401909925) and Utah's 106 for 108 (Nov 11, 401909973) stayed on the coaching pages. Basketball Savant's copy,
+    taken once ESPN's box settled, had 114 and 108 (AP: Nets 114-104, Magic 123-108)."""
+
+    def setUp(self):
+        import espn_games as G
+        self.G = G
+        self.tmp = tempfile.mkdtemp()
+        self.mine, self.ref = os.path.join(self.tmp, "bcs"), os.path.join(self.tmp, "savant")
+        good = json.loads(gzip.decompress(open(os.path.join(HERE, "fixtures", "espn", "401910128.json.gz"), "rb").read()))
+        self.good = good
+        bad = json.loads(json.dumps(good))
+        next(p for p in bad["players"] if p["team"] == "HOU" and (p.get("pts") or 0) > 0)["pts"] += 1
+        for root, g in ((self.mine, bad), (self.ref, good)):
+            os.makedirs(os.path.join(root, S, "games"))
+            with gzip.open(os.path.join(root, S, "games", "401910128.json.gz"), "wt") as fh:
+                json.dump(g, fh)
+        open(os.path.join(self.mine, S, "games", "VERSION"), "w").write(G.CACHE_VERSION)   # else cache_dir empties it
+        self.old_root = G.CACHE_ROOT
+        G.CACHE_ROOT = self.mine
+
+    def tearDown(self):
+        self.G.CACHE_ROOT = self.old_root
+
+    def test_found_and_fetched_again(self):
+        G = self.G
+        (gid, here, there), = G.unsettled(S, ["401910128", "401999999"], self.ref)
+        self.assertEqual((gid, here["HOU"] - there["HOU"]), ("401910128", 1))
+        self.assertEqual(G.unsettled(S, ["401910128"], ""), [])              # off the cloud: nothing to compare with
+        got = []
+        old = (G.season_events, G.S._get, G.S.normalize, G.extras)
+        G.season_events = lambda season, log=print: [("401910128", "2026-12-16", "STATUS_FINAL", 2)]
+        G.S._get = lambda url: got.append(url) or {}
+        G.S.normalize = lambda raw, g, day: json.loads(json.dumps(self.good))
+        G.extras = lambda raw: {}
+        try:
+            G.fetch(S, workers=1, log=lambda *a: None, ref_root=self.ref)
+        finally:
+            G.season_events, G.S._get, G.S.normalize, G.extras = old
+        self.assertEqual(len(got), 1)                                       # pulled again, not left as it was
+        self.assertTrue(os.path.exists(os.path.join(self.mine, S, "games", "401910128.json.gz")))
+        self.assertEqual(G.unsettled(S, ["401910128"], self.ref), [])
+
+    def test_gate(self):
+        tab = os.path.join(self.tmp, "games.json.gz")
+        box = self.G.box_points(self.good)
+        for off, want in ((0, 0), (1, 1)):
+            rows = [["401910128", t, v + (off if t == "HOU" else 0)] for t, v in box.items()]
+            open(tab, "wb").write(gzip.compress(json.dumps({"columns": ["gid", "team", "pts"], "rows": rows}).encode()))
+            problems, n = R.finals_check(tab, S, self.ref)
+            self.assertEqual((len(problems), n), (want, 1), problems)
 
 
 if __name__ == "__main__":
