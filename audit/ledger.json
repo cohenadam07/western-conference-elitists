@@ -520,6 +520,19 @@
       "gate": "refresh_current.py runs position_check.label_and_check on the season in progress and writes nothing on a problem (exit 1), so the refresh job fails and the Control Room light turns red",
       "checks": ["pipeline/basketball/tests_positions_four.py", "pipeline/basketball/position_check.py", "tools/savant-cleanup/check.mjs", "tools/savant-value/check.mjs"],
       "bugs": ["none: a new feature (four position labels, asked for by Adam on Dec 18 2026)"]
+    },
+    {
+      "id": "nba.salaries and nba.team_payroll 2026-27 (Contract tab, team salary lines, savant_sql): one contract, one team",
+      "definition": "Each 2026-27 contract is counted once, on the team that has the player. A traded player's row moves to his new team when GM Savant's ledger (the NBA's player movement feed) records the trade and ESPN's roster lists him there; Basketball-Reference's team list, which can lag a trade by days, keeps its figure but not its team. One fact alone holds the row where it is and says so (contracts_current.json trade_moves).",
+      "covers": "2026-27, all 30 teams, every trade this season",
+      "inputs": "fetch_current.py's out/current_raw.json (Basketball-Reference team contract pages, ESPN rosters), GM Savant's out/ledger_events.json trades",
+      "second_calc": "The Data Room's nba.asset_events trades against nba.salaries: every player with two non-dead 2026-27 rows (Dec 15 build: Porter Jr., Mann, Murphy III, Poole, all the Dec 11 trade; none from the Dec 3 or Nov 8 trades)",
+      "totals": "No player's cap hit on two teams in one season unless the second is dead money, a two-way, or a different contract; NOP 2026-27 team salary $195,285,956 and BKN $164,843,630 on the Dec 15 sources (was $256,430,598 and $221,149,780)",
+      "cases": "pipeline/basketball/contracts/test_trades.py (the Dec 11 trade, one-fact holds, a ten-day plus a deal elsewhere passes)",
+      "outside": "Michael Porter Jr. 2026-27 $40,806,150: Adam's Nov 25 hand check (news reports and contract listings), the fourth year of his $179.3M extension; ESPN's roster shows $40,906,150",
+      "gate": "build_contracts.py exits (STOPPED: a contract counted on two teams) before anything is published; the refresh fails and the Control Room's contracts-refresh light goes red",
+      "checks": ["pipeline/basketball/contracts/trades.py", "pipeline/basketball/contracts/build_contracts.py", "pipeline/basketball/contracts/test_trades.py"],
+      "bugs": ["B103", "B104"]
     }
   ]
 }
