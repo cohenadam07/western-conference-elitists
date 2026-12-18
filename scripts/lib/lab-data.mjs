@@ -1526,8 +1526,76 @@ export function buildCbbTeams({ publicDir }) {
   return { entity, files }
 }
 
+// ---- NFL teams ----------------------------------------------------------------------------
+//
+// NFL Savant's team totals (the connector's season files, `teams`): each stat is
+// [value, rank, of, percentile], the percentile 100 x (of - rank) / (of - 1); stored and passed
+// through, and the Lab's own `rule: 'rank'` recomputes it.
+export function buildNflTeams({ dist }) {
+  const api = path.join(dist, 'savant-api', 'football', 'v1')
+  const meta = readJson(path.join(api, 'meta.json'))
+  const stats = meta.teamStats.map((m) => {
+    const g = /^(Offense|Defense): /.exec(m.label)
+    return { key: m.key, label: g ? m.label.slice(g[0].length).replace(/^./, (c) => c.toUpperCase()) : m.label, group: g ? g[1] : 'Team', sub: '', unit: NFL_UNITS[m.unit] || m.unit, lower: !!m.lowerIsBetter, since: '', thr: 0, ctx: false, what: m.label + (m.lowerIsBetter ? ' (lower is better).' : '.'), formula: '', source: meta.source, sample: '' }
+  })
+  const files = {}, info = {}, seasons = []
+  for (const s of meta.seasons.map(String).sort().reverse()) {
+    const f = path.join(api, 'seasons', `${s}.json.gz`)
+    if (!existsSync(f)) continue
+    const doc = readJson(f)
+    const codes = Object.keys(doc.teams || {}).sort()
+    if (!codes.length) continue
+    const T = codes.map((c) => doc.teams[c])
+    const v = {}, pc = { league: {} }
+    for (const st of stats) {
+      const out = T.map((t) => (t.stats && t.stats[st.key] && !miss(t.stats[st.key][0]) ? +t.stats[st.key][0] : null))
+      if (!out.some((x) => x != null)) continue
+      v[st.key] = out
+      pc.league[st.key] = T.map((t, i) => (out[i] == null ? null : t.stats[st.key][3] ?? null))
+    }
+    const era = (c) => { const e = (meta.era || {})[c]; return e && +s < e[0] ? e[2] : (meta.teamNames || {})[c] || c }
+    seasons.push(s)
+    files[`team/${s}.json.gz`] = {
+      schema: LAB_SCHEMA, sport: 'nfl', entity: 'team', season: s, through: doc.week ? `Week ${doc.week}` : null, in_progress: !!doc.week,
+      id: codes, name: codes.map(era), team: codes.map((c) => { const e = (meta.era || {})[c]; return e && +s < e[0] ? e[1] : c }), pos: codes.map(() => ''),
+      age: codes.map(() => null), exp: codes.map(() => null), q: codes.map(() => 1), gp: T.map((t) => t.g ?? null), min: T.map((t) => t.g ?? null),
+      rec: T.map((t) => (t.rec ? `${t.rec[0]}-${t.rec[1]}${t.rec[2] ? '-' + t.rec[2] : ''}` : '')), rule: 'rank', v, pc,
+    }
+    info[s] = { rows: codes.length, qualified: codes.length, in_progress: !!doc.week }
+  }
+  const entity = {
+    label: 'Teams',
+    noun: 'team',
+    product: 'NFL Savant',
+    source: meta.source + '.',
+    sizeLabel: 'Games',
+    seasons,
+    info,
+    open: seasons[0],
+    windows: [],
+    windowLabels: {},
+    bases: [['league', 'The 32 teams that season'], ['cohort', 'Your filters']],
+    pool: 'the teams that season',
+    qualify: 'Every team ranks, as on the team pages. The percentile is the rank on a 0 to 100 scale: 100 x (teams - rank) / (teams - 1). Kneel-downs and spikes are left out; a scramble counts as a pass play. For the schedule stats, 1st is the hardest slate.',
+    groups: ['Team', 'Offense', 'Defense'],
+    filters: ['team'],
+    minStat: null,
+    link: '/nfl-savant#t={id}&s={season}',
+    stats,
+    presets: [
+      { name: 'Best teams', rank: 'net', cols: ['o_epa', 'd_epa', 'o_succ', 'd_succ', 'so'] },
+      { name: 'Best offenses', rank: 'o_epa', cols: ['o_pepa', 'o_repa', 'o_succ', 'o_d3', 'o_x20'] },
+      { name: 'Best defenses', rank: 'd_epa', cols: ['d_pepa', 'd_repa', 'd_succ', 'd_sk', 'd_to'] },
+      { name: 'Pass defense by target', rank: 'd_pepa', cols: ['d_wr', 'd_te', 'd_rbt', 'd_sk', 'd_hit'] },
+    ].map((p) => ({ ...p, cols: p.cols.filter((k) => stats.some((s) => s.key === k)) })).filter((p) => stats.some((s) => s.key === p.rank)),
+    charts: [['o_epa', 'd_epa', 'Who moves the ball, and who stops it?'], ['o_pepa', 'o_repa', 'Who can pass, and who can run?']],
+    defaults: { rank: 'net', cols: ['o_epa', 'd_epa', 'o_succ', 'd_succ', 'o_pepa', 'd_pepa'] },
+  }
+  return { entity, files }
+}
+
 // Extra entities hang off a sport already built; one that fails is left out, the sport stays.
-const LAB_EXTRAS = { nba: [['team', buildNbaTeams], ['coach', buildNbaCoaches], ['gm', buildNbaGms]], cbb: [['team', buildCbbTeams], ['coach', buildCbbCoaches]], nfl: [['coach', buildNflCoaches], ['caller', buildNflCallers]] }
+const LAB_EXTRAS = { nba: [['team', buildNbaTeams], ['coach', buildNbaCoaches], ['gm', buildNbaGms]], cbb: [['team', buildCbbTeams], ['coach', buildCbbCoaches]], nfl: [['team', buildNflTeams], ['coach', buildNflCoaches], ['caller', buildNflCallers]] }
 
 // ---- writing --------------------------------------------------------------------------
 

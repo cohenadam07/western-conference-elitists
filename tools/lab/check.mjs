@@ -542,4 +542,29 @@ test('CBB teams: every percentile is the D1 rank the team pages show (savant-cbb
   assert.ok(n > 50000, `only ${n} team percentiles`)
 })
 
+test('NFL teams: the page\'s stored team percentiles pass through, and the Lab\'s rank rule recomputes them', () => {
+  const E = J(path.join(dist, 'lab-data/nfl/meta.json')).entities.team
+  assert.ok(E && E.seasons.length >= 20)
+  let n = 0
+  for (const s of E.seasons) {
+    const d = J(path.join(dist, `lab-data/nfl/team/${s}.json.gz`))
+    const src = J(path.join(dist, 'savant-api/football/v1/seasons', `${s}.json.gz`)).teams
+    const R = makeRanker(d, E.stats, {})
+    const all = d.id.map((_, i) => i)
+    for (const st of E.stats) {
+      if (!d.v[st.key]) continue
+      for (let i = 0; i < d.id.length; i++) {
+        const c = src[d.id[i]].stats[st.key]
+        if (!c) { assert.equal(d.v[st.key][i], null); continue }
+        assert.equal(d.v[st.key][i], c[0])
+        if (c[3] == null) continue
+        n++
+        assert.equal(R.pct(st.key, i, 'league'), c[3], `${s} ${d.id[i]} ${st.key}`)
+        assert.equal(R.pct(st.key, i, 'cohort', all), c[3], `${s} ${d.id[i]} ${st.key} recomputed`)
+      }
+    }
+  }
+  assert.ok(n > 20000, `only ${n}`)
+})
+
 test.after(() => rmSync(dist, { recursive: true, force: true }))
