@@ -1286,7 +1286,7 @@ function RollGuide({ stat, per, win, n, index }) {
     <aside className="lab-guide">
       <h2>How rolling works</h2>
       <p>Each point ends at one game and looks back over {how}. A window always holds whole games, and only full windows are drawn. {formula} Hot and cold stretches are a player's own best and worst fifth of his windows in what is shown (10 or more windows needed), so they say when he was at his best, not how he compares with others.{stat.kind === 'rate' ? ` A dashed line marks a window with fewer than ${stat.minDen} attempts.` : ''}</p>
-      <p className="lab-faint">Source: NBA.com box scores through the WCE Data Room{index && index.seasons && index.seasons.length ? `, ${index.seasons[index.seasons.length - 1]} to ${index.seasons[0]}` : ''}, regular season.</p>
+      <p className="lab-faint">Source: {stat && stat.track ? 'NBA.com player tracking and hustle, saved one game day at a time by WCE and checked against NBA.com\'s own season totals, 2026-27 on (Data Room nba.tracking_games)' : `NBA.com box scores through the WCE Data Room${index && index.seasons && index.seasons.length ? `, ${index.seasons[index.seasons.length - 1]} to ${index.seasons[0]}` : ''}`}, regular season.</p>
     </aside>
   )
 }
