@@ -521,6 +521,8 @@ def pass_two(bundles, reg, odds, public, out, seasons):
     # ---- season percentiles
     season_pct, season_pools = {}, {}
     for season, b in bundles.items():
+        if season == cur:
+            continue            # B109: the season in progress is ranked provisionally all season (below), never in two pools
         sv = {(k[1], k[2]): v for k, v in values.items() if k[0] == season}
         gg = {(k[1], k[2]): games_of[k] for k in values if k[0] == season}
         season_pools[season] = {}
@@ -721,7 +723,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
             cc = cts_index[k]
             R, E = cc["results"], cc.get("expect") or {}
             season_rows.append(dict(season=season, team=team, g=R["g"], w=R["w"], l=R["l"], pg=R["pg"], pw=R["pw"], pl=R["pl"], rounds=R["rounds"], title=champ.get((season, team)) == k,
-                                    net=R["net"], adj_net=R["adj_net"], exp=E, values=values[k], pct=season_pct.get(k, {}), ranked=games_of[k] >= CF.MIN_SEASON_GAMES,
+                                    net=R["net"], adj_net=R["adj_net"], exp=E, values=values[k], pct=season_pct.get(k, {}), ranked=games_of[k] >= CF.MIN_SEASON_GAMES and season != cur,
                                     live_pct=live_pct.get(k) or None, live_pools=(live_pools if live_pct.get(k) else None),
                                     rotation=cc.get("rotation"), management=cc.get("management"), splits=cc.get("splits"), identity=cc.get("identity"), mvi=cc.get("mvi"),
                                     units=cc.get("units"), playoffs=cc.get("playoffs"), development=cc.get("development"), staff=cc.get("staff"), nba=cc.get("nba"),
