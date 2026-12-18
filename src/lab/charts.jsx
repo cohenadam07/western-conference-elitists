@@ -105,28 +105,33 @@ export function Scatter({ pts, xs, ys, xLabel, yLabel, width = 860, height = 520
 
 // ---- ranked bars ------------------------------------------------------------------------
 
-export function Bars({ rows, stat, width = 860, onPick, svgRef }) {
+export function Bars({ rows, stat, width = 860, onPick, svgRef, start = 0 }) {
   if (!rows.length) return <Empty text="Nobody in this group has a value." />
-  const rowH = 26, m = { l: width < 600 ? 150 : 190, r: 64, t: 8, b: 8 }
+  // two lines a row: the name on top, the team under it, so a long name never runs into the team
+  const narrow = width < 600
+  const rowH = 38, m = { l: narrow ? 150 : 210, r: 64, t: 8, b: 8 }
   const height = m.t + m.b + rows.length * rowH
   const W = width - m.l - m.r
   const vals = rows.map((r) => r.v)
   const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals)
   const sx = (v) => m.l + ((v - lo) / (hi - lo || 1)) * W
+  const fit = (s, px, size) => { const max = Math.floor(px / (size * 0.56)); return s.length > max ? s.slice(0, Math.max(1, max - 1)) + '…' : s }
   return (
     <div className="lab-chartbox">
       <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lab-svg" role="img" aria-label={`Ranked by ${stat.label}`}>
         {rows.map((r, i) => {
           const y = m.t + i * rowH
           const x0 = sx(Math.min(0, r.v)), x1 = sx(Math.max(0, r.v))
+          const room = m.l - 44
           return (
-            <g key={r.id + (r.season || '')} style={{ cursor: 'pointer' }} onClick={() => onPick && onPick(r)}>
-              <text x={8} y={y + 17} fontFamily={MONO} fontSize="11" fill={FAINT}>{i + 1}</text>
-              <text x={32} y={y + 17} fontFamily={SANS} fontSize="12.5" fontWeight="600" fill={INK}>{r.name.length > 20 ? r.name.slice(0, 19) + '…' : r.name}</text>
-              <text x={m.l - 8} y={y + 17} textAnchor="end" fontFamily={MONO} fontSize="10.5" fill={MUTED}>{r.tag}</text>
-              <rect x={x0} y={y + 4} width={Math.max(2, x1 - x0)} height={rowH - 8} rx="2" fill={colorAt(r.pct)} />
-              {r.low && <rect x={x0} y={y + 4} width={Math.max(2, x1 - x0)} height={rowH - 8} rx="2" fill="url(#labHatch)" />}
-              <text x={x1 + 6} y={y + 17} fontFamily={MONO} fontSize="12" fontWeight="600" fill={INK}>{stat.fmt(r.v)}</text>
+            <g key={r.id + (r.season || '') + (r.pos || '')} style={{ cursor: 'pointer' }} onClick={() => onPick && onPick(r)}>
+              {i % 2 === 1 && <rect x={0} y={y} width={width} height={rowH} fill="#F6F4EF" />}
+              <text x={8} y={y + 23} fontFamily={MONO} fontSize="11" fill={FAINT}>{start + i + 1}</text>
+              <text x={40} y={y + 17} fontFamily={SANS} fontSize="12.5" fontWeight="600" fill={INK}>{fit(r.name, room, 12.5)}</text>
+              {r.tag && <text x={40} y={y + 31} fontFamily={MONO} fontSize="10" fill={MUTED}>{fit(r.tag, room, 10)}</text>}
+              <rect x={x0} y={y + 8} width={Math.max(2, x1 - x0)} height={rowH - 16} rx="2" fill={colorAt(r.pct)} />
+              {r.low && <rect x={x0} y={y + 8} width={Math.max(2, x1 - x0)} height={rowH - 16} rx="2" fill="url(#labHatch)" />}
+              <text x={x1 + 6} y={y + 23} fontFamily={MONO} fontSize="12" fontWeight="600" fill={INK}>{stat.fmt(r.v)}</text>
             </g>
           )
         })}
@@ -135,8 +140,6 @@ export function Bars({ rows, stat, width = 860, onPick, svgRef }) {
     </div>
   )
 }
-
-// ---- distribution (beeswarm) --------------------------------------------------------------
 
 export function Swarm({ pts, stat, width = 860, height = 260, highlight = new Set(), onPick, svgRef }) {
   const [tip, setTip] = useState(null)

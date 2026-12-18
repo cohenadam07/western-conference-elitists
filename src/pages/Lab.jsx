@@ -224,7 +224,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     const d = files[r.s]
     // bubble size in the full-screen scatter: minutes where the file has them, else games
     const size = d.min && !miss(d.min[r.i]) ? d.min[r.i] : d.gp && !miss(d.gp[r.i]) && !(d.min && d.min.some((x) => !miss(x))) ? d.gp[r.i] : null
-    return { id: d.id[r.i], name: d.name[r.i], team: d.team[r.i], pos: d.pos[r.i], q: d.q[r.i], season: r.s, size }
+    return { id: d.id[r.i], name: d.name[r.i], team: d.team[r.i], pos: d.pos[r.i], q: d.q[r.i], season: r.s, size, img: d.img ? d.img[r.i] : null }
   }
 
   const csv = () => {
@@ -257,7 +257,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
       const sub = poolLine.replace(/\.$/, '')
       let body
       if (mode === 'chart') body = { kind: 'svg', svg: chartRef.current, legend: (st.ct || 'scatter') === 'scatter' && posLegend ? Object.entries(POS_COLORS) : null }
-      else body = { kind: 'table', head: ['#', E.label.replace(/s$/, ''), ...[rank, ...cols].map((k) => byKey.get(k).label)], rows: ranked.slice(0, Math.min(topN, size === 'x' ? 12 : 18)).map((r, n) => { const p = rowInfo(r); return [String(n + 1), p.name + (multi ? ' ' + r.s.slice(2) : ''), ...[rank, ...cols].map((k) => { const v = valOf(r.s, k, r.i); const pc = pctOf(r.s, k, r.i); return { t: display === 'pct' ? (pc == null ? '—' : String(pc)) : fmtOf(k)(v, pc), p: byKey.get(k).ctx ? null : pc } })] }) }
+      else body = { kind: 'table', head: ['#', (E.noun[0].toUpperCase() + E.noun.slice(1)), ...[rank, ...cols].map((k) => byKey.get(k).label)], rows: ranked.slice(0, Math.min(topN, size === 'x' ? 12 : 18)).map((r, n) => { const p = rowInfo(r); return [String(n + 1), p.name + (multi ? ' ' + r.s.slice(2) : ''), ...[rank, ...cols].map((k) => { const v = valOf(r.s, k, r.i); const pc = pctOf(r.s, k, r.i); return { t: display === 'pct' ? (pc == null ? '—' : String(pc)) : fmtOf(k)(v, pc), p: byKey.get(k).ctx ? null : pc } })] }) }
       const blob = await renderShare({ size, title, sub, body, foot: `wcehoops.com/lab · ${meta.product} · ${throughW || season}` })
       const name = `wce-lab-${sport}-${size}.png`
       const file = new File([blob], name, { type: 'image/png' })
@@ -343,7 +343,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
               <Field label="Team"><select value={filters.team} onChange={(e) => set({ tm: e.target.value || null })}><option value="">All teams</option>{teams.map((t) => <option key={t}>{t}</option>)}</select></Field>
             )}
             {E.filters.includes('conf') && confs.length > 0 && (
-              <Field label="Conference"><select value={filters.conf} onChange={(e) => set({ cf: e.target.value || null })}><option value="">All conferences</option>{confs.map((t) => <option key={t}>{t}</option>)}</select></Field>
+              <Field label={E.confLabel || 'Conference'}><select value={filters.conf} onChange={(e) => set({ cf: e.target.value || null })}><option value="">All</option>{confs.map((t) => <option key={t}>{t}</option>)}</select></Field>
             )}
             {E.filters.includes('window') && E.windows && E.windows.length > 0 && (
               <Field label="Form window">
@@ -489,11 +489,12 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
     })
     return () => { live = false }
   }, [prev.join(), sport, entity, custom]) // eslint-disable-line react-hooks/exhaustive-deps
-  const histIdx = useMemo(() => { const o = {}; for (const [s, h] of Object.entries(hist)) { const m = new Map(); h.d.id.forEach((id, i) => m.set(id, i)); o[s] = m } return o }, [hist])
-  const spark = (id) => {
+  const histIdx = useMemo(() => { const o = {}; for (const [s, h] of Object.entries(hist)) { const m = new Map(); h.d.id.forEach((id, i) => m.set(id + '|' + h.d.pos[i], i)); o[s] = m } return o }, [hist])
+  // keyed by id and position: CFB lists a returner twice (his slot, and RET)
+  const spark = (id, pos) => {
     if (custom) return null
-    const pts = prev.map((s) => { const h = hist[s]; if (!h) return null; const i = histIdx[s].get(id); return i == null ? null : h.r.pct(rank, i, home) })
-    const i0 = d0 ? d0.id.indexOf(id) : -1
+    const pts = prev.map((s) => { const h = hist[s]; if (!h) return null; const i = histIdx[s].get(id + '|' + pos); return i == null ? null : h.r.pct(rank, i, home) })
+    const i0 = d0 ? d0.id.findIndex((x, k) => x === id && d0.pos[k] === pos) : -1
     pts.push(i0 >= 0 ? makeRankerCache(files[season], E.stats).pct(rank, i0, home) : null)
     return pts
   }
@@ -512,7 +513,7 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
         <thead>
           <tr>
             <th className="lab-rk">#</th>
-            <th className="lab-who">{E.label.replace(/s$/, '')}</th>
+            <th className="lab-who">{(E.noun[0].toUpperCase() + E.noun.slice(1))}</th>
             {sparkOn && <th className="lab-sp" title={`${byKey.get(rank).label}, league percentile, last five seasons`}>5 yrs</th>}
             {keys.map((k, j) => {
               const s = byKey.get(k)
@@ -535,11 +536,11 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
                 <td className="lab-rk">{n + 1}</td>
                 <td className="lab-who">
                   <button type="button" className="lab-name" onClick={() => onPick(p)}>
-                    <Face id={p.id} name={p.name} pos={p.pos} sport={sport} />
+                    <Face id={p.id} name={p.name} pos={p.pos} sport={sport} img={p.img} />
                     <span><b>{p.name}</b><small>{[p.team, p.pos, multi ? r.s : null, p.q ? null : 'under qualifying bar'].filter(Boolean).join(' · ')}</small></span>
                   </button>
                 </td>
-                {sparkOn && <td className="lab-sp"><Spark pts={spark(p.id) || []} /></td>}
+                {sparkOn && <td className="lab-sp"><Spark pts={spark(p.id, p.pos) || []} /></td>}
                 {keys.map((k) => {
                   const s = byKey.get(k)
                   const v = valOf(r.s, k, r.i)
@@ -572,10 +573,10 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
 const rankerCache = new WeakMap()
 function makeRankerCache(d, stats) { if (!rankerCache.has(d)) rankerCache.set(d, makeRanker(d, stats, {})); return rankerCache.get(d) }
 
-function Face({ id, name, pos, sport }) {
+function Face({ id, name, pos, sport, img }) {
   const [bad, setBad] = useState(false)
   const ini = name.split(' ').map((w) => w[0]).slice(0, 2).join('')
-  const src = sport === 'nba' && /^\d+$/.test(id) ? `https://cdn.nba.com/headshots/nba/latest/260x190/${id}.png` : null
+  const src = sport === 'nba' && /^\d+$/.test(id) ? `https://cdn.nba.com/headshots/nba/latest/260x190/${id}.png` : img || null
   if (!src || bad) return <span className="lab-face ini" style={{ background: POS_COLORS[pos] || '#4E535B' }} aria-hidden="true">{ini}</span>
   return <img className="lab-face" src={src} alt="" loading="lazy" onError={() => setBad(true)} />
 }
@@ -584,6 +585,17 @@ function Face({ id, name, pos, sport }) {
 
 function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, setPicker, chartRef, onPick, rankers, cohortBySeason, title, poolLine }) {
   const [full, setFull] = useState(false)
+  // ranked bars grow as the reader scrolls: 60 rows, then 120 more each time the end comes into view
+  const [barsN, setBarsN] = useState(60)
+  const moreRef = useRef(null)
+  useEffect(() => { setBarsN(60) }, [rank, season, ranked.length])
+  useEffect(() => {
+    const el = moreRef.current
+    if (!el) return
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setBarsN((n) => n + 120) }, { rootMargin: '600px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  })
   const types = E.chartTypes ? CHARTS.filter((c) => E.chartTypes.includes(c[0])) : CHARTS
   const ct = types.some((c) => c[0] === st.ct) ? st.ct : 'scatter'
   const posLegend = !posOnly && E.positions && E.positions.every((p) => POS_COLORS[p])
@@ -612,13 +624,24 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
       {full && pts.length > 0 && (
         <ZoomScatter pts={pts} xs={stat(xk)} ys={stat(yk)} xLabel={byKey.get(xk).label} yLabel={byKey.get(yk).label} highlight={hl}
           title={title} sub={poolLine} sizeLabel={E.sizeLabel || 'Minutes played'}
-          faceUrl={sport === 'nba' ? (p) => (/^\d+$/.test(p.id) ? `https://cdn.nba.com/headshots/nba/latest/260x190/${p.id}.png` : null) : null}
+          faceUrl={(p) => (sport === 'nba' && /^\d+$/.test(p.id) ? `https://cdn.nba.com/headshots/nba/latest/260x190/${p.id}.png` : p.img || null)}
           onPick={onPick} onClose={() => setFull(false)} />
       )}
     </>
   } else if (ct === 'bars') {
-    const rows = ranked.slice(0, toNum(st.n) || 25).map((r) => ({ ...nameOf(r), v: r.v, pct: byKey.get(rank).ctx ? null : pctOf(r.s, rank, r.i), low: lowSet(files[r.s], rank).has(r.i), tag: [rowInfo(r).team, multi ? r.s : null].filter(Boolean).join(' ') }))
-    body = <Bars svgRef={chartRef} width={width} rows={rows} stat={stat(rank)} onPick={onPick} />
+    // every row, loaded in pages as the reader scrolls; the share image takes the top 25
+    const low = lowSet(files[season], rank)
+    const toRow = (r) => ({ ...nameOf(r), v: r.v, pct: byKey.get(rank).ctx ? null : pctOf(r.s, rank, r.i), low: (r.s === season ? low : lowSet(files[r.s], rank)).has(r.i), tag: [rowInfo(r).team, rowInfo(r).pos, multi ? r.s : null].filter(Boolean).join(' · ') })
+    const rows = ranked.slice(0, barsN).map(toRow)
+    body = <>
+      <Bars width={width} rows={rows} stat={stat(rank)} onPick={onPick} />
+      <div style={{ position: 'absolute', left: -99999, top: 0, width }} aria-hidden="true">
+        <Bars svgRef={chartRef} width={width} rows={rows.slice(0, 25)} stat={stat(rank)} />
+      </div>
+      {barsN < ranked.length
+        ? <div ref={moreRef} className="lab-barsmore">Showing {barsN.toLocaleString()} of {ranked.length.toLocaleString()} · <button type="button" className="lab-linkbtn" onClick={() => setBarsN(ranked.length)}>show all</button></div>
+        : ranked.length > 25 && <div className="lab-barsmore">All {ranked.length.toLocaleString()} shown</div>}
+    </>
   } else if (ct === 'swarm') {
     const pts = ranked.slice(0, 600).map((r) => ({ ...nameOf(r), x: r.v, pct: pctOf(r.s, rank, r.i) }))
     const auto = new Set([...hl, ...ranked.slice(0, 5).map((r) => rowInfo(r).id)])

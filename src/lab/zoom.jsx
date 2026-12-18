@@ -161,8 +161,8 @@ export function ZoomScatter({ pts, xs, ys, xLabel, yLabel, title, sub, sizeLabel
         ctx.save(); ctx.beginPath(); ctx.arc(o.x, o.y, o.r - 1, 0, Math.PI * 2); ctx.clip()
         ctx.globalAlpha = o.faceT
         if (img) {
-          // headshots are 260x190 with the face high and centred: crop a square around it
-          const sw = img.naturalHeight * 0.92, sxp = (img.naturalWidth - sw) / 2
+          // headshots carry the face high and centred: crop the top square around it
+          const sw = Math.min(img.naturalWidth, img.naturalHeight * 0.92), sxp = (img.naturalWidth - sw) / 2
           ctx.drawImage(img, sxp, 0, sw, sw, o.x - o.r, o.y - o.r * 0.95, o.r * 2, o.r * 2)
         } else {
           ctx.fillStyle = col; ctx.fillRect(o.x - o.r, o.y - o.r, o.r * 2, o.r * 2)

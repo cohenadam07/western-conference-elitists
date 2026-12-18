@@ -22,6 +22,7 @@ import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import '../../public/savant-cbb.js'
+import '../../public/savant-cfb.js'
 import { writeAll } from '../../scripts/lib/savant-api.mjs'
 import { writeLabData } from '../../scripts/lib/lab-data.mjs'
 import { evalFormula, filterRows, makeRanker, parseFormula, percentile } from '../../src/lab/engine.js'
@@ -272,6 +273,80 @@ test('CBB: values and percentiles equal the CBB Savant card (M.row), position an
     }
   }
   assert.ok(n > 500000, `only ${n} CBB percentiles checked`)
+})
+
+// ---- CFB: within slot (widened as the page widens), return stats against every returner ----
+
+test('CFB: values and percentiles equal the CFB Savant card (M.row), returners included', () => {
+  const M = globalThis.SavantCFB
+  const CF = path.join(PUB, 'cfb')
+  const fm = J(path.join(dist, 'lab-data/cfb/meta.json')).entities.player
+  const reg = J(path.join(CF, 'registry.json.gz'))
+  assert.ok(fm.seasons.length >= 15, 'CFB seasons missing')
+  let n = 0
+  // a full run checked 1.23 million and found 0 off; here every row of the newest season, every 5th of the rest
+  for (const s of fm.seasons) {
+    const d = J(path.join(dist, `lab-data/cfb/player/${s}.json.gz`))
+    const doc = J(path.join(CF, 's', `${s}.json.gz`))
+    const n0 = doc.players.length
+    const at = new Map(doc.players.map((p, i) => [String(p[0]), i]))
+    const R = makeRanker(d, fm.stats, {})
+    const step = s === fm.seasons[0] ? 1 : 5
+    for (const st of reg.stats) {
+      const forRet = st.slots.includes('RET')
+      for (let r = 0; r < d.id.length; r += step) {
+        if ((r >= n0) !== forRet) continue
+        const i = r >= n0 ? at.get(d.id[r]) : r
+        if (!forRet && !st.slots.includes(doc.players[i][M.COL.slot])) continue
+        const row = M.row(doc, reg, st, i, { poolName: 'pos' })
+        const want = row.tracked && !row.none ? row.pct : null
+        if (row.tracked && !row.none) assert.equal(d.v[st.key][r] + 0, row.value + 0, `${s} ${doc.players[i][1]} ${st.key} value`)
+        assert.equal(d.v[st.key] ? R.pct(st.key, r, 'pos') : null, want, `${s} ${doc.players[i][1]} ${st.key} percentile`)
+        n++
+      }
+    }
+  }
+  assert.ok(n > 200000, `only ${n} CFB rows checked`)
+})
+
+// ---- International: the page's stored percentiles, its rounding rule, one pool per competition ----
+
+test('International: values and percentiles equal the International Savant card, every competition', () => {
+  const IN = path.join(PUB, 'intl')
+  const im = J(path.join(dist, 'lab-data/intl/meta.json'))
+  assert.deepEqual(Object.keys(im.entities).sort(), ['eurocup', 'euroleague', 'nextgen'])
+  let n = 0, recomputed = 0, recomputedOff = 0
+  for (const [lg, E] of Object.entries(im.entities)) {
+    for (const s of E.seasons) {
+      const d = J(path.join(dist, `lab-data/intl/${lg}/${s}.json.gz`))
+      const doc = J(path.join(IN, lg, s, 'players.json.gz'))
+      assert.equal(d.rule, 'rhe')
+      const R = makeRanker(d, E.stats, {})
+      doc.players.forEach((p, i) => {
+        for (const st of E.stats) {
+          const j = doc.stats.indexOf(st.key)
+          if (j < 0 || !d.v[st.key]) continue
+          const v = p.adj[j] ?? p.raw[j]
+          // the card shows no value on no sample (a file can carry 0 over 0 attempts)
+          assert.equal(d.v[st.key][i] == null ? null : d.v[st.key][i] + 0, v == null || p.n[j] === 0 ? null : v + 0, `${lg} ${s} ${p.name} ${st.key} value`)
+          if (d.v[st.key][i] == null) continue
+          assert.equal(R.pct(st.key, i, 'pos'), (p.pc[p.pos ? 'pos' : 'all'] || [])[j] ?? null, `${lg} ${s} ${p.name} ${st.key} position`)
+          assert.equal(R.pct(st.key, i, 'league'), (p.pc.all || [])[j] ?? null, `${lg} ${s} ${p.name} ${st.key} league`)
+          n += 2
+          // the Lab's own arithmetic (used for "Your filters" and blends) against the stored one
+          const sorted = []
+          d.v[st.key].forEach((x, k) => { if (d.q[k] && x != null) sorted.push(x) })
+          sorted.sort((a, b) => a - b)
+          const want = (p.pc.all || [])[j]
+          if (want != null && p.q) { recomputed++; if (percentile(v, sorted, st.lower, 'rhe') !== want) recomputedOff++ }
+        }
+      })
+    }
+  }
+  assert.ok(n > 1500000, `only ${n} International percentiles checked`)
+  // the files keep 6 decimals and the pipeline ranked full precision: a handful of near-ties
+  // split by one point. More than that is a real disagreement.
+  assert.ok(recomputedOff <= 5, `${recomputedOff} of ${recomputed} recomputed league percentiles differ`)
 })
 
 test.after(() => rmSync(dist, { recursive: true, force: true }))

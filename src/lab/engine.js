@@ -47,13 +47,16 @@ function upperBound(a, v) { let lo = 0, hi = a.length; while (lo < hi) { const m
 
 // The Savant pages' percentile: midrank within a pool sorted ascending, flipped when lower is
 // better, rounded and held to 1..99. null when the pool has fewer than two values.
-export function percentile(v, sorted, lower) {
+// rule 'rhe' is International Savant's: Python's round (half to even), not held to 1..99, any pool size
+const rhe = (x) => { const f = Math.floor(x), r = x - f; if (Math.abs(r - 0.5) < 1e-9) return f % 2 === 0 ? f : f + 1; return Math.round(x) }
+export function percentile(v, sorted, lower, rule) {
   const n = sorted.length
-  if (miss(v) || n < 2) return null
+  if (miss(v) || n < (rule === 'rhe' ? 1 : 2)) return null
   const less = lowerBound(sorted, v)
   const eq = upperBound(sorted, v) - less
   let pct = (100 * (less + 0.5 * eq)) / n
   if (lower) pct = 100 - pct
+  if (rule === 'rhe') return rhe(pct)
   return Math.max(1, Math.min(99, Math.round(pct)))
 }
 
@@ -101,7 +104,10 @@ export function fmt(unit, v, pct) {
     case 'fs3': return signed(v, 3, true, true)
     case 'fsec': return (+v).toFixed(2) + 's'
     case 'flb': return Math.round(v) + ' lb'
+    case 'sg1': case 'sg2': case 'sg3': { const dp = +unit[2]; return Math.abs(v) < 0.5 * Math.pow(10, -dp) ? (0).toFixed(dp) : (v > 0 ? '+' : '\u2212') + Math.abs(v).toFixed(dp) }
+    case 'pct2': return (+v).toFixed(2) + '%'
     case 'per70': return (v * 70).toFixed(1)
+    case 'per75': return (v * 75).toFixed(1)
     case 'pct0': return Math.round(v) + '%'
     case 'us2': return signed(v, 2, true, false)
     case 'mins': return mmss(v * 60)
@@ -234,6 +240,7 @@ export function makeRanker(d, stats, opts) {
   // xp: rows a stat leaves out of every pool and does not rank (CBB RAPM under its floor)
   const xpCache = new Map()
   const outOf = (key) => { if (!xpCache.has(key)) xpCache.set(key, new Set((d.xp && d.xp[key]) || [])); return xpCache.get(key) }
+  const settledOn = (key) => settled && d.in_progress && d.est && d.est[key] && window === 'season'
   function lowerOf(key) { const c = customDefs.get(key); if (c) return false; const s = byKey.get(key); return !!(s && s.lower) }
 
   function sortedPool(key, pool, cohort) {
@@ -259,6 +266,13 @@ export function makeRanker(d, stats, opts) {
           ;(byGrp[g] || (byGrp[g] = [])).push(col[i])
           ;(byPos[d.pos[i]] || (byPos[d.pos[i]] = [])).push(col[i])
         }
+        // poolDefs: a wider pool some rows rank in ({ DL: ['EDGE', 'IDL'], '*': ['*'] }), as a
+        // page widens a thin position
+        for (const [g, list] of Object.entries(d.poolDefs || {})) {
+          const a = []
+          for (let i = 0; i < col.length; i++) if (d.q[i] && !miss(col[i]) && !ex.has(i) && (list.includes('*') || list.includes(d.pos[i]))) a.push(col[i])
+          byPos[g] = a
+        }
         for (const k of Object.keys(byGrp)) byGrp[k].sort((x, y) => x - y)
         for (const k of Object.keys(byPos)) byPos[k].sort((x, y) => x - y)
         out.byGrp = byGrp
@@ -272,11 +286,13 @@ export function makeRanker(d, stats, opts) {
   function pct(key, i, pool, cohort) {
     const col = values(key)
     if (!col || miss(col[i]) || outOf(key).has(i)) return null
+    // stored percentiles (International): used as published, raw values only
+    if (pool !== 'cohort' && d.pc && d.pc[pool] && d.pc[pool][key] && !settledOn(key)) return d.pc[pool][key][i]
     const sp = sortedPool(key, pool === 'pos' ? 'league' : pool, cohort)
-    const arr = pool === 'pos' ? sp.byPos && sp.byPos[d.pos[i]]
+    const arr = pool === 'pos' ? sp.byPos && sp.byPos[d.pg ? d.pg[i] : d.pos[i]]
       : pool === 'cohort' ? sp.all
       : sp.byGrp && sp.byGrp[d.grp ? d.grp[i] : '']
-    return arr ? percentile(col[i], arr, lowerOf(key)) : null
+    return arr ? percentile(col[i], arr, lowerOf(key), d.rule) : null
   }
 
   function customColumn(c) {

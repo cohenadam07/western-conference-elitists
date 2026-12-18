@@ -29,6 +29,7 @@
 // left out of that deploy and the log says so.
 
 import '../../public/savant-cbb.js'
+import '../../public/savant-cfb.js'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -660,13 +661,319 @@ export function buildCbbLab({ publicDir }) {
   return { meta, files }
 }
 
+// ---- CFB ------------------------------------------------------------------------------
+//
+// CFB Savant ranks a player only within his slot (QB, RB, ... P), as NFL Savant does, through
+// public/savant-cfb.js. Two page rules the Lab copies in the data:
+//  - a slot with too few qualified players that season widens to its wider group (EDGE and IDL
+//    to defensive linemen, CB and S to defensive backs): `pg` holds the group each row ranks in;
+//  - return stats rank every player whose returns reach the bar, whatever his slot: those
+//    players get a second row with position RET, carrying only the return stats.
+
+const CFB_UNITS = { epa: 'sg3', pct1: 'pct1', pct2: 'pct2', per100: 'num2', num1: 'num1', num2: 'num2', sgn1: 'sg1', sgn2: 'sg2', wpa: 'sg2', tot: 'sg1', tot0: 'num0' }
+const CFB_CLASS = { FR: 1, SO: 2, JR: 3, SR: 4, GR: 5 }
+
+export function buildCfbLab({ publicDir }) {
+  const root = path.join(publicDir, 'cfb')
+  if (!existsSync(path.join(root, 'index.json.gz'))) throw new Error('public/cfb/index.json.gz is missing')
+  const M = globalThis.SavantCFB
+  const C = M.COL
+  const idx = readJson(path.join(root, 'index.json.gz'))
+  const reg = readJson(path.join(root, 'registry.json.gz'))
+  const slots = reg.slots.filter((s) => reg.stats.some((x) => x.slots.includes(s)))
+  const positions = [...slots, 'RET']
+  const stats = [
+    { key: 'sav', label: 'Savant value', group: 'Value', sub: '', unit: 'sg1', lower: false, since: String(idx.first_season), thr: 0, ctx: false, positions: slots,
+      what: 'Points he added over a replacement player at his slot: (his shrunk rate − the replacement rate) × his volume.', formula: '(rate − replacement) × volume', source: 'ESPN play-by-play, valued by WCE', sample: '' },
+    ...reg.stats.map((s) => ({
+      key: s.key, label: s.label, group: s.group, sub: s.cgroup || '', unit: CFB_UNITS[s.unit] || s.unit, lower: !!s.lower,
+      since: String(s.start), thr: s.k || 0, ctx: s.verdict === 'context', positions: s.slots,
+      what: s.what || '', formula: s.formula || '', source: s.source || '', sample: s.note || '',
+    })),
+  ]
+  const retStats = reg.stats.filter((s) => s.slots.includes('RET'))
+  const seasons = idx.seasons.map((s) => s.season).sort((a, b) => b - a).map(String)
+  const files = {}
+  const info = {}
+  for (const season of seasons) {
+    const doc = readJson(path.join(root, 's', `${season}.json.gz`))
+    const P = doc.players
+    const inProg = doc.final === false
+    const ret = M.retPool(doc, reg)
+    const retRows = ret.ids
+    const n0 = P.length
+    const rowsOf = [...P.map((_, i) => i), ...retRows]          // source row for each Lab row
+    const n = rowsOf.length
+    const isRet = (r) => r >= n0
+    // the group each slot ranks in this season (the page's pool(), widened or not)
+    const groupOf = {}
+    for (let i = 0; i < n0; i++) {
+      const slot = P[i][C.slot]
+      if (groupOf[slot] !== undefined) continue
+      const pl = M.pool(doc, reg, i, 'pos')
+      groupOf[slot] = pl.name === 'wide' ? reg.wider[slot] : slot
+    }
+    const v = {}
+    const lo = {}
+    const est = {}
+    for (const st of reg.stats) {
+      if (!M.tracked(st, doc.season)) continue
+      const forRet = st.slots.includes('RET')
+      const out = new Array(n).fill(null)
+      let any = false
+      for (let r = 0; r < n; r++) {
+        if (forRet !== isRet(r)) continue
+        const i = rowsOf[r]
+        if (!forRet && !st.slots.includes(P[i][C.slot])) continue
+        const x = M.val(doc, st.key, i, { adj: true, gt: false })
+        if (x !== null) { out[r] = x; any = true }
+      }
+      if (!any) continue
+      v[st.key] = out
+      if (st.k && st.sample) {
+        const under = []
+        const e = new Array(n).fill(null)
+        const poolIds = {}
+        for (let r = 0; r < n; r++) {
+          if (out[r] == null) continue
+          const i = rowsOf[r]
+          const ns = M.sample(doc, st.sample, i, false)
+          if (ns !== null && ns < st.k) under.push(r)
+          if (inProg) {
+            const pk = forRet ? 'RET' : P[i][C.slot]
+            const ids = poolIds[pk] || (poolIds[pk] = forRet ? ret.ids : M.pool(doc, reg, i, 'pos').ids)
+            const l = M.likely(doc, st, i, ids, { adj: true, gt: false })
+            if (l != null) e[r] = Math.round(l * 1e5) / 1e5
+          }
+        }
+        if (under.length) lo[st.key] = under
+        if (e.some((x) => x != null)) est[st.key] = e
+      }
+    }
+    v.sav = rowsOf.map((i, r) => (isRet(r) || !M.ok(doc.value.v[i]) ? null : +doc.value.v[i]))
+    const retSet = new Set(retRows)
+    const teamOf = (i) => doc.teams[String(P[i][C.team])] || null
+    files[`player/${season}.json.gz`] = {
+      schema: LAB_SCHEMA, sport: 'cfb', entity: 'player', season, through: doc.through || null, in_progress: inProg,
+      id: rowsOf.map((i) => String(P[i][C.id])),
+      name: rowsOf.map((i) => P[i][C.name]),
+      team: rowsOf.map((i) => (teamOf(i) ? teamOf(i)[0] : 'Non-FBS')),
+      conf: rowsOf.map((i) => (teamOf(i) ? teamOf(i)[2] : '')),
+      pos: rowsOf.map((i, r) => (isRet(r) ? 'RET' : P[i][C.slot])),
+      pg: rowsOf.map((i, r) => (isRet(r) ? 'RET' : groupOf[P[i][C.slot]])),
+      poolDefs: Object.fromEntries(Object.entries(reg.wider_name).filter(([g]) => Object.values(groupOf).includes(g)).map(([g]) => [g, Object.keys(reg.wider).filter((s) => reg.wider[s] === g)])),
+      age: rowsOf.map(() => null),
+      exp: rowsOf.map((i) => CFB_CLASS[String(P[i][C.cls]).toUpperCase()] || null),
+      q: rowsOf.map((i, r) => (isRet(r) ? (retSet.has(i) ? 1 : 0) : P[i][C.qual] ? 1 : 0)),
+      gp: rowsOf.map((i) => num(P[i][C.gp])),
+      min: rowsOf.map(() => null),
+      v,
+      lo,
+      est,
+    }
+    info[season] = { rows: n, qualified: P.filter((r) => r[C.qual]).length, in_progress: inProg }
+  }
+  const has = new Set(stats.map((s) => s.key))
+  const hl = (slot) => {
+    const h = reg.headline || {}, pfx = { EDGE: 'dl', IDL: 'dl', LB: 'lb' }[slot]
+    const keys = slot === 'CB' || slot === 'S' ? h.DB : pfx ? (h.D || []).map((k) => k.replace('{p}', pfx)) : h[slot]
+    return (keys || []).filter((k) => has.has(k))
+  }
+  const byPos = {}
+  for (const pos of positions) {
+    const cols = hl(pos)
+    const own = stats.filter((s) => s.positions.includes(pos) && !s.ctx).map((s) => s.key)
+    const c = cols.length ? cols : own.slice(0, 5)
+    byPos[pos] = { rank: pos === 'RET' ? c[0] : 'sav', cols: pos === 'RET' ? c.slice(1, 6) : c.slice(0, 6), chart: c.length > 1 ? [c[0], c[1], ''] : null }
+  }
+  const posNoun = { ...reg.slot_name, RET: 'returners' }
+  const presets = [
+    { name: 'Best QBs', pos: 'QB', rank: 'sav', cols: byPos.QB.cols },
+    { name: 'Best running backs', pos: 'RB', rank: 'sav', cols: byPos.RB.cols },
+    { name: 'Best receivers', pos: 'WR', rank: 'sav', cols: byPos.WR.cols },
+    { name: 'Edge rushers', pos: 'EDGE', rank: 'sav', cols: byPos.EDGE.cols },
+    { name: 'Corners', pos: 'CB', rank: 'sav', cols: byPos.CB.cols },
+    { name: 'Return men', pos: 'RET', rank: byPos.RET.rank, cols: byPos.RET.cols },
+  ].filter((p) => byPos[p.pos] && has.has(p.rank))
+  const meta = {
+    schema: LAB_SCHEMA,
+    sport: 'cfb',
+    name: 'College football',
+    product: 'CFB Savant',
+    page: '/cfb-savant',
+    generated: idx.generated || null,
+    through: (idx.seasons.find((s) => s.season === idx.current) || {}).through || null,
+    entities: {
+      player: {
+        label: 'Players',
+        noun: 'player',
+        sizeLabel: 'Games played',
+        seasons,
+        info,
+        open: String(idx.default_season || seasons[0]),
+        windows: [],
+        windowLabels: {},
+        positions,
+        posLabels: Object.fromEntries(positions.map((p) => [p, p === 'RET' ? 'Returners' : p])),
+        posNoun,
+        posRequired: true,
+        bases: [['pos', 'His position'], ['cohort', 'Your filters']],
+        pool: 'qualified FBS players at his position',
+        qualify: 'Qualified: ' + Object.entries(reg.qual).map(([s, q]) => `${s} ${q[1]}+ ${q[0]}`).join(', ') + ' (scaled to the season so far). A thin position widens to its wider group, as on the cards.',
+        groups: reg.groups,
+        filters: ['team', 'conf', 'pos', 'exp'],
+        expLabel: 'Year in school (1 = freshman)',
+        link: '/cfb-savant#player-{id}/{season}',
+        stats,
+        presets,
+        charts: [],
+        byPos,
+        defaults: { pos: 'QB', rank: 'sav', cols: byPos.QB.cols },
+      },
+    },
+    source: 'CFB Savant: ESPN play-by-play, FBS-vs-FBS games only, opponent-adjusted by WCE, garbage time out.',
+  }
+  return { meta, files }
+}
+
+// ---- International ------------------------------------------------------------------------
+//
+// International Savant: one entity per competition (EuroLeague, EuroCup, Next Gen U18), each
+// season its own pool. Values are the card's default: schedule-adjusted where the stat has an
+// adjustment, garbage time out, per-possession stats per 75. Percentiles follow the page's
+// own rule (Python's round, half to even, not held to 1..99: `rule: 'rhe'`). A thin position
+// widens to every qualified player, and a player with no position ranks against everyone.
+
+const INTL_UNITS = { per: 'per75', pct1: 'pct1', num1: 'num1', num2: 'num2', sgn1: 'snum' }
+
+export function buildIntlLab({ publicDir }) {
+  const root = path.join(publicDir, 'intl')
+  if (!existsSync(path.join(root, 'index.json.gz'))) throw new Error('public/intl/index.json.gz is missing')
+  const idx = readJson(path.join(root, 'index.json.gz'))
+  const reg = readJson(path.join(root, 'registry.json.gz'))
+  const files = {}
+  const entities = {}
+  for (const L of idx.leagues.filter((l) => l.publish)) {
+    const stats = reg.stats.map((s) => ({
+      key: s.key, label: s.key === 'pir' && L.pir_label ? L.pir_label : s.label, group: s.group, sub: '', unit: INTL_UNITS[s.unit] || s.unit, lower: !!s.lower,
+      since: s.family === 'box' ? L.box_from : L.pbp_from || L.box_from, thr: 0, ctx: s.kind === 'context',
+      what: s.what || '', formula: s.formula || '', source: s.source || '', sample: s.sample || '',
+    }))
+    const seasons = L.seasons.map((s) => s.season).filter((s) => existsSync(path.join(root, L.key, s, 'players.json.gz'))).sort().reverse()
+    const info = {}
+    for (const season of seasons) {
+      const doc = readJson(path.join(root, L.key, season, 'players.json.gz'))
+      const P = doc.players
+      const n = P.length
+      const widened = ((doc.pools || {}).pos || {}).widened || {}
+      const v = {}
+      const lo = {}
+      const est = {}
+      const pc = { pos: {}, league: {} }
+      reg.stats.forEach((st) => {
+        const j = doc.stats.indexOf(st.key)
+        if (j < 0 || !doc.tracked[st.key]) return
+        const out = new Array(n).fill(null)
+        const e = new Array(n).fill(null)
+        const under = []
+        const k = doc.settle ? (doc.settle[st.settle] ?? doc.settle[st.key] ?? null) : null
+        let any = false
+        P.forEach((p, i) => {
+          const x = p.adj[j] ?? p.raw[j]
+          const ns = p.n[j]
+          if (x == null || ns === 0) return
+          out[i] = x
+          any = true
+          if (k != null && ns != null && ns < k) { under.push(i); if (p.likely[j] != null) e[i] = p.likely[j] }
+        })
+        if (!any) return
+        v[st.key] = out
+        if (under.length) lo[st.key] = under
+        if (e.some((x) => x != null)) est[st.key] = e
+        // the page reads its stored percentiles for these two pools; the pipeline ranked full
+        // precision values, the file keeps 6 decimals, so recomputing can split a near-tie
+        pc.pos[st.key] = P.map((p, i) => (out[i] == null ? null : (p.pc[p.pos ? 'pos' : 'all'] || [])[j] ?? null))
+        pc.league[st.key] = P.map((p, i) => (out[i] == null ? null : (p.pc.all || [])[j] ?? null))
+      })
+      const inProg = season === L.seasons.map((s) => s.season).sort().reverse()[0] && !(L.seasons.find((s) => s.season === season) || {}).final
+      files[`${L.key}/${season}.json.gz`] = {
+        schema: LAB_SCHEMA, sport: 'intl', entity: L.key, season, through: (L.seasons.find((s) => s.season === season) || {}).through || null, in_progress: !!inProg,
+        rule: 'rhe',
+        pc,
+        id: P.map((p) => String(p.id)),
+        name: P.map((p) => p.name),
+        team: P.map((p) => p.team || ''),
+        conf: P.map((p) => p.nat_name || ''),
+        pos: P.map((p) => p.pos || ''),
+        pg: P.map((p) => (!p.pos || Object.prototype.hasOwnProperty.call(widened, p.pos) ? '*' : p.pos)),
+        poolDefs: { '*': ['*'] },
+        img: L.minors ? undefined : P.map((p) => (typeof p.img === 'string' && /^https:\/\//.test(p.img) ? p.img : null)),
+        age: P.map((p) => (p.age == null ? null : Math.round(p.age * 10) / 10)),
+        exp: P.map(() => null),
+        q: P.map((p) => (p.q ? 1 : 0)),
+        gp: P.map((p) => num(p.gp)),
+        min: P.map((p) => num(p.min)),
+        v: { ...v, mpg: P.map((p) => (p.gp ? Math.round((p.min / p.gp) * 10) / 10 : null)) },
+        lo,
+        est,
+      }
+      info[season] = { rows: n, qualified: P.filter((p) => p.q).length, in_progress: !!inProg }
+    }
+    const has = (k) => stats.some((s) => s.key === k)
+    entities[L.key] = {
+      label: L.name,
+      noun: 'player',
+      sizeLabel: 'Minutes played',
+      seasons,
+      info,
+      open: seasons[0],
+      windows: [],
+      windowLabels: {},
+      positions: ['Guard', 'Wing', 'Big'],
+      bases: [['pos', 'His position'], ['league', `All of the ${L.short || L.name}`], ['cohort', 'Your filters']],
+      pool: `qualified ${L.name} players`,
+      qualify: `Each season of ${L.name} is its own pool, as on International Savant; a thin position widens to every qualified player.`,
+      groups: reg.groups,
+      filters: ['team', 'conf', 'pos', 'age', 'min'],
+      confLabel: 'Country',
+      minStat: { key: 'mpg', label: 'Min minutes per game' },
+      link: `/international-savant?league=${L.key}&season={season}&p={id}`,
+      stats,
+      presets: [
+        { name: 'Best players', rank: 'bi', cols: ['pts', 'ts', 'ast', 'reb', 'usg'] },
+        { name: 'Most impact (RAPM)', rank: 'rapm', cols: ['rapm_o', 'rapm_d', 'onoff', 'bi'] },
+        { name: 'Shot makers', rank: 'shotmk', cols: ['ts', 'rim_fg', 'fg3', 'ft'] },
+        { name: 'Playmakers', rank: 'ast_pct', cols: ['ast', 'ast_to', 'tov_pct', 'usg'] },
+        { name: 'Rim protectors', rank: 'blk_pct', cols: ['drb_pct', 'stl_pct', 'pf'], pos: 'Big' },
+        { name: 'Young players', rank: 'bi', cols: ['pts', 'ts', 'usg', 'ast'], ageMax: 22 },
+      ].filter((p) => has(p.rank)).map((p) => ({ ...p, cols: p.cols.filter(has) })),
+      charts: [['ts', 'usg', 'Who scores efficiently on a big load?'], ['rapm_o', 'rapm_d', 'Who helps on both ends?'], ['ast_pct', 'tov_pct', 'Who creates without giving it away?']].filter((c) => has(c[0]) && has(c[1])),
+      defaults: { rank: 'bi', cols: ['pts', 'ts', 'ast', 'reb', 'usg', 'pir'].filter(has) },
+    }
+  }
+  const meta = {
+    schema: LAB_SCHEMA,
+    sport: 'intl',
+    name: 'International',
+    product: 'International Savant',
+    page: '/international-savant',
+    generated: idx.built || null,
+    through: idx.through || null,
+    entities,
+    source: idx.credit || 'EuroLeague public data, derived by WCE.',
+  }
+  return { meta, files }
+}
+
 // ---- writing --------------------------------------------------------------------------
 
 export const LAB_SPORTS = [
   ['nba', buildNbaLab],
   ['cbb', buildCbbLab],
   ['nfl', buildNflLab],
+  ['cfb', buildCfbLab],
   ['ufc', buildUfcLab],
+  ['intl', buildIntlLab],
 ]
 
 export function writeLabData({ publicDir, dist, log = console.log, warn = console.warn }) {
