@@ -144,6 +144,11 @@ MOVES = [
      'Washington relieved Keefe of his coaching duties on a Saturday night, hours after a loss to Orlando.'),
     ('2026-11-28', 'WAS', 'caporad99c', 'interim', f'{NBA}/wizards/news/wizards-relieve-brian-keefe-of-coaching-duties',
      'Washington named Caporn interim head coach through the end of the season, the night it relieved Keefe.'),
+    # Read Dec 18 2026 (AP, Dec 3, via the Boston Globe and NBC Sports): fired after a 2-19 start, 51-103 with the Kings.
+    # Until the coaching build took this season's moves ahead of its registry (B83) his games ran on, and once they
+    # stopped his spell read "interim ended", the rule for an interim with no dated departure (he was promoted in 2025).
+    ('2026-12-03', 'SAC', 'chrisdo01c', 'fired', f'{NBA}/news/kings-fire-coach-doug-christie-after-2-plus-years-in-sacramento',
+     'Sacramento fired Christie after a 2-19 start, 51-103 in all with the Kings (read Dec 18 2026).'),
     ('2026-12-03', 'SAC', 'woodsmi01c', 'interim', f'{NBA}/news/kings-fire-coach-doug-christie-after-2-plus-years-in-sacramento',
      'Sacramento named Woodson interim coach the day it relieved Christie (read Dec 9 2026; reply 08).'),
 ]

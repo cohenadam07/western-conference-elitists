@@ -204,12 +204,88 @@ def takes_latest(season, kind, live):
     return season in live or kind in ("PI", 5)
 
 
-def game_coach(season, team, date, kind, nba_gid, amap, ten_by, live):
+def game_coach(season, team, date, kind, nba_gid, amap, ten_by, live, late=None):
     """The head coach of one team-game: the registry's assignment by NBA game id, else by date (coach_on), with
     the latest coach in a live season and in the play-in (takes_latest). `kind` is the games table's type
-    ("RS", "PO", "PI") or a game file's stype (2, 3, 5)."""
+    ("RS", "PO", "PI") or a game file's stype (2, 3, 5). In a live season a sourced move the registry has not
+    caught up with (late_moves) outranks both: the games after it are the new man's (B83)."""
+    if late and season in live:
+        new = None
+        for day, slug in late.get(team, ()):
+            if day < date:
+                new = slug
+        if new:
+            return new
     c = amap.get(nba_gid, {}).get(team) if nba_gid else None
     return c or coach_on(ten_by.get((season, team), []), date, latest=takes_latest(season, kind, live))
+
+
+def late_moves(season, logs, ten_by, coaches, moves=None):
+    """B83 (Dec 2026): {franchise: [(date, slug)]}, the hires and interim appointments of the season in progress
+    that the registry has not caught up with. The registry pins every game to Basketball-Reference's records and is a
+    Mac step run some days apart, and until Dec 2026 the cloud gave every game after its last look to the coach of
+    record: Sacramento fired Doug Christie on Dec 3 2026 and named Mike Woodson interim, and two weeks on every
+    Kings game still read Christie's. The moves are GM Savant's hand-checked table (gm/coach_moves.py MOVES, each
+    dated from the club's announcement or a report); a move counts here when it falls after the team's first game
+    of the season and the registry has no stretch of games for the man at the team that season. The games after
+    its date (not on it: Washington relieved Keefe hours after a loss) go to him. Once the registry has him, the
+    registry's own assignment stands again."""
+    moves, _depart, hire = moves or RG.known_moves()
+    first = defaultdict(lambda: None)
+    for r in logs:
+        if first[r["team"]] is None or r["date"] < first[r["team"]]:
+            first[r["team"]] = r["date"]
+    out = defaultdict(list)
+    last_day = f"{int(season[:4]) + 1}-06-30"
+    played = {(r["team"], r["date"]) for r in logs}
+    for m in sorted(moves, key=lambda m: m[0]):
+        day, br_team, slug, kind = m[:4]
+        fr = TM.franchise(br_team) or br_team
+        if kind not in hire or first[fr] is None or day < first[fr] or day > last_day:
+            continue
+        if any(t["coach"] == slug for t in ten_by.get((season, fr), ())):
+            continue
+        if slug not in coaches:
+            log(f"::warning::{season} {fr}: {slug} ({kind} {day}) has no coach page; his games stay the coach of record's")
+            continue
+        out[fr].append((day, slug))
+        # the date alone cannot say who coached a game played on the day of the move; it stays the old coach's
+        # (Washington, Nov 28 2026: Keefe relieved after that night's loss). Said here so a morning move is seen.
+        same = " (the game that day stays the old coach's)" if (fr, day) in played else ""
+        log(f"{season} {fr}: {slug} from {day} ({kind}), ahead of the registry (B83){same}")
+    return dict(out)
+
+
+def live_tenures(tenures, bundles, live):
+    """B02/B116 (Dec 2026): the season in progress's stretches of games recounted from the games the build credited,
+    in place of the registry's. The page's stints came from the registry (a Mac step, some days old) while its header
+    and season rows count the games, so an active coach's stint read a few games short of his own header (Mitch
+    Johnson's Spurs 114-70 under 117-70, Mark Daigneault's Thunder 286-219 under 289-219), and a move ahead of the
+    registry (late_moves) had no stint at all. As in registry.tenures_from: the regular season and the playoffs,
+    the play-in left out; the registry's notes for a stretch it knows are kept."""
+    keep = [t for t in tenures if t["season"] not in live]
+    meta = {(t["season"], t["team"], t["coach"]): t for t in tenures}
+    acc = {}
+    for season in sorted(live):
+        for r in bundles[season]["rows"]:
+            if r.get("type") not in ("RS", "PO") or not r.get("coach"):
+                continue
+            k = (season, r["team"], r["coach"])
+            a = acc.setdefault(k, dict(season=season, team=r["team"], coach=r["coach"], first=r["date"], last=r["date"], g=0, w=0, l=0, pg=0, pw=0, pl=0))
+            a["first"], a["last"] = min(a["first"], r["date"]), max(a["last"], r["date"])
+            if r["type"] == "RS":
+                a["g"] += 1; a["w"] += r["w"]; a["l"] += 1 - r["w"]
+            else:
+                a["pg"] += 1; a["pw"] += r["w"]; a["pl"] += 1 - r["w"]
+    order = defaultdict(int)
+    for a in sorted(acc.values(), key=lambda a: (a["season"], a["team"], a["first"])):
+        m = meta.get((a["season"], a["team"], a["coach"]), {})
+        a.update(confirmed=m.get("confirmed", True), order=m.get("order", order[(a["season"], a["team"])]), acting_for=m.get("acting_for"),
+                 note=m.get("note"), source=m.get("source"))
+        order[(a["season"], a["team"])] = max(order[(a["season"], a["team"])], a["order"]) + 1
+        keep.append(a)
+    keep.sort(key=lambda a: (a["season"], a["team"], a["first"]))
+    return keep
 
 
 def acting_coach(acts, date, coach):
@@ -278,12 +354,13 @@ def pass_one(seasons, reg, public, out, refresh=None):
                 names.setdefault(P._pid(k), v["name"])
         nba = N.team_season(season)
         amap = {s: assign.get(season, {}) for s in (season,)}[season]
+        late = late_moves(season, logs, ten_by, reg["coaches"]) if season in live else None
 
         def who_row(r):
-            return game_coach(season, r["team"], r["date"], r.get("type"), r.get("nba_gid"), amap, ten_by, live)
+            return game_coach(season, r["team"], r["date"], r.get("type"), r.get("nba_gid"), amap, ten_by, live, late)
 
         def who_g(g, team):
-            return game_coach(season, team, g["date"], g.get("stype"), g.get("nba_gid"), amap, ten_by, live)
+            return game_coach(season, team, g["date"], g.get("stype"), g.get("nba_gid"), amap, ten_by, live, late)
         rows = CX.build(season, logs, proc, who_row, impact, arch, prev_min=prev_min)
         for r in rows:          # on every row, so the column is there in a season with no fill-in too
             r["acting_coach"] = acting_coach(acts_by.get((season, r["team"]), ()), r["date"], r.get("coach"))
@@ -1015,6 +1092,7 @@ def main():
     log(f"=== NBA Coaching Savant build {VERSION}, {seasons[0]}..{seasons[-1]} ({dt.datetime.now():%Y-%m-%d %H:%M})")
     refresh = a.refresh.split(",") if a.refresh else None
     bundles = pass_one(seasons, reg, a.public, a.out, refresh=refresh)
+    reg["tenures"] = live_tenures(reg["tenures"], bundles, (set(refresh or []) | {cur}) & set(bundles))
     res = pass_two(bundles, reg, odds, a.public, a.out, seasons)
     # the Data Room goes to public/bcs/data too (it is what the connector reads)
     import shutil

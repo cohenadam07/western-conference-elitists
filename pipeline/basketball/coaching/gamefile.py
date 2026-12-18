@@ -381,7 +381,7 @@ def game(g, cfg=CFG):
             if tid == REPLAYCENTER:
                 continue
             rec = {"team": who, "per": per, "clock": clock, "sec": sec, "margin": margin_view(who) if who else None,
-                   "result": None, "text": txt[:120], "timeout_lost": None}
+                   "result": None, "text": txt[:120], "timeout_lost": None, "seq": p.get("seq")}
             if tid == CHALLENGE_CALL:
                 if "challenge" in low:              # one 213 is really a missed shot
                     calls.append(rec)
@@ -670,6 +670,23 @@ def game(g, cfg=CFG):
             seen.add(k)
             uniq.append(r)
     challenges = uniq
+    # B120 (Dec 2026): a result ESPN logged again out of place. "(02:28) [Rockets] COACH'S CHALLENGE (CALL OVERTURNED)"
+    # is on file in the 3rd (seq 508, beside its "Rockets Coach's Challenge" and at the 62-93 score of that moment) and
+    # again as seq 538, after "End of the 3rd Quarter", stamped period 1 with the score of the 1st (HOU-MIL, Dec 16
+    # 2026, 401910128). The time order put the copy at 2:28 of the 1st, a third Rockets challenge in a game the rules
+    # allow two, and the standing check (B14) stopped every coaching refresh from Dec 17. A result whose period is
+    # below one already logged before it, in ESPN's own order, and whose text another result of the team's repeats, is
+    # that one's copy. A stray with no twin is kept: nothing says which half of a pair is real.
+    top, late = 0, set()
+    for q in sorted(g.get("plays") or (), key=lambda q: q.get("seq") or 0):
+        if q["period"] < top:
+            late.add(q.get("seq"))
+        top = max(top, q["period"])
+    challenges = [r for r in challenges
+                  if not (r["seq"] in late and any(o is not r and o["seq"] not in late and (o["team"], o["text"]) == (r["team"], r["text"])
+                                                   for o in challenges))]
+    for r in challenges + calls:
+        r.pop("seq", None)
     # B92 (Dec 2026): an announcement ESPN logged twice is one too. "Warriors Coach's Challenge" is on file twice at
     # 2:29 of the 4th (401307471, Mar 25 2021, seq 576 and 580) beside its one result: the first copy took the result
     # and the second stood as a challenge with none, so GSW had two that night. Found by the standing check on the
