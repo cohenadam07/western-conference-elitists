@@ -6,7 +6,7 @@
 // theirs. tools/lab/check.mjs runs these same functions against the published percentiles.
 
 export const SPORT_ORDER = ['nba', 'cbb', 'nfl', 'cfb', 'intl', 'ufc']
-export const SPORT_NAMES = { nba: 'NBA', cbb: 'College hoops', nfl: 'NFL', cfb: 'College football', intl: 'International', ufc: 'UFC' }
+export const SPORT_NAMES = { nba: 'NBA', cbb: 'College hoops', nfl: 'NFL', cfb: 'College football', intl: 'International basketball', ufc: 'UFC' }
 
 // ---- loading ------------------------------------------------------------------------------
 

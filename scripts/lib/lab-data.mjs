@@ -960,7 +960,7 @@ export function buildIntlLab({ publicDir }) {
   const meta = {
     schema: LAB_SCHEMA,
     sport: 'intl',
-    name: 'International',
+    name: 'International basketball',
     product: 'International Savant',
     page: '/international-savant',
     generated: idx.built || null,
