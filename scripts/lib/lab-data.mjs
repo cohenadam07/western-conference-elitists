@@ -1594,8 +1594,78 @@ export function buildNflTeams({ dist }) {
   return { entity, files }
 }
 
+// ---- CFB teams ----------------------------------------------------------------------------
+//
+// CFB Savant's team tables (public/cfb/teams/<season>.json.gz), FBS-vs-FBS games, garbage time
+// out: every team stat in the registry, opponent-adjusted where it has an adjustment (the card's
+// default), with the page's own percentile (savant-cfb.js teamRow: midrank among the FBS teams
+// with a value, held to 1..99), which is the Lab's default rule.
+export function buildCfbTeams({ publicDir }) {
+  const M = globalThis.SavantCFB
+  const root = path.join(publicDir, 'cfb')
+  const reg = readJson(path.join(root, 'registry.json.gz'))
+  const idx = readJson(path.join(root, 'index.json.gz'))
+  const stats = [
+    { key: 'rating', label: 'Power rating', group: 'Ratings', sub: '', unit: 'sg1', lower: false, since: '', thr: 0, ctx: false, what: 'Points per game against an average FBS team: WCE’s own rating.', formula: '', source: 'CFB Savant', sample: '' },
+    ...reg.team_stats.map((s) => ({ key: s.key, label: s.label, group: s.group, sub: '', unit: CFB_UNITS[s.unit] || s.unit, lower: !!s.lower, since: s.start ? String(s.start) : '', thr: 0, ctx: s.verdict === 'context' || s.verdict === 'luck', what: s.what || '', formula: '', source: 'CFB Savant: ESPN play-by-play, FBS-vs-FBS games, garbage time out', sample: s.verdict === 'luck' ? 'Luck: it barely repeats.' : '' })),
+  ]
+  const seasons = readdirSync(path.join(root, 'teams')).map((f) => f.replace('.json.gz', '')).filter((s) => /^\d{4}$/.test(s)).sort().reverse()
+  const files = {}, info = {}
+  for (const s of seasons) {
+    const D = readJson(path.join(root, 'teams', `${s}.json.gz`))
+    const T = Object.fromEntries(D.cols.map((c, i) => [c, i]))
+    const order = D.teams.map((_, i) => i).sort((a, b) => (D.teams[a][T.rating_rank] ?? 999) - (D.teams[b][T.rating_rank] ?? 999))
+    const v = {}
+    for (const st of stats) {
+      const out = st.key === 'rating' ? order.map((i) => (miss(D.teams[i][T.rating]) ? null : +D.teams[i][T.rating]))
+        : order.map((i) => { const r = M.teamRow(D, st, i, true); return r ? r.value : null })
+      if (out.some((x) => x != null)) v[st.key] = out
+    }
+    const inProg = String(s) === String(idx.current) && !D.final
+    files[`team/${s}.json.gz`] = {
+      schema: LAB_SCHEMA, sport: 'cfb', entity: 'team', season: s, through: inProg ? D.through || null : null, in_progress: inProg,
+      id: order.map((i) => String(D.teams[i][T.id])), name: order.map((i) => D.teams[i][T.school]), team: order.map((i) => D.teams[i][T.abbr]), conf: order.map((i) => D.teams[i][T.conf] || ''), pos: order.map(() => ''),
+      age: order.map(() => null), exp: order.map(() => null), q: order.map(() => 1), gp: order.map((i) => D.teams[i][T.games] ?? null), min: order.map((i) => D.teams[i][T.games] ?? null),
+      rec: order.map((i) => `${D.teams[i][T.w]}-${D.teams[i][T.l]}`), v,
+    }
+    info[s] = { rows: order.length, qualified: order.length, in_progress: inProg }
+  }
+  const has = (k) => stats.some((s) => s.key === k)
+  const pick = (...ks) => ks.filter(has)
+  const entity = {
+    label: 'Teams',
+    noun: 'team',
+    product: 'CFB Savant',
+    source: 'CFB Savant: ESPN play-by-play, FBS-vs-FBS games only, opponent-adjusted by WCE, garbage time out.',
+    sizeLabel: 'Games',
+    seasons,
+    info,
+    open: seasons[0],
+    windows: [],
+    windowLabels: {},
+    bases: [['league', 'All of FBS that season'], ['cohort', 'Your filters']],
+    pool: 'the FBS teams that season',
+    qualify: 'Every FBS team ranks. Opponent-adjusted where the stat has an adjustment, as the team pages show by default. Grey bars are context or luck.',
+    groups: ['Ratings', ...reg.team_groups],
+    filters: ['team', 'conf'],
+    minStat: null,
+    link: '/cfb-savant#team-{id}/{season}',
+    stats,
+    presets: [
+      { name: 'Best teams', rank: 'rating', cols: pick('off_epa', 'def_epa', 'off_sr', 'def_sr', 'st_epa') },
+      { name: 'Best offenses', rank: 'off_epa', cols: pick('off_epa_db', 'off_epa_rush', 'off_sr', 'off_expl_rate', 'off_ppo') },
+      { name: 'Best defenses', rank: 'def_epa', cols: pick('def_epa_db', 'def_epa_rush', 'def_sr', 'def_havoc', 'def_ppo') },
+      { name: 'Turnover luck', rank: 'to_margin', cols: pick('giveaways', 'takeaways', 'fum_rec', 'int_made') },
+      { name: 'Fourth downs', rank: 'fd4_goe', cols: pick('fd4_follow', 'fd4_eplost', 'two_rate', 'two_conv') },
+    ].filter((p) => has(p.rank)),
+    charts: [['off_epa', 'def_epa', 'Who moves the ball, and who stops it?'], ['proe', 'pace', 'Who throws more, and who plays fast?']].filter((c) => has(c[0]) && has(c[1])),
+    defaults: { rank: 'rating', cols: pick('off_epa', 'def_epa', 'off_sr', 'def_sr', 'st_epa', 'to_margin') },
+  }
+  return { entity, files }
+}
+
 // Extra entities hang off a sport already built; one that fails is left out, the sport stays.
-const LAB_EXTRAS = { nba: [['team', buildNbaTeams], ['coach', buildNbaCoaches], ['gm', buildNbaGms]], cbb: [['team', buildCbbTeams], ['coach', buildCbbCoaches]], nfl: [['team', buildNflTeams], ['coach', buildNflCoaches], ['caller', buildNflCallers]] }
+const LAB_EXTRAS = { cfb: [['team', buildCfbTeams]], nba: [['team', buildNbaTeams], ['coach', buildNbaCoaches], ['gm', buildNbaGms]], cbb: [['team', buildCbbTeams], ['coach', buildCbbCoaches]], nfl: [['team', buildNflTeams], ['coach', buildNflCoaches], ['caller', buildNflCallers]] }
 
 // ---- writing --------------------------------------------------------------------------
 

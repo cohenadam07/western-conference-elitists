@@ -567,4 +567,30 @@ test('NFL teams: the page\'s stored team percentiles pass through, and the Lab\'
   assert.ok(n > 20000, `only ${n}`)
 })
 
+test('CFB teams: every value and percentile is savant-cfb.js teamRow() (adjusted, the page default)', () => {
+  const M = globalThis.SavantCFB
+  const E = J(path.join(dist, 'lab-data/cfb/meta.json')).entities.team
+  assert.ok(E && E.seasons.length >= 15)
+  let n = 0
+  for (const s of E.seasons) {
+    const d = J(path.join(dist, `lab-data/cfb/team/${s}.json.gz`))
+    const D = J(path.join(PUB, 'cfb/teams', `${s}.json.gz`))
+    const id = D.cols.indexOf('id')
+    const R = makeRanker(d, E.stats, {})
+    D.teams.forEach((row, ti) => {
+      const i = d.id.indexOf(String(row[id]))
+      assert.ok(i >= 0)
+      for (const st of E.stats) {
+        if (st.key === 'rating') continue
+        const r = M.teamRow(D, st, ti, true)
+        if (!r) { assert.equal(d.v[st.key] ? d.v[st.key][i] : null, null); continue }
+        n++
+        assert.equal(d.v[st.key][i], r.value, `${s} ${row[1]} ${st.key}`)
+        assert.equal(R.pct(st.key, i, 'league'), r.pct, `${s} ${row[1]} ${st.key} pct`)
+      }
+    })
+  }
+  assert.ok(n > 100000, `only ${n}`)
+})
+
 test.after(() => rmSync(dist, { recursive: true, force: true }))
