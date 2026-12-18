@@ -9,6 +9,7 @@
 // still here, behind Filters, Share and the stat picker.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import '../lab/lab.css'
 import usePageMeta from '../lib/usePageMeta.js'
@@ -550,6 +551,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
 
       {customs.length > 0 && (
         <div className="lab-customs">
+          <span className="lab-customs-l">Your stats:</span>
           {customs.map((c, i) => (
             <span key={c.key} className="lab-custom">
               <Icon n="spark" />
@@ -585,7 +587,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
             )}
             {mode === 'lb' && <SelBtn label="Show" value={st.n === 'all' ? 'all' : String(topN)} onChange={(v) => set({ n: v === '25' ? null : v })} options={[['10', 'Top 10'], ['25', 'Top 25'], ['50', 'Top 50'], ['100', 'Top 100'], ['all', 'Everyone']]} />}
             <button type="button" className={'lab-btn' + (more ? ' on' : '')} aria-expanded={more} onClick={() => setMore(!more)}><Icon n="filter" />Filters{nFilters > 0 && <em className="lab-count">{nFilters}</em>}</button>
-            <button type="button" className="lab-btn" onClick={() => setBuilder({})}><Icon n="spark" />Your own stat</button>
+            <button type="button" className="lab-btn mine" onClick={() => setBuilder({})}><Icon n="spark" />Invent a stat</button>
             {scatter && <button type="button" className="lab-btn" onClick={() => setFull(true)}><Icon n="full" />Full screen</button>}
             <ShareMenu onPick={share} onCopy={copyLink} onCsv={mode === 'lb' ? csv : null} />
             {shareMsg && <span className="lab-msg" role="status">{shareMsg}</span>}
@@ -758,11 +760,12 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
     })
     return () => { live = false }
   }, [prev.join(), sport, entity, custom]) // eslint-disable-line react-hooks/exhaustive-deps
-  const histIdx = useMemo(() => { const o = {}; for (const [s, h] of Object.entries(hist)) { const m = new Map(); h.d.id.forEach((id, i) => m.set(id + '|' + h.d.pos[i], i)); o[s] = m } return o }, [hist])
-  // keyed by id and position: CFB lists a returner twice (his slot, and RET)
+  const histIdx = useMemo(() => { const o = {}; for (const [s, h] of Object.entries(hist)) { const m = new Map(); h.d.id.forEach((id, i) => { m.set(id + '|' + h.d.pos[i], i); if (!m.has(id)) m.set(id, i) }); o[s] = m } return o }, [hist])
+  // keyed by id and position (CFB lists a returner twice: his slot, and RET), else by id alone:
+  // a player whose position changed between seasons still has those seasons
   const spark = (id, pos) => {
     if (custom) return null
-    const pts = prev.map((s) => { const h = hist[s]; if (!h) return null; const i = histIdx[s].get(id + '|' + pos); return i == null ? null : h.r.pct(rank, i, home) })
+    const pts = prev.map((s) => { const h = hist[s]; if (!h) return null; const m = histIdx[s]; const i = m.has(id + '|' + pos) ? m.get(id + '|' + pos) : m.get(id); return i == null ? null : h.r.pct(rank, i, home) })
     const i0 = d0 ? d0.id.findIndex((x, k) => x === id && d0.pos[k] === pos) : -1
     pts.push(i0 >= 0 ? makeRankerCache(files[season], E.stats).pct(rank, i0, home) : null)
     return pts
@@ -841,7 +844,7 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
           <tr>
             <th className="lab-rk">#</th>
             <th className="lab-who">{cap(E.noun)}</th>
-            {sparkOn && <th className="lab-sp" title={`${rs.label}, percentile, last ${prev.length + 1} seasons`}>Last {prev.length + 1} yrs</th>}
+            {sparkOn && <th className="lab-sp" title={`${rs.label}, percentile, each of the last ${prev.length + 1} seasons he played`}>Last {prev.length + 1} yrs</th>}
             {keys.map((k, j) => {
               const s = byKey.get(k)
               const why = notTracked(k) || withheld(k)
@@ -1091,6 +1094,23 @@ function TrendView({ home, posOnly, E, st, set, sport, entity, rank, byKey, stat
 
 // ---- stat picker -------------------------------------------------------------------------
 
+// A pop-up over the whole window: drawn at the top of the page (not inside the Lab, whose page
+// wrapper is animated and would pin it to the page instead of the screen), centred on screen,
+// with the page behind it held still while it is open.
+function Modal({ label, onClose, children }) {
+  useEffect(() => {
+    const b = document.body.style, prev = b.overflow
+    b.overflow = 'hidden'
+    return () => { b.overflow = prev }
+  }, [])
+  return createPortal(
+    <div className="lab lab-modal" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      {children}
+    </div>,
+    document.body,
+  )
+}
+
 function StatPicker({ stats, E, season, title, current, onClose, onPick }) {
   const [q, setQ] = useState('')
   const [grp, setGrp] = useState('')
@@ -1108,7 +1128,7 @@ function StatPicker({ stats, E, season, title, current, onClose, onPick }) {
     ;(groups[g] || (groups[g] = [])).push(s)
   }
   return (
-    <div className="lab-modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <Modal label={title} onClose={onClose}>
       <div className="lab-sheet">
         <div className="lab-grab" aria-hidden="true" />
         <div className="lab-sheet-h"><h2>{title}</h2><button type="button" className="lab-x" onClick={onClose} aria-label="Close"><Icon n="x" /></button></div>
@@ -1140,7 +1160,7 @@ function StatPicker({ stats, E, season, title, current, onClose, onPick }) {
           {!Object.keys(groups).length && <p className="lab-empty">No stat matches “{q}”.</p>}
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -1159,7 +1179,7 @@ function CustomBuilder({ init, stats, posOnly, onClose, onSave }) {
   const can = name.trim() && (kind === 'blend' ? parts.length > 0 : expr && !error)
   const matches = q.length > 1 ? stats.filter((s) => (s.label + ' ' + s.key).toLowerCase().includes(q.toLowerCase())).slice(0, 8) : []
   return (
-    <div className="lab-modal" role="dialog" aria-modal="true" aria-label="Make your own stat" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <Modal label="Make your own stat" onClose={onClose}>
       <div className="lab-sheet">
         <div className="lab-grab" aria-hidden="true" />
         <div className="lab-sheet-h"><h2>Invent your own stat</h2><button type="button" className="lab-x" onClick={onClose} aria-label="Close"><Icon n="x" /></button></div>
@@ -1205,7 +1225,7 @@ function CustomBuilder({ init, stats, posOnly, onClose, onSave }) {
           <button type="button" className="lab-btn navy" disabled={!can} onClick={() => onSave({ name: name.trim(), kind, pool, parts, expr })}>Save and rank by it</button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }
 

@@ -6,6 +6,7 @@
 // target every frame (wheel, pinch, buttons), and dragging moves it directly.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { miss } from './engine.js'
 
 const POS = { Guard: '#22395A', Wing: '#C2A263', Big: '#BC3A2C', Forward: '#3E7A6E', Center: '#BC3A2C' }
@@ -393,8 +394,9 @@ export function ZoomScatter({ pts, xs, ys, xLabel, yLabel, title, sub, sizeLabel
   const onDouble = (e) => { const [px, py] = local(e); zoomAt(px, py, 2.2) }
 
   const stage = hud.k < 1.6 ? 'Zoom in to see faces' : hud.k < 3.2 ? 'Keep going: bubbles grow to ' + (sizeLabel || 'minutes').toLowerCase() : 'Bubble size: ' + (sizeLabel || 'minutes played').toLowerCase()
-  return (
-    <div className="lab-zoom" role="dialog" aria-modal="true" aria-label={title}>
+  // drawn at the top of the page so it covers the screen, not the Lab's animated page wrapper
+  return createPortal(
+    <div className="lab lab-zoom" role="dialog" aria-modal="true" aria-label={title}>
       <div className="lab-zoom-h">
         <div>
           <h2>{title}</h2>
@@ -424,7 +426,8 @@ export function ZoomScatter({ pts, xs, ys, xLabel, yLabel, title, sub, sizeLabel
         <span>{Object.entries(POS).filter(([k]) => pts.some((p) => p.pos === k)).map(([k, c]) => <span key={k} className="lab-zoom-key"><i style={{ background: c }} />{k}</span>)}<span className="lab-zoom-key"><i className="dash" />Median</span></span>
         <span className="lab-faint">{stage} · scroll or pinch to zoom, drag or arrow keys to move (Shift is faster), +/− to zoom, double-click to dive in, Esc to close</span>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

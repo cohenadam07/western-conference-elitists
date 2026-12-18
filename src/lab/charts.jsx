@@ -310,18 +310,19 @@ function Empty({ text }) {
 
 // Sparkline for a table row: percentiles across recent seasons.
 export function Spark({ pts, width = 74, height = 22 }) {
+  // only the seasons he has, spread across the width: a rookie is one dot, a third-year two
+  // segments. Missing seasons are left out, never drawn as zero.
   const ok = pts.filter((p) => p != null)
-  if (ok.length < 2) return <span className="lab-na">—</span>
-  const sx = (i) => 2 + (i / (pts.length - 1)) * (width - 4)
-  const sy = (v) => height - 2 - (v / 100) * (height - 4)
-  let d = ''
-  pts.forEach((v, i) => { if (v == null) return; d += (d && pts[i - 1] != null ? 'L' : 'M') + sx(i).toFixed(1) + ' ' + sy(v).toFixed(1) + ' ' })
-  const last = pts[pts.length - 1]
+  if (!ok.length) return <span className="lab-na">—</span>
+  const sx = (i) => (ok.length === 1 ? width - 4 : 4 + (i / (ok.length - 1)) * (width - 8))
+  const sy = (v) => height - 3 - (v / 100) * (height - 6)
+  const d = ok.map((v, i) => (i ? 'L' : 'M') + sx(i).toFixed(1) + ' ' + sy(v).toFixed(1)).join(' ')
+  const last = ok[ok.length - 1]
   return (
     <svg width={width} height={height} aria-hidden="true">
       <line x1="0" x2={width} y1={sy(50)} y2={sy(50)} stroke={LINE} strokeDasharray="2 2" />
-      <path d={d} fill="none" stroke={MUTED} strokeWidth="1.5" />
-      {last != null && <circle cx={sx(pts.length - 1)} cy={sy(last)} r="2.8" fill={colorAt(last)} />}
+      {ok.length > 1 && <path d={d} fill="none" stroke={MUTED} strokeWidth="1.5" />}
+      <circle cx={sx(ok.length - 1)} cy={sy(last)} r="2.8" fill={colorAt(last)} />
     </svg>
   )
 }

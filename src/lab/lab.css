@@ -248,7 +248,7 @@
 .lab-foot { font-size: 12.5px; color: var(--faint); line-height: 1.6; margin: 14px 0 0; }
 
 /* pickers: a sheet from the bottom on phones, a centred panel elsewhere */
-.lab-modal { position: fixed; inset: 0; z-index: 100; background: rgba(9,9,11,.4); display: grid; place-items: center; padding: 20px; }
+.lab-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(9,9,11,.4); display: grid; place-items: center; padding: 20px; }
 .lab-sheet { background: #fff; border-radius: 16px; width: min(640px, 100%); max-height: min(86vh, 760px); display: flex; flex-direction: column; padding: 16px 20px 20px; gap: 10px; overflow: auto; box-shadow: 0 30px 80px -20px rgba(0,0,0,.4); }
 .lab-grab { display: none; width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 4px; flex: none; }
 .lab-sheet-h { display: flex; justify-content: space-between; align-items: center; }
@@ -311,7 +311,7 @@
 @media (prefers-reduced-motion: reduce) { .lab * { transition: none !important; animation: none !important; } }
 
 /* full-screen zoomable scatter */
-.lab-zoom { position: fixed; inset: 0; z-index: 200; background: #fff; display: flex; flex-direction: column; font-family: Geist, "IBM Plex Sans", system-ui, sans-serif; }
+.lab-zoom { position: fixed; inset: 0; z-index: 1010; background: #fff; display: flex; flex-direction: column; font-family: Geist, "IBM Plex Sans", system-ui, sans-serif; }
 .lab-zoom-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid #e4e4e7; }
 .lab-zoom-h h2 { font: 600 19px Geist, "IBM Plex Sans", system-ui, sans-serif; letter-spacing: -.01em; margin: 0; color: #09090b; }
 .lab-zoom-h p { margin: 2px 0 0; font: 12.5px Geist, "IBM Plex Sans", system-ui, sans-serif; color: #52525b; }
@@ -328,3 +328,9 @@
 .lab-zoom-key i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .lab-zoom-key i.dash { width: 16px; height: 0; border-radius: 0; border-top: 2px dashed #c2a263; }
 @media (max-width: 600px) { .lab-zoom-h h2 { font-size: 16px; } .lab-zoom-h p { display: none; } .lab-zoom-f .lab-faint { display: none; } }
+
+/* Invent a stat: the one filled button in the card's tools, so it reads as a feature of its own */
+.lab-btn.mine { background: var(--navy); border-color: var(--navy); color: #fff; }
+.lab-btn.mine:hover { background: var(--navy2); border-color: var(--navy2); }
+.lab-customs-l { font: 500 13px var(--sans); color: var(--mut); align-self: center; }
+.lab.lab-zoom { padding-bottom: 0; }
