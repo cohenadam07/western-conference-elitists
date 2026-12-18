@@ -316,14 +316,21 @@ def candidates(offline):
     except (OSError, ValueError):
         done = {}
     todo = [r for r in report if 'name' in r and not r['status'].startswith('matched') and r['id'] not in picks()]
-    rows = []
+    rows, ov_stopped = [], None
     try:
         for r in todo:
             if r['id'] in done:
                 rows.append(done[r['id']])
                 continue
-            found = search(r['name'], offline) + openverse(r['name'], offline)
-            rows.append({**r, 'candidates': found, 'searched': ['commons', 'openverse']})
+            found, searched = search(r['name'], offline), ['commons']
+            if not ov_stopped:           # Openverse's daily limit must not cost the Commons results: it stops alone
+                try:
+                    found += openverse(r['name'], offline)
+                    searched.append('openverse')
+                except Stop as e:
+                    ov_stopped = str(e)
+                    print(e, '- Commons only from here', flush=True)
+            rows.append({**r, 'candidates': found, 'searched': searched})
             print(f"{len(found)} candidates  {r['name']}", flush=True)
     except Stop as e:
         print(e, flush=True)
