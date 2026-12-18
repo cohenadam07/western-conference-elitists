@@ -28,7 +28,7 @@
 // Nothing here is committed and nothing here fails the build: a sport that cannot be read is
 // left out of that deploy and the log says so.
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { readPageConfig } from './savant-api.mjs'
@@ -53,7 +53,7 @@ const NBA_PRESETS = [
   { name: '3-and-D wings', rank: 'tp3', cols: ['tp3', 'tp3a', 'stl', 'dreb', 'bpm'], pos: 'Wing' },
   { name: 'Savant value', rank: 'sv', cols: ['sv100', 'bpm', 'ts', 'usg', 'ast'] },
   { name: 'Young risers', rank: 'sv', cols: ['sv100', 'pts', 'ts', 'usg'], ageMax: 23 },
-  { name: 'High-usage efficiency', rank: 'ts', cols: ['usg', 'pts', 'ts', 'tov'], minMpg: 28 },
+  { name: 'High-usage efficiency', rank: 'ts', cols: ['usg', 'pts', 'ts', 'tov'], min: 28 },
   { name: 'Glass cleaners', rank: 'reb75', cols: ['reb75', 'dreb', 'oreb', 'blk'] },
 ]
 
@@ -225,7 +225,8 @@ export function buildNbaLab({ publicDir, dist }) {
         pool: 'qualified NBA players',
         qualify: `Qualified: ${cfg.qualify.min_mpg}+ minutes a game and ${cfg.qualify.min_gp}+ games (pro-rated while a season is in progress).`,
         groups: { ctx: 'Context', off: 'Offense', reb: 'Rebounding', def: 'Defense', val: 'Value' },
-        filters: ['team', 'pos', 'age', 'exp', 'mpg', 'window'],
+        filters: ['team', 'pos', 'age', 'exp', 'min', 'window'],
+        minStat: { key: 'mpg', label: 'Min minutes a game' },
         link: '/nba-savant?p={id}',
         stats,
         presets: NBA_PRESETS,
@@ -238,10 +239,290 @@ export function buildNbaLab({ publicDir, dist }) {
   return { meta, files }
 }
 
+// ---- NFL ------------------------------------------------------------------------------
+//
+// NFL Savant ranks a player only against his own position, so the Lab does too: every NFL view
+// is one position at a time, and the pools are that position (qualified) or the reader's filters.
+
+// NFL Savant prints a few units its own way (football-savant.html fmt()): the Lab names them apart.
+const NFL_UNITS = { num1: 'f1', num2: 'f2', num3: 'f3', sgn1: 'fs1', sgn3: 'fs3', sec: 'fsec', lb: 'flb', num0: 'num0', pct1: 'pct1', inch: 'inch', ftin: 'ftin' }
+
+const NFL_CHART_Q = {
+  QB: 'Who adds the most per dropback, and how accurately?',
+  RB: 'Who gains value per carry, and how often does it work?',
+  WR: 'Who produces per snap, and per target?',
+  TE: 'Who produces per snap, and per target?',
+  ED: 'Who gets home most, per snap?',
+  DI: 'Who gets home most, per snap?',
+  LB: 'Who makes plays, and who makes them behind the line?',
+  CB: 'Who allows the fewest yards, and the fewest catches?',
+  S: 'Who allows the fewest yards, and the fewest catches?',
+  K: 'Who beats expectation, and who simply makes them?',
+  P: 'Who nets the most, and pins them deepest?',
+}
+
+function nflStats(apiMeta) {
+  return apiMeta.metrics.map((m) => ({
+    key: m.key,
+    label: m.label,
+    group: m.group,
+    sub: m.sub || '',
+    unit: NFL_UNITS[m.unit] || m.unit,
+    lower: !!m.lowerIsBetter,
+    since: String(m.since),
+    thr: m.lowSampleBelow || 0,
+    ctx: m.layer === 'context',
+    positions: m.positions,
+    what: m.what || '',
+    formula: m.formula || '',
+    source: '',
+    sample: m.lowSampleBelow ? `Small sample under ${m.lowSampleBelow} ${apiMeta.denoms[m.den] || m.den}.` : '',
+  }))
+}
+
+export function packNflSeason({ season, api, stats }) {
+  const rows = api.players
+  const n = rows.length
+  const col = (f) => rows.map(f)
+  const want = new Set(stats.map((s) => s.key))
+  const v = {}
+  const lo = {}
+  const est = {}
+  const put = (obj, k, i, x) => { (obj[k] || (obj[k] = new Array(n).fill(null)))[i] = x }
+  rows.forEach((p, i) => {
+    for (const src of [p.m, p.xm]) for (const [k, c] of Object.entries(src || {})) if (want.has(k)) put(v, k, i, num(c[0]))
+    for (const k of [...(p.low || []), ...(p.xlow || [])]) (lo[k] || (lo[k] = [])).push(i)
+    for (const src of [p.settle, p.xsettle]) for (const [k, c] of Object.entries(src || {})) if (want.has(k)) put(est, k, i, num(c[0]))
+  })
+  const wh = {}
+  for (const k of api.notYet || []) { wh[k] = 'Published once the season is over, from the play-by-play lineups.'; delete v[k] }
+  return {
+    schema: LAB_SCHEMA,
+    sport: 'nfl',
+    entity: 'player',
+    season,
+    through: api.week ? `week ${api.week}` : null,
+    in_progress: api.weekPlaying != null,
+    id: col((p) => String(p.id)),
+    name: col((p) => p.name),
+    team: col((p) => p.team || ''),
+    pos: col((p) => p.pos),
+    age: col((p) => num(p.age)),
+    exp: col((p) => num(p.exp)),
+    q: col((p) => (p.qualified ? 1 : 0)),
+    gp: col((p) => (p.d ? num(p.d.g) : null)),
+    min: col(() => null),
+    v,
+    lo,
+    ...(Object.keys(est).length ? { est } : {}),
+    ...(Object.keys(wh).length ? { wh } : {}),
+  }
+}
+
+export function buildNflLab({ dist }) {
+  const apiRoot = path.join(dist, 'savant-api/football/v1')
+  if (!existsSync(path.join(apiRoot, 'meta.json'))) throw new Error('savant-api/football was not written')
+  const apiMeta = readJson(path.join(apiRoot, 'meta.json'))
+  const stats = nflStats(apiMeta)
+  const keys = new Set(stats.map((s) => s.key))
+  const seasons = apiMeta.seasons
+  const files = {}
+  const info = {}
+  for (const season of seasons) {
+    const api = readJson(path.join(apiRoot, 'seasons', `${season}.json.gz`))
+    api.weekPlaying = apiMeta.live && apiMeta.live.season === season ? apiMeta.live.weekPlaying : null
+    const body = packNflSeason({ season, api, stats })
+    files[`player/${season}.json.gz`] = body
+    info[season] = { rows: body.id.length, qualified: body.q.reduce((a, b) => a + b, 0), in_progress: body.in_progress, ...(body.through ? { through: body.through } : {}) }
+  }
+  const positions = Object.keys(apiMeta.positions)
+  const byPos = {}
+  for (const pos of positions) {
+    const hl = apiMeta.positions[pos].headline.filter((k) => keys.has(k))
+    byPos[pos] = { rank: 'sav', cols: hl.slice(0, 6), chart: hl.length > 1 ? [hl[0], hl[1], NFL_CHART_Q[pos] || ''] : null }
+  }
+  const presets = [
+    { name: 'Best QBs', pos: 'QB', rank: 'sav', cols: byPos.QB.cols },
+    { name: 'Most efficient backs', pos: 'RB', rank: 'epacar', cols: byPos.RB.cols },
+    { name: 'Top receivers', pos: 'WR', rank: 'sav', cols: byPos.WR.cols },
+    { name: 'Pass rushers', pos: 'ED', rank: 'prsssnap', cols: byPos.ED.cols },
+    { name: 'Lockdown corners', pos: 'CB', rank: 'ycs', cols: byPos.CB.cols },
+    { name: 'Best tight ends', pos: 'TE', rank: 'sav', cols: byPos.TE.cols },
+    { name: 'Young QBs', pos: 'QB', rank: 'sav', cols: byPos.QB.cols, ageMax: 25 },
+  ].filter((p) => keys.has(p.rank))
+  const open = seasons.find((s) => info[s].qualified >= 100) || seasons[0]
+  const meta = {
+    schema: LAB_SCHEMA,
+    sport: 'nfl',
+    name: 'NFL',
+    product: 'NFL Savant',
+    page: '/nfl-savant',
+    generated: apiMeta.generated,
+    through: apiMeta.through || null,
+    entities: {
+      player: {
+        label: 'Players',
+        noun: 'player',
+        seasons,
+        info,
+        open,
+        windows: [],
+        windowLabels: {},
+        positions,
+        posLabels: Object.fromEntries(positions.map((p) => [p, apiMeta.positions[p].label])),
+        posNoun: Object.fromEntries(positions.map((p) => [p, apiMeta.positions[p].peers])),
+        posRequired: true,
+        bases: [['pos', 'His position'], ['cohort', 'Your filters']],
+        pool: 'qualified players at his position',
+        qualify: 'Qualified: ' + positions.filter((p) => !/^O[TGC]$/.test(p)).map((p) => `${p} ${apiMeta.positions[p].qualify.min}+ ${apiMeta.positions[p].qualify.word}`).join(', ') + '.',
+        groups: apiMeta.groups,
+        filters: ['team', 'pos', 'age', 'exp', 'min'],
+        minStat: { key: 'g', label: 'Min games' },
+        link: '/nfl-savant#p={id}&s={season}',
+        stats,
+        presets,
+        charts: [],
+        byPos,
+        defaults: { pos: 'QB', rank: 'sav', cols: byPos.QB.cols },
+      },
+    },
+    source: `${apiMeta.source}, and WCE's Savant value.`,
+  }
+  return { meta, files }
+}
+
+// ---- UFC ------------------------------------------------------------------------------
+//
+// UFC Savant has no seasons: it ranks fighters over a window (UFC career, last 5, last 3
+// fights) against a baseline (active fighters, or everyone in UFC history) and a cohort (his
+// division, or every fighter of his sex). The Lab keeps one file per window and baseline; a
+// file's `q` is the page's pool (qualified, and active for the active baseline), `pos` his
+// division in that window, and `grp` his sex, which is the "everyone" cohort.
+
+const UFC_UNITS = { num1: 'f1', num2: 'f2', sgn2: 'us2', pct0: 'pct0', pct1: 'pct1', num0: 'num0', mins: 'mins', sgnm: 'sgnm', inch: 'uin', ftin: 'ftin' }
+
+export function buildUfcLab({ dist }) {
+  const apiRoot = path.join(dist, 'savant-api/ufc/v1')
+  if (!existsSync(path.join(apiRoot, 'meta.json'))) throw new Error('savant-api/ufc was not written')
+  const apiMeta = readJson(path.join(apiRoot, 'meta.json'))
+  const cells = apiMeta.cells
+  const byKey = new Map([...apiMeta.metrics, ...(apiMeta.boardMetrics || [])].map((m) => [m.key, m]))
+  const stats = cells.filter((k) => byKey.has(k)).map((k) => {
+    const m = byKey.get(k)
+    const ex = m.explain || {}
+    return {
+      key: k, label: m.label, group: m.group, sub: m.sub || '', unit: UFC_UNITS[m.unit] || m.unit, lower: !!m.lowerIsBetter,
+      since: String(m.since), thr: m.lowSampleBelow || 0, ctx: m.layer === 'context',
+      what: ex.w || '', formula: ex.f || '', source: '', sample: ex.y || '',
+    }
+  })
+  const sexOf = Object.fromEntries(apiMeta.divisions.map((d) => [d.key, d.sex]))
+  const fighters = []
+  for (const f of readdirSync(path.join(apiRoot, 'fighters')).filter((x) => x.endsWith('.json.gz')).sort()) {
+    fighters.push(...Object.values(readJson(path.join(apiRoot, 'fighters', f)).fighters))
+  }
+  fighters.sort((a, b) => (a.o ?? 1e9) - (b.o ?? 1e9) || String(a.id).localeCompare(String(b.id)))
+  const windows = Object.keys(apiMeta.windows)
+  const files = {}
+  const info = {}
+  const seasons = []
+  const seasonLabels = {}
+  for (const base of ['active', 'all']) {
+    for (const win of windows) {
+      const key = `${base}-${win}`
+      seasons.push(key)
+      seasonLabels[key] = `${apiMeta.windows[win]} · ${base === 'active' ? 'active fighters' : 'all-time'}`
+      const rows = fighters.filter((f) => f.w && f.w[win] && (base === 'all' || f.active))
+      const n = rows.length
+      const v = {}
+      const lo = {}
+      rows.forEach((f, i) => {
+        const w = f.w[win]
+        cells.forEach((k, j) => {
+          const c = w.c[j]
+          if (!c || miss(c[0]) || !byKey.has(k)) return
+          ;(v[k] || (v[k] = new Array(n).fill(null)))[i] = +c[0]
+        })
+        for (const k of Object.keys(w.low || {})) (lo[k] || (lo[k] = [])).push(i)
+      })
+      files[`player/${key}.json.gz`] = {
+        schema: LAB_SCHEMA, sport: 'ufc', entity: 'player', season: key, through: apiMeta.latest || null, in_progress: false,
+        id: rows.map((f) => String(f.id)),
+        name: rows.map((f) => f.name),
+        team: rows.map((f) => (Array.isArray(f.ufc) ? f.ufc.slice(0, f.ufc[2] ? 3 : 2).join('-') + ' UFC' : '')),
+        pos: rows.map((f) => f.w[win].div),
+        grp: rows.map((f) => sexOf[f.w[win].div] || 'M'),
+        age: rows.map((f) => num(f.age)),
+        exp: rows.map((f) => num(f.w[win].n)),
+        q: rows.map((f) => (f.w[win].qualified && (base === 'all' || f.active) ? 1 : 0)),
+        gp: rows.map((f) => num(f.w[win].n)),
+        min: rows.map((f) => num(f.w[win].dm)),
+        v,
+        lo,
+      }
+      info[key] = { rows: n, qualified: files[`player/${key}.json.gz`].q.reduce((a, b) => a + b, 0), in_progress: false }
+    }
+  }
+  const divs = apiMeta.divisions.filter((d) => d.key !== 'OPEN')
+  const has = (k) => stats.some((s) => s.key === k)
+  const presets = [
+    { name: 'Best strikers', rank: 'diff', cols: ['slpm', 'sapm', 'sacc', 'sdef', 'kd15'] },
+    { name: 'Wrestlers', rank: 'td15', cols: ['tdacc', 'ctrl15', 'ctrldiff', 'tddef'] },
+    { name: 'Finishers', rank: 'finrate', cols: ['kowin', 'subwin', 'r1fin', 'winpct'] },
+    { name: 'Hardest to finish', rank: 'finloss', cols: ['koloss100', 'sdef', 'tddef', 'decrate'] },
+    { name: 'Highest rated', rank: 'elo', cols: ['winpct', 'sos', 'diff', 'finrate'] },
+    { name: 'Late-fight engines', rank: 'fade', cols: ['r1out', 'r2out', 'r3out', 'pace'] },
+  ].filter((p) => has(p.rank)).map((p) => ({ ...p, cols: p.cols.filter(has) }))
+  const meta = {
+    schema: LAB_SCHEMA,
+    sport: 'ufc',
+    name: 'UFC',
+    product: 'UFC Savant',
+    page: '/ufc-savant',
+    generated: apiMeta.generated,
+    through: apiMeta.latest || null,
+    entities: {
+      player: {
+        label: 'Fighters',
+        noun: 'fighter',
+        seasons,
+        seasonLabels,
+        seasonWord: 'Window',
+        noRange: true,
+        chartTypes: ['scatter', 'bars', 'swarm'],
+        info,
+        open: 'active-career',
+        windows: [],
+        windowLabels: {},
+        positions: divs.map((d) => d.key),
+        posLabels: Object.fromEntries(divs.map((d) => [d.key, d.label])),
+        posNoun: Object.fromEntries(divs.map((d) => [d.key, d.label.toLowerCase() + 's'])),
+        posWord: 'Division',
+        bases: [['pos', 'His division'], ['league', 'Every fighter of his sex'], ['cohort', 'Your filters']],
+        pool: 'qualified fighters of his sex',
+        qualify: `Qualified: ${apiMeta.qualify.career[0]}+ UFC fights and ${apiMeta.qualify.career[1]}+ minutes in the window; the active baseline also needs a fight since ${apiMeta.activeCut}.`,
+        groups: apiMeta.groupLabels || apiMeta.groups,
+        filters: ['pos', 'age', 'min'],
+        minStat: { key: 'n', label: 'Min fights' },
+        expLabel: 'Fights in window',
+        link: '/ufc-savant#f={id}',
+        stats,
+        presets,
+        charts: [['slpm', 'sapm', 'Who lands the most, and absorbs the least?'], ['td15', 'tddef', 'Who takes it down, and who keeps it standing?'], ['sacc', 'sdef', 'Who hits and does not get hit?']].filter((c) => has(c[0]) && has(c[1])),
+        defaults: { rank: 'elo', cols: ['winpct', 'diff', 'td15', 'finrate', 'sos'].filter(has) },
+      },
+    },
+    source: 'UFC Stats (ufcstats.com) fight records, and WCE\'s Savant rating.',
+  }
+  return { meta, files }
+}
+
 // ---- writing --------------------------------------------------------------------------
 
 export const LAB_SPORTS = [
   ['nba', buildNbaLab],
+  ['nfl', buildNflLab],
+  ['ufc', buildUfcLab],
 ]
 
 export function writeLabData({ publicDir, dist, log = console.log, warn = console.warn }) {

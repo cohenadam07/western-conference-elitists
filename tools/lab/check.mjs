@@ -16,12 +16,12 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
-import { writeSavantApi } from '../../scripts/lib/savant-api.mjs'
+import { writeAll } from '../../scripts/lib/savant-api.mjs'
 import { writeLabData } from '../../scripts/lib/lab-data.mjs'
 import { evalFormula, filterRows, makeRanker, parseFormula, percentile } from '../../src/lab/engine.js'
 
@@ -31,7 +31,9 @@ const J = (f) => { const b = readFileSync(f); return JSON.parse((b[0] === 0x1f &
 const quiet = { log: () => {}, warn: () => {} }
 
 const dist = mkdtempSync(path.join(tmpdir(), 'lab-'))
-writeSavantApi({ publicDir: PUB, dist })
+// every connector section, as the deploy writes them (writeAll also writes the Lab once; the
+// second call returns the index the tests read)
+writeAll({ publicDir: PUB, dist, ...quiet })
 const index = writeLabData({ publicDir: PUB, dist, ...quiet })
 const LAB = path.join(dist, 'lab-data/nba')
 const API = path.join(dist, 'savant-api/basketball/v1')
@@ -174,6 +176,66 @@ test('failure case: no connector files means no Lab sport, and no thrown build',
   assert.ok(warns.some((w) => /lab-data\/nba: SKIPPED/.test(w)))
   assert.ok(!existsSync(path.join(empty, 'lab-data/nba/meta.json')))
   rmSync(empty, { recursive: true, force: true })
+})
+
+// ---- NFL: every percentile is within position, as on the NFL Savant cards ----
+
+test('NFL: every value and position percentile equals the published one', () => {
+  const nm = J(path.join(dist, 'lab-data/nfl/meta.json')).entities.player
+  const NAPI = path.join(dist, 'savant-api/football/v1')
+  assert.ok(nm.seasons.length >= 20, 'NFL seasons missing')
+  let n = 0
+  for (const s of nm.seasons) {
+    const d = J(path.join(dist, `lab-data/nfl/player/${s}.json.gz`))
+    const api = J(path.join(NAPI, `seasons/${s}.json.gz`))
+    assert.equal(d.id.length, api.players.length, `${s}: row count`)
+    const R = makeRanker(d, nm.stats, {})
+    api.players.forEach((p, i) => {
+      assert.equal(d.id[i], String(p.id), `${s}: row order`)
+      for (const src of [p.m, p.xm]) for (const [k, c] of Object.entries(src || {})) {
+        if (!R.byKey.has(k) || !d.v[k]) continue
+        assert.equal(d.v[k][i] + 0, c[0] + 0, `${s} ${p.name} ${k} value`)
+        assert.equal(R.pct(k, i, 'pos'), c[1], `${s} ${p.name} ${k} percentile`)
+        n++
+      }
+    })
+  }
+  assert.ok(n > 1e6, `only ${n} NFL percentiles checked`)
+  for (const pr of nm.presets || []) assert.ok(nm.stats.some((x) => x.key === pr.rank), `NFL preset ${pr.name}`)
+})
+
+// ---- UFC: four pools per window (active or all-time, division or every fighter of his sex) ----
+
+test('UFC: every value and both percentiles equal the published ones, in every window', () => {
+  const um = J(path.join(dist, 'lab-data/ufc/meta.json')).entities.player
+  const UAPI = path.join(dist, 'savant-api/ufc/v1')
+  const am = J(path.join(UAPI, 'meta.json'))
+  const F = {}
+  for (const f of readdirSync(path.join(UAPI, 'fighters'))) Object.assign(F, J(path.join(UAPI, 'fighters', f)).fighters)
+  assert.equal(um.seasons.length, 6)
+  let n = 0
+  for (const s of um.seasons) {
+    const [base, win] = s.split('-')
+    const d = J(path.join(dist, `lab-data/ufc/player/${s}.json.gz`))
+    const R = makeRanker(d, um.stats, {})
+    const vDiv = am.views.findIndex((v) => v[0] === base && v[1] === 'div')
+    const vSex = am.views.findIndex((v) => v[0] === base && v[1] !== 'div')
+    assert.ok(vDiv >= 0 && vSex >= 0, 'UFC views changed shape')
+    d.id.forEach((id, i) => {
+      const w = F[id].w[win]
+      if (base === 'active') assert.ok(F[id].active, `${s}: ${F[id].name} is not active`)
+      am.cells.forEach((k, j) => {
+        const c = w.c[j]
+        if (!c || c[0] == null || !R.byKey.has(k)) return
+        assert.equal(d.v[k][i], +c[0], `${s} ${F[id].name} ${k} value`)
+        assert.equal(R.pct(k, i, 'pos') ?? null, c[1 + vDiv] ?? null, `${s} ${F[id].name} ${k} division percentile`)
+        assert.equal(R.pct(k, i, 'league') ?? null, c[1 + vSex] ?? null, `${s} ${F[id].name} ${k} sex percentile`)
+        n += 2
+      })
+    })
+  }
+  assert.ok(n > 500000, `only ${n} UFC percentiles checked`)
+  for (const pr of um.presets) assert.ok(um.stats.some((x) => x.key === pr.rank), `UFC preset ${pr.name}`)
 })
 
 test.after(() => rmSync(dist, { recursive: true, force: true }))

@@ -64,7 +64,15 @@ export const ordinal = (n) => {
 }
 
 const word = (p) => (p >= 82 ? 'elite' : p >= 62 ? 'high' : p >= 40 ? 'avg' : 'low')
+const mmss = (sec) => { sec = Math.round(sec); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') }
 const inFt = (n) => { const t = Math.round(n), f = Math.floor(t / 12); return f + "'" + (t - f * 12) + '"' }
+
+function signed(v, dp, plus, strip) {
+  const mag = Math.abs(v).toFixed(dp)
+  const body = strip ? mag.replace(/^0/, '') : mag
+  if (!/[1-9]/.test(mag)) return body
+  return (v < 0 ? '\u2212' : plus ? '+' : '') + body
+}
 
 // The pages' fmt(): how each unit prints.
 export function fmt(unit, v, pct) {
@@ -85,6 +93,19 @@ export function fmt(unit, v, pct) {
     case 'lb': return String(Math.round(v))
     case 'sec': return (+v).toFixed(1) + 's'
     case 'inch': return (+v).toFixed(1) + '"'
+    // NFL Savant's own printing (football-savant.html fmt): sign after rounding, no leading zero on .xxx
+    case 'f1': return signed(v, 1, false, false)
+    case 'f2': return signed(v, 2, false, false)
+    case 'f3': return signed(v, 3, false, true)
+    case 'fs1': return signed(v, 1, true, false)
+    case 'fs3': return signed(v, 3, true, true)
+    case 'fsec': return (+v).toFixed(2) + 's'
+    case 'flb': return Math.round(v) + ' lb'
+    case 'pct0': return Math.round(v) + '%'
+    case 'us2': return signed(v, 2, true, false)
+    case 'mins': return mmss(v * 60)
+    case 'sgnm': return (v < 0 ? '\u2212' : '+') + mmss(Math.abs(v) * 60)
+    case 'uin': return (+v).toFixed(0) + '"'
     case 'custom': return Math.abs(v) >= 100 ? (+v).toFixed(0) : Math.abs(v) >= 10 ? (+v).toFixed(1) : (+v).toFixed(2)
   }
   return String(v)
@@ -103,7 +124,8 @@ export function colorAt(p) {
 // ---- stats --------------------------------------------------------------------------------
 
 const startYear = (s) => parseInt(String(s), 10) || 0
-export const trackedIn = (stat, season) => !stat.since || startYear(season) >= startYear(stat.since)
+// A season key that is not a year (UFC's windows) spans every year, so nothing is "not tracked"
+export const trackedIn = (stat, season) => !stat.since || !/^\d/.test(String(season)) || startYear(season) >= startYear(stat.since)
 
 // A stat's value column for one season and window, with the season-in-progress estimate laid
 // over the raw number when the reader asks for settled numbers.
@@ -222,16 +244,18 @@ export function makeRanker(d, stats, opts) {
         a.sort((x, y) => x - y)
         out.all = a
       } else {
-        const a = []
+        // `grp` (UFC: sex) splits the league pool: a fighter is ranked against his own group
+        const byGrp = {}
         const byPos = {}
         for (let i = 0; i < col.length; i++) {
           if (!d.q[i] || miss(col[i])) continue
-          a.push(col[i])
+          const g = d.grp ? d.grp[i] : ''
+          ;(byGrp[g] || (byGrp[g] = [])).push(col[i])
           ;(byPos[d.pos[i]] || (byPos[d.pos[i]] = [])).push(col[i])
         }
-        a.sort((x, y) => x - y)
+        for (const k of Object.keys(byGrp)) byGrp[k].sort((x, y) => x - y)
         for (const k of Object.keys(byPos)) byPos[k].sort((x, y) => x - y)
-        out.all = a
+        out.byGrp = byGrp
         out.byPos = byPos
       }
     }
@@ -243,7 +267,9 @@ export function makeRanker(d, stats, opts) {
     const col = values(key)
     if (!col || miss(col[i])) return null
     const sp = sortedPool(key, pool === 'pos' ? 'league' : pool, cohort)
-    const arr = pool === 'pos' ? sp.byPos && sp.byPos[d.pos[i]] : sp.all
+    const arr = pool === 'pos' ? sp.byPos && sp.byPos[d.pos[i]]
+      : pool === 'cohort' ? sp.all
+      : sp.byGrp && sp.byGrp[d.grp ? d.grp[i] : '']
     return arr ? percentile(col[i], arr, lowerOf(key)) : null
   }
 
@@ -282,7 +308,7 @@ export function makeRanker(d, stats, opts) {
 // Filters: everything the reader narrowed to. Returns row indexes.
 export function filterRows(d, f) {
   const out = []
-  const mpgCol = d.v.mpg
+  const minCol = f.minKey && f.minVal ? d.v[f.minKey] : null
   for (let i = 0; i < d.id.length; i++) {
     if (f.qualOnly && !d.q[i]) continue
     if (f.pos && f.pos !== 'All' && d.pos[i] !== f.pos) continue
@@ -291,7 +317,7 @@ export function filterRows(d, f) {
     if (f.ageMax != null && !(d.age[i] <= f.ageMax)) continue
     if (f.expMin != null && !(d.exp[i] >= f.expMin)) continue
     if (f.expMax != null && !(d.exp[i] <= f.expMax)) continue
-    if (f.minMpg && mpgCol && !(mpgCol[i] >= f.minMpg)) continue
+    if (minCol && !(minCol[i] >= f.minVal)) continue
     if (f.search) { const q = norm(f.search); if (!norm(d.name[i]).includes(q) && !norm(d.team[i]).includes(q)) continue }
     out.push(i)
   }

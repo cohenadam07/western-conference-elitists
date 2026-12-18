@@ -44,7 +44,7 @@ function tableSvg(body, x, y, w, h) {
       const p = c.p
       s += `<rect x="${cx + 6}" y="${ry + 6}" width="${bw}" height="${rowH - 12}" rx="3" fill="#E9E8E4"/>`
       if (p != null) s += `<rect x="${cx + 6}" y="${ry + 6}" width="${(bw * p) / 100}" height="${rowH - 12}" rx="3" fill="${colorAt(p)}" fill-opacity=".85"/>`
-      const strong = p != null && (p >= 72 || p <= 22)
+      const strong = p != null && p >= 72
       s += `<text x="${cx + statW / 2}" y="${ry + rowH / 2 + 7}" text-anchor="middle" font-family='${MONO}' font-size="19" font-weight="600" fill="${strong ? '#FFFFFF' : '#191B1F'}">${esc(c.t)}</text>`
     })
   })
