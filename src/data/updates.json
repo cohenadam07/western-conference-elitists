@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-18",
+    "product": "WCE Lab",
+    "version": "1.0.0",
+    "text": "New: build any leaderboard and chart any stat on NBA Savant, back to 1979-80. Scatter plots, distributions, then vs now, careers over time, your own blended stats and formulas, and share images sized for X and Instagram. More sports next",
+    "to": "/lab"
+  },
+  {
     "date": "2026-12-17",
     "product": "WCE connector",
     "version": "3.12.0",

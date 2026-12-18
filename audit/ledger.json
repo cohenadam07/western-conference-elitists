@@ -494,6 +494,19 @@
       "gate": "refresh_live.pages_check (exit 4) with acting_check",
       "checks": ["pipeline/basketball/tests_bug_squash_4_coaches.py", "pipeline/basketball/coaching/refresh_live.py", "pipeline/basketball/gm/coach_moves.py"],
       "bugs": ["B27", "B34", "B35"]
+    },
+    {
+      "id": "lab.percentile",
+      "definition": "WCE Lab (/lab) percentile: the Savant pages' midrank percentile (share of the pool below plus half the ties, x100, flipped when lower is better, rounded, held to 1..99) of a published value against the pool the reader picks: the season's qualified players (League), qualified players at the same position (Position), or the rows that pass the reader's filters (Your filters). Custom blends are the weighted mean of these percentiles; custom formulas are + - x / on published values. Both are labelled as the reader's own.",
+      "covers": "NBA Savant player-seasons, 1979-80 on, every stat on the card and the October 2026 additions; other Savants as they join the Lab",
+      "inputs": "dist/savant-api/basketball/v1 season files (built from public/savant-data.json and savant-current.json) and public/savant-ext/s/<season>.json, reshaped by scripts/lib/lab-data.mjs",
+      "second_calc": "tools/lab/check.mjs: the Lab's column ranking (src/lab/engine.js) against savant-api.mjs's row ranking, every league and position percentile for every player-season and stat: equal, about 1.8 million",
+      "totals": "Row count and row order per season equal the published season file; every value equal to the published one; a stat before its first season has no value (never 0)",
+      "cases": "Stephen Curry 2015-16 TS .669 and 3P% 45.4, Nikola Jokic 2021-22 TS .661 (Basketball Reference agrees); Michael Jordan 1987-88 32.7 points per 75, 99th percentile; percentile, formula and blend unit cases",
+      "outside": "Basketball Reference season pages for the three shooting cases",
+      "gate": "npm run check:lab (in check:savant). The build writes no Lab files for a sport it cannot read (logged SKIPPED), so a broken source never ships half a Lab",
+      "checks": ["tools/lab/check.mjs"],
+      "bugs": ["none"]
     }
   ]
 }

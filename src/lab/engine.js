@@ -1,0 +1,332 @@
+// WCE Lab engine: loading, pools, percentiles, filters, custom stats, links.
+//
+// The Lab never makes a number up. Values come from lab-data/ (scripts/lib/lab-data.mjs), which
+// reshapes what the Savant pages already publish. The only arithmetic here is ranking (the
+// pages' midrank percentile) and the reader's own custom stats, which are always labelled as
+// theirs. tools/lab/check.mjs runs these same functions against the published percentiles.
+
+export const SPORT_ORDER = ['nba', 'cbb', 'nfl', 'cfb', 'intl', 'ufc']
+export const SPORT_NAMES = { nba: 'NBA', cbb: 'College hoops', nfl: 'NFL', cfb: 'College football', intl: 'International', ufc: 'UFC' }
+
+// ---- loading ------------------------------------------------------------------------------
+
+const cache = new Map()
+
+// Season files ship gzipped. On the site Vercel sends them with Content-Encoding: gzip and the
+// browser unpacks them; a plain static server sends the raw bytes, so unpack those here.
+async function readMaybeGz(res) {
+  const buf = new Uint8Array(await res.arrayBuffer())
+  if (buf[0] === 0x1f && buf[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
+    const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))
+    return JSON.parse(await new Response(stream).text())
+  }
+  return JSON.parse(new TextDecoder().decode(buf))
+}
+
+export function loadJson(url) {
+  if (cache.has(url)) return cache.get(url)
+  const p = fetch(url).then((r) => {
+    if (!r.ok) throw new Error(`${url}: ${r.status}`)
+    return readMaybeGz(r)
+  })
+  p.catch(() => cache.delete(url))
+  cache.set(url, p)
+  return p
+}
+
+export const loadIndex = () => loadJson('/lab-data/index.json')
+export const loadMeta = (sport) => loadJson(`/lab-data/${sport}/meta.json`)
+export const loadSeason = (sport, entity, season) => loadJson(`/lab-data/${sport}/${entity}/${season}.json.gz`)
+
+// ---- numbers ------------------------------------------------------------------------------
+
+export const miss = (v) => v == null || (typeof v === 'number' && !Number.isFinite(v))
+
+function lowerBound(a, v) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m } return lo }
+function upperBound(a, v) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= v) lo = m + 1; else hi = m } return lo }
+
+// The Savant pages' percentile: midrank within a pool sorted ascending, flipped when lower is
+// better, rounded and held to 1..99. null when the pool has fewer than two values.
+export function percentile(v, sorted, lower) {
+  const n = sorted.length
+  if (miss(v) || n < 2) return null
+  const less = lowerBound(sorted, v)
+  const eq = upperBound(sorted, v) - less
+  let pct = (100 * (less + 0.5 * eq)) / n
+  if (lower) pct = 100 - pct
+  return Math.max(1, Math.min(99, Math.round(pct)))
+}
+
+export const ordinal = (n) => {
+  const t = n % 100
+  if (t >= 11 && t <= 13) return n + 'th'
+  return n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')
+}
+
+const word = (p) => (p >= 82 ? 'elite' : p >= 62 ? 'high' : p >= 40 ? 'avg' : 'low')
+const inFt = (n) => { const t = Math.round(n), f = Math.floor(t / 12); return f + "'" + (t - f * 12) + '"' }
+
+// The pages' fmt(): how each unit prints.
+export function fmt(unit, v, pct) {
+  if (miss(v)) return '—'
+  switch (unit) {
+    case 'pct3': return (v < 0 ? '−' : '') + '.' + String(Math.round(Math.abs(v) * 1000)).padStart(3, '0')
+    case 'pct1': return (+v).toFixed(1) + '%'
+    case 'num1': return (+v).toFixed(1)
+    case 'num2': return (+v).toFixed(2)
+    case 'num3': return (v < 0 ? '−' : '') + Math.abs(+v).toFixed(3).replace(/^0/, '')
+    case 'num0': return String(Math.round(v))
+    case 'sgn': return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%'
+    case 'snum': return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1)
+    case 'word': return pct == null ? '—' : word(pct)
+    case 'wnum': return pct == null ? (+v).toFixed(1) : word(pct) + ' (' + (+v).toFixed(1) + ')'
+    case 'wsgn': { const s = (v >= 0 ? '+' : '−') + Math.abs(+v).toFixed(1); return pct == null ? s : word(pct) + ' (' + s + ')' }
+    case 'ftin': return inFt(v)
+    case 'lb': return String(Math.round(v))
+    case 'sec': return (+v).toFixed(1) + 's'
+    case 'inch': return (+v).toFixed(1) + '"'
+    case 'custom': return Math.abs(v) >= 100 ? (+v).toFixed(0) : Math.abs(v) >= 10 ? (+v).toFixed(1) : (+v).toFixed(2)
+  }
+  return String(v)
+}
+
+// The house percentile ramp: blue (low) → grey → red (high).
+export function colorAt(p) {
+  if (p == null) return '#C2C0B6'
+  const LO = [28, 78, 134], MID = [194, 192, 182], HI = [188, 58, 44]
+  const mix = (a, b, u) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * u))
+  const t = Math.max(0, Math.min(100, p)) / 100
+  const c = t < 0.5 ? mix(LO, MID, t / 0.5) : mix(MID, HI, (t - 0.5) / 0.5)
+  return `rgb(${c[0]},${c[1]},${c[2]})`
+}
+
+// ---- stats --------------------------------------------------------------------------------
+
+const startYear = (s) => parseInt(String(s), 10) || 0
+export const trackedIn = (stat, season) => !stat.since || startYear(season) >= startYear(stat.since)
+
+// A stat's value column for one season and window, with the season-in-progress estimate laid
+// over the raw number when the reader asks for settled numbers.
+export function column(d, key, { window = 'season', settled = false } = {}) {
+  if (window !== 'season') return (d.w && d.w[window] && d.w[window].v[key]) || null
+  const raw = d.v[key]
+  if (!raw) return null
+  if (!settled || !d.est || !d.est[key]) return raw
+  const est = d.est[key]
+  return raw.map((x, i) => (miss(est[i]) ? x : est[i]))
+}
+
+export function lowSet(d, key, window = 'season') {
+  const src = window === 'season' ? d.lo : d.w && d.w[window] && d.w[window].lo
+  return new Set((src && src[key]) || [])
+}
+
+// ---- custom stats -------------------------------------------------------------------------
+//
+// Two kinds, both always shown as the reader's own:
+//   blend:   a weighted average of percentiles in the chosen pool, 0-100 ("my two-way score")
+//   formula: arithmetic on values, + − × ÷ and brackets ("pts / tov")
+
+const TOKEN = /\s*(?:(\d+\.?\d*|\.\d+)|([a-z_][a-z0-9_]*)|(.))/gy
+
+export function parseFormula(src, known) {
+  const toks = []
+  TOKEN.lastIndex = 0
+  let m
+  const s = String(src || '').toLowerCase()
+  while (TOKEN.lastIndex < s.length && (m = TOKEN.exec(s))) {
+    if (m[1]) toks.push({ t: 'n', v: +m[1] })
+    else if (m[2]) {
+      if (!known(m[2])) throw new Error(`"${m[2]}" is not a stat key`)
+      toks.push({ t: 'k', v: m[2] })
+    } else if (m[3] && m[3].trim()) {
+      if (!'+-*/()×÷−'.includes(m[3])) throw new Error(`"${m[3]}" is not allowed`)
+      toks.push({ t: 'o', v: { '×': '*', '÷': '/', '−': '-' }[m[3]] || m[3] })
+    }
+  }
+  let i = 0
+  const peek = () => toks[i]
+  const take = () => toks[i++]
+  function expr() { let a = term(); while (peek() && (peek().v === '+' || peek().v === '-') && peek().t === 'o') { const op = take().v; const b = term(); a = { op, a, b } } return a }
+  function term() { let a = unary(); while (peek() && (peek().v === '*' || peek().v === '/') && peek().t === 'o') { const op = take().v; const b = unary(); a = { op, a, b } } return a }
+  function unary() { if (peek() && peek().t === 'o' && peek().v === '-') { take(); return { op: 'neg', a: unary() } } return atom() }
+  function atom() {
+    const t = take()
+    if (!t) throw new Error('the formula ends too soon')
+    if (t.t === 'n') return { n: t.v }
+    if (t.t === 'k') return { k: t.v }
+    if (t.v === '(') { const e = expr(); const c = take(); if (!c || c.v !== ')') throw new Error('a bracket is not closed'); return e }
+    throw new Error(`unexpected "${t.v}"`)
+  }
+  if (!toks.length) throw new Error('the formula is empty')
+  const tree = expr()
+  if (i < toks.length) throw new Error(`unexpected "${toks[i].v}"`)
+  return tree
+}
+
+export function formulaKeys(tree, out = new Set()) {
+  if (!tree) return out
+  if (tree.k) out.add(tree.k)
+  if (tree.a) formulaKeys(tree.a, out)
+  if (tree.b) formulaKeys(tree.b, out)
+  return out
+}
+
+export function evalFormula(tree, get) {
+  if (tree.n != null) return tree.n
+  if (tree.k) { const v = get(tree.k); return miss(v) ? null : v }
+  const a = evalFormula(tree.a, get)
+  if (tree.op === 'neg') return a == null ? null : -a
+  const b = evalFormula(tree.b, get)
+  if (a == null || b == null) return null
+  switch (tree.op) {
+    case '+': return a + b
+    case '-': return a - b
+    case '*': return a * b
+    case '/': return b === 0 ? null : a / b
+  }
+  return null
+}
+
+// ---- the table model ----------------------------------------------------------------------
+
+// Every pool is the season's QUALIFIED rows with a value, as on the cards. `pos` narrows it to
+// one position. `cohort` uses the reader's filtered rows instead.
+export function makeRanker(d, stats, opts) {
+  const { window = 'season', settled = false, customs = [] } = opts
+  const byKey = new Map(stats.map((s) => [s.key, s]))
+  const colCache = new Map()
+  const poolCache = new Map()
+  const customDefs = new Map(customs.map((c) => [c.key, c]))
+
+  function values(key) {
+    if (colCache.has(key)) return colCache.get(key)
+    let col = null
+    const c = customDefs.get(key)
+    if (c) col = customColumn(c)
+    else col = column(d, key, { window, settled })
+    colCache.set(key, col)
+    return col
+  }
+  function lowerOf(key) { const c = customDefs.get(key); if (c) return false; const s = byKey.get(key); return !!(s && s.lower) }
+
+  function sortedPool(key, pool, cohort) {
+    const id = key + '|' + pool + (pool === 'cohort' ? '' : '')
+    if (pool !== 'cohort' && poolCache.has(id)) return poolCache.get(id)
+    const col = values(key)
+    const out = {}
+    if (col) {
+      if (pool === 'cohort') {
+        const a = []
+        for (const i of cohort) if (!miss(col[i])) a.push(col[i])
+        a.sort((x, y) => x - y)
+        out.all = a
+      } else {
+        const a = []
+        const byPos = {}
+        for (let i = 0; i < col.length; i++) {
+          if (!d.q[i] || miss(col[i])) continue
+          a.push(col[i])
+          ;(byPos[d.pos[i]] || (byPos[d.pos[i]] = [])).push(col[i])
+        }
+        a.sort((x, y) => x - y)
+        for (const k of Object.keys(byPos)) byPos[k].sort((x, y) => x - y)
+        out.all = a
+        out.byPos = byPos
+      }
+    }
+    if (pool !== 'cohort') poolCache.set(id, out)
+    return out
+  }
+
+  function pct(key, i, pool, cohort) {
+    const col = values(key)
+    if (!col || miss(col[i])) return null
+    const sp = sortedPool(key, pool === 'pos' ? 'league' : pool, cohort)
+    const arr = pool === 'pos' ? sp.byPos && sp.byPos[d.pos[i]] : sp.all
+    return arr ? percentile(col[i], arr, lowerOf(key)) : null
+  }
+
+  function customColumn(c) {
+    const n = d.id.length
+    if (c.kind === 'formula') {
+      let tree
+      try { tree = parseFormula(c.expr, (k) => byKey.has(k)) } catch { return null }
+      const keys = [...formulaKeys(tree)]
+      const cols = Object.fromEntries(keys.map((k) => [k, values(k)]))
+      const out = new Array(n)
+      for (let i = 0; i < n; i++) out[i] = evalFormula(tree, (k) => (cols[k] ? cols[k][i] : null))
+      return out
+    }
+    // blend: weighted mean of percentiles in the stated pool; a row missing any part is blank
+    const parts = (c.parts || []).filter((p) => byKey.has(p.key) && p.w)
+    if (!parts.length) return null
+    const tw = parts.reduce((a, p) => a + Math.abs(p.w), 0)
+    const out = new Array(n).fill(null)
+    for (let i = 0; i < n; i++) {
+      let s = 0
+      let ok = true
+      for (const p of parts) {
+        const q = pct(p.key, i, c.pool === 'pos' ? 'pos' : 'league')
+        if (q == null) { ok = false; break }
+        s += p.w * q
+      }
+      out[i] = ok ? Math.round((s / tw) * 10) / 10 : null
+    }
+    return out
+  }
+
+  return { values, pct, lowerOf, byKey }
+}
+
+// Filters: everything the reader narrowed to. Returns row indexes.
+export function filterRows(d, f) {
+  const out = []
+  const mpgCol = d.v.mpg
+  for (let i = 0; i < d.id.length; i++) {
+    if (f.qualOnly && !d.q[i]) continue
+    if (f.pos && f.pos !== 'All' && d.pos[i] !== f.pos) continue
+    if (f.team && d.team[i] !== f.team) continue
+    if (f.ageMin != null && !(d.age[i] >= f.ageMin)) continue
+    if (f.ageMax != null && !(d.age[i] <= f.ageMax)) continue
+    if (f.expMin != null && !(d.exp[i] >= f.expMin)) continue
+    if (f.expMax != null && !(d.exp[i] <= f.expMax)) continue
+    if (f.minMpg && mpgCol && !(mpgCol[i] >= f.minMpg)) continue
+    if (f.search) { const q = norm(f.search); if (!norm(d.name[i]).includes(q) && !norm(d.team[i]).includes(q)) continue }
+    out.push(i)
+  }
+  return out
+}
+
+export const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+// ---- links --------------------------------------------------------------------------------
+
+const LIST = ['c', 'hl']
+export function encodeState(st) {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(st)) {
+    if (v == null || v === '' || v === false) continue
+    if (k === 'cx') { if (v.length) q.set('cx', btoa(unescape(encodeURIComponent(JSON.stringify(v)))).replace(/=+$/, '')); continue }
+    if (Array.isArray(v)) { if (v.length) q.set(k, v.join(',')); continue }
+    q.set(k, v === true ? '1' : String(v))
+  }
+  return q.toString()
+}
+
+export function decodeState(search) {
+  const q = new URLSearchParams(search)
+  const st = {}
+  for (const [k, v] of q.entries()) {
+    if (k === 'cx') { try { st.cx = JSON.parse(decodeURIComponent(escape(atob(v)))) } catch { st.cx = [] } continue }
+    st[k] = LIST.includes(k) ? v.split(',').filter(Boolean) : v
+  }
+  return st
+}
+
+// ---- CSV ----------------------------------------------------------------------------------
+
+export function toCSV(head, rows) {
+  const cell = (x) => { const s = x == null ? '' : String(x); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }
+  return [head, ...rows].map((r) => r.map(cell).join(',')).join('\n')
+}

@@ -25,6 +25,9 @@ import NotFound from './pages/NotFound.jsx'
 const Inbox = lazy(() => import('./pages/Inbox.jsx'))
 // Private: the Edge Lab's paper-betting test (EDGE_LAB.md). Lazy for the same reason.
 const EdgeLab = lazy(() => import('./pages/EdgeLab.jsx'))
+// WCE Lab, the Leaderboard and Chart Builder for every Savant. Lazy: its charts and engine load
+// only for readers who open it.
+const Lab = lazy(() => import('./pages/Lab.jsx'))
 
 function App() {
   const { pathname } = useLocation()
@@ -65,6 +68,7 @@ function App() {
           <Route path="/comp-chain" element={<CompChain />} />
           <Route path="/dynasty" element={<Dynasty />} />
           <Route path="/analytics" element={<AnalyticsArchive />} />
+          <Route path="/lab" element={<Suspense fallback={null}><Lab /></Suspense>} />
           <Route path="/inbox" element={<Suspense fallback={null}><Inbox /></Suspense>} /> {/* private: contact messages + list health */}
           <Route path="/edge" element={<Suspense fallback={null}><EdgeLab /></Suspense>} /> {/* private: Edge Lab */}
           <Route path="*" element={<NotFound />} />

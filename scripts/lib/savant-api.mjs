@@ -44,6 +44,7 @@ import { writeDynastyCards } from './dynasty-cards.mjs'
 import { writeFootballApi } from './savant-api-football.mjs'
 import { writeSiteApi } from './savant-api-site.mjs'
 import { writeUfcApi } from './savant-api-ufc.mjs'
+import { writeLabData } from './lab-data.mjs'
 import { readSavantData } from './savant-merge.mjs'
 import { makeSettle, readSettleK } from './savant-settle.mjs'
 import { allSavantRule, readAllSavantSlots, readValueModel, seasonValue, valueMeta } from './savant-value.mjs'
@@ -541,6 +542,13 @@ export function writeAll({ publicDir, dist, log = console.log, warn = console.wa
     log(`  dynasty/cards: ${r.summary}, ${mb(r.bytes)} MB`)
   } catch (e) {
     warn(`  dynasty/cards: SKIPPED, not written — ${e.message}`)
+  }
+  // WCE Lab (/lab) reshapes the section files written above, so it goes after them too. Same
+  // rule: a sport it cannot read is left out of that deploy and logged, never fatal.
+  try {
+    writeLabData({ publicDir, dist, log, warn })
+  } catch (e) {
+    warn(`  lab-data: SKIPPED, not written — ${e.message}`)
   }
   return { bytes, failed }
 }

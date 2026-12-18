@@ -1,0 +1,179 @@
+// WCE Lab (/lab): its files and its arithmetic.
+//
+//   npm run check:lab
+//
+// The Lab shows numbers the Savant pages already publish and ranks them with the pages' rule.
+// This proves both, on the real production path: it writes the connector's NBA files and the
+// Lab's files exactly as the build does (writeAll → writeLabData), then
+//   1. every value in a Lab season file equals the published value (savant-api and savant-ext)
+//   2. every league and position percentile the Lab works out equals the published one, for
+//      every player-season and stat on file (a second calculation by different code: the Lab
+//      ranks raw value columns in src/lab/engine.js; savant-api.mjs ranks player rows)
+//   3. hand-checked cases, three of them against Basketball Reference
+//   4. a missing stat stays blank (never 0), presets name real stats, custom stats behave
+//   5. the failure case: with no connector files the Lab is skipped, not half-written, and the
+//      build is not failed
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { gunzipSync } from 'node:zlib'
+import { fileURLToPath } from 'node:url'
+import { writeSavantApi } from '../../scripts/lib/savant-api.mjs'
+import { writeLabData } from '../../scripts/lib/lab-data.mjs'
+import { evalFormula, filterRows, makeRanker, parseFormula, percentile } from '../../src/lab/engine.js'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const PUB = path.join(ROOT, 'public')
+const J = (f) => { const b = readFileSync(f); return JSON.parse((b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b).toString('utf8')) }
+const quiet = { log: () => {}, warn: () => {} }
+
+const dist = mkdtempSync(path.join(tmpdir(), 'lab-'))
+writeSavantApi({ publicDir: PUB, dist })
+const index = writeLabData({ publicDir: PUB, dist, ...quiet })
+const LAB = path.join(dist, 'lab-data/nba')
+const API = path.join(dist, 'savant-api/basketball/v1')
+const meta = J(path.join(LAB, 'meta.json'))
+const E = meta.entities.player
+const season = (s) => J(path.join(LAB, `player/${s}.json.gz`))
+const apiSeason = (s) => J(path.join(API, `seasons/${s}.json.gz`))
+
+test('the index lists NBA, and every NBA season has a file', () => {
+  assert.ok(index.sports.some((s) => s.sport === 'nba'))
+  assert.ok(E.seasons.length >= 40, 'NBA Savant has 1979-80 on')
+  for (const s of E.seasons) assert.ok(existsSync(path.join(LAB, `player/${s}.json.gz`)), s)
+})
+
+test('every value equals the published value, and every percentile equals the published percentile', () => {
+  let values = 0
+  let pcts = 0
+  for (const s of E.seasons) {
+    const d = season(s)
+    const api = apiSeason(s)
+    const R = makeRanker(d, E.stats, {})
+    assert.equal(d.id.length, api.players.length, `${s}: row count`)
+    api.players.forEach((p, i) => {
+      assert.equal(d.id[i], String(p.id), `${s}: row order`)
+      assert.equal(d.q[i], p.qualified ? 1 : 0, `${s} ${p.name}: qualified`)
+      for (const [k, c] of Object.entries(p.m)) {
+        if (!R.byKey.has(k)) continue
+        assert.equal(d.v[k][i], c[0], `${s} ${p.name} ${k}: value`)
+        assert.equal(R.pct(k, i, 'league'), c[1], `${s} ${p.name} ${k}: league percentile`)
+        assert.equal(R.pct(k, i, 'pos'), c[2], `${s} ${p.name} ${k}: position percentile`)
+        values++
+        pcts += 2
+      }
+      if (p.sv) assert.equal(d.v.sv[i], p.sv[0], `${s} ${p.name}: Savant value`)
+    })
+  }
+  assert.ok(values > 500000, `checked ${values} values`)
+  assert.ok(pcts > 1000000, `checked ${pcts} percentiles`)
+})
+
+test('the October additions carry the savant-ext values, and withheld stats stay out', () => {
+  let n = 0
+  for (const s of E.seasons) {
+    const f = path.join(PUB, 'savant-ext/s', `${s}.json`)
+    if (!existsSync(f)) continue
+    const x = J(f)
+    const d = season(s)
+    const keys = new Set(E.stats.map((m) => m.key))
+    d.id.forEach((id, i) => {
+      const r = x.players[id] && x.players[id].season
+      if (!r) return
+      x.keys.forEach((k, j) => {
+        if (!keys.has(k) || !r[j] || r[j][0] == null) return
+        if (x.withheld && x.withheld[k]) { assert.ok(!d.v[k], `${s} ${k} is withheld`); return }
+        assert.equal(d.v[k][i] + 0, r[j][0] + 0, `${s} ${id} ${k}`) // + 0: JSON writes -0 as 0
+        n++
+      })
+    })
+  }
+  assert.ok(n > 10000, `checked ${n} addition values`)
+})
+
+test('hand-checked cases (Basketball Reference agrees on the first three)', () => {
+  const at = (s, name) => { const d = season(s); const i = d.name.indexOf(name); assert.ok(i >= 0, `${name} in ${s}`); return [d, i] }
+  let [d, i] = at('2015-16', 'Stephen Curry')
+  assert.equal(d.v.ts[i], 0.669) // BR: TS% .669
+  assert.equal(d.v.tp3[i], 45.4) // BR: 3P% .454
+  ;[d, i] = at('2021-22', 'Nikola Jokić')
+  assert.equal(d.v.ts[i], 0.661) // BR: TS% .661
+  ;[d, i] = at('1987-88', 'Michael Jordan')
+  assert.equal(d.v.pts[i], 32.7) // NBA Savant card, points per 75
+  assert.equal(d.q[i], 1)
+  // Jordan's 1987-88 scoring tops the league that season
+  const R = makeRanker(d, E.stats, {})
+  assert.equal(R.pct('pts', i, 'league'), 99)
+})
+
+test('a stat a season never tracked is blank, never zero', () => {
+  const d = season(E.seasons[E.seasons.length - 1]) // 1979-80
+  for (const m of E.stats) {
+    if (m.since <= d.season) continue
+    const col = d.v[m.key]
+    if (col) assert.ok(col.every((v) => v == null), `${m.key} has values before ${m.since}`)
+  }
+})
+
+test('presets and chart starters name real stats', () => {
+  const keys = new Set(E.stats.map((s) => s.key))
+  for (const p of E.presets) for (const k of [p.rank, ...p.cols]) assert.ok(keys.has(k), `${p.name}: ${k}`)
+  for (const c of E.charts) assert.ok(keys.has(c[0]) && keys.has(c[1]), c[2])
+  assert.ok(keys.has(E.defaults.rank))
+})
+
+test('percentile: the pages\' midrank rule, held to 1..99, flipped when lower is better', () => {
+  const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  assert.equal(percentile(10, pool, false), 95)
+  assert.equal(percentile(1, pool, false), 5)
+  assert.equal(percentile(1, pool, true), 95)
+  assert.equal(percentile(5, [5, 5, 5, 5], false), 50)
+  assert.equal(percentile(100, [1, 2], false), 99)
+  assert.equal(percentile(5, [5], false), null)
+  assert.equal(percentile(null, pool, false), null)
+})
+
+test('custom stats: formulas and blends', () => {
+  const known = (k) => ['pts', 'tov', 'ast'].includes(k)
+  assert.equal(evalFormula(parseFormula('(ast + 2) * 3 / tov', known), (k) => ({ ast: 4, tov: 2 })[k]), 9)
+  assert.equal(evalFormula(parseFormula('-pts', known), () => 7), -7)
+  assert.equal(evalFormula(parseFormula('ast / tov', known), (k) => ({ ast: 4, tov: 0 })[k]), null, 'divide by zero is blank')
+  assert.equal(evalFormula(parseFormula('ast / tov', known), (k) => ({ ast: 4, tov: null })[k]), null, 'a missing part is blank')
+  assert.throws(() => parseFormula('ast / nope', known), /not a stat/)
+  assert.throws(() => parseFormula('ast; alert(1)', known), /not allowed/)
+  assert.throws(() => parseFormula('(ast', known), /bracket/)
+
+  // A blend of one stat at weight 1 is that stat's percentile.
+  const d = season('2015-16')
+  const R = makeRanker(d, E.stats, { customs: [{ key: 'my1', kind: 'blend', pool: 'league', parts: [{ key: 'ts', w: 1 }] }] })
+  const i = d.name.indexOf('Stephen Curry')
+  assert.equal(R.values('my1')[i], R.pct('ts', i, 'league'))
+  // A formula column equals the arithmetic on the published values.
+  const F = makeRanker(d, E.stats, { customs: [{ key: 'my1', kind: 'formula', expr: 'ast / tov' }] })
+  assert.equal(F.values('my1')[i], d.v.ast[i] / d.v.tov[i])
+})
+
+test('filters narrow rows; the cohort pool ranks within them', () => {
+  const d = season('2015-16')
+  const guards = filterRows(d, { qualOnly: true, pos: 'Guard' })
+  assert.ok(guards.length > 50 && guards.every((i) => d.pos[i] === 'Guard' && d.q[i]))
+  const R = makeRanker(d, E.stats, {})
+  const i = d.name.indexOf('Stephen Curry')
+  // vs qualified guards, the cohort percentile equals the published position percentile
+  assert.equal(R.pct('ts', i, 'cohort', guards), R.pct('ts', i, 'pos'))
+})
+
+test('failure case: no connector files means no Lab sport, and no thrown build', () => {
+  const empty = mkdtempSync(path.join(tmpdir(), 'lab-empty-'))
+  const warns = []
+  const out = writeLabData({ publicDir: PUB, dist: empty, log: () => {}, warn: (m) => warns.push(m) })
+  assert.equal(out.sports.length, 0)
+  assert.ok(warns.some((w) => /lab-data\/nba: SKIPPED/.test(w)))
+  assert.ok(!existsSync(path.join(empty, 'lab-data/nba/meta.json')))
+  rmSync(empty, { recursive: true, force: true })
+})
+
+test.after(() => rmSync(dist, { recursive: true, force: true }))
