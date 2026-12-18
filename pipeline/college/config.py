@@ -47,6 +47,23 @@ def R(key, label, group, kind, unit, what, formula, source, sample="", lower=Fal
 
 
 PER = "per possession, shown per 70 or per 100"
+# B113 (Dec 18 2026). On/off is a difference of two samples, on the floor and off it, and the thinner one
+# decides how much it means: a starter's off-court side is often under 150 possessions. Measured by
+# split-half reliability (pipeline/college/audit/onoff_settle.py, output
+# pipeline/college/audit/onoff-settle.json): 2024-25 and 2025-26, clean games split in two by game id,
+# 8,532 player pairs, reliability of half A against half B in bins of the thinner side, fitted to
+# r(n) = n / (n + k). The halves agree at r = 0.08 (on/off) and 0.12 (luck-adjusted) at a mean of 225
+# possessions on the thinner side. k is where reliability reaches one half, the same meaning as every
+# other settle point on the site: about 3,500 and 2,300 possessions. No college player reaches that in
+# a season, so every on/off bar is marked as settling and shows where it is likely to settle.
+# B114: stats with one garbage-time side only, so the toggle cannot move them. The card and the connector
+# say which side they always use instead of falling back silently. rapm*: rapm.py fits stints with garbage
+# time out. bi: the box line (aggregate.counts, garbage time in). min_share, pace, sos, def_faced: every
+# minute and possession he played. value: college_value reads each stat's garbage-in adjusted column.
+GT_SIDE = {"rapm": "out", "rapm_o": "out", "rapm_d": "out", "bi": "in", "value": "in", "min_share": "in", "pace": "in", "sos": "in", "def_faced": "in"}
+ONOFF_SETTLE = {"onoff": 3500, "onoff_luck": 2310}
+ONOFF_NOTE = ("Clean-lineup games only. It settles slowly: on the thinner side, on the floor or off it, the two halves of a season "
+              "agree at about 0.1, so it is always marked as settling and its likely value is shown.")
 STATS = [
     # ---------------------------------------------------------------- Impact
     R("rapm", "RAPM", "Impact", "skill", "sgn1", "Points per 100 possessions the player adds, on both ends, once the nine others on the floor are accounted for. The model's view, not a verdict.",
@@ -60,9 +77,9 @@ STATS = [
     R("bi", "Box impact", "Impact", "skill", "sgn1", "What the box line says RAPM should be. It is RAPM's prior, and the best read on a player with few possessions.",
       "Regression of pooled RAPM on per-possession points, assists, turnovers, rebounds, steals, blocks, fouls and shot mix", f"{ESPN}; fitted to {LIN}", "Reads every game.", n="poss"),
     R("onoff", "On/off", "Impact", "skill", "sgn1", "Team net rating with the player on the floor minus off. Raw: it does not know who else was out there.",
-      "Net per 100 on - net per 100 off. A possession and its points go to the ten on the floor for the offense's first logged play, with substitutions made in the dead ball before it applied first; a possession that starts with free throws goes to the ten at the foul; free throws inside a possession already under way stay with the ten that started it", LIN, "Clean-lineup games only.", family="court", start="2024-25", n="on_poss"),
+      "Net per 100 on - net per 100 off. A possession and its points go to the ten on the floor for the offense's first logged play, with substitutions made in the dead ball before it applied first; a possession that starts with free throws goes to the ten at the foul; free throws inside a possession already under way stay with the ten that started it", LIN, ONOFF_NOTE, family="court", start="2024-25", n="oo_n"),
     R("onoff_luck", "Luck-adjusted on/off", "Impact", "skill", "sgn1", "On/off with opponents' threes and free throws set to what they normally make: a cold shooting night by the other team does not count for the player.",
-      "On/off (each possession credited as on/off credits it), with opponent 3P% and FT% replaced by league averages", LIN, "Clean-lineup games only.", family="court", start="2024-25", n="on_poss"),
+      "On/off (each possession credited as on/off credits it), with opponent 3P% and FT% replaced by league averages", LIN, ONOFF_NOTE, family="court", start="2024-25", n="oo_n"),
     # ---------------------------------------------------------------- Scoring
     R("pts", "Points", "Scoring", "skill", "per", "Points scored, per 70 possessions (about one college game) or per 100.", "Points ÷ the player's possessions", ESPN, PER, n="poss"),
     R("ts", "True shooting %", "Scoring", "skill", "pct1", "Scoring efficiency with threes and free throws counted at their worth.", "Points ÷ 2(FGA + 0.475 FTA). College's free-throw factor is 0.475", ESPN, "Settles over shooting chances.", n="n_tsa"),

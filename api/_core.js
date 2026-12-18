@@ -174,6 +174,18 @@ export const NICK_GROUPS = ['pat patrick', 'mike michael', 'matt matthew', 'chri
   'phil philip phillip', 'rich richard rick ricky', 'chuck charles charlie', 'jeff jeffrey jeffery',
   'mitch mitchell', 'vince vincent', 'fred frederick freddie', 'ray raymond', 'walt walter',
   'trent trenton', 'kam kameron']
+// Names a player goes by that his league's files do not carry (B112, Dec 18 2026): "Budd Clark" found nobody,
+// because ESPN lists him as Adam Clark. One line per player, each with the source that says it, read by a person;
+// never guessed from a name. \`where\` names the Savant the player is in. A name found this way is OFFERED, like
+// another form of a first name (ALSO_KNOWN): the caller gets the candidate and his id, and every Adam Clark in
+// another league is offered too, so nothing opens on the alias alone. The CBB Savant page keeps its own lines
+// (ALIASES in tools/savant-cbb/page-src/05a-page.js); tools/savant-cbb/check.mjs holds the two together.
+export const ALIASES = [
+  { name: 'Budd Clark', is: 'Adam Clark', where: 'cbb', id: '5177275',
+    source: 'https://therebelwalk.com/2026/04/seton-hall-transfer-guard-adam-budd-clark-commits-to-ole-miss-mens-basketball/' },
+]
+const ALIAS = new Map()
+for (const a of ALIASES) { const k = norm(a.name); ALIAS.set(k, [...(ALIAS.get(k) || []), norm(a.is)]) }
 const NICK = new Map()
 for (const g of NICK_GROUPS) { const a = g.split(' '); for (const x of a) NICK.set(x, a.filter((y) => y !== x)) }
 // The query with its first name swapped for each of its other forms.
@@ -223,6 +235,7 @@ export function rank(rows, query, tiebreak = () => 0) {
   const qTokens = q.split(' ').filter(Boolean)
   if (!qTokens.length) return []
   const alts = variants(qTokens).map((t) => [t.join(' '), t])
+  for (const is of ALIAS.get(q) || []) alts.push([is, is.split(' ')])
   const out = []
   for (const row of rows) {
     let score = matchScore(q, qTokens, row)

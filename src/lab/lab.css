@@ -114,9 +114,13 @@
 .lab-count { font-style: normal; min-width: 18px; height: 18px; border-radius: 9px; background: var(--navy); color: #fff !important; font: 600 11px var(--mono); display: inline-grid; place-items: center; padding: 0 5px; }
 .lab-msg { font: 500 12.5px var(--sans); color: var(--navy); }
 .lab-sharewrap { position: relative; }
-.lab-menu { position: absolute; right: 0; top: 44px; z-index: 30; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px -12px rgba(0,0,0,.25); display: grid; min-width: 250px; padding: 5px; }
+.lab-menu { position: absolute; right: 0; top: 44px; z-index: 30; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px -12px rgba(0,0,0,.25); display: grid; min-width: 330px; padding: 5px; }
 .lab-menu button { text-align: left; font: 500 14px var(--sans); border: 0; background: none; padding: 10px 12px; border-radius: 8px; cursor: pointer; color: var(--ink); }
 .lab-menu button:hover { background: var(--bg3); }
+.lab-menurow { display: flex; align-items: stretch; gap: 2px; }
+.lab-menurow > button:first-child { flex: 1; white-space: nowrap; }
+.lab-menu .lab-menuside { color: var(--mut); font-weight: 600; font-size: 13px; padding: 10px 10px; }
+.lab-menunote { font: 400 12px var(--sans); color: var(--mut); padding: 4px 12px 8px; }
 
 /* filters drawer */
 .lab-drawer { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; padding: 16px 22px; background: var(--bg2); border-bottom: 1px solid var(--line); }

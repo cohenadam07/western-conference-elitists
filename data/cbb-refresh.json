@@ -1,6 +1,6 @@
 {
- "last_ok": "2026-12-18T04:56:43+00:00",
- "last_try": "2026-12-18T04:56:43+00:00",
+ "last_ok": "2026-12-18T17:10:42+00:00",
+ "last_try": "2026-12-18T17:10:42+00:00",
  "season": "2026-27",
  "source": "espn-cloud",
  "espn_fails": 0,
@@ -2437,7 +2437,7 @@
   "401937694"
  ],
  "pbp_rate": 0.9964,
- "lineup_rate": 0.956,
+ "lineup_rate": 0.9626,
  "coord_rate": 1.0,
  "cbbd_calls_month": 0,
  "ncaa_count": {
