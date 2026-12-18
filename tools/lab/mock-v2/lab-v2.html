@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WCE Lab concept v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFFFFF;--bg2:#FAFAFA;--bg3:#F4F4F5;--ink:#09090B;--mut:#52525B;--faint:#A1A1AA;--line:#E4E4E7;--line2:#F1F1F3;--navy:#22395A;--navy2:#2E4C77;
+--sans:'Geist',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
+.nav{height:60px;display:flex;align-items:center;gap:26px;padding:0 40px;border-bottom:1px solid var(--line);position:relative}
+.logo{display:flex;align-items:center;gap:10px;font:600 14px var(--sans);letter-spacing:-.01em}
+.logo b{width:28px;height:28px;border-radius:7px;background:var(--navy);color:#fff;display:grid;place-items:center;font:700 10px var(--sans)}
+.nav a{font:500 14px var(--sans);color:var(--mut);text-decoration:none}
+.nav a.on{color:var(--ink)}
+.nav .sp{flex:1}
+.kbtn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--faint);font:400 13px var(--sans);width:220px}
+.kbtn kbd{margin-left:auto;font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--mut)}
+.wrap{max-width:1240px;margin:0 auto;padding:36px 40px 56px}
+.top{display:flex;align-items:flex-end;gap:24px}
+h1{font:600 36px/1.1 var(--sans);letter-spacing:-.03em}
+.lede{color:var(--mut);font-size:16px;line-height:1.5;margin-top:8px}
+.top .sp{flex:1}
+.seg{display:inline-flex;background:var(--bg3);border-radius:10px;padding:3px;gap:2px}
+.seg span{display:flex;align-items:center;gap:7px;padding:7px 13px;border-radius:8px;font:500 13.5px var(--sans);color:var(--mut)}
+.seg span.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px rgba(0,0,0,.04)}
+.seg svg{width:15px;height:15px}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-top:26px}
+.tabs span{padding:0 0 12px;font:500 14px var(--sans);color:var(--mut);position:relative}
+.tabs span.on{color:var(--ink)}
+.tabs span.on:after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink);border-radius:2px}
+/* query */
+.query{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:22px;font:500 20px var(--sans);letter-spacing:-.015em;color:var(--mut)}
+.tk{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);font-weight:600}
+.tk:after{content:'';width:6px;height:6px;border-right:1.6px solid var(--faint);border-bottom:1.6px solid var(--faint);transform:rotate(45deg) translateY(-2px);margin-left:2px}
+.tk.hot{border-color:var(--navy);box-shadow:0 0 0 3px rgba(34,57,90,.12)}
+.bar{display:flex;align-items:center;gap:8px;margin-top:16px}
+.btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font:500 13px var(--sans);color:var(--ink);white-space:nowrap}
+.btn em{font-style:normal;color:var(--faint)}
+.btn.ghost{border-style:dashed;color:var(--mut)}
+.btn.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn svg{width:14px;height:14px}
+.bar .sp{flex:1}
+.ideas{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.ideas .lab{font:500 13px var(--sans);color:var(--faint);margin-right:2px}
+.idea{padding:5px 11px;border-radius:999px;background:var(--bg3);font:500 12.5px var(--sans);color:var(--mut)}
+.idea.on{background:var(--navy);color:#fff}
+/* card */
+.card{border:1px solid var(--line);border-radius:14px;margin-top:20px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.chead{display:flex;align-items:center;gap:16px;padding:18px 22px;border-bottom:1px solid var(--line)}
+.chead h2{font:600 17px var(--sans);letter-spacing:-.01em}
+.pool{font:400 13px var(--sans);color:var(--mut);margin-top:3px}
+.chead .sp{flex:1}
+.legend{display:flex;align-items:center;gap:8px;font:500 11.5px var(--sans);color:var(--faint)}
+.ramp{width:96px;height:6px;border-radius:3px;background:linear-gradient(90deg,#1C4E86,#C2C0B6,#BC3A2C)}
+table{width:100%;border-collapse:collapse}
+th{font:500 12px var(--sans);color:var(--faint);text-align:right;padding:11px 12px;white-space:nowrap;background:var(--bg2);border-bottom:1px solid var(--line)}
+th.l{text-align:left}
+th.main{color:var(--ink)}
+td{padding:10px 12px;border-bottom:1px solid var(--line2);font:500 14px var(--mono);font-feature-settings:"tnum";text-align:right;white-space:nowrap}
+td.l{text-align:left}
+td.rk{color:var(--faint);width:44px;text-align:center;font-size:13px}
+.who{display:flex;align-items:center;gap:12px}
+.face{display:inline-block;width:38px;height:38px;border-radius:50%;background:var(--bg3);overflow:hidden;flex:none;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.face img{position:absolute;left:50%;top:2px;width:140%;transform:translateX(-50%)}
+.face svg{position:absolute;inset:0}
+.nm{font:600 14.5px var(--sans);letter-spacing:-.01em;color:var(--ink)}
+.sub{font:400 12.5px var(--sans);color:var(--faint);margin-top:1px}
+.mb{position:relative;width:190px;height:26px;border-radius:6px;background:var(--bg3);overflow:hidden}
+.mb i{position:absolute;inset:0 auto 0 0;border-radius:6px}
+.mb b{position:absolute;left:10px;top:50%;transform:translateY(-50%);font:600 13px var(--mono);color:#fff}
+.mb s{position:absolute;right:9px;top:50%;transform:translateY(-50%);font:500 11px var(--mono);text-decoration:none}
+.cell{display:inline-flex;align-items:center;gap:8px}
+.pc{min-width:28px;height:20px;border-radius:5px;display:inline-grid;place-items:center;font:600 11px var(--mono);color:#fff;padding:0 5px}
+.foot{display:flex;align-items:center;gap:14px;padding:12px 22px;font:400 13px var(--sans);color:var(--mut);background:var(--bg2)}
+.foot .sp{flex:1}
+.foot a{color:var(--navy);font-weight:500}
+.note{font:400 12.5px/1.6 var(--sans);color:var(--faint);margin-top:14px}
+/* start */
+.starts{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;margin-top:22px}
+.start{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}
+.start .ill{height:200px;background:var(--bg2);border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+.start .tx{padding:18px 20px 20px}
+.start h3{font:600 19px/1.25 var(--sans);letter-spacing:-.02em}
+.start p{color:var(--mut);font-size:14.5px;line-height:1.5;margin-top:6px}
+.start .go{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font:500 14px var(--sans);color:var(--navy)}
+.sec{display:flex;align-items:center;gap:10px;margin-top:34px;margin-bottom:12px}
+.sec h4{font:600 15px var(--sans);letter-spacing:-.01em}
+.live{display:inline-flex;align-items:center;gap:6px;font:500 12px var(--sans);color:var(--mut)}
+.live i{width:7px;height:7px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 3px rgba(34,197,94,.18)}
+.rgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.ritem{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
+.ritem .q{font:600 14.5px/1.35 var(--sans);letter-spacing:-.01em}
+.ritem .m{font:400 12.5px var(--sans);color:var(--faint);margin-top:6px;display:flex;justify-content:space-between}
+.faces{display:flex;margin-top:10px}
+.faces .face{width:26px;height:26px;margin-right:-7px;box-shadow:0 0 0 2px #fff}
+/* chart */
+.ctabs{display:flex;gap:4px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--bg2);align-items:center}
+.ctab{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:7px;font:500 13px var(--sans);color:var(--mut)}
+.ctab.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px rgba(0,0,0,.04)}
+.ctab svg{width:14px;height:14px}
+.poslg{display:flex;gap:14px;font:500 12.5px var(--sans);color:var(--mut);margin-left:auto}
+.poslg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.cwrap{position:relative}
+.dock{position:absolute;right:18px;bottom:62px;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px -6px rgba(0,0,0,.15);overflow:hidden}
+.dock span{width:36px;height:36px;display:grid;place-items:center;border-bottom:1px solid var(--line);font:500 17px var(--sans);color:var(--mut)}
+.dock span:last-child{border:0}
+.tip{position:absolute;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:232px;box-shadow:0 12px 32px -10px rgba(0,0,0,.25)}
+.tip .r1{display:flex;gap:10px;align-items:center}
+.tip .t1{font:600 14px var(--sans)}
+.tip .t2{font:400 12px var(--sans);color:var(--faint)}
+.tip .t3{display:flex;justify-content:space-between;font:500 13px var(--mono);margin-top:8px;color:var(--mut)}
+.tip .t3 span:last-child{color:var(--ink);font-weight:600}
+/* phone */
+.phone{width:390px;height:844px;background:#fff;border-radius:46px;border:10px solid #0A0A0A;overflow:hidden;position:relative;box-shadow:0 30px 60px -30px rgba(0,0,0,.35)}
+.pnav{height:52px;display:flex;align-items:center;padding:0 18px;gap:10px;border-bottom:1px solid var(--line);margin-top:10px}
+.pwrap{padding:16px}
+.pq{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font:500 16px var(--sans);color:var(--mut)}
+.pq .tk{font-size:15px;padding:6px 10px}
+.pcards{display:flex;flex-direction:column;margin-top:12px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.prow{display:flex;align-items:center;gap:11px;padding:11px 13px;border-bottom:1px solid var(--line2)}
+.prow:last-child{border:0}
+.prow .rk{font:500 12px var(--mono);color:var(--faint);width:16px}
+.prow .pb{height:5px;border-radius:3px;background:var(--bg3);margin-top:6px;position:relative;overflow:hidden}
+.prow .pb i{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.prow .val{font:600 16px var(--mono);text-align:right}
+.prow .pp{font:500 11px var(--mono);color:var(--faint);text-align:right;margin-top:1px}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:250px;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px -10px rgba(0,0,0,.25);padding:10px 16px 30px}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sheet h5{font:600 17px var(--sans);letter-spacing:-.01em}
+.search{display:flex;align-items:center;gap:8px;background:var(--bg3);border-radius:10px;padding:10px 12px;margin:12px 0 10px;color:var(--faint);font:400 15px var(--sans)}
+.opt{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;border-bottom:1px solid var(--line2);font:500 15px var(--sans)}
+.opt small{display:block;font:400 12.5px var(--sans);color:var(--faint);margin-top:2px}
+.opt.on .ck{width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:12px}
+.dim{position:absolute;inset:0;background:rgba(9,9,11,.35)}
+</style></head>
+<body>
+<div id="app"></div>
+<script>
+const D = {"through":"2026-12-17","n":285,"rows":[{"name":"Victor Wembanyama","team":"SAS","pos":"Center","id":"1641705","vals":{"sv":[206,99,false],"pts":[36.7,99,false],"ts":[0.627,93,false],"usg":[37.3,99,false],"ast":[18.8,66,false],"reb75":[14.2,98,false],"bpm":[16,99,false]}},{"name":"Cooper Flagg","team":"DAL","pos":"Wing","id":"1642843","vals":{"sv":[131,99,false],"pts":[26.5,97,false],"ts":[0.594,71,false],"usg":[29.4,95,false],"ast":[35.8,96,false],"reb75":[7,66,false],"bpm":[7.9,98,false]}},{"name":"Luka Dončić","team":"LAL","pos":"Guard","id":"1629029","vals":{"sv":[120,99,false],"pts":[35.5,99,false],"ts":[0.609,83,false],"usg":[38.8,99,false],"ast":[37.7,97,false],"reb75":[6.5,62,false],"bpm":[8,98,false]}},{"name":"Giannis Antetokounmpo","team":"MIA","pos":"Forward","id":"203507","vals":{"sv":[116,99,false],"pts":[29.6,98,false],"ts":[0.631,95,false],"usg":[30.6,97,false],"ast":[29.4,88,false],"reb75":[14,98,false],"bpm":[8.3,99,false]}},{"name":"Dyson Daniels","team":"ATL","pos":"Wing","id":"1630700","vals":{"sv":[98,98,false],"pts":[10.2,9,false],"ts":[0.5428129921,12,true],"usg":[13.1,12,false],"ast":[24.1,80,false],"reb75":[9,83,false],"bpm":[3.7,91,false]}},{"name":"Nikola Jokić","team":"DEN","pos":"Center","id":"203999","vals":{"sv":[95,98,false],"pts":[23.8,89,false],"ts":[0.612,86,false],"usg":[26.9,91,false],"ast":[38.9,98,false],"reb75":[10.3,88,false],"bpm":[7.3,97,false]}},{"name":"Jamal Murray","team":"DEN","pos":"Guard","id":"1627750","vals":{"sv":[87,98,false],"pts":[25.7,95,false],"ts":[0.653,98,false],"usg":[25.9,87,false],"ast":[21.7,76,false],"reb75":[4.4,28,false],"bpm":[5.2,94,false]}},{"name":"Karl-Anthony Towns","team":"NYK","pos":"Center","id":"1626157","vals":{"sv":[87,98,false],"pts":[23.9,89,false],"ts":[0.6255470498,92,true],"usg":[25.2,85,false],"ast":[19.3,67,false],"reb75":[14.8,99,false],"bpm":[6.6,96,false]}},{"name":"Alperen Sengun","team":"HOU","pos":"Center","id":"1630578","vals":{"sv":[85,97,false],"pts":[24.5,91,false],"ts":[0.627,93,false],"usg":[25.9,87,false],"ast":[33.6,95,false],"reb75":[9.9,87,false],"bpm":[7.7,97,false]}},{"name":"Stephen Curry","team":"GSW","pos":"Guard","id":"201939","vals":{"sv":[79,97,false],"pts":[37.8,99,false],"ts":[0.6670982753,99,true],"usg":[33,99,false],"ast":[24.5,82,false],"reb75":[4.4,28,false],"bpm":[13.9,99,false]}},{"name":"Zion Williamson","team":"NOP","pos":"Forward","id":"1629627","vals":{"sv":[78,96,false],"pts":[24.6,91,false],"ts":[0.658,99,false],"usg":[24.1,81,false],"ast":[14.5,51,false],"reb75":[6,53,false],"bpm":[3.8,92,false]}},{"name":"Bam Adebayo","team":"MIA","pos":"Center","id":"1628389","vals":{"sv":[77,96,false],"pts":[21,81,false],"ts":[0.5850843487,61,true],"usg":[21.3,70,false],"ast":[15.4,55,false],"reb75":[9,83,false],"bpm":[3.7,91,false]}}],"sc":[["Precious Achiuwa","SAC","Forward",14.9,0.5585576826,500,"1630173"],["Darius Acuff Jr.","SAC","Guard",24.1,0.507,922,"1643411"],["Bam Adebayo","MIA","Center",21,0.5850843487,866,"1628389"],["Santi Aldama","DAL","Forward",16.6908716,0.5849730709,272,"1630583"],["Nickeil Alexander-Walker","ATL","Guard",22.3,0.552,793,"1629638"],["Grayson Allen","CHA","Guard",18.3,0.6009388688,585,"1628960"],["Jarrett Allen","CLE","Center",16.1,0.6479904185,674,"1628386"],["Nate Ament","MIL","Forward",13.3,0.56537396,477,"1643417"],["Christian Anderson","CHA","Guard",16.8,0.5790666667,380,"1643515"],["Giannis Antetokounmpo","MIA","Forward",29.6,0.631,775,"203507"],["OG Anunoby","NYK","Forward",18,0.5914561812,704,"1628384"],["Deni Avdija","POR","Wing",25.9,0.601,823,"1630166"],["Ace Bailey","UTA","Forward",16.3,0.556,856,"1642846"],["LaMelo Ball","MIN","Guard",21.9,0.5475774339,609,"1630163"],["Mo Bamba","UTA","Center",14.1,0.6250288525,338,"1628964"],["Desmond Bane","ORL","Guard",20.7,0.6090052627,819,"1630217"],["Dominick Barlow","PHI","Forward",13.86947677,0.5940944594,186,"1631230"],["Scottie Barnes","TOR","Forward",29,0.563,699,"1630567"],["RJ Barrett","TOR","Wing",22.4,0.5579532295,562,"1629628"],["Charles Bassey","GSW","Center",19.2,0.629672522,420,"1629646"],["Jamison Battle","TOR","Wing",17.4,0.6032577321,506,"1642419"],["Joan Beringer","MIN","Center",10.7,0.6278542788,437,"1642866"],["Saddiq Bey","NOP","Wing",17.4,0.5543097754,820,"1630180"],["Goga Bitadze","ORL","Center",11.3,0.6338764242,415,"1629048"],["Anthony Black","ORL","Guard",16.2,0.558720117,655,"1641710"],["Leaky Black","SAC","Wing",7.8,0.5405975778,350,"1641778"],["Devin Booker","PHX","Guard",26.4,0.591,911,"1626164"],["Cameron Boozer","MEM","Forward",18.8,0.5634775677,494,"1643409"],["Christian Braun","DEN","Guard",14.3,0.5988571484,760,"1631128"],["Trevon Brazile","DEN","Forward",12,0.5980007463,420,"1642350"],["Mikal Bridges","NYK","Wing",13.6,0.5549328706,795,"1628969"],["Miles Bridges","PHX","Forward",18.2,0.5792547587,749,"1628970"],["Dillon Brooks","PHX","Wing",21.8,0.586,779,"1628415"],["Jaylen Brown","PHI","Wing",22.2,0.5631671739,557,"1627759"],["Mikel Brown Jr.","BKN","Guard",20.7,0.558,569,"1643414"],["Jalen Brunson","NYK","Guard",26.8,0.534,951,"1628973"],["Brayden Burries","MIL","Guard",18.4,0.559,668,"1643415"],["Matas Buzelis","CHI","Wing",19.4,0.609,737,"1641824"],["Kentavious Caldwell-Pope","PHI","Wing",9.1,0.5717816901,670,"203484"],["Toumani Camara","POR","Forward",14.7,0.5769255795,853,"1641739"],["Bub Carrington","WAS","Guard",10,0.5648577049,323,"1642267"],["Wendell Carter Jr.","ORL","Center",14.2,0.6205680689,787,"1628976"],["Alex Caruso","OKC","Wing",14.6,0.5710689581,430,"1627936"],["Stephon Castle","SAS","Wing",20.5,0.561,847,"1642264"],["Julian Champagnie","SAS","Wing",13.1,0.5825602432,783,"1630577"],["Max Christie","DAL","Guard",13,0.5840271009,372,"1631108"],["Sidy Cissoko","POR","Wing",10.9,0.5668891258,695,"1631321"],["Nic Claxton","CHI","Center",13.9,0.6016171544,334,"1629651"],["Walter Clayton Jr.","DAL","Guard",16.3,0.5609714647,410,"1642383"],["Donovan Clingan","POR","Center",14.8,0.6033693144,743,"1642270"],["Noah Clowney","BKN","Forward",13.1,0.5652137376,604,"1641730"],["Isaiah Collier","UTA","Guard",15.83854769,0.5671115392,294,"1642268"],["John Collins","DET","Center",17.5,0.6120520946,669,"1628381"],["Ryan Conwell","MIA","Guard",15.3,0.5797094092,482,"1643553"],["Bilal Coulibaly","WAS","Wing",9.8,0.555130137,622,"1641731"],["Cedric Coward","MEM","Guard",21,0.591431783,798,"1642907"],["Cade Cunningham","DET","Guard",25.4,0.5721256512,522,"1630595"],["Stephen Curry","GSW","Guard",37.8,0.6670982753,383,"201939"],["Dyson Daniels","ATL","Wing",10.2,0.5428129921,807,"1630700"],["Anthony Davis","WAS","Forward",25.6,0.592,834,"203076"],["DeMar DeRozan","DEN","Guard",17.5,0.5577874239,481,"201942"],["Moussa Diabate","CHA","Forward",13.1,0.6121860714,666,"1631217"],["Ousmane Dieng","MIL","Forward",13.53946097,0.5461573591,301,"1631172"],["Luka Dončić","LAL","Guard",35.5,0.609,801,"1629029"],["Luguentz Dort","ATL","Forward",13.7,0.5370325424,566,"1629652"],["Ayo Dosunmu","MIN","Guard",19.9,0.612,928,"1630245"],["Kris Dunn","DEN","Guard",9.2,0.5657074267,592,"1627739"],["Ryan Dunn","PHX","Forward",9.6,0.5753029153,413,"1642346"],["Kevin Durant","HOU","Wing",23.6,0.642,899,"201142"],["AJ Dybantsa","WAS","Forward",18.2,0.504,792,"1643407"],["Egor Demin","BKN","Guard",17.4,0.5526463055,445,"1642856"],["Tari Eason","HOU","Forward",15.9,0.5791322334,644,"1631106"],["Zach Edey","MEM","Center",15.6,0.6269229396,453,"1641744"],["VJ Edgecombe","PHI","Guard",14.1,0.5457179205,926,"1642845"],["Keon Ellis","BKN","Guard",8,0.5518824765,467,"1631165"],["Joel Embiid","PHI","Center",22.2,0.56749223,669,"203954"],["Jeremiah Fears","NOP","Guard",17.6,0.497,853,"1642847"],["Cooper Flagg","DAL","Wing",26.5,0.594,876,"1642843"],["Kingston Flemings","ATL","Guard",11.2,0.5528663636,515,"1643412"],["De'Aaron Fox","SAS","Guard",15.3,0.581132631,653,"1628368"],["Daniel Gafford","DAL","Center",15.9,0.6573919207,624,"1629655"],["Darius Garland","LAC","Guard",22.2,0.5862992508,806,"1629636"],["Keyonte George","UTA","Guard",21.9,0.594,920,"1641718"],["Kyshawn George","WAS","Guard",18.4,0.58,901,"1642273"],["Paul George","BOS","Forward",22.4,0.5632857513,635,"202331"],["Josh Giddey","CHI","Guard",13,0.5431182012,685,"1630581"],["Shai Gilgeous-Alexander","OKC","Guard",32.7,0.574,855,"1628983"],["Collin Gillespie","PHX","Guard",14.9,0.5750579509,641,"1631221"],["Rudy Gobert","MIN","Center",10.4,0.5899443644,777,"203497"],["Jordan Goodwin","PHX","Guard",13.3,0.5413430268,463,"1630692"],["Aaron Gordon","LAC","Forward",12.6,0.5751335149,649,"203932"],["Jerami Grant","MEM","Wing",17.4,0.5893425791,398,"203924"],["Allen Graves","TOR","Forward",11.8,0.5654588147,506,"1643512"],["AJ Green","MIL","Guard",14.5,0.622518848,432,"1631260"],["Draymond Green","GSW","Forward",5.7,0.5400869351,544,"203110"],["Jalen Green","NOP","Guard",17.4,0.5253617924,690,"1630224"],["Javonte Green","DET","Guard",14,0.5888882983,397,"1629750"],["Josh Green","UTA","Guard",8,0.5859308135,398,"1630182"],["Quentin Grimes","LAL","Guard",15.3,0.5989818094,702,"1629656"],["Rui Hachimura","DEN","Forward",17.1,0.5844731928,654,"1629060"],["Tyrese Haliburton","IND","Guard",25.5,0.5917123153,213,"1630169"],["James Harden","CLE","Guard",20.5,0.6036709148,842,"201935"],["Dylan Harper","SAS","Guard",22.4,0.586707393,634,"1642844"],["Josh Hart","NYK","Wing",9.7,0.5375032397,689,"1628404"],["Isaiah Hartenstein","OKC","Center",10.6,0.5930882025,637,"1628392"],["Sam Hauser","BOS","Forward",14.1,0.5958569021,580,"1630573"],["Jordan Hawkins","CHI","Guard",15.96607882,0.5388574257,228,"1641722"],["Jaxson Hayes","UTA","Center",14.9,0.6752582377,557,"1629637"],["Scoot Henderson","POR","Guard",16.3,0.5385623846,674,"1630703"],["Taylor Hendricks","MEM","Forward",16.5,0.5792699165,410,"1641707"],["Tyler Herro","MIL","Guard",23.6,0.579,809,"1629639"],["Mario Hezonja","CLE","Forward",15.8,0.5601444476,410,"1626209"],["Buddy Hield","CHI","Guard",19.9,0.6184686441,469,"1627741"],["Jrue Holiday","POR","Guard",17.4,0.5810964132,617,"201950"],["Ronald Holland II","DET","Forward",13.4,0.5294603264,387,"1641842"],["Al Horford","GSW","Center",8.9,0.5463919921,375,"201143"],["Kevin Huerter","DET","Wing",13.2,0.5395191787,669,"1628989"],["De'Andre Hunter","SAC","Wing",15.6,0.555964024,789,"1629631"],["Bones Hyland","MIN","Guard",25.4,0.6060284444,482,"1630538"],["Oso Ighodaro","PHX","Center",9.1,0.6003622042,553,"1642345"],["Brandon Ingram","LAC","Wing",21.01890068,0.5470237311,288,"1627742"],["Kyrie Irving","DAL","Guard",22.5,0.541,614,"202681"],["Isaiah Jackson","LAC","Center",16.4,0.6220348022,407,"1630543"],["Quenton Jackson","IND","Guard",15.5,0.5836539802,442,"1631245"],["Kasparas Jakucionis","MIL","Guard",16.9,0.5900312168,320,"1642857"],["LeBron James","PHI","Forward",19.6,0.604,722,"2544"],["Sion James","CHA","Guard",7.5,0.5249745379,556,"1642883"],["Jaime Jaquez Jr.","MIL","Wing",18.5,0.5680326465,664,"1631170"],["Daniss Jenkins","DET","Guard",17.7,0.5596883035,814,"1642450"],["Ty Jerome","MEM","Guard",27.2,0.5783805485,554,"1629660"],["Isaiah Joe","DET","Guard",20.3,0.6191716189,389,"1630198"],["Cameron Johnson","DEN","Wing",15.6,0.5668284024,590,"1629661"],["Jalen Johnson","ATL","Forward",21,0.5667401225,694,"1630552"],["Keldon Johnson","SAS","Forward",12.9,0.5564252936,582,"1629640"],["Tre Johnson","WAS","Guard",15.2,0.5315589859,474,"1642848"],["Morez Johnson Jr.","DAL","Center",12.9,0.5619314817,451,"1643516"],["Nikola Jokić","DEN","Center",23.8,0.612,870,"203999"],["Herbert Jones","NOP","Guard",8.6,0.4961092888,651,"1630529"],["Spencer Jones","DEN","Forward",8.745181605,0.590156333,195,"1642461"],["Tre Jones","CHI","Guard",20.7,0.6023657215,529,"1630200"],["Derrick Jones Jr.","DEN","Wing",14.1,0.5988225381,667,"1627884"],["Ryan Kalkbrenner","CHA","Center",9.3,0.6766946876,420,"1641750"],["Luke Kennard","PHX","Guard",15.4,0.6326073817,362,"1628379"],["Walker Kessler","LAL","Center",14.3,0.6332110222,799,"1631117"],["Jonathan Kuminga","MIN","Wing",15.9,0.544,865,"1630228"],["Kyle Kuzma","MIL","Forward",16.2,0.559891634,630,"1628398"],["Jake LaRavia","LAL","Forward",9.1,0.567523931,645,"1631222"],["Zach LaVine","SAC","Guard",21.7,0.6141321237,589,"203897"],["Pelle Larsson","MIA","Guard",13.5,0.5950283262,613,"1641796"],["Yaxel Lendeborg","GSW","Wing",21.4,0.568,831,"1642865"],["Damian Lillard","POR","Guard",24.7,0.581,538,"203081"],["Brook Lopez","LAC","Center",19.1,0.5806340479,606,"201572"],["Trey Lyles","MIN","Forward",12.9,0.587125088,583,"1626168"],["Khaman Maluach","PHX","Center",15,0.6168006145,506,"1642863"],["Sandro Mamukelashvili","LAL","Center",14.2,0.590994759,551,"1630572"],["Aday Mara","OKC","Center",16.9,0.6171996473,493,"1643530"],["Lauri Markkanen","UTA","Forward",19.8,0.5842363906,361,"1628374"],["Naji Marshall","DAL","Guard",16.2,0.5583238095,530,"1630230"],["Caleb Martin","DAL","Guard",10.3,0.577940625,432,"1628997"],["Karlo Matkovic","NOP","Forward",12.2,0.6044751235,320,"1631255"],["Tyrese Maxey","PHI","Guard",25.1,0.605,947,"1630178"],["Miles McBride","NYK","Guard",13.8,0.5716970226,378,"1630540"],["Jared McCain","OKC","Guard",18.5,0.5567397693,739,"1642272"],["CJ McCollum","ATL","Guard",18.9,0.5631701204,369,"203468"],["Jaden McDaniels","MIN","Forward",17.9,0.611,920,"1630183"],["De'Anthony Melton","GSW","Guard",15.5,0.5471867747,558,"1629001"],["Sam Merrill","CLE","Wing",12.3,0.5974021387,510,"1630241"],["Brandon Miller","CHA","Wing",23.6,0.483,730,"1641706"],["Yves Missi","NOP","Center",8.9,0.5561349527,331,"1642274"],["Ajay Mitchell","OKC","Wing",21.2,0.56,708,"1642349"],["Davion Mitchell","MIA","Guard",15.9,0.592192365,921,"1630558"],["Donovan Mitchell","CLE","Guard",26.3,0.596,881,"1628378"],["Evan Mobley","CLE","Center",18.6,0.6035270309,514,"1630596"],["Malik Monk","SAC","Guard",17.2,0.5594752518,339,"1628370"],["Ja Morant","POR","Guard",21,0.5510135613,361,"1629630"],["Trey Murphy III","BKN","Wing",18.3,0.5978234984,593,"1630530"],["Dejounte Murray","PHX","Guard",15.8,0.5606887375,358,"1627749"],["Jamal Murray","DEN","Guard",25.7,0.653,830,"1627750"],["Keegan Murray","SAC","Forward",12.8,0.5228807436,521,"1631099"],["Kris Murray","MEM","Wing",8.4,0.5482663451,456,"1631200"],["Collin Murray-Boyles","TOR","Forward",15.4,0.5850401703,469,"1642867"],["Svi Mykhailiuk","UTA","Wing",12.1,0.5546458333,465,"1629004"],["Pete Nance","MIL","Forward",12.33902863,0.6023077788,226,"1631250"],["Grant Nelson","BKN","Forward",12.92610566,0.5768413385,157,"1641761"],["Andrew Nembhard","IND","Guard",14.3,0.5530077,748,"1629614"],["Aaron Nesmith","IND","Guard",15.4,0.5629352622,689,"1630174"],["Georges Niang","GSW","Forward",12.4,0.5380640926,475,"1627777"],["Jusuf Nurkić","UTA","Center",13.02490129,0.5762411909,190,"203994"],["Royce O'Neale","CHA","Wing",9.3,0.5669924748,349,"1626220"],["Josh Okogie","UTA","Guard",7.8,0.5367811027,444,"1629006"],["Onyeka Okongwu","ATL","Center",16.3,0.587594792,770,"1630168"],["Isaac Okoro","CHI","Wing",11.4,0.5661581783,653,"1630171"],["Kelly Oubre Jr.","IND","Wing",18.3,0.582573601,653,"1626162"],["Micah Peavy","OKC","Wing",6.8,0.4954768703,306,"1642877"],["Darryn Peterson","UTA","Guard",18.2,0.523,826,"1643408"],["Brandin Podziemski","GSW","Guard",18.2,0.600066612,790,"1641764"],["Jakob Poeltl","TOR","Center",15,0.6314618626,633,"1627751"],["Jordan Poole","BKN","Guard",20.1,0.5796805176,463,"1629673"],["Michael Porter Jr.","NOP","Wing",21.5,0.5978126614,843,"1629008"],["Bobby Portis Jr.","MIA","Forward",14.3,0.5546651859,482,"1626171"],["Norman Powell","CHI","Guard",24.1,0.594684636,469,"1626181"],["Payton Pritchard","BOS","Guard",17.9,0.5689731878,679,"1630202"],["Tyrese Proctor","CLE","Guard",13.6,0.5623605011,483,"1642878"],["Derik Queen","NOP","Center",19.2,0.5674102886,617,"1642852"],["Neemias Queta","BOS","Center",16.8,0.6414179068,598,"1629674"],["Immanuel Quickley","TOR","Guard",18.8,0.5571002543,744,"1630193"],["Julius Randle","BKN","Forward",24.6,0.609,883,"203944"],["Austin Reaves","LAL","Guard",25.1,0.6230555768,724,"1630559"],["Paul Reed","DET","Center",16.2,0.6166911012,537,"1630194"],["Naz Reid","CHA","Center",19.2,0.479,813,"1629675"],["Will Richard","GSW","Guard",11.1,0.5821139752,423,"1642954"],["Zaccharie Risacher","DAL","Wing",13.5,0.5516890413,619,"1642258"],["Duncan Robinson","DET","Forward",19.1,0.5902876242,565,"1629130"],["Mitchell Robinson","BOS","Center",10.3,0.6274958831,374,"1629011"],["Ryan Rollins","MIL","Guard",16.5,0.5532478072,647,"1631157"],["Domantas Sabonis","SAC","Center",15.8,0.6137557229,748,"1627734"],["Kobe Sanders","LAC","Wing",12.6,0.5566023529,443,"1642920"],["Gui Santos","GSW","Forward",15.1,0.5886186553,460,"1630611"],["Alex Sarr","WAS","Center",13.8,0.5665558099,678,"1642259"],["Baylor Scheierman","BOS","Guard",13,0.5945389289,532,"1631248"],["Dennis Schröder","CHA","Guard",12.7,0.5286146044,352,"203471"],["Alperen Sengun","HOU","Center",24.5,0.627,792,"1630578"],["Brice Sensabaugh","UTA","Wing",20.3,0.5820223991,587,"1641729"],["Collin Sexton","LAL","Guard",21,0.5821008882,435,"1629012"],["Landry Shamet","NYK","Guard",14.9,0.6138783756,767,"1629013"],["Terrence Shannon Jr","MIN","Guard",19.4,0.5901961977,543,"1630545"],["Emanuel Sharp","SAC","Guard",11.1,0.5592235294,432,"1643567"],["Day'Ron Sharpe","BKN","Center",12.9,0.6123328895,668,"1630549"],["Jamal Shead","TOR","Guard",12.2,0.5181281846,597,"1642347"],["Reed Sheppard","HOU","Guard",16.7,0.5631118695,466,"1642263"],["Pascal Siakam","IND","Forward",24.7,0.592,815,"1627783"],["Anfernee Simons","PHI","Guard",15.7,0.5692459145,611,"1629014"],["Javon Small","MEM","Guard",18.1,0.5816478609,366,"1642914"],["Marcus Smart","HOU","Guard",10.7,0.5356422271,469,"203935"],["Jalen Smith","CHI","Center",17.6,0.6059642477,585,"1630188"],["Jabari Smith Jr.","HOU","Forward",17.6,0.5839277436,875,"1631095"],["Cam Spencer","MEM","Guard",19.2,0.6391034828,709,"1642285"],["Isaiah Stewart","MEM","Center",20.6,0.6161910497,415,"1630191"],["Bennett Stirtz","OKC","Guard",15.5,0.5963620915,515,"1642892"],["Julian Strawther","DEN","Guard",22,0.5718078212,144,"1631124"],["Max Strus","LAC","Wing",10.8,0.5469562933,458,"1629622"],["Jalen Suggs","ORL","Guard",13.7,0.5420015104,478,"1630591"],["Jayson Tatum","BOS","Wing",28.4,0.57,844,"1628369"],["Meleek Thomas","CLE","Guard",19,0.5815464,490,"1643509"],["Amen Thompson","HOU","Guard",19.4,0.6112601961,849,"1641708"],["Ausar Thompson","DET","Wing",14.1,0.5560611584,746,"1641709"],["Klay Thompson","MIA","Guard",20.5,0.5685481016,613,"202691"],["Matisse Thybulle","LAL","Wing",10.4,0.5745793103,630,"1629680"],["Obi Toppin","IND","Forward",18.9,0.6019318023,488,"1630167"],["Karl-Anthony Towns","NYK","Center",23.9,0.6255470498,818,"1626157"],["Nolan Traore","BKN","Guard",20.9,0.5443762682,312,"1642849"],["Myles Turner","MIL","Center",10.6,0.5655246596,497,"1626167"],["Jaylon Tyson","CLE","Wing",10.5,0.5513859661,385,"1642281"],["Fred VanVleet","HOU","Guard",15.7,0.5679374046,649,"1627832"],["Devin Vassell","SAS","Guard",13.9,0.5670689711,815,"1630170"],["Dean Wade","PHI","Forward",6.3,0.5725447625,423,"1629731"],["Keaton Wagler","LAC","Guard",19.1,0.5515270718,522,"1643413"],["Franz Wagner","ORL","Forward",25.7,0.561,818,"1630532"],["Moritz Wagner","BKN","Center",18.88060671,0.6103505554,290,"1629021"],["Jarace Walker","IND","Wing",11.2,0.5184831182,352,"1641716"],["Jordan Walsh","BOS","Forward",13.4,0.5958936201,381,"1641775"],["Ja'Kobe Walter","TOR","Guard",13.1,0.569890134,812,"1642266"],["Kel'el Ware","MIL","Center",16.7,0.5791981429,621,"1642276"],["P.J. Washington","DAL","Forward",16.5,0.5614731131,670,"1629023"],["Trendon Watford","NOP","Forward",12.74965795,0.5835279994,262,"1630570"],["Peyton Watson","CLE","Forward",14.3,0.5342449446,623,"1631212"],["Jaylen Wells","MEM","Wing",14.9,0.5779291416,721,"1642377"],["Victor Wembanyama","SAS","Center",36.7,0.627,818,"1641705"],["Coby White","CHA","Guard",26.2,0.5729128052,462,"1629632"],["Derrick White","BOS","Guard",16.8,0.5414943324,758,"1628401"],["Aaron Wiggins","ATL","Guard",18.8,0.563,656,"1630598"],["Andrew Wiggins","MIA","Wing",12.4,0.5596979423,626,"203952"],["Brandon Williams","GSW","Guard",24.4,0.5675063738,297,"1630314"],["Grant Williams","CHA","Forward",13.54838508,0.5775933171,249,"1629684"],["Jaylin Williams","OKC","Center",10.07067798,0.5672398938,190,"1631119"],["Kenrich Williams","OKC","Forward",13.4,0.564367967,581,"1629026"],["Patrick Williams","CHI","Forward",11.8,0.5387035225,372,"1630172"],["Ziaire Williams","LAL","Wing",13.8,0.5921285333,504,"1630533"],["Robert Williams III","POR","Center",11.7,0.644820397,346,"1629057"],["Zion Williamson","NOP","Forward",24.6,0.658,838,"1629627"],["Caleb Wilson","CHI","Forward",20.6,0.5549681609,308,"1643410"],["Danny Wolf","BKN","Guard",14.5,0.5960986301,509,"1642874"],["Trae Young","WAS","Guard",18.2,0.5834891996,920,"1629027"],["Ivica Zubac","IND","Center",16.3,0.6070982156,567,"1627826"],["Tristan da Silva","ORL","Wing",17.8,0.5925940265,682,"1641783"]],"stats":{"sv":{"label":"Savant value","unit":"num0","lower":false},"pts":{"label":"Points / 75","unit":"num1","lower":false},"ts":{"label":"True shooting %","unit":"pct3","lower":false},"usg":{"label":"Usage %","unit":"pct1","lower":false},"ast":{"label":"Assist %","unit":"pct1","lower":false},"reb75":{"label":"Rebounds / 75","unit":"num1","lower":false},"bpm":{"label":"Box Plus/Minus","unit":"sgn","lower":false}},"presets":["Best shooters","Top playmakers","Rim protectors","3-and-D wings","Savant value","Young risers","High-usage efficiency","Glass cleaners"],"nstats":210};
+const S = new URLSearchParams(location.search).get('s') || 'board';
+const colorAt = (p) => { if (p == null) return '#C2C0B6'; const LO=[28,78,134],MID=[194,192,182],HI=[188,58,44]; const t=Math.max(0,Math.min(100,p))/100; const mix=(a,b,u)=>a.map((x,i)=>Math.round(x+(b[i]-x)*u)); const c=t<.5?mix(LO,MID,t/.5):mix(MID,HI,(t-.5)/.5); return `rgb(${c})` };
+const fmt = (u,v) => u==='pct3' ? '.'+String(Math.round(v*1000)).padStart(3,'0') : u==='pct1' ? v.toFixed(1)+'%' : u==='num1' ? v.toFixed(1) : u==='num0' ? String(Math.round(v)) : u==='sgn' ? (v>=0?'+':'−')+Math.abs(v).toFixed(1) : String(v);
+const POS = { Guard:'#22395A', Wing:'#C2A263', Forward:'#3E7A6E', Center:'#BC3A2C' };
+const ord = (n) => n + (n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
+const url = (id) => `https://cdn.nba.com/headshots/nba/latest/260x190/${id}.png`;
+const SIL = '<svg viewBox="0 0 38 38"><circle cx="19" cy="15" r="7" fill="#D4D4D8"/><path d="M5 38c1-9 7-13 14-13s13 4 14 13z" fill="#D4D4D8"/></svg>';
+const face = (id, sz) => `<span class="face" ${sz?`style="width:${sz}px;height:${sz}px"`:''}>${SIL}<img src="${url(id)}" alt="" onerror="this.remove()"></span>`;
+const THROUGH = 'Dec 17';
+const I = {
+  table:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h12M2 8h12M2 12h12"/></svg>',
+  chart:'<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="4" cy="11" r="1.6"/><circle cx="7" cy="7" r="1.6"/><circle cx="11" cy="9" r="1.6"/><circle cx="12.5" cy="4" r="1.6"/></svg>',
+  bars:'<svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="3" width="11" height="2.2" rx="1"/><rect x="2" y="7" width="8" height="2.2" rx="1"/><rect x="2" y="11" width="5" height="2.2" rx="1"/></svg>',
+  dist:'<svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="10" width="2" height="4"/><rect x="5" y="6" width="2" height="8"/><rect x="8" y="3" width="2" height="11"/><rect x="11" y="7" width="2" height="7"/></svg>',
+  trend:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12l4-4 3 2 5-6"/></svg>',
+  vs:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4v8M13 4v8M3 8h10"/></svg>',
+  share:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 2v8M4.5 5.5 8 2l3.5 3.5M3 9v4h10V9"/></svg>',
+  plus:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v10M3 8h10"/></svg>',
+  spark:'<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z"/></svg>',
+  search:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>',
+};
+const nav = () => `<div class="nav"><div class="logo"><b>WCE</b>Western Conference Elitists</div><a>NBA</a><a>College</a><a>NFL</a><a>UFC</a><a class="on">Lab</a><a>Dynasty</a><a>Read</a><div class="sp"></div><span class="kbtn">${I.search} Search players, teams…<kbd>⌘K</kbd></span></div>`;
+const sportTabs = () => `<div class="tabs">${['NBA','College hoops','NFL','College football','International','UFC'].map((s,i)=>`<span class="${i?'':'on'}">${s}</span>`).join('')}</div>`;
+const modeSeg = (m) => `<div class="seg"><span class="${m==='t'?'on':''}">${I.table}Leaderboard</span><span class="${m==='c'?'on':''}">${I.chart}Chart</span></div>`;
+const keys = ['sv','pts','ts','usg','ast','reb75','bpm'];
+
+function board(){
+  const R = D.rows.slice(0,10), max = D.rows[0].vals.sv[0];
+  return nav() + `<div class="wrap"><div class="top"><div><h1>Lab</h1><div class="lede">Rank or chart any stat on every Savant, against the pool you choose.</div></div><div class="sp"></div>${modeSeg('t')}</div>
+  ${sportTabs()}
+  <div class="query">Rank <span class="tk">Players</span> in <span class="tk">2026-27</span> by <span class="tk hot">Savant value</span> compared with <span class="tk">the whole league</span></div>
+  <div class="ideas"><span class="lab">Ideas:</span>${D.presets.slice(0,7).map(p=>`<span class="idea ${p==='Savant value'?'on':''}">${p}</span>`).join('')}</div>
+  <div class="card"><div class="chead"><div><h2>Savant value leaders</h2><div class="pool">Percentiles vs qualified NBA players, 2026-27 (${D.n}) · data through ${THROUGH}</div></div><div class="sp"></div>
+  <span class="btn"><em>Position</em> All</span><span class="btn"><em>Show</em> Top 25</span><span class="btn ghost">${I.plus} Filter</span><span class="btn">${I.spark} Your own stat</span><span class="btn navy">${I.share} Share</span></div>
+  <table><thead><tr><th>#</th><th class="l">Player</th><th class="l main">Savant value</th>${keys.slice(1).map(k=>`<th>${D.stats[k].label}</th>`).join('')}<th style="width:10px"></th></tr></thead><tbody>
+  ${R.map((r,i)=>{ const [v,p]=r.vals.sv; return `<tr><td class="rk">${i+1}</td><td class="l"><div class="who">${face(r.id)}<div><div class="nm">${r.name}</div><div class="sub">${r.team} · ${r.pos}</div></div></div></td>
+  <td class="l"><div class="mb"><i style="width:${Math.max(8,v/max*100)}%;background:${colorAt(p)}"></i><b>${fmt('num0',v)}</b><s style="color:${v/max>.85?'#fff':'#71717A'}">${ord(p)}</s></div></td>
+  ${keys.slice(1).map(k=>{const [v,p,e]=r.vals[k]; return `<td><span class="cell">${fmt(D.stats[k].unit,v)}${e?'<sup style="color:#A1A1AA;font-size:9px">◆</sup>':''}<span class="pc" style="background:${colorAt(p)}">${p}</span></span></td>`}).join('')}<td></td></tr>`}).join('')}
+  </tbody></table>
+  <div class="foot"><span>Showing 10 of ${D.n} · small tags are percentiles · ◆ small sample, shown where it is likely to settle</span><div class="sp"></div><div class="legend">Low<span class="ramp"></span>High</div><a>Show all ${D.n}</a></div></div>
+  <div class="note">Concept with real NBA Savant data through ${THROUGH}, 2026.</div></div>`;
+}
+
+function start(){
+  const top=D.rows.slice(0,5), max=D.rows[0].vals.sv[0];
+  const ill1 = `<div style="position:absolute;inset:22px 26px">${top.map((r,i)=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">${face(r.id,26)}<div style="height:22px;border-radius:5px;width:${Math.max(30,r.vals.sv[0]/max*78)}%;background:${colorAt(r.vals.sv[1])};display:flex;align-items:center;padding-left:8px;font:600 11.5px var(--mono);color:#fff">${r.vals.sv[0]}</div><span style="font:500 12px var(--sans);color:var(--mut)">${r.name.split(' ').slice(-1)}</span></div>`).join('')}</div>`;
+  const pts = D.sc; const xs=pts.map(p=>p[3]), ys=pts.map(p=>p[4]); const x0=5,x1=45,y0=.45,y1=.75;
+  const ill2 = `<svg viewBox="0 0 340 200" width="100%" height="200">${pts.map(p=>`<circle cx="${14+(p[3]-x0)/(x1-x0)*312}" cy="${186-(Math.max(y0,Math.min(y1,p[4]))-y0)/(y1-y0)*172}" r="${2+Math.sqrt(p[5])/11}" fill="${POS[p[2]]}" fill-opacity=".6"/>`).join('')}</svg>`;
+  const ill3 = `<div style="position:absolute;inset:0;display:grid;place-items:center"><div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;width:250px;box-shadow:0 6px 20px -10px rgba(0,0,0,.2)"><div style="font:500 12px var(--sans);color:var(--faint)">Your stat</div><div style="font:600 15px var(--sans);margin:4px 0 10px">Efficient volume</div><div style="font:500 13px var(--mono);background:var(--bg3);border-radius:8px;padding:8px 10px;color:var(--ink)">pts × ts</div><div style="display:flex;gap:6px;margin-top:10px"><span class="idea">Blend</span><span class="idea on">Formula</span></div></div></div>`;
+  const pop = [['Best shooters','Leaderboard',[3,9,6]],['Points vs true shooting','Scatter',[0,2,9]],['Rim protectors, centers only','Leaderboard',[0,5,7]],['Young risers, 23 and under','Leaderboard',[1,4,8]]];
+  return nav() + `<div class="wrap"><div class="top"><div><h1>Lab</h1><div class="lede">Rank or chart any stat on every Savant, against the pool you choose. Pick a starting point; you can change anything after.</div></div></div>
+  ${sportTabs()}
+  <div class="starts">
+   <div class="start"><div class="ill">${ill1}</div><div class="tx"><h3>Who's the best at something?</h3><p>Rank every NBA player on any of ${D.nstats} stats, or on several at once.</p><span class="go">Build a leaderboard →</span></div></div>
+   <div class="start"><div class="ill">${ill2}</div><div class="tx"><h3>Plot any stat against any other</h3><p>See every player at once, then zoom in on anyone.</p><span class="go">Make a chart →</span></div></div>
+   <div class="start"><div class="ill">${ill3}</div><div class="tx"><h3>Invent your own stat</h3><p>Blend percentiles or write a formula, then rank everyone on it.</p><span class="go">Open the stat maker →</span></div></div>
+  </div>
+  <div class="sec"><h4>Popular right now</h4><span class="live"><i></i>From what readers ran in the last 7 days</span></div>
+  <div class="rgrid">${pop.map(([q,k,ix])=>`<div class="ritem"><div class="q">${q}</div><div class="faces">${ix.map(j=>face(D.rows[j].id,26)).join('')}</div><div class="m"><span>NBA · 2026-27 · ${k}</span></div></div>`).join('')}</div>
+  <div class="note">Concept with real NBA Savant data through ${THROUGH}, 2026. Popular cards are placeholders here; the built version counts real runs.</div></div>`;
+}
+
+function chart(){
+  const W=1158,H=600,L=64,Rr=24,T=24,B=50;
+  const pts=D.sc; const x0=5,x1=45,y0=.45,y1=.75;
+  const X=v=>L+(v-x0)/(x1-x0)*(W-L-Rr), Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+  const xs=pts.map(p=>p[3]), ys=pts.map(p=>p[4]);
+  const mx=xs.reduce((a,b)=>a+b)/xs.length, my=ys.reduce((a,b)=>a+b)/ys.length;
+  let g='';
+  for(let v=x0;v<=x1;v+=5) g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="#F1F1F3"/><text x="${X(v)}" y="${H-B+20}" text-anchor="middle" font-family="Geist Mono" font-size="11.5" fill="#A1A1AA">${v}</text>`;
+  for(let v=y0;v<=y1+1e-9;v+=.05) g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#F1F1F3"/><text x="${L-10}" y="${Y(v)+4}" text-anchor="end" font-family="Geist Mono" font-size="11.5" fill="#A1A1AA">.${Math.round(v*1000)}</text>`;
+  g+=`<line x1="${X(mx)}" x2="${X(mx)}" y1="${T}" y2="${H-B}" stroke="#A1A1AA" stroke-dasharray="3 4"/><line x1="${L}" x2="${W-Rr}" y1="${Y(my)}" y2="${Y(my)}" stroke="#A1A1AA" stroke-dasharray="3 4"/>`;
+  g+=`<text x="${X(mx)+6}" y="${T+14}" font-family="Geist" font-size="11.5" fill="#A1A1AA">League average</text>`;
+  const lab=[...pts].sort((a,b)=>b[3]-a[3]).slice(0,7).map(p=>p[0]);
+  g+=[...pts].sort((a,b)=>a[5]-b[5]).filter(p=>!lab.includes(p[0])).map(p=>`<circle cx="${X(p[3])}" cy="${Y(Math.max(y0,Math.min(y1,p[4])))}" r="${3+Math.sqrt(p[5])/7}" fill="${POS[p[2]]}" fill-opacity=".5" stroke="#fff" stroke-width="1"/>`).join('');
+  const idOf = (n) => (D.ids||{})[n];
+  let faces='';
+  const used=[]; pts.filter(p=>lab.includes(p[0])).sort((a,b)=>Y(a[4])-Y(b[4])).forEach(p=>{ const cx=X(p[3]); let cy=Y(p[4]); const r=17; const near=used.find(u=>Math.abs(u[0]-cx)<45&&Math.abs(u[1]-cy)<38); const ly=near?near[1]+40:cy; used.push([cx,ly]); g+=`<circle cx="${cx}" cy="${cy}" r="${r+2}" fill="${POS[p[2]]}"/>${near?`<line x1="${cx}" y1="${cy}" x2="${cx+r+4}" y2="${ly}" stroke="#A1A1AA"/>`:''}<text x="${cx+r+8}" y="${ly+4}" font-family="Geist" font-size="12.5" font-weight="600" fill="#09090B">${p[0].split(' ').slice(-1)}</text>`; faces+=`<div style="position:absolute;left:${cx-r}px;top:${cy-r}px">${face(p[6], r*2)}</div>`; });
+  g+=`<text x="${(L+W-Rr)/2}" y="${H-10}" text-anchor="middle" font-family="Geist" font-size="12.5" font-weight="500" fill="#52525B">Points per 75 possessions →</text><text transform="translate(16 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle" font-family="Geist" font-size="12.5" font-weight="500" fill="#52525B">True shooting % →</text>`;
+  const hp=pts.find(p=>p[0]==='Stephen Curry');
+  const tx=X(hp[3])-262, ty=Y(hp[4])-150;
+  return nav() + `<div class="wrap"><div class="top"><div><h1>Lab</h1><div class="lede">Rank or chart any stat on every Savant, against the pool you choose.</div></div><div class="sp"></div>${modeSeg('c')}</div>
+  ${sportTabs()}
+  <div class="query">Plot <span class="tk">Players</span> in <span class="tk">2026-27</span>: <span class="tk hot">Points / 75</span> against <span class="tk">True shooting %</span></div>
+  <div class="ideas"><span class="lab">Ideas:</span><span class="idea">Usage vs efficiency</span><span class="idea">Assists vs turnovers</span><span class="idea">Blocks vs rebounds</span><span class="idea">Savant value by age</span></div>
+  <div class="card"><div class="ctabs"><span class="ctab on">${I.chart}Scatter</span><span class="ctab">${I.bars}Ranked bars</span><span class="ctab">${I.dist}Distribution</span><span class="ctab">${I.vs}Then vs now</span><span class="ctab">${I.trend}Careers</span><div class="poslg">${Object.entries(POS).map(([k,c])=>`<span><i style="background:${c}"></i>${k}</span>`).join('')}</div></div>
+  <div class="chead" style="border:0;padding-bottom:4px"><div><h2>Who scores a lot, and efficiently?</h2><div class="pool">Every qualified NBA player, 2026-27 (${D.n}) · bubble size is minutes · data through ${THROUGH} · scroll to zoom, arrow keys to move</div></div><div class="sp"></div><span class="btn"><em>Colour</em> Position</span><span class="btn"><em>Size</em> Minutes</span><span class="btn ghost">${I.plus} Highlight</span><span class="btn navy">${I.share} Share</span></div>
+  <div class="cwrap"><svg width="${W}" height="${H}" style="display:block">${g}</svg>${faces}
+  <div class="tip" style="left:${tx}px;top:${ty}px"><div class="r1">${face(hp[6],34)}<div><div class="t1">${hp[0]}</div><div class="t2">${hp[1]} · ${hp[2]} · ${Math.round(hp[5])} min</div></div></div><div class="t3"><span>Points / 75</span><span>${hp[3].toFixed(1)}</span></div><div class="t3"><span>True shooting</span><span>.${Math.round(hp[4]*1000)}</span></div></div>
+  <div class="dock"><span>+</span><span>−</span><span style="font-size:14px">⤢</span></div></div></div>
+  <div class="note">Concept with real NBA Savant data through ${THROUGH}, 2026 (${D.n} qualified players).</div></div>`;
+}
+
+function phone(){
+  const R=D.rows.slice(0,8), max=D.rows[0].vals.sv[0];
+  const pf=(inner)=>`<div class="phone"><div class="pnav"><div class="logo"><b>WCE</b>Lab</div><div style="flex:1"></div><span style="color:var(--mut)">${I.search}</span></div>${inner}</div>`;
+  const list=(n)=>`<div class="pcards">${R.slice(0,n).map((r,i)=>{const [v,p]=r.vals.sv;return `<div class="prow"><span class="rk">${i+1}</span>${face(r.id,40)}<div style="flex:1;min-width:0"><div class="nm" style="font-size:14.5px">${r.name}</div><div class="sub">${r.team} · ${r.pos}</div><div class="pb"><i style="width:${v/max*100}%;background:${colorAt(p)}"></i></div></div><div><div class="val">${v}</div><div class="pp">${ord(p)}</div></div></div>`}).join('')}</div>`;
+  const head=`<div class="pwrap"><div class="seg" style="width:100%"><span class="on" style="flex:1;justify-content:center">${I.table}Leaderboard</span><span style="flex:1;justify-content:center">${I.chart}Chart</span></div>
+   <div class="pq" style="margin-top:14px">Rank <span class="tk">NBA players</span> in <span class="tk">2026-27</span> by <span class="tk hot">Savant value</span></div>
+   <div style="display:flex;gap:6px;margin-top:12px"><span class="btn"><em>vs</em> League</span><span class="btn ghost">${I.plus} Filter</span><span class="btn navy" style="margin-left:auto">${I.share}</span></div>
+   <div class="pool" style="margin-top:12px;font-size:12.5px">vs qualified NBA players, 2026-27 · thru ${THROUGH}</div>`;
+  const a=pf(head+list(7)+`</div>`);
+  const b=pf(head+list(2)+`</div><div class="dim"></div><div class="sheet"><div class="grab"></div><h5>Rank by</h5><div class="search">${I.search} Search ${D.nstats} stats</div>
+   <div style="display:flex;gap:6px;overflow:hidden">${['All','Context','Offense','Rebounding','Defense','Value'].map((c,i)=>`<span class="idea ${i===5?'on':''}" style="flex:none">${c}</span>`).join('')}</div>
+   ${[['Savant value','Points added above replacement level',1],['Savant value per 100','Per 100 possessions, vs average at his position'],['Box Plus/Minus','Points per 100 possessions over average'],['VORP','Value over replacement player'],['Win Shares / 48','Wins produced per 48 minutes'],['On/Off net','Team margin per 100, on vs off']].map(([t,s,on])=>`<div class="opt ${on?'on':''}"><div>${t}<small>${s}</small></div>${on?'<span class="ck">✓</span>':''}</div>`).join('')}</div>`);
+  return `<div style="display:flex;gap:56px;justify-content:center;padding:48px;background:#F4F4F5">${a}${b}</div>`;
+}
+document.getElementById('app').innerHTML = ({board,start,chart,phone})[S]();
+</script></body></html>
