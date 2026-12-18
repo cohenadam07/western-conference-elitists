@@ -32,12 +32,12 @@ const ZONE = { 'Restricted Area': 'ra', 'In The Paint (Non-RA)': 'pt', 'Mid-Rang
 // NBA.com tracking and hustle, game by game (the Mac saves each day: pipeline/basketball/tracking_games.py;
 // the cloud publishes it as nba.tracking_games). The names are the bundle's own columns.
 export const TRACK_COLS = ['drives', 'drive_fgm', 'drive_fga', 'drive_ftm', 'drive_fta', 'drive_pts', 'drive_passes', 'drive_ast', 'drive_tov', 'drive_pf',
-  'passes', 'passes_recv', 'pot_ast', 'ast_pts', 'sec_ast', 'ft_ast',
-  'touches', 'fc_touches', 'poss_min', 'elbow_touches', 'post_touches', 'paint_touches', 'elbow_pts', 'post_pts', 'paint_pts',
-  'cs_fgm', 'cs_fga', 'cs_fg3m', 'cs_fg3a', 'cs_pts', 'pu_fgm', 'pu_fga', 'pu_fg3m', 'pu_fg3a', 'pu_pts',
-  'rim_dfgm', 'rim_dfga', 'oreb_ch', 'dreb_ch', 'reb_ch', 'oreb_contest', 'dreb_contest',
-  'miles', 'miles_off', 'miles_def', 'speed',
-  'contests', 'contests_2', 'contests_3', 'deflections', 'charges', 'screen_ast', 'screen_ast_pts', 'loose_balls', 'box_outs', 'box_outs_off', 'box_outs_def']
+  'passes', 'passes_recv', 'pot_ast', 'ast_pts', 'sec_ast', 'ft_ast', 'touches', 'fc_touches', 'poss_min', 'dribbles',
+  'touch_sec', 'elbow_touches', 'post_touches', 'paint_touches', 'elbow_pts', 'post_pts', 'paint_pts', 'post_fgm', 'post_fga', 'paint_fgm',
+  'paint_fga', 'cs_fgm', 'cs_fga', 'cs_fg3m', 'cs_fg3a', 'cs_pts', 'pu_fgm', 'pu_fga', 'pu_fg3m', 'pu_fg3a',
+  'pu_pts', 'rim_dfgm', 'rim_dfga', 'oreb_ch', 'dreb_ch', 'reb_ch', 'oreb_contest', 'dreb_contest', 'reb_ch_defer', 'feet',
+  'miles_off', 'miles_def', 'speed', 'speed_off', 'speed_def', 'contests', 'contests_2', 'contests_3', 'deflections', 'charges',
+  'screen_ast', 'screen_ast_pts', 'loose_balls', 'loose_balls_off', 'loose_balls_def', 'box_outs', 'box_outs_off', 'box_outs_def']
 export const ROLL_SPORTS = {
   nba: { table: 'player_games', shots: 'shots', tracking: 'tracking_games', seasons: 10, entity: 'player' },
 }

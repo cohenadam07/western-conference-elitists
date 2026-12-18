@@ -1220,6 +1220,7 @@ function RollView({ E, st, set, sport, season, files, ranked, rowInfo, chartRef,
   // a stat a season does not record: say so, never draw it as zero
   const need = (stat.needs || [])[0]
   const recorded = !need || seasons.some((s) => data[s].games.some((gs) => gs.some((g) => g[need] != null)))
+  const trackThrough = seasons.map((s) => index && index.info && index.info[s] && index.info[s].tracking ? [s, index.info[s].tracking.through] : null).filter(Boolean)
   const off = seasons.map((s) => index && index.info && index.info[s] && index.info[s].shots && index.info[s].shots.off ? [s, index.info[s].shots.off, index.info[s].games] : null).filter(Boolean)
   return (
     <div>
@@ -1242,7 +1243,8 @@ function RollView({ E, st, set, sport, season, files, ranked, rowInfo, chartRef,
         {stat.kind === 'rate' && <span><i className="dash" style={{ borderTopColor: 'var(--navy)' }} />Under {stat.minDen} attempts in the window</span>}
         <span className="lab-faint">{series.length > 1 ? 'Tap a line or a card to focus one player' : ''}</span>
       </p>
-      {!recorded && <p className="lab-empty">{stat.label} is not recorded for {seasons.join(' or ')}. {need === 'sh' ? 'Shot-chart stats need the NBA shot chart for the season.' : need === 'as_m' ? 'Assisted makes are recorded from 2026-27 on.' : need === 'pfd' ? 'Fouls drawn are not in the season in progress (its box scores come from ESPN, which does not list them); finished seasons have them.' : ''}</p>}
+      {!recorded && <p className="lab-empty">{stat.label} is not recorded for {seasons.join(' or ')}. {need === 'sh' ? 'Shot-chart stats need the NBA shot chart for the season.' : need === 'as_m' ? 'Assisted makes are recorded from 2026-27 on.' : need === 'pfd' ? 'Fouls drawn are not in the season in progress (its box scores come from ESPN, which does not list them); finished seasons have them.' : stat.track ? 'NBA.com publishes its tracking and hustle numbers only as season totals, so WCE saves them game by game, starting in 2026-27.' : ''}</p>}
+      {recorded && stat.track && trackThrough.length > 0 && <p className="lab-faint">NBA tracking, saved game by game: {trackThrough.map(([s0, t]) => `${s0} through ${t}`).join('; ')}. A window that holds a game without it is not drawn.</p>}
       {recorded && need === 'sh' && off.length > 0 && <p className="lab-faint">In {off.map(([s0, k, n0]) => `${s0} the shot chart and the box score disagree on ${k} of ${n0.toLocaleString()} player-games`).join('; ')}. Shot-chart stats follow the shot chart.</p>}
       {recorded && <RollChart svgRef={chartRef} width={width} height={narrow ? 380 : Math.round(Math.min(520, width * 0.5))} series={series} league={league}
         xTicks={xTicks} breaks={byGames ? [] : cal.breaks} stat={statC} focus={focus} xName={byGames ? 'His games' : 'Date'}

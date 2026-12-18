@@ -23,7 +23,7 @@ import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { writeAll } from '../../scripts/lib/savant-api.mjs'
-import { addShots, checkAgainstSeason, fetchPublished, packRollSeason, writeLabGames } from '../../scripts/lib/lab-games.mjs'
+import { TRACK_COLS, addShots, addTracking, checkAgainstSeason, fetchPublished, packRollSeason, writeLabGames } from '../../scripts/lib/lab-games.mjs'
 import { ROLL_STATS, baseline, dayNum, gameScore, hotCold, leagueLine, peaks, rollWindows, unpack } from '../../src/lab/roll.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -308,3 +308,34 @@ test('failure cases: no download, a wrong checksum, a blank cell or a mismatch i
 })
 
 test.after(() => rmSync(dist, { recursive: true, force: true }))
+
+test('tracking games: joined by player and game; a game without a row, or after the date, is blank, never zero', () => {
+  const pack = {
+    season: '2026-27', cols: ['d', 't', 'o', 'h', 'min'], dates: ['2026-12-01', '2026-12-02', '2026-12-03'], teams: ['AAA', 'BBB'],
+    id: ['1', '2'], name: ['A', 'B'],
+    g: [[[0, 0, 1, 1, 30], [1, 0, 1, 0, 20]], [[0, 1, 0, 0, 10], [2, 1, 0, 1, 5]]],
+    _gid: [['g1', 'g2'], ['g1', 'g3']],
+  }
+  const row = (gid, date, pid, v) => [gid, date, pid, 'x', 'AAA', 'BBB', ...TRACK_COLS.map((c) => (c === 'deflections' ? v : 1))]
+  const doc = (rows) => ({ schema: 1, table: 'tracking_games', season: '2026-27', through: '2026-12-02',
+    columns: ['game_id', 'date', 'player_id', 'player', 'team', 'opponent', ...TRACK_COLS], rows })
+  const ok = addTracking(pack, doc([row('g1', '2026-12-01', 1, 3), row('g2', '2026-12-02', 1, null), row('g1', '2026-12-01', 2, 0)]))
+  const C = Object.fromEntries(ok.cols.map((c, i) => [c, i]))
+  assert.equal(ok.tracking.missing, 0)
+  assert.equal(ok.g[0][0][C.deflections], 3)
+  assert.equal(ok.g[0][1][C.deflections], null, 'a blank cell stays blank')
+  assert.equal(ok.g[1][0][C.deflections], 0, 'a real zero stays zero')
+  assert.equal(ok.g[1][1][C.deflections], null, 'a game after the tracking date is blank')
+  // windows: a 2-game window holding the blank game is not drawn for deflections
+  const games = unpack({ ...ok, g: ok.g })
+  const w = rollWindows(games[0], stat('deflect'), { by: 'g', n: 2 }, 'g')
+  assert.equal(w.length, 0)
+  assert.equal(rollWindows(games[0], stat('deflect'), { by: 'g', n: 1 }, 'g').map((p) => p.v).join(), '3')
+  // a player-game through the date with no row: over 2% of them and the season ships without tracking
+  assert.throws(() => addTracking(pack, doc([row('g1', '2026-12-01', 1, 3), row('g1', '2026-12-01', 2, 0)])), /1 of 3 player-games/)
+  // a tracking row with no player-game, or two rows for one game, is refused
+  assert.throws(() => addTracking(pack, doc([row('g1', '2026-12-01', 1, 3), row('g2', '2026-12-02', 1, 1), row('g1', '2026-12-01', 2, 0), row('g1', '2026-12-01', 3, 0)])), /not in the box score/)
+  assert.throws(() => addTracking(pack, doc([row('g1', '2026-12-01', 1, 3), row('g1', '2026-12-01', 1, 3)])), /two tracking rows/)
+  // every tracking stat names the columns it reads, and each is a bundle column or derived from one
+  for (const st of ROLL_STATS.nba.filter((x) => x.track)) for (const c of st.needs) assert.ok(TRACK_COLS.includes(c), `${st.key} needs ${c}`)
+})
