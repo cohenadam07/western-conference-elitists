@@ -140,6 +140,17 @@ def check_tables(season):
             if (extra != 0).any():
                 probs.append(f"{season}: {int((extra != 0).sum())} player-games have {k} in the shots and no row")
     facts["player_game_mismatches"] = off
+    # shot types and locations that cannot be: a three called a dunk, tip or layup is the play text's names
+    # leaking into the type (a "Dunkley" made every shot a dunk until 1.7.0); a shot on the hoop is ESPN's
+    # no-location placeholder, which rebuild.py clears
+    S = pd.read_pickle(os.path.join(d, "shots.pkl"))
+    rimthree = int(((S.three.astype(int) == 1) & S.fam.isin(["dunk", "tip", "layup"])).sum())
+    hoop = int(((S.x == 25) & (S.y == 0)).sum())
+    facts["threes_typed_rim"], facts["shots_on_hoop"] = rimthree, hoop
+    if rimthree:
+        probs.append(f"{season}: {rimthree} threes typed dunk, tip or layup")
+    if hoop:
+        probs.append(f"{season}: {hoop} shots still sit on the hoop (25, 0)")
     # assists at the rim and on threes are parts of his assists
     if "c_ast" in P:
         parts = P.c_ast.fillna(0) + P.g_ast.fillna(0) - (P.c_ast_rim.fillna(0) + P.g_ast_rim.fillna(0) + P.c_ast_three.fillna(0) + P.g_ast_three.fillna(0))
