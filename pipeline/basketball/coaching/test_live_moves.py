@@ -28,7 +28,8 @@ S = "2026-27"
 MOVES = ([("2026-11-28", "WAS", "keefebr01c", "fired", "u", "n"), ("2026-11-28", "WAS", "caporad99c", "interim", "u", "n"),
           ("2026-12-03", "SAC", "woodsmi01c", "interim", "u", "n"),
           ("2026-06-23", "DAL", "maydu99c", "hired", "u", "n"),          # a summer hire: the registry has him
-          ("2026-12-10", "CHO", "nobody99c", "interim", "u", "n")],      # Basketball-Reference's code, no page for him
+          ("2026-12-10", "CHO", "nobody99c", "interim", "u", "n"),       # Basketball-Reference's code, no page for him
+          ("2027-10-20", "SAC", "leech01c", "hired", "u", "n")],         # next season's move: not this season's games
          ("fired", "mutual", "resigned"), ("hired", "interim"))
 COACHES = {k: {} for k in ("chrisdo01c", "woodsmi01c", "keefebr01c", "caporad99c", "maydu99c", "leech01c")}
 

@@ -236,10 +236,12 @@ def late_moves(season, logs, ten_by, coaches, moves=None):
         if first[r["team"]] is None or r["date"] < first[r["team"]]:
             first[r["team"]] = r["date"]
     out = defaultdict(list)
+    last_day = f"{int(season[:4]) + 1}-06-30"
+    played = {(r["team"], r["date"]) for r in logs}
     for m in sorted(moves, key=lambda m: m[0]):
         day, br_team, slug, kind = m[:4]
         fr = TM.franchise(br_team) or br_team
-        if kind not in hire or first[fr] is None or day < first[fr]:
+        if kind not in hire or first[fr] is None or day < first[fr] or day > last_day:
             continue
         if any(t["coach"] == slug for t in ten_by.get((season, fr), ())):
             continue
@@ -247,7 +249,10 @@ def late_moves(season, logs, ten_by, coaches, moves=None):
             log(f"::warning::{season} {fr}: {slug} ({kind} {day}) has no coach page; his games stay the coach of record's")
             continue
         out[fr].append((day, slug))
-        log(f"{season} {fr}: {slug} from {day} ({kind}), ahead of the registry (B83)")
+        # the date alone cannot say who coached a game played on the day of the move; it stays the old coach's
+        # (Washington, Nov 28 2026: Keefe relieved after that night's loss). Said here so a morning move is seen.
+        same = " (the game that day stays the old coach's)" if (fr, day) in played else ""
+        log(f"{season} {fr}: {slug} from {day} ({kind}), ahead of the registry (B83){same}")
     return dict(out)
 
 
