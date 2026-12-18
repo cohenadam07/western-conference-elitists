@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-18",
+    "product": "WCE",
+    "text": "Bug fixes",
+    "to": "/"
+  },
+  {
+    "date": "2026-12-18",
     "product": "WCE Lab",
     "version": "1.1.0",
     "text": "A simpler, cleaner Lab: pick what you want to do, then build it in one sentence. Real photos on every leaderboard and chart, a Popular right now list of what readers are opening, one Filters panel, and a phone layout made for thumbs",
@@ -40,12 +46,6 @@
     "version": "3.1.0",
     "text": "A Leaders tab on the Records board: everyone who holds an all-time record right now, ranked by how many they hold across every city, the top five, live while it's open",
     "to": "/hoops"
-  },
-  {
-    "date": "2026-12-09",
-    "product": "WCE",
-    "text": "Bug fixes",
-    "to": "/"
   },
   {
     "date": "2026-12-02",
