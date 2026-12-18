@@ -15,6 +15,8 @@ A photo already there (one Adam added by hand) is never replaced.
     python3 photos.py            # look up, download, write the review sheet
     python3 photos.py --dry      # look up only: the report and review sheet, no files in public/
     python3 photos.py --offline  # from the cache only (fetch.py), no network
+    python3 photos.py --search   # after a run: Commons files naming each GM still without a photo, to pick by eye
+                                 # (out/gm_photos_candidates.html); picks go in photo_picks.json
 
 Outputs out/gm_photos_report.json (every GM: matched, no item, ambiguous, no image, license refused) and
 out/gm_photos_review.html, a contact sheet to check every face against every name before anything ships.
@@ -229,20 +231,90 @@ def image(item, offline):
     files = claim_ids(item, 'P18')
     if not files:
         return None, 'no image'
-    q = urllib.parse.urlencode({'action': 'query', 'titles': 'File:' + files[0], 'prop': 'imageinfo',
+    return file_info(files[0], offline)
+
+
+def file_info(name, offline):
+    """One Commons file: its thumbnail, page and credit, or (None, why) when its license is not free."""
+    name = name[5:] if name.startswith('File:') else name
+    q = urllib.parse.urlencode({'action': 'query', 'titles': 'File:' + name, 'prop': 'imageinfo',
                                 'iiprop': 'url|extmetadata', 'iiurlwidth': WIDTH, 'format': 'json'})
     r = jget(f'{COMMONS}?{q}', offline)
     for page in r.get('query', {}).get('pages', {}).values():
         info = (page.get('imageinfo') or [{}])[0]
-        c = credit(info.get('extmetadata', {}))
+        meta = info.get('extmetadata', {})
+        c = credit(meta)
         if not c:
-            return None, 'license refused: ' + clean(info.get('extmetadata', {}).get('LicenseShortName', {}).get('value'))
-        return {'commons_file': files[0], 'thumb': info.get('thumburl'), 'page': info.get('descriptionurl'), 'credit': c}, None
+            return None, 'license refused: ' + clean(meta.get('LicenseShortName', {}).get('value'))
+        return {'commons_file': name, 'thumb': info.get('thumburl'), 'page': info.get('descriptionurl'), 'credit': c,
+                'description': clean(meta.get('ImageDescription', {}).get('value'))[:200]}, None
     return None, 'no image'
+
+
+# Photos a person picked by eye from the candidates page: {"<gm id>": "<Commons file name>"}. A pick wins over the
+# Wikidata lookup; its license is still checked and its credit still written.
+PICKS = os.path.join(HERE, 'photo_picks.json')
+
+
+def picks():
+    try:
+        return json.load(open(PICKS))
+    except (OSError, ValueError):
+        return {}
+
+
+def search(name, offline):
+    """Commons files whose title or description has his full name (images only), for a person to choose from."""
+    q = urllib.parse.urlencode({'action': 'query', 'list': 'search', 'srnamespace': 6, 'srlimit': 8,
+                                'srsearch': f'"{name}" filetype:bitmap', 'format': 'json'})
+    hits = jget(f'{COMMONS}?{q}', offline).get('query', {}).get('search', [])
+    out = []
+    for h in hits:
+        info, _ = file_info(h['title'], offline)
+        if info and norm(name) in norm(h['title'] + ' ' + info['description']):
+            out.append(info)
+        if len(out) == 4:
+            break
+    return out
+
+
+def candidates(offline):
+    """--search: for every GM the lookup left without a photo, up to four Commons files that name him, on
+    out/gm_photos_candidates.html. Nothing is chosen automatically: a person writes the right file into
+    photo_picks.json, and the next run uses it."""
+    report = json.load(open(os.path.join(OUT, 'gm_photos_report.json')))
+    rows = []
+    try:
+        for r in report:
+            if 'name' not in r or r['status'].startswith('matched') or r['id'] in picks():
+                continue
+            found = search(r['name'], offline)
+            rows.append({**r, 'candidates': found})
+            print(f"{len(found)} candidates  {r['name']}", flush=True)
+    except Stop as e:
+        print(e, flush=True)
+    json.dump(rows, open(os.path.join(OUT, 'gm_photos_candidates.json'), 'w'), indent=1, ensure_ascii=False)
+    blocks = ''.join(
+        f'<section><h3>{html.escape(r["name"])} <small>{html.escape(r["id"])} · {html.escape(r["status"])}</small></h3>'
+        + ''.join(f'<figure><img src="{html.escape(c["thumb"])}" loading=lazy><figcaption>'
+                  f'<a href="{html.escape(c["page"])}">{html.escape(c["commons_file"])}</a><br>'
+                  f'<small>{html.escape(c["credit"])}<br>{html.escape(c["description"])}</small></figcaption></figure>'
+                  for c in r['candidates']) + '</section>'
+        for r in rows if r['candidates'])
+    none = ', '.join(html.escape(r['name']) for r in rows if not r['candidates'])
+    open(os.path.join(OUT, 'gm_photos_candidates.html'), 'w').write(
+        '<!doctype html><meta charset=utf-8><title>GM photo candidates</title><style>body{font:14px system-ui;margin:20px}'
+        'section{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;border-top:1px solid #ddd;padding:8px 0}'
+        'h3{width:100%;margin:4px 0}figure{margin:0;width:180px}img{width:180px;height:180px;object-fit:cover;'
+        'object-position:50% 15%}small{color:#666}</style><h1>Possible photos: pick the right one, or none</h1>'
+        f'{blocks}<h2>Nothing on Commons</h2><p>{none}</p>')
+    print(len([r for r in rows if r['candidates']]), 'of', len(rows), 'GMs without a photo have Commons candidates')
 
 
 def main():
     offline, dry = '--offline' in sys.argv, '--dry' in sys.argv
+    if '--search' in sys.argv:
+        return candidates(offline)
     people = json.load(gzip.open(INDEX))['people']
     os.makedirs(OUT, exist_ok=True)
     try:
@@ -266,7 +338,15 @@ def run(people, report, credits, offline, dry):
         if any(os.path.exists(os.path.join(PHOTOS, f"{p['file']}.{x}")) for x in ('jpg', 'jpeg', 'png', 'webp')):
             report.append({**row, 'status': 'kept (already in gm-photos)'})
             continue
+        pick = picks().get(p['id'])
+        if pick:
+            img, why = file_info(pick, offline)
+            row.update(img or {})
+            row['status'] = why or 'matched (picked by hand)'
+            item = None
         try:
+            if pick:
+                raise Fail(row['status'])
             item, why = lookup(p['name'], int(first[:4]) if first else None, offline, p['id'], p.get('coach_id'))
             if item:
                 row['wikidata'] = item['id']
