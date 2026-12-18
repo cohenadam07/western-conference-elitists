@@ -23,6 +23,7 @@ Must run on the home network: stats.nba.com blocks cloud IPs.
 import json, math, os, re, sys, datetime as dt
 import savant_config as C
 import savant_engine as E
+import ball_screens as BSC   # a failed ball-screen check: the season file says why the stats are blank
 
 OUT = os.path.join("out", "current.json")
 GAMES_IN_SEASON = 82
@@ -291,7 +292,8 @@ def main(season=None):
     safe_io.write_text(OUT, strict_json(json.load(open(OUT))))
     if ext_vals:
         XFL.write(XFL.season_path("out", season),
-                  XFL.season_doc(season, ext_vals, C.WINDOWS.keys(), generated=payload["generated"], through=through, why=hunt_why))
+                  XFL.season_doc(season, ext_vals, C.WINDOWS.keys(), generated=payload["generated"], through=through,
+                                  why=dict(hunt_why, **BSC.WHY.get(season, {}))))
         XFL.write(XFL.panels_path("out", season), XFL.panels_doc(season, ext_panels, generated=payload["generated"]))
         print(f"  ext stats written for {len(ext_vals)} players, panels for {len(ext_panels)}")
     q = sum(1 for p in players if p.get("qualified"))

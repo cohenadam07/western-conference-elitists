@@ -38,6 +38,8 @@ UNAVAILABLE = {
     "LeagueHustleStatsTeam", "ZoneDefenseTeamLeaders",
     "GravityLeadersRaw", "ShotQualityLeaders", "LeverageLeaders", "HandleScore",
     "ZoneDefenseTeamLeaders", "DunkScoreLeadersRaw",
+    # Ball Screen Actions (ball_screens.py), added by the NBA Dec 17 2026
+    "BallScreensPlayer", "BallScreensTeam",
 }
 # LeagueDashPlayerStats is rebuilt from ESPN for Base / Advanced / Scoring / Usage, but its Misc
 # table (fast-break, second-chance and off-turnover points, fouls drawn) is the NBA scorers'
