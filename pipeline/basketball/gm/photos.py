@@ -15,7 +15,8 @@ A photo already there (one Adam added by hand) is never replaced.
     python3 photos.py            # look up, download, write the review sheet
     python3 photos.py --dry      # look up only: the report and review sheet, no files in public/
     python3 photos.py --offline  # from the cache only (fetch.py), no network
-    python3 photos.py --search   # after a run: Commons files naming each GM still without a photo, to pick by eye
+    python3 photos.py --search   # after a run: Commons and Openverse (Flickr CC) images naming each GM still
+                                 # without a photo, to pick by eye
                                  # (out/gm_photos_candidates.html); picks go in photo_picks.json
 
 Outputs out/gm_photos_report.json (every GM: matched, no item, ambiguous, no image, license refused) and
@@ -278,6 +279,31 @@ def search(name, offline):
     return out
 
 
+OPENVERSE = 'https://api.openverse.org/v1/images/'
+OV_LICENSES = {'by': 'CC BY', 'by-sa': 'CC BY-SA', 'cc0': 'CC0', 'pdm': 'Public domain'}
+
+
+def openverse(name, offline):
+    """Openverse (WordPress's open-licensed image index, which covers Flickr's CC photos): images whose title or tags
+    name him, free licenses only, no account needed. Candidates for a person to choose from, never chosen here."""
+    q = urllib.parse.urlencode({'q': f'"{name}"', 'license': ','.join(OV_LICENSES), 'page_size': 8, 'mature': 'false'})
+    out = []
+    for r in jget(f'{OPENVERSE}?{q}', offline).get('results', []):
+        text = ' '.join([r.get('title') or ''] + [t.get('name', '') for t in r.get('tags') or []])
+        lic = OV_LICENSES.get(r.get('license'))
+        who = author(r.get('creator') or '')
+        if not lic or not who or norm(name) not in norm(text):
+            continue
+        ver = f" {r['license_version']}" if r.get('license_version') and lic.startswith('CC B') else ''
+        out.append({'commons_file': r.get('title') or r.get('id'), 'thumb': r.get('thumbnail') or r.get('url'),
+                    'url': r.get('url'), 'page': r.get('foreign_landing_url'), 'openverse_id': r.get('id'),
+                    'credit': f"{who} / {r.get('source', 'Openverse').title()}, {lic}{ver}",
+                    'description': (r.get('title') or '')[:200]})
+        if len(out) == 4:
+            break
+    return out
+
+
 def candidates(offline):
     """--search: for every GM the lookup left without a photo, up to four Commons files that name him, on
     out/gm_photos_candidates.html. Nothing is chosen automatically: a person writes the right file into
@@ -288,7 +314,7 @@ def candidates(offline):
         for r in report:
             if 'name' not in r or r['status'].startswith('matched') or r['id'] in picks():
                 continue
-            found = search(r['name'], offline)
+            found = search(r['name'], offline) + openverse(r['name'], offline)
             rows.append({**r, 'candidates': found})
             print(f"{len(found)} candidates  {r['name']}", flush=True)
     except Stop as e:
