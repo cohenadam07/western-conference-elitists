@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "b0ece474b5 (origin/main, Dec 9 2026: retaken after 818f4be9c5 changed intl_leagues' description)",
+ "commit": "claude/check-numbers-skill (connector 3.13.0, Dec 17 2026: retaken for wce_check_numbers and the dropped $schema label; main matches once this merges)",
  "public": {
-  "tools": 96,
-  "tools_sha256": "a557a5ea2135e348a30569294590bb083a71daa555f22a73d350536e1a2b0dbd",
-  "instructions_sha256": "e82b98665edd64b09b9af7b66e7106b91d9ed67f49960b86fbf78830c91068dc",
-  "upfront": 87543
+  "tools": 97,
+  "tools_sha256": "a64bf337b78636a48ccef7b3d1822e7a384d8f9c60209c8b629f1a3b89e701c1",
+  "instructions_sha256": "36bafde482d0700d6b76c4623b310b62672412e002c31ec39cfbc519dff60534",
+  "upfront": 84050
  },
  "key": {
-  "tools": 97,
-  "tools_sha256": "681254cf8894eaa0981921482d78347e849e7f756ede3fe35c31b676e4d4ff06",
-  "instructions_sha256": "89203ee754b7e90f16b5131c1988cf4310d433f10b1ba71b359ab1781a09c84d",
-  "upfront": 91529
+  "tools": 98,
+  "tools_sha256": "807928dd2d6ad557dd6ac683f18f3920a157c5d6451f72b297f86f6485a35eee",
+  "instructions_sha256": "c5a6f142d66a1a75714d84f749b849dbe9c1ec66e407c2b055e53af911f143bb",
+  "upfront": 87984
  },
  "unknown": {
-  "tools": 96,
-  "tools_sha256": "a557a5ea2135e348a30569294590bb083a71daa555f22a73d350536e1a2b0dbd",
-  "instructions_sha256": "ad8fd33766c853578d0f905094c521309e0a9b44d780bcc30e3dc3e669748d35",
-  "upfront": 87543
+  "tools": 97,
+  "tools_sha256": "a64bf337b78636a48ccef7b3d1822e7a384d8f9c60209c8b629f1a3b89e701c1",
+  "instructions_sha256": "43edc8cb96ee37d592c1f0bc9a6d63c36dff4c060a7adaa95dd3c69c7eb9b8b9",
+  "upfront": 84050
  },
  "unchecked": {
-  "tools": 96,
-  "tools_sha256": "a557a5ea2135e348a30569294590bb083a71daa555f22a73d350536e1a2b0dbd",
-  "instructions_sha256": "14bc4b41995142c8fe0a106fe121583828afed494fac1fb69e1e256a5901ee26",
-  "upfront": 87543
+  "tools": 97,
+  "tools_sha256": "a64bf337b78636a48ccef7b3d1822e7a384d8f9c60209c8b629f1a3b89e701c1",
+  "instructions_sha256": "e77c1440e87d37ed12a44f022e6c0aeb12651dda60918d3afd5656759de2f9bd",
+  "upfront": 84050
  }
 }
