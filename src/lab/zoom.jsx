@@ -1,17 +1,18 @@
 // WCE Lab full-screen scatter: zoom and pan smoothly, and the closer you get the more it shows.
 //   zoomed out  dots by position, the outliers named
-//   ~2x         faces fade in (NBA headshots; initials elsewhere) and more names fit
+//   ~2x         faces fade in (each row's own Savant photo; a silhouette where it has none) and more names fit
 //   ~4x         bubbles grow to their minutes played (area, not radius), with the values beside
 // Drawn on a canvas so it stays smooth with every player on screen. The view eases toward its
 // target every frame (wheel, pinch, buttons), and dragging moves it directly.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { miss } from './engine.js'
 
 const POS = { Guard: '#22395A', Wing: '#C2A263', Big: '#BC3A2C', Forward: '#3E7A6E', Center: '#BC3A2C' }
-const BG = '#F6F4EF', INK = '#191B1F', MUTED = '#4E535B', FAINT = '#8B9099', LINE = '#E1E0DC', GOLD = '#C2A263'
-const MONO = '"IBM Plex Mono", ui-monospace, monospace'
-const SANS = '"IBM Plex Sans", system-ui, sans-serif'
+const BG = '#FFFFFF', INK = '#09090B', MUTED = '#52525B', FAINT = '#A1A1AA', LINE = '#ECECEE', GOLD = '#C2A263'
+const MONO = '"Geist Mono", "IBM Plex Mono", ui-monospace, monospace'
+const SANS = 'Geist, "IBM Plex Sans", system-ui, sans-serif'
 const K_MAX = 60
 const PAN_KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], a: [-1, 0], d: [1, 0], w: [0, 1], s: [0, -1], A: [-1, 0], D: [1, 0], W: [0, 1], S: [0, -1] }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -165,9 +166,11 @@ export function ZoomScatter({ pts, xs, ys, xLabel, yLabel, title, sub, sizeLabel
           const sw = Math.min(img.naturalWidth, img.naturalHeight * 0.92), sxp = (img.naturalWidth - sw) / 2
           ctx.drawImage(img, sxp, 0, sw, sw, o.x - o.r, o.y - o.r * 0.95, o.r * 2, o.r * 2)
         } else {
-          ctx.fillStyle = col; ctx.fillRect(o.x - o.r, o.y - o.r, o.r * 2, o.r * 2)
-          ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = `600 ${Math.max(8, o.r * 0.8)}px ${SANS}`
-          ctx.fillText(initials(o.p.name), o.x, o.y + o.r * 0.28)
+          // no photo on the row's own page: a plain silhouette, never initials
+          ctx.fillStyle = '#F4F4F5'; ctx.fillRect(o.x - o.r, o.y - o.r, o.r * 2, o.r * 2)
+          ctx.fillStyle = '#D4D4D8'
+          ctx.beginPath(); ctx.arc(o.x, o.y - o.r * 0.22, o.r * 0.36, 0, Math.PI * 2); ctx.fill()
+          ctx.beginPath(); ctx.ellipse(o.x, o.y + o.r * 0.82, o.r * 0.72, o.r * 0.6, 0, 0, Math.PI * 2); ctx.fill()
         }
         ctx.restore()
         facesDrawn++
@@ -391,8 +394,9 @@ export function ZoomScatter({ pts, xs, ys, xLabel, yLabel, title, sub, sizeLabel
   const onDouble = (e) => { const [px, py] = local(e); zoomAt(px, py, 2.2) }
 
   const stage = hud.k < 1.6 ? 'Zoom in to see faces' : hud.k < 3.2 ? 'Keep going: bubbles grow to ' + (sizeLabel || 'minutes').toLowerCase() : 'Bubble size: ' + (sizeLabel || 'minutes played').toLowerCase()
-  return (
-    <div className="lab-zoom" role="dialog" aria-modal="true" aria-label={title}>
+  // drawn at the top of the page so it covers the screen, not the Lab's animated page wrapper
+  return createPortal(
+    <div className="lab lab-zoom" role="dialog" aria-modal="true" aria-label={title}>
       <div className="lab-zoom-h">
         <div>
           <h2>{title}</h2>
@@ -422,8 +426,8 @@ export function ZoomScatter({ pts, xs, ys, xLabel, yLabel, title, sub, sizeLabel
         <span>{Object.entries(POS).filter(([k]) => pts.some((p) => p.pos === k)).map(([k, c]) => <span key={k} className="lab-zoom-key"><i style={{ background: c }} />{k}</span>)}<span className="lab-zoom-key"><i className="dash" />Median</span></span>
         <span className="lab-faint">{stage} · scroll or pinch to zoom, drag or arrow keys to move (Shift is faster), +/− to zoom, double-click to dive in, Esc to close</span>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
-const initials = (name) => String(name).split(' ').map((w) => w[0]).slice(0, 2).join('')

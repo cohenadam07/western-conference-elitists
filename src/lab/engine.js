@@ -6,7 +6,7 @@
 // theirs. tools/lab/check.mjs runs these same functions against the published percentiles.
 
 export const SPORT_ORDER = ['nba', 'cbb', 'nfl', 'cfb', 'intl', 'ufc']
-export const SPORT_NAMES = { nba: 'NBA', cbb: 'College hoops', nfl: 'NFL', cfb: 'College football', intl: 'International', ufc: 'UFC' }
+export const SPORT_NAMES = { nba: 'NBA', cbb: 'College hoops', nfl: 'NFL', cfb: 'College football', intl: 'International basketball', ufc: 'UFC' }
 
 // ---- loading ------------------------------------------------------------------------------
 
@@ -347,10 +347,14 @@ export function filterRows(d, f) {
     if (f.pos && f.pos !== 'All' && d.pos[i] !== f.pos) continue
     if (f.team && d.team[i] !== f.team) continue
     if (f.conf && d.conf && d.conf[i] !== f.conf) continue
+    // an age or experience filter drops rows with none listed (in JS null <= 22 is true)
+    if ((f.ageMin != null || f.ageMax != null) && (!d.age || miss(d.age[i]))) continue
     if (f.ageMin != null && !(d.age[i] >= f.ageMin)) continue
     if (f.ageMax != null && !(d.age[i] <= f.ageMax)) continue
+    if ((f.expMin != null || f.expMax != null) && (!d.exp || miss(d.exp[i]))) continue
     if (f.expMin != null && !(d.exp[i] >= f.expMin)) continue
     if (f.expMax != null && !(d.exp[i] <= f.expMax)) continue
+    if (minCol && miss(minCol[i])) continue
     if (minCol && !(minCol[i] >= f.minVal)) continue
     if (f.search) { const q = norm(f.search); if (!norm(d.name[i]).includes(q) && !norm(d.team[i]).includes(q)) continue }
     out.push(i)
@@ -389,4 +393,19 @@ export function decodeState(search) {
 export function toCSV(head, rows) {
   const cell = (x) => { const s = x == null ? '' : String(x); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }
   return [head, ...rows].map((r) => r.map(cell).join(',')).join('\n')
+}
+
+// ---- photos -------------------------------------------------------------------------------
+
+// A row's photo: the file's own img, else its photo key through the entity's templates (see
+// scripts/lib/lab-faces.mjs, which writes both and holds the same rule). null means no photo on
+// the row's own Savant page either; the Lab then draws a plain silhouette or shield.
+export function faceUrl(faces, k) {
+  if (!faces || !k) return null
+  for (const [pre, tpl] of faces) if (String(k).startsWith(pre)) return tpl.replace('{k}', String(k).slice(pre.length))
+  return null
+}
+export function faceOf(E, d, i) {
+  if (d.img && d.img[i]) return d.img[i]
+  return faceUrl(E.faces, d.hk && d.hk[i])
 }

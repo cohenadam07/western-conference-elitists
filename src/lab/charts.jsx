@@ -6,9 +6,9 @@ import { colorAt, miss, ordinal } from './engine.js'
 
 export const POS_COLORS = { Guard: '#22395A', Wing: '#C2A263', Big: '#BC3A2C', Forward: '#3E7A6E', Center: '#BC3A2C' }
 const posColor = (p) => POS_COLORS[p] || '#22395A'
-const INK = '#191B1F', MUTED = '#4E535B', FAINT = '#8B9099', LINE = '#E1E0DC'
-const MONO = '"IBM Plex Mono", ui-monospace, monospace'
-const SANS = '"IBM Plex Sans", system-ui, sans-serif'
+const INK = '#09090B', MUTED = '#52525B', FAINT = '#A1A1AA', LINE = '#ECECEE'
+const MONO = '"Geist Mono", "IBM Plex Mono", ui-monospace, monospace'
+const SANS = 'Geist, "IBM Plex Sans", system-ui, sans-serif'
 
 function niceTicks(lo, hi, n = 5) {
   if (!(hi > lo)) return [lo]
@@ -31,12 +31,15 @@ function Tip({ tip }) {
 }
 
 // Pick labels that do not collide: greedy, most important first.
-function placeLabels(cands, w, h) {
-  const boxes = []
+// pad: room for a photo drawn over the dot (the page's scatter; the share image has none)
+function placeLabels(cands, w, h, pad = 0) {
+  const boxes = pad ? cands.map((c) => ({ x: c.x - pad, y: c.y - pad, w: 2 * pad, h: 2 * pad })) : []
   const out = []
   for (const c of cands) {
-    const tw = c.text.length * 6.4 + 6, th = 14
-    const tries = [[8, -6], [8, 12], [-tw - 8, -6], [-tw - 8, 12], [-tw / 2, -12], [-tw / 2, 24], [-tw / 2, -26], [-tw / 2, 38]]
+    const tw = c.text.length * 6.4 + 6, th = 14, o = 8 + pad
+    const tries = pad
+      ? [[o, 4], [-tw - o, 4], [o, -6], [o, 12], [-tw - o, -6], [-tw - o, 12], [-tw / 2, -12 - pad], [-tw / 2, 24 + pad], [-tw / 2, -26 - pad], [-tw / 2, 38 + pad]]
+      : [[8, -6], [8, 12], [-tw - 8, -6], [-tw - 8, 12], [-tw / 2, -12], [-tw / 2, 24], [-tw / 2, -26], [-tw / 2, 38]]
     for (const [dx, dy] of tries) {
       const b = { x: c.x + dx, y: c.y + dy - 11, w: tw, h: th }
       if (b.x < 0 || b.x + b.w > w || b.y < 0 || b.y + b.h > h) continue
@@ -51,7 +54,7 @@ function placeLabels(cands, w, h) {
 
 // ---- scatter: any stat against any stat -------------------------------------------------
 
-export function Scatter({ pts, xs, ys, xLabel, yLabel, width = 860, height = 520, highlight = new Set(), onPick, labelsN = 10, svgRef }) {
+export function Scatter({ pts, xs, ys, xLabel, yLabel, width = 860, height = 520, highlight = new Set(), onPick, labelsN = 10, svgRef, faceKind }) {
   const [tip, setTip] = useState(null)
   const m = { l: 58, r: 18, t: 30, b: 48 }
   const W = width - m.l - m.r, H = height - m.t - m.b
@@ -70,9 +73,9 @@ export function Scatter({ pts, xs, ys, xLabel, yLabel, width = 860, height = 520
     const cands = [
       ...pts.filter((p) => highlight.has(p.id)),
       ...ranked.filter((r) => !highlight.has(r.p.id)).slice(0, labelsN).map((r) => r.p),
-    ].map((p) => ({ x: sx(p.x), y: sy(p.y), text: p.short || p.name, id: p.id }))
-    return { x0, x1, y0, y1, mx, my, sx, sy, labels: placeLabels(cands, width, height) }
-  }, [pts, highlight, labelsN, width, height]) // eslint-disable-line react-hooks/exhaustive-deps
+    ].map((p) => ({ x: sx(p.x), y: sy(p.y), text: p.short || p.name, id: p.id, img: p.img, pos: p.pos, p }))
+    return { x0, x1, y0, y1, mx, my, sx, sy, labels: placeLabels(cands, width, height, faceKind ? 15 : 0) }
+  }, [pts, highlight, labelsN, width, height, faceKind]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!pts.length) return <Empty text="No rows have both stats." />
   const { sx, sy } = model
   const xt = niceTicks(model.x0, model.x1), yt = niceTicks(model.y0, model.y1)
@@ -98,6 +101,18 @@ export function Scatter({ pts, xs, ys, xLabel, yLabel, width = 860, height = 520
         <text x={m.l + W / 2} y={height - 8} textAnchor="middle" fontFamily={SANS} fontSize="12" fontWeight="600" fill={INK}>{xLabel}</text>
         <text transform={`translate(14 ${m.t + H / 2}) rotate(-90)`} textAnchor="middle" fontFamily={SANS} fontSize="12" fontWeight="600" fill={INK}>{yLabel}</text>
       </svg>
+      {faceKind && (
+        <div className="lab-facelayer" aria-hidden="true">
+          {model.labels.map((l) => (
+            <span key={'f' + l.id} className={'lab-dotface' + (faceKind === 'team' ? ' team' : '')} style={{ left: (l.x / width) * 100 + '%', top: (l.y / height) * 100 + '%', borderColor: posColor(l.pos) }}
+              onMouseEnter={(e) => { const r = e.currentTarget.parentNode.getBoundingClientRect(), b = e.currentTarget.getBoundingClientRect(); setTip({ x: b.left - r.left + 26, y: b.top - r.top + 22, title: l.p.name + (l.p.season ? ' · ' + l.p.season : ''), lines: [l.p.sub, `${xLabel}: ${xs.fmt(l.p.x)}`, `${yLabel}: ${ys.fmt(l.p.y)}`] }) }}
+              onMouseLeave={() => setTip(null)} onClick={() => onPick && onPick(l.p)}>
+              <svg viewBox="0 0 40 40">{faceKind === 'team' ? <path d="M20 8l10 4v8c0 6-4.4 10.4-10 12-5.6-1.6-10-6-10-12v-8z" fill="#D4D4D8" /> : <><circle cx="20" cy="15.5" r="7" fill="#D4D4D8" /><path d="M6 40c1.5-8.5 7-13 14-13s12.5 4.5 14 13z" fill="#D4D4D8" /></>}</svg>
+              {l.img && <img src={l.img} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} />}
+            </span>
+          ))}
+        </div>
+      )}
       <Tip tip={tip} />
     </div>
   )
@@ -118,14 +133,14 @@ export function Bars({ rows, stat, width = 860, onPick, svgRef, start = 0 }) {
   const fit = (s, px, size) => { const max = Math.floor(px / (size * 0.56)); return s.length > max ? s.slice(0, Math.max(1, max - 1)) + '…' : s }
   return (
     <div className="lab-chartbox">
-      <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lab-svg" role="img" aria-label={`Ranked by ${stat.label}`}>
+      <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lab-svg" role="img" aria-label={`Ranked by ${stat.label}`} data-rowh={rowH} data-top={m.t}>
         {rows.map((r, i) => {
           const y = m.t + i * rowH
           const x0 = sx(Math.min(0, r.v)), x1 = sx(Math.max(0, r.v))
           const room = m.l - 44
           return (
             <g key={r.id + (r.season || '') + (r.pos || '')} style={{ cursor: 'pointer' }} onClick={() => onPick && onPick(r)}>
-              {i % 2 === 1 && <rect x={0} y={y} width={width} height={rowH} fill="#F6F4EF" />}
+              {i % 2 === 1 && <rect x={0} y={y} width={width} height={rowH} fill="#FAFAFA" />}
               <text x={8} y={y + 23} fontFamily={MONO} fontSize="11" fill={FAINT}>{start + i + 1}</text>
               <text x={40} y={y + 17} fontFamily={SANS} fontSize="12.5" fontWeight="600" fill={INK}>{fit(r.name, room, 12.5)}</text>
               {r.tag && <text x={40} y={y + 31} fontFamily={MONO} fontSize="10" fill={MUTED}>{fit(r.tag, room, 10)}</text>}
@@ -295,18 +310,19 @@ function Empty({ text }) {
 
 // Sparkline for a table row: percentiles across recent seasons.
 export function Spark({ pts, width = 74, height = 22 }) {
+  // only the seasons he has, spread across the width: a rookie is one dot, a third-year two
+  // segments. Missing seasons are left out, never drawn as zero.
   const ok = pts.filter((p) => p != null)
-  if (ok.length < 2) return <span className="lab-na">—</span>
-  const sx = (i) => 2 + (i / (pts.length - 1)) * (width - 4)
-  const sy = (v) => height - 2 - (v / 100) * (height - 4)
-  let d = ''
-  pts.forEach((v, i) => { if (v == null) return; d += (d && pts[i - 1] != null ? 'L' : 'M') + sx(i).toFixed(1) + ' ' + sy(v).toFixed(1) + ' ' })
-  const last = pts[pts.length - 1]
+  if (!ok.length) return <span className="lab-na">—</span>
+  const sx = (i) => (ok.length === 1 ? width - 4 : 4 + (i / (ok.length - 1)) * (width - 8))
+  const sy = (v) => height - 3 - (v / 100) * (height - 6)
+  const d = ok.map((v, i) => (i ? 'L' : 'M') + sx(i).toFixed(1) + ' ' + sy(v).toFixed(1)).join(' ')
+  const last = ok[ok.length - 1]
   return (
     <svg width={width} height={height} aria-hidden="true">
       <line x1="0" x2={width} y1={sy(50)} y2={sy(50)} stroke={LINE} strokeDasharray="2 2" />
-      <path d={d} fill="none" stroke={MUTED} strokeWidth="1.5" />
-      {last != null && <circle cx={sx(pts.length - 1)} cy={sy(last)} r="2.8" fill={colorAt(last)} />}
+      {ok.length > 1 && <path d={d} fill="none" stroke={MUTED} strokeWidth="1.5" />}
+      <circle cx={sx(ok.length - 1)} cy={sy(last)} r="2.8" fill={colorAt(last)} />
     </svg>
   )
 }

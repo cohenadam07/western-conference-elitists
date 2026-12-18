@@ -2,6 +2,13 @@
   {
     "date": "2026-12-18",
     "product": "WCE Lab",
+    "version": "1.1.0",
+    "text": "A simpler, cleaner Lab: pick what you want to do, then build it in one sentence. Real photos on every leaderboard and chart, a Popular right now list of what readers are opening, one Filters panel, and a phone layout made for thumbs",
+    "to": "/lab"
+  },
+  {
+    "date": "2026-12-18",
+    "product": "WCE Lab",
     "version": "1.0.0",
     "text": "New: build any leaderboard and chart any stat, for every sport: players, teams, coaches and GMs from NBA, CBB, NFL, CFB, UFC and International Savant. Scatter plots you can zoom into, distributions, then vs now, careers over time, your own blended stats and formulas, and share images sized for X and Instagram",
     "to": "/lab"

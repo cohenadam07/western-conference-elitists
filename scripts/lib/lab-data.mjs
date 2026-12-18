@@ -35,6 +35,8 @@ import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { readPageConfig } from './savant-api.mjs'
 
+import { addLabFaces } from './lab-faces.mjs'
+
 export const LAB_BASE = 'lab-data'
 export const LAB_SCHEMA = 1
 
@@ -604,6 +606,7 @@ export function buildCbbLab({ publicDir }) {
       team: P.map((r) => school[String(r[C.team])] || 'Non-D1'),
       conf: P.map((r) => CONFS[r[C.conf]] || ''),
       pos: P.map((r) => r[C.pos] || ''),
+      hk: P.map((r) => (r[C.head] ? String(r[C.id]) : null)), // the card's photo flag (ESPN id)
       age: P.map((r) => (M.ok(r[C.age]) ? Math.round(r[C.age] * 10) / 10 : null)),
       exp: P.map((r) => CLASS_YEAR[r[C.cls]] || null),
       q: P.map((r) => (r[C.qual] ? 1 : 0)),
@@ -763,6 +766,7 @@ export function buildCfbLab({ publicDir }) {
       conf: rowsOf.map((i) => (teamOf(i) ? teamOf(i)[2] : '')),
       pos: rowsOf.map((i, r) => (isRet(r) ? 'RET' : P[i][C.slot])),
       pg: rowsOf.map((i, r) => (isRet(r) ? 'RET' : groupOf[P[i][C.slot]])),
+      hk: rowsOf.map((i) => (P[i][C.head] ? String(P[i][C.id]) : null)), // the card's photo flag (ESPN id)
       poolDefs: Object.fromEntries(Object.entries(reg.wider_name).filter(([g]) => Object.values(groupOf).includes(g)).map(([g]) => [g, Object.keys(reg.wider).filter((s) => reg.wider[s] === g)])),
       age: rowsOf.map(() => null),
       exp: rowsOf.map((i) => CFB_CLASS[String(P[i][C.cls]).toUpperCase()] || null),
@@ -956,7 +960,7 @@ export function buildIntlLab({ publicDir }) {
   const meta = {
     schema: LAB_SCHEMA,
     sport: 'intl',
-    name: 'International',
+    name: 'International basketball',
     product: 'International Savant',
     page: '/international-savant',
     generated: idx.built || null,
@@ -1771,6 +1775,7 @@ export function writeLabData({ publicDir, dist, log = console.log, warn = consol
           warn(`  lab-data/${sport}/${key}: SKIPPED, not written — ${e.message}`)
         }
       }
+      try { addLabFaces({ sport, meta, files, publicDir }) } catch (e) { warn(`  lab-data/${sport}: photos SKIPPED — ${e.message}`) }
       const dir = path.join(root, sport)
       const out = [['meta.json', Buffer.from(JSON.stringify(meta))]]
       for (const [name, body] of Object.entries(files)) out.push([name, gzipSync(Buffer.from(JSON.stringify(body)), { level: 9 })])

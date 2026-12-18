@@ -16,7 +16,14 @@ This file is the brief. When Taste Skill, Impeccable or any other guidance disag
 ground (about `#070F17`, light ink about `#F5F3EE`) with Inter Tight 800 as its display face in
 place of Newsreader. Everything else here still applies to it: IBM Plex Sans and Plex Mono, the gold
 underline rule, the data rules, pools, hatching, version, credit line and connector link. Its tokens
-live in `tools/themes/intl/tokens.css`. No other product takes this override.
+live in `tools/themes/intl/tokens.css`. No other product takes this override, except the Lab's below.
+
+**Override, WCE Lab only (Adam, Dec 18 2026).** `/lab` uses a plain modern product look: white
+ground, ink about `#09090B`, Geist and Geist Mono (Plex as fallback), navy accent, no cream, no serif
+display, no eyebrow labels, no script or two-colour headline words. Real photos (the same source as
+each Savant page) or a plain silhouette or shield, never initials. Its styles live in
+`src/lab/lab.css`. Every data rule above still applies: pools named, hatching under settle points,
+"not tracked" never zero, colour always with its number, no radar or pie.
 
 ## Tokens
 These are the values on the live pages; read `:root` in `public/basketball-coaching-savant.html` for the current exact set.
