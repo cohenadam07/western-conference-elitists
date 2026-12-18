@@ -68,9 +68,12 @@ jobs:
         id: checks
         if: always() && (steps.refresh.outputs.rc == '0' || steps.refresh.outputs.rc == '2')
         run: |
-          python3 -W ignore pipeline/basketball/gm/checks_bug_squash_4.py --detail
-          # B65: every 2026 rookie found by his NBA id and valued by his slot only until he has an NBA season (needs out/)
-          python3 -W ignore pipeline/basketball/gm/tests_b65.py
+          rc=0
+          python3 -W ignore pipeline/basketball/gm/checks_bug_squash_4.py --detail || rc=1
+          # B65: every 2026 rookie found by his NBA id and valued by his slot only until he has an NBA season (needs
+          # out/). Runs even when the line above fails, so one red check never hides the other
+          python3 -W ignore pipeline/basketball/gm/tests_b65.py || rc=1
+          exit $rc
       - name: Control Room check-in
         if: always()
         continue-on-error: true
