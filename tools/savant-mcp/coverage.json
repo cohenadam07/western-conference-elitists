@@ -1193,6 +1193,13 @@
       ],
       "note": "one row per coaching decision"
     },
+    "dataroom:nba/tracking_games": {
+      "tools": [
+        "savant_data",
+        "savant_dictionary"
+      ],
+      "note": "one row per player-game (NBA.com camera tracking and hustle, saved on Adam's Mac)"
+    },
     "dataroom:nfl/plays": {
       "tools": [
         "savant_data",
