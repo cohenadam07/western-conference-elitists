@@ -38,7 +38,9 @@ PHOTOS = os.path.join(ROOT, 'public', 'gm-photos')
 INDEX = os.path.join(ROOT, 'public', 'gms', 'index.json.gz')
 WD = 'https://www.wikidata.org/w/api.php'
 COMMONS = 'https://commons.wikimedia.org/w/api.php'
-UA = {'User-Agent': 'GM-Savant-photos/1.0 (python-urllib; one request every 2 s)'}
+# Wikimedia asks automated clients to name a way to reach the owner (meta.wikimedia.org/wiki/User-Agent_policy) and
+# throttles anonymous ones: a run with no contact got a 429 after four GMs (Dec 18, 2026). Set GM_PHOTOS_CONTACT.
+UA = {'User-Agent': f"GM-Savant-photos/1.1 ({os.environ.get('GM_PHOTOS_CONTACT', 'no contact set')}; one request every 3 s)"}
 WIDTH = 240
 
 BASKETBALL = 'Q5372'
@@ -119,10 +121,14 @@ def credit(meta):
     return f'{who[:80]} / Wikimedia Commons, {lic}'
 
 
+class Stop(Exception):
+    pass
+
+
 def jget(url, offline):
-    code, body = get(url, delay=2.0, headers=UA, offline=offline)
+    code, body = get(url, delay=3.0, headers=UA, offline=offline)
     if code in (403, 429):
-        raise SystemExit(f'{url.split("/")[2]} answered {code}: stopped, as the ground rules say')
+        raise Stop(f'{url.split("/")[2]} answered {code}: stopped, as the ground rules say')
     return json.loads(body) if code == 200 else None
 
 
@@ -164,6 +170,16 @@ def main():
     except (OSError, ValueError):
         credits = {}
     report = []
+    try:
+        run(people, report, credits, offline, dry)
+    except Stop as e:
+        print(e, flush=True)
+        report.append({'status': 'stopped: ' + str(e)})
+    finally:
+        finish(report, credits, dry)
+
+
+def run(people, report, credits, offline, dry):
     for p in people:
         first = min((s['start'] for s in p['spells'] if s.get('start')), default='')
         row = {'id': p['id'], 'file': p['file'], 'name': p['name']}
@@ -178,7 +194,7 @@ def main():
                 row.update(img)
         row['status'] = why or 'matched'
         if row['status'] == 'matched' and not dry:
-            code, body = get(row['thumb'], delay=2.0, headers=UA, offline=offline)
+            code, body = get(row['thumb'], delay=3.0, headers=UA, offline=offline)
             if code == 200 and body[:3] == b'\xff\xd8\xff':
                 os.makedirs(PHOTOS, exist_ok=True)
                 open(os.path.join(PHOTOS, p['file'] + '.jpg'), 'wb').write(body)
@@ -187,10 +203,14 @@ def main():
                 row['status'] = f'download failed ({code}, not a JPEG)' if code == 200 else f'download failed ({code})'
         report.append(row)
         print(f"{row['status']:<28} {p['name']}", flush=True)
+
+
+def finish(report, credits, dry):
+    """Written on a full run and on a stop alike, so a 429 keeps what was already found."""
     if not dry and credits:
         json.dump(dict(sorted(credits.items())), open(os.path.join(PHOTOS, 'credits.json'), 'w'), indent=1, ensure_ascii=False)
     json.dump(report, open(os.path.join(OUT, 'gm_photos_report.json'), 'w'), indent=1, ensure_ascii=False)
-    review(report)
+    review([r for r in report if 'name' in r])
     tally = {}
     for r in report:
         k = r['status'].split(':')[0]
