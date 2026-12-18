@@ -54,7 +54,7 @@ const dict = (o) => Object.assign(Object.create(null), o)
 
 // ---- the two datasets, behind one shape ------------------------------------------------------
 
-const NBA_POS = dict({ guard: 'Guard', guards: 'Guard', g: 'Guard', wing: 'Wing', wings: 'Wing', w: 'Wing', big: 'Big', bigs: 'Big', b: 'Big' })
+const NBA_POS = dict({ guard: 'Guard', guards: 'Guard', g: 'Guard', wing: 'Wing', wings: 'Wing', w: 'Wing', forward: 'Forward', forwards: 'Forward', f: 'Forward', center: 'Center', centers: 'Center', c: 'Center', big: 'Center', bigs: 'Center', b: 'Center' })
 const nbaYear = (s) => +String(s).slice(0, 4)
 
 const nba = {
@@ -85,7 +85,7 @@ const nba = {
   },
   position(input) {
     const q = norm(input)
-    if (!own(NBA_POS, q)) throw new SavantError('For nba_players, position is Guard, Wing or Big.')
+    if (!own(NBA_POS, q)) throw new SavantError('For nba_players, position is Guard, Wing, Forward or Center.')
     return { code: NBA_POS[q], match: new Set([NBA_POS[q]]), words: `${NBA_POS[q]}s` }
   },
   async season(meta, season, metrics) {
@@ -620,7 +620,7 @@ export const tools = [
         list_stats: z.boolean().optional().describe('Return the stat keys instead of running a query.'),
         season: z.string().max(12).optional().describe('NBA "2025-26"; NFL "2025". Default: the newest season.'),
         through: z.string().max(12).optional().describe('Last season of a range (inclusive).'),
-        position: z.string().max(24).optional().describe('NBA Guard, Wing or Big; NFL QB, RB, WR, TE, OL (or OT, OG, OC), ED, DI, LB, CB, S, K, P.'),
+        position: z.string().max(24).optional().describe('NBA Guard, Wing, Forward or Center; NFL QB, RB, WR, TE, OL (or OT, OG, OC), ED, DI, LB, CB, S, K, P.'),
         team: z.string().max(4).optional().describe('Team abbreviation.'),
         qualified_only: z.boolean().optional().describe('Default true.'),
         exclude_low_sample: z.boolean().optional().describe('Leave out player-seasons below the stabilization threshold on the stats filtered or sorted on (the Leaderboard Builders\' default). Default false: kept, flagged.'),

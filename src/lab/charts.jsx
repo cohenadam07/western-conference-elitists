@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react'
 import { colorAt, miss, ordinal } from './engine.js'
 
-export const POS_COLORS = { Guard: '#22395A', Wing: '#C2A263', Big: '#BC3A2C' }
+export const POS_COLORS = { Guard: '#22395A', Wing: '#C2A263', Big: '#BC3A2C', Forward: '#3E7A6E', Center: '#BC3A2C' }
 const posColor = (p) => POS_COLORS[p] || '#22395A'
 const INK = '#191B1F', MUTED = '#4E535B', FAINT = '#8B9099', LINE = '#E1E0DC'
 const MONO = '"IBM Plex Mono", ui-monospace, monospace'

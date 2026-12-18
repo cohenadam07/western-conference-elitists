@@ -85,7 +85,7 @@ def player_types(season):
         tp3 = _cell(p, "tp3").get("v")
         tpa = (tp3a_g or 0) * gp
         rows[int(p["id"])] = dict(
-            pool=mn >= POOL_MIN, pos=p.get("pos"), height=_cell(p, "height").get("v"), tpa=tpa, tpm=(tp3 or 0) / 100.0 * tpa,
+            pool=mn >= POOL_MIN, pos=p.get("pos3") or p.get("pos"), height=_cell(p, "height").get("v"), tpa=tpa, tpm=(tp3 or 0) / 100.0 * tpa,
             tpa75=75.0 * tpa / poss if poss else None, tp3r=_cell(p, "tp3r").get("v"), mtch=_cell(p, "mtch").get("v"),
             blk=_cell(p, "blkpct").get("v"), oreb=_cell(p, "oreb").get("v"), ast=_cell(p, "ast").get("v"),
             usg=_cell(p, "usg").get("v"), bpm=_cell(p, "bpm").get("v"))

@@ -46,6 +46,29 @@ means 1979-80 to 1995-96 (Basketball Reference's table starts in 1996-97) and a 
 The panel shows the same numbers the label was read from: when a label comes from a pool, the row
 carries `posx` {pe, mp, from} and the card and connector show that. Rows keep today's label in
 `pos0` when the two differ, which also makes the archive pass safe to run twice.
+
+Four labels (Guard, Wing, Forward, Center), Dec 2026. Wing above holds everyone from a small
+forward to a power forward: Banchero, Siakam, Tatum and Giannis are all Wings. The four-label rule
+splits that on the same estimate:
+
+    Guard    the three-label rule's Guard, unchanged (PG + SG >= 60; an SG/SF combo keeps his label)
+    else, by his average slot on the 1-5 scale (PG 1, SG 2, SF 3, PF 4, C 5):
+    Wing     under 3.5
+    Forward  3.5 to under 4.5
+    Center   4.5 and up
+
+Nobody moves between Guard and Wing, and nobody goes from Big to Wing: today's Wings split into
+Wing and Forward, today's Bigs into Forward and Center. On qualified player-seasons since 1996-97
+the split is 41/20/20/19 (Guard/Wing/Forward/Center) and every season has 42+ qualified players in
+each label (35+ back to 1979-80), so each position pool stays a real pool. A season without an estimate (before 1996-97) takes Basketball
+Reference's own season position (SF a Wing, PF a Forward): seed/br-season-pos.json, read from
+BR's 1979-80 to 1995-96 season Totals pages by br_id (5,981 player-seasons, every archive row; on
+all of them it agrees with today's three labels). A row can also carry it as `brpos`. Without
+either, Guard stays Guard, Big becomes Center, and a Wing stays a Wing, because the three labels
+can't say whether he was a three or a four.
+
+On by default (WCE_FOUR_POSITIONS=0 goes back to three). Rows keep the three-label answer in `pos3`
+for what still reads three labels (GM Savant's draft-style and contract models, learned on them).
 """
 import argparse
 import csv
@@ -63,6 +86,24 @@ BIG_MIN_C = 100 / 3
 WING_SLOTS = (2, 3)        # SF, PF
 MIN_MINUTES = 400          # a season's own estimate stands from here (see the docstring)
 COMBO_KEEP = 30.0          # a combo keeps today's label only if that group holds this much of him
+
+FOUR = os.environ.get("WCE_FOUR_POSITIONS", "1") == "1"   # on; WCE_FOUR_POSITIONS=0 goes back to three
+LABELS4 = ("Guard", "Wing", "Forward", "Center")
+WING_AVG, CENTER_AVG = 3.5, 4.5     # average-slot edges (see the docstring)
+BR_POS = {"PG": "Guard", "SG": "Guard", "G": "Guard", "SF": "Wing", "PF": "Forward", "C": "Center"}
+BR_SEASON_POS = os.path.join(HERE, "seed", "br-season-pos.json")
+_br_pos = None
+
+
+def br_season_pos(season, br_id):
+    """Basketball Reference's season position for a pre-1996-97 row, or None."""
+    global _br_pos
+    if _br_pos is None:
+        _br_pos = json.load(open(BR_SEASON_POS)) if os.path.exists(BR_SEASON_POS) else {}
+    return (_br_pos.get(season) or {}).get(br_id) if br_id else None
+
+
+FROM_THREE = {"Guard": "Guard", "Big": "Center", "Wing": "Wing", "Forward": "Forward", "Center": "Center"}
 
 
 def groups(pe):
@@ -82,6 +123,30 @@ def classify(pe, today=None):
     if g["Wing"] >= GROUP_MIN:
         return "Wing"
     return None
+
+
+def avg_slot(pe):
+    """His average position on the 1-5 scale, PG 1 to C 5."""
+    t = sum(pe) or 1.0
+    return sum(pe[i] * (i + 1) for i in range(5)) / t
+
+
+def classify4(pe, today=None):
+    """Guard / Wing / Forward / Center. Every estimate gets one. Guard is the three-label rule's
+    Guard unchanged (SG/SF combos keep their label), so only today's Wings and Bigs are re-cut."""
+    if (classify(pe, today) or combo_label(pe, today)) == "Guard":
+        return "Guard"
+    a = avg_slot(pe)
+    if a < WING_AVG:
+        return "Wing"
+    return "Forward" if a < CENTER_AVG else "Center"
+
+
+def label_without_estimate(today, brpos=None):
+    """Four labels for a row with no estimate: Basketball Reference's season position when the row
+    has it (its first listed slot), else today's label carried over."""
+    first = (brpos or "").upper().split("-")[0].strip()
+    return BR_POS.get(first) or FROM_THREE.get(today, today)
 
 
 def combo_label(pe, today):
@@ -135,20 +200,33 @@ def resolve(hist_rows, season, own=None):
     return pe, mp, use[-1], len(use)
 
 
-def label_row(p, hist_rows, season, own=None):
+def label_row(p, hist_rows, season, own=None, four=None):
     """Set p["pos"] from the estimate, in place. Returns what happened, for the reports."""
+    four = FOUR if four is None else four
     today = p.get("pos0") or p.get("pos")
     p.pop("pos0", None)
     p.pop("posx", None)
+    p.pop("pos3", None)
     r = resolve(hist_rows, season, own)
     if r is None:
-        p["pos"] = today
-        return dict(today=today, pos=today, src="today", combo=False, pe=None, mp=0)
+        brpos = p.get("brpos") or br_season_pos(season, p.get("br_id"))
+        lab = label_without_estimate(today, brpos) if four else today
+        p["pos"] = lab
+        if lab != today:
+            p["pos0"] = today
+        if four:
+            p["pos3"] = today
+        src = "brpos" if four and brpos else "today"
+        return dict(today=today, pos=lab, src=src, combo=False, pe=None, mp=0)
     pe, mp, first, n = r
-    lab = classify(pe, today)
-    combo = lab is None
-    if combo:
-        lab = combo_label(pe, today)
+    if four:
+        lab, combo = classify4(pe, today), False
+        p["pos3"] = classify(pe, today) or combo_label(pe, today)
+    else:
+        lab = classify(pe, today)
+        combo = lab is None
+        if combo:
+            lab = combo_label(pe, today)
     p["pos"] = lab
     if lab != today:
         p["pos0"] = today
@@ -158,16 +236,20 @@ def label_row(p, hist_rows, season, own=None):
     return dict(today=today, pos=lab, src="pooled" if n > 1 else "season", combo=combo, pe=pe, mp=mp)
 
 
-def apply_season(season, players, seed=SEED, hist=None):
+def apply_season(season, players, seed=SEED, hist=None, four=None, used=None):
     """The season in progress (refresh_current.py). `pe` is what ext_engine.br_pass left on the
-    rows; a night Basketball Reference doesn't answer falls back to prior seasons."""
+    rows; a night Basketball Reference doesn't answer falls back to prior seasons. `used`, when
+    given, is filled with the estimate each label came from, for position_check's gate."""
     hist = hist if hist is not None else history(seed)
     changed = 0
     for p in players:
         pe = p.get("pe")
         mp = (((p.get("m") or {}).get("minshare") or {}).get("season") or {}).get("n")
         own = (pe, float(mp or 0)) if pe and sum(pe) > 0 else None
-        if label_row(p, hist.get(p["id"]), season, own)["pos"] != p.get("pos0", p["pos"]):
+        res = label_row(p, hist.get(p["id"]), season, own, four)
+        if used is not None:
+            used[p["id"]] = res["pe"]
+        if res["pos"] != p.get("pos0", p["pos"]):
             changed += 1
     return changed
 
@@ -189,7 +271,7 @@ def _minutes(hist_rows, season):
     return round(e[1]) if e else 0
 
 
-def cmd_archive(public, report):
+def cmd_archive(public, report, four=None, dry_run=False):
     path = os.path.join(public, "savant-data.json")
     d = json.load(open(path))
     hist = history()
@@ -198,22 +280,24 @@ def cmd_archive(public, report):
     for season, blk in d["data"].items():
         for p in blk["players"]:
             own = hist.get(p["id"]) if isinstance(p.get("id"), int) else None
-            res = label_row(p, own, season)
-            for tally, q, lab in ((before, q_before, res["today"]), (after, q_after, res["pos"])):
+            shown = p.get("pos")   # what the site shows now; res["today"] is the career-string label
+            res = label_row(p, own, season, four=four)
+            for tally, q, lab in ((before, q_before, shown), (after, q_after, res["pos"])):
                 tally[lab] = tally.get(lab, 0) + 1
                 if p.get("qualified"):
                     q[lab] = q.get(lab, 0) + 1
             row = dict(season=season, id=p["id"], name=p["name"], team=p.get("team"),
                        minutes=_minutes(own, season),
-                       qualified=bool(p.get("qualified")), today=res["today"], new=res["pos"],
+                       qualified=bool(p.get("qualified")), today=shown, new=res["pos"],
                        source=res["src"], pe=[round(x) for x in res["pe"]] if res["pe"] else None)
-            if res["pos"] != res["today"]:
+            if res["pos"] != shown:
                 changes.append(row)
             if res["combo"]:
                 combos.append(row)
 
-    with open(path, "w") as fh:
-        json.dump(d, fh, separators=(",", ":"))
+    if not dry_run:
+        with open(path, "w") as fh:
+            json.dump(d, fh, separators=(",", ":"))
 
     os.makedirs(report, exist_ok=True)
     head = ["rank", "season", "player", "id", "team", "minutes", "qualified", "today", "new",
@@ -229,14 +313,14 @@ def cmd_archive(public, report):
 
     def shares(t):
         n = sum(t.values())
-        return {k: round(100 * t.get(k, 0) / n, 1) for k in ("Guard", "Wing", "Big")}
+        return {k: round(100 * v / n, 1) for k, v in sorted(t.items())}
     print(f"changed {len(changes):,}, combos {len(combos):,}")
     print("all seasons     ", shares(before), "->", shares(after))
     print("qualified       ", shares(q_before), "->", shares(q_after))
     return 0
 
 
-def cmd_current(public):
+def cmd_current(public, four=None):
     """savant-current.json as published, with its panels' estimates. The cloud does this itself
     after every slate; this is for rewriting the file by hand."""
     path = os.path.join(public, "savant-current.json")
@@ -248,7 +332,7 @@ def cmd_current(public):
         pe = (panels.get(str(p["id"])) or {}).get("pe")
         if pe:
             p["pe"] = pe
-    n = apply_season(season, players)
+    n = apply_season(season, players, four=four)
     for p in players:
         p.pop("pe", None)
     with open(path, "w") as fh:
@@ -262,8 +346,13 @@ def main():
     ap.add_argument("cmd", choices=["archive", "current"])
     ap.add_argument("--public", default=os.path.join(HERE, "..", "..", "public"))
     ap.add_argument("--report", default=os.path.join(HERE, "..", "..", "out"))
+    ap.add_argument("--four", action="store_true", help="Guard/Wing/Forward/Center (see the docstring)")
+    ap.add_argument("--dry-run", action="store_true", help="write the reports, leave savant-data.json")
     a = ap.parse_args()
-    return cmd_archive(a.public, a.report) if a.cmd == "archive" else cmd_current(a.public)
+    four = True if a.four else None
+    if a.cmd == "archive":
+        return cmd_archive(a.public, a.report, four, a.dry_run)
+    return cmd_current(a.public, four)
 
 
 if __name__ == "__main__":

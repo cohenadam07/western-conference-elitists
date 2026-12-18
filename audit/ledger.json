@@ -507,6 +507,19 @@
       "gate": "npm run check:lab (in check:savant). The build writes no Lab files for a sport it cannot read (logged SKIPPED), so a broken source never ships half a Lab",
       "checks": ["tools/lab/check.mjs"],
       "bugs": ["none"]
+    },
+    {
+      "id": "NBA Savant position label (nba.players pos: Guard, Wing, Forward, Center) and every position pool built on it",
+      "definition": "From Basketball Reference's play-by-play position estimate (the card's Position estimate panel: share of minutes at PG, SG, SF, PF, C). Guard is the three-label rule's Guard, unchanged (PG+SG 60% or more; SG/SF combos keep the label they had). Everyone else is cut on the average slot, a minute at PG counting 1 up to C counting 5: under 3.5 Wing, 3.5 to under 4.5 Forward, 4.5 and up Center. A season under 400 minutes is pooled with his earlier seasons (posx). Before 1996-97, Basketball Reference's season position: PG and SG Guard, SF Wing, PF Forward, C Center. pos3 keeps the three-label answer (Guard, Wing, Big); GM Savant, NBA Coaching Savant and the contract tab's position rank stay on it. Position percentiles, same-age pools, Savant value's position baseline and replacement level, the Guardometer and the connector's position filters all read pos.",
+      "covers": "1979-80 to the season in progress; qualified players 1996-97 on split Guard 41.0%, Wing 19.9%, Forward 20.1%, Center 19.0%, smallest season pool 42 (35 back to 1979-80)",
+      "inputs": "pipeline/basketball/seed/ext-br/<season>.json (pct_1..pct_5, mp), seed/br-season-pos.json (1979-80 to 1995-96, fetched once from Basketball Reference on Adam's Mac), the season's own estimate from the ext pass",
+      "second_calc": "position_check.second_opinion recomputes the cut from the shares and the kept three-label answer, written apart from position_labels.py; it has to agree exactly on every seed row and every published row",
+      "totals": "every row one of the four labels; Guard stays Guard, Wing becomes Wing or Forward, Big becomes Forward or Center; with 150+ qualified each label between 10% and 55%; same-age pools add up to their totals; the three-label shares stay within 5 points of the career-string labels",
+      "cases": "pipeline/basketball/tests_positions_four.py (Siakam, Banchero, Draymond Green Forward; Jokic, Wembanyama Center; Durant, Bridges Wing; 1985-86 Bird Wing and McHale Forward; edges at exactly 3.5 and 4.5); tools/savant-value/allsavant.mjs (2024-25 teams re-checked against value.py)",
+      "outside": "Basketball Reference season positions for 1979-80 to 1995-96: all 5,981 rows agree with the three labels already shown",
+      "gate": "refresh_current.py runs position_check.label_and_check on the season in progress and writes nothing on a problem (exit 1), so the refresh job fails and the Control Room light turns red",
+      "checks": ["pipeline/basketball/tests_positions_four.py", "pipeline/basketball/position_check.py", "tools/savant-cleanup/check.mjs", "tools/savant-value/check.mjs"],
+      "bugs": ["none: a new feature (four position labels, asked for by Adam on Dec 18 2026)"]
     }
   ]
 }

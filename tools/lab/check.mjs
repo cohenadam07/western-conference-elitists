@@ -126,6 +126,9 @@ test('a stat a season never tracked is blank, never zero', () => {
 test('presets and chart starters name real stats', () => {
   const keys = new Set(E.stats.map((s) => s.key))
   for (const p of E.presets) for (const k of [p.rank, ...p.cols]) assert.ok(keys.has(k), `${p.name}: ${k}`)
+  // Presets and every row name a position the page uses (four since NBA Savant 2.12.0).
+  for (const p of E.presets) if (p.pos) assert.ok(E.positions.includes(p.pos), `${p.name}: ${p.pos}`)
+  for (const s of E.seasons) { const d = season(s); for (const x of d.pos) assert.ok(x == null || E.positions.includes(x), `${s}: position ${x}`) }
   for (const c of E.charts) assert.ok(keys.has(c[0]) && keys.has(c[1]), c[2])
   assert.ok(keys.has(E.defaults.rank))
 })

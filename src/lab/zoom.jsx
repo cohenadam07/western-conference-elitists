@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { miss } from './engine.js'
 
-const POS = { Guard: '#22395A', Wing: '#C2A263', Big: '#BC3A2C' }
+const POS = { Guard: '#22395A', Wing: '#C2A263', Big: '#BC3A2C', Forward: '#3E7A6E', Center: '#BC3A2C' }
 const BG = '#F6F4EF', INK = '#191B1F', MUTED = '#4E535B', FAINT = '#8B9099', LINE = '#E1E0DC', GOLD = '#C2A263'
 const MONO = '"IBM Plex Mono", ui-monospace, monospace'
 const SANS = '"IBM Plex Sans", system-ui, sans-serif'

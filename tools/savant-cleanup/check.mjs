@@ -25,7 +25,12 @@ const groups = (pe) => {
 test('positions: Bona and Diabate are bigs in every season the estimate covers', () => {
   for (const [s, b] of seasons()) {
     if (s < '1996-97') continue
-    for (const p of b.players) if (p.name === 'Adem Bona' || p.name === 'Moussa Diabate') assert.equal(p.pos, 'Big', `${p.name} ${s}`)
+    for (const p of b.players) {
+      if (p.name !== 'Adem Bona' && p.name !== 'Moussa Diabate') continue
+      // three labels: Big; four labels: Center
+      assert.equal(p.pos3 || p.pos, 'Big', `${p.name} ${s}`)
+      assert.equal(p.pos, 'Center', `${p.name} ${s}`)
+    }
   }
 })
 
@@ -43,16 +48,21 @@ test('positions: the label never contradicts the estimate the card shows', () =>
       if (p.pos === 'Guard') assert.ok(g.Guard >= 25, `${p.name} ${s} Guard on ${pe}`)
       if (p.pos === 'Big') assert.ok(g.Big >= 25, `${p.name} ${s} Big on ${pe}`)
       if (p.pos === 'Wing') assert.ok(g.Wing >= 25, `${p.name} ${s} Wing on ${pe}`)
+      // four labels: a Forward has real minutes at PF or C, a Center at C
+      if (p.pos === 'Forward') assert.ok(g.Big >= 25, `${p.name} ${s} Forward on ${pe}`)
+      if (p.pos === 'Center') assert.ok(g.C >= 25, `${p.name} ${s} Center on ${pe}`)
     }
   }
   assert.ok(n > 14000, `only ${n} rows checked`)
 })
 
+// The move from career-string labels to the estimate. With four labels the three-label answer is kept
+// in pos3, so this still compares like with like; the four-label split has its own check:positions.
 test('positions: each label stays within 5 points of its share before the change', () => {
   const was = { Guard: 0, Wing: 0, Big: 0 }, now = { Guard: 0, Wing: 0, Big: 0 }
   let n = 0
   for (const [, b] of Object.entries(archive.data)) {
-    for (const p of b.players) { was[p.pos0 || p.pos]++; now[p.pos]++; n++ }
+    for (const p of b.players) { was[p.pos0 || p.pos3 || p.pos]++; now[p.pos3 || p.pos]++; n++ }
   }
   for (const k of Object.keys(was)) assert.ok(Math.abs(was[k] - now[k]) / n <= 0.05, `${k}: ${was[k]} -> ${now[k]} of ${n}`)
 })
@@ -110,7 +120,7 @@ test('same age: the pools hold every qualified player-season once, finished seas
     }
   }
   assert.deepEqual(Object.fromEntries(Object.entries(ageIndex.ages).map(([k, v]) => [k, v.n])), count)
-  for (const v of Object.values(ageIndex.ages)) assert.equal(v.n, v.Guard + v.Wing + v.Big)
+  for (const v of Object.values(ageIndex.ages)) assert.equal(v.n, v.Guard + v.Wing + v.Forward + v.Center)
   assert.equal(ageIndex.first, '1996-97')
   assert.ok(!Object.keys(current.data).some((s) => ageIndex.last >= s), 'the season in progress stays out')
 })
@@ -123,7 +133,7 @@ test('same age: sorted, and the thin ends sit under the minimums', () => {
   assert.ok(ageIndex.ages[18].n < ageIndex.min_age)
   assert.ok(ageIndex.ages[39].n < ageIndex.min_age)
   assert.ok(ageIndex.ages[19].n >= ageIndex.min_age && ageIndex.ages[38].n >= ageIndex.min_age)
-  assert.ok(ageIndex.ages[19].Big < ageIndex.min_age_pos)
+  assert.ok(ageIndex.ages[19].Center < ageIndex.min_age_pos)
 })
 
 test('same age: a known extreme lands at the top of his age', () => {

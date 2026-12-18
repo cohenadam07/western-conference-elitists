@@ -52,7 +52,7 @@ import { allSavantRule, readAllSavantSlots, readValueModel, seasonValue, valueMe
 export const SITE = 'https://wcehoops.com'
 export const BASE = 'savant-api/basketball/v1'
 export const SCHEMA = 1
-export const POSITIONS = ['Guard', 'Wing', 'Big']
+export const POSITIONS = ['Guard', 'Wing', 'Forward', 'Center']
 
 // The page's own labels for the five groups and the four windows.
 const GROUPS = { ctx: 'Context', off: 'Offense', reb: 'Rebounding', def: 'Defense', val: 'Overall value' }
@@ -212,7 +212,7 @@ function pools(players, metrics, w) {
   const out = {}
   for (const m of metrics) {
     const league = []
-    const byPos = { Guard: [], Wing: [], Big: [] }
+    const byPos = Object.fromEntries(POSITIONS.map((k) => [k, []]))
     for (const p of players) {
       if (!p.qualified) continue
       const c = cell(p, m.key, w)
@@ -222,7 +222,7 @@ function pools(players, metrics, w) {
       if (byPos[p.pos]) byPos[p.pos].push(v)
     }
     const sort = (a) => Float64Array.from(a).sort()
-    out[m.key] = { league: sort(league), Guard: sort(byPos.Guard), Wing: sort(byPos.Wing), Big: sort(byPos.Big) }
+    out[m.key] = { league: sort(league), ...Object.fromEntries(POSITIONS.map((k) => [k, sort(byPos[k])])) }
   }
   return out
 }
@@ -275,7 +275,7 @@ export function buildSavantApi({ data, html, valueModel = null, allSavantSlots =
     const pool = {}
     for (const w of windows) pool[w] = pools(players, card, w)
 
-    const counts = { league: 0, Guard: 0, Wing: 0, Big: 0 }
+    const counts = { league: 0, ...Object.fromEntries(POSITIONS.map((k) => [k, 0])) }
     const rows = players.map((p) => {
       if (p.qualified) { counts.league++; if (p.pos in counts) counts[p.pos]++ }
       const full = stats(p, season, card, pool.season, 'season')
@@ -384,7 +384,7 @@ export function buildSavantApi({ data, html, valueModel = null, allSavantSlots =
       method: 'Midrank percentile, rounded to a whole number and held to 1-99. For a lower-is-better stat it is flipped, so a higher percentile is always the better mark.',
       pool: 'The qualified players of the same season who have a value for the stat. A player who did not qualify is still ranked against that pool, and is marked qualified: false.',
       league: 'Against every qualified player that season.',
-      position: 'Against qualified players at his position that season: Guard, Wing or Big. Say which pool a number comes from ("vs. guards").',
+      position: 'Against qualified players at his position that season: Guard, Wing, Forward or Center. Say which pool a number comes from ("vs. guards").',
     },
     windows: Object.fromEntries(cfg.windows.map((w) => [w, WINDOW_LABELS[w] || w])),
     windowSeasons: { season: data.seasons, ...Object.fromEntries(rolling.map((w) => [w, [latest]])) },
@@ -414,7 +414,7 @@ export function buildSavantApi({ data, html, valueModel = null, allSavantSlots =
     })),
     row: {
       id: 'Player id. Use it in playerUrl. Every season of a career carries the same id; a player from before 1996-97 whom no NBA id fits carries a "br:" id. An id in meta.moved_ids moved to the id it names.',
-      pos: 'Guard, Wing or Big, for that season.',
+      pos: 'Guard, Wing, Forward or Center, for that season.',
       qualified: 'Whether he is in the percentile pools that season.',
       gp: 'Games played.',
       min: 'Minutes played.',
@@ -430,9 +430,9 @@ export function buildSavantApi({ data, html, valueModel = null, allSavantSlots =
     extras: {
       note: 'Latest season only, and only for players over the minutes floor.',
       comps: 'Statistical Comps: the closest profiles by usage, shooting, playmaking, rebounding and rim protection, 500+ minutes. score is the percent statistical match.',
-      wflaws: 'Where he ranks worst. k is a weakness dimension (weakness.dims), pct his percentile within his own Guard/Wing/Big group.',
+      wflaws: 'Where he ranks worst. k is a weakness dimension (weakness.dims), pct his percentile within his own Guard/Wing/Forward/Center group.',
       wcomps: 'Weakness Comps: who shares his flaws, ranked against others at his position. score is the percent match; at or under weakness.low_match nobody really shares the profile.',
-      guard: 'Guardometer: the share of his defensive matchups spent on guards (g), wings (w) and bigs (b), in percent. poss is matchup possessions.',
+      guard: 'Guardometer: the share of his defensive matchups spent on guards (g), wings (w), forwards (f) and centers (c), in percent (seasons before the four positions: bigs (b)). poss is matchup possessions.',
       role: 'Inferred Defensive Role, bigs only. perim is Perimeter Assignment Rate, contest is Rim Contest Rate, rimpm is Rim FG% Allowed vs Expected (lower is better). poss is matchup possessions, dfga shots defended. It reflects role, not ability: team scheme drives much of it, and matchup data is least reliable during switches.',
     },
     weakness: cfg.weakness || null,

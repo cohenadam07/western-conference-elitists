@@ -1115,7 +1115,7 @@ body:not(.ct-open) #ctab{display:none}
   <div class="lb-controls" id="lbControls">
     <div class="lb-field"><label>Season</label><select id="lbSeason"></select></div>
     <div class="lb-field"><label>Rank by</label><select id="lbRank"></select></div>
-    <div class="lb-field"><label>Position</label><select id="lbPos"><option>All</option><option>Guard</option><option>Wing</option><option>Big</option></select></div>
+    <div class="lb-field"><label>Position</label><select id="lbPos"><option>All</option><option>Guard</option><option>Wing</option><option>Forward</option><option>Center</option></select></div>
     <div class="lb-field"><label>Show top</label><select id="lbTopN"><option>10</option><option selected>25</option><option>50</option><option value="999">All</option></select></div>
     <button type="button" class="lb-morefilters" id="lbMoreFilters">+ More filters</button>
     <div class="lb-field adv"><label>Form window</label><select id="lbWindow"></select></div>
@@ -5168,7 +5168,7 @@ function miss(v){return v==null || (typeof v==='number' && !isFinite(v));}  // n
    sit in savant-ext/age/<age>.json (pipeline/basketball/age_pools.py), which the connector reads
    too. A stat tracked for only part of that history can run under index.min_stat inside a good
    pool, and then it has no percentile here rather than a noisy one. */
-let AGEIDX=null; const AGEDOC={}, AGE_POS=['Guard','Wing','Big'], AGE_WORD={Guard:'guards',Wing:'wings',Big:'bigs'};
+let AGEIDX=null; const AGEDOC={}, AGE_POS=['Guard','Wing','Forward','Center'], AGE_WORD={Guard:'guards',Wing:'wings',Forward:'forwards',Center:'centers',Big:'bigs'};
 function agePop(){return pop==='age'||pop==='agepos';}
 function rowAge(p,season){
   if(p&&p.birthdate){const d=String(p.birthdate).split('-').map(Number);return parseInt(season,10)+1-d[0]-((d[1]>2||(d[1]===2&&d[2]>1))?1:0);}
@@ -5200,7 +5200,7 @@ function ageInfo(p,season,mode){
 function ageVals(key,p,season,mode){
   const age=rowAge(p,season), d=age==null?null:ageDoc(age), L=d&&d.v[key];
   if(!L) return [];
-  const vals=mode==='agepos'?(L[AGE_POS.indexOf(p.pos)]||[]):(L.all||(L.all=L[0].concat(L[1],L[2]).sort(function(a,b){return a-b;})));
+  const vals=mode==='agepos'?(L[AGE_POS.indexOf(p.pos)]||[]):(L.all||(L.all=[].concat.apply([],L).sort(function(a,b){return a-b;})));
   return vals.length<(AGEIDX.min_stat||20)?[]:vals;
 }
 function syncPopSeg(){                                   // hide what this player's age can't support
@@ -5474,8 +5474,8 @@ const EXPL={
  tm_poss:{"what": "Possessions played, the sample behind every rating on the page. Context: more games and a faster pace both raise it.", "formula": "The NBA's estimate: FGA + 0.44 x FTA - ORB + TOV, averaged over both teams.", "source": "NBA.com stats (stats.nba.com) team stats, 2018-19 on (on NBA Savant).", "sample": "None: a count."},
  tm_roster:{"what": "Every player NBA Savant has on the team that season, by Savant value, each linking to his card in that season. A player traded during the season is listed with the team he finished it with, and his numbers are his whole season, as on his card.", "formula": "NBA Savant's player rows for the season whose team is this one, sorted by Savant value (players without one last, by minutes).", "source": "NBA.com stats (stats.nba.com) (NBA Savant's player data). NBA Savant's own Savant value model: public/savant-value.js applying savant-value.json (learned by tools/savant-value/value.py), the same numbers the All-Savant Team is picked on.", "sample": "Early in a season values and ranks move a lot."},
  tm_value:{"what": "Savant value: the points he added to his team this season above a replacement-level player at his position, on the stats that are his own and the possessions he played. Missed games cost him: he adds nothing on nights he doesn't play.", "formula": "Value = (rate - replacement rate) x possessions / 100. Rate = points per 100 possessions vs. an average player at his position, from his box-score skills each pulled toward the position average by its settle point and, from 2007-08, part of his luck-adjusted on/off. Replacement = the 25th-percentile qualified player at his position that season. The All-Savant Team's explainer has the full method.", "source": "NBA Savant's own Savant value model: public/savant-value.js applying savant-value.json (learned by tools/savant-value/value.py), the same numbers the All-Savant Team is picked on.", "sample": "On the held-out 2025-26 season a player's 2024-25 rate correlated .37 with his 2025-26 luck-adjusted on/off (BPM .35). The model's view, not a verdict."},
- tm_posrank:{"what": "Where his Savant value ranks among every qualified player at his position that season, on all 30 teams: guards against guards, wings against wings, bigs against bigs. The pool is in the cell (4th of 98 guards).", "formula": "Rank = 1 + the number of qualified players at his position with more Savant value. Players under the qualifier (20 games and 15 minutes a game, pro-rated in the season in progress) have a value but no rank.", "source": "NBA Savant's own Savant value model: public/savant-value.js applying savant-value.json (learned by tools/savant-value/value.py), the same numbers the All-Savant Team is picked on.", "sample": "The pool is that season's qualified players; early in a season it is small."},
- tm_rpos:{"what": "His position on NBA Savant: Guard, Wing or Big, the pool his card's percentiles and his Savant value are measured in.", "formula": "From his position on the card (with NBA Savant's position estimate fixes).", "source": "NBA.com stats (stats.nba.com)", "sample": "None: a label."},
+ tm_posrank:{"what": "Where his Savant value ranks among every qualified player at his position that season, on all 30 teams: guards against guards, wings against wings, forwards against forwards, centers against centers. The pool is in the cell (4th of 98 guards).", "formula": "Rank = 1 + the number of qualified players at his position with more Savant value. Players under the qualifier (20 games and 15 minutes a game, pro-rated in the season in progress) have a value but no rank.", "source": "NBA Savant's own Savant value model: public/savant-value.js applying savant-value.json (learned by tools/savant-value/value.py), the same numbers the All-Savant Team is picked on.", "sample": "The pool is that season's qualified players; early in a season it is small."},
+ tm_rpos:{"what": "His position on NBA Savant: Guard, Wing, Forward or Center, the pool his card's percentiles and his Savant value are measured in.", "formula": "From his position on the card (with NBA Savant's position estimate fixes).", "source": "NBA.com stats (stats.nba.com)", "sample": "None: a label."},
  tm_gp:{"what": "Games he played that season, for every team he played for.", "formula": "Games with at least one second played.", "source": "NBA.com stats (stats.nba.com)", "sample": "None: a count."},
  tm_lineups:{"what": "The team's best and most-used five-man units and two-man pairs that season, from the Lineups tab's own numbers. Best is the highest sample-adjusted net among units over the tab's default minutes floor (50 for five-man, 200 for pairs; pro-rated in the season in progress); most used is the most minutes together.", "formula": "Sample-adjusted net = (possessions x luck-adjusted net + k x team luck-adjusted net) / (possessions + k), k measured from split-season reliability.", "source": "NBA.com stats (stats.nba.com) lineup stats (LeagueDashLineups, per team), 2018-19 on (on NBA Savant).", "sample": "Most five-man units play under 100 minutes all season: lean on the sample-adjusted column."},
  tm_coach:{"what": "The team's head coach that season, or each of them when it changed hands, with his games and the dates of his first and last, linked to his NBA Coaching Savant page: the Rotation Map, lineups judged from their parts, timeouts, challenges and his record against the roster's talent.", "formula": "NBA Coaching Savant's team-season file (bcs/t/<team>-<season>.json): every head coach of the season in order, from the play-by-play.", "source": "NBA Coaching Savant (pipeline/basketball/coaching/build.py): Basketball-Reference coach records and NBA.com play-by-play, 2002-03 on.", "sample": "None: who coached."},
@@ -6102,7 +6102,7 @@ function renderComps(){
    flaws look like his, which is a different question because the vector behind it is
    hinged at the median — everything a player is GOOD at contributes exactly zero, so
    two players who share one real weakness match even when their full profiles never
-   would. Percentiles are ranked inside his own Guard/Wing/Big bucket, so a named flaw
+   would. Percentiles are ranked inside his own Guard/Wing/Forward/Center bucket, so a named flaw
    always means "worse than his peers at this", never "small number for a guard".
    Both halves are optional and independent: a player short of the shared-dimension
    floor gets no neighbours but keeps his diagnosis, which is the more useful half. */
@@ -6110,7 +6110,7 @@ function wkOrd(n){
   const t=n%100; if(t>=11&&t<=13) return n+'th';
   return n+({1:'st',2:'nd',3:'rd'}[n%10]||'th');
 }
-function wkPeers(pos){ return pos==='Big'?'bigs':pos==='Wing'?'wings':'guards'; }
+function wkPeers(pos){ return ({Guard:'guards',Wing:'wings',Forward:'forwards',Center:'centers',Big:'bigs'})[pos]||'players'; }
 function renderWeak(){
   const el=document.getElementById('wcomps'); if(!el) return;
   const fl=(cur&&cur.wflaws&&cur.wflaws.length)?cur.wflaws:null;
@@ -6215,10 +6215,10 @@ function renderRotStrip(){
 }
 function renderRole(){
   const el=document.getElementById('role'); if(!el) return;
-  if(!(cur&&cur.pos==='Big'&&cur.role)){ el.hidden=true; el.innerHTML=''; return; }   // bigs with data only
+  if(!(cur&&(cur.pos==='Forward'||cur.pos==='Center'||cur.pos==='Big')&&cur.role)){ el.hidden=true; el.innerHTML=''; return; }   // forwards and centers with data only
   const n=roleCohort().length;
   el.innerHTML='<h2 class="col-h">Inferred Defensive Role</h2>'
-    +'<div class="role-cap">Inferred from public matchup &amp; shot-defense tracking. <b>Reflects role, not ability</b> — team scheme drives much of it. Percentiled against the '+n+' qualified bigs this season, not the league. Matchup data is least reliable during switches — the very action being inferred.</div>'
+    +'<div class="role-cap">Inferred from public matchup &amp; shot-defense tracking. <b>Reflects role, not ability</b> — team scheme drives much of it. Percentiled against the '+n+' qualified forwards and centers this season, not the league. Matchup data is least reliable during switches — the very action being inferred.</div>'
     +ROLE_BARS.map(roleBar).join('')
     +'<div class="role-foot">'+curSeason+' &middot; '+cur.role.poss+' matchup poss &middot; '+cur.role.dfga+' shots defended</div>';
   el.hidden=false;
@@ -6755,8 +6755,9 @@ function guardColor(t){
   return 'rgb('+c[0]+','+c[1]+','+c[2]+')';
 }
 function guardStrip(p){
-  const g=p.guard, mx=Math.max(g.g,g.w,g.b,0.001);
-  return '<div class="guard-strip">'+[['Guards',g.g],['Wings',g.w],['Bigs',g.b]].map(function(s){
+  const g=p.guard, segs=g.f!=null?[['Guards',g.g],['Wings',g.w],['Forwards',g.f],['Centers',g.c]]:[['Guards',g.g],['Wings',g.w],['Bigs',g.b]];
+  const mx=Math.max.apply(null,segs.map(function(s){return s[1]||0;}).concat([0.001]));
+  return '<div class="guard-strip">'+segs.map(function(s){
     const t=Math.max(0,Math.min(1,s[1]/mx));   // small shares stay near-empty (no floor color)
     return '<div class="guard-seg" style="background:'+guardColor(t)+';color:'+(t>0.55?'#fff':'var(--ink)')+'">'
       +'<span class="guard-lab">'+s[0]+'</span><span class="guard-pct">'+Math.round(s[1])+'%</span></div>';
@@ -7282,7 +7283,7 @@ function renderGuard(){
 }
 function featured(){
   const ps=seasonPlayers(), out=[];
-  for(const pos of ['Guard','Wing','Big']){const f=ps.find(p=>p.qualified&&p.pos===pos);if(f)out.push(f);}
+  for(const pos of ['Guard','Wing','Forward','Center']){const f=ps.find(p=>p.qualified&&p.pos===pos);if(f)out.push(f);}
   for(const p of ps){ if(out.length>=6)break; if(p.qualified&&!out.includes(p))out.push(p); }
   return out;
 }
@@ -7318,14 +7319,14 @@ function openTeam(t){
   const panel=document.getElementById('teamPanel');
   if(!t){panel.hidden=true;panel.innerHTML='';return;}
   const ps=seasonPlayers().filter(function(p){return p.team===t;});
-  const grp={Guard:[],Wing:[],Big:[],Other:[]};
+  const grp={Guard:[],Wing:[],Forward:[],Center:[],Other:[]};
   ps.forEach(function(p){(grp[p.pos]||grp.Other).push(p);});
   const mp=function(p){const v=val(p,'mpg','season');return miss(v)?0:v;};
   let html='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">'
     +'<h2 class="col-h" style="margin-bottom:4px">'+t+' depth chart</h2>'
     +'<button class="chip" id="tpClose">Close</button></div>'
     +'<div style="font-family:var(--mono);font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px">Ordered by minutes per game &middot; click a player to open his card</div>';
-  ['Guard','Wing','Big','Other'].forEach(function(g){
+  ['Guard','Wing','Forward','Center','Other'].forEach(function(g){
     const list=grp[g].slice().sort(function(a,b){return mp(b)-mp(a);});
     if(!list.length) return;
     html+='<div class="group-h">'+(g==='Other'?'Other':g+'s')+'</div>';
@@ -7610,8 +7611,11 @@ async function exportCard(){
    2.11.0 (Nov 2026): the Contract tab on every player's card (savant-contract.js): every season's salary since
    1984-85 with how it was verified and its sources, his contract ahead, his team's cap and apron line and what it
    means for him in a trade, and extension eligibility, each rule with its CBA section; salary and share of the cap
-   in the Leaderboard Builder. */
-var VERSION='2.11.0';
+   in the Leaderboard Builder.
+   2.12.0 (Dec 2026): four positions, Guard, Wing, Forward and Center, from Basketball Reference's position
+   estimate (pipeline/basketball/position_labels.py); position percentiles, same-age pools, Savant value, the
+   Guardometer and the leaderboard filter use them. */
+var VERSION='2.12.0';
 function build(){
   const vc=document.getElementById('verchip');
   if(vc){ vc.textContent='v'+VERSION; vc.title='NBA Savant version '+VERSION+'. The number moves on big releases, not on the nightly data refresh.'; }
@@ -7795,7 +7799,7 @@ var VALUE_MODEL=null, AST={team:0,season:null,cache:{},userSeason:false};
 var AST_SLOTS=null;
 var AST_SLOT_WORD={G:'guard',F:'forward',C:'center'};
 function astEsc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-var AST_POS_WORD={Guard:'guard',Wing:'wing',Big:'big'};
+var AST_POS_WORD={Guard:'guard',Wing:'wing',Forward:'forward',Center:'center',Big:'big'};
 function astPosOf(p){ return p.pos; }                 // prepData() has already applied POS_FIX
 function astResults(season){
   if(!VALUE_MODEL||!window.SavantValue) return null;
@@ -8028,7 +8032,7 @@ var LB_COMMON=['pts','ts','tp3','ast','reb75','usg','stl','blk','bpm'];  // show
 var LB_PRESETS=[
   {name:'Best Shooters',rankKey:'ts',cols:['ts','tp3','tp3a','ft','efg'],pos:'All'},
   {name:'Top Playmakers',rankKey:'ast',cols:['ast','ast75','usg','asttov','tov'],pos:'All'},
-  {name:'Rim Protection',rankKey:'blk',cols:['blk','blkpct','dreb','stl','bpm'],pos:'Big'},
+  {name:'Rim Protection',rankKey:'blk',cols:['blk','blkpct','dreb','stl','bpm'],pos:'Center'},
   {name:'3-and-D Wings',rankKey:'tp3',cols:['tp3','tp3a','stl','dreb','bpm'],pos:'Wing'}
 ];
 function lbSeasonPlayers(){ return (DATA.data[LB.season]||{players:[]}).players; }

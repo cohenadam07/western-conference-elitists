@@ -64,7 +64,7 @@ const shownText = (r) => (NOT_A_PERCENT.has(r.key) && r.unit === 'sgn' ? r.text.
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const f1 = (v) => (miss(v) ? '—' : (+v).toFixed(1))
-const peers = (pos) => (pos === 'Big' ? 'bigs' : pos === 'Wing' ? 'wings' : 'guards')
+const peers = (pos) => ({ Guard: 'guards', Wing: 'wings', Forward: 'forwards', Center: 'centers', Big: 'bigs' })[pos] || 'players'
 const initials = (nm) => (nm || '').split(' ').map((s) => s[0] || '').slice(0, 2).join('').toUpperCase()
 const years = (e) => `${String(e.oldest).slice(0, 4)}–${+String(e.newest).slice(0, 4) + 1}`
 const isNbaId = (id) => /^\d+$/.test(String(id))

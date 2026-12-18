@@ -3,8 +3,15 @@
     "date": "2026-12-18",
     "product": "WCE Lab",
     "version": "1.0.0",
-    "text": "New: build any leaderboard and chart any stat on NBA Savant, back to 1979-80. Scatter plots, distributions, then vs now, careers over time, your own blended stats and formulas, and share images sized for X and Instagram. More sports next",
+    "text": "New: build any leaderboard and chart any stat, for every sport: players, teams, coaches and GMs from NBA, CBB, NFL, CFB, UFC and International Savant. Scatter plots you can zoom into, distributions, then vs now, careers over time, your own blended stats and formulas, and share images sized for X and Instagram",
     "to": "/lab"
+  },
+  {
+    "date": "2026-12-18",
+    "product": "NBA Savant",
+    "version": "2.12.0",
+    "text": "Four positions instead of three: every player is now a Guard, Wing, Forward or Center, read off Basketball Reference's position estimate, and every percentile against his position, same-age pool and Savant value is measured inside the new groups",
+    "href": "/nba-savant"
   },
   {
     "date": "2026-12-17",
