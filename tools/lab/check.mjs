@@ -518,4 +518,28 @@ test('NBA teams: every percentile is the bar the team pages draw (their own code
   assert.equal(d.v.net[d.id.indexOf('OKC')], okc.net)
 })
 
+test('CBB teams: every percentile is the D1 rank the team pages show (savant-cbb.js teamRank), on 0 to 100', () => {
+  const M = globalThis.SavantCBB
+  const E = J(path.join(dist, 'lab-data/cbb/meta.json')).entities.team
+  assert.ok(E && E.seasons.length >= 10)
+  let n = 0
+  for (const s of E.seasons) {
+    const d = J(path.join(dist, `lab-data/cbb/team/${s}.json.gz`))
+    const tb = J(path.join(PUB, 'cbb/teams', `${s}.json.gz`))
+    assert.equal(d.id.length, tb.teams.length)
+    const R = makeRanker(d, E.stats, {})
+    for (const r of tb.teams) {
+      const i = d.id.indexOf(String(r.id))
+      for (const st of E.stats) {
+        const x = M.teamRank(tb, r, st.key)
+        if (x.rank == null) { assert.equal(R.pct(st.key, i, 'league'), null); continue }
+        n++
+        assert.equal(d.v[st.key][i], x.value, `${s} ${r.name} ${st.key} value`)
+        assert.equal(R.pct(st.key, i, 'league'), x.of > 1 ? Math.round((100 * (x.of - x.rank)) / (x.of - 1)) : 50, `${s} ${r.name} ${st.key}`)
+      }
+    }
+  }
+  assert.ok(n > 50000, `only ${n} team percentiles`)
+})
+
 test.after(() => rmSync(dist, { recursive: true, force: true }))

@@ -532,6 +532,8 @@ export function buildUfcLab({ dist }) {
 const CBB_UNITS = { per: 'per70', pct1: 'pct1', num1: 'num1', num2: 'num2', sgn1: 'snum' }
 const CLASS_YEAR = { Fr: 1, So: 2, Jr: 3, Sr: 4, Gr: 5 }
 
+const CBB_CONFS = { 1: 'America East', 2: 'ACC', 3: 'A-10', 4: 'Big East', 5: 'Big Sky', 6: 'Big South', 7: 'Big Ten', 8: 'Big 12', 9: 'Big West', 10: 'CAA', 11: 'CUSA', 12: 'Ivy', 13: 'MAAC', 14: 'MAC', 16: 'MEAC', 18: 'MVC', 19: 'NEC', 20: 'OVC', 21: 'Pac-12', 22: 'Patriot', 23: 'SEC', 24: 'SoCon', 25: 'Southland', 26: 'SWAC', 27: 'Sun Belt', 29: 'WCC', 30: 'WAC', 44: 'Mountain West', 45: 'Horizon', 46: 'ASUN', 49: 'Summit', 62: 'American' }
+
 export function buildCbbLab({ publicDir }) {
   const root = path.join(publicDir, 'cbb')
   if (!existsSync(path.join(root, 'index.json.gz'))) throw new Error('public/cbb/index.json.gz is missing')
@@ -541,7 +543,7 @@ export function buildCbbLab({ publicDir }) {
   const reg = readJson(path.join(root, 'registry.json.gz'))
   const search = readJson(path.join(root, 'search.json.gz'))
   const school = Object.fromEntries(search.teams.map((t) => [String(t[0]), t[1]]))
-  const CONFS = { 1: 'America East', 2: 'ACC', 3: 'A-10', 4: 'Big East', 5: 'Big Sky', 6: 'Big South', 7: 'Big Ten', 8: 'Big 12', 9: 'Big West', 10: 'CAA', 11: 'CUSA', 12: 'Ivy', 13: 'MAAC', 14: 'MAC', 16: 'MEAC', 18: 'MVC', 19: 'NEC', 20: 'OVC', 21: 'Pac-12', 22: 'Patriot', 23: 'SEC', 24: 'SoCon', 25: 'Southland', 26: 'SWAC', 27: 'Sun Belt', 29: 'WCC', 30: 'WAC', 44: 'Mountain West', 45: 'Horizon', 46: 'ASUN', 49: 'Summit', 62: 'American' }
+  const CONFS = CBB_CONFS
   const stats = reg.stats.map((s) => ({
     key: s.key, label: s.label, group: s.group, sub: '', unit: CBB_UNITS[s.unit] || s.unit, lower: !!s.lower,
     since: s.start, thr: s.k || 0, ctx: s.kind === 'context',
@@ -1452,8 +1454,80 @@ export function buildNbaTeams({ publicDir }) {
   return { entity, files }
 }
 
+// ---- CBB teams ----------------------------------------------------------------------------
+//
+// CBB Savant's team tables (public/cbb/teams/<season>.json.gz): WCE's adjusted ratings, the market,
+// BPI and the four factors and shot diet, D1 games. The page ranks every one with savant-cbb.js
+// teamRank() (1 + the D1 teams with a better value; "most" stats rank 1st = most, no colour); the
+// Lab's percentile is that rank on a 0 to 100 scale, 100 x (teams - rank) / (teams - 1) (`rule: 'rank'`).
+const CBB_TEAM_STATS = [
+  ['Ratings', [['net', 'Net rating', 'sg1', 'Points scored minus allowed per 100 possessions against an average D1 team on a neutral floor: WCE’s adjusted rating.'], ['adjo', 'Adjusted offense', 'num1', 'Points per 100 possessions, adjusted for opponents.'], ['adjd', 'Adjusted defense', 'num1', 'Points allowed per 100 possessions, adjusted for opponents.'], ['market', 'Market rating', 'sg1', 'The rating the closing spreads imply, points against an average D1 team.'], ['bpi', 'BPI', 'sg1', "ESPN's Basketball Power Index, as a reference."], ['sos', 'Schedule', 'sg1', 'Average net rating of the D1 opponents played (1st = hardest).'], ['luck', 'Luck', 'sg1', 'Wins above or below what the game-by-game ratings expected (1st = luckiest).'], ['tempo', 'Pace', 'num1', 'Possessions per 40 minutes (1st = fastest).']]],
+  ['Offense', [['efg', 'eFG%', 'num1', 'Field-goal percentage with threes worth 1.5.'], ['tov', 'TOV%', 'num1', 'Turnovers per 100 possessions.'], ['orb', 'OReb%', 'num1', 'Share of its own misses it rebounds.'], ['ftr', 'FT rate', 'num1', 'Free-throw attempts per field-goal attempt.'], ['rim', 'Rim share', 'num1', 'Share of shots at the rim.'], ['mid', 'Midrange share', 'num1', 'Share of shots from midrange.'], ['three', 'Three share', 'num1', 'Share of shots from three.']]],
+  ['Defense', [['oefg', 'Opp eFG%', 'num1', "Opponents' effective field-goal percentage."], ['otov', 'Opp TOV%', 'num1', 'Turnovers forced per 100 opponent possessions.'], ['oorb', 'Opp OReb%', 'num1', "Opponents' offensive rebound rate (100 minus its defensive rebound rate)."], ['oftr', 'Opp FT rate', 'num1', 'Opponent free-throw attempts per field-goal attempt.'], ['orim', 'Opp rim share', 'num1', "Share of opponents' shots at the rim."], ['omid', 'Opp midrange share', 'num1', "Share of opponents' shots from midrange."], ['othree', 'Opp three share', 'num1', "Share of opponents' shots from three."]]],
+]
+
+export function buildCbbTeams({ publicDir }) {
+  const M = globalThis.SavantCBB
+  const root = path.join(publicDir, 'cbb')
+  const idx = readJson(path.join(root, 'index.json.gz'))
+  const seasons = idx.seasons.map((s) => s.season).filter((s) => existsSync(path.join(root, 'teams', `${s}.json.gz`))).sort().reverse()
+  const stats = CBB_TEAM_STATS.flatMap(([group, rows]) => rows.filter(([k]) => M.TEAM_RANKS[k]).map(([key, label, unit, what]) => ({
+    key, label, group, sub: '', unit, lower: M.TEAM_RANKS[key] === 'low', since: '', thr: 0, ctx: M.TEAM_RANKS[key] === 'most', what, formula: '', source: 'CBB Savant team tables (ESPN box scores, D1 games; WCE ratings)', sample: '',
+  })))
+  const files = {}, info = {}
+  for (const s of seasons) {
+    const tb = readJson(path.join(root, 'teams', `${s}.json.gz`))
+    const T = tb.teams.slice().sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || a.name.localeCompare(b.name))
+    const v = {}
+    for (const st of stats) {
+      // the page's own reading of each stat (oorb from the defensive rebound rate)
+      const out = T.map((r) => { const x = M.teamRank({ teams: [r] }, r, st.key).value; return x == null ? null : +x })
+      if (out.some((x) => x != null)) v[st.key] = out
+    }
+    const inProg = s === idx.current
+    const through = (idx.seasons.find((x) => x.season === s) || {}).through || null
+    files[`team/${s}.json.gz`] = {
+      schema: LAB_SCHEMA, sport: 'cbb', entity: 'team', season: s, through: inProg ? through : null, in_progress: inProg,
+      id: T.map((r) => String(r.id)), name: T.map((r) => r.full || r.name), team: T.map((r) => r.abbr || r.name), conf: T.map((r) => CBB_CONFS[r.conf] || ''), pos: T.map(() => ''),
+      age: T.map(() => null), exp: T.map(() => null), q: T.map(() => 1), gp: T.map((r) => r.gp ?? null), min: T.map((r) => r.gp ?? null),
+      rec: T.map((r) => `${r.w}-${r.l}`), rule: 'rank', v,
+    }
+    info[s] = { rows: T.length, qualified: T.length, in_progress: inProg }
+  }
+  const entity = {
+    label: 'Teams',
+    noun: 'team',
+    product: 'CBB Savant',
+    source: 'CBB Savant: ESPN box scores, D1 games only; WCE’s adjusted ratings; closing spreads for the market rating; ESPN’s BPI.',
+    sizeLabel: 'Games',
+    seasons,
+    info,
+    open: seasons[0],
+    windows: [],
+    windowLabels: {},
+    bases: [['league', 'All of D1 that season'], ['cohort', 'Your filters']],
+    pool: 'the D1 teams that season',
+    qualify: 'Every D1 team ranks, as on the team pages (1 + the teams with a better value). The percentile is that rank on a 0 to 100 scale: 100 x (teams - rank) / (teams - 1). Grey bars are style or luck (1st = most, not good or bad).',
+    groups: CBB_TEAM_STATS.map((g) => g[0]),
+    filters: ['team', 'conf', 'min'],
+    minStat: null,
+    link: '/cbb-savant#team-{id}/{season}',
+    stats,
+    presets: [
+      { name: 'Best teams', rank: 'net', cols: ['adjo', 'adjd', 'market', 'bpi', 'sos'] },
+      { name: 'Best offenses', rank: 'adjo', cols: ['efg', 'tov', 'orb', 'ftr', 'three'] },
+      { name: 'Best defenses', rank: 'adjd', cols: ['oefg', 'otov', 'oorb', 'oftr', 'orim'] },
+      { name: 'Luckiest', rank: 'luck', cols: ['net', 'market', 'sos'] },
+      { name: 'Fastest', rank: 'tempo', cols: ['three', 'rim', 'adjo', 'net'] },
+    ],
+    charts: [['adjo', 'adjd', 'Who scores, and who stops people?'], ['net', 'market', 'Does the market agree?'], ['three', 'tempo', 'Who plays fast, and who shoots threes?']],
+    defaults: { rank: 'net', cols: ['adjo', 'adjd', 'market', 'tempo', 'sos', 'luck'] },
+  }
+  return { entity, files }
+}
+
 // Extra entities hang off a sport already built; one that fails is left out, the sport stays.
-const LAB_EXTRAS = { nba: [['team', buildNbaTeams], ['coach', buildNbaCoaches], ['gm', buildNbaGms]], cbb: [['coach', buildCbbCoaches]], nfl: [['coach', buildNflCoaches], ['caller', buildNflCallers]] }
+const LAB_EXTRAS = { nba: [['team', buildNbaTeams], ['coach', buildNbaCoaches], ['gm', buildNbaGms]], cbb: [['team', buildCbbTeams], ['coach', buildCbbCoaches]], nfl: [['coach', buildNflCoaches], ['caller', buildNflCallers]] }
 
 // ---- writing --------------------------------------------------------------------------
 
