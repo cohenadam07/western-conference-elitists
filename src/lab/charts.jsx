@@ -326,3 +326,148 @@ export function Spark({ pts, width = 74, height = 22 }) {
     </svg>
   )
 }
+
+// ---- rolling: windows over each player's games ----------------------------------------------
+//
+// series: [{ id, name, color, img, pts: [{ x, v, low, hot, cold, tip }], best, base }]
+// league: [{ x, v }] or null. x is a calendar slot (league game days) or his game number.
+// The focused series (or the only one) gets its hot and cold stretches shaded, its own level as a
+// dotted line and its peak labelled; the others keep their lines and peak dots.
+export function RollChart({ series, league, xTicks, breaks = [], stat, focus, width = 860, height = 440, svgRef, onFocus, faceKind = 'person', xName }) {
+  const [hover, setHover] = useState(null)
+  const narrow = width < 600
+  const m = { l: 50, r: narrow ? 120 : 156, t: 26, b: 34 }
+  const W = width - m.l - m.r, H = height - m.t - m.b
+  const all = series.flatMap((s) => s.pts)
+  if (!all.length) return <Empty text="No full windows yet for these players. Try a smaller window or another season." />
+  const xs = all.map((p) => p.x).concat(league ? league.map((p) => p.x) : [])
+  const x0 = Math.min(...xs), x1 = Math.max(...xs)
+  const vals = all.map((p) => p.v).concat(series.map((s) => s.base).filter((v) => !miss(v)))
+  if (league) league.forEach((p) => { if (!miss(p.v) && p.x >= x0 && p.x <= x1) vals.push(p.v) })
+  let lo = Math.min(...vals), hi = Math.max(...vals)
+  const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad
+  const sx = (x) => m.l + (x1 > x0 ? ((x - x0) / (x1 - x0)) * W : W / 2)
+  const sy = (v) => m.t + H - ((v - lo) / (hi - lo)) * H
+  const yt = niceTicks(lo, hi)
+  const fid = focus && series.some((s) => s.id === focus) ? focus : series.length === 1 ? series[0].id : null
+  const F = series.find((s) => s.id === fid)
+  const step = x1 > x0 ? W / (x1 - x0) : 10
+
+  // runs of hot or cold windows for the focused player, as x spans
+  const bands = []
+  if (F) {
+    let cur = null
+    F.pts.forEach((p, j) => {
+      const k = p.hot ? 'hot' : p.cold ? 'cold' : null
+      const prev = F.pts[j - 1]
+      if (k && cur && cur.k === k && prev && p.x - prev.x <= 4) { cur.b = p.x; return }
+      if (cur) bands.push(cur)
+      cur = k ? { k, a: p.x, b: p.x } : null
+    })
+    if (cur) bands.push(cur)
+  }
+  // a line through the windows, segment by segment: solid where both ends are full-size samples,
+  // dashed where either end is a small window
+  const path = (pts, segOk) => {
+    let d = '', pen = false
+    for (let j = 1; j < pts.length; j++) {
+      const a0 = pts[j - 1], b0 = pts[j]
+      if (!segOk(a0, b0)) { pen = false; continue }
+      if (!pen) d += 'M' + sx(a0.x).toFixed(1) + ' ' + sy(a0.v).toFixed(1) + ' '
+      d += 'L' + sx(b0.x).toFixed(1) + ' ' + sy(b0.v).toFixed(1) + ' '
+      pen = true
+    }
+    return d
+  }
+  // end labels, spread so close finishes stay readable
+  const ends = series.map((s, k) => { const p = s.pts[s.pts.length - 1]; return p ? { k, x: sx(p.x), y0: sy(p.v), y: sy(p.v) } : null }).filter(Boolean)
+  ends.sort((a, b) => a.y0 - b.y0)
+  for (let j = 1; j < ends.length; j++) if (ends[j].y < ends[j - 1].y + 34 && Math.abs(ends[j].x - ends[j - 1].x) < 120) ends[j].y = ends[j - 1].y + 34
+  const over = ends.length ? Math.max(...ends.map((e) => e.y)) - (m.t + H) : 0
+  if (over > 0) ends.forEach((e) => { e.y -= over })
+  const endAt = Object.fromEntries(ends.map((e) => [e.k, e]))
+
+  const move = (e) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const px = ((e.clientX - r.left) / r.width) * width
+    const x = x0 + ((px - m.l) / W) * (x1 - x0)
+    const rows = []
+    for (const s of series) {
+      let best = null
+      for (const p of s.pts) if (!best || Math.abs(p.x - x) < Math.abs(best.x - x)) best = p
+      if (best && Math.abs(best.x - x) <= Math.max(2, 14 / step)) rows.push({ s, p: best })
+    }
+    if (!rows.length) { setHover(null); return }
+    const hx = rows.reduce((a, r0) => (Math.abs(r0.p.x - x) < Math.abs(a - x) ? r0.p.x : a), rows[0].p.x)
+    setHover({ px: sx(hx), x: hx, rows, left: px > width * 0.6 })
+  }
+
+  return (
+    <div className="lab-chartbox">
+      <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lab-svg" role="img" aria-label={`Rolling ${stat.label}`}
+        onMouseMove={move} onMouseLeave={() => setHover(null)}>
+        <Defs />
+        {bands.map((b, j) => {
+          const a = sx(b.a) - step / 2, w = Math.max(4, sx(b.b) - sx(b.a) + step)
+          return (
+            <g key={'b' + j}>
+              <rect x={a} y={m.t} width={w} height={H} fill={b.k === 'hot' ? '#BC3A2C' : '#1C4E86'} fillOpacity=".08" />
+              {w > 30 && <text x={a + w / 2} y={m.t - 6} textAnchor="middle" fontFamily={MONO} fontSize="9.5" letterSpacing=".06em" fill={b.k === 'hot' ? '#BC3A2C' : '#1C4E86'}>{b.k === 'hot' ? 'HOT' : 'COLD'}</text>}
+            </g>
+          )
+        })}
+        {yt.map((t) => <g key={t}><line x1={m.l} x2={m.l + W} y1={sy(t)} y2={sy(t)} stroke={LINE} /><text x={m.l - 8} y={sy(t) + 4} textAnchor="end" fontFamily={MONO} fontSize="11" fill={FAINT}>{stat.fmt(t)}</text></g>)}
+        {xTicks.filter((t) => t.x >= x0 && t.x <= x1).map((t) => <text key={'x' + t.x} x={sx(t.x)} y={m.t + H + 18} textAnchor="middle" fontFamily={MONO} fontSize="10.5" fill={FAINT}>{t.label}</text>)}
+        {breaks.filter((b) => b.x > x0 && b.x < x1).map((b) => <g key={'s' + b.x}><line x1={sx(b.x)} x2={sx(b.x)} y1={m.t} y2={m.t + H} stroke={FAINT} strokeDasharray="2 3" /><text x={sx(b.x) + 4} y={m.t + 10} fontFamily={MONO} fontSize="10" fill={MUTED}>{b.label}</text></g>)}
+        {league && (() => {
+          const pts = league.filter((p) => !miss(p.v) && p.x >= x0 && p.x <= x1)
+          let d = ''; pts.forEach((p, j) => { const prev = pts[j - 1]; d += (prev && p.season === prev.season ? 'L' : 'M') + sx(p.x).toFixed(1) + ' ' + sy(p.v).toFixed(1) + ' ' })
+          // labelled where the plot starts, clear of the players' names at the right
+          const first = pts.find((p) => p.x >= x0 + (x1 - x0) * 0.03) || pts[0]
+          return <g>
+            <path d={d} fill="none" stroke="#8B9099" strokeWidth="1.6" strokeDasharray="5 4" />
+            {first && <text x={sx(first.x) + 4} y={sy(first.v) + 15} fontFamily={SANS} fontSize="11" fill={MUTED} stroke="#fff" strokeWidth="3" paintOrder="stroke">League</text>}
+          </g>
+        })()}
+        {F && !miss(F.base) && <g>
+          <line x1={m.l} x2={m.l + W} y1={sy(F.base)} y2={sy(F.base)} stroke={F.color} strokeWidth="1.2" strokeDasharray="1.5 3" />
+          <text x={m.l + 6} y={sy(F.base) - 5} fontFamily={SANS} fontSize="11" fill={F.color} stroke="#fff" strokeWidth="3" paintOrder="stroke">{(F.name.split(' ').slice(-1)[0] || F.name) + "'s level " + stat.fmt(F.base)}</text>
+        </g>}
+        {series.map((s, k) => {
+          const dim = fid && s.id !== fid
+          return (
+            <g key={s.id} opacity={dim ? 0.32 : 1} style={{ cursor: onFocus ? 'pointer' : undefined }} onClick={() => onFocus && onFocus(s.id === fid ? null : s.id)}>
+              <path d={path(s.pts, (a, b) => a.low || b.low)} fill="none" stroke={s.color} strokeWidth="2" strokeDasharray="4 4" />
+              <path d={path(s.pts, (a, b) => !a.low && !b.low)} fill="none" stroke={s.color} strokeWidth={s.id === fid ? 3 : 2.4} strokeLinejoin="round" />
+              <path d={path(s.pts, () => true)} fill="none" stroke="transparent" strokeWidth="12" />
+              {s.best && <circle cx={sx(s.best.x)} cy={sy(s.best.v)} r="5" fill="#fff" stroke={s.color} strokeWidth="2.4" />}
+              {s.best && (s.id === fid) && <text x={sx(s.best.x)} y={sy(s.best.v) + (stat.lower ? 18 : -10)} textAnchor="middle" fontFamily={SANS} fontSize="11.5" fontWeight="600" fill={INK} stroke="#fff" strokeWidth="3" paintOrder="stroke">Peak {stat.fmt(s.best.v)}{s.best.when ? ' · ' + s.best.when : ''}</text>}
+              {endAt[k] && <text x={endAt[k].x + 22} y={endAt[k].y + 4} fontFamily={SANS} fontSize="12" fontWeight="600" fill={s.color}>{narrow || s.name.length > 18 ? short2(s.name) : s.name}<tspan x={endAt[k].x + 22} dy="14" fontFamily={MONO} fontSize="11" fontWeight="500" fill={MUTED}>{stat.fmt(s.pts[s.pts.length - 1].v)}</tspan></text>}
+            </g>
+          )
+        })}
+        {hover && <line x1={hover.px} x2={hover.px} y1={m.t} y2={m.t + H} stroke={INK} strokeOpacity=".25" />}
+        {hover && hover.rows.map(({ s, p }) => <circle key={'h' + s.id} cx={sx(p.x)} cy={sy(p.v)} r="4" fill={s.color} stroke="#fff" strokeWidth="1.5" />)}
+        <text x={m.l} y={14} fontFamily={MONO} fontSize="10" fill={MUTED} letterSpacing=".08em">{'↑ ' + stat.label.toUpperCase() + (stat.lower ? ' (LOWER IS BETTER)' : '')}</text>
+        {xName && !narrow && <text x={m.l + W} y={14} textAnchor="end" fontFamily={MONO} fontSize="10" fill={MUTED} letterSpacing=".08em">{xName.toUpperCase() + ' →'}</text>}
+      </svg>
+      <div className="lab-facelayer" aria-hidden="true">
+        {series.map((s, k) => endAt[k] && (
+          <span key={'f' + s.id} className={'lab-dotface' + (faceKind === 'team' ? ' team' : '')} style={{ left: ((endAt[k].x + 4) / width) * 100 + '%', top: (endAt[k].y / height) * 100 + '%', borderColor: s.color, opacity: fid && s.id !== fid ? 0.5 : 1 }}
+            onClick={() => onFocus && onFocus(s.id === fid ? null : s.id)}>
+            <svg viewBox="0 0 40 40"><circle cx="20" cy="15.5" r="7" fill="#D4D4D8" /><path d="M6 40c1.5-8.5 7-13 14-13s12.5 4.5 14 13z" fill="#D4D4D8" /></svg>
+            {s.img && <img src={s.img} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} />}
+          </span>
+        ))}
+      </div>
+      {hover && (
+        <div className="lab-tip" style={{ left: hover.left ? undefined : (hover.px / width) * 100 + '%', right: hover.left ? (100 - (hover.px / width) * 100) + '%' : undefined, top: 8, marginLeft: hover.left ? 0 : 12, marginRight: hover.left ? 12 : 0 }}>
+          {hover.rows.map(({ s, p }) => (
+            <div key={s.id} className="lab-tiprow"><i style={{ background: s.color }} /><b>{s.name}</b> {stat.fmt(p.v)}{p.low ? ' (small window)' : ''}<div className="lab-faint">{p.tip}</div></div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+const short2 = (n) => { const p = String(n).split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n }

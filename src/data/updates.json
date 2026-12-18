@@ -8,6 +8,13 @@
   {
     "date": "2026-12-18",
     "product": "WCE Lab",
+    "version": "1.2.0",
+    "text": "New chart type, Rolling: follow any NBA player over his last N games, shots, minutes or days in 98 stats, from the box score, the shot chart and, new to the site, NBA tracking and hustle saved game by game (drives, touches, potential assists, catch-and-shoot and pull-up shooting, rim defense, rebound chances, deflections, contests, miles run and more), a game, per 36 or per 100, with up to six players on one chart. See hot and cold stretches, each player's peak and low windows and the league line, back to 2017-18 (tracking from 2026-27)",
+    "to": "/lab?m=chart&ct=roll"
+  },
+  {
+    "date": "2026-12-18",
+    "product": "WCE Lab",
     "version": "1.1.0",
     "text": "A simpler, cleaner Lab: pick what you want to do, then build it in one sentence. Real photos on every leaderboard and chart, a Popular right now list of what readers are opening, one Filters panel, and a phone layout made for thumbs",
     "to": "/lab"

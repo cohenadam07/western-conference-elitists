@@ -85,6 +85,15 @@ def efg_pts(made, three):
     return made * (3 if three else 2)
 
 
+def pbp_rows(P):
+    """The possession log's shooting-gate games: since B115 (Dec 18 2026) the log also holds lineup games whose shooting
+    lines fail, and the play-by-play tables here never used those. A log written before then has no pbp_ok column,
+    and every row in it passed."""
+    if P is not None and "pbp_ok" in P.columns:
+        return P[P.pbp_ok == 1]
+    return P
+
+
 def load(season):
     d = os.path.join(REB, season)
     S = pd.read_pickle(os.path.join(d, "shots.pkl")) if os.path.exists(os.path.join(d, "shots.pkl")) else None
@@ -213,6 +222,7 @@ def starts_table(P):
 
 def build(season, public=PUBLIC, log=print):
     S, P, stints, G = load(season)
+    P = pbp_rows(P)
     rot, games, used = rotation(stints) if stints else ({}, {}, {})
     teams = set(rot)
     has_pbp = S is not None and P is not None and len(P) > 0
