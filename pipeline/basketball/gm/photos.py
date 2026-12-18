@@ -46,7 +46,7 @@ WIDTH = 240
 BASKETBALL = 'Q5372'
 BASKETBALL_JOBS = {'Q3665646',   # basketball player
                    'Q5137571',   # basketball coach
-                   'Q26481809'}  # the executive occupation on Daryl Morey's item (his only P106, no P641)
+                   'Q26481809'}  # sports executive: Daryl Morey's only occupation; any sport, so see weak()
 BBREF_IDS = ('P2685',)          # Basketball-Reference NBA player id
 FREE = re.compile(r'^(cc[ -]by(-sa)?( \d(\.\d)?)?( [a-z-]+)?|cc0( 1\.0)?|public domain|pd(-\S+)?)$', re.I)
 
@@ -96,6 +96,12 @@ def br_player(gm_id):
     if not m:
         return None
     return '' if m.group(2) == '99' else m.group(1) + m.group(2)
+
+
+def weak(item):
+    """True when the only basketball evidence is 'sports executive', which an NFL or MLB namesake would carry too."""
+    return not (BASKETBALL in claim_ids(item, 'P641') or any(claim_ids(item, p) for p in BBREF_IDS)
+                or (BASKETBALL_JOBS - {'Q26481809'}) & set(claim_ids(item, 'P106')))
 
 
 def passes(item, name, first_year, gm_id=None):
@@ -258,8 +264,9 @@ def run(people, report, credits, offline, dry):
                     row.update(img)
         except Fail as e:
             why = str(e)
-        row['status'] = why or 'matched'
-        if row['status'] == 'matched' and not dry:
+        row['status'] = why or ('matched (check: only "sports executive" ties him to basketball)'
+                                if item and weak(item) else 'matched')
+        if row['status'].startswith('matched') and not dry:
             code, body = get(row['thumb'], delay=3.0, headers=UA, offline=offline)
             if code == 200 and body[:3] == b'\xff\xd8\xff':
                 os.makedirs(PHOTOS, exist_ok=True)
@@ -289,7 +296,7 @@ def review(report):
     cells = ''.join(
         f'<figure><img src="{html.escape(r["thumb"])}" loading=lazy><figcaption><b>{html.escape(r["name"])}</b><br>'
         f'<a href="https://www.wikidata.org/wiki/{r["wikidata"]}">{r["wikidata"]}</a> · '
-        f'<a href="{html.escape(r["page"] or "")}">{html.escape(r["commons_file"])}</a><br><small>{html.escape(r["credit"])}</small></figcaption></figure>'
+        f'<a href="{html.escape(r["page"] or "")}">{html.escape(r["commons_file"])}</a><br><small>{html.escape(r["credit"])}</small>{'<br><b style=color:#b00>' + html.escape(r['status']) + '</b>' if r['status'] != 'matched' else ''}</figcaption></figure>'
         for r in report if r.get('thumb'))
     rest = ''.join(f'<li>{html.escape(r["name"])}: {html.escape(r["status"])}</li>' for r in report if not r.get('thumb'))
     open(os.path.join(OUT, 'gm_photos_review.html'), 'w').write(
