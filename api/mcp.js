@@ -204,7 +204,7 @@ function keyIn(req) {
   }
 }
 
-const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.12.0' }
+const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.12.1' }
 
 // Claude's client keeps only the first 4,096 characters of a server's instructions (Nov 25 2026: the text
 // was cut at "...listed as not tracked rat", character 4,096). So the rules a model must follow come first,
@@ -213,7 +213,7 @@ const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops
 const INSTRUCTIONS = [
   'Western Conference Elitists (wcehoops.com): sports analytics in the style of Baseball Savant, plus the site\'s own news, articles and rankings.',
   'Rules. Some names belong to both an NBA team and a D1 college team: Oklahoma (the Thunder or the Sooners), Memphis, Utah, Houston, Indiana, Miami, Charlotte, Denver, Portland, Washington, Minnesota, Milwaukee and others; when the league is not clear from the person or the conversation, ask them which team they mean before answering; do not assume.',
-  'Every percentile belongs to a pool, and each result names it: a percentile is only meaningful with its pool.',
+  'Every percentile belongs to a pool, which each result names. Check each number against the result it came from; never one from memory.',
   'Low sample means below the stat\'s stabilization threshold. A stat a season did not track is listed as not tracked, never as zero. Results give the date of their data and link the matching wcehoops.com page. Name searches ignore accents and punctuation and tolerate small typos.',
   'Tools by prefix. nba_: NBA Savant, players 1979-80 on as percentiles vs the league and vs their position; leaderboards, All-Savant Team, careers, splits, the 30-team table; nba_team_profile and nba_lineups rate teams and lineups; nba_fantasy_, nba_injury_report and nba_schedule are its fantasy side.',
   'NBA Coaching Savant (the nba_ coach and coaching tools): every head coach since 1946-47; Rotation Map, lineups from their parts, timeouts, challenges, wins vs talent and the market, coaching tree.',
@@ -236,7 +236,7 @@ const ABOUT_KEY = {
   unknown: 'The key in this connection\'s address is not one wcehoops.com knows, so it is being served like the public address. If the person asks, a working key is emailed free from https://wcehoops.com/#ai.',
   unchecked: '',
 }
-const ABOUT_ANALYSIS = 'It also opens WCE Pro analysis: savant_sql (read-only SQL over every Data Room table and season) and savant_analyze (studies), for whole-league, multi-season or interval questions. Here savant_sql replaces savant_data and savant_dictionary: where a tool says savant_dictionary, call savant_sql with dictionary: {sport, table}, and read a table\'s columns that way before writing SQL.'
+const ABOUT_ANALYSIS = 'It also opens WCE Pro analysis: savant_sql (read-only SQL over every Data Room table) and savant_analyze (studies), for whole-league, multi-season or interval questions. Here savant_sql replaces savant_data and savant_dictionary: where a tool says savant_dictionary, call savant_sql with dictionary: {sport, table}, and read a table\'s columns before writing SQL.'
 export const instructionsFor = (state, { analysis: withAnalysis = false } = {}) => [INSTRUCTIONS, ABOUT_KEY[state] || '', withAnalysis ? ABOUT_ANALYSIS : ''].filter(Boolean).join(' ')
 
 // Run a tool and turn what it returns, or throws, into an MCP result. A SavantError carries

@@ -189,7 +189,7 @@ guess, and a misspelled name is never opened on its own.
 **Skills (connector 3.12.0, Dec 2026).** The connector also serves MCP skills: WCE's playbooks
 for using the tools, which an assistant sees by name and one-line description and reads only
 when a question needs them. They live in `connector-skills/`, one folder per skill with a
-`SKILL.md` and any reference files: `public/` for every address (`read-savant-numbers`,
+`SKILL.md` and any reference files: `public/` for every address (`read-savant-numbers`, `check-numbers`,
 `scouting-report`, `fantasy-trade-check`) and `analysis/` for addresses that list `savant_sql`
 (`data-room-analyst`). `api/_skills.js` loads them once per copy of the function and the
 official SDK serves them (`skills/list`, `skills/get`, `resources/read` on `skill://`

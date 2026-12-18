@@ -24,7 +24,7 @@ import { buildServer } from '../../api/mcp.js'
 import defaultHandler from '../../api/mcp.js'
 
 const MODERN = { versionNegotiation: { mode: { pin: '2026-07-28' } } }
-const PUBLIC = ['fantasy-trade-check', 'read-savant-numbers', 'scouting-report']
+const PUBLIC = ['check-numbers', 'fantasy-trade-check', 'read-savant-numbers', 'scouting-report']
 const ANALYSIS = ['data-room-analyst']
 // Adam's own content skills and the private Live Lineups product: never on this public connector.
 const NEVER = [/wce-basketball-research/, /wce-basketball-visuals/, /football-savant-video/, /\bclips\b/, /league-texts/, /live[- ]lineups/i]

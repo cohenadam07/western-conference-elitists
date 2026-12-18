@@ -22,7 +22,7 @@ test('every variant fits under Claude\'s 4,096-character cut, with room to spare
 
 test('the rules a model must follow come first', () => {
   const s = instructionsFor('none')
-  const rules = ['ask them which team they mean', 'Oklahoma (the Thunder or the Sooners)', 'Every percentile belongs to a pool', 'not tracked, never as zero', 'Name searches ignore accents and punctuation']
+  const rules = ['ask them which team they mean', 'Oklahoma (the Thunder or the Sooners)', 'Every percentile belongs to a pool', 'not tracked, never as zero', 'Check each number against the result it came from', 'Name searches ignore accents and punctuation']
   for (const r of rules) assert.ok(s.indexOf(r) >= 0 && s.indexOf(r) < 1500, `"${r}" is at ${s.indexOf(r)}`)
   // and every prefix is named inside the cut
   for (const p of ['nba_', 'nba_draft_', 'nfl_', 'cbb_', 'cfb_', 'ufc_', 'intl_', 'wce_', 'savant_dictionary']) assert.ok(s.indexOf(p) >= 0 && s.indexOf(p) < LIMIT, p)
