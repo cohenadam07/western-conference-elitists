@@ -9,7 +9,8 @@
 // still here, behind Filters, Share and the stat picker.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
+import { createRoot } from 'react-dom/client'
 import { useLocation, useNavigate } from 'react-router-dom'
 import '../lab/lab.css'
 import usePageMeta from '../lib/usePageMeta.js'
@@ -429,6 +430,8 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const [shareMsg, setShareMsg] = useState('')
   const [full, setFull] = useState(false)
   const chartRef = useRef(null)
+  const shareRef = useRef(null) // the leaderboard's rows for the share image
+  const shareChartRef = useRef(null) // the scatter, drawn again at the share image's shape
   const [boxRef, boxW] = useWidth()
   const narrow = boxW > 0 && boxW < 640
 
@@ -475,9 +478,28 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     try {
       const sub = poolLine.replace(/\.$/, '')
       let body
-      if (mode === 'chart') body = { kind: 'svg', svg: chartRef.current, legend: ct === 'scatter' && posLegend ? Object.entries(POS_COLORS).filter(([p]) => E.positions.includes(p)) : null }
-      else body = { kind: 'table', head: ['#', cap(E.noun), ...[rank, ...cols].map((k) => byKey.get(k).label)], rows: ranked.slice(0, Math.min(topN, size === 'x' ? 12 : 18)).map((r, n) => { const p = rowInfo(r); return [String(n + 1), p.name + (multi ? ' ' + r.s.slice(2) : ''), ...[rank, ...cols].map((k) => { const v = valOf(r.s, k, r.i); const pc = pctOf(r.s, k, r.i); return { t: display === 'pct' ? (pc == null ? '—' : String(pc)) : fmtOf(k)(v, pc), p: byKey.get(k).ctx ? null : pc } })] }) }
-      const blob = await renderShare({ size, title, sub, body, foot: `wcehoops.com/lab · ${meta.product} · ${throughW || season}` })
+      const nRows = Math.min(topN, size === 'x' ? 10 : size === 'ig' ? 14 : 10)
+      let cleanup = null
+      if (mode === 'chart') {
+        let svg = chartRef.current
+        if (ct === 'scatter' && shareChartRef.current) {
+          // the plot area each size leaves, at a scale where the labels read like the page's
+          const [w, h] = { x: [1472, 560], ig: [968, 860], sq: [968, 600] }[size] || [1472, 560]
+          const host = document.createElement('div')
+          host.style.cssText = `position:fixed;left:-100000px;top:0;width:${Math.round(w / 1.3)}px`
+          document.body.appendChild(host)
+          const root = createRoot(host)
+          flushSync(() => root.render(shareChartRef.current(Math.round(w / 1.3), Math.round(h / 1.3))))
+          svg = host.querySelector('svg.lab-svg') || svg
+          cleanup = () => { root.unmount(); host.remove() }
+        }
+        body = { kind: 'svg', svg, legend: ct === 'scatter' && posLegend ? Object.entries(POS_COLORS).filter(([p]) => E.positions.includes(p)) : null }
+      }
+      else if (shareRef.current) body = shareRef.current(nRows)
+      else throw new Error('no table')
+      body.product = E.product || meta.product
+      let blob
+      try { blob = await renderShare({ size, title, sub, body, foot: `${meta.product} · ${throughW || season}` }) } finally { if (cleanup) cleanup() }
       const name = `wce-lab-${sport}-${size}.png`
       const file = new File([blob], name, { type: 'image/png' })
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title }); setShareMsg(''); return } catch (e) { if (e && e.name === 'AbortError') { setShareMsg(''); return } } }
@@ -643,13 +665,13 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
         {loadErr && <p className="lab-error">Could not load a season ({loadErr}).</p>}
         {!ready && !loadErr && <p className="lab-loading">Loading {need.join(', ')}…</p>}
         {ready && mode === 'lb' && (
-          <Table {...{ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf, valOf, fmtOf, rowInfo, multi, season, sport, entity, win, narrow }}
+          <Table {...{ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf, valOf, fmtOf, rowInfo, multi, season, sport, entity, win, narrow, shareRef }}
             onSort={(k) => set({ r: k, c: [rank, ...cols.filter((x) => x !== k)].slice(0, MAX_COLS) })}
             onRemove={(k) => set({ c: cols.filter((x) => x !== k) })}
             onAdd={() => setPicker('col')} onPick={pick} onAll={() => set({ n: 'all' })} />
         )}
         {ready && mode === 'chart' && (
-          <ChartView {...{ home, posOnly: posReq ? curPos : null, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, cohortBySeason, rankers, title, poolLine, ct, xk, yk, full, setFull }} onPick={pick} />
+          <ChartView {...{ home, posOnly: posReq ? curPos : null, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, cohortBySeason, rankers, title, poolLine, ct, xk, yk, full, setFull, shareChartRef }} onPick={pick} />
         )}
       </section>
 
@@ -724,7 +746,7 @@ function ShareMenu({ onPick, onCopy, onCsv }) {
   const go = (f) => () => { setOpen(false); f() }
   return (
     <span className="lab-sharewrap" ref={ref}>
-      <button type="button" className="lab-btn navy" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="share" />Share</button>
+      <button type="button" className={"lab-btn" + (open ? " on" : "")} aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="share" />Share</button>
       {open && (
         <span className="lab-menu" role="menu">
           {[['x', 'Image for X (1600×900)'], ['ig', 'Image for Instagram (1080×1350)'], ['sq', 'Square image (1080×1080)']].map(([k, l]) => (
@@ -740,7 +762,7 @@ function ShareMenu({ onPick, onCopy, onCsv }) {
 
 // ---- the table ---------------------------------------------------------------------------
 
-function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf, valOf, fmtOf, rowInfo, multi, season, sport, entity, win, narrow, onSort, onRemove, onAdd, onPick, onAll }) {
+function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf, valOf, fmtOf, rowInfo, multi, season, sport, entity, win, narrow, onSort, onRemove, onAdd, onPick, onAll, shareRef }) {
   const keys = [rank, ...cols]
   const top = ranked.slice(0, topN)
   const d0 = files[season]
@@ -788,6 +810,17 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
     const low = !s.custom && lowOf(r.s, k).has(r.i)
     const est = files[r.s].in_progress && files[r.s].est && files[r.s].est[k] && !miss(files[r.s].est[k][r.i]) && win === 'season'
     return { v, pc, low, est, ctx: !!s.ctx, text: display === 'pct' ? (pc == null ? '—' : String(pc)) : fmtOf(k)(v, pc) }
+  }
+  // what the share image draws: the same rows, cells and trend lines as this table
+  if (shareRef) {
+    shareRef.current = (n) => ({
+      kind: 'table', noun: cap(E.noun), faceKind: E.faceKind, pctOnly: display === 'pct',
+      head: keys.map((k) => byKey.get(k).label), spark: sparkOn ? `Last ${prev.length + 1} yrs` : null,
+      rows: ranked.slice(0, n).map((r) => {
+        const p = rowInfo(r)
+        return { name: p.name, sub: [p.team, p.pos, multi ? r.s : null].filter(Boolean).join(' · '), img: p.img, spark: sparkOn ? spark(p.id, p.pos) : null, cells: keys.map((k) => cellOf(r, k)) }
+      }),
+    })
   }
   // a small sample: the same colour as an outline, so the number stays readable
   const tag = (c) => c.pc == null ? null : <span className={'lab-pc' + (c.low ? ' low' : '')} style={c.low ? { color: c.ctx ? '#71717A' : colorAt(c.pc), boxShadow: `inset 0 0 0 1.5px ${c.ctx ? '#A1A1AA' : colorAt(c.pc)}` } : { background: c.ctx ? '#A1A1AA' : colorAt(c.pc) }} title={`${ordinal(c.pc)} percentile${c.low ? ', small sample' : ''}${c.ctx ? ' (context: how much, not how good)' : ''}`}>{c.pc}</span>
@@ -925,7 +958,7 @@ export function Face({ src, kind = 'person', size = 36 }) {
 
 // ---- charts ------------------------------------------------------------------------------
 
-function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, onPick, rankers, cohortBySeason, title, poolLine, ct, xk, yk, full, setFull }) {
+function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, onPick, rankers, cohortBySeason, title, poolLine, ct, xk, yk, full, setFull, shareChartRef }) {
   // ranked bars grow as the reader scrolls: 60 rows, then 120 more each time the end comes into view
   const [barsN, setBarsN] = useState(60)
   const moreRef = useRef(null)
@@ -943,6 +976,7 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
   const [boxRef, boxW] = useWidth()
   const width = Math.max(320, Math.min(1180, boxW || 860))
   const narrow = width < 600
+  if (shareChartRef) shareChartRef.current = null
 
   const cohortRows = useMemo(() => {
     const out = []
@@ -955,6 +989,8 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
   let body = null
   if (ct === 'scatter') {
     const pts = cohortRows.map((r) => { const x = valOf(r.s, xk, r.i), y = valOf(r.s, yk, r.i); return miss(x) || miss(y) ? null : { ...nameOf(r), x, y } }).filter(Boolean)
+    // the share image draws this same scatter again at the image's own shape
+    if (shareChartRef) shareChartRef.current = (w, h) => <Scatter width={w} height={h} labelsN={12} pts={pts} xs={stat(xk)} ys={stat(yk)} xLabel={byKey.get(xk).label} yLabel={byKey.get(yk).label} highlight={hl} faceKind={E.faceKind} />
     body = <>
       <Scatter svgRef={chartRef} width={width} height={narrow ? Math.round(width * 1.05) : Math.round(width * 0.56)} labelsN={narrow ? 6 : 10} pts={pts} xs={stat(xk)} ys={stat(yk)} xLabel={byKey.get(xk).label} yLabel={byKey.get(yk).label} highlight={hl} onPick={onPick} faceKind={E.faceKind} />
       {full && pts.length > 0 && (

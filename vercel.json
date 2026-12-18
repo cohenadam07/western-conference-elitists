@@ -189,6 +189,18 @@
   ],
   "rewrites": [
     {
+      "source": "/lab-img/nba/:path*",
+      "destination": "https://cdn.nba.com/:path*"
+    },
+    {
+      "source": "/lab-img/espn/:path*",
+      "destination": "https://a.espncdn.com/:path*"
+    },
+    {
+      "source": "/lab-img/nfl/:path*",
+      "destination": "https://static.www.nfl.com/image/:path*"
+    },
+    {
       "source": "/api/status",
       "destination": "/api/analytics/history?section=status"
     },

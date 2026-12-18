@@ -133,14 +133,14 @@ export function Bars({ rows, stat, width = 860, onPick, svgRef, start = 0 }) {
   const fit = (s, px, size) => { const max = Math.floor(px / (size * 0.56)); return s.length > max ? s.slice(0, Math.max(1, max - 1)) + '…' : s }
   return (
     <div className="lab-chartbox">
-      <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lab-svg" role="img" aria-label={`Ranked by ${stat.label}`}>
+      <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lab-svg" role="img" aria-label={`Ranked by ${stat.label}`} data-rowh={rowH} data-top={m.t}>
         {rows.map((r, i) => {
           const y = m.t + i * rowH
           const x0 = sx(Math.min(0, r.v)), x1 = sx(Math.max(0, r.v))
           const room = m.l - 44
           return (
             <g key={r.id + (r.season || '') + (r.pos || '')} style={{ cursor: 'pointer' }} onClick={() => onPick && onPick(r)}>
-              {i % 2 === 1 && <rect x={0} y={y} width={width} height={rowH} fill="#F6F4EF" />}
+              {i % 2 === 1 && <rect x={0} y={y} width={width} height={rowH} fill="#FAFAFA" />}
               <text x={8} y={y + 23} fontFamily={MONO} fontSize="11" fill={FAINT}>{start + i + 1}</text>
               <text x={40} y={y + 17} fontFamily={SANS} fontSize="12.5" fontWeight="600" fill={INK}>{fit(r.name, room, 12.5)}</text>
               {r.tag && <text x={40} y={y + 31} fontFamily={MONO} fontSize="10" fill={MUTED}>{fit(r.tag, room, 10)}</text>}
