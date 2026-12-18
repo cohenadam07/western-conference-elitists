@@ -969,8 +969,9 @@ def _rebuild_game(g, need=None, reseed=True):
                 shooter = p["ath"][0] if p["ath"] else None
                 ast = p["ath"][1] if made and len(p["ath"]) > 1 else None
                 x, y = p["x"], p["y"]
-                if x is not None and y is not None and x == 25 and y == 0 and fam == "jumper":
-                    x = y = None                     # ESPN's "no location" sits on the hoop
+                if x is not None and y is not None and x == 25 and y == 0:
+                    x = y = None                     # ESPN's "no location" sits on the hoop: 3 in 4 of the shots
+                                                     # there are makes, threes included (2023-24); type still places rim
                 z = zone(three, fam, x, y)
                 d = distance(x, y)
                 since = (last_change[0] - clock) if last_change and last_change[1] == team else None
