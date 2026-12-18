@@ -35,6 +35,7 @@ from releases import get  # noqa: E402
 import namematch  # noqa: E402
 import espn_dead_money  # noqa: E402
 import br_crosswalk  # noqa: E402
+import trades  # noqa: E402
 
 SEASON = '2026-27'
 RAW = os.path.join(HERE, 'out', 'current_raw.json')
@@ -375,12 +376,23 @@ def main():
             if any(e['kind'] == 'waived' for e in nf['events']) and p.get('br_id'):
                 old_rows[p['br_id']].append((nba_team(code, 'br'), p['seasons'].get(SEASON, {}).get('amount')))
     seen_espn = set()
+    # B104: the teams each player is listed on, by ESPN's rosters and by Basketball-Reference's lists (not as dead money)
+    espn_teams_of = defaultdict(set)
+    for tm, by_name in espn_by_team.items():
+        for nm in by_name:
+            espn_teams_of[nm].add(tm)
+    br_teams_of = defaultdict(set)
     for code, t in raw['br'].items():
-        team = nba_team(code, 'br')
+        for p in t.get('players', []):
+            nf = parse_notes(t.get('notes', {}).get(p['br_id'] or p['name'], {}).get('notes', []))
+            if p.get('br_id') and not any(e['kind'] == 'waived' for e in nf['events']):
+                br_teams_of[p['br_id']].add(nba_team(code, 'br'))
+    for code, t in raw['br'].items():
         notes = t.get('notes', {})
         rows = {p['br_id'] or p['name']: p for p in t.get('players', [])}
         keys = list(rows) + [k for k in notes if k not in rows]          # two-ways have notes but no salary row
         for key in keys:
+            team = nba_team(code, 'br')                                   # each row starts on its list's team (B104 may move it)
             p = rows.get(key) or {'name': notes[key]['name'], 'br_id': key if re.match(r'^[a-z]+\d\d$', key) else None, 'seasons': {}}
             nf = parse_notes(notes.get(key, {}).get('notes', []))
             ev = nf['events']
@@ -404,6 +416,19 @@ def main():
             two_way = any(e['kind'] == 'two_way' for e in ev) and not p['seasons']
             if p['name'] in ('Player', 'Notes'):
                 continue
+            if not waived and p.get('br_id'):
+                # B104: traded since Basketball-Reference's list was read; counted once, on the team that has him
+                nms = (namematch.norm(p['name']), namematch.norm(SUFFIX.sub('', p['name'])))
+                now, why = trades.placed(team, LAST_TRADE.get(p['br_id']), espn_teams_of[nms[0]] | espn_teams_of[nms[1]],
+                                         br_teams_of.get(p['br_id'], set()))
+                if why:
+                    TRADE_MOVES.append(f"{p['name']}: {why}")
+                if now is None:
+                    continue
+                if now != team:
+                    tr = LAST_TRADE[p['br_id']]
+                    ev = ev + [{'kind': 'traded', 'date': tr['date'], 'from': team, 'to': now, 'source': tr.get('source') or 'GM Savant ledger'}]
+                    team = now
             nba_id = matcher.find(p['name'], team)
             how = 'season roster (namematch)' if nba_id else None
             if p.get('br_id'):
@@ -577,10 +602,16 @@ def main():
     switch_status()
     os.makedirs(DATA, exist_ok=True)
     json.dump({'season': SEASON, 'as_of': AS_OF, 'calendar': cal_url and {'url': cal_url, 'regular_season': [s0.isoformat(), s1.isoformat()]},
-               'contracts': contracts, 'notes_only': notes_only, 'espn_errors': errors, 'unmatched_names': unmatched, 'espn_without_br_row': espn_only},
+               'contracts': contracts, 'notes_only': notes_only, 'espn_errors': errors, 'trade_moves': TRADE_MOVES,
+               'last_trades': {k: {x: v[x] for x in ('from', 'to', 'date')} for k, v in LAST_TRADE.items()}, 'unmatched_names': unmatched, 'espn_without_br_row': espn_only},
               open(os.path.join(DATA, 'contracts_current.json'), 'w'), indent=1)
     team_totals(contracts)
     report(contracts, unmatched, errors, espn_only)
+    # B104 gate: one contract counted on two teams makes both payrolls wrong (NOP $256.4M, Dec 15 2026). The refresh
+    # stops here: nothing is published and the Control Room's contracts-refresh light goes red.
+    twice = trades.counted_twice(contracts, SEASON, LAST_TRADE)
+    if twice:
+        sys.exit('STOPPED: a contract counted on two teams (B104): ' + '; '.join(twice))
 
 
 # ---- nightly rule (Adam, Nov 25 2026): ESPN lags summer moves. A 2026-27 dispute on a player with a move in this
@@ -600,6 +631,11 @@ def _window():
 
 WINDOW_START, PREV_LAST_GAME = _window()
 _MOVES = defaultdict(list)
+# B104: each player's latest trade this season (GM Savant's ledger, NBA codes), and what the build did with it
+LAST_TRADE, TRADE_MOVES = {}, []
+for _e in sorted(json.load(open(os.path.join(_GMOUT, 'ledger_events.json'))), key=lambda e: e['date']):
+    if _e['asset'].startswith('player:') and _e['date'] >= WINDOW_START and _e['kind'] == 'trade':
+        LAST_TRADE[_e['asset'][7:]] = {**_e, 'from': nba_team(_e['from'], 'br'), 'to': nba_team(_e['to'], 'br')}
 for _e in json.load(open(os.path.join(_GMOUT, 'ledger_events.json'))):
     if _e['asset'].startswith('player:') and _e['date'] >= WINDOW_START and _e['kind'] in ('sign', 're-sign', 'claim', 'waive', 'release'):
         _MOVES[_e['asset'][7:]].append(_e)
