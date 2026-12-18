@@ -520,6 +520,45 @@
       "gate": "refresh_current.py runs position_check.label_and_check on the season in progress and writes nothing on a problem (exit 1), so the refresh job fails and the Control Room light turns red",
       "checks": ["pipeline/basketball/tests_positions_four.py", "pipeline/basketball/position_check.py", "tools/savant-cleanup/check.mjs", "tools/savant-value/check.mjs"],
       "bugs": ["none: a new feature (four position labels, asked for by Adam on Dec 18 2026)"]
+    },
+    {
+      "id": "CBB Savant onoff and onoff_luck (page card, Leaders, cbb_get_player_profile, cbb_leaderboard)",
+      "definition": "Team net rating per 100 possessions with the player on the floor minus with him off, his own team's games only, clean-lineup games only. r leaves garbage time out (the default); rg puts it back. onoff_luck is the same with each side's opponent free throws and threes replaced by league rates. The sample is oo_n, the thinner side: min(possessions on, possessions off).",
+      "covers": "2013-14 on where the court is tracked; D1 players; percentiles vs D1 at the same position",
+      "inputs": "rebuilt/<season>/pg.pkl (pos_o, pos_d, t_pts, o_pts and their garbage-time parts pos_og, pos_dg, tg_pts, og_pts) and tg.pkl team totals p_* with garbage parts pg_*",
+      "second_calc": "pipeline/college/audit/onoff_recount.py recounts on and off from the possession rows (poss.pkl five-man arrays): Clark 2026-27 (Dec 14 cache) -14.3 (424 on, 89 off) garbage out and +6.7 (491, 149) garbage in, identical to build.py on the same cache",
+      "totals": "on_poss + off_poss equals the team's possessions in clean-lineup games; off_poss never below 0; rg differs from r for more than 30% of players each season",
+      "cases": "pipeline/college/test_overnight_onoff.py (synthetic: +70.0 out vs 100*(10/70)+40 in; sides 60/20/20 and 70/25/25); tools/savant-cbb/check.mjs B113, B114",
+      "outside": "No outside source publishes college on/off with this garbage-time rule. Measured instead: the two halves of a season agree at r 0.02 to 0.14 on the thinner side (8,532 player pairs, 2024-25 and 2025-26), which sets the settle points onoff 3500 and onoff_luck 2310 possessions (pipeline/college/audit/onoff-settle.json)",
+      "gate": "audit_onoff.py gate (cloud_run.sh) recomputes r, rg and the on, off and oo_n samples for both garbage settings and prints AUDIT FAIL, blocking the publish, if any published value differs",
+      "checks": ["pipeline/college/audit_onoff.py", "pipeline/college/test_overnight_onoff.py", "tools/savant-cbb/check.mjs", "pipeline/college/audit/onoff_settle.py", "pipeline/college/audit/onoff_recount.py"],
+      "bugs": ["B113", "B114"]
+    },
+    {
+      "id": "CBB Savant shotmk (Shot-making) and the garbage-time setting",
+      "definition": "Points per located shot above the expected points for where each shot was taken. r counts shots outside garbage time only (the default); rg counts every located shot. Its sample n_loc (out) or n_loc_g (in) follows the setting.",
+      "covers": "2013-14 on where shot locations are tracked; D1 players",
+      "inputs": "rebuilt/<season>/shots.pkl with the garbage-time flag g, through the expected-shot table X.apply(season)",
+      "second_calc": "Old build (origin/main) and new build on the same cache: rg equals the old r exactly for every player; r moves only for shots flagged g",
+      "totals": "A player whose located shots all came in garbage time has no r (2025-26: 429 such players, all below the qualified line, at most 24 shots); every qualified player keeps a value",
+      "cases": "tools/savant-cbb/check.mjs B114 (rg columns differ, fixed labels)",
+      "outside": "None publishes this stat; the expected-shot table is WCE's own (see the shotmk build notes)",
+      "gate": "audit_onoff.py gate requires the shotmk rg column and n_loc_g and fails the publish without them",
+      "checks": ["pipeline/college/audit_onoff.py", "pipeline/college/test_overnight_onoff.py", "tools/savant-cbb/check.mjs"],
+      "bugs": ["B114"]
+    },
+    {
+      "id": "CBB Savant samples under the garbage-time setting (poss, n_fga, n_fg3a, n_fg2a, n_fta, n_tsa, n_loc and their _g twins)",
+      "definition": "Every sample count is published twice: the plain name counts outside garbage time, the _g name counts every possession or attempt. The page, the Leaders boards and the connector read the _g count when garbage time is in, so a minimum or a settling mark uses the count the stat was computed on. A leaderboard row needs its stat's own sample above 0.",
+      "covers": "2013-14 on; every CBB Savant stat with a sample",
+      "inputs": "build.py tot_all and tb_all (every possession) and tot_nog and tb_nog (outside garbage time) from pg.pkl and the box scores",
+      "second_calc": "Box score attempts: Jacobsen 2025-26 83 two-point attempts in the box, 5 in garbage time, so 78 out and 83 in; Ethan Brown three-point attempts 44 out and 60 in on the live data",
+      "totals": "_g count is never below the plain count; n_fg3a_g moves for more than 500 players a season",
+      "cases": "tools/savant-cbb/check.mjs B102, B107",
+      "outside": "ESPN box scores (the count with garbage time in equals the box score total)",
+      "gate": "audit_onoff.py gate requires poss_g, n_fga_g, n_fg3a_g, n_fg2a_g, n_fta_g, n_tsa_g and n_loc_g in each published season",
+      "checks": ["pipeline/college/audit_onoff.py", "pipeline/college/test_overnight_onoff.py", "tools/savant-cbb/check.mjs"],
+      "bugs": ["B102", "B106", "B107"]
     }
   ]
 }
