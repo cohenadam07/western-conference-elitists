@@ -1,11 +1,13 @@
 """Hand-built cases for photos.py's matching and license rules (no network): python3 test_photos.py"""
 import unittest
 
-from photos import credit, free_license, norm, pick
+from photos import author, br_player, credit, free_license, norm, pick
 
 
-def item(qid, label, aliases=(), sport=True, born=None, jobs=(), img=None):
+def item(qid, label, aliases=(), sport=True, born=None, jobs=(), img=None, br=None):
     claims = {}
+    if br:
+        claims['P2685'] = [{'mainsnak': {'datavalue': {'value': br}}}]
     if img:
         claims['P18'] = [{'mainsnak': {'datavalue': {'value': img}}}]
     if sport:
@@ -57,6 +59,25 @@ class Duplicates(unittest.TestCase):
         self.assertEqual(why, 'no item (Q5 not basketball)')
 
 
+class BasketballReference(unittest.TestCase):
+    def test_ids(self):
+        self.assertEqual(br_player('birdla01x'), 'birdla01')
+        self.assertEqual(br_player('pattest99x'), '')
+        self.assertIsNone(br_player('espn:austinainge'))
+
+    def test_own_player_page_wins_even_with_another_label(self):
+        got, why = pick([item('Q1', 'Larry Bird', born=1990), item('Q2', 'Larry Joe Bird', born=1956, br='birdla01')],
+                        'Larry Bird', 2003, 'birdla01x')
+        self.assertEqual((got['id'], why), ('Q2', None))
+
+    def test_nba_player_namesake_of_a_non_player_executive(self):
+        # Steve Patterson the 1970s player is not Steve Patterson the executive (pattest99x: never played)
+        got, why = pick([item('Q3973381', 'Steve Patterson', born=1948, br='pattest01')], 'Steve Patterson', 1993,
+                        'pattest99x')
+        self.assertIsNone(got)
+        self.assertIn('never played', why)
+
+
 class License(unittest.TestCase):
     def test_free(self):
         for s in ('CC BY-SA 4.0', 'CC BY 2.0', 'CC0', 'Public domain', 'CC BY-SA 3.0 us'):
@@ -65,6 +86,12 @@ class License(unittest.TestCase):
     def test_not_free(self):
         for s in ('CC BY-NC 2.0', 'CC BY-NC-SA 2.0', 'CC BY-ND 4.0', 'Fair use', '', None):
             self.assertFalse(free_license(s), s)
+
+    def test_author_cleanup(self):
+        self.assertEqual(author('Unknown authorUnknown author'), 'Unknown author')
+        self.assertEqual(author('[Steve Lipofsky]'), 'Steve Lipofsky')
+        long = 'Artem Korzhimanov. You can see more of my works in my gallery on the site'
+        self.assertTrue(author(long).endswith('…') and len(author(long)) <= 61 and not author(long).endswith('g…'))
 
     def test_credit_needs_author(self):
         m = {'LicenseShortName': {'value': 'CC BY-SA 2.0'}, 'Artist': {'value': '<a href="x">Keith Allison</a>'}}

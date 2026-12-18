@@ -83,8 +83,24 @@ def is_basketball(item):
             or bool(BASKETBALL_JOBS & set(claim_ids(item, 'P106'))))
 
 
-def passes(item, name, first_year):
+def br_player(gm_id):
+    """GM ids follow Basketball-Reference: 'birdla01x' is the executive page of player birdla01; '...99x' is a man who
+    never played in the NBA. Returns the player id, '' for a non-player, None when the id says nothing (espn:...)."""
+    m = re.match(r'^([a-z.\'-]+?)(\d\d)x$', gm_id or '')
+    if not m:
+        return None
+    return '' if m.group(2) == '99' else m.group(1) + m.group(2)
+
+
+def passes(item, name, first_year, gm_id=None):
     """The reason this item is not the GM, or None when it passes every test."""
+    br = br_player(gm_id)
+    if br and br in claim_ids(item, 'P2685'):
+        return None                       # the item names his own Basketball-Reference player page: proof enough
+    if br == '' and claim_ids(item, 'P2685'):
+        return 'an NBA player, and this GM never played'
+    if br and claim_ids(item, 'P2685'):
+        return 'a different NBA player'
     if norm(name) not in names_of(item):
         return 'name'
     if not is_basketball(item):
@@ -95,13 +111,17 @@ def passes(item, name, first_year):
     return None
 
 
-def pick(items, name, first_year):
+def pick(items, name, first_year, gm_id=None):
     """(item, None) for exactly one passing candidate, else (None, reason).
 
     Wikidata often holds the same man twice (a bulk-imported stub beside the real entry). When every passing candidate
     has the same known birth year and exactly one of them has an image, that one is taken; anything else with two or
     more passing candidates is "ambiguous" and gets no photo."""
-    why = {it['id']: passes(it, name, first_year) for it in items}
+    why = {it['id']: passes(it, name, first_year, gm_id) for it in items}
+    br = br_player(gm_id)
+    exact = [it for it in items if br and br in claim_ids(it, 'P2685')]
+    if len(exact) == 1:
+        return exact[0], None
     ok = [it for it in items if why[it['id']] is None]
     if len(ok) == 1:
         return ok[0], None
@@ -123,13 +143,24 @@ def clean(s):
     return re.sub(r'\s+', ' ', html.unescape(s)).strip()
 
 
+def author(raw):
+    """Commons' Artist field, readable: tags gone, a doubled phrase once ('Unknown authorUnknown author'), cut at a
+    word with an ellipsis past 60 characters."""
+    s = clean(re.sub(r'<(br|/p|/div|/li)[^>]*>', '; ', raw or '', flags=re.I))
+    s = re.sub(r'^(.+?)\s*\1$', r'\1', s)
+    s = re.sub(r'[\[\]{}]', '', s).strip(' ;,.')
+    if len(s) > 60:
+        s = s[:60].rsplit(' ', 1)[0].rstrip(' ;,.(') + '…'
+    return s
+
+
 def credit(meta):
     """'Author / Wikimedia Commons, CC BY-SA 4.0', or None when the author or license is missing or not free."""
     lic = clean(meta.get('LicenseShortName', {}).get('value'))
-    who = clean(meta.get('Artist', {}).get('value'))
+    who = author(meta.get('Artist', {}).get('value'))
     if not free_license(lic) or not who:
         return None
-    return f'{who[:80]} / Wikimedia Commons, {lic}'
+    return f'{who} / Wikimedia Commons, {lic}'
 
 
 class Stop(Exception):
@@ -153,17 +184,22 @@ def jget(url, offline):
         raise Fail('lookup failed (not JSON)')
 
 
-def lookup(name, first_year, offline):
+def lookup(name, first_year, offline, gm_id=None):
     q = urllib.parse.urlencode({'action': 'wbsearchentities', 'search': name, 'language': 'en', 'type': 'item',
                                 'limit': 7, 'format': 'json'})
     s = jget(f'{WD}?{q}', offline)
     ids = [r['id'] for r in s.get('search', [])]
+    br = br_player(gm_id)
+    if br:                                # also the item that carries his Basketball-Reference id, whatever its label
+        q = urllib.parse.urlencode({'action': 'query', 'list': 'search', 'srsearch': f'haswbstatement:P2685={br}',
+                                    'srlimit': 3, 'format': 'json'})
+        ids += [r['title'] for r in jget(f'{WD}?{q}', offline).get('query', {}).get('search', []) if r['title'] not in ids]
     if not ids:
         return None, 'no item'
     q = urllib.parse.urlencode({'action': 'wbgetentities', 'ids': '|'.join(ids), 'props': 'labels|aliases|claims',
                                 'languages': 'en', 'format': 'json'})
     e = jget(f'{WD}?{q}', offline)
-    return pick([e['entities'][i] for i in ids if i in e.get('entities', {})], name, first_year)
+    return pick([e['entities'][i] for i in ids if i in e.get('entities', {})], name, first_year, gm_id)
 
 
 def image(item, offline):
@@ -178,7 +214,7 @@ def image(item, offline):
         c = credit(info.get('extmetadata', {}))
         if not c:
             return None, 'license refused: ' + clean(info.get('extmetadata', {}).get('LicenseShortName', {}).get('value'))
-        return {'file': files[0], 'thumb': info.get('thumburl'), 'page': info.get('descriptionurl'), 'credit': c}, None
+        return {'commons_file': files[0], 'thumb': info.get('thumburl'), 'page': info.get('descriptionurl'), 'credit': c}, None
     return None, 'no image'
 
 
@@ -208,7 +244,7 @@ def run(people, report, credits, offline, dry):
             report.append({**row, 'status': 'kept (already in gm-photos)'})
             continue
         try:
-            item, why = lookup(p['name'], int(first[:4]) if first else None, offline)
+            item, why = lookup(p['name'], int(first[:4]) if first else None, offline, p['id'])
             if item:
                 row['wikidata'] = item['id']
                 img, why = image(item, offline)
@@ -247,7 +283,7 @@ def review(report):
     cells = ''.join(
         f'<figure><img src="{html.escape(r["thumb"])}" loading=lazy><figcaption><b>{html.escape(r["name"])}</b><br>'
         f'<a href="https://www.wikidata.org/wiki/{r["wikidata"]}">{r["wikidata"]}</a> · '
-        f'<a href="{html.escape(r["page"] or "")}">file</a><br><small>{html.escape(r["credit"])}</small></figcaption></figure>'
+        f'<a href="{html.escape(r["page"] or "")}">{html.escape(r["commons_file"])}</a><br><small>{html.escape(r["credit"])}</small></figcaption></figure>'
         for r in report if r.get('thumb'))
     rest = ''.join(f'<li>{html.escape(r["name"])}: {html.escape(r["status"])}</li>' for r in report if not r.get('thumb'))
     open(os.path.join(OUT, 'gm_photos_review.html'), 'w').write(
