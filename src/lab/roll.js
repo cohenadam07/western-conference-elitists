@@ -31,8 +31,9 @@ const pct = (a, b) => (b > 0 ? (100 * a) / b : null)
 const SHOT = ['sh']
 const C = (key, label, col, group, more = {}) => ({ key, label, kind: 'count', col, unit: 'f1', group, ...more })
 const R = (key, label, group, minDen, den, f, more = {}) => ({ key, label, kind: 'rate', unit: 'p1', group, minDen, den, f, ...more })
-// NBA.com tracking and hustle, saved game by game from 2026-27 (stat.track): a window that holds a
-// game without them is not drawn. T(...cols) names the columns a stat reads.
+// NBA.com tracking and hustle, saved game by game from 2026-27 (stat.track): games without the
+// stat's columns are skipped, so a window holds his last N tracked games (see rollWindows).
+// T(...cols) names the columns a stat reads.
 const T = (...cols) => ({ needs: cols, track: true })
 export const ROLL_GROUPS = [
   ['score', 'Scoring and shooting'], ['shot', 'Shot profile (from the shot chart)'],
@@ -206,6 +207,16 @@ const needCols = (stat) => stat.needs || []
 // Every window of one player's games (in date order). Returns one point per game that ends a
 // full window: { e: end index, s: start index, n: games, v, low, sums }.
 export function rollWindows(games, stat, win, per) {
+  // NBA tracking stats skip the games NBA.com has none of that table for (a whole game the cameras
+  // missed, or a table that leaves him out, which NBA.com's own season numbers do not count as a
+  // game either): a window holds his last N tracked games. Indexes come back in his full game list.
+  if (stat.track) {
+    const keep = []
+    games.forEach((g, i) => { if (!stat.needs.some((c) => g[c] == null)) keep.push(i) })
+    if (keep.length < games.length) {
+      return rollWindows(keep.map((i) => games[i]), { ...stat, track: false }, win, per).map((p) => ({ ...p, e: keep[p.e], s: keep[p.s] }))
+    }
+  }
   const N = games.length
   const P = {}
   for (const c of SUM) { const a = new Float64Array(N + 1); for (let i = 0; i < N; i++) a[i + 1] = a[i] + (games[i][c] || 0); P[c] = a }

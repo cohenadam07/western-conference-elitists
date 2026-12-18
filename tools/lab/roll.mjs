@@ -326,7 +326,7 @@ test('tracking games: joined by player and game; a game without a row, or after 
   assert.equal(ok.g[0][1][C.deflections], null, 'a blank cell stays blank')
   assert.equal(ok.g[1][0][C.deflections], 0, 'a real zero stays zero')
   assert.equal(ok.g[1][1][C.deflections], null, 'a game after the tracking date is blank')
-  // windows: a 2-game window holding the blank game is not drawn for deflections
+  // windows: the blank game is skipped, so with one tracked game there is no 2-game window yet
   const games = unpack({ ...ok, g: ok.g })
   const w = rollWindows(games[0], stat('deflect'), { by: 'g', n: 2 }, 'g')
   assert.equal(w.length, 0)
@@ -389,9 +389,12 @@ test('tracking: second calculation, every window of every player against a plain
   const cases = [['drfg', 'g', 10, 'g'], ['sectouch', 'g', 5, 'g'], ['mph', 'g', 10, 'g'], ['deflect', 'g', 10, '36'], ['rebchp', 'days', 14, 'g'], ['potast', 'g', 15, 'g'], ['rimdfg', 'g', 10, 'g']]
   let compared = 0
   pack.id.forEach((id, i) => {
-    const rows = by.get(id)
+    const all = by.get(id)
     for (const [k, w, n, per] of cases) {
       const [cols, f] = F[k]
+      // games NBA.com did not track for these columns are skipped; e counts in his full game list
+      const orig = [], rows = []
+      all.forEach((r, j) => { const t = tr.get(id + '|' + r[I.game_id]); if (!cols.some((c) => v(t, c) == null)) { orig.push(j); rows.push(r) } })
       const a = rollWindows(games[i], stat(k), { by: w, n }, per)
       const b = []
       const day = (r) => dayNum(r[I.date])
@@ -403,13 +406,12 @@ test('tracking: second calculation, every window of every player against a plain
         }
         const win = rows.slice(s0, e + 1)
         const ts = win.map((r) => tr.get(id + '|' + r[I.game_id]))
-        if (ts.some((t) => cols.some((c) => v(t, c) == null))) continue
         const s = { min: 0, reb: 0 }
         for (const c of cols) s[c] = ts.reduce((x, t) => x + v(t, c), 0)
         for (const r of win) { s.min += r[I.min]; s.reb += r[I.reb] }
         const val = f(s, win.length, per)
         if (val == null) continue
-        b.push({ e, n: win.length, v: val })
+        b.push({ e: orig[e], n: win.length, v: val })
       }
       assert.equal(a.length, b.length, `${pack.name[i]} ${k} ${w}${n}`)
       a.forEach((p, j) => {
@@ -441,6 +443,14 @@ test('tracking: hand-checked windows, last 10 games through Dec 16 2026 (worked 
   // Nikola Jokić: 13.9 potential assists a game, 48 of 68 allowed at the rim
   assert.ok(Math.abs(last10('Nikola Jokić', 'potast').v - 13.9) < 1e-9)
   assert.ok(Math.abs(last10('Nikola Jokić', 'rimdfg').v - (100 * 48) / 68) < 1e-9)
+  // a game NBA.com did not track is skipped: Jokić's 10 tracked games through Nov 16 leave out Nov 7
+  // (IND at DEN, no camera tracking for either team) and reach back to Oct 24: 56 drives, 5.6 a game
+  {
+    const i = pack.name.indexOf('Nikola Jokić')
+    const p = rollWindows(games[i].filter((g) => g.date <= '2026-11-16'), stat('drives'), { by: 'g', n: 10 }, 'g').pop()
+    assert.equal(p.v, 5.6)
+    assert.equal(games[i][p.s].date, '2026-10-24')
+  }
   // Stephen Curry: 4.23 mph, 4.15 seconds a touch
   assert.ok(Math.abs(last10('Stephen Curry', 'mph').v - 4.234) < 0.001)
   assert.ok(Math.abs(last10('Stephen Curry', 'sectouch').v - 4.145) < 0.001)
