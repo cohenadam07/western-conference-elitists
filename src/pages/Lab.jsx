@@ -201,10 +201,11 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const poolLine = (() => {
     const posWord = filters.pos !== 'All' ? (E.posNoun[filters.pos] || filters.pos) : null
     const when = multi ? `${multi} to ${season}, each season against its own` : sLab(season)
+    const whenW = E.poolWhen === false && !multi ? '' : `, ${when}`
     const b = basis === 'league' ? `${E.pool}` : basis === 'pos' ? (posReq ? `qualified ${E.posNoun[curPos] || curPos}` : `qualified ${plural(E.noun)} in the same ${(E.posWord || 'position').toLowerCase()}`) : `the ${ranked.length.toLocaleString()} ${plural(E.noun)} that match your filters`
     const winW = win !== 'season' ? `, ${E.windowLabels[win]}` : ''
     const settleW = files[season] && files[season].in_progress && settled && win === 'season' ? '. Season in progress: small samples ranked where they are likely to settle (◆)' : ''
-    return `Percentiles vs ${b}, ${when}${winW}${posWord && basis !== 'cohort' && !posReq ? `. Showing ${posWord}` : ''}${settleW}.`
+    return `Percentiles vs ${b}${whenW}${winW}${posWord && basis !== 'cohort' && !posReq ? `. Showing ${posWord}` : ''}${settleW}.`
   })()
 
   const [picker, setPicker] = useState(null) // 'rank' | 'col' | 'x' | 'y'

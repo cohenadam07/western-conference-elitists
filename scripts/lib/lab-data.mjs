@@ -1136,6 +1136,7 @@ export function buildNflCoaches({ dist }) {
     sizeLabel: 'Games coached',
     seasons: ['career'],
     seasonLabels: { career: `Career, ${meta.firstSeason} on` },
+    poolWhen: false,
     seasonWord: 'Span',
     noRange: true,
     chartTypes: ['scatter', 'bars', 'swarm'],
@@ -1256,8 +1257,123 @@ export function buildNflCallers({ dist }) {
   return { entity, files }
 }
 
+// ---- NBA GM Savant ------------------------------------------------------------------------
+//
+// One row per spell in charge of a team (public/gms/g/<file>.json.gz), every spell since
+// 1979-80 in one pool. The page ranks GM Value Added, the title blend and expected titles
+// added against the ranked spells (two or more finished seasons) with its own rule, the
+// share of the pool strictly below over n - 1, 0 to 100 (`rule: 'below'`); those are stored
+// and passed through. Every other number on the card is ranked here the same way against the
+// same spells. A spell under the line keeps its numbers and is not ranked, as on the page.
+const GM_STATS = [
+  ['gva', 'GM Value Added', 'GM Value Added', 'gsgn', 'Savant points added against an average GM in his seat: what his teams produced (luck-adjusted), plus what he left minus what he inherited. 5% a year discount; projected while still in office.', (s) => s.gm_value_added && s.gm_value_added['0.05'], 'pct_all'],
+  ['per_season', 'Per season', 'GM Value Added', 'gsgn', 'GM Value Added divided by his seasons in charge.', (s) => s.gm_value_added_per_season],
+  ['produced', 'Produced', 'GM Value Added', 'gsgn', "The team's luck-adjusted margin while he ran it, above an average team.", (s) => s.produced_margin_adj],
+  ['left', 'Left behind', 'GM Value Added', 'gnum', 'What the roster and picks he left were worth over the next ten seasons (projected while still in office).', (s) => s.left && s.left['0.05']],
+  ['inherited', 'Inherited', 'GM Value Added', 'gnum', 'What the roster and picks he took over were worth over the next ten seasons.', (s) => s.inherited && s.inherited['0.05']],
+  ['player_line', 'Player-value line', 'GM Value Added', 'gsgn', 'GM Value Added with production counted as Savant player value instead of team margin.', (s) => s.gm_value_added_player && s.gm_value_added_player['0.05']],
+  ['at_time', 'At the time', 'GM Value Added', 'gsgn', 'GM Value Added with only what was known on each day: inherited and left valued as projected then. Not shown for a GM still in office (it is his headline).', (s) => (s.active ? null : s.gm_value_added_at_time && s.gm_value_added_at_time['0.05'])],
+  ['blended', 'Blended', 'Titles', 'gsgn', 'GM Value Added and expected titles added on one scale (one title is worth a fixed number of points).', (s) => s.blended, 'pct_blended'],
+  ['titles_added', 'Expected titles added', 'Titles', 'us2', 'Title chances added above an average GM, plus titles left minus titles inherited.', (s) => s.titles_added, 'pct_titles'],
+  ['titles_produced', 'Title chances while he ran it', 'Titles', 'us2', 'Title chances above an average team while he was in charge.', (s) => s.titles_produced_above_average],
+  ['titles_won', 'Titles won', 'Titles', 'num2', 'Titles won, his share of each title season.', (s) => s.titles_won],
+  ['titles_expected', 'Expected titles', 'Titles', 'num2', 'The titles the model expected from the same seasons.', (s) => s.titles_expected],
+  ['playoff_luck', 'Playoff luck', 'Titles', 'us2', 'Titles won minus expected titles.', (s) => s.playoff_luck],
+  ['drafting', 'Drafting', 'Decisions', 'gsgn', 'Value of his picks against the consensus board where there is one, else against the slot, as they turned out.', (s) => s.detail && s.detail.drafting ? s.detail.drafting.over_slot : null],
+  ['second_round', 'Second-round finds', 'Decisions', 'gsgn', 'Value found after pick 30.', (s) => s.detail && s.detail.drafting ? s.detail.drafting.second_round_finds : null],
+  ['undrafted', 'Undrafted finds', 'Decisions', 'gsgn', 'Undrafted signings that worked.', (s) => s.detail && s.detail.undrafted_finds],
+  ['trades', 'Trades, as they turned out', 'Decisions', 'gsgn', 'His trades, valued as they turned out.', (s) => s.detail && s.detail.trades ? s.detail.trades.turned_out : null],
+  ['trades_at', 'Trades, at the time', 'Decisions', 'gsgn', 'His trades, valued with only what was known that day.', (s) => s.detail && s.detail.trades ? s.detail.trades.at_time : null],
+  ['fa', 'Free agency', 'Decisions', 'gsgn', 'New free-agent signings, stars and role players.', (s) => s.detail && s.detail.free_agency && s.detail.free_agency.stars != null && s.detail.free_agency.role != null ? s.detail.free_agency.stars + s.detail.free_agency.role : null],
+  ['role', 'Role players', 'Decisions', 'gsgn', 'Two-ways, 10-days, Exhibit 10s and second-rounders.', (s) => s.detail && s.detail.role_players],
+  ['development', 'Development', 'Decisions', 'gsgn', 'Players beating their projection after he got them; shared with the coach.', (s) => s.detail && s.detail.development ? s.detail.development.value_over_projection : null],
+  ['holding', 'Holding young players', 'Decisions', 'gsgn', 'Windows he kept a young player through, against an average GM. Not added to GM Value Added.', (s) => s.detail && s.detail.holding ? s.detail.holding.turned_out : null],
+  ['coach_hiring', 'Coach hiring and firing', 'Decisions', 'gsgn', 'His coaching hires and firings, scored from 2002-03.', (s) => s.detail && s.detail.coach_hiring],
+  ['re_signing', 'Re-signing and extensions', 'Decisions', 'gsgn', 'The value of players kept. Its own scale; may reflect the stars he had.', (s) => s.detail && s.detail.re_signing],
+  ['decisions_season', 'Decisions a season', 'Decisions', 'num1', 'Graded moves a season: trades, picks, signings, waivers and coach changes.', (s) => s.detail && s.detail.style ? s.detail.style.decisions_per_season : null],
+  ['lottery', 'Lottery luck', 'Luck', 'gsgn', 'His own picks against their lottery odds.', (s) => s.detail && s.detail.luck ? s.detail.luck.lottery : null],
+  ['games_missed', 'Games missed', 'Luck', 'gnum', "Value lost to his players' absences.", (s) => s.detail && s.detail.luck ? s.detail.luck.games_missed_value : null],
+  ['grade_gap', 'Grade gap', 'Luck', 'gsgn', 'How it turned out minus how it looked at the time.', (s) => s.detail && s.detail.luck ? s.detail.luck.grade_gap : null],
+  ['value_per_dollar', 'Value per dollar', 'Money', 'fs1', 'Points per $1M of payroll.', (s) => s.value_per_dollar],
+  ['payroll', 'Payroll a season', 'Money', 'money', 'Payroll a season, his share.', (s) => s.payroll_per_season, null, true],
+  ['tax_paid', 'Tax paid', 'Money', 'money', 'Luxury tax paid, his share.', (s) => s.tax_paid, null, true],
+  ['dead_money', 'Dead money', 'Money', 'money', 'Dead money on the cap, his share.', (s) => s.dead_money, null, true],
+]
+
+export function buildNbaGms({ publicDir }) {
+  const dir = path.join(publicDir, 'gms')
+  const idx = readJson(path.join(dir, 'index.json.gz'))
+  const rows = []
+  for (const p of idx.people) {
+    const g = readJson(path.join(dir, 'g', `${p.file}.json.gz`))
+    for (const s of g.spells) rows.push({ file: p.file, name: g.name, s, era: s.team_era || s.team })
+  }
+  rows.sort((a, b) => (b.s.ranked - a.s.ranked) || ((b.s.gm_value_added || {})['0.05'] || 0) - ((a.s.gm_value_added || {})['0.05'] || 0) || a.name.localeCompare(b.name))
+  const v = {}, pc = { league: {} }
+  const stats = []
+  for (const [key, label, group, unit, what, get, stored, ctx] of GM_STATS) {
+    const out = rows.map((r) => { const x = get(r.s); return miss(x) ? null : +x })
+    if (!out.some((x) => x != null)) continue
+    stats.push({ key, label, group, sub: '', unit, lower: false, since: '', thr: 0, ctx: !!ctx, what, formula: '', source: 'NBA GM Savant', sample: '' })
+    v[key] = out
+    if (stored) pc.league[key] = rows.map((r, i) => (out[i] == null ? null : r.s[stored] ?? null))
+  }
+  v.seasons = rows.map((r) => r.s.seasons)
+  const yr = (d) => (d ? d.slice(0, 4) : '')
+  const file = {
+    schema: LAB_SCHEMA, sport: 'nba', entity: 'gm', season: 'all', through: idx.meta.through || null, in_progress: false,
+    id: rows.map((r) => r.file), name: rows.map((r) => r.name), team: rows.map((r) => r.era), pos: rows.map((r) => (r.s.active ? 'Active' : 'Former')),
+    age: rows.map(() => null), exp: rows.map((r) => Math.round(r.s.seasons * 10) / 10), q: rows.map((r) => (r.s.ranked ? 1 : 0)),
+    gp: rows.map((r) => r.s.seasons), min: rows.map((r) => r.s.n_decisions ?? null),
+    rec: rows.map((r) => `${yr(r.s.start)}–${r.s.end ? yr(r.s.end) : 'now'}`), rule: 'below', v, pc,
+  }
+  const has = (k) => stats.some((s) => s.key === k)
+  const pick = (...ks) => ks.filter(has)
+  const entity = {
+    label: 'GMs',
+    noun: 'GM',
+    product: 'NBA GM Savant',
+    source: 'NBA GM Savant: every transaction since 1979-80, valued in Savant points.',
+    sizeLabel: 'Decisions',
+    seasons: ['all'],
+    seasonLabels: { all: 'Every spell, 1979-80 on' },
+    poolWhen: false,
+    seasonWord: 'Span',
+    noRange: true,
+    chartTypes: ['scatter', 'bars', 'swarm'],
+    info: { all: { rows: rows.length, qualified: rows.filter((r) => r.s.ranked).length, in_progress: false } },
+    open: 'all',
+    windows: [],
+    windowLabels: {},
+    positions: ['Active', 'Former'],
+    posLabels: { Active: 'In office', Former: 'Former' },
+    posNoun: { Active: 'GMs in office', Former: 'former GMs' },
+    posWord: 'Status',
+    bases: [['league', 'Every ranked spell'], ['cohort', 'Your filters']],
+    pool: 'every ranked GM spell since 1979-80',
+    qualify: 'Ranked: two or more finished seasons in charge; a shorter spell shows its numbers, unranked. Percentiles are the share of ranked spells below him (0 to 100), as on the GM cards. One row per spell with a team. Grey bars are money (how much, not how good).',
+    groups: ['GM Value Added', 'Titles', 'Decisions', 'Luck', 'Money'],
+    filters: ['team', 'pos', 'exp', 'min'],
+    expLabel: 'Seasons in charge',
+    minStat: { key: 'seasons', label: 'Min seasons' },
+    link: '/nba-gm-savant#g={id}',
+    stats,
+    presets: [
+      { name: 'Best GMs', rank: 'gva', cols: pick('per_season', 'blended', 'titles_added', 'produced', 'left') },
+      { name: 'Best drafters', rank: 'drafting', cols: pick('second_round', 'undrafted', 'development', 'gva') },
+      { name: 'Best traders', rank: 'trades', cols: pick('trades_at', 'fa', 'role', 'gva') },
+      { name: 'Title builders', rank: 'titles_added', cols: pick('titles_produced', 'titles_won', 'titles_expected', 'playoff_luck', 'blended') },
+      { name: 'Luckiest', rank: 'grade_gap', cols: pick('lottery', 'playoff_luck', 'games_missed', 'gva') },
+      { name: 'Money', rank: 'value_per_dollar', cols: pick('payroll', 'tax_paid', 'dead_money', 'gva') },
+    ].filter((p) => has(p.rank)).map((p) => ({ ...p, cols: p.cols.filter((k) => k !== p.rank).slice(0, 5) })),
+    charts: [['inherited', 'left', 'Who left the team better than he found it?'], ['trades', 'drafting', 'Who wins trades, and who wins the draft?'], ['gva', 'titles_added', 'Points against titles']].filter((c) => has(c[0]) && has(c[1])),
+    defaults: { rank: 'gva', cols: pick('per_season', 'blended', 'titles_added', 'drafting', 'trades', 'fa') },
+  }
+  return { entity, files: { 'gm/all.json.gz': file } }
+}
+
 // Extra entities hang off a sport already built; one that fails is left out, the sport stays.
-const LAB_EXTRAS = { nba: [['coach', buildNbaCoaches]], cbb: [['coach', buildCbbCoaches]], nfl: [['coach', buildNflCoaches], ['caller', buildNflCallers]] }
+const LAB_EXTRAS = { nba: [['coach', buildNbaCoaches], ['gm', buildNbaGms]], cbb: [['coach', buildCbbCoaches]], nfl: [['coach', buildNflCoaches], ['caller', buildNflCallers]] }
 
 // ---- writing --------------------------------------------------------------------------
 

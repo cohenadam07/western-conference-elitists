@@ -444,4 +444,37 @@ test('NFL coaches and play-callers: the page\'s stored percentiles, and the Lab\
   assert.equal(c.v.pass_epa[r], null, 'an offensive stat is blank for a defence')
 })
 
+test('NBA GMs: every spell from GM Savant, its stored percentiles, and the Lab\'s own ranking agrees', () => {
+  const E = J(path.join(dist, 'lab-data/nba/meta.json')).entities.gm
+  const d = J(path.join(dist, 'lab-data/nba/gm/all.json.gz'))
+  const idx = J(path.join(PUB, 'gms/index.json.gz'))
+  assert.equal(d.id.length, idx.people.reduce((a, p) => a + p.spells.length, 0), 'one row per spell')
+  const R = makeRanker(d, E.stats, {})
+  const all = filterRows(d, { qualOnly: true }), act = filterRows(d, { qualOnly: true, pos: 'Active' })
+  let n = 0
+  for (const p of idx.people) {
+    for (const s of p.spells) {
+      const i = d.id.findIndex((id, k) => id === p.file && d.team[k] === (s.team_era || s.team) && d.rec[k].startsWith(s.start.slice(0, 4)))
+      assert.ok(i >= 0, `${p.name} ${s.team} ${s.start} missing`)
+      assert.equal(d.q[i], s.ranked ? 1 : 0)
+      assert.equal(R.pct('gva', i, 'league'), s.pct_all ?? null, `${p.name} stored`)
+      if (s.ranked) {
+        n++
+        assert.equal(R.pct('gva', i, 'cohort', all), s.pct_all, `${p.name} recomputed`)
+        if (s.pct_active != null) assert.equal(R.pct('gva', i, 'cohort', act), s.pct_active, `${p.name} among active`)
+      }
+    }
+  }
+  assert.ok(n >= 150, `only ${n} ranked spells`)
+  for (const k of ['blended', 'titles_added']) {
+    for (let i = 0; i < d.id.length; i++) if (d.pc.league[k][i] != null) assert.equal(R.pct(k, i, 'cohort', all), d.pc.league[k][i], `${d.name[i]} ${k}`)
+  }
+  // a hand case: Sam Presti, Thunder, from his card
+  const g = J(path.join(PUB, 'gms/g/prestsa99x.json.gz')).spells[0]
+  const i = d.id.indexOf('prestsa99x')
+  assert.equal(d.v.gva[i], g.gm_value_added['0.05'])
+  assert.equal(d.v.drafting[i], g.detail.drafting.over_slot)
+  assert.equal(d.v.at_time[i], null, 'at the time is not shown while in office')
+})
+
 test.after(() => rmSync(dist, { recursive: true, force: true }))
