@@ -51,15 +51,16 @@ Four labels (Guard, Wing, Forward, Center), Dec 2026. Wing above holds everyone 
 forward to a power forward: Banchero, Siakam, Tatum and Giannis are all Wings. The four-label rule
 splits that on the same estimate:
 
-    Guard    PG + SG >= 60, or an average slot under 2.5
+    Guard    the three-label rule's Guard, unchanged (PG + SG >= 60; an SG/SF combo keeps his label)
     else, by his average slot on the 1-5 scale (PG 1, SG 2, SF 3, PF 4, C 5):
     Wing     under 3.5
     Forward  3.5 to under 4.5
     Center   4.5 and up
 
-There is no combo case: every estimate gets a label. On qualified player-seasons since 1996-97 the
-split is 40/21/20/19 (Guard/Wing/Forward/Center) and every season has 42+ qualified players in
-each label, so each position pool stays a real pool. A season without an estimate (before 1996-97) takes Basketball
+Nobody moves between Guard and Wing, and nobody goes from Big to Wing: today's Wings split into
+Wing and Forward, today's Bigs into Forward and Center. On qualified player-seasons since 1996-97
+the split is 41/20/20/19 (Guard/Wing/Forward/Center) and every season has 42+ qualified players in
+each label (35+ back to 1979-80), so each position pool stays a real pool. A season without an estimate (before 1996-97) takes Basketball
 Reference's own season position (SF a Wing, PF a Forward): seed/br-season-pos.json, read from
 BR's 1979-80 to 1995-96 season Totals pages by br_id (5,981 player-seasons, every archive row; on
 all of them it agrees with today's three labels). A row can also carry it as `brpos`. Without
@@ -88,7 +89,7 @@ COMBO_KEEP = 30.0          # a combo keeps today's label only if that group hold
 
 FOUR = os.environ.get("WCE_FOUR_POSITIONS") == "1"   # off until everything downstream reads four
 LABELS4 = ("Guard", "Wing", "Forward", "Center")
-GUARD_AVG, WING_AVG, CENTER_AVG = 2.5, 3.5, 4.5     # average-slot edges (see the docstring)
+WING_AVG, CENTER_AVG = 3.5, 4.5     # average-slot edges (see the docstring)
 BR_POS = {"PG": "Guard", "SG": "Guard", "G": "Guard", "SF": "Wing", "PF": "Forward", "C": "Center"}
 BR_SEASON_POS = os.path.join(HERE, "seed", "br-season-pos.json")
 _br_pos = None
@@ -130,11 +131,12 @@ def avg_slot(pe):
     return sum(pe[i] * (i + 1) for i in range(5)) / t
 
 
-def classify4(pe):
-    """Guard / Wing / Forward / Center. Every estimate gets one."""
-    g, a = groups(pe), avg_slot(pe)
-    if g["Guard"] >= GROUP_MIN or a < GUARD_AVG:
+def classify4(pe, today=None):
+    """Guard / Wing / Forward / Center. Every estimate gets one. Guard is the three-label rule's
+    Guard unchanged (SG/SF combos keep their label), so only today's Wings and Bigs are re-cut."""
+    if (classify(pe, today) or combo_label(pe, today)) == "Guard":
         return "Guard"
+    a = avg_slot(pe)
     if a < WING_AVG:
         return "Wing"
     return "Forward" if a < CENTER_AVG else "Center"
@@ -215,7 +217,7 @@ def label_row(p, hist_rows, season, own=None, four=None):
         return dict(today=today, pos=lab, src=src, combo=False, pe=None, mp=0)
     pe, mp, first, n = r
     if four:
-        lab, combo = classify4(pe), False
+        lab, combo = classify4(pe, today), False
     else:
         lab = classify(pe, today)
         combo = lab is None

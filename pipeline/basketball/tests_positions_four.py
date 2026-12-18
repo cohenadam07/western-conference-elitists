@@ -25,17 +25,15 @@ def seed_pe(pid):
     return [float(b[f'pct_{i}']) for i in range(1, 6)]
 
 
-def second_opinion(pe):
-    """The rule again, from its definition and nothing in position_labels.py: a minute at slot k
-    counts k (PG 1 .. C 5); guards are 60% PG+SG or an average under 2.5; then cut at 3.5 and 4.5."""
+def second_opinion(pe, three):
+    """The non-guard cut again, from its definition and nothing in position_labels.py: a minute at
+    slot k counts k (PG 1 .. C 5); cut the average at 3.5 and 4.5. `three` is the three-label
+    result, whose Guard stands."""
+    if three == 'Guard':
+        return 'Guard'
     total = pe[0] + pe[1] + pe[2] + pe[3] + pe[4]
-    if total <= 0:
-        return None
     weighted = 1 * pe[0] + 2 * pe[1] + 3 * pe[2] + 4 * pe[3] + 5 * pe[4]
     average = weighted / total
-    guard_share = 100 * (pe[0] + pe[1]) / total
-    if guard_share >= 60 or average < 2.5:
-        return 'Guard'
     for edge, name in ((3.5, 'Wing'), (4.5, 'Forward')):
         if average < edge:
             return name
@@ -51,7 +49,7 @@ class HandChecked(unittest.TestCase):
         ('Kevin Durant', 201142, 'Wing'),            # 32 SG 60 SF 8 PF -> 2.76
         ('Draymond Green', 203110, 'Forward'),       # 6 SF 51 PF 43 C -> 4.37
         ('Victor Wembanyama', 1641705, 'Center'),    # 100 C -> 5.0
-        ('Josh Hart', 1628404, 'Wing'),              # 41 SG 51 SF 9 PF -> 2.68, guard share 41
+        ('Mikal Bridges', 1628969, 'Wing'),          # 8 SG 65 SF 27 PF -> 3.19
     ]
 
     def test_cases(self):
@@ -63,8 +61,9 @@ class HandChecked(unittest.TestCase):
         self.assertEqual(PL.classify4([0, 0, 50, 50, 0]), 'Forward')    # exactly 3.5
         self.assertEqual(PL.classify4([0, 0, 0, 50, 50]), 'Center')     # exactly 4.5
         self.assertEqual(PL.classify4([0, 60, 40, 0, 0]), 'Guard')      # exactly 60 guard
-        self.assertEqual(PL.classify4([40, 10, 0, 50, 0]), 'Wing')      # 50 guard, avg 2.6
-        self.assertEqual(PL.classify4([45, 0, 55, 0, 0]), 'Guard')      # 45 guard, avg 2.1
+        # an SG/SF combo keeps the label he has, as with three labels (Pierce 2003-04, Carter 1999-00)
+        self.assertEqual(PL.classify4([0, 54, 46, 0, 0], 'Wing'), 'Wing')
+        self.assertEqual(PL.classify4([0, 48, 49, 3, 0], 'Guard'), 'Guard')
 
 
 class SecondCalculation(unittest.TestCase):
@@ -72,9 +71,24 @@ class SecondCalculation(unittest.TestCase):
         n = 0
         for rows in PL.history().values():
             for pe, _mp in rows.values():
-                self.assertEqual(PL.classify4(pe), second_opinion(pe), pe)
+                for today in (None, 'Guard', 'Wing', 'Big'):
+                    three = PL.classify(pe, today) or PL.combo_label(pe, today)
+                    self.assertEqual(PL.classify4(pe, today), second_opinion(pe, three), (pe, today))
                 n += 1
         self.assertGreater(n, 14000)
+
+    def test_only_wings_and_bigs_are_recut(self):
+        allowed = {'Guard': {'Guard'}, 'Wing': {'Wing', 'Forward'}, 'Big': {'Forward', 'Center'}}
+        archive = json.load(open(os.path.join(ROOT, 'public', 'savant-data.json')))
+        hist = PL.history()
+        for season, blk in archive['data'].items():
+            for p in blk['players']:
+                shown, q = p['pos'], dict(p)
+                own = hist.get(q['id']) if isinstance(q.get('id'), int) else None
+                lab = PL.label_row(q, own, season, four=True)['pos']
+                if shown == 'Wing' and season < '1996-97':
+                    continue   # BR season position decides; checked in BeforeTheEstimate
+                self.assertIn(lab, allowed[shown], f"{p['name']} {season} {shown}->{lab}")
 
 
 class Totals(unittest.TestCase):
