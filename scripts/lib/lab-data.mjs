@@ -59,6 +59,7 @@ const NBA_PRESETS = [
   { name: 'Young risers', rank: 'sv', cols: ['sv100', 'pts', 'ts', 'usg'], ageMax: 23 },
   { name: 'High-usage efficiency', rank: 'ts', cols: ['usg', 'pts', 'ts', 'tov'], min: 28 },
   { name: 'Glass cleaners', rank: 'reb75', cols: ['reb75', 'dreb', 'oreb', 'blk'] },
+  { name: 'Pick-and-roll', rank: 'bsh75', cols: ['bshppp', 'bshrej', 'bss75', 'bssppp', 'bssroll'] },
 ]
 
 // Scatter starting points: [x, y, title]
@@ -67,6 +68,7 @@ const NBA_CHARTS = [
   ['ast', 'tov', 'Who creates without giving it away?'],
   ['tp3a', 'tp3', 'Who shoots threes often and makes them?'],
   ['blk', 'stl', 'Who wrecks plays at both levels?'],
+  ['bsh75', 'bshppp', 'Who runs the most pick-and-roll, and does it work?'],
 ]
 
 const SV_STATS = [
@@ -1384,17 +1386,44 @@ export function buildNbaGms({ publicDir }) {
 // savant-teams-current.json). The team pages rank each stat among that season's teams and draw
 // the bar at 100 x (n - rank) / (n - 1), ties sharing the better rank; the Lab uses that same
 // number as the percentile (`rule: 'rank'`). Context stats rank 1st = most, with no colour.
+const BS_SINCE = '2025-26'
 const NBA_TEAM_STATS = [
   ['Record', [['Win %', 'wpct', 'hi', 'pct3', 'Wins divided by games.'], ['Net rating', 'net', 'hi', 'sg1', 'Points scored minus allowed per 100 possessions.'], ['Luck-adj net', 'adjnet', 'hi', 'sg1', 'Net rating with opponent three-point and free-throw shooting set to league average.'], ['Pythagorean wins', 'pythw', 'hi', 'num1', 'Wins expected from points scored and allowed.'], ['Expected wins', 'xw', 'hi', 'num1', 'Wins expected from the luck-adjusted margin.'], ['Opponent shooting luck', 'luck', 'ctx', 'sg1', 'How much opponent three-point and free-throw shooting moved the margin (context: 1st = luckiest).']]],
   ['Offense', [['ORtg', 'ortg', 'hi', 'num1', 'Points per 100 possessions.'], ['True shooting', 'ts', 'hi', 'x100', 'Points per shooting possession, as a percentage.'], ['eFG%', 'efg', 'hi', 'x100', 'Field-goal percentage with threes worth 1.5.'], ['TOV%', 'tov', 'lo', 'x100', 'Turnovers per 100 plays.'], ['ORB%', 'orb', 'hi', 'x100', 'Share of its own misses it rebounds.'], ['FT rate', 'ftr', 'hi', 'x100', 'Free throws made per field-goal attempt.'], ['3P%', 'fg3', 'hi', 'x100', 'Three-point percentage.'], ['FT%', 'ft', 'hi', 'x100', 'Free-throw percentage.'], ['AST/TO', 'ast_to', 'hi', 'num2', 'Assists per turnover.'], ['3PA rate', 'fg3r', 'ctx', 'x100', 'Share of shots from three (context: 1st = most threes).'], ['Assisted share', 'astpct', 'ctx', 'x100', 'Share of made shots assisted (context).']]],
   ['Defense', [['DRtg', 'drtg', 'lo', 'num1', 'Points allowed per 100 possessions.'], ['Luck-adj DRtg', 'adjd', 'lo', 'num1', 'Defensive rating with opponent three-point and free-throw shooting set to league average.'], ['Opp eFG%', 'oefg', 'lo', 'x100', "Opponents' effective field-goal percentage."], ['Opp TOV%', 'otov', 'hi', 'x100', 'Turnovers forced per 100 opponent plays.'], ['DRB%', 'drb', 'hi', 'x100', "Share of opponents' misses it rebounds."], ['Opp FT rate', 'oftr', 'lo', 'x100', 'Opponent free throws made per field-goal attempt.'], ['Opp 3P%', 'ofg3', 'ctx', 'x100', 'Opponent three-point percentage (context: mostly luck).'], ['Opp FT%', 'oft', 'ctx', 'x100', 'Opponent free-throw percentage (context: luck).']]],
   ['Pace', [['Pace', 'pace', 'ctx', 'num1', 'Possessions per 48 minutes (context: 1st = fastest).'], ['Possessions', 'poss', 'ctx', 'gnum', 'Possessions played (context).']]],
+  // The NBA's Ball Screen Actions (ball screens and handoffs), 2025-26 on: the team page's
+  // Ball screens block (t.bs, written by pipeline/basketball/ball_screens.py team_block).
+  // Shares are a percent of that side's screens.
+  ['Ball screens', [
+    ['Ball screens / 100 poss', 'bs_o_per100', 'ctx', 'num1', 'Ball screens and handoffs it ran per 100 of its possessions (context: 1st = most).', BS_SINCE],
+    ['Ball-screen pts / poss', 'bs_o_ppp', 'hi', 'num2', 'Points per possession on its ball screens and handoffs.', BS_SINCE],
+    ['Screens rejected', 'bs_o_rej', 'ctx', 'pct1', 'Share of its ball screens where the handler went away from the screen (context).', BS_SINCE],
+    ['Re-screens', 'bs_o_rs', 'ctx', 'pct1', 'Share of its ball screens that were set a second time (context).', BS_SINCE],
+    ['Screener rolls', 'bs_o_roll', 'ctx', 'pct1', 'Share of its ball screens where the screener rolled to the rim (context).', BS_SINCE],
+    ['Screener pops', 'bs_o_pop', 'ctx', 'pct1', 'Share of its ball screens where the screener popped out (context).', BS_SINCE],
+    ['Screener slips', 'bs_o_slip', 'ctx', 'pct1', 'Share of its ball screens where the screener slipped before contact (context).', BS_SINCE],
+    ['Screener ghosts', 'bs_o_ghost', 'ctx', 'pct1', 'Share of its ball screens where the screener faked the screen and left (context).', BS_SINCE],
+    ['Ball screens faced / 100 poss', 'bs_d_per100', 'ctx', 'num1', 'Ball screens and handoffs it defended per 100 opponent possessions (context: 1st = most).', BS_SINCE],
+    ['Ball-screen pts / poss allowed', 'bs_d_ppp', 'lo', 'num2', 'Points per possession it allowed on ball screens and handoffs.', BS_SINCE],
+    ['Over the screen', 'bs_d_over', 'ctx', 'pct1', 'Share of screens where the ball handler\'s defender went over the screen (context).', BS_SINCE],
+    ['Under the screen', 'bs_d_under', 'ctx', 'pct1', 'Share of screens where the ball handler\'s defender went under the screen (context).', BS_SINCE],
+    ['Switches on the ball', 'bs_d_swb', 'ctx', 'pct1', 'Share of screens where the ball handler\'s defender switched (context).', BS_SINCE],
+    ['Drop coverage', 'bs_d_drop', 'ctx', 'pct1', 'Share of screens where the screener\'s defender dropped back (context).', BS_SINCE],
+    ['Up to touch', 'bs_d_touch', 'ctx', 'pct1', 'Share of screens where the screener\'s defender came up to touch the screen, as the NBA tags it (context).', BS_SINCE],
+    ['Show', 'bs_d_show', 'ctx', 'pct1', 'Share of screens where the screener\'s defender showed high and recovered (context).', BS_SINCE],
+    ['Contain', 'bs_d_contain', 'ctx', 'pct1', 'Share of screens the NBA tags as contain coverage by the screener\'s defender (context).', BS_SINCE],
+    ['Blitzes', 'bs_d_blitz', 'ctx', 'pct1', 'Share of screens where both defenders trapped the ball (context).', BS_SINCE],
+    ['Switches off the screener', 'bs_d_sws', 'ctx', 'pct1', 'Share of screens where the screener\'s defender switched onto the ball (context).', BS_SINCE],
+  ]],
 ]
 const nbaTeamVal = (t, k) => {
   const ff = t.ff || {}
   if (k === 'wpct') return t.gp ? t.w / t.gp : null
   if (k === 'drb') return miss(ff.oorb) ? null : 1 - ff.oorb
   if (['efg', 'tov', 'orb', 'ftr', 'oefg', 'otov', 'oftr'].includes(k)) return ff[k]
+  // ball screens, as savant-teams.js getv(): bs_o_ppp = t.bs.o.ppp
+  if (k.startsWith('bs_')) { const side = t.bs && t.bs[k[3]]; return side ? side[k.slice(5)] : null }
   return t[k]
 }
 
@@ -1405,8 +1434,9 @@ export function buildNbaTeams({ publicDir }) {
   const bySeason = { ...past.data }
   if (cur) for (const s of cur.seasons) bySeason[s] = cur.data[s]
   const seasons = Object.keys(bySeason).filter((s) => bySeason[s] && bySeason[s].teams && bySeason[s].teams.length).sort().reverse()
-  const stats = NBA_TEAM_STATS.flatMap(([group, rows]) => rows.map(([label, key, dir, unit, what]) => ({
-    key, label, group, sub: '', unit, lower: dir === 'lo', since: '', thr: 0, ctx: dir === 'ctx', what, formula: '', source: 'NBA Savant Teams tab (NBA.com team stats)', sample: '',
+  const stats = NBA_TEAM_STATS.flatMap(([group, rows]) => rows.map(([label, key, dir, unit, what, since]) => ({
+    key, label, group, sub: '', unit, lower: dir === 'lo', since: since || '', thr: 0, ctx: dir === 'ctx', what, formula: '',
+    source: since ? 'NBA.com Ball Screen Actions (stats.nba.com ballscreensteam) through NBA Savant (Teams tab)' : 'NBA Savant Teams tab (NBA.com team stats)', sample: '',
   })))
   const files = {}, info = {}
   const live = cur ? cur.seasons : []
@@ -1451,8 +1481,9 @@ export function buildNbaTeams({ publicDir }) {
       { name: 'Best defenses', rank: 'drtg', cols: ['adjd', 'oefg', 'otov', 'drb', 'oftr'] },
       { name: 'Luckiest', rank: 'luck', cols: ['net', 'adjnet', 'ofg3', 'oft', 'wpct'] },
       { name: 'Fastest', rank: 'pace', cols: ['fg3r', 'ortg', 'drtg', 'net'] },
+      { name: 'Pick-and-roll', rank: 'bs_o_ppp', cols: ['bs_o_per100', 'bs_o_roll', 'bs_o_pop', 'bs_d_ppp', 'bs_d_drop'] },
     ],
-    charts: [['ortg', 'drtg', 'Who scores, and who stops people?'], ['net', 'adjnet', 'Who has been lucky?'], ['fg3r', 'pace', 'Who plays fast, and who shoots threes?']],
+    charts: [['ortg', 'drtg', 'Who scores, and who stops people?'], ['net', 'adjnet', 'Who has been lucky?'], ['fg3r', 'pace', 'Who plays fast, and who shoots threes?'], ['bs_o_ppp', 'bs_d_ppp', 'Who wins the pick-and-roll at both ends?']],
     defaults: { rank: 'net', cols: ['wpct', 'adjnet', 'ortg', 'drtg', 'pace', 'ts'] },
   }
   return { entity, files }

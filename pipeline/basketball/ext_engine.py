@@ -36,6 +36,7 @@ import savant_engine as E
 import ext_fetch as F
 import ext_config as XC
 import nba_extra_endpoints as NX
+import ball_screens as BS
 
 FAM = {m["key"]: m["fam"] for m in XC.EXT_METRICS}
 WIN = {m["key"]: m["win"] for m in XC.EXT_METRICS}
@@ -419,6 +420,18 @@ def nba_pass(season, players, live=False, log=print):
         for key, col in (("lev", "FULL"), ("levo", "OFFENSE"), ("levd", "DEFENSE"), ("levob", "ONBALLDEF"),
                          ("levsh", "SHOOTING"), ("levcr", "CREATION"), ("levrb", "REBOUNDS"), ("levto", "TURNOVERS")):
             put_s(pid, key, _g(r, col), gp, 3)
+
+    # ball screens (the NBA's Ball Screen Actions, 2025-26 on): ball_screens.py; a table that fails
+    # its checks publishes none of them for the season, and raises the run's alarm
+    bs = BS.gate(F.ball_screens(season), season, log)
+    if bs:
+        for pid, vals in BS.player_values(bs["off"], bs["def"], season_poss).items():
+            for key, (v, n) in vals.items():
+                put_s(pid, key, v, n, 2 if key.endswith("ppp") else 1)
+        for pid, pan in BS.panels(bs["off"]).items():
+            p = by_id.get(pid)
+            if p is not None:
+                p["bs"] = pan
 
     # matchups: help, turnovers forced, shooting fouls
     mt = F.matchups(season)
