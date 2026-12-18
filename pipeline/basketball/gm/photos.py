@@ -199,7 +199,8 @@ class Fail(Exception):
 
 def jget(url, offline):
     """The parsed answer, or raises Fail with the HTTP code (a failed lookup is not "no item")."""
-    code, body = get(url, delay=3.0, headers=UA, offline=offline)
+    # Openverse's anonymous limit is low (a 429 after 11 GMs at 3 s, Dec 18 2026): one request every 40 s there
+    code, body = get(url, delay=40.0 if 'openverse.org' in url else 3.0, headers=UA, offline=offline)
     if code in (403, 429):
         raise Stop(f'{url.split("/")[2]} answered {code}: stopped, as the ground rules say')
     if code != 200:
@@ -309,17 +310,27 @@ def candidates(offline):
     out/gm_photos_candidates.html. Nothing is chosen automatically: a person writes the right file into
     photo_picks.json, and the next run uses it."""
     report = json.load(open(os.path.join(OUT, 'gm_photos_report.json')))
+    path = os.path.join(OUT, 'gm_photos_candidates.json')
+    try:                                  # a stop keeps what earlier runs found: rows are merged, not replaced
+        done = {r['id']: r for r in json.load(open(path)) if r.get('searched') == ['commons', 'openverse']}
+    except (OSError, ValueError):
+        done = {}
+    todo = [r for r in report if 'name' in r and not r['status'].startswith('matched') and r['id'] not in picks()]
     rows = []
     try:
-        for r in report:
-            if 'name' not in r or r['status'].startswith('matched') or r['id'] in picks():
+        for r in todo:
+            if r['id'] in done:
+                rows.append(done[r['id']])
                 continue
             found = search(r['name'], offline) + openverse(r['name'], offline)
-            rows.append({**r, 'candidates': found})
+            rows.append({**r, 'candidates': found, 'searched': ['commons', 'openverse']})
             print(f"{len(found)} candidates  {r['name']}", flush=True)
     except Stop as e:
         print(e, flush=True)
-    json.dump(rows, open(os.path.join(OUT, 'gm_photos_candidates.json'), 'w'), indent=1, ensure_ascii=False)
+        rows += [r for r in todo[len(rows):]]   # not yet searched: listed, no candidates, searched again next run
+    for r in rows:
+        r.setdefault('candidates', [])
+    json.dump(rows, open(path, 'w'), indent=1, ensure_ascii=False)
     blocks = ''.join(
         f'<section><h3>{html.escape(r["name"])} <small>{html.escape(r["id"])} · {html.escape(r["status"])}</small></h3>'
         + ''.join(f'<figure><img src="{html.escape(c["thumb"])}" loading=lazy><figcaption>'
@@ -327,13 +338,15 @@ def candidates(offline):
                   f'<small>{html.escape(c["credit"])}<br>{html.escape(c["description"])}</small></figcaption></figure>'
                   for c in r['candidates']) + '</section>'
         for r in rows if r['candidates'])
-    none = ', '.join(html.escape(r['name']) for r in rows if not r['candidates'])
+    none = ', '.join(html.escape(r['name']) for r in rows if not r['candidates'] and r.get('searched'))
+    left = ', '.join(html.escape(r['name']) for r in rows if not r.get('searched'))
     open(os.path.join(OUT, 'gm_photos_candidates.html'), 'w').write(
         '<!doctype html><meta charset=utf-8><title>GM photo candidates</title><style>body{font:14px system-ui;margin:20px}'
         'section{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;border-top:1px solid #ddd;padding:8px 0}'
         'h3{width:100%;margin:4px 0}figure{margin:0;width:180px}img{width:180px;height:180px;object-fit:cover;'
         'object-position:50% 15%}small{color:#666}</style><h1>Possible photos: pick the right one, or none</h1>'
-        f'{blocks}<h2>Nothing on Commons</h2><p>{none}</p>')
+        f'{blocks}<h2>Nothing on Commons or Openverse</h2><p>{none}</p>'
+        + (f'<h2>Not searched yet (the run stopped)</h2><p>{left}</p>' if left else ''))
     print(len([r for r in rows if r['candidates']]), 'of', len(rows), 'GMs without a photo have Commons candidates')
 
 
