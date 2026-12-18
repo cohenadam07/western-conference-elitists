@@ -32,12 +32,16 @@ jobs:
         run: |
           gh release download gm-state -p gm-state.tar.gz -D /tmp && tar -xzf /tmp/gm-state.tar.gz -C pipeline/basketball/gm
           export GM_CACHE="$PWD/pipeline/basketball/gm/.gm-cache"
+          # every season's player-game table from the Data Room: the in-season model is fit on them and the level gate
+          # measures with them. Without them the gate read None and passed, and the fit wrote an empty model (review of
+          # #142), so a failed fetch fails the refit. Kept out of the state upload below (the nightly fetches its own).
+          python3 pipeline/dataroom/fetch.py nba player_games "$GM_CACHE/dataroom"
           python3 pipeline/basketball/gm/gm_refit.py
       - name: Keep the new versions
         if: success()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          cd pipeline/basketball/gm && tar -czf /tmp/gm-state.tar.gz out .gm-cache && gh release upload gm-state /tmp/gm-state.tar.gz --clobber
+          cd pipeline/basketball/gm && tar -czf /tmp/gm-state.tar.gz --exclude=.gm-cache/dataroom out .gm-cache && gh release upload gm-state /tmp/gm-state.tar.gz --clobber
           cd - && git config user.name gm-savant-bot && git config user.email bot@wcehoops.com
           git add pipeline/basketball/gm/out/models/refit_log.json && git commit -q -m "NBA GM Savant: model refit logged" && git push -q origin HEAD:main || true
       - name: Control Room check-in
