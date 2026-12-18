@@ -570,7 +570,7 @@ def box_only(g, team_of):
     ot = max(0, round((m - 200) / 25))
     team = [{"team": t, "opp": opp[t], "home": t == home, "pts": g["teams"][t]["score"], "opp_pts": g["teams"][opp[t]]["score"], "poss": 0.0, "opp_poss": 0.0, "poss_g": 0.0,
              "box": tb[t], "pbp": _zero(ON), "pbp_g": _zero(ON), "ot": ot} for t in (home, away)]
-    return {"rows": rows, "team": team, "stints": [], "shots": [], "poss": [], "gate": {"gid": g["gid"], "plays": 0, "lineups": "none", "five": {}, "ot": ot, "score_ok": False, "box_players": 0, "box_match": 0, "players": 0, "minutes_off": 0, "fga": 0, "loc": 0, "fixes": 0, "audit": None, "ft_open": 0, "ft_nofoul": 0}}
+    return {"rows": rows, "team": team, "stints": [], "shots": [], "poss": [], "gate": {"gid": g["gid"], "plays": 0, "lineups": "none", "five": {}, "ot": ot, "score_ok": False, "box_players": 0, "box_match": 0, "pts_match": 0, "players": 0, "minutes_off": 0, "fga": 0, "loc": 0, "fixes": 0, "audit": None, "ft_open": 0, "ft_nofoul": 0}}
 
 
 AUDIT_TOL = 1e-6
@@ -1154,19 +1154,21 @@ def _rebuild_game(g, need=None, reseed=True):
     five = {t: (five_events[t] / events if events else 0.0) for t in d1}
     box_match = 0
     box_total = 0
+    pts_match = 0               # B115: players whose points in the play-by-play equal the box score's
     for r in out:
         if r["c"] is None:
             continue
         box_total += 1
         got = {k: r["c"][k] + r["cg"][k] for k in r["box"]}
         box_match += all(got[k] == r["box"][k] for k in ("pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta"))
+        pts_match += got["pts"] == r["box"]["pts"]
     formula = {}
     for t in teams:
         b = tb[t]
         formula[t] = b["fga"] - b["oreb"] + b["tov"] + 0.475 * b["fta"]
     gate = {"gid": g["gid"], "plays": len(plays), "lineups": lsource if have_lineups else "none", "five": five,
             "act_share": (act_in / act_all) if act_all else 0.0, "players": players_ck, "minutes_off": minutes_off,
-            "box_players": box_total, "box_match": box_match, "fixes": lfix["fixes"], "clean": lfix.get("clean"), "clean_t": lfix.get("clean_t", {}), "repaired": lfix.get("repaired", {}),
+            "box_players": box_total, "box_match": box_match, "pts_match": pts_match, "fixes": lfix["fixes"], "clean": lfix.get("clean"), "clean_t": lfix.get("clean_t", {}), "repaired": lfix.get("repaired", {}),
             "ot": ot, "expect_sec": expect, "poss": {t: team_t[t]["poss"] + team_tg[t]["poss"] for t in teams}, "formula": formula,
             "fga": sum(1 for s in shots), "loc": sum(1 for s in shots if s["x"] is not None), "gar_sec": gar_sec,
             "audit": conservation(out, team_rows, st_rows, d1) if have_lineups else None,

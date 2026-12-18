@@ -552,6 +552,19 @@
       "gate": "refresh_current.py runs position_check.label_and_check on the season in progress and writes nothing on a problem (exit 1), so the refresh job fails and the Control Room light turns red",
       "checks": ["pipeline/basketball/tests_positions_four.py", "pipeline/basketball/position_check.py", "tools/savant-cleanup/check.mjs", "tools/savant-value/check.mjs"],
       "bugs": ["none: a new feature (four position labels, asked for by Adam on Dec 18 2026)"]
+    },
+    {
+      "id": "CBB Savant game gate for on/off, lineups and RAPM (games.pkl lineup_ok, season.onoff_basis)",
+      "definition": "A D1 game feeds on/off, lineups and RAPM when its play-by-play passes the shooting gate (final score, 85% of players with the box's full shooting line, 150+ plays) or reaches the final score with every player's points equal to the box score (150+ plays); and then passes the lineup checks (five on the floor, firm substitutions, minutes against the box, judged before the repair) and the credit check (rebuild.conservation). The shooting gate alone (pbp_ok) decides the shot and play-by-play stats.",
+      "covers": "2013-14 on; in 2026-27 (raw files to Dec 17) lineup games 1,856 -> 1,868, 12 gained (Ole Miss-BYU 401921709 among them), none lost",
+      "inputs": "ESPN play-by-play and box score per game (espn-cache/cbb), rebuild.py's gate",
+      "second_calc": "pipeline/college/audit/onoff_recount.py recounts a player's on/off from the possession log (poss.pkl) alone: Clark 2026-27 -20.9 garbage out (532 on, 108 off), -0.7 garbage in, equal to the build",
+      "totals": "No game the old gate took is dropped; pbp_ok unchanged game by game; the possession log keeps a pbp_ok column so the play-by-play tables (context.py) read only shooting-gate games as before",
+      "cases": "pipeline/college/test_game_gate.py (Ole Miss-BYU in, 401925079 out, one point wrong out, score wrong out, no plays out, lineup and credit checks still apply, old-gate games kept)",
+      "outside": "ESPN's box scores for the 12 gained games (every player's points equal); NCAA.com play-by-play tried for the seven games ESPN has no plays for: no substitution lines, so no lineups from it",
+      "gate": "audit_onoff.py gate in cloud_run.sh before every CBB publish (AUDIT FAIL stops it)",
+      "checks": ["pipeline/college/test_game_gate.py", "pipeline/college/audit_onoff.py"],
+      "bugs": ["B115"]
     }
   ]
 }
