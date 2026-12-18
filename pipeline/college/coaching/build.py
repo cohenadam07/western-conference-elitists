@@ -51,6 +51,7 @@ import fit as FT  # noqa: E402
 import games as GM  # noqa: E402
 import modules as MD  # noqa: E402
 import registry as RG  # noqa: E402
+import changes as CH  # noqa: E402
 import rosters as RS  # noqa: E402
 import rotation as RT  # noqa: E402
 import units as UN  # noqa: E402
@@ -104,7 +105,7 @@ def has_games(s):
 
 
 # ---------------------------------------------------------------- shared inputs
-def carry_current(reg):
+def carry_current(reg, cuts=None):
     """The season in progress: a game played after the Mac last ran registry.py (the cloud's nightly refresh
     never does) goes to the team's coach of record, the coach of its latest assigned game or else its one
     registry row, so every stat and the Rotation Map move with each night's games (Nov 6 2026: without this
@@ -115,11 +116,39 @@ def carry_current(reg):
     who = reg["who"].setdefault(CURRENT, {})
     G = sorted(GM.load(CURRENT), key=lambda g: (g["date"], g["gid"]))
     last, n = {}, 0
+    # changes.json (B110, B111): on these teams every game is assigned afresh, the earlier man's first
+    # after_games and the new man's the rest, and each row's record is counted again from the games
+    # B110: a team that plays no game as a D1 team this season has no D1 coaching season (Hartford, which left
+    # D1 in 2023, and five non-D1 programs ESPN's coach list carries): its rows and games go
+    d1_now = {t for g in G for t in (g["home"], g["away"]) if t not in g["non_d1"]}
+    reg["dropped_non_d1"] = sorted(k for k in reg["seasons"] if k.endswith("|" + CURRENT) and k.split("|", 1)[0] not in d1_now)
+    for k in reg["dropped_non_d1"]:
+        del reg["seasons"][k]
+        t = k.split("|", 1)[0]
+        for tm in who.values():
+            tm.pop(t, None)
+    cuts = {t: ch for (t, s), ch in (cuts or {}).items() if s == CURRENT}
+    played = defaultdict(int)
+    for t in cuts:
+        for r in reg["seasons"].get(f"{t}|{CURRENT}") or []:
+            r["games"] = None
     for g in G:
         for t in (g["home"], g["away"]):
             if t in g["non_d1"]:
                 continue
             c = who.get(g["gid"], {}).get(t)
+            if t in cuts:
+                ch = cuts[t]
+                c = ch["before"] if ch.get("before") and played[t] < ch["after_games"] else ch["coach"]
+                played[t] += 1
+                who.setdefault(g["gid"], {})[t] = c
+                rows = reg["seasons"].get(f"{t}|{CURRENT}") or []
+                row = next((r for r in rows if r["coach"] == c), None)
+                won = (g["hs"] > g["as_"]) == (t == g["home"])
+                f = row.get("games") or [g["date"], g["date"], 0, 0, 0]
+                row["games"] = [min(f[0], g["date"]), max(f[1], g["date"]), f[2] + 1, f[3] + won, f[4] + (not won)]
+                last[t] = c
+                continue
             if not c:
                 rows = reg["seasons"].get(f"{t}|{CURRENT}") or []
                 c = last.get(t) or (rows[-1]["coach"] if rows else None)
@@ -133,13 +162,19 @@ def carry_current(reg):
                     f = row.get("games") or [g["date"], g["date"], 0, 0, 0]
                     row["games"] = [min(f[0], g["date"]), max(f[1], g["date"]), f[2] + 1, f[3] + won, f[4] + (not won)]
             last[t] = c
+    for t, ch in cuts.items():             # the cut is where the sources put it: his record at the change
+        if ch.get("record_before"):
+            g = next(r for r in reg["seasons"][f"{t}|{CURRENT}"] if r["coach"] == ch["before"])["games"] or [0, 0, 0, 0, 0]
+            if [g[3], g[4]] != ch["record_before"]:
+                raise ValueError(f"changes.json {t}: {ch['before']} is {g[3]}-{g[4]} over the first {ch['after_games']} games, the source says {ch['record_before']}")
     return n
 
 
 def inputs():
     I = {}
     I["reg"] = RG.load()
-    I["carried"] = carry_current(I["reg"])
+    I["changes"] = CH.apply(I["reg"])
+    I["carried"] = carry_current(I["reg"], I["changes"])
     I["R"] = RS.load()
     I["nets"] = X.team_nets()
     I["E"], I["efit"] = X.load()
