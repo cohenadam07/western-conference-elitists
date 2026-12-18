@@ -388,9 +388,6 @@ test('Coaches: stored percentiles pass through; the Lab\'s own ranking agrees wi
       const coh = filterRows(d, { qualOnly: true })
       for (const st of E.stats) {
         if (!d.v[st.key]) continue
-        // KNOWN, reported to Adam Dec 18: CBB Coaching Savant's stored sec_poss percentiles are
-        // flipped against its registry (lower: false). The Lab shows the stored (the card's).
-        if (sp === 'cbb' && st.key === 'sec_poss') continue
         for (let i = 0; i < d.id.length; i++) {
           const want = d.pc.league[st.key][i]
           if (want == null || !d.q[i]) continue
