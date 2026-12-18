@@ -178,3 +178,24 @@
   .lab-tablewrap { margin: 0 -12px; padding: 0 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .lab * { transition: none !important; animation: none !important; } }
+
+/* full-screen zoomable scatter */
+.lab-fullbtn { font: 600 13px var(--sans, "IBM Plex Sans", system-ui); background: #191B1F; color: #fff; border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; align-self: flex-end; }
+.lab-fullbtn:hover { background: #22395A; }
+.lab-zoom { position: fixed; inset: 0; z-index: 200; background: #F6F4EF; display: flex; flex-direction: column; }
+.lab-zoom-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid #E1E0DC; }
+.lab-zoom-h h2 { font: 600 22px "Newsreader", Georgia, serif; margin: 0; color: #191B1F; }
+.lab-zoom-h p { margin: 2px 0 0; font: 12px "IBM Plex Mono", ui-monospace, monospace; color: #4E535B; }
+.lab-zoom-ctl { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.lab-zoom-ctl button { min-width: 36px; height: 36px; border-radius: 8px; border: 1px solid #D6D3CB; background: #fff; font: 600 15px "IBM Plex Sans", system-ui; cursor: pointer; padding: 0 10px; }
+.lab-zoom-ctl button:hover { border-color: #191B1F; }
+.lab-zoom-k { font: 12px "IBM Plex Mono", ui-monospace, monospace; color: #4E535B; min-width: 40px; text-align: center; }
+.lab-zoom-x { margin-left: 6px; }
+.lab-zoom-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.lab-zoom-stage canvas { display: block; }
+.lab-zoom-stage .lab-tip { position: absolute; pointer-events: none; }
+.lab-zoom-f { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 20px 12px; font: 12px "IBM Plex Sans", system-ui; color: #4E535B; border-top: 1px solid #E1E0DC; }
+.lab-zoom-key { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
+.lab-zoom-key i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.lab-zoom-key i.dash { width: 16px; height: 0; border-radius: 0; border-top: 2px dashed #C2A263; }
+@media (max-width: 600px) { .lab-zoom-h h2 { font-size: 17px; } .lab-zoom-h p { display: none; } .lab-zoom-f .lab-faint { display: none; } }

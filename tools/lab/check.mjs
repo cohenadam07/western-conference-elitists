@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
+import '../../public/savant-cbb.js'
 import { writeAll } from '../../scripts/lib/savant-api.mjs'
 import { writeLabData } from '../../scripts/lib/lab-data.mjs'
 import { evalFormula, filterRows, makeRanker, parseFormula, percentile } from '../../src/lab/engine.js'
@@ -172,7 +173,8 @@ test('failure case: no connector files means no Lab sport, and no thrown build',
   const empty = mkdtempSync(path.join(tmpdir(), 'lab-empty-'))
   const warns = []
   const out = writeLabData({ publicDir: PUB, dist: empty, log: () => {}, warn: (m) => warns.push(m) })
-  assert.equal(out.sports.length, 0)
+  // sports read from connector files are skipped; ones read straight from public/ (CBB) still build
+  assert.ok(!out.sports.some((s) => ['nba', 'nfl', 'ufc'].includes(s.sport)))
   assert.ok(warns.some((w) => /lab-data\/nba: SKIPPED/.test(w)))
   assert.ok(!existsSync(path.join(empty, 'lab-data/nba/meta.json')))
   rmSync(empty, { recursive: true, force: true })
@@ -236,6 +238,40 @@ test('UFC: every value and both percentiles equal the published ones, in every w
   }
   assert.ok(n > 500000, `only ${n} UFC percentiles checked`)
   for (const pr of um.presets) assert.ok(um.stats.some((x) => x.key === pr.rank), `UFC preset ${pr.name}`)
+})
+
+// ---- CBB: the card's arithmetic is public/savant-cbb.js; the Lab must agree with M.row ----
+
+test('CBB: values and percentiles equal the CBB Savant card (M.row), position and all-D1 pools', () => {
+  const M = globalThis.SavantCBB
+  const CB = path.join(PUB, 'cbb')
+  const cm = J(path.join(dist, 'lab-data/cbb/meta.json')).entities.player
+  const reg = J(path.join(CB, 'registry.json.gz'))
+  assert.ok(cm.seasons.length >= 14, 'CBB seasons missing')
+  let n = 0
+  // the full check (every row) took 8 minutes and found 0 of 4.46 million off; here every row of
+  // the newest season and every 7th row of the rest
+  for (const s of cm.seasons) {
+    const d = J(path.join(dist, `lab-data/cbb/player/${s}.json.gz`))
+    const doc = J(path.join(CB, 's', `${s}.json.gz`))
+    assert.equal(d.id.length, doc.players.length, `${s}: row count`)
+    const R = makeRanker(d, cm.stats, {})
+    const step = s === cm.seasons[0] ? 1 : 7
+    for (const st of reg.stats) {
+      if (!d.v[st.key]) { assert.ok(s < st.start || !M.column(doc, st.key), `${s} ${st.key} missing`); continue }
+      for (let i = 0; i < d.id.length; i += step) {
+        for (const [pool, pn] of [['pos', 'pos'], ['league', 'all']]) {
+          const r = M.row(doc, reg, st, i, { poolName: pn })
+          assert.equal(r.pool.widened, null, `${s} ${st.key}: pool widened`)
+          if (r.tracked) assert.equal(d.v[st.key][i] + 0, r.value + 0, `${s} ${doc.players[i][1]} ${st.key} value`)
+          else assert.equal(d.v[st.key][i], null, `${s} ${doc.players[i][1]} ${st.key} should be blank`)
+          assert.equal(R.pct(st.key, i, pool), r.tracked && !r.low ? r.pct : null, `${s} ${doc.players[i][1]} ${st.key} ${pool}`)
+          n++
+        }
+      }
+    }
+  }
+  assert.ok(n > 500000, `only ${n} CBB percentiles checked`)
 })
 
 test.after(() => rmSync(dist, { recursive: true, force: true }))

@@ -13,6 +13,7 @@ import {
 } from '../lab/engine.js'
 import { Bars, Defs, Dumbbell, POS_COLORS, Scatter, Spark, Swarm, Trend } from '../lab/charts.jsx'
 import { renderShare } from '../lab/share.js'
+import { ZoomScatter } from '../lab/zoom.jsx'
 
 const MAX_COLS = 10
 const CHARTS = [
@@ -131,6 +132,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     qualOnly: st.all !== '1',
     pos: curPos,
     team: st.tm || '',
+    conf: st.cf || '',
     ageMin: toNum(st.amin), ageMax: toNum(st.amax), expMin: toNum(st.xmin), expMax: toNum(st.xmax),
     minKey: E.minStat ? E.minStat.key : null,
     minVal: toNum(st.mpg) || 0,
@@ -190,6 +192,10 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     const d = files[season]
     return d ? [...new Set(d.team.filter(Boolean))].sort() : []
   }, [files, season])
+  const confs = useMemo(() => {
+    const d = files[season]
+    return d && d.conf ? [...new Set(d.conf.filter(Boolean))].sort() : []
+  }, [files, season])
 
   const poolLine = (() => {
     const posWord = filters.pos !== 'All' ? (E.posNoun[filters.pos] || filters.pos) : null
@@ -216,7 +222,9 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
 
   const rowInfo = (r) => {
     const d = files[r.s]
-    return { id: d.id[r.i], name: d.name[r.i], team: d.team[r.i], pos: d.pos[r.i], q: d.q[r.i], season: r.s }
+    // bubble size in the full-screen scatter: minutes where the file has them, else games
+    const size = d.min && !miss(d.min[r.i]) ? d.min[r.i] : d.gp && !miss(d.gp[r.i]) && !(d.min && d.min.some((x) => !miss(x))) ? d.gp[r.i] : null
+    return { id: d.id[r.i], name: d.name[r.i], team: d.team[r.i], pos: d.pos[r.i], q: d.q[r.i], season: r.s, size }
   }
 
   const csv = () => {
@@ -334,6 +342,9 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
             {E.filters.includes('team') && (
               <Field label="Team"><select value={filters.team} onChange={(e) => set({ tm: e.target.value || null })}><option value="">All teams</option>{teams.map((t) => <option key={t}>{t}</option>)}</select></Field>
             )}
+            {E.filters.includes('conf') && confs.length > 0 && (
+              <Field label="Conference"><select value={filters.conf} onChange={(e) => set({ cf: e.target.value || null })}><option value="">All conferences</option>{confs.map((t) => <option key={t}>{t}</option>)}</select></Field>
+            )}
             {E.filters.includes('window') && E.windows && E.windows.length > 0 && (
               <Field label="Form window">
                 <select value={win} disabled={season !== E.seasons[0] || !!multi} onChange={(e) => set({ w: e.target.value === 'season' ? null : e.target.value })}>
@@ -400,7 +411,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
             onAdd={() => setPicker('col')} onPick={pick} />
         )}
         {ready && mode === 'chart' && (
-          <ChartView {...{ home, posOnly: posReq ? curPos : null, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, setPicker, chartRef, basis, cohortBySeason, rankers }} onPick={pick} />
+          <ChartView {...{ home, posOnly: posReq ? curPos : null, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, setPicker, chartRef, basis, cohortBySeason, rankers, title, poolLine }} onPick={pick} />
         )}
       </div>
 
@@ -571,7 +582,8 @@ function Face({ id, name, pos, sport }) {
 
 // ---- charts ------------------------------------------------------------------------------
 
-function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, setPicker, chartRef, onPick, rankers, cohortBySeason }) {
+function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, setPicker, chartRef, onPick, rankers, cohortBySeason, title, poolLine }) {
+  const [full, setFull] = useState(false)
   const types = E.chartTypes ? CHARTS.filter((c) => E.chartTypes.includes(c[0])) : CHARTS
   const ct = types.some((c) => c[0] === st.ct) ? st.ct : 'scatter'
   const posLegend = !posOnly && E.positions && E.positions.every((p) => POS_COLORS[p])
@@ -595,7 +607,15 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
   let body = null
   if (ct === 'scatter') {
     const pts = cohortRows.map((r) => { const x = valOf(r.s, xk, r.i), y = valOf(r.s, yk, r.i); return miss(x) || miss(y) ? null : { ...nameOf(r), x, y } }).filter(Boolean)
-    body = <Scatter svgRef={chartRef} width={width} height={narrow ? Math.round(width * 1.05) : Math.round(width * 0.6)} labelsN={narrow ? 6 : 10} pts={pts} xs={stat(xk)} ys={stat(yk)} xLabel={byKey.get(xk).label} yLabel={byKey.get(yk).label} highlight={hl} onPick={onPick} />
+    body = <>
+      <Scatter svgRef={chartRef} width={width} height={narrow ? Math.round(width * 1.05) : Math.round(width * 0.6)} labelsN={narrow ? 6 : 10} pts={pts} xs={stat(xk)} ys={stat(yk)} xLabel={byKey.get(xk).label} yLabel={byKey.get(yk).label} highlight={hl} onPick={onPick} />
+      {full && pts.length > 0 && (
+        <ZoomScatter pts={pts} xs={stat(xk)} ys={stat(yk)} xLabel={byKey.get(xk).label} yLabel={byKey.get(yk).label} highlight={hl}
+          title={title} sub={poolLine} sizeLabel={E.sizeLabel || 'Minutes played'}
+          faceUrl={sport === 'nba' ? (p) => (/^\d+$/.test(p.id) ? `https://cdn.nba.com/headshots/nba/latest/260x190/${p.id}.png` : null) : null}
+          onPick={onPick} onClose={() => setFull(false)} />
+      )}
+    </>
   } else if (ct === 'bars') {
     const rows = ranked.slice(0, toNum(st.n) || 25).map((r) => ({ ...nameOf(r), v: r.v, pct: byKey.get(rank).ctx ? null : pctOf(r.s, rank, r.i), low: lowSet(files[r.s], rank).has(r.i), tag: [rowInfo(r).team, multi ? r.s : null].filter(Boolean).join(' ') }))
     body = <Bars svgRef={chartRef} width={width} rows={rows} stat={stat(rank)} onPick={onPick} />
@@ -654,6 +674,7 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
           <Field label="Across (x)"><button type="button" className="lab-statbtn" onClick={() => setPicker('x')}>{byKey.get(xk).label}<span aria-hidden="true">▾</span></button></Field>
           <Field label="Up (y)"><button type="button" className="lab-statbtn" onClick={() => setPicker('y')}>{byKey.get(yk).label}<span aria-hidden="true">▾</span></button></Field>
           <button type="button" className="lab-linkbtn" onClick={() => set({ x: yk, y: xk })}>Swap axes</button>
+          <button type="button" className="lab-fullbtn" onClick={() => setFull(true)}><span aria-hidden="true">⤢</span> Full screen and zoom</button>
         </>}
         {ct !== 'trend' && (
           <div className="lab-hlsearch">

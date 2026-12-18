@@ -28,6 +28,7 @@
 // Nothing here is committed and nothing here fails the build: a sport that cannot be read is
 // left out of that deploy and the log says so.
 
+import '../../public/savant-cbb.js'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -363,6 +364,7 @@ export function buildNflLab({ dist }) {
       player: {
         label: 'Players',
         noun: 'player',
+        sizeLabel: 'Games played',
         seasons,
         info,
         open,
@@ -485,6 +487,7 @@ export function buildUfcLab({ dist }) {
       player: {
         label: 'Fighters',
         noun: 'fighter',
+        sizeLabel: 'Cage minutes',
         seasons,
         seasonLabels,
         seasonWord: 'Window',
@@ -517,10 +520,151 @@ export function buildUfcLab({ dist }) {
   return { meta, files }
 }
 
+// ---- CBB ------------------------------------------------------------------------------
+//
+// CBB Savant ships its own season files (public/cbb/s/<season>.json.gz) and does its
+// arithmetic in public/savant-cbb.js, shared by the page and the connector. The Lab takes the
+// card's default view: opponent-adjusted where a stat has an adjustment, garbage time out,
+// per 70 possessions. RAPM ranks only players over the page's on-court floor; anyone under it
+// is listed in `xp` (out of the pool, no percentile) and `lo` (hatched).
+
+const CBB_UNITS = { per: 'per70', pct1: 'pct1', num1: 'num1', num2: 'num2', sgn1: 'snum' }
+const CLASS_YEAR = { Fr: 1, So: 2, Jr: 3, Sr: 4, Gr: 5 }
+
+export function buildCbbLab({ publicDir }) {
+  const root = path.join(publicDir, 'cbb')
+  if (!existsSync(path.join(root, 'index.json.gz'))) throw new Error('public/cbb/index.json.gz is missing')
+  const M = globalThis.SavantCBB
+  const C = M.COL
+  const idx = readJson(path.join(root, 'index.json.gz'))
+  const reg = readJson(path.join(root, 'registry.json.gz'))
+  const search = readJson(path.join(root, 'search.json.gz'))
+  const school = Object.fromEntries(search.teams.map((t) => [String(t[0]), t[1]]))
+  const CONFS = { 1: 'America East', 2: 'ACC', 3: 'A-10', 4: 'Big East', 5: 'Big Sky', 6: 'Big South', 7: 'Big Ten', 8: 'Big 12', 9: 'Big West', 10: 'CAA', 11: 'CUSA', 12: 'Ivy', 13: 'MAAC', 14: 'MAC', 16: 'MEAC', 18: 'MVC', 19: 'NEC', 20: 'OVC', 21: 'Pac-12', 22: 'Patriot', 23: 'SEC', 24: 'SoCon', 25: 'Southland', 26: 'SWAC', 27: 'Sun Belt', 29: 'WCC', 30: 'WAC', 44: 'Mountain West', 45: 'Horizon', 46: 'ASUN', 49: 'Summit', 62: 'American' }
+  const stats = reg.stats.map((s) => ({
+    key: s.key, label: s.label, group: s.group, sub: '', unit: CBB_UNITS[s.unit] || s.unit, lower: !!s.lower,
+    since: s.start, thr: s.k || 0, ctx: s.kind === 'context',
+    what: s.what || '', formula: s.formula || '', source: s.source || '', sample: s.note || '',
+  }))
+  const byKey = new Map(reg.stats.map((s) => [s.key, s]))
+  const seasons = idx.seasons.map((s) => s.season).sort().reverse()
+  const files = {}
+  const info = {}
+  for (const season of seasons) {
+    const doc = readJson(path.join(root, 's', `${season}.json.gz`))
+    const P = doc.players
+    const n = P.length
+    const inProg = season === idx.current && !/-0[4-9]-/.test(doc.through || '')
+    const v = {}
+    const lo = {}
+    const xp = {}
+    const est = {}
+    for (const st of reg.stats) {
+      if (season < st.start) continue
+      const col = M.column(doc, st.key, { adj: true, gt: false })
+      if (!col) continue
+      const out = new Array(n).fill(null)
+      let any = false
+      for (let i = 0; i < n; i++) if (M.ok(col[i])) { out[i] = +col[i]; any = true }
+      if (!any) continue
+      v[st.key] = out
+      const nArr = st.sample ? doc.samples[st.sample] : null
+      if (st.key.startsWith('rapm') && reg.rapm_min && nArr) {
+        const under = []
+        for (let i = 0; i < n; i++) if (out[i] != null && !((nArr[i] || 0) >= reg.rapm_min)) under.push(i)
+        if (under.length) { xp[st.key] = under; lo[st.key] = under }
+      } else if (st.k && nArr) {
+        const under = []
+        for (let i = 0; i < n; i++) if (out[i] != null && M.ok(nArr[i]) && +nArr[i] < st.k) under.push(i)
+        if (under.length) lo[st.key] = under
+        if (inProg) {
+          // the page's settle estimate, prior from his position's qualified players
+          const e = new Array(n).fill(null)
+          const poolIds = {}
+          for (let i = 0; i < n; i++) {
+            if (out[i] == null) continue
+            const pos = P[i][C.pos]
+            const ids = poolIds[pos] || (poolIds[pos] = M.pool(doc, reg, i, 'pos').ids)
+            const l = M.likely(doc, reg, st, i, ids, { adj: true, gt: false })
+            if (l != null) e[i] = Math.round(l * 1e4) / 1e4
+          }
+          if (e.some((x) => x != null)) est[st.key] = e
+        }
+      }
+    }
+    const mpg = P.map((r) => (M.ok(r[C.min]) && r[C.gp] ? Math.round((r[C.min] / r[C.gp]) * 10) / 10 : null))
+    v.mpg = mpg
+    files[`player/${season}.json.gz`] = {
+      schema: LAB_SCHEMA, sport: 'cbb', entity: 'player', season, through: doc.through || null, in_progress: inProg,
+      id: P.map((r) => String(r[C.id])),
+      name: P.map((r) => r[C.name]),
+      team: P.map((r) => school[String(r[C.team])] || 'Non-D1'),
+      conf: P.map((r) => CONFS[r[C.conf]] || ''),
+      pos: P.map((r) => r[C.pos] || ''),
+      age: P.map((r) => (M.ok(r[C.age]) ? Math.round(r[C.age] * 10) / 10 : null)),
+      exp: P.map((r) => CLASS_YEAR[r[C.cls]] || null),
+      q: P.map((r) => (r[C.qual] ? 1 : 0)),
+      gp: P.map((r) => num(r[C.gp])),
+      min: P.map((r) => num(r[C.min])),
+      v,
+      lo,
+      xp,
+      est,
+    }
+    info[season] = { rows: n, qualified: P.filter((r) => r[C.qual]).length, in_progress: inProg }
+  }
+  const has = (k) => byKey.has(k)
+  const presets = [
+    { name: 'Best players', rank: 'value', cols: ['bi', 'pts', 'ts', 'ast', 'reb'] },
+    { name: 'Most impact (RAPM)', rank: 'rapm', cols: ['rapm_o', 'rapm_d', 'onoff', 'bi', 'value'] },
+    { name: 'Shot makers', rank: 'shotmk', cols: ['ts', 'rim_fg', 'mid_fg', 'fg3', 'ft'] },
+    { name: 'Pure shooters', rank: 'fg3', cols: ['tpar', 'c3_fg', 'ab3_fg', 'ft', 'uast70'] },
+    { name: 'Playmakers', rank: 'ast_pct', cols: ['ast', 'ast_to', 'tov_pct', 'usg'] },
+    { name: 'Rim protectors', rank: 'blk_pct', cols: ['drb_pct', 'stl_pct', 'pf', 'bi'], pos: 'Big' },
+    { name: 'Freshmen', rank: 'value', cols: ['bi', 'pts', 'ts', 'usg'], expMax: 1 },
+  ].filter((p) => has(p.rank)).map((p) => ({ ...p, cols: p.cols.filter(has) }))
+  const meta = {
+    schema: LAB_SCHEMA,
+    sport: 'cbb',
+    name: 'College hoops',
+    product: 'CBB Savant',
+    page: '/cbb-savant',
+    generated: idx.generated,
+    through: (idx.seasons.find((s) => s.season === idx.current) || {}).through || null,
+    entities: {
+      player: {
+        label: 'Players',
+        noun: 'player',
+        seasons,
+        info,
+        open: idx.default_season && seasons.includes(idx.default_season) ? idx.default_season : seasons[0],
+        windows: [],
+        windowLabels: {},
+        positions: ['Guard', 'Wing', 'Big'],
+        bases: [['pos', 'His position'], ['league', 'All of D1'], ['cohort', 'Your filters']],
+        pool: 'qualified D1 players',
+        qualify: `Qualified: ${Math.round((reg.qual_min_share || 0.3) * 100)}% of his team's minutes. RAPM ranks only players with ${reg.rapm_min}+ on-court possessions.`,
+        groups: reg.groups,
+        filters: ['team', 'conf', 'pos', 'age', 'exp', 'min'],
+        expLabel: 'Year in school (1 = freshman)',
+        minStat: { key: 'mpg', label: 'Min minutes per game' },
+        link: '/cbb-savant#player-{id}/{season}',
+        stats,
+        presets,
+        charts: [['ts', 'usg', 'Who scores efficiently on a big load?'], ['rapm_o', 'rapm_d', 'Who helps on both ends?'], ['ast_pct', 'tov_pct', 'Who creates without giving it away?']].filter((c) => has(c[0]) && has(c[1])),
+        defaults: { rank: 'value', cols: ['bi', 'pts', 'ts', 'ast', 'reb', 'usg'].filter(has) },
+      },
+    },
+    source: 'CBB Savant: ESPN box scores and play-by-play, opponent-adjusted by WCE, per 70 possessions, garbage time out.',
+  }
+  return { meta, files }
+}
+
 // ---- writing --------------------------------------------------------------------------
 
 export const LAB_SPORTS = [
   ['nba', buildNbaLab],
+  ['cbb', buildCbbLab],
   ['nfl', buildNflLab],
   ['ufc', buildUfcLab],
 ]

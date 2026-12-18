@@ -101,6 +101,7 @@ export function fmt(unit, v, pct) {
     case 'fs3': return signed(v, 3, true, true)
     case 'fsec': return (+v).toFixed(2) + 's'
     case 'flb': return Math.round(v) + ' lb'
+    case 'per70': return (v * 70).toFixed(1)
     case 'pct0': return Math.round(v) + '%'
     case 'us2': return signed(v, 2, true, false)
     case 'mins': return mmss(v * 60)
@@ -230,6 +231,9 @@ export function makeRanker(d, stats, opts) {
     colCache.set(key, col)
     return col
   }
+  // xp: rows a stat leaves out of every pool and does not rank (CBB RAPM under its floor)
+  const xpCache = new Map()
+  const outOf = (key) => { if (!xpCache.has(key)) xpCache.set(key, new Set((d.xp && d.xp[key]) || [])); return xpCache.get(key) }
   function lowerOf(key) { const c = customDefs.get(key); if (c) return false; const s = byKey.get(key); return !!(s && s.lower) }
 
   function sortedPool(key, pool, cohort) {
@@ -240,15 +244,17 @@ export function makeRanker(d, stats, opts) {
     if (col) {
       if (pool === 'cohort') {
         const a = []
-        for (const i of cohort) if (!miss(col[i])) a.push(col[i])
+        const ex = outOf(key)
+        for (const i of cohort) if (!miss(col[i]) && !ex.has(i)) a.push(col[i])
         a.sort((x, y) => x - y)
         out.all = a
       } else {
         // `grp` (UFC: sex) splits the league pool: a fighter is ranked against his own group
         const byGrp = {}
         const byPos = {}
+        const ex = outOf(key)
         for (let i = 0; i < col.length; i++) {
-          if (!d.q[i] || miss(col[i])) continue
+          if (!d.q[i] || miss(col[i]) || ex.has(i)) continue
           const g = d.grp ? d.grp[i] : ''
           ;(byGrp[g] || (byGrp[g] = [])).push(col[i])
           ;(byPos[d.pos[i]] || (byPos[d.pos[i]] = [])).push(col[i])
@@ -265,7 +271,7 @@ export function makeRanker(d, stats, opts) {
 
   function pct(key, i, pool, cohort) {
     const col = values(key)
-    if (!col || miss(col[i])) return null
+    if (!col || miss(col[i]) || outOf(key).has(i)) return null
     const sp = sortedPool(key, pool === 'pos' ? 'league' : pool, cohort)
     const arr = pool === 'pos' ? sp.byPos && sp.byPos[d.pos[i]]
       : pool === 'cohort' ? sp.all
@@ -313,6 +319,7 @@ export function filterRows(d, f) {
     if (f.qualOnly && !d.q[i]) continue
     if (f.pos && f.pos !== 'All' && d.pos[i] !== f.pos) continue
     if (f.team && d.team[i] !== f.team) continue
+    if (f.conf && d.conf && d.conf[i] !== f.conf) continue
     if (f.ageMin != null && !(d.age[i] >= f.ageMin)) continue
     if (f.ageMax != null && !(d.age[i] <= f.ageMax)) continue
     if (f.expMin != null && !(d.exp[i] >= f.expMin)) continue
