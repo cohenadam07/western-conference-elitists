@@ -58,5 +58,32 @@ class GameGate(unittest.TestCase):
         self.assertEqual(SZ.flags(gate(box_match=17, pts_match=17), False), (True, True))
 
 
+    def test_too_few_plays_stays_out(self):
+        # every point right, but under 150 plays: not a whole game's log
+        self.assertFalse(SZ.flags(gate(plays=149), False)[1])
+
+
+class PossessionLog(unittest.TestCase):
+    ROW = [145, 1, 1200.0, 1180.0, "fga", 0, 2, 0, 0, 3, [1, 2, 3, 4, 5], [6, 7, 8, 9, 10], 1195.0, "fga", 0, 0]
+
+    def test_lineup_game_with_failing_shooting_lines_is_logged(self):
+        out = SZ.possession_log("401921709", [self.ROW], False, True)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(len(out[0]), len(SZ.POSS_COLS))
+        self.assertEqual((out[0][1], out[0][-1]), (1, 0), "lineup_ok 1, pbp_ok 0")
+
+    def test_neither_gate_is_not_logged(self):
+        self.assertEqual(SZ.possession_log("401925079", [self.ROW], False, False), [])
+
+    def test_play_by_play_tables_read_shooting_gate_games_only(self):
+        import pandas as pd
+        import context as C
+        rows = SZ.possession_log("a", [self.ROW], True, True) + SZ.possession_log("b", [self.ROW], False, True)
+        P = pd.DataFrame(rows, columns=SZ.POSS_COLS)
+        self.assertEqual(list(C.pbp_rows(P).gid), ["a"])
+        old = P.drop(columns="pbp_ok")
+        self.assertEqual(len(C.pbp_rows(old)), 2, "a log from before B115 is read whole")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

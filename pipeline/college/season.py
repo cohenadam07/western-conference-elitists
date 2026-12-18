@@ -130,6 +130,15 @@ def onoff_basis(gate, final_pbp):
     return bool(shooting or (ok_score and n > 0 and gate.get("pts_match", 0) == n and gate["plays"] >= 150))
 
 
+def possession_log(gid, rows, pbp_ok, lineup_ok):
+    """The possession log's rows for one game (POSS_COLS): every game whose play-by-play passes either gate, each row
+    carrying both flags. A lineup game whose shooting lines fail is in it, because audit_onoff.py holds that game's
+    on/off to its possessions; context.pbp_rows() keeps the play-by-play tables on shooting-gate games (B115)."""
+    if not (pbp_ok or lineup_ok):
+        return []
+    return [[gid, int(lineup_ok)] + list(row) + [int(pbp_ok)] for row in rows]
+
+
 def lineup_ok_before_audit(gate, pbp_ok):
     """lineup_ok without the credit check (which games the check alone took out): the old gate
     (legacy_ok), or every D1 side passing (side_flags) with no more than 2 men in the game more than a
@@ -200,7 +209,7 @@ def _one(a):
     shots = [dict(s, gid=g["gid"]) for s in r["shots"]]
     # the possession log: every game whose play-by-play passes either gate (a lineup game's possessions are what
     # audit_onoff.py's possession check holds its on/off to); pbp_ok says which ones the play-by-play stats may use
-    plog = [[g["gid"], int(lineup_ok)] + row + [int(pbp_ok)] for row in r.get("poss", [])] if (pbp_ok or lineup_ok) else []
+    plog = possession_log(g["gid"], r.get("poss", []), pbp_ok, lineup_ok)
     # The Rotation Map takes each side that passes, from a game that passes the credit check: a game the audit
     # demotes (rebuild.conservation) stays out of the maps as it stays out of on/off (Dec 3 2026; until then a
     # demoted game's sides went back into the maps)
