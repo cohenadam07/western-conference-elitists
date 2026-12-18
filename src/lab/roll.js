@@ -23,33 +23,77 @@ export const loadRollSeason = (sport, season) => loadJson(`/lab-data/${sport}/ro
 export const gameScore = (r) => r.pts + 0.4 * r.fgm - 0.7 * r.fga - 0.4 * (r.fta - r.ftm) + 0.7 * r.oreb + 0.3 * r.dreb + r.stl + 0.7 * r.ast + 0.7 * r.blk - 0.4 * r.pf - r.tov
 
 const pct = (a, b) => (b > 0 ? (100 * a) / b : null)
-// count: a box-score total, shown a game or per 36. rate: a ratio of totals. minDen: under that
-// many attempts in the window the point is drawn as a small window (dashed).
+// kind count: a box-score total, shown a game, per 36 minutes or per 100 possessions (per: false
+// keeps it a game). kind rate: worked out on the window's totals; minDen is the floor under which a
+// window is drawn as a small window (dashed) and never a peak. needs: columns a season may not
+// have (the shot chart; fouls drawn and assisted makes are not in every season): a window that
+// lacks them is not drawn, never read as zero.
+const SHOT = ['sh']
+const C = (key, label, col, group, more = {}) => ({ key, label, kind: 'count', col, unit: 'f1', group, ...more })
+const R = (key, label, group, minDen, den, f, more = {}) => ({ key, label, kind: 'rate', unit: 'p1', group, minDen, den, f, ...more })
+export const ROLL_GROUPS = [
+  ['score', 'Scoring and shooting'], ['shot', 'Shot profile (from the shot chart)'], ['play', 'Playmaking'],
+  ['reb', 'Rebounding'], ['def', 'Defense'], ['role', 'Role and impact'],
+]
 export const ROLL_STATS = {
   nba: [
-    { key: 'pts', label: 'Points', kind: 'count', col: 'pts', unit: 'f1' },
-    { key: 'gmsc', label: 'Game Score', kind: 'count', col: 'gs', unit: 'f1', per36: false, what: "John Hollinger's one-number box score: PTS + 0.4 FGM - 0.7 FGA - 0.4 (FTA - FTM) + 0.7 OREB + 0.3 DREB + STL + 0.7 AST + 0.7 BLK - 0.4 PF - TOV, averaged over the window's games." },
-    { key: 'reb', label: 'Rebounds', kind: 'count', col: 'reb', unit: 'f1' },
-    { key: 'ast', label: 'Assists', kind: 'count', col: 'ast', unit: 'f1' },
-    { key: 'fg3m', label: '3-pointers made', kind: 'count', col: 'fg3m', unit: 'f1' },
-    { key: 'stl', label: 'Steals', kind: 'count', col: 'stl', unit: 'f1' },
-    { key: 'blk', label: 'Blocks', kind: 'count', col: 'blk', unit: 'f1' },
-    { key: 'stocks', label: 'Steals + blocks', kind: 'count', col: 'stocks', unit: 'f1' },
-    { key: 'tov', label: 'Turnovers', kind: 'count', col: 'tov', unit: 'f1', lower: true },
-    { key: 'fga', label: 'Shot attempts (FGA)', kind: 'count', col: 'fga', unit: 'f1' },
-    { key: 'fg3a', label: '3-point attempts', kind: 'count', col: 'fg3a', unit: 'f1' },
-    { key: 'fta', label: 'Free-throw attempts', kind: 'count', col: 'fta', unit: 'f1' },
-    { key: 'oreb', label: 'Offensive rebounds', kind: 'count', col: 'oreb', unit: 'f1' },
-    { key: 'pm', label: 'Plus-minus', kind: 'count', col: 'pm', unit: 's1', what: 'The score margin while he was on the floor, from the NBA box score.' },
-    { key: 'min', label: 'Minutes', kind: 'count', col: 'min', unit: 'f1', per36: false },
-    { key: 'ts', label: 'True shooting %', kind: 'rate', unit: 'p1', minDen: 40, den: (s) => s.fga + 0.44 * s.fta, f: (s) => (s.fga + 0.44 * s.fta > 0 ? (100 * s.pts) / (2 * (s.fga + 0.44 * s.fta)) : null), what: 'Points / (2 x (FGA + 0.44 x FTA)), over the whole window.' },
-    { key: 'efg', label: 'Effective FG %', kind: 'rate', unit: 'p1', minDen: 40, den: (s) => s.fga, f: (s) => pct(s.fgm + 0.5 * s.fg3m, s.fga), what: '(FGM + 0.5 x 3PM) / FGA, over the whole window.' },
-    { key: 'fg', label: 'Field goal %', kind: 'rate', unit: 'p1', minDen: 40, den: (s) => s.fga, f: (s) => pct(s.fgm, s.fga) },
-    { key: 'fg3', label: '3-point %', kind: 'rate', unit: 'p1', minDen: 20, den: (s) => s.fg3a, f: (s) => pct(s.fg3m, s.fg3a) },
-    { key: 'ft', label: 'Free throw %', kind: 'rate', unit: 'p1', minDen: 15, den: (s) => s.fta, f: (s) => pct(s.ftm, s.fta) },
-    { key: 'fg3r', label: '3-point attempt rate', kind: 'rate', unit: 'p1', minDen: 40, den: (s) => s.fga, f: (s) => pct(s.fg3a, s.fga), what: 'Share of his field-goal attempts that were threes.' },
-    { key: 'ftr', label: 'Free-throw rate', kind: 'rate', unit: 'f2', minDen: 40, den: (s) => s.fga, f: (s) => (s.fga > 0 ? s.fta / s.fga : null), what: 'Free-throw attempts per field-goal attempt.' },
-    { key: 'astto', label: 'Assists per turnover', kind: 'rate', unit: 'f2', minDen: 10, den: (s) => s.ast + s.tov, f: (s) => (s.tov > 0 ? s.ast / s.tov : null) },
+    C('pts', 'Points', 'pts', 'score'),
+    R('ts', 'True shooting %', 'score', 40, (s) => s.fga + 0.44 * s.fta, (s) => (s.fga + 0.44 * s.fta > 0 ? (100 * s.pts) / (2 * (s.fga + 0.44 * s.fta)) : null), { what: 'Points / (2 x (FGA + 0.44 x FTA)), over the whole window.' }),
+    R('efg', 'Effective FG %', 'score', 40, (s) => s.fga, (s) => pct(s.fgm + 0.5 * s.fg3m, s.fga), { what: '(FGM + 0.5 x 3PM) / FGA, over the whole window.' }),
+    R('fg', 'Field goal %', 'score', 40, (s) => s.fga, (s) => pct(s.fgm, s.fga)),
+    R('fg3', '3-point %', 'score', 20, (s) => s.fg3a, (s) => pct(s.fg3m, s.fg3a)),
+    R('ft', 'Free throw %', 'score', 15, (s) => s.fta, (s) => pct(s.ftm, s.fta)),
+    R('pps', 'Points per shot', 'score', 40, (s) => s.fga, (s) => (s.fga > 0 ? s.pts / s.fga : null), { unit: 'f2', what: 'Points / field-goal attempts (free throws included in the points).' }),
+    C('fgm', 'Field goals made', 'fgm', 'score'),
+    C('fga', 'Shot attempts (FGA)', 'fga', 'score'),
+    C('fg3m', '3-pointers made', 'fg3m', 'score'),
+    C('fg3a', '3-point attempts', 'fg3a', 'score'),
+    C('ftm', 'Free throws made', 'ftm', 'score'),
+    C('fta', 'Free-throw attempts', 'fta', 'score'),
+    R('fg3r', '3-point attempt rate', 'score', 40, (s) => s.fga, (s) => pct(s.fg3a, s.fga), { what: 'Share of his field-goal attempts that were threes.' }),
+    R('ftr', 'Free-throw rate', 'score', 40, (s) => s.fga, (s) => (s.fga > 0 ? s.fta / s.fga : null), { unit: 'f2', what: 'Free-throw attempts per field-goal attempt.' }),
+    C('pfd', 'Fouls drawn', 'pfd', 'score', { needs: ['pfd'] }),
+
+    R('rim', 'At the rim FG %', 'shot', 15, (s) => s.ra_a, (s) => pct(s.ra_m, s.ra_a), { needs: SHOT, what: 'Restricted area (within 4 feet), from the NBA shot chart.' }),
+    R('rimr', 'Share of shots at the rim', 'shot', 40, (s) => s.sh, (s) => pct(s.ra_a, s.sh), { needs: SHOT }),
+    C('rima', 'Shots at the rim', 'ra_a', 'shot', { needs: SHOT }),
+    R('paint', 'Paint (non-rim) FG %', 'shot', 15, (s) => s.pt_a, (s) => pct(s.pt_m, s.pt_a), { needs: SHOT, what: 'In the paint outside the restricted area.' }),
+    R('paintr', 'Share of shots in the paint (non-rim)', 'shot', 40, (s) => s.sh, (s) => pct(s.pt_a, s.sh), { needs: SHOT }),
+    R('mid', 'Mid-range FG %', 'shot', 15, (s) => s.mr_a, (s) => pct(s.mr_m, s.mr_a), { needs: SHOT }),
+    R('midr', 'Share of shots from mid-range', 'shot', 40, (s) => s.sh, (s) => pct(s.mr_a, s.sh), { needs: SHOT }),
+    R('c3', 'Corner 3 %', 'shot', 10, (s) => s.c3_a, (s) => pct(s.c3_m, s.c3_a), { needs: SHOT }),
+    R('c3r', 'Share of shots from the corners', 'shot', 40, (s) => s.sh, (s) => pct(s.c3_a, s.sh), { needs: SHOT }),
+    R('ab3', 'Above-the-break 3 %', 'shot', 20, (s) => s.ab_a, (s) => pct(s.ab_m, s.ab_a), { needs: SHOT }),
+    R('dist', 'Average shot distance', 'shot', 40, (s) => s.sh, (s) => (s.sh > 0 ? s.dist / s.sh : null), { needs: SHOT, unit: 'ft1', what: 'Mean distance of his field-goal attempts, in feet, from the shot chart.' }),
+    R('pu', 'Pull-up FG %', 'shot', 15, (s) => s.pu_a, (s) => pct(s.pu_m, s.pu_a), { needs: SHOT, what: "Shots the NBA's play-by-play calls pull-up jumpers." }),
+    R('pur', 'Share of shots that are pull-ups', 'shot', 40, (s) => s.sh, (s) => pct(s.pu_a, s.sh), { needs: SHOT }),
+    R('flt', 'Floater FG %', 'shot', 10, (s) => s.fl_a, (s) => pct(s.fl_m, s.fl_a), { needs: SHOT, what: "Shots the play-by-play calls floaters." }),
+    C('dunk', 'Dunks', 'dk_m', 'shot', { needs: SHOT }),
+    R('astd', 'Share of makes assisted', 'shot', 15, (s) => s.as_m + s.ua_m, (s) => pct(s.as_m, s.as_m + s.ua_m), { needs: ['as_m'], what: 'Made field goals a teammate assisted. Recorded from 2026-27 on.' }),
+
+    C('ast', 'Assists', 'ast', 'play'),
+    C('tov', 'Turnovers', 'tov', 'play', { lower: true }),
+    R('astto', 'Assists per turnover', 'play', 10, (s) => s.ast + s.tov, (s) => (s.tov > 0 ? s.ast / s.tov : null), { unit: 'f2' }),
+
+    C('reb', 'Rebounds', 'reb', 'reb'),
+    C('oreb', 'Offensive rebounds', 'oreb', 'reb'),
+    C('dreb', 'Defensive rebounds', 'dreb', 'reb'),
+
+    C('stl', 'Steals', 'stl', 'def'),
+    C('blk', 'Blocks', 'blk', 'def'),
+    C('stocks', 'Steals + blocks', 'stocks', 'def'),
+    C('pf', 'Personal fouls', 'pf', 'def', { lower: true }),
+    C('blka', 'His shots blocked', 'blka', 'def', { lower: true }),
+
+    C('gmsc', 'Game Score', 'gs', 'role', { per: false, what: "John Hollinger's one-number box score: PTS + 0.4 FGM - 0.7 FGA - 0.4 (FTA - FTM) + 0.7 OREB + 0.3 DREB + STL + 0.7 AST + 0.7 BLK - 0.4 PF - TOV, averaged over the window's games." }),
+    C('fp', 'Fantasy points (DraftKings)', 'fp', 'role', { what: 'DraftKings NBA scoring: PTS + 0.5 x 3PM + 1.25 x REB + 1.5 x AST + 2 x STL + 2 x BLK - 0.5 x TOV, + 1.5 for a double-double and + 3 for a triple-double.' }),
+    R('usg', 'Usage rate', 'role', 100, (s) => s.min, (s) => (s.min > 0 ? s.usgm / s.min : null), { what: "Share of his team's plays he used while on the floor (the NBA box-score estimate), each game weighted by his minutes." }),
+    C('pm', 'Plus-minus', 'pm', 'role', { unit: 's1', what: 'The score margin while he was on the floor, from the NBA box score.' }),
+    R('win', 'Team win %', 'role', 1, () => 1, (s, n) => pct(s.win, n), { what: 'Share of the games in the window his team won.' }),
+    R('dd', 'Double-double rate', 'role', 1, () => 1, (s, n) => pct(s.dd2, n), { what: 'Share of the games in the window with 10 or more in two of points, rebounds, assists, steals and blocks.' }),
+    R('td', 'Triple-double rate', 'role', 1, () => 1, (s, n) => pct(s.td3, n)),
+    C('min', 'Minutes', 'min', 'role', { per: false }),
+    C('poss', 'Possessions played', 'poss', 'role', { per: false, what: 'His on-court possessions, a box-score estimate.' }),
   ],
 }
 export const ROLL_WINDOWS = [
@@ -63,9 +107,13 @@ export const FMT = {
   f2: (v) => (miss(v) ? '—' : v.toFixed(2)),
   s1: (v) => (miss(v) ? '—' : (v > 0 ? '+' : '') + v.toFixed(1)),
   p1: (v) => (miss(v) ? '—' : v.toFixed(1) + '%'),
+  ft1: (v) => (miss(v) ? '—' : v.toFixed(1) + ' ft'),
 }
 // columns every window sums
-const SUM = ['min', 'pts', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'oreb', 'dreb', 'reb', 'ast', 'stl', 'blk', 'stocks', 'tov', 'pf', 'pm', 'gs']
+const SUM = ['min', 'pts', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'oreb', 'dreb', 'reb', 'ast', 'stl', 'blk', 'stocks', 'tov', 'pf', 'pm', 'gs', 'fp', 'usgm', 'poss', 'blka', 'pfd', 'win', 'dd2', 'td3',
+  'sh', 'ra_a', 'ra_m', 'pt_a', 'pt_m', 'mr_a', 'mr_m', 'c3_a', 'c3_m', 'ab_a', 'ab_m', 'dist', 'dk_a', 'dk_m', 'pu_a', 'pu_m', 'fl_a', 'fl_m', 'as_m', 'ua_m']
+// DraftKings NBA classic scoring
+export const fantasy = (r) => r.pts + 0.5 * r.fg3m + 1.25 * (r.oreb + r.dreb) + 1.5 * r.ast + 2 * r.stl + 2 * r.blk - 0.5 * r.tov + 1.5 * r.dd2 + 3 * r.td3
 
 // one season file -> game objects per player, with a calendar day number for each game
 export const dayNum = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000)
@@ -73,10 +121,13 @@ export function unpack(file) {
   const C = Object.fromEntries(file.cols.map((c, i) => [c, i]))
   return file.g.map((rows) => rows.map((r) => {
     const o = { date: file.dates[r[C.d]], team: file.teams[r[C.t]], opp: file.teams[r[C.o]], home: !!r[C.h], season: file.season }
-    for (const c of file.cols.slice(4)) o[c] = r[C[c]] == null ? 0 : r[C[c]]
+    // a blank stays blank (null): a window that needs it is not drawn
+    for (const c of file.cols.slice(4)) o[c] = r[C[c]]
     o.reb = o.oreb + o.dreb
     o.stocks = o.stl + o.blk
     o.gs = gameScore(o)
+    if (o.usg != null) o.usgm = o.usg * o.min
+    if (o.dd2 != null) o.fp = fantasy(o)
     o.day = dayNum(o.date)
     return o
   }))
@@ -84,10 +135,13 @@ export function unpack(file) {
 
 export function statValue(stat, s, n, per) {
   if (!n) return null
-  if (stat.kind === 'rate') return stat.f(s)
-  if (per === '36' && stat.per36 !== false) return s.min > 0 ? (s[stat.col] * 36) / s.min : null
+  if (stat.kind === 'rate') return stat.f(s, n)
+  if (per === '36' && stat.per !== false) return s.min > 0 ? (s[stat.col] * 36) / s.min : null
+  if (per === '100' && stat.per !== false) return s.poss > 0 ? (s[stat.col] * 100) / s.poss : null
   return s[stat.col] / n
 }
+// the columns a stat reads that a game may lack
+const needCols = (stat) => stat.needs || []
 
 // Every window of one player's games (in date order). Returns one point per game that ends a
 // full window: { e: end index, s: start index, n: games, v, low, sums }.
@@ -95,6 +149,10 @@ export function rollWindows(games, stat, win, per) {
   const N = games.length
   const P = {}
   for (const c of SUM) { const a = new Float64Array(N + 1); for (let i = 0; i < N; i++) a[i + 1] = a[i] + (games[i][c] || 0); P[c] = a }
+  // games missing a column the stat needs: a window holding one is not drawn
+  const need = needCols(stat)
+  const gap = new Int32Array(N + 1)
+  for (let i = 0; i < N; i++) gap[i + 1] = gap[i] + (need.some((c) => games[i][c] == null) ? 1 : 0)
   const out = []
   let s = 0
   for (let e = 0; e < N; e++) {
@@ -113,6 +171,7 @@ export function rollWindows(games, stat, win, per) {
       }
     }
     if (!full) continue
+    if (gap[e + 1] - gap[s] > 0) continue
     const sums = {}
     for (const c of SUM) sums[c] = P[c][e + 1] - P[c][s]
     const n = e - s + 1
@@ -125,6 +184,8 @@ export function rollWindows(games, stat, win, per) {
 
 // The player's own level over everything loaded, the same formula over all his games.
 export function baseline(games, stat, per) {
+  const need = needCols(stat)
+  games = games.filter((g) => !need.some((c) => g[c] == null))
   const s = {}
   for (const c of SUM) s[c] = games.reduce((a, g) => a + (g[c] || 0), 0)
   return statValue(stat, s, games.length, per)
@@ -156,9 +217,12 @@ export function peaks(points, lower) {
 // The league line for rates and per-36 numbers: every player's games in that season up to and
 // including each date, the same formula. Not drawn for per-game counts, which depend on role.
 export function leagueLine(allGames, stat, per) {
-  if (stat.kind === 'count' && !(per === '36' && stat.per36 !== false)) return null
+  if (stat.kind === 'count' && !(per !== 'g' && stat.per !== false)) return null
+  if (['win', 'dd', 'td'].includes(stat.key)) return null
+  const need = needCols(stat)
   const bySeason = new Map()
   for (const games of allGames) for (const g of games) {
+    if (need.some((c) => g[c] == null)) continue
     let m = bySeason.get(g.season); if (!m) bySeason.set(g.season, (m = new Map()))
     let d = m.get(g.date); if (!d) m.set(g.date, (d = Object.fromEntries(SUM.map((c) => [c, 0]))))
     for (const c of SUM) d[c] += g[c] || 0

@@ -19,11 +19,18 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 
 export const RELEASES = 'https://github.com/cohenadam07/western-conference-elitists/releases/download'
 export const ROLL_SCHEMA = 1
-// what each game row keeps, after date, team, opponent and home
-export const ROLL_COLS = ['min', 'pts', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'pm']
+// what each game row keeps, after date, team, opponent and home: the box score, then (when the
+// season's shot chart is published and agrees with the box score) the shot chart summed per game
+export const ROLL_COLS = ['min', 'pts', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'pm', 'usg', 'poss', 'blka', 'pfd', 'win', 'dd2', 'td3']
 const SOURCE_COL = { pm: 'plus_minus' }
+// columns a source may leave blank: fouls drawn are not in the season in progress (ESPN's feed)
+const NULLABLE = new Set(['pfd'])
+// from the shot chart, per player-game: every attempt (sh) and makes by zone and type, the sum of
+// shot distances, and assisted or unassisted makes (only where the season records assists)
+export const SHOT_COLS = ['sh', 'ra_a', 'ra_m', 'pt_a', 'pt_m', 'mr_a', 'mr_m', 'c3_a', 'c3_m', 'ab_a', 'ab_m', 'dist', 'dk_a', 'dk_m', 'pu_a', 'pu_m', 'fl_a', 'fl_m', 'as_m', 'ua_m']
+const ZONE = { 'Restricted Area': 'ra', 'In The Paint (Non-RA)': 'pt', 'Mid-Range': 'mr', 'Left Corner 3': 'c3', 'Right Corner 3': 'c3', 'Above the Break 3': 'ab' }
 export const ROLL_SPORTS = {
-  nba: { table: 'player_games', seasons: 10, entity: 'player' },
+  nba: { table: 'player_games', shots: 'shots', seasons: 10, entity: 'player' },
 }
 
 const sha256 = (b) => createHash('sha256').update(b).digest('hex')
@@ -62,7 +69,7 @@ export function packRollSeason({ sport, season, doc, entry }) {
   if (doc.season !== season) throw new Error(`file says season ${doc.season}`)
   if (entry && entry.rows != null && doc.rows.length !== entry.rows) throw new Error(`${doc.rows.length} rows, the catalog says ${entry.rows}`)
   const I = Object.fromEntries(doc.columns.map((c, i) => [c, i]))
-  const need = ['game_id', 'date', 'player_id', 'player', 'team', 'opponent', 'home', ...ROLL_COLS.map((c) => SOURCE_COL[c] || c)]
+  const need = ['game_id', 'date', 'player_id', 'player', 'team', 'opponent', 'home', 'result', ...ROLL_COLS.filter((c) => c !== 'win').map((c) => SOURCE_COL[c] || c)]
   const gone = need.filter((c) => !(c in I))
   if (gone.length) throw new Error(`missing columns: ${gone.join(', ')}`)
   const dates = [...new Set(doc.rows.map((r) => r[I.date]))].sort()
@@ -85,12 +92,16 @@ export function packRollSeason({ sport, season, doc, entry }) {
   const g = players.map((p) => p.rows
     .sort((a, b) => (a[I.date] < b[I.date] ? -1 : a[I.date] > b[I.date] ? 1 : String(a[I.game_id]).localeCompare(String(b[I.game_id]))))
     .map((r) => [di.get(r[I.date]), ti.get(r[I.team]), ti.get(r[I.opponent]), r[I.home] ? 1 : 0, ...ROLL_COLS.map((c) => {
+      if (c === 'win') { if (r[I.result] !== 'W' && r[I.result] !== 'L') throw new Error(`result ${r[I.result]} for ${r[I.player]} on ${r[I.date]}`); return r[I.result] === 'W' ? 1 : 0 }
       const v = r[I[SOURCE_COL[c] || c]]
+      if ((v == null || v === '') && NULLABLE.has(c)) return null
+      // usage is undefined in a game with no minutes; it is weighted by minutes, so 0 changes nothing
+      if ((v == null || v === '') && c === 'usg' && !+r[I.min]) return 0
       // a blank box-score cell would read as 0 in a window, so the season is not published
       if (v == null || v === '') throw new Error(`blank ${c} for ${r[I.player]} on ${r[I.date]}`)
       const n = +v
       if (!Number.isFinite(n)) throw new Error(`bad ${c} ${v}`)
-      return c === 'min' ? Math.round(n * 100) / 100 : n
+      return c === 'min' || c === 'poss' || c === 'usg' ? Math.round(n * 100) / 100 : n
     })]))
   return {
     schema: ROLL_SCHEMA,
@@ -103,7 +114,59 @@ export function packRollSeason({ sport, season, doc, entry }) {
     id: players.map((p) => p.id),
     name: players.map((p) => p.name),
     g,
+    // the box score's game ids, for joining the shot chart; not written out
+    _gid: players.map((p) => p.rows.map((r) => String(r[I.game_id]))),
   }
+}
+
+// The shot chart summed per player-game and joined to the packed season. Every shot must belong to
+// a game in the box score, and the chart's attempts, makes, threes tried and threes made must equal
+// the box score's: exactly in a finished season; in the season in progress (ESPN's play-by-play
+// against its own box score) at most 1% of player-games may disagree; the shot-chart stats then
+// follow the chart, and the count is kept and shown. Returns the pack with the shot columns, or throws.
+export function addShots(pack, doc, { inProgress } = {}) {
+  if (!doc || doc.schema !== 1 || !Array.isArray(doc.rows)) throw new Error('unexpected shot file shape')
+  if (doc.season !== pack.season) throw new Error(`shot file says season ${doc.season}`)
+  const I = Object.fromEntries(doc.columns.map((c, i) => [c, i]))
+  const gone = ['game_id', 'player_id', 'date', 'made', 'value', 'action', 'zone', 'distance', 'assisted'].filter((c) => !(c in I))
+  if (gone.length) throw new Error(`shot file is missing ${gone.join(', ')}`)
+  const assists = doc.rows.some((r) => r[I.made] && r[I.assisted] != null)
+  const at = new Map()   // "player|game" -> sums
+  for (const r of doc.rows) {
+    const k = r[I.player_id] + '|' + r[I.game_id]
+    let a = at.get(k)
+    if (!a) at.set(k, (a = { ...Object.fromEntries(SHOT_COLS.map((c) => [c, 0])), m: 0, t3: 0, m3: 0, date: r[I.date] }))
+    const made = r[I.made] ? 1 : 0, act = String(r[I.action] || '')
+    a.sh++; a.m += made
+    if (r[I.value] === 3) { a.t3++; a.m3 += made }
+    const z = ZONE[r[I.zone]]
+    if (z) { a[z + '_a']++; a[z + '_m'] += made }
+    a.dist += +r[I.distance] || 0
+    if (/Dunk/i.test(act)) { a.dk_a++; a.dk_m += made }
+    if (/Pull-?up/i.test(act)) { a.pu_a++; a.pu_m += made }
+    if (/Float/i.test(act)) { a.fl_a++; a.fl_m += made }
+    if (made && assists) { if (r[I.assisted] === 1) a.as_m++; else if (r[I.assisted] === 0) a.ua_m++; else throw new Error(`a made shot with no assist record on ${r[I.date]}`) }
+  }
+  // the box score's game ids, from the published player_games, ride along in pack._gid
+  const C = Object.fromEntries(pack.cols.map((c, i) => [c, i]))
+  let off = 0, games = 0
+  const used = new Set()
+  const g = pack.g.map((rows, i) => rows.map((r, j) => {
+    games++
+    const k = pack.id[i] + '|' + pack._gid[i][j]
+    used.add(k)
+    const a = at.get(k) || { ...Object.fromEntries(SHOT_COLS.map((c) => [c, 0])), m: 0, t3: 0, m3: 0 }
+    const d = [a.sh - r[C.fga], a.m - r[C.fgm], a.t3 - r[C.fg3a], a.m3 - r[C.fg3m]]
+    if (d.some((x) => x !== 0)) {
+      if (!inProgress) throw new Error(`${pack.name[i]} on ${pack.dates[r[C.d]]}: shot chart ${a.sh}/${a.m}, 3s ${a.t3}/${a.m3}; box score ${r[C.fga]}/${r[C.fgm]}, ${r[C.fg3a]}/${r[C.fg3m]}`)
+      off++
+    }
+    return [...r, ...SHOT_COLS.map((c) => (c === 'as_m' || c === 'ua_m') && !assists ? null : c === 'dist' ? Math.round(a.dist * 10) / 10 : a[c])]
+  }))
+  const stray = [...at.keys()].filter((k) => !used.has(k))
+  if (stray.length) throw new Error(`${stray.length} player-games in the shot chart are not in the box score (${stray.slice(0, 2).join(', ')})`)
+  if (off > games * 0.01) throw new Error(`the shot chart and the box score disagree on ${off} of ${games} player-games`)
+  return { ...pack, cols: [...pack.cols, ...SHOT_COLS], g, shots: { through: doc.through || null, off, assists } }
 }
 
 // Every player's games and minutes against the season line the Savant page shows. A season in
@@ -156,11 +219,26 @@ export async function writeLabGames({ publicDir, dist, log = console.log, warn =
         const chk = checkAgainstSeason(pack, existsSync(labFile) ? readJson(labFile) : null)
         if (!chk.ok) throw new Error(`does not match the ${sport} page: ${chk.problems.slice(0, 3).join('; ')}${chk.problems.length > 3 ? ` (+${chk.problems.length - 3} more)` : ''}`)
         if (pack.season === seasons[0] && readJson(labFile).in_progress) pack.in_progress = true
-        const gz = gzipSync(Buffer.from(JSON.stringify(pack)), { level: 9 })
+        // the shot chart, when it is published and agrees with the box score; without it the
+        // season still ships, its shot-chart stats shown as not available
+        let out = pack
+        let shotNote = null
+        const sEntry = src.shots && (((catalog.sports[sport] || {})[src.shots] || {}).seasons || {})[season]
+        if (sEntry) {
+          try {
+            const sbuf = await fetchPublished({ sport, table: src.shots, season, entry: sEntry, cacheDir, fetchImpl })
+            out = addShots(pack, JSON.parse(gunzipSync(sbuf).toString('utf8')), { inProgress: !!pack.in_progress })
+          } catch (e) {
+            shotNote = e.message
+            warn(`  lab-roll/${sport} ${season}: shot chart SKIPPED — ${e.message}`)
+          }
+        } else if (src.shots) shotNote = 'no published shot chart'
+        delete out._gid
+        const gz = gzipSync(Buffer.from(JSON.stringify(out)), { level: 9 })
         mkdirSync(path.join(labDir, 'roll'), { recursive: true })
         writeFileSync(path.join(labDir, 'roll', `${season}.json.gz`), gz)
         bytes += gz.length
-        done.push({ season, through: pack.through, players: pack.id.length, games: doc.rows.length, edge: chk.edge || 0 })
+        done.push({ season, through: pack.through, players: pack.id.length, games: doc.rows.length, edge: chk.edge || 0, shots: out.shots ? { off: out.shots.off, assists: out.shots.assists } : null, ...(shotNote ? { shotNote } : {}) })
       } catch (e) {
         skipped[season] = e.message
         warn(`  lab-roll/${sport} ${season}: SKIPPED — ${e.message}`)

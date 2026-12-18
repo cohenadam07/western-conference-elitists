@@ -23,7 +23,7 @@ import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { writeAll } from '../../scripts/lib/savant-api.mjs'
-import { checkAgainstSeason, fetchPublished, packRollSeason, writeLabGames } from '../../scripts/lib/lab-games.mjs'
+import { addShots, checkAgainstSeason, fetchPublished, packRollSeason, writeLabGames } from '../../scripts/lib/lab-games.mjs'
 import { ROLL_STATS, baseline, dayNum, gameScore, hotCold, leagueLine, peaks, rollWindows, unpack } from '../../src/lab/roll.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -42,6 +42,22 @@ const idx = result && result.nba
 const rollFile = (s) => J(path.join(dist, 'lab-data/nba/roll', `${s}.json.gz`))
 const labFile = (s) => J(path.join(dist, 'lab-data/nba/player', `${s}.json.gz`))
 const raw = (s) => JSON.parse(gunzipSync(readFileSync(path.join(cacheDir, `${CAT[s].sha256}.json.gz`))).toString('utf8'))
+const SHOTS = catalog.sports.nba.shots.seasons
+const rawShots = (s) => JSON.parse(gunzipSync(readFileSync(path.join(cacheDir, `${SHOTS[s].sha256}.json.gz`))).toString('utf8'))
+// the shot chart summed per "player|game", written apart from lab-games.mjs
+function shotSums(doc) {
+  const I = Object.fromEntries(doc.columns.map((c, i) => [c, i]))
+  const out = new Map()
+  for (const r of doc.rows) {
+    const k = r[I.player_id] + '|' + r[I.game_id]
+    const a = out.get(k) || { sh: 0, ra_a: 0, ra_m: 0, dist: 0, mr_a: 0, mr_m: 0 }
+    a.sh += 1; a.dist += r[I.distance]
+    if (r[I.zone] === 'Restricted Area') { a.ra_a += 1; a.ra_m += r[I.made] }
+    if (r[I.zone] === 'Mid-Range') { a.mr_a += 1; a.mr_m += r[I.made] }
+    out.set(k, a)
+  }
+  return out
+}
 const stat = (k) => ROLL_STATS.nba.find((x) => x.key === k)
 
 test('every one of the newest ten seasons is published, and each matches the page', () => {
@@ -55,6 +71,10 @@ test('every one of the newest ten seasons is published, and each matches the pag
     const chk = checkAgainstSeason(pack, labFile(s))
     assert.ok(chk.ok, s + ': ' + chk.problems.join('; '))
     if (!pack.in_progress) assert.equal(chk.edge, 0, s)
+    // the shot chart joined, and in a finished season agreeing with the box score on every game
+    assert.ok(pack.cols.includes('sh'), `${s}: no shot chart (${idx.info[s].shotNote})`)
+    if (!pack.in_progress) assert.equal(idx.info[s].shots.off, 0, s)
+    else assert.ok(idx.info[s].shots.off <= CAT[s].rows * 0.01, s)
   }
 })
 
@@ -64,11 +84,20 @@ test('totals: every column summed over the packed file equals the raw table', ()
     const I = Object.fromEntries(doc.columns.map((c, i) => [c, i]))
     const C = Object.fromEntries(pack.cols.map((c, i) => [c, i]))
     for (const c of pack.cols.slice(4)) {
-      const src = c === 'pm' ? 'plus_minus' : c
-      const a = doc.rows.reduce((t, r) => t + r[I[src]], 0)
-      const b = pack.g.reduce((t, g) => t + g.reduce((u, r) => u + r[C[c]], 0), 0)
-      assert.ok(Math.abs(a - b) < (c === 'min' ? 1 : 1e-6), `${s} ${c}: ${a} vs ${b}`)
+      if (!(c in I) && !['pm', 'win'].includes(c)) continue   // shot-chart columns: below
+      const val = (r) => (c === 'pm' ? r[I.plus_minus] : c === 'win' ? (r[I.result] === 'W' ? 1 : 0) : r[I[c]])
+      const a = doc.rows.reduce((t, r) => t + (val(r) || 0), 0)
+      const b = pack.g.reduce((t, g) => t + g.reduce((u, r) => u + (r[C[c]] || 0), 0), 0)
+      assert.ok(Math.abs(a - b) < (['min', 'poss', 'usg'].includes(c) ? doc.rows.length * 0.006 : 1e-6), `${s} ${c}: ${a} vs ${b}`)
+      // a blank stays blank: fouls drawn in the season in progress
+      if (c === 'pfd') assert.equal(doc.rows.filter((r) => r[I.pfd] == null).length, pack.g.reduce((t, g) => t + g.filter((r) => r[C.pfd] == null).length, 0))
     }
+    const sd = rawShots(s), SI = Object.fromEntries(sd.columns.map((c, i) => [c, i]))
+    const tot = (c) => pack.g.reduce((t, g) => t + g.reduce((u, r) => u + (r[C[c]] || 0), 0), 0)
+    assert.equal(tot('sh'), sd.rows.length, s)
+    assert.equal(tot('ra_a'), sd.rows.filter((r) => r[SI.zone] === 'Restricted Area').length)
+    assert.equal(tot('c3_m'), sd.rows.filter((r) => /Corner 3/.test(r[SI.zone]) && r[SI.made]).length)
+    assert.ok(Math.abs(tot('dist') - sd.rows.reduce((t, r) => t + r[SI.distance], 0)) < pack.g.length * 0.1 + 1)
     // every game in date order, the dates real
     for (const g of pack.g) for (let k = 1; k < g.length; k++) assert.ok(g[k][0] >= g[k - 1][0])
     assert.ok(pack.dates.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
@@ -76,7 +105,7 @@ test('totals: every column summed over the packed file equals the raw table', ()
 })
 
 // ---- the second calculation: plain loops over the raw table, by player and date -----------
-function plainWindows(rows, I, key, by, n, per) {
+function plainWindows(rows, I, key, by, n, per, shots) {
   const out = []
   const S = (w, f) => w.reduce((a, r) => a + f(r), 0)
   const col = (r, c) => (c === 'pm' ? r[I.plus_minus] : c === 'reb' ? r[I.oreb] + r[I.dreb] : c === 'stocks' ? r[I.stl] + r[I.blk] : r[I[c]])
@@ -92,7 +121,14 @@ function plainWindows(rows, I, key, by, n, per) {
     if (!w) continue
     let v
     const fga = S(w, (r) => r[I.fga]), fta = S(w, (r) => r[I.fta])
-    if (key === 'ts') v = fga + 0.44 * fta > 0 ? (100 * S(w, (r) => r[I.pts])) / (2 * (fga + 0.44 * fta)) : null
+    const sh = (r) => shots.get(r[I.player_id] + '|' + r[I.game_id]) || { sh: 0, ra_a: 0, ra_m: 0, dist: 0, mr_a: 0, mr_m: 0 }
+    if (key === 'rim') { const a = S(w, (r) => sh(r).ra_a); v = a > 0 ? (100 * S(w, (r) => sh(r).ra_m)) / a : null }
+    else if (key === 'dist') { const a = S(w, (r) => sh(r).sh); v = a > 0 ? S(w, (r) => sh(r).dist) / a : null }
+    else if (key === 'usg') { const m = S(w, (r) => r[I.min]); v = m > 0 ? S(w, (r) => (r[I.usg] || 0) * r[I.min]) / m : null }
+    else if (key === 'win') v = (100 * S(w, (r) => (r[I.result] === 'W' ? 1 : 0))) / w.length
+    else if (key === 'fp') v = S(w, (r) => r[I.pts] + 0.5 * r[I.fg3m] + 1.25 * r[I.reb] + 1.5 * r[I.ast] + 2 * r[I.stl] + 2 * r[I.blk] - 0.5 * r[I.tov] + 1.5 * r[I.dd2] + 3 * r[I.td3]) / w.length
+    else if (per === '100') { const p0 = S(w, (r) => r[I.poss]); v = p0 > 0 ? (100 * S(w, (r) => col(r, key))) / p0 : null }
+    else if (key === 'ts') v = fga + 0.44 * fta > 0 ? (100 * S(w, (r) => r[I.pts])) / (2 * (fga + 0.44 * fta)) : null
     else if (key === 'fg3') { const a = S(w, (r) => r[I.fg3a]); v = a > 0 ? (100 * S(w, (r) => r[I.fg3m])) / a : null }
     else if (key === 'gmsc') v = S(w, (r) => r[I.pts] + 0.4 * r[I.fgm] - 0.7 * r[I.fga] - 0.4 * (r[I.fta] - r[I.ftm]) + 0.7 * r[I.oreb] + 0.3 * r[I.dreb] + r[I.stl] + 0.7 * r[I.ast] + 0.7 * r[I.blk] - 0.4 * r[I.pf] - r[I.tov]) / w.length
     else if (per === '36') { const m = S(w, (r) => r[I.min]); v = m > 0 ? (36 * S(w, (r) => col(r, key))) / m : null }
@@ -110,16 +146,20 @@ test('second calculation: every window of every player equals a plain loop over 
     const by = new Map()
     for (const r of doc.rows) { const id = String(r[I.player_id]); if (!by.has(id)) by.set(id, []); by.get(id).push(r) }
     for (const rows of by.values()) rows.sort((a, b) => (a[I.date] < b[I.date] ? -1 : a[I.date] > b[I.date] ? 1 : String(a[I.game_id]).localeCompare(String(b[I.game_id]))))
-    const cases = [['pts', 'g', 10, 'g'], ['ts', 'fga', 100, 'g'], ['fg3', 'g', 15, 'g'], ['reb', 'min', 300, '36'], ['gmsc', 'days', 30, 'g'], ['stocks', 'g', 5, 'g'], ['pm', 'days', 14, 'g'], ['ast', 'fga', 200, '36']]
+    const shots = shotSums(rawShots(s))
+    const cases = [['pts', 'g', 10, 'g'], ['ts', 'fga', 100, 'g'], ['fg3', 'g', 15, 'g'], ['reb', 'min', 300, '36'], ['gmsc', 'days', 30, 'g'], ['stocks', 'g', 5, 'g'], ['pm', 'days', 14, 'g'], ['ast', 'fga', 200, '36'],
+      ['rim', 'g', 10, 'g'], ['dist', 'fga', 150, 'g'], ['usg', 'g', 10, 'g'], ['win', 'days', 30, 'g'], ['fp', 'g', 10, 'g'], ['pts', 'g', 10, '100']]
+    // minutes, possessions and usage are kept to 2 decimals in the file, so those cases agree to rounding
+    const tol = (k, per) => (k === 'usg' || per === '100' || per === '36' ? 0.05 : k === 'dist' ? 1e-6 : 1e-9)
     pack.id.forEach((id, i) => {
       const rows = by.get(id)
       for (const [k, w, n, per] of cases) {
         const a = rollWindows(games[i], stat(k), { by: w, n }, per)
-        const b = plainWindows(rows, I, k, w, n, per)
+        const b = plainWindows(rows, I, k, w, n, per, shots)
         assert.equal(a.length, b.length, `${s} ${pack.name[i]} ${k} ${w}${n}`)
         a.forEach((p, j) => {
           assert.equal(p.e, b[j].e); assert.equal(p.n, b[j].n)
-          assert.ok(Math.abs(p.v - b[j].v) < 1e-9, `${s} ${pack.name[i]} ${k} ${w}${n} at ${p.e}: ${p.v} vs ${b[j].v}`)
+          assert.ok(Math.abs(p.v - b[j].v) < tol(k, per), `${s} ${pack.name[i]} ${k} ${w}${n} ${per} at ${p.e}: ${p.v} vs ${b[j].v}`)
           compared++
         })
       }
@@ -166,6 +206,32 @@ test('hand-checked windows, 2025-26 (worked by hand from the raw rows)', () => {
   const b30 = rollWindows(wb, stat('blk'), { by: 'days', n: 30 }, 'g').pop()
   assert.equal(b30.n, 13); assert.equal(b30.v.toFixed(2), '3.38')
   assert.equal(rollWindows(wb, stat('reb'), { by: 'days', n: 30 }, '36').pop().v.toFixed(1), '16.2')
+  // Giannis Antetokounmpo's last 10 games (Jan 15 to Mar 15 2026), from the shot chart: 76 of 104
+  // at the rim (73.1%), 154 shots averaging 5.44 feet; usage 37.1, 41.7 points per 100, 3 wins
+  const ga = G('Giannis Antetokounmpo')
+  const rim = rollWindows(ga, stat('rim'), { by: 'g', n: 10 }, 'g').pop()
+  assert.equal(rim.sums.ra_m, 76); assert.equal(rim.sums.ra_a, 104); assert.equal(rim.v.toFixed(1), '73.1')
+  const ds = rollWindows(ga, stat('dist'), { by: 'g', n: 10 }, 'g').pop()
+  assert.equal(ds.sums.sh, 154); assert.equal(ds.v.toFixed(2), '5.44')
+  assert.equal(rollWindows(ga, stat('usg'), { by: 'g', n: 10 }, 'g').pop().v.toFixed(1), '37.1')
+  assert.equal(rollWindows(ga, stat('pts'), { by: 'g', n: 10 }, '100').pop().v.toFixed(1), '41.7')
+  assert.equal(rollWindows(ga, stat('win'), { by: 'g', n: 10 }, 'g').pop().v, 30)
+  // Stephen Curry's last 10 games: 36.4 DraftKings points a game
+  assert.equal(rollWindows(G('Stephen Curry'), stat('fp'), { by: 'g', n: 10 }, 'g').pop().v.toFixed(1), '36.4')
+})
+
+test('a column a season does not record is never read as zero', () => {
+  const cur = unpack(rollFile(idx.seasons[0]))
+  const some = cur.find((g) => g.length > 10)
+  // fouls drawn are blank in the season in progress: no windows, no level
+  assert.equal(rollWindows(some, stat('pfd'), { by: 'g', n: 5 }, 'g').length, 0)
+  // assisted makes are recorded only in the season in progress
+  const old = unpack(rollFile('2025-26')).find((g) => g.length > 10)
+  assert.equal(rollWindows(old, stat('astd'), { by: 'g', n: 5 }, 'g').length, 0)
+  assert.ok(rollWindows(some, stat('astd'), { by: 'g', n: 5 }, 'g').length > 0)
+  // and a season without its shot chart has no shot-chart windows
+  const noShots = unpack({ ...rollFile('2025-26'), cols: rollFile('2025-26').cols.slice(0, 27), g: rollFile('2025-26').g.map((g) => g.map((r) => r.slice(0, 27))) })
+  assert.equal(rollWindows(noShots.find((g) => g.length > 10), stat('rim'), { by: 'g', n: 5 }, 'g').length, 0)
 })
 
 test('hot, cold and peaks: his own best and worst fifth; small windows never a peak', () => {
@@ -229,6 +295,15 @@ test('failure cases: no download, a wrong checksum, a blank cell or a mismatch i
   const r3 = await writeLabGames({ publicDir: PUB, dist: d3, cacheDir, log: () => {}, warn: () => {} })
   assert.ok(!r3.nba.seasons.includes(s) && r3.nba.skipped[s] && r3.nba.seasons.length === 9)
   assert.ok(!existsSync(path.join(d3, 'lab-data/nba/roll', `${s}.json.gz`)))
+  // a finished season's shot chart that disagrees with its box score by one shot is refused
+  const sd = rawShots('2025-26')
+  const pk = packRollSeason({ sport: 'nba', season: '2025-26', doc: raw('2025-26'), entry: CAT['2025-26'] })
+  assert.ok(addShots(pk, sd, { inProgress: false }).cols.includes('sh'))
+  assert.throws(() => addShots(pk, { ...sd, rows: sd.rows.slice(1) }, { inProgress: false }), /shot chart/)
+  // a shot from a game the box score does not have is refused even in a season in progress
+  const SI = Object.fromEntries(sd.columns.map((c, i) => [c, i]))
+  const stray = Object.assign([...sd.rows[0]], { [SI.game_id]: 'nope' })
+  assert.throws(() => addShots(pk, { ...sd, rows: [...sd.rows, stray] }, { inProgress: true }), /not in the box score/)
   for (const d of [cold, d2, d3]) rmSync(d, { recursive: true, force: true })
 })
 

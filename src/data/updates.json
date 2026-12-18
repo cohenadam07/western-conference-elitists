@@ -3,7 +3,7 @@
     "date": "2026-12-18",
     "product": "WCE Lab",
     "version": "1.2.0",
-    "text": "New chart type, Rolling: follow any NBA player over his last N games, shots, minutes or days in 23 box-score stats, a game or per 36, with up to six players on one chart. See hot and cold stretches, each player's peak and low windows and the league line, back to 2017-18",
+    "text": "New chart type, Rolling: follow any NBA player over his last N games, shots, minutes or days in 51 stats, from the box score and the shot chart (rim, mid-range and corner shooting, shot distance, pull-ups, usage, fantasy points and more), a game, per 36 or per 100, with up to six players on one chart. See hot and cold stretches, each player's peak and low windows and the league line, back to 2017-18",
     "to": "/lab?m=chart&ct=roll"
   },
   {
