@@ -3,7 +3,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import http from 'node:http'
+import os from 'node:os'
 import { gunzipSync } from 'node:zlib'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,11 +27,15 @@ const groups = (pe) => {
 test('positions: Bona and Diabate are bigs in every season the estimate covers', () => {
   for (const [s, b] of seasons()) {
     if (s < '1996-97') continue
+    const panels = existsSync(path.join(ROOT, 'public', `savant-ext/panels/${s}.json`)) ? pub(`savant-ext/panels/${s}.json`).players : {}
     for (const p of b.players) {
       if (p.name !== 'Adem Bona' && p.name !== 'Moussa Diabate') continue
-      // three labels: Big; four labels: Center
-      assert.equal(p.pos3 || p.pos, 'Big', `${p.name} ${s}`)
-      assert.equal(p.pos, 'Center', `${p.name} ${s}`)
+      // Four labels: a big is a Forward or a Center, never a Guard or a Wing, and a Center wherever the
+      // estimate the card shows has him at C half the time or more. (Diabate 2026-27 has played 74% at PF,
+      // 26% at C: a Forward. The old three-label rule called that Wing, which is why this test failed then.)
+      assert.ok(['Forward', 'Center'].includes(p.pos), `${p.name} ${s}: ${p.pos}`)
+      const pe = (p.posx && p.posx.pe) || (panels[p.id] && panels[p.id].pe)
+      if (pe && pe.some(Boolean) && groups(pe).C >= 50) assert.equal(p.pos, 'Center', `${p.name} ${s} on ${pe}`)
     }
   }
 })
@@ -225,7 +231,38 @@ test('connector: every input a tool declares reaches its handler', async () => {
   assert.deepEqual(lost, [])
 })
 
-test('connector: same-age pools through the tool itself', async () => {
+// Offline, like tools/savant-mcp/age_pools.mjs: the Savant API files are built from public/ the way the
+// build writes them and served from a local port, so the check needs no network and no bot gate (it
+// failed with "could not be loaded" anywhere wcehoops.com was out of reach).
+async function localSavantApi() {
+  const { writeAll } = await import('../../scripts/lib/savant-api.mjs')
+  const dist = mkdtempSync(path.join(os.tmpdir(), 'savant-cleanup-'))
+  writeAll({ publicDir: path.join(ROOT, 'public'), dist, log: () => {}, warn: () => {} })
+  const send = (res, code, type, body) => { res.writeHead(code, { 'content-type': type, connection: 'close' }); res.end(body) }
+  const server = http.createServer((req, res) => {
+    const url = decodeURIComponent(req.url.split('?')[0])
+    if (/^\/savant-ext\/[\w/.-]+\.json$/.test(url)) {
+      const f = path.join(ROOT, 'public', url)
+      return existsSync(f) ? send(res, 200, 'application/json', readFileSync(f)) : send(res, 404, 'text/plain', 'missing')
+    }
+    const file = path.join(dist, url)
+    if (file.startsWith(dist) && existsSync(file) && statSync(file).isFile()) return send(res, 200, 'application/json', readFileSync(file))
+    if (file.startsWith(dist) && existsSync(`${file}.gz`)) return send(res, 200, 'application/json', gunzipSync(readFileSync(`${file}.gz`)))
+    return send(res, 404, 'text/plain', 'missing')
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const was = process.env.SAVANT_API_ORIGIN
+  process.env.SAVANT_API_ORIGIN = `http://127.0.0.1:${server.address().port}`
+  return () => {
+    if (was == null) delete process.env.SAVANT_API_ORIGIN
+    else process.env.SAVANT_API_ORIGIN = was
+    server.close()
+    rmSync(dist, { recursive: true, force: true })
+  }
+}
+
+test('connector: same-age pools through the tool itself', async (t) => {
+  t.after(await localSavantApi())
   const { tools } = await import(path.join(ROOT, 'api', '_basketball.js'))
   const tool = tools.find((t) => t.name === 'nba_get_player_profile')
   const std = await tool.run({ player: 'Victor Wembanyama', season: '2024-25', group: 'defense' })
