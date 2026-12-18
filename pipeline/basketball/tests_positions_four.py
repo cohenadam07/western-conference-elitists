@@ -89,8 +89,6 @@ class Totals(unittest.TestCase):
     def test_pools(self):
         counts = {}
         for season, blk in self.archive['data'].items():
-            if season < '1996-97':
-                continue
             for p in blk['players']:
                 q = dict(p)
                 own = self.hist.get(q['id']) if isinstance(q.get('id'), int) else None
@@ -99,7 +97,7 @@ class Totals(unittest.TestCase):
                 if q.get('qualified'):
                     counts.setdefault(season, {}).setdefault(lab, 0)
                     counts[season][lab] += 1
-        self.assertGreaterEqual(len(counts), 29)
+        self.assertGreaterEqual(len(counts), 46)    # 1979-80 to 2025-26
         for season, c in counts.items():
             for lab in PL.LABELS4:
                 self.assertGreaterEqual(c.get(lab, 0), 30, f'{season} {lab}')
@@ -107,6 +105,31 @@ class Totals(unittest.TestCase):
         n = sum(tot.values())
         for lab, share in tot.items():
             self.assertTrue(10 <= 100 * share / n <= 50, f'{lab} {100 * share / n:.1f}%')
+
+
+class BeforeTheEstimate(unittest.TestCase):
+    """1979-80 to 1995-96: Basketball Reference's season position (seed/br-season-pos.json)."""
+
+    def test_every_old_row_has_one_and_it_agrees_with_three_labels(self):
+        archive = json.load(open(os.path.join(ROOT, 'public', 'savant-data.json')))
+        three = {'PG': 'Guard', 'SG': 'Guard', 'SF': 'Wing', 'PF': 'Wing', 'C': 'Big'}
+        n = 0
+        for season, blk in archive['data'].items():
+            if season >= '1996-97':
+                continue
+            for p in blk['players']:
+                pos = PL.br_season_pos(season, p.get('br_id'))
+                self.assertIsNotNone(pos, f"{p['name']} {season}")
+                self.assertEqual(three[pos.split('-')[0]], p.get('pos0') or p['pos'], f"{p['name']} {season}")
+                n += 1
+        self.assertEqual(n, 5981)
+
+    def test_cases(self):
+        # BR 1985-86 Celtics: Bird SF, McHale PF
+        for br_id, want in (('birdla01', 'Wing'), ('mchalke01', 'Forward')):
+            p = dict(id=0, br_id=br_id, pos='Wing')
+            PL.label_row(p, None, '1985-86', four=True)
+            self.assertEqual(p['pos'], want, br_id)
 
 
 class Switch(unittest.TestCase):

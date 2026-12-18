@@ -60,9 +60,11 @@ splits that on the same estimate:
 There is no combo case: every estimate gets a label. On qualified player-seasons since 1996-97 the
 split is 40/21/20/19 (Guard/Wing/Forward/Center) and every season has 42+ qualified players in
 each label, so each position pool stays a real pool. A season without an estimate (before 1996-97) takes Basketball
-Reference's own season position (SF a Wing, PF a Forward) when the row carries it as `brpos`;
-without that, Guard stays Guard, Big becomes Center, and a Wing stays a Wing, because the three
-labels can't say whether he was a three or a four.
+Reference's own season position (SF a Wing, PF a Forward): seed/br-season-pos.json, read from
+BR's 1979-80 to 1995-96 season Totals pages by br_id (5,981 player-seasons, every archive row; on
+all of them it agrees with today's three labels). A row can also carry it as `brpos`. Without
+either, Guard stays Guard, Big becomes Center, and a Wing stays a Wing, because the three labels
+can't say whether he was a three or a four.
 
 It is off until the pools, the All-Savant Team (Guard, Guard, Wing, Forward, Center), the pages and
 the connector read four labels: WCE_FOUR_POSITIONS=1 or `--four` turns it on.
@@ -88,6 +90,18 @@ FOUR = os.environ.get("WCE_FOUR_POSITIONS") == "1"   # off until everything down
 LABELS4 = ("Guard", "Wing", "Forward", "Center")
 GUARD_AVG, WING_AVG, CENTER_AVG = 2.5, 3.5, 4.5     # average-slot edges (see the docstring)
 BR_POS = {"PG": "Guard", "SG": "Guard", "G": "Guard", "SF": "Wing", "PF": "Forward", "C": "Center"}
+BR_SEASON_POS = os.path.join(HERE, "seed", "br-season-pos.json")
+_br_pos = None
+
+
+def br_season_pos(season, br_id):
+    """Basketball Reference's season position for a pre-1996-97 row, or None."""
+    global _br_pos
+    if _br_pos is None:
+        _br_pos = json.load(open(BR_SEASON_POS)) if os.path.exists(BR_SEASON_POS) else {}
+    return (_br_pos.get(season) or {}).get(br_id) if br_id else None
+
+
 FROM_THREE = {"Guard": "Guard", "Big": "Center", "Wing": "Wing", "Forward": "Forward", "Center": "Center"}
 
 
@@ -192,11 +206,12 @@ def label_row(p, hist_rows, season, own=None, four=None):
     p.pop("posx", None)
     r = resolve(hist_rows, season, own)
     if r is None:
-        lab = label_without_estimate(today, p.get("brpos")) if four else today
+        brpos = p.get("brpos") or br_season_pos(season, p.get("br_id"))
+        lab = label_without_estimate(today, brpos) if four else today
         p["pos"] = lab
         if lab != today:
             p["pos0"] = today
-        src = "brpos" if four and p.get("brpos") else "today"
+        src = "brpos" if four and brpos else "today"
         return dict(today=today, pos=lab, src=src, combo=False, pe=None, mp=0)
     pe, mp, first, n = r
     if four:
