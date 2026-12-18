@@ -4,8 +4,10 @@ import unittest
 from photos import credit, free_license, norm, pick
 
 
-def item(qid, label, aliases=(), sport=True, born=None, jobs=()):
+def item(qid, label, aliases=(), sport=True, born=None, jobs=(), img=None):
     claims = {}
+    if img:
+        claims['P18'] = [{'mainsnak': {'datavalue': {'value': img}}}]
     if sport:
         claims['P641'] = [{'mainsnak': {'datavalue': {'value': {'id': 'Q5372'}}}}]
     if jobs:
@@ -36,6 +38,23 @@ class Match(unittest.TestCase):
     def test_alias_counts_and_occupation_counts(self):
         got, _ = pick([item('Q9', 'Robert Ferry', aliases=['Bob Ferry'], sport=False, jobs=['Q3665646'])], 'Bob Ferry', 1982)
         self.assertEqual(got['id'], 'Q9')
+
+
+class Duplicates(unittest.TestCase):
+    def test_stub_beside_the_real_entry(self):
+        # same man twice, same birth year, only the real entry has a photo: take it
+        got, why = pick([item('Q100', 'Jerry West', born=1938), item('Q311', 'Jerry West', born=1938, img='West.jpg')],
+                        'Jerry West', 1982)
+        self.assertEqual((got['id'], why), ('Q311', None))
+
+    def test_different_birth_years_stay_ambiguous(self):
+        got, why = pick([item('Q1', 'Jerry Reynolds', born=1944, img='a.jpg'), item('Q2', 'Jerry Reynolds', born=1962)],
+                        'Jerry Reynolds', 1990)
+        self.assertIsNone(got)
+
+    def test_no_item_says_why(self):
+        got, why = pick([item('Q5', 'Larry Bird', sport=False)], 'Larry Bird', 2003)
+        self.assertEqual(why, 'no item (Q5 not basketball)')
 
 
 class License(unittest.TestCase):

@@ -96,11 +96,22 @@ def passes(item, name, first_year):
 
 
 def pick(items, name, first_year):
-    """(item, None) for exactly one passing candidate, else (None, reason)."""
-    ok = [it for it in items if passes(it, name, first_year) is None]
+    """(item, None) for exactly one passing candidate, else (None, reason).
+
+    Wikidata often holds the same man twice (a bulk-imported stub beside the real entry). When every passing candidate
+    has the same known birth year and exactly one of them has an image, that one is taken; anything else with two or
+    more passing candidates is "ambiguous" and gets no photo."""
+    why = {it['id']: passes(it, name, first_year) for it in items}
+    ok = [it for it in items if why[it['id']] is None]
     if len(ok) == 1:
         return ok[0], None
-    return None, ('ambiguous: ' + ', '.join(it['id'] for it in ok)) if ok else 'no item'
+    if len(ok) > 1:
+        years = {birth_year(it) for it in ok}
+        pictured = [it for it in ok if claim_ids(it, 'P18')]
+        if len(years) == 1 and None not in years and len(pictured) == 1:
+            return pictured[0], None
+        return None, 'ambiguous: ' + ', '.join(it['id'] for it in ok)
+    return None, 'no item' + (' (' + '; '.join(f'{q} {r}' for q, r in why.items()) + ')' if why else '')
 
 
 def free_license(short):
@@ -125,23 +136,33 @@ class Stop(Exception):
     pass
 
 
+class Fail(Exception):
+    pass
+
+
 def jget(url, offline):
+    """The parsed answer, or raises Fail with the HTTP code (a failed lookup is not "no item")."""
     code, body = get(url, delay=3.0, headers=UA, offline=offline)
     if code in (403, 429):
         raise Stop(f'{url.split("/")[2]} answered {code}: stopped, as the ground rules say')
-    return json.loads(body) if code == 200 else None
+    if code != 200:
+        raise Fail(f'lookup failed ({code})')
+    try:
+        return json.loads(body)
+    except ValueError:
+        raise Fail('lookup failed (not JSON)')
 
 
 def lookup(name, first_year, offline):
     q = urllib.parse.urlencode({'action': 'wbsearchentities', 'search': name, 'language': 'en', 'type': 'item',
                                 'limit': 7, 'format': 'json'})
-    s = jget(f'{WD}?{q}', offline) or {}
+    s = jget(f'{WD}?{q}', offline)
     ids = [r['id'] for r in s.get('search', [])]
     if not ids:
         return None, 'no item'
     q = urllib.parse.urlencode({'action': 'wbgetentities', 'ids': '|'.join(ids), 'props': 'labels|aliases|claims',
                                 'languages': 'en', 'format': 'json'})
-    e = jget(f'{WD}?{q}', offline) or {}
+    e = jget(f'{WD}?{q}', offline)
     return pick([e['entities'][i] for i in ids if i in e.get('entities', {})], name, first_year)
 
 
@@ -151,7 +172,7 @@ def image(item, offline):
         return None, 'no image'
     q = urllib.parse.urlencode({'action': 'query', 'titles': 'File:' + files[0], 'prop': 'imageinfo',
                                 'iiprop': 'url|extmetadata', 'iiurlwidth': WIDTH, 'format': 'json'})
-    r = jget(f'{COMMONS}?{q}', offline) or {}
+    r = jget(f'{COMMONS}?{q}', offline)
     for page in r.get('query', {}).get('pages', {}).values():
         info = (page.get('imageinfo') or [{}])[0]
         c = credit(info.get('extmetadata', {}))
@@ -186,12 +207,15 @@ def run(people, report, credits, offline, dry):
         if any(os.path.exists(os.path.join(PHOTOS, f"{p['file']}.{x}")) for x in ('jpg', 'jpeg', 'png', 'webp')):
             report.append({**row, 'status': 'kept (already in gm-photos)'})
             continue
-        item, why = lookup(p['name'], int(first[:4]) if first else None, offline)
-        if item:
-            row['wikidata'] = item['id']
-            img, why = image(item, offline)
-            if img:
-                row.update(img)
+        try:
+            item, why = lookup(p['name'], int(first[:4]) if first else None, offline)
+            if item:
+                row['wikidata'] = item['id']
+                img, why = image(item, offline)
+                if img:
+                    row.update(img)
+        except Fail as e:
+            why = str(e)
         row['status'] = why or 'matched'
         if row['status'] == 'matched' and not dry:
             code, body = get(row['thumb'], delay=3.0, headers=UA, offline=offline)
@@ -213,7 +237,7 @@ def finish(report, credits, dry):
     review([r for r in report if 'name' in r])
     tally = {}
     for r in report:
-        k = r['status'].split(':')[0]
+        k = re.split(r'[:(]', r['status'])[0].strip()
         tally[k] = tally.get(k, 0) + 1
     print('of', len(report), 'GMs:', ', '.join(f'{v} {k}' for k, v in sorted(tally.items(), key=lambda x: -x[1])))
 
