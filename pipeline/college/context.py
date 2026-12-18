@@ -213,6 +213,8 @@ def starts_table(P):
 
 def build(season, public=PUBLIC, log=print):
     S, P, stints, G = load(season)
+    if P is not None and "pbp_ok" in P.columns:
+        P = P[P.pbp_ok == 1]        # B115: the log also holds lineup games whose shooting lines fail; these tables never used them
     rot, games, used = rotation(stints) if stints else ({}, {}, {})
     teams = set(rot)
     has_pbp = S is not None and P is not None and len(P) > 0
