@@ -226,19 +226,21 @@ def map_ids(games, year, players, saved, alias):
             p = (pl["name"], TM.nba_abbr(key, year) if key else pl["team"])
             if p not in pairs.setdefault(e, []):
                 pairs[e].append(p)
-    seen, idmap, unmapped = {}, {}, {}
+    first, name = {}, {}                          # the rules before B141, in first-appearance order
     for x in games:
         for e, pl in x["players"].items():
-            if e in seen:
+            if e in first:
                 continue
+            name[e] = pl["name"] or f"ESPN {e}"
             nid = next((m for m in (saved.get(str(e)), alias.get(str(e))) if m is not None and str(m) in on_cards), None)
-            if nid is None:
-                nid = EA.find_across_teams(matcher, pairs[e])
-            seen[e] = nid
-            if nid is not None:
-                idmap[str(e)] = int(nid) if str(nid).isdigit() else nid
-            else:
-                unmapped[str(e)] = pl["name"] or f"ESPN {e}"
+            first[e] = nid if nid is not None else matcher.find(*pairs[e][0])
+    got = EA.resolve(list(first), first, lambda e, taken: EA.later_match(matcher, pairs[e], taken))
+    idmap, unmapped = {}, {}
+    for e, nid in got.items():
+        if nid is not None:
+            idmap[str(e)] = int(nid) if str(nid).isdigit() else nid
+        else:
+            unmapped[str(e)] = name[e]
     return idmap, unmapped
 
 

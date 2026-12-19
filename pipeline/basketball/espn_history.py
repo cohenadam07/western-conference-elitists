@@ -41,7 +41,8 @@ OLD = {"NJ": "NJN", "SEA": "SEA", "NO": "NOH", "NOK": "NOK", "CHA": "CHA", "VAN"
 
 def idmap_for(games, players):
     """{ESPN id: NBA id} for the season: the aliases where the id is on the season's cards, then the
-    name match on his first team and, when that finds no one, on his later teams (B141, espn_alias)."""
+    name match on his first team and, when that finds no one, on his later teams, to an NBA id no other
+    ESPN id of the season has (B141, espn_alias). Unlike NBA Coaching it reads no saved ESPN map."""
     m = Matcher(players)
     on_cards = {str(p["id"]) for p in players}
     alias = {e: n for e, n in EA.aliases().items() if str(n) in on_cards}
@@ -53,15 +54,10 @@ def idmap_for(games, players):
             first.setdefault(eid, f"{pl['name']} ({pl['team']})")
             if p not in pairs.setdefault(eid, []):
                 pairs[eid].append(p)
-    out, miss = {}, set()
-    for eid, ps in pairs.items():
-        nid = alias.get(str(eid))
-        if nid is None:
-            nid = EA.find_across_teams(m, ps)
-        if nid is not None:
-            out[eid] = nid
-        else:
-            miss.add(first[eid])
+    pass1 = {eid: alias.get(str(eid)) if alias.get(str(eid)) is not None else m.find(*ps[0]) for eid, ps in pairs.items()}
+    got = EA.resolve(list(pairs), pass1, lambda e, taken: EA.later_match(m, pairs[e], taken))
+    out = {eid: nid for eid, nid in got.items() if nid is not None}
+    miss = {first[eid] for eid, nid in got.items() if nid is None}
     return out, sorted(miss)
 
 

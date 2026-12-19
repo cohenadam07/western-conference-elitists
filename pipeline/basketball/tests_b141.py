@@ -60,6 +60,16 @@ class Aliases(unittest.TestCase):
     def test_a_missing_file_is_no_aliases(self):
         self.assertEqual(EA.aliases("/nonexistent/espn_aliases.json"), {})
 
+    def test_a_broken_file_raises(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+            fh.write('{"3058": {"nba": 200835,')
+        try:
+            with self.assertRaises(ValueError):
+                EA.aliases(fh.name)
+        finally:
+            os.unlink(fh.name)
+
 
 class AcrossTeams(unittest.TestCase):
     m = Matcher(ARCHIVE_0506 + [dict(id=9, name="Lawrence Murray", team="SEA")])
@@ -78,6 +88,22 @@ class AcrossTeams(unittest.TestCase):
 
     def test_nothing_to_go_on(self):
         self.assertIsNone(EA.find_across_teams(self.m, []))
+
+    def test_one_later_team_finding_him_is_enough(self):
+        m = Matcher(ARCHIVE_0506)
+        self.assertEqual(EA.find_across_teams(m, [("Ronald Murray", "SEA"), ("Ronald Murray", "MIA"), ("Ronald Murray", "CLE")]), 2436)
+
+    def test_a_later_match_another_espn_id_has_is_refused(self):
+        # a card-less Cam Thomas traded from Utah to the Lakers is not Isaiah Thomas
+        m = Matcher([dict(id=202738, name="Isaiah Thomas", team="LAL")])
+        self.assertEqual(EA.find_across_teams(m, [("Cam Thomas", "UTA"), ("Cam Thomas", "LAL")]), 202738)
+        self.assertIsNone(EA.find_across_teams(m, [("Cam Thomas", "UTA"), ("Cam Thomas", "LAL")], taken={"202738"}))
+
+    def test_two_later_matches_to_one_id_give_neither(self):
+        got = EA.resolve(["a", "b", "c"], {"a": 1, "b": None, "c": None}, lambda e, taken: 7)
+        self.assertEqual(got, {"a": 1, "b": None, "c": None})
+        got = EA.resolve(["a", "b"], {"a": 1, "b": None}, lambda e, taken: None if "7" in taken else 7)
+        self.assertEqual(got, {"a": 1, "b": 7})
 
 
 class Coaching(unittest.TestCase):
@@ -116,6 +142,26 @@ class Coaching(unittest.TestCase):
         games = [game(("3058", "Walter Herrmann Heinrich", "CHA"))]
         self.assertEqual(P.map_ids(games, 2007, ARCHIVE_0708, {"3058": 99999}, EA.aliases())[0], {"3058": 200835})
 
+    def test_a_first_team_match_is_kept_through_map_ids(self):
+        archive = ARCHIVE_0506 + [dict(id=9, name="Lawrence Murray", team="SEA")]
+        games = [game(("1777", "Ronald Murray", "SEA")), game(("1777", "Ronald Murray", "CLE"))]
+        self.assertEqual(P.map_ids(games, 2005, archive, {}, {})[0], {"1777": 9})
+
+    def test_the_seasons_own_team_codes(self):
+        # 2007-08: ESPN's SEA is Seattle that season (the franchise is OKC from 2008-09); a surname
+        # match goes to the Smith on his team that season
+        archive = [dict(id=1, name="Mickael Smith", team="SEA"), dict(id=2, name="Joe Smith", team="OKC")]
+        games = [game(("3001", "Mike Smith", "SEA"))]
+        self.assertEqual(P.map_ids(games, 2007, archive, {}, {})[0], {"3001": 1})
+
+    def test_a_namesake_another_espn_id_has_is_refused(self):
+        archive = [dict(id=202738, name="Isaiah Thomas", team="LAL"), dict(id=1, name="Kobe Bryant", team="LAL")]
+        games = [game(("6474", "Isaiah Thomas", "LAL"), ("4432174", "Cam Thomas", "UTA")),
+                 game(("4432174", "Cam Thomas", "LAL"))]
+        idmap, unmapped = P.map_ids(games, 2026, archive, {}, {})
+        self.assertEqual(idmap, {"6474": 202738})
+        self.assertEqual(unmapped, {"4432174": "Cam Thomas"})
+
     def test_process_uses_it(self):
         src = open(os.path.join(HERE, "coaching", "process.py")).read()
         self.assertIn("map_ids(games, year, archive_players(season), espn_ids(), EA.aliases())", src)
@@ -128,6 +174,21 @@ class History(unittest.TestCase):
         out, miss = H.idmap_for(games, ARCHIVE_0506 + [dict(id=200835, name="Walter Herrmann", team="CHA")])
         self.assertEqual(out, {"1777": 2436, "3058": 200835})
         self.assertEqual(miss, [])
+
+    def test_no_alias_without_the_card(self):
+        games = [hist_game(("3058", "Walter Herrmann Heinrich", "CHA"))]
+        self.assertEqual(H.idmap_for(games, ARCHIVE_0506), ({}, ["Walter Herrmann Heinrich (CHA)"]))
+
+    def test_the_alias_beats_a_name_match(self):
+        # an alias is for a man the name match gets wrong as much as for one it misses
+        archive = [dict(id=200835, name="Walter Herrmann", team="CHA"), dict(id=5, name="Walter Heinrich", team="CHA")]
+        games = [hist_game(("3058", "Walter Herrmann Heinrich", "CHA"))]
+        self.assertEqual(H.idmap_for(games, archive)[0], {"3058": 200835})
+
+    def test_a_namesake_another_espn_id_has_is_refused(self):
+        archive = [dict(id=202738, name="Isaiah Thomas", team="LAL")]
+        games = [hist_game(("6474", "Isaiah Thomas", "LAL"), ("4432174", "Cam Thomas", "UTA")), hist_game(("4432174", "Cam Thomas", "LAL"))]
+        self.assertEqual(H.idmap_for(games, archive), ({"6474": 202738}, ["Cam Thomas (UTA)"]))
 
     def test_a_miss_is_named_by_his_first_appearance(self):
         games = [hist_game(("5", "Nobody Here", "SEA")), hist_game(("5", "Nobody Here", "CLE"))]
@@ -175,6 +236,40 @@ class RefreshAlarm(unittest.TestCase):
     def setUp(self):
         import refresh_live
         self.R = refresh_live
+
+    def test_the_shape_process_load_gives(self):
+        # NBA ids are ints there, stand-ins strings
+        proc = {"games": [dict(date="2026-12-01", stype=2, players={1629216: dict(name="Gabe Vincent", team="SAC", sec=600),
+                                                                   "e3137259": dict(name="Gabe Vincent", team="SAC", sec=300)})]}
+        out = self.R.ids_check(proc, "2026-12-18")
+        self.assertEqual(len(out), 1)
+        self.assertIn("ESPN 3137259): 5.0 minutes in 1 game ", out[0])
+
+    def test_a_game_on_the_through_date_counts(self):
+        self.assertEqual(len(self.R.ids_check(self.proc(("2026-12-18", 2, "e9", "A", "SAC", 60)), "2026-12-18")), 1)
+
+    def test_it_runs_before_the_first_way_out(self):
+        src = open(os.path.join(HERE, "coaching", "refresh_live.py")).read()
+        i, j = src.index("def check_data_room("), src.index("def standing_check(")
+        body = src[i:j]
+        self.assertIn("split = ids_check(proc, cards_through(public))", body)
+        at = body.index("split = ids_check(")
+        self.assertLess(at, body.index("    bad = []"))
+        self.assertLess(at, body.index("        return 4"))
+
+    def test_the_cards_date(self):
+        import contextlib, io, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(self.R.cards_through(d))
+            open(os.path.join(d, "savant-data.json"), "w").write('{"through": "2026-12-01"}')
+            self.assertIsNone(self.R.cards_through(d))
+            open(os.path.join(d, "savant-current.json"), "w").write('{"through": "2026-12-18", "players": []}')
+            self.assertEqual(self.R.cards_through(d), "2026-12-18")
+            open(os.path.join(d, "savant-current.json"), "w").write('{"through": "2026-')
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertIsNone(self.R.cards_through(d))
+            self.assertIn("::error::", out.getvalue())
 
     def test_a_stand_in_with_minutes_alarms(self):
         out = self.R.ids_check(self.proc(("2026-12-01", 2, "e3137259", "Gabe Vincent", "SAC", 600),

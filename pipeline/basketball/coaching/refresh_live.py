@@ -104,6 +104,19 @@ def newest_date(path):
         return None
 
 
+def cards_through(public):
+    """The date NBA Savant's season cards (savant-current.json) run through: None when there is no
+    file, and an alarm and None when it cannot be read, so the checks after it still run."""
+    path = os.path.join(public, "savant-current.json")
+    if not os.path.exists(path):
+        return None
+    try:
+        return json.load(open(path)).get("through")
+    except (OSError, ValueError) as e:
+        print(f"::error::NBA Coaching Savant: cannot read the cards' date in {path}: {e}")
+        return None
+
+
 def check_data_room(public, season):
     """Did the build publish the games the refresh read? The newest ESPN final processed for the
     season against the newest date in each Data Room table written to public/bcs/data. Until Nov
@@ -114,6 +127,14 @@ def check_data_room(public, season):
     want = max((g["date"] for g in (proc or {}).get("games", []) if g.get("stype") in (2, 3, 5)), default=None)
     if not want:
         return 0
+    # a man ESPN has minutes for and no NBA id: an alarm, published either way (B141). The rotation
+    # and units keep him under a stand-in, apart from his own NBA id's rows. Ahead of the Data Room
+    # dates, so a night the Data Room is behind still names him
+    split = ids_check(proc, cards_through(public))
+    for p in split[:20]:
+        print(f"::error::NBA Coaching Savant players {season}: {p}")
+    if not split:
+        print(f"  players {season}: every man with regular-season minutes in the ESPN games has an NBA id (B141)")
     bad = []
     # the games table must reach the newest final; the play-by-play tables may sit a day short
     # (a night whose last game came with no play-by-play has no stints for that date)
@@ -126,14 +147,6 @@ def check_data_room(public, season):
     if bad:
         print(f"::error::NBA Coaching Savant Data Room {season} is behind the ESPN games it read (through {want}): {', '.join(bad)}")
         return 4
-    # a man ESPN has minutes for and no NBA id: an alarm, published either way (B141). The rotation
-    # and units keep him under a stand-in, apart from his own NBA id's rows
-    cards = os.path.join(public, "savant-current.json")
-    split = ids_check(proc, json.load(open(cards)).get("through") if os.path.exists(cards) else None)
-    for p in split[:20]:
-        print(f"::error::NBA Coaching Savant players {season}: {p}")
-    if not split:
-        print(f"  players {season}: every man with regular-season minutes in the ESPN games has an NBA id (B141)")
     problems = game_ids_check(os.path.join(public, "bcs", "data", "games", f"{season}.json.gz"), proc)
     if problems:
         for p in problems[:20]:
