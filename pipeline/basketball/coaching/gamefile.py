@@ -161,6 +161,8 @@ def pick_core_odds(odds):
 
 
 def game(g, cfg=CFG):
+    repeats = T.box_repeats(g)             # B148: a man ESPN's box lists twice, once (espn_source.box_repeats)
+    g = T.without_repeats(g)
     home_e, away_e = g["home"], g["away"]
     home, away = TM.franchise(home_e), TM.franchise(away_e)
     side = {home_e: "h", away_e: "a"}
@@ -795,7 +797,9 @@ def game(g, cfg=CFG):
     stints_ok = pbp_ok and not short_five
     for tl in team_out.values():
         tl["stint_pts"] = st_pts[tl["espn"]]
+    out_repeats = {"box_repeats": {"dropped": sorted(repeats[0]), "undecided": repeats[1]}} if repeats[0] or repeats[1] else {}
     return {
+        **out_repeats,
         "pbp_ok": pbp_ok, "stints_ok": stints_ok,
         "gid": g["gid"], "date": g["date"], "home": home, "away": away, "periods": periods,
         "venue": ext.get("venue"), "city": ext.get("city"), "neutral": bool(ext.get("neutral")), "attendance": ext.get("attendance"),

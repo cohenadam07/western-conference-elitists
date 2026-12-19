@@ -29,6 +29,7 @@ from collections import defaultdict
 import pandas as pd
 
 from espn_source import nba_abbr  # noqa: F401  (re-exported for the shim)
+from espn_source import box_repeats, without_repeats  # noqa: F401  (B148; box_repeats for gamefile)
 
 # End of a period: does a possession that hadn't produced a shot, free throw or turnover yet
 # count? The NBA counts it (checked against its own team possessions, 2026-27).
@@ -460,6 +461,7 @@ def parse_game(g):
         in the middle of a possession credits both sides of it, which is why the NBA's player
         possessions add up to a little more than five times the team's.
     """
+    g = without_repeats(g)                  # B148: a man ESPN's box lists twice is one man
     home, away = g["home"], g["away"]
     teams = (home, away)
     opp = {home: away, away: home}
@@ -838,6 +840,7 @@ class SeasonTables:
         self.parsed = []
         self.unmapped = set()
         for g in games:
+            g = without_repeats(g)              # B148 (fetch_season has done it; a caller's own games may not)
             pg = parse_game(g)
             pg["g"] = g
             self.parsed.append(pg)

@@ -58,6 +58,7 @@ def _zone(s):
 
 def game_rows(g):
     """One game -> {team: [unit rows]}, plus how much had to be moved to reconcile it."""
+    g = T.without_repeats(g)    # B148: the box below must be parse_game's, a man ESPN lists twice once
     parsed = T.parse_game(g)
     shots = parsed["shots"]
     team_of = parsed["team_of"]
@@ -153,7 +154,7 @@ def _vec(d, keys):
 def _work(args):
     season, gid, date = args
     with gzip.open(os.path.join(G.CACHE_ROOT, season, "games", f"{gid}.json.gz"), "rt") as fh:
-        g = json.load(fh)
+        g = T.without_repeats(json.load(fh))        # B148
     rows, rec = game_rows(g)
     out = defaultdict(list)
     names = {p["eid"]: p["name"] for p in g["players"]}

@@ -108,6 +108,19 @@ export async function leaderboard(args) {
     if (mt && mt.ext) { const c = xcells && xcells.get(String(r.id)); return c && c[key] ? c[key][0] : null }
     return baseVal(r, key)
   }
+  // B147 (Dec 2026): the league percentile stored beside the value valOfAll gives, which a "word" stat
+  // (Self-creation and the other tiers) prints as its tier, as the player's card does. Passing null had every
+  // word stat read "—" on the board since Oct 2.
+  const lgOf = (r, key) => {
+    const mt = meta.metrics.find((x) => x.key === key)
+    if (mt && mt.ext) { const c = xcells && xcells.get(String(r.id)); return c && c[key] ? c[key][1] : null }
+    if (windowKey === 'season') {
+      if (settling && r.settle && r.settle[key]) return r.settle[key][1]
+      return r.m[key] ? r.m[key][1] : null
+    }
+    const w = r.w && r.w[windowKey]
+    return w && w.m[key] ? w.m[key][1] : null
+  }
   // lbEligible()
   const qualOnly = args.qualified_only !== false
   const teamCode = args.team ? nbaCode(args.team) : null
@@ -154,17 +167,17 @@ export async function leaderboard(args) {
     const ai = ageMode ? agePoolInfo(ageIndex, a, r.pos, ageMode) : null
     const out = {
       rank: i + 1, id: String(r.id), name: r.name, team: r.team, position: r.pos,
-      value: x.v, display: display(m.unit, x.v, null),
+      value: x.v, display: display(m.unit, x.v, lgOf(r, m.key)),
       percentile: !ageMode ? percentile(x.v, poolOf(m.key), m.lowerIsBetter)
         : ai ? agePercentile(ageDocs.get(a), ageIndex, m.key, r.pos, ageMode, x.v, m.lowerIsBetter)[0] : null,
       // B89: a row names its pool only when that pool is there to rank him in; otherwise it says why not
       ...(ageMode ? { pool: ai && ageDocs.get(a) ? ai.label : null } : {}),
       ...(ageMode && !(ai && ageDocs.get(a)) ? { pool_missing: a == null ? 'age_unknown' : !ageIndex ? 'not_loaded' : !ai ? 'too_few' : 'not_loaded' } : {}),
-      still_settling: est ? { actual: r.m[m.key][0], display: display(m.unit, r.m[m.key][0], null) } : null,
+      still_settling: est ? { actual: r.m[m.key][0], display: display(m.unit, r.m[m.key][0], r.m[m.key][1]) } : null,
       ...(m.ext && xcells && (xcells.get(String(r.id)) || {})[m.key] && xcells.get(String(r.id))[m.key][4] === 'floor' ? { at_most: true } : {}),
       url: cardUrl(r.id),
     }
-    if (extra.length) out.columns = extra.map((c) => { const v = valOfAll(r, c.key); return { key: c.key, label: c.label, value: miss(v) ? null : v, display: display(c.unit, v, null), percentile: miss(v) ? null : percentile(v, poolOf(c.key), c.lowerIsBetter) } })
+    if (extra.length) out.columns = extra.map((c) => { const v = valOfAll(r, c.key); return { key: c.key, label: c.label, value: miss(v) ? null : v, display: display(c.unit, v, lgOf(r, c.key)), percentile: miss(v) ? null : percentile(v, poolOf(c.key), c.lowerIsBetter) } })
     return out
   })
   const notes = [
