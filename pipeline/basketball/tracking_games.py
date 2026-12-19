@@ -48,6 +48,7 @@ TIMEOUT = 45
 TRIES = 4
 BLOCKED = 6
 REDO = 3
+BACK = 2   # nightly: how many days the check may step back when NBA.com's season totals trail
 
 # The tables asked for each day: (file name, nba_api module, class, extra params)
 PT = ["Drives", "Passing", "Possessions", "CatchShoot", "PullUpShot", "Defense", "Rebounding",
@@ -274,12 +275,15 @@ def day_rows(root, season, day):
 def cmd_bundle(a):
     folder = os.path.join(a.root, a.season)
     days = sorted(d for d in os.listdir(folder) if os.path.exists(os.path.join(folder, d, "done.json"))) if os.path.isdir(folder) else []
+    res = getattr(a, "result", None) or {}
+    if res.get("ok") and res.get("through"):
+        # only the days the check covered: a newer day NBA.com's season totals don't hold yet waits
+        days = [d for d in days if d <= res["through"]]
     if not days:
         log(f"no saved days in {folder}; nothing bundled")
         return 1
     missing = {}
     rows = []
-    res = getattr(a, "result", None) or {}
     zero = set(res.get("absent") or {}) if res.get("ok") else set()
     for d in days:
         for pid, tabs in sorted(day_rows(a.root, a.season, d).items()):
@@ -313,10 +317,14 @@ def cmd_bundle(a):
     return 0
 
 
-def cmd_check(a):
-    """Sum of the saved days against NBA.com's season totals, player by player, every counted column."""
+def cmd_check(a, through=None):
+    """Sum of the saved days against NBA.com's season totals, player by player and team by team (a
+    traded player has one season row per team), every counted column. through: check only the
+    saved days up to that date."""
     folder = os.path.join(a.root, a.season)
     days = sorted(d for d in os.listdir(folder) if os.path.exists(os.path.join(folder, d, "done.json")))
+    if through:
+        days = [d for d in days if d <= through]
     every = list(game_days(a.season))
     gaps = [d for d in every if d not in days and d < days[-1]]
     if gaps:
@@ -325,12 +333,14 @@ def cmd_check(a):
     sums, games, anyday = {}, {}, {}
     for d in days:
         for pid, tabs in day_rows(a.root, a.season, d).items():
-            anyday[pid] = anyday.get(pid, 0) + 1
+            team = next(iter(tabs.values())).get("TEAM_ABBREVIATION")
+            pt = (pid, team)
+            anyday[pt] = anyday.get(pt, 0) + 1
             for t, rec in tabs.items():
-                games[(t, pid)] = games.get((t, pid), 0) + _gp(rec)
+                games[(t, pt)] = games.get((t, pt), 0) + _gp(rec)
                 for col, (tt, src) in COLUMNS.items():
                     if tt == t and col not in NOT_SUMMED and _value(rec, src) is not None:
-                        k = (col, pid)
+                        k = (col, pt)
                         sums[k] = sums.get(k, 0) + _value(rec, src)
     bad, n = [], 0
     absent = {}
@@ -339,22 +349,22 @@ def cmd_check(a):
             date_to_nullable=_mdy(dt.date.fromisoformat(days[-1])))))
         for r in rows:
             rec = dict(zip(h, r))
-            pid = int(rec["PLAYER_ID"])
-            gp, here = _gp(rec), games.get((name, pid), 0)
+            pt = (int(rec["PLAYER_ID"]), rec.get("TEAM_ABBREVIATION"))
+            gp, here = _gp(rec), games.get((name, pt), 0)
             if gp != here:
                 # A table that leaves a player out of a day: does the season count that day as a game?
-                if gp == anyday.get(pid, 0):
+                if gp == anyday.get(pt, 0):
                     absent[name] = absent.get(name, 0) + 1
                 else:
-                    bad.append(f"{name} {rec['PLAYER_NAME']}: {gp} games in the season table, {here} days saved")
+                    bad.append(f"{name} {rec['PLAYER_NAME']} ({pt[1]}): {gp} games in the season table, {here} days saved")
             for col, (t, src) in COLUMNS.items():
                 if t != name or col in NOT_SUMMED:
                     continue
                 n += 1
-                want, got = _value(rec, src) or 0, sums.get((col, pid), 0)
+                want, got = _value(rec, src) or 0, sums.get((col, pt), 0)
                 tol = (0.05 * max(1, gp) + 0.1) if col in ROUNDED else (0.01 if col == "feet" else 0)
                 if abs(want - got) > tol + 1e-9:
-                    bad.append(f"{name} {rec['PLAYER_NAME']} {src}: season {want}, days add to {round(got, 3)}")
+                    bad.append(f"{name} {rec['PLAYER_NAME']} ({pt[1]}) {src}: season {want}, days add to {round(got, 3)}")
     if absent:
         log(f"  player-games a table leaves out but its season total counts: {absent} (those days are games with none of that table's events)")
     log(f"checked {n} player-season totals through {days[-1]} against NBA.com: {len(bad)} off")
@@ -373,11 +383,28 @@ def cmd_nightly(a):
     if rc in (2, 3):
         return rc
     a.result = {"ok": False, "why": "not checked"}
-    try:
-        cmd_check(a)
-    except Exception as e:  # noqa
-        a.result = {"ok": False, "why": f"check failed: {repr(e)[:160]}"}
-        log(f"  check failed ({repr(e)[:160]})")
+    folder = os.path.join(a.root, a.season)
+    saved = sorted(d for d in os.listdir(folder) if os.path.exists(os.path.join(folder, d, "done.json"))) if os.path.isdir(folder) else []
+    # NBA.com's season totals can trail its day-by-day answers by hours (Dec 19 2026: the season
+    # table through Dec 18 did not hold Dec 18 yet). If the newest day doesn't check, try through
+    # the day before, then the one before that; the bundle then stops at the day that checked and
+    # the newer days wait for the next run. Every day published still matches NBA.com exactly.
+    first = None
+    for through in saved[::-1][:BACK + 1]:
+        try:
+            cmd_check(a, through)
+        except Exception as e:  # noqa
+            a.result = {"ok": False, "why": f"check failed: {repr(e)[:160]}"}
+            log(f"  check failed ({repr(e)[:160]})")
+            break
+        first = first or a.result
+        if a.result.get("ok"):
+            if through != saved[-1]:
+                a.result["held"] = [d for d in saved if d > through]
+                log(f"  publishing through {through}; {a.result['held']} wait until NBA.com's season totals hold them")
+            break
+    if not a.result.get("ok") and first:
+        a.result = first  # report the newest day's check
     return cmd_bundle(a) or (0 if a.result.get("ok") else 1)
 
 
