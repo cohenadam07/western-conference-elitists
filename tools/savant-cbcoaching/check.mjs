@@ -108,6 +108,26 @@ test('merged ids forward to a listed coach, and no article is listed twice', () 
   }
 })
 
+// Added Dec 2026 (B124): a staff season both the team-season infobox and the biography listed counted twice, in
+// "N seasons on D1 staffs before it" (Tommy Lloyd's 20 Gonzaga seasons read 39) and in each head coach's count
+// under Lineage, which is also what picks the suggested mentor (Shaka Smart's one season under Oliver Purnell
+// read 2 and tied Keith Dambrot's two). Every count must be the number of distinct seasons it names.
+test('staff seasons are counted as seasons: the bio\'s count and every Lineage count match the seasons listed', () => {
+  for (const [id, p] of Object.entries(pages)) {
+    const first = p.bio?.first_hc
+    const before = new Set((p.assistant || []).filter((a) => !first || a.season < first).map((a) => a.season))
+    assert.equal(p.bio?.assistant_seasons_before ?? 0, before.size, `${id}: ${p.bio?.assistant_seasons_before} seasons on staffs before his first head job, ${before.size} listed`)
+    const L = p.lineage || {}
+    for (const u of L.under || []) assert.equal(u[2], new Set(u[3]).size, `${id}: ${u[2]} seasons under ${u[0]}, ${new Set(u[3]).size} listed`)
+    for (const u of L.later || []) assert.equal(u[2], new Set(u[3]).size, `${id}: ${u[2]} later seasons under ${u[0]}, ${new Set(u[3]).size} listed`)
+    if (L.mentor) {
+      const top = (L.under || [])[0]
+      assert.equal(top?.[0], L.mentor, `${id}: the suggested mentor is not the head coach he served under most`)
+      assert.equal(L.seasons, top[2], `${id}: the mentor's ${L.seasons} seasons, ${top[2]} listed`)
+    }
+  }
+})
+
 // Python's round(): half to even. 100 * midrank / n lands on .5 often enough to matter.
 const roundHalfEven = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1) }
 // modules.pct_rank: midrank percentile, held to 1..99; fewer than two in the pool ranks nobody.

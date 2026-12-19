@@ -782,7 +782,7 @@ def pass_two(bundles, I, public):
         doc = dict(id=cid, name=info["name"], version=VERSION,
                    bio=dict(born=info.get("born"), birthplace=info.get("birthplace"), wiki=info.get("wiki"), wiki_url=info.get("wiki_url"), espn=info.get("espn"),
                             first_hc=first_hc.get(cid), age_first_hc=age_at(info.get("born"), first_hc.get(cid)),
-                            assistant_seasons_before=sum(1 for st in ast.get(cid, []) if not first_hc.get(cid) or st[0] < first_hc[cid]),
+                            assistant_seasons_before=staff_seasons_before(ast.get(cid, []), first_hc.get(cid)),
                             nba=nba.get(info["name"])),
                    records=rs, assistant=[dict(season=st[0], team=st[1], role=st[2], src=st[3], heads=head_ts.get((st[0], st[1]), [])) for st in sorted(set(ast.get(cid, [])))],
                    stints=stints, seasons=seasons_out,
@@ -793,6 +793,7 @@ def pass_two(bundles, I, public):
                    player_names=pnames, fingerprint=fp.get(cid, {}), comps=[[b, d, cl, coaches.get(b, {}).get("name")] for b, d, cl in comp.get(cid, [])],
                    lineage=lineage, arrivals=arrivals, scouting=MD.scouting(cv, cpct.get(cid, {}), cpools) if cid in eligible else [],
                    scouting_season=scout_season, fits=coach_fits(cid, fit_tables, prof, who_team, pname) if cid in current_coaches else None)
+        staff_counts_hold(doc)
         dump(os.path.join(public, "cbcs", "c", f"{cid}.json.gz"), doc, gz=True)
         idx_rows.append(dict(id=cid, name=info["name"], g=sum(c["g"] for c in cs), w=sum(c["w"] for c in cs), l=sum(c["l"] for c in cs), seasons=len({c["season"] for c in cs}),
                              all_g=tot_w + tot_l, all_w=tot_w, all_l=tot_l, all_seasons=len({x["season"] for x in rs}), first=rs[0]["season"] if rs else None,
@@ -883,7 +884,7 @@ def assistant_stints(I, coaches):
     """{coach id: [(season, team, role, source)]}: team-season infobox staffs, and biography stints whose
     team links to a D1 program's article (role 'assistant')."""
     reg = I["reg"]
-    by_title = {c["wiki"]: cid for cid, c in coaches.items() if c.get("wiki")}
+    by_title = RG.by_title(coaches)
     by_key = defaultdict(list)
     for cid, c in coaches.items():
         by_key[RG.nkey(c["name"])].append(cid)
@@ -903,10 +904,15 @@ def assistant_stints(I, coaches):
         if x.get("article"):
             art[x["article"]] = tid
     BIO = json.load(open(os.path.join(OUT, "wiki", "coaches.json")))
+    read = set()
     for title, b in BIO.items():
         cid = by_title.get(title) or by_title.get(b.get("resolved_title"))
         if not cid:
             continue
+        page = b.get("resolved_title") or title
+        if (cid, page) in read:      # two titles that redirect to one article: its stints once
+            continue
+        read.add((cid, page))
         for st in b.get("stints") or []:
             if st.get("role") != "assistant" or st.get("from") is None:
                 continue
@@ -916,6 +922,28 @@ def assistant_stints(I, coaches):
             for y in range(st["from"], (st.get("to") or st["from"]) + (0 if st.get("to") and st["to"] > st["from"] else 1)):
                 out[cid].append((f"{y}-{str(y + 1)[2:]}", tid, "assistant", "biography"))
     return out
+
+
+def staff_seasons_before(stints, first):
+    """Seasons on a D1 staff before his first head job: seasons, not stints. A season both the team-season
+    infobox and his biography list was counted twice until Dec 18 2026 (B124: Tommy Lloyd's 20 Gonzaga
+    seasons read 39, Chris Beard's 18 read 44; 341 coaches over the distinct count)."""
+    return len({st[0] for st in stints if not first or st[0] < first})
+
+
+def staff_counts_hold(doc):
+    """The refresh gate for B124: every staff count a coach page prints is the number of distinct seasons the
+    same page lists beside it. The counts and the lists come from different paths (the raw stints, the
+    de-duplicated ones), which is how a season both sources listed came to count twice. A page that breaks
+    it stops the build, and the site keeps the last good files."""
+    b, L, first = doc["bio"], doc.get("lineage") or {}, doc["bio"].get("first_hc")
+    listed = {a["season"] for a in doc["assistant"] if not first or a["season"] < first}
+    bad = [] if (b.get("assistant_seasons_before") or 0) == len(listed) else [f"{b.get('assistant_seasons_before')} staff seasons before {first}, {len(listed)} listed"]
+    bad += [f"{u[2]} seasons under {u[0]}, {len(set(u[3]))} listed" for u in (L.get("under") or []) + (L.get("later") or []) if u[2] != len(set(u[3]))]
+    if L.get("mentor") and (L.get("under") or [[None]])[0][0] != L["mentor"]:
+        bad.append(f"mentor {L['mentor']} is not the head coach he served under most")
+    if bad:
+        raise SystemExit(f"{doc['id']}: " + "; ".join(bad))
 
 
 def mentor_role(m, coaches, I):
@@ -983,7 +1011,7 @@ def staff_rows(I, c):
     if not x:
         return []
     coaches = I["reg"]["coaches"]
-    by_title = {v["wiki"]: k for k, v in coaches.items() if v.get("wiki")}
+    by_title = RG.by_title(coaches)
     return [dict(name=n, id=by_title.get(t) if t else None, wiki=t, src=x["src"]) for n, t in x["rows"]]
 
 
@@ -1050,7 +1078,7 @@ def next_head_coaches(I, coaches, records, head_ts, bundles):
                 e["seasons"].append((s, t))
                 if s == latest or s == CURRENT:
                     e["current"] = t
-    hc_titles = {c["wiki"] for cid, c in coaches.items() if c.get("wiki") and records.get(cid)}
+    hc_titles = {t for t, cid in RG.by_title(coaches).items() if records.get(cid)}
     hc_keys = {RG.nkey(c["name"]) for cid, c in coaches.items() if records.get(cid)}
     out = []
     for key, e in cand.items():

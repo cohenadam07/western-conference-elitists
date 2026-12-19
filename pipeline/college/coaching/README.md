@@ -40,7 +40,7 @@ rate, College Savant's team ratings, and its cached CBBD rosters, recruits and l
 
 ```
 python3 espn_coaches.py pull 2003 2027
-python3 wiki.py all && python3 wiki_seasons.py fetch && python3 wiki_seasons.py parse
+python3 wiki.py all && python3 wiki_seasons.py fetch && python3 wiki_seasons.py parse && python3 wiki.py coaches
 python3 polls.py pull 2003 2027 && python3 polls.py build
 python3 tourney.py wiki && python3 tourney.py build
 python3 eada.py download && python3 eada.py extract && python3 eada.py build
@@ -62,6 +62,17 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   contradict it on part of 2025-26; the rule (a second challenge only after a win) sided with the parenthetical.
 - **"Decided" is the last garbage run.** The safe-lead rule flags the final seconds of most close games;
   the Rotation Map's blowout cause starts at the final unbroken garbage run with a minute or more left.
+- **Staff seasons are seasons, not stints.** A season the team-season infobox and his biography both list is one
+  season (and two Wikipedia titles that redirect to one article are read once). Until Dec 18, 2026 both counted it
+  twice, in "seasons on D1 staffs before it" and in each head coach's count under Lineage, which is what picks the
+  suggested mentor; `build.staff_counts_hold` now stops a build whose printed count is not the seasons it lists.
+- **A coach's biography can be linked only from a team-season page.** The infoboxes link some coaches by a title the
+  program pages never use ("Jay Wright (coach)", "Frank Martin (basketball coach)"); until Dec 18, 2026 those 170
+  articles were never fetched, so the two ids of one man could not be joined. `wiki.py coaches` reads them (after
+  `wiki_seasons.py parse`), and `cloud_cbcs.py bundle` refuses while any linked title is unfetched. Do not rerun
+  `registry.py` on the fuller biographies until B125 is looked at: it makes new namesake splits (Henry Bibby's USC
+  2004-05) and adds 217 unconfirmed biography team-seasons. Build a bundle from a CBCS_OUT whose `bundles/` are
+  cbcs-bundles' own: the Mac's `out/cbcs/bundles` are Dec 3's, from before the sec_poss fix.
 - **Player rates are not fully schedule-adjusted**, so the roster model carries each returning or transferring
   player's old team's net beside his rate (R² .62 to .74). For a returner that includes last season's team.
 - **No CBBD row leaves the Mac.** `public/cbcs` and the cloud bundle carry WCE's numbers only; the check scans
