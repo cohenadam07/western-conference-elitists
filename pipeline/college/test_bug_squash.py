@@ -106,6 +106,66 @@ class B55(unittest.TestCase):
         self.assertEqual(B.comps_from({("a", "2024-25"): [["b", "B", "2026-27", "2", 0.9]]}, "2026-27"), [("a", "2024-25", "B")])
 
 
+class B60(unittest.TestCase):
+    """One man under two ESPN ids (Dec 2026): Jack Riley (Marquette 2023-24, Western Illinois 2026-27) and Tacko
+    Ifaola (Colorado 2025-26, Florida Atlantic 2026-27) were each two players. same_player.json joins them."""
+
+    def summary(self, eid):
+        box = {"team": {"id": "2710"}, "statistics": [{"keys": ["minutes", "points"], "totals": ["40", "2"],
+               "athletes": [{"athlete": {"id": eid, "displayName": "Jack Riley"}, "stats": ["30", "2"], "starter": True}]}]}
+        return {"header": {"competitions": [{"competitors": [{"team": {"id": "2710", "location": "Western Illinois"}, "homeAway": "home", "score": "2"},
+                                                            {"team": {"id": "1", "location": "Other"}, "homeAway": "away", "score": "0"}]}]},
+                "boxscore": {"players": [box]},
+                "plays": [{"id": "1", "sequenceNumber": "1", "type": {"text": "JumpShot", "id": "558"}, "text": "Jack Riley made Jumper.",
+                           "period": {"number": 1}, "clock": {"displayValue": "19:30"}, "team": {"id": "2710"}, "homeScore": 2, "awayScore": 0,
+                           "scoringPlay": True, "shootingPlay": True, "scoreValue": 2, "participants": [{"athlete": {"id": eid}}]}]}
+
+    def test_a_dropped_id_is_read_as_the_kept_one_in_box_and_plays(self):
+        import normalize as N
+        g = N.normalize(self.summary("5314439"), "401", {"teams": [{"id": "2710", "conf": "20"}, {"id": "1", "conf": "4"}]}, "2026-27")
+        self.assertEqual([p["eid"] for p in g["players"]], ["5175366"])
+        self.assertEqual(g["plays"][0]["ath"], ["5175366"])
+        g = N.normalize(self.summary("4433625"), "402", {"teams": [{"id": "2710", "conf": "20"}, {"id": "1", "conf": "4"}]}, "2026-27")
+        self.assertEqual([p["eid"] for p in g["players"]], ["4433625"])      # anyone else is untouched
+
+    def test_the_two_pairs_and_their_evidence(self):
+        import same_player as SP
+        self.assertEqual(SP.MAP, {"5314439": "5175366", "5254160": "5311913"})
+        self.assertEqual(SP.left(["5254160", "5311913", "1"]), ["5254160"])   # the season gate's question
+        self.assertEqual(SP.also("5311913"), ["5254160"])
+
+    def test_a_pair_without_two_facts_is_refused(self):
+        import json
+        import tempfile
+        import same_player as SP
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+            json.dump({"pairs": [{"keep": "1", "drop": "2", "name": "X", "evidence": ["same name"]}]}, fh)
+        with self.assertRaises(SystemExit):
+            SP.pairs(fh.name)
+
+    def test_identity_asks_espn_for_the_other_id_when_the_kept_one_has_no_record(self):
+        import tempfile
+        import espn_cbb as E
+        import identity as I
+        asked, real_get, real_bio = [], E.get, I.BIO
+        def get(url):
+            asked.append(url.rsplit("/", 1)[1])
+            return {"displayName": "Jack Riley", "height": 79, "weight": 215} if url.endswith("/5314439") else None
+        try:
+            E.get, I.BIO = get, tempfile.mkdtemp()
+            I.fetch_bio("2026-27", ["5175366"], log=lambda m: None)
+            self.assertEqual(asked, ["5175366", "5314439"])
+            self.assertEqual(I.load_bio("2026-27", "5175366")["ht"], 79)
+        finally:
+            E.get, I.BIO = real_get, real_bio
+
+    def test_the_season_build_refuses_a_dropped_id(self):
+        import season as SZ
+        src = open(SZ.__file__).read()
+        self.assertIn("still = SP.left(", src)
+        self.assertEqual(sorted(set(SZ._ids(["401", "2710", "1", [[["5254160", "x"], 3.0]]]))), ["1", "2710", "401", "5254160", "x"])
+
+
 class B49(unittest.TestCase):
     def test_career_percentiles_print_as_the_cards_do(self):
         """The career file's percentiles hold to the page's 1..99 (public/savant-cbb.js pct). Lendeborg's
