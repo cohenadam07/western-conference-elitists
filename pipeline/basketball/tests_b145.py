@@ -214,6 +214,8 @@ class Wiring(unittest.TestCase):
                      game_ids_check=lambda *a: [], finals_check=lambda *a: ([], 0), stints_check=lambda *a: [],
                      rotation_check=lambda *a: [], pages_check=lambda *a: [], moves_check=lambda *a: [],
                      standing_check=lambda *a, **k: quiet)
+        if hasattr(R, "nba_gids_check"):        # B77's gate, once merged: the NBA's game ids, against its log
+            stubs.update(game_log=lambda season: (None, "no log in this test", False), nba_gids_check=lambda *a: ([], []))
         saved = {k: getattr(R, k) for k in stubs}
         old = sys.modules.get("process")
         sys.modules["process"] = fake
