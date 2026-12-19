@@ -49,7 +49,6 @@ TRIES = 4
 BLOCKED = 6
 REDO = 3
 BACK = 2   # nightly: how many days the check may step back when NBA.com's season totals trail
-REFETCH_TABLES = 3   # nightly: a failed check asks again, for every saved day, for at most this many tables
 
 # The tables asked for each day: (file name, nba_api module, class, extra params)
 PT = ["Drives", "Passing", "Possessions", "CatchShoot", "PullUpShot", "Defense", "Rebounding",
@@ -445,10 +444,11 @@ def cmd_nightly(a):
     a.result = {"ok": False, "why": "not checked"}
     _check_back(a)
     off = a.result.get("tables_off") or {}
-    if not a.result.get("ok") and off and len(off) <= REFETCH_TABLES:
-        # NBA.com revises a past game's tracking now and then (Dec 2026: a few drive counts moved by
-        # 1 to 4 after the day was saved), and the nightly fetch only asks again for the newest days.
-        # Ask again for every saved day of the tables that are off, then check once more.
+    if not a.result.get("ok") and off:
+        # NBA.com revises past games' tracking now and then (Dec 19 2026: 71 totals in six tables were
+        # 1 to 4 above what the saved days add to), and the nightly fetch only asks again for the
+        # newest days. Ask again for every saved day of the tables that are off (one request a
+        # table and day, 1.2 s apart), then check once more. Once a run.
         try:
             n = refetch_tables(a.root, a.season, sorted(off))
             log(f"  asked NBA.com again for {sorted(off)} on {n} saved days; checking again")
