@@ -146,15 +146,22 @@ def game_rows(g):
                 fixed += abs(d)
     total = sum(sum(v.values()) for s in sts for v in s.box.values())
     # B149's gate, a reading the plays have no part in: ESPN's scoreboard final, on the games fetched since it is
-    # kept (espn_source "final"; most of 2026-27's, none before). A box that adds up to it and was still not
-    # trusted was left unreconciled for a reason the box does not give: build_season stops before writing.
-    board = sum((g.get("final") or {}).values())
-    missed = int(not trust and box_pts > 0 and board > 0 and abs(box_pts - board) <= 2)
-    return rows, dict(moved=moved, fixed=fixed, unplaced=unplaced, total=total, games=1, blank_box=int(not trust), final_missed=missed)
+    # kept (espn_source "final"; 254 of the 342 of 2026-27 cached, none before), team by team. A box that adds up
+    # to it and was not trusted was left unreconciled for a reason the box does not give; a box that was trusted
+    # and does not add up to it (a basket the plays took back, one team's points given to the other) set every
+    # man's counts wrong. Either way build_season stops before writing.
+    final = g.get("final") or {}
+    missed = wrong = 0
+    if box_pts > 0 and all(final.get(t) for t in (home, away)):
+        by_team = {t: sum(p.get("pts") or 0 for p in box.values() if p.get("team") == t) for t in (home, away)}
+        matches = all(abs(by_team[t] - final[t]) <= 2 for t in (home, away))
+        missed, wrong = int(matches and not trust), int(trust and not matches)
+    return rows, dict(moved=moved, fixed=fixed, unplaced=unplaced, total=total, games=1, blank_box=int(not trust),
+                      final_missed=missed, final_wrong=wrong)
 
 
 def adds_up(g, box_pts, own):
-    """Whether ESPN's box score adds up to the game's final score (blank boxes, all zeros, do not), the final
+    """Whether ESPN's box score adds up to the game's final score (blank boxes, all zeros, never do), the final
     read three ways, any within 2 of the box (B149, Dec 2026). Until then it was the last play ESPN lists, which
     is not always the final:
       * the highest score the plays reach: ESPN appends late corrections after "End of Game" (a block and a
@@ -169,7 +176,7 @@ def adds_up(g, box_pts, own):
     and the highest score alone loses the 3 baskets taken back."""
     scores = [(p["score_home"] or 0) + (p["score_away"] or 0) for p in g["plays"] if p.get("score_home") is not None]
     finals = ((scores[-1], max(scores)) if scores else ()) + (own,)
-    return any(f > 0 and abs(box_pts - f) <= 2 for f in finals)
+    return box_pts > 0 and any(f > 0 and abs(box_pts - f) <= 2 for f in finals)
 
 
 def alarm(msg, log=print):
@@ -213,13 +220,15 @@ def build_season(season, public=PUBLIC, workers=6, log=print):
     teams = defaultdict(lambda: {"units": {}, "games": []})
     names = {}
     rec = defaultdict(int)
-    missed = []
+    missed, wrong = [], []
     with cf.ProcessPoolExecutor(workers) as ex:
         for gid, date, home, away, out, nm, r in ex.map(_work, jobs, chunksize=20):
             for k, v in r.items():
                 rec[k] += v
             if r.get("final_missed"):
                 missed.append(f"{date} {gid}")
+            if r.get("final_wrong"):
+                wrong.append(f"{date} {gid}")
             for e, n in nm.items():
                 names[str(m(e))] = n
             for team, units in out.items():
@@ -244,10 +253,17 @@ def build_season(season, public=PUBLIC, workers=6, log=print):
                         g["o"] = [a + b for a, b in zip(g["o"], ov)]
                         g["b"] = [a + b for a, b in zip(g["b"], v)]
                 T_["games"].append(game)
-    if missed:
-        # B149 gate: before any file is written, so the panel keeps its last good files
-        msg = (f"NBA Coaching Savant with/without {season}: {len(missed)} game(s) whose box score matches ESPN's "
-               f"scoreboard final were left unreconciled, as if it did not add up to it (B149): {', '.join(sorted(missed)[:8])}")
+    if missed or wrong:
+        # B149 gate: before any file is written, so the panel keeps its last good files (until the game is
+        # fixed at ESPN or here: the gate stops every night's build while it fails)
+        parts = []
+        if missed:
+            parts.append(f"{len(missed)} game(s) whose box score matches ESPN's scoreboard final were left "
+                         f"unreconciled, as if it did not add up to it: {', '.join(sorted(missed)[:8])}")
+        if wrong:
+            parts.append(f"{len(wrong)} game(s) whose box score does not match ESPN's scoreboard final, team by team, "
+                         f"set every man's counts: {', '.join(sorted(wrong)[:8])}")
+        msg = f"NBA Coaching Savant with/without {season} (B149): " + "; ".join(parts)
         alarm(msg, log)
         raise RuntimeError(msg)
     out_dir = os.path.join(public, "bcs", "ww")

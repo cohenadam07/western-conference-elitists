@@ -1,13 +1,14 @@
 """B149: the with/without build read the final score from the last play ESPN lists.
 
 NBA Coaching Savant's With/Without panel sets each man's counts by ESPN's box score, but only where the box
-adds up to the game's final score (a blank box, all zeros, does not). It read the final from the last play in
-ESPN's list, and ESPN appends late corrections after "End of Game": in 1,666 of the 31,305 cached games the
-last play listed is not the final, and 1,414 of them (55 of 2026-27's 410) were taken for blank boxes and left
-unreconciled. withwithout.adds_up reads the final three ways, the last listed score, the highest, and the
-plays' own points (the stints', as gamefile counts them, for a running score that itself ends off the box);
-any within 2 of the box. The gate (build_season) stops the build, before a file is written, when a box that
-matches ESPN's scoreboard final, a reading the plays have no part in, was still not trusted.
+adds up to the game's final score (a blank box, all zeros, never does). It read the final from the last play
+in ESPN's list, and ESPN appends late corrections after "End of Game": in 1,666 of the 31,305 cached games the
+last play listed is not the final. withwithout.adds_up reads the final three ways, the last listed score, the
+highest, and the plays' own points (the stints', as gamefile counts them, for a running score that itself ends
+off the box); any within 2 of the box. 29,574 boxes are trusted, 1,440 more than before (58 of the 342 of
+2026-27 cached), none lost. The gate (build_season) checks each box against ESPN's scoreboard final, team by
+team, a reading the plays have no part in, and stops the build before a file is written when a box that
+matches it was not trusted, or one that does not was.
 
 The fixtures are five games as NBA Savant's ESPN cache has them:
   401937101  OKC v LAL, Dec 6 2026: final 113-117, then a block and a rebound at 8:52 of the 4th, 94-91
@@ -15,6 +16,7 @@ The fixtures are five games as NBA Savant's ESPN cache has them:
   240115026  UTA v MIA, Jan 15 2004: final 97-85, then a second "End Game" row at 64-64
   400489234  NYK v WAS, Dec 16 2013: reaches 206, a three taken back, ends at 203, the box's points
   401909092  LAL v GSW, Oct 21 2026: the running score ends 130-105; the box, the plays and the NBA say 127
+  401070716  DEN v PHX, Oct 20 2018: 3 points of free throws in zero-second stints (own points 210, 207 without)
 
     python3 pipeline/basketball/tests_b149.py
 """
@@ -66,6 +68,18 @@ def missed(g):
 class Rule(unittest.TestCase):
     def test_the_last_play_listed_is_the_final(self):
         self.assertTrue(WW.adds_up(plays((50, 40), (100, 95)), 195, 0))
+
+    def test_the_last_listed_alone(self):
+        # a basket taken back, the first listed score not the last: only the last listed is the box's
+        self.assertTrue(WW.adds_up(plays((50, 40), (100, 103), (103, 103), (100, 103)), 203, 0))
+
+    def test_a_play_without_a_home_score_is_skipped(self):
+        self.assertTrue(WW.adds_up(plays((100, 103), (103, 103), (100, 103), (None, 5)), 203, 0))
+
+    def test_a_blank_box_is_never_trusted(self):
+        # a late correction filed at 2-0 after a blank box: within 2 of nothing is not a final (review, Dec 19)
+        self.assertFalse(WW.adds_up(plays((100, 95), (2, 0)), 0, 0))
+        self.assertFalse(WW.adds_up(plays((1, 0)), 0, 2))
 
     def test_a_correction_after_the_final(self):
         # OKC-LAL: the final, then a block and a rebound from earlier in the 4th
@@ -166,6 +180,53 @@ class Fixtures(unittest.TestCase):
         _, rec = WW.game_rows(g)
         self.assertEqual((rec["blank_box"], rec["final_missed"]), (1, 0))
 
+    def test_zero_second_stints_count(self):
+        # 401070716: 3 points of free throws in zero-second stints; with the running score off, the plays' own
+        # points over every stint (210, the box) trust it, over the timed stints only (207) they would not
+        _, rec = WW.game_rows(off_by_40(fixture("401070716")))
+        self.assertEqual(rec["blank_box"], 0)
+
+    def test_within_two_of_the_scoreboard_team_by_team(self):
+        g = missed(fixture("401937101"))
+        g["final"] = {"OKC": 113, "LAL": 115}
+        _, rec = WW.game_rows(g)
+        self.assertEqual((rec["blank_box"], rec["final_missed"]), (1, 1))
+        g = missed(fixture("401937101"))
+        g["final"] = {"OKC": 113, "LAL": 114}
+        _, rec = WW.game_rows(g)
+        self.assertEqual((rec["blank_box"], rec["final_missed"]), (1, 0))
+
+    def test_a_trusted_box_with_a_basket_taken_back(self):
+        # 400489234 reaches 206 and ends at 203; a box that credits the three taken back adds up to the highest
+        # score, and ESPN's scoreboard says 203: trusted, so named (review, Dec 19)
+        g = fixture("400489234")
+        g["final"] = {"NYK": 101, "WAS": 102}
+        _, rec = WW.game_rows(g)
+        self.assertEqual((rec["blank_box"], rec["final_missed"], rec["final_wrong"]), (0, 0, 0))
+        next(p for p in g["players"] if p["team"] == "WAS" and p.get("pts"))["pts"] += 3
+        _, rec = WW.game_rows(g)
+        self.assertEqual((rec["blank_box"], rec["final_wrong"]), (0, 1))
+
+    def test_one_teams_points_given_to_the_other(self):
+        # the totals add up, the teams do not: only the scoreboard, team by team, sees it
+        g = fixture("401937101")
+        okc = next(p for p in g["players"] if p["team"] == "OKC" and (p.get("pts") or 0) >= 4)
+        lal = next(p for p in g["players"] if p["team"] == "LAL")
+        okc["pts"] -= 4
+        lal["pts"] = (lal.get("pts") or 0) + 4
+        _, rec = WW.game_rows(g)
+        self.assertEqual((rec["blank_box"], rec["final_wrong"]), (0, 1))
+        g.pop("final")
+        _, rec = WW.game_rows(g)
+        self.assertEqual(rec["final_wrong"], 0, "no scoreboard, nothing to name")
+
+    def test_a_blank_box_is_named_neither_way(self):
+        g = fixture("401937101")
+        for p in g["players"]:
+            p["pts"] = 0
+        _, rec = WW.game_rows(g)
+        self.assertEqual((rec["final_missed"], rec["final_wrong"]), (0, 0))
+
     def test_a_box_short_of_everything_is_not_named(self):
         # a man left out of the box: no reading of the final, the scoreboard's included, matches it
         g = fixture("401937101")
@@ -199,9 +260,10 @@ class Gate(unittest.TestCase):
         G.CACHE_ROOT, P.load = root, load
         shutil.rmtree(self.d)
 
-    def season(self, *games):
-        os.makedirs(os.path.join(self.cache, "2026-27", "games"))
-        idx = {}
+    def season(self, *games, fresh=True):
+        os.makedirs(os.path.join(self.cache, "2026-27", "games"), exist_ok=not fresh)
+        ip = os.path.join(self.cache, "2026-27", "index.json")
+        idx = {} if fresh else json.load(open(ip))
         for g in games:
             with gzip.open(os.path.join(self.cache, "2026-27", "games", f"{g['gid']}.json.gz"), "wt") as fh:
                 json.dump(g, fh)
@@ -235,6 +297,37 @@ class Gate(unittest.TestCase):
         self.assertTrue(any(x.startswith("::error::") and "401937101" in x for x in lines))
         self.assertIn("401937101", open(self.alarms).read())
 
+    def test_a_wrong_box_stops_the_build(self):
+        g = fixture("401937101")
+        g["players"][0]["pts"] = (g["players"][0].get("pts") or 0) + 1
+        self.season(g)
+        g2 = fixture("401937101")
+        g2["final"] = {"OKC": 113, "LAL": 120}
+        g2["gid"], g2["date"] = "401937199", "2026-12-08"
+        self.season(g2, fresh=False)
+        rec, lines, err = self.run_build()
+        self.assertIsNotNone(err, "the build went on")
+        self.assertIn("1 game(s) whose box score does not match ESPN's scoreboard final", err)
+        self.assertIn("2026-12-08 401937199", err)
+        self.assertNotIn("2026-12-06", err)
+        self.assertFalse(os.path.exists(os.path.join(self.public, "bcs", "ww")), "a file was written")
+        self.assertIn("401937199", open(self.alarms).read())
+
+    def test_the_message_names_the_missed_games_only(self):
+        # two missed games around a good one: the count, both games, not the good one
+        a = missed(fixture("401937101"))
+        good = fixture("401909092")
+        good["date"] = "2026-12-07"
+        b = missed(fixture("401937101"))
+        b["gid"], b["date"] = "401937199", "2026-12-08"
+        self.season(a, good, b)
+        _, lines, err = self.run_build()
+        self.assertIsNotNone(err)
+        self.assertIn(": 2 game(s)", err)
+        self.assertIn("2026-12-06 401937101", err)
+        self.assertIn("2026-12-08 401937199", err)
+        self.assertNotIn("401909092", err)
+
     def test_a_blank_box_does_not_stop_it(self):
         blank = fixture("401937101")
         for p in blank["players"]:
@@ -245,12 +338,36 @@ class Gate(unittest.TestCase):
         self.assertEqual((rec["blank_box"], rec["final_missed"]), (1, 0))
 
     def test_the_refresh_keeps_going(self):
-        # refresh_live calls build_season inside a try: the gate costs the panel a night, never the refresh
+        # refresh_live calls build_season inside a try: the gate holds the panel's last good files (every night
+        # until the game is fixed), never the refresh
         import refresh_live as R
         src = open(R.__file__).read()
         i = src.index("WW.build_season(a.season, public=a.public)")
         self.assertIn("try:", src[max(0, i - 200):i])
         self.assertIn("except Exception", src[i:i + 200])
+
+
+class Alarm(unittest.TestCase):
+    def test_alarms_append_one_line_each(self):
+        # the file other steps write to keeps their lines (cloud_run.sh sends its first line to the Control Room)
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "alarms.txt")
+        with open(path, "w") as fh:
+            fh.write("earlier\n")
+        old = os.environ.get("SAVANT_ALARMS")
+        os.environ["SAVANT_ALARMS"] = path
+        try:
+            lines = []
+            WW.alarm("one", lines.append)
+            WW.alarm("two", lines.append)
+        finally:
+            if old is None:
+                os.environ.pop("SAVANT_ALARMS")
+            else:
+                os.environ["SAVANT_ALARMS"] = old
+        self.assertEqual(open(path).read(), "earlier\none\ntwo\n")
+        self.assertEqual(lines, ["::error::one", "::error::two"])
+        shutil.rmtree(d)
 
 
 if __name__ == "__main__":
