@@ -4,7 +4,8 @@ ESPN's 2012-13 play-by-play has plays typed as substitutions whose men are the o
 opening night (DAL at LAL, Oct 30 2012, 7:38 of the 2nd) a Rodrigue Beaubois three is a "substitution"
 tagged DAL with Metta World Peace and Antawn Jamison as its athletes. espn_tables.parse_game applied it
 to Dallas, and World Peace sat in Dallas's five for five stints while Jamison stayed on for the Lakers.
-A substitution is now made by the team the box score lists both of its men for. refresh_live.sides_check is the
+A substitution is now made by the team the box score lists both of its men for, whatever its tag (or
+none), and one naming a man from each side changes no one. refresh_live.sides_check is the
 nightly check. The two fixtures are those games as NBA Savant's ESPN cache has them.
 
     python3 pipeline/basketball/tests_b145.py
@@ -81,9 +82,30 @@ class Parse(unittest.TestCase):
                     sec = sum(s[1] - s[2] for s in x["stints"] if s[1] - s[2] > 0 and p["eid"] in [str(a) for a in s[3] + s[4]])
                     self.assertAlmostEqual(sec / 60, want[p["name"]], delta=0.5, msg=(gid, p["name"]))
 
+    def test_a_substitution_naming_a_man_from_each_side_changes_no_one(self):
+        # BOS v IND, Apr 27 2003, 8:53 of the 4th, tagged BOS: "Al Harrington enters the game for Eric Williams"
+        g = fixture("230427002")
+        x = GF.game(g)
+        self.assertEqual(wrong_seats(g, x), [])
+        self.assertEqual(set(seats_of(g, x, "308")), {"IND"})
+        sec = sum(s[1] - s[2] for s in x["stints"] if s[1] - s[2] > 0 and "929" in [str(a) for a in s[3] + s[4]])
+        self.assertAlmostEqual(sec / 60, 31.0, delta=0.5)              # Eric Williams, 22.1 before
+        self.assertTrue(x["stints_ok"])
+
+    def test_an_untagged_substitution_is_made_by_its_mens_team(self):
+        # PHX at HOU, 2014-15: "P.J. Tucker enters the game for A. J. Price" twice, with no team; both were dropped
+        g = fixture("400579326")
+        self.assertTrue(any(p["team"] is None and int(p.get("tid") or 0) == 584 for p in g["plays"]))
+        x = GF.game(g)
+        for name, box in (("P.J. Tucker", 35.0), ("A.J. Price", 13.0)):
+            e = next(p["eid"] for p in g["players"] if p["name"] == name)
+            sec = sum(s[1] - s[2] for s in x["stints"] if s[1] - s[2] > 0 and e in [str(a) for a in s[3] + s[4]])
+            self.assertAlmostEqual(sec / 60, box, delta=0.7, msg=name)   # 24.0 and 24.0 before
+
     def test_the_rule_is_in_the_parser(self):
         src = open(os.path.join(HERE, "espn_tables.py")).read()
         self.assertIn('if len(ids) >= 2 and team_of[ids[0]] == team_of[ids[1]] and team_of[ids[0]] in on:', src)
+        self.assertIn('elif len(ids) >= 2 and team_of[ids[0]] != team_of[ids[1]]:', src)
         self.assertIn('if owner == t and len(ids) >= 2:', src)
 
 

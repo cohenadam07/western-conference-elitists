@@ -602,9 +602,16 @@ def parse_game(g):
                         # Applied to Dallas it seated World Peace in Dallas's five and kept Jamison on for
                         # the Lakers; applied to the Lakers both men's minutes come out at the box score's
                         # (World Peace 36.2 of 36, Jamison 15.3 of 15). The box says whose men they are.
+                        # The same rule takes the substitutions ESPN tags with no team ("Harrison Barnes
+                        # enters the game for Dewayne Dedmon", Golden State, Apr 2014), which were dropped.
+                        # One that names a man from each side is no team's change: the one in 25 seasons
+                        # (BOS, Apr 27 2003, "Al Harrington enters the game for Eric Williams") had seated
+                        # Harrington, a Pacer, in Boston's five; without it Williams plays 30.9 of his 31.
                         owner = q["team"]
                         if len(ids) >= 2 and team_of[ids[0]] == team_of[ids[1]] and team_of[ids[0]] in on:
                             owner = team_of[ids[0]]
+                        elif len(ids) >= 2 and team_of[ids[0]] != team_of[ids[1]]:
+                            owner = None
                         if owner == t and len(ids) >= 2:
                             subs.append((ids[0], ids[1]))
                     if not subs:
