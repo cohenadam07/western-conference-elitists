@@ -438,3 +438,36 @@ test('1.0.2: two players of one surname on a chart are named apart, as in CBB Sa
   assert.equal(new Set(men.map(nl)).size, men.length, 'every label on the chart is different')
   for (const re of [/const nl = labeler\(men\.map\(pname\)\), name = p => nl\(pname\(p\)\);/, /const unames = ids => shortNames\(ids\.map\(pname\)\);/, /const mvl = labeler\(/, /const dvl = labeler\(all\.map\(r => r\[2\]\)\);/]) assert.match(html, re)
 })
+
+test('B129: a career record says how many of his seasons it adds up, and a coach with none on file reads none', async () => {
+  // Dec 2026: the W-L added up only the seasons with a record on file and said nothing: Jay Wright read 519-197 over
+  // 28 seasons (his 7 at Hofstra have none; the books say 642-282) and Ray Meyer 0-0 over 42.
+  const recS = (p) => new Set((p.records || []).filter((x) => x.w != null).map((x) => x.season)).size
+  const allS = (p) => new Set((p.records || []).map((x) => x.season)).size
+  const some = Object.values(pages).filter((p) => p.records && recS(p) > 0 && recS(p) < allS(p)).sort((a, b) => (allS(b) - recS(b)) - (allS(a) - recS(a)) || (a.id < b.id ? -1 : 1))
+  const none = Object.values(pages).filter((p) => p.records && p.records.length > 1 && recS(p) === 0).sort((a, b) => allS(b) - allS(a) || (a.id < b.id ? -1 : 1))
+  assert.ok(some.length > 100 && none.length > 100, `${some.length} coaches with a gap, ${none.length} with no record at all`)
+  for (const p of some.slice(0, 5)) {
+    const r = await call('cbb_get_coach_profile', { coach: p.id, group: 'career' })
+    assert.ok(!r.isError, r.text.slice(0, 200))
+    assert.match(r.text, new RegExp(`in the ${recS(p)} of his ${allS(p)} seasons with a record on file`), `${p.name}: ${r.text.split('\n')[2]}`)
+    assert.equal(r.structuredContent.all_time.seasons_with_record, recS(p))
+  }
+  for (const p of none.slice(0, 5)) {
+    const r = await call('cbb_get_coach_profile', { coach: p.id, group: 'career' })
+    const line = r.text.split('\n').find((x) => x.startsWith('Head coach'))
+    assert.match(line, new RegExp(`no record on file for his ${allS(p)} seasons`), `${p.name}: ${line}`)
+    assert.doesNotMatch(line, /0–0/, `${p.name}: ${line}`)
+  }
+  const page = readFileSync(path.join(ROOT, 'public', 'college-basketball-coaching-savant.html'), 'utf8')
+  assert.ok(page.includes('OF ${at.seasons} SEASONS') && page.includes('No record on file for any of his'), 'the page names the gap on the statline')
+  // the search box and the tree read the index's all_rec_seasons through recLine
+  const m = page.match(/function recLine\(r\)\{[\s\S]*?\n\}/)
+  assert.ok(m, 'recLine is on the page')
+  const recLine = new Function(`${m[0]}; return recLine`)()
+  assert.equal(recLine({ all_w: 519, all_l: 197, all_seasons: 28, all_rec_seasons: 21 }), '519–197 in 21 of 28 seasons')
+  assert.equal(recLine({ all_w: 0, all_l: 0, all_seasons: 42, all_rec_seasons: 0 }), '42 seasons, no record on file')
+  assert.equal(recLine({ all_w: 264, all_l: 177, all_seasons: 14, all_rec_seasons: 14 }), '264–177, 14 seasons')
+  assert.equal(recLine({ all_w: 264, all_l: 177, all_seasons: 14 }), '264–177, 14 seasons')     // an index before the count
+  assert.ok(!/\$\{c\.all_w\}–\$\{c\.all_l\}, \$\{c\.all_seasons\} seasons/.test(page) && !/\$\{r\.all_w\}–\$\{r\.all_l\}, \$\{r\.all_seasons\} season/.test(page), 'no W–L over every season left on the page')
+})

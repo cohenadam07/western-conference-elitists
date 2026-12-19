@@ -157,15 +157,49 @@ test('every connector value equals the page\'s math', async () => {
 test('RAPM says it is early, on the page and through the connector', async () => {
   assert.match(reg.rapm_early, /pools 2024-25 onward/)
   assert.match(reg.rapm_early, /firms up as the season goes/)
-  for (const k of ['rapm', 'rapm_o', 'rapm_d']) assert.ok(byKey[k].note.includes(reg.rapm_early), `${k} explainer`)
+  for (const k of ['rapm', 'rapm_o', 'rapm_d']) assert.ok(byKey[k].note.includes(reg.rapm_pool), `${k} explainer`)
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
   assert.match(html, /REG\.rapm_early/)
-  const s = idx.default_season
+  const s = idx.seasons.find((x) => x.final === false).season
   const d = read(`s/${s}.json`)
   const p = d.players.find((x) => x[M.COL.qual])
   const a = await call('cbb_get_player_profile', { player: p[0], season: s })
   for (const st of a.stats.filter((x) => x.key.startsWith('rapm'))) assert.equal(st.early, reg.rapm_early)
   assert.equal((await call('cbb_leaderboard', { stat: 'rapm', season: s })).early, reg.rapm_early)
+})
+
+// B59 (Dec 2026): Cameron Boozer's 2025-26 card said his RAPM "firms up as the season goes", months after it ended,
+// and With/Without read "With Cameron Boozer, without nobody".
+test('a finished season says its RAPM is final, and With/Without names only the side asked for', async () => {
+  const full = async (name, args) => {
+    const r = await client.callTool({ name, arguments: args })
+    assert.ok(!r.isError, `${name}: ${r.content?.[0]?.text}`)
+    return { ...r.structuredContent, text: r.content[0].text }
+  }
+  assert.ok(!/firms up/.test(reg.rapm_final) && /Final/.test(reg.rapm_final), reg.rapm_final)
+  for (const x of idx.seasons) assert.equal(typeof x.final, 'boolean', `${x.season} final`)
+  assert.ok(idx.seasons.filter((x) => !x.final).length <= 1, 'at most one season in progress')
+  const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
+  assert.match(html, /REG\.rapm_final/)
+  assert.ok(!/esc\(REG\.rapm_early\)/.test(html), 'the page prints the note for the season shown, not the early one always')
+  const s = idx.seasons.filter((x) => x.final && x.court).at(-1).season
+  const d = read(`s/${s}.json`)
+  const p = d.players.find((x) => x[M.COL.qual])
+  const a = await full('cbb_get_player_profile', { player: p[0], season: s })
+  const rs = a.stats.filter((x) => x.key.startsWith('rapm'))
+  assert.equal(rs.length, 3)
+  for (const st of rs) assert.equal(st.early, reg.rapm_final)
+  assert.ok(a.text.includes(`RAPM: ${reg.rapm_final}`) && !/firms up/.test(a.text), a.text.split('\n').find((l) => l.startsWith('RAPM')))
+  assert.equal((await call('cbb_leaderboard', { stat: 'rapm', season: s })).early, reg.rapm_final)
+  const team = a.player.team_id, man = a.player.name
+  const w = await full('cbb_lineups', { team, season: s, size: 5, with: [man] })
+  assert.ok(w.with_without.possessions > 0)
+  const line = (x) => x.text.split('\n').find((l) => /^With|^Without/.test(l))
+  assert.ok(line(w).startsWith(`With ${man} on the floor:`) && !/nobody|anyone/.test(line(w)), line(w))
+  const wo = await full('cbb_lineups', { team, season: s, size: 5, without: [man] })
+  assert.ok(line(wo).startsWith(`Without ${man} on the floor:`) && !/anyone/.test(line(wo)), line(wo))
+  const both = await full('cbb_lineups', { team, season: s, size: 5, with: [man], without: [d.players.find((x) => x[M.COL.team] === p[M.COL.team] && x[0] !== p[0])[M.COL.name]] })
+  assert.match(line(both), new RegExp(`^With ${man}, without `))
 })
 
 test('the raw archive stays off GitHub, and rung 2 travels encrypted', () => {
