@@ -636,3 +636,29 @@ test('close check: the closing mid against how often YES hit, by pre-tip drift',
   assert.equal(M.driftBucket(-0.02), 'fell 2c+'); assert.equal(M.driftBucket(0.019), 'within 2c')
   const m = M.mergeCloseAgg(M.emptyCloseAgg(), a); assert.equal(m['fell 2c+'].n, 2)
 })
+
+test('Novig twins: same bet, Novig price, no fee, the same edge and quote rules', async () => {
+  const { quoteFromBook, nvPlayer, isNovigArm } = await import('../../api/analytics/_edge-novig.js')
+  // Every resting order is a bid: Over ask = 1 - best Under bid.
+  const mk = { over: 'O', under: 'U' }
+  const q = quoteFromBook({ orders: { O: [{ price: '0.455', qty: 500 }, { price: '0.45', qty: 9 }], U: [{ price: '0.50', qty: 300 }] } }, mk)
+  assert.deepEqual(q, { bid: 0.455, ask: 0.5, bidSize: 500, askSize: 300 })
+  assert.equal(quoteFromBook({ orders: { O: [{ price: '0.4', qty: 1 }] } }, mk), null)
+  assert.equal(nvPlayer({ description: 'Saddiq Bey 13.5 POINTS', strike: '13.5' }), 'Saddiq Bey')
+  assert.ok(isNovigArm('nv:model') && !isNovigArm('model'))
+  const bet = (side, p) => ({ arm: 'model', ticker: 'T', side, p, price: 0.52, fee: M.takerFee(0.52), stat: 'pts', k: 25, player: 'X' })
+  const quotes = new Map([['T', { id: 'n1', bid: 0.455, ask: 0.5, bidSize: 500, askSize: 300 }]])
+  // YES at Novig's ask 50c with p = 0.56: edge 6c, no fee -> kept, cheaper than Kalshi's 52c + fee.
+  const [t] = M.novigTwins([bet('yes', 0.56)], quotes)
+  assert.equal(t.arm, 'nv:model'); close(t.price, 0.5); assert.equal(t.fee, 0); close(t.edge, 0.06); assert.equal(t.depth, 300)
+  assert.ok(t.kalshiCost > t.price)
+  // NO at 1 - 45.5c = 54.5c needs 1 - p - 0.545 >= 3c.
+  assert.equal(M.novigTwins([bet('no', 0.42)], quotes)[0].price, 0.545) // edge 3.5c
+  assert.equal(M.novigTwins([bet('no', 0.43)], quotes).length, 0) // edge 2.5c
+  // A wide Novig book (spread over 10c) gets no twin.
+  assert.equal(M.novigTwins([bet('yes', 0.9)], new Map([['T', { bid: 0.34, ask: 0.745 }]])).length, 0)
+  // Real rules on Novig: whole contracts, no fee.
+  const pf = M.buildPortfolios([{ key: 'G', date: '2026-12-03', tip: '2026-12-04T00:00:00Z', bets: [['nv:model', 'T', 'yes', 0.06, 0.5, 1, 0.5, null]] }], null, { ...M.SHADOW, start: 3000 }, ['nv:model'])
+  assert.equal(pf.arms['nv:model'].fees, 0); assert.equal(pf.arms['nv:model'].contracts, 90) // $45 at 50c
+  close(pf.arms['nv:model'].realized, 3045)
+})
