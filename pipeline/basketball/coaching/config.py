@@ -32,7 +32,10 @@ def S(key, label, group, kind, unit, lower, thr, first, what, formula, source, s
 
 STATS = [
     # ---------------------------------------------------------------- record
-    S("winpct", "Win %", "record", "good", "pct1", False, 82, "1946-47", "Regular-season winning percentage.", "W ÷ (W + L)", f"{BR} coach records", "Hatched under 82 games."),
+    # B64 (Dec 2026): the card's Win % is the games from 1996-97 (modules.season_values reads the coach-team-seasons),
+    # credited as the record books do since B27; until then this said 1946-47 and Basketball-Reference, which is the
+    # header's all-time Win %, so a coach with seasons before 1996-97 read two different numbers under one explainer.
+    S("winpct", "Win %", "record", "good", "pct1", False, 82, "1996-97", "Regular-season winning percentage in the games from 1996-97, an acting coach's games credited to the man he stood in for, as the record books do. The W–L and Win % at the top of his page are his whole record, with Basketball-Reference's seasons before 1996-97.", "W ÷ (W + L)", LOGS, "Hatched under 82 games."),
     S("net", "Net rating", "record", "good", "sgn1", False, 82, "1996-97", "Points scored minus points allowed per 100 possessions in his games.", "100 × (PTS − opp PTS) ÷ possessions", f"{ESPN}; the NBA's team tables before", "Hatched under 82 games."),
     S("adj_net", "Luck-adjusted net", "record", "good", "sgn1", False, 82, "2002-03", "Net rating with opponents' 3P% and FT% set to league average, the same adjustment the Teams tab makes.", "Net + 100 × (3 × (opp 3PM − opp 3PA × lg 3P%) + (opp FTM − opp FTA × lg FT%)) ÷ possessions", ESPN, "Hatched under 82 games."),
     S("w_talent", "Wins above talent", "record", "good", "sgn1", False, 82, "2003-04", "Wins per 82 games beyond what his roster's prior-season impact predicted, before he touched it.", "Actual wins − expected wins; expected from the talent line (expect.py), fitted out of sample", f"{ARCH}; the model in expect.py", "Hatched under 82 games."),

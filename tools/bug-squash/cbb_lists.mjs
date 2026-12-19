@@ -88,3 +88,55 @@ test('the Parquet build\'s checksum without a copy of the rows equals the checks
   assert.equal(checksum(k, got, { conv }), checksum(k, got.map((r) => r.map(conv))))
   assert.equal(checksum(k, [[big, 'a; b', null, 1.5]], { lead: '2025-26', conv }), checksum(k, [['2025-26', '7', 'a; b', null, 1.5]]))
 })
+test('B57: a team\'s lineups say how much of its season they cover, counted again from the season\'s games file', async () => {
+  // Until Dec 2026 nothing said so: Providence's 2024-25 lineups read as its season from 24 of its 32 D1 games, and
+  // one team's from 8 of 31. The games file (lineup_ok, non_d1, ot) is a second source for the counts; the minutes
+  // are the fives' seconds, garbage time out, which never exceed the tracked games' minutes.
+  const { tools } = await import('../../api/_cbb.js')
+  const run = tools.find((t) => t.name === 'cbb_lineups').run
+  const page = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
+  assert.equal((page.match(/'\+covTxt\+'/g) || []).length, 2, 'the page names the coverage on Most-used lineups and on With / Without')
+  let n = 0, low = 1
+  for (const s of idx.seasons.map((x) => x.season).filter((x) => x >= '2024-25')) {
+    const g = read(`games/${s}.json`), c = Object.fromEntries(g.cols.map((k, i) => [k, i]))
+    const by = new Map()
+    for (const r of g.rows) {
+      if (r[c.non_d1]) continue
+      for (const t of [r[c.home], r[c.away]]) {
+        const a = by.get(String(t)) || { games: 0, tracked: 0, min: 0 }
+        a.games++; a.tracked += r[c.lineup_ok] ? 1 : 0; a.min += 40 + 5 * (r[c.ot] || 0); by.set(String(t), a)
+      }
+    }
+    for (const t of read(`teams/${s}.json`).teams) {
+      if (!existsSync(path.join(ROOT, 'public', 'cbb', 't', s, `${t.id}.json.gz`))) continue
+      const out = await run({ team: t.id, season: s, size: 5 })
+      const cv = out.structured.coverage, want = by.get(String(t.id))
+      if (!want) continue                      // a team with no D1 game in the games file
+      assert.ok(cv, `${s} ${t.name}: no coverage`)
+      assert.deepEqual([cv.games, cv.d1_games, cv.d1_minutes], [want.tracked, want.games, want.min], `${s} ${t.name}`)
+      assert.ok(cv.minutes <= 40.0001 * cv.games + 5 * 60 && cv.minutes <= cv.d1_minutes + 0.05, `${s} ${t.name}: ${cv.minutes} minutes from ${cv.games} games`)
+      assert.match(out.text, new RegExp(`From ${cv.games} of ${cv.d1_games} D1 games`), `${s} ${t.name}: the text says it`)
+      if (cv.share != null) low = Math.min(low, cv.share)
+      n++
+    }
+  }
+  assert.ok(n > 1000, `${n} team-seasons`)
+  assert.ok(low < 0.3, `the lowest coverage, ${low}, is the one the bug was found with`)
+})
+test('a shortened name never keeps the comma before its suffix, on the three pages that shorten names', async () => {
+  // Dec 2026: "Wesley Cardet, Jr." shortened to "Cardet," and Providence's units read "Joseph, Floyd, Cardet,, Pierre, ...".
+  await import('../../public/savant-cbb.js')
+  const M = globalThis.SavantCBB
+  assert.equal(M.surname('Wesley Cardet, Jr.'), 'Cardet')
+  assert.equal(M.surname('Patrick Ngongba II'), 'Ngongba')
+  const u = M.unitNames(['Bensley Joseph', 'Corey Floyd Jr.', 'Wesley Cardet, Jr.', 'Jayden Pierre', 'Christ Essandoko'])
+  assert.deepEqual(u, ['Joseph', 'Floyd', 'Cardet', 'Pierre', 'Essandoko'])
+  for (const f of ['tools/savant-bcoaching/page-src/02-core.js', 'tools/savant-cbcoaching/page-src/02-core.js']) {
+    const src = readFileSync(path.join(ROOT, f), 'utf8')
+    const m = src.match(/const LAST_SUFFIX = [^\n]*?;\s*const last = n => \{.*?\};/)
+    assert.ok(m, `${f}: the surname rule moved; point this check at it`)
+    const last = new Function(`${m[0]}; return last`)()
+    assert.equal(last('Wesley Cardet, Jr.'), 'Cardet', f)
+    assert.equal(last('Jaren Jackson Jr.'), 'Jackson', f)
+  }
+})
