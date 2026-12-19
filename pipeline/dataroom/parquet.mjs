@@ -148,6 +148,9 @@ export async function sourceChanged(sport, table, season, entry) {
   const held = entry && entry.seasons[season]
   if (!held || !held.sha256) return null
   const t = await sourceFor(sport, table).read(season)
+  const names = entry.columns.map(([c]) => c)
+  const extra = t.columns.filter((c) => !names.includes(c) && !(c === 'season' && !entry.own_season))
+  if (extra.length) return `its source has columns the stored schema lacks: ${extra.join(', ')}`   // a write with --widen takes them in
   const rows = storedRows(entry, season, t)
   if (rows.length !== held.rows) return `${held.rows} rows held, ${rows.length} in its source`
   return checksum(storedKinds(entry), rows) === held.sha256 ? null : 'its values differ from its source'

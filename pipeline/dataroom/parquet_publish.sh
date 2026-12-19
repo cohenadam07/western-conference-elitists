@@ -129,7 +129,7 @@ for (const t of tables) {
     try {
       const why = await sourceChanged(sport, t, s, man.tables[key])
       if (why) { stale.push([0, t, s]); (changed[key] = changed[key] || [[], why])[0].push(s) }
-    } catch (e) { unchecked.push(key + ' ' + s + ' (' + String(e.message || e).slice(0, 80) + ')') }
+    } catch (e) { unchecked.push(key + ' ' + s + ' (' + String(e.message || e).replace(/\s+/g, ' ').slice(0, 80) + ')') }
   }
   if (skipped) unchecked.push(key + ' (over ' + maxCheckRows + ' rows a season, not read)')
   rows.push([t, cur, missing])
@@ -146,7 +146,14 @@ console.log('#CHANGED ' + Object.values(changed).reduce((n, [ss]) => n + ss.leng
 console.log('#UNCHECKED ' + unchecked.length + ' ' + (unchecked.join('; ') || 'none'))
 console.log('#FRESH ' + (over ? rows.filter(([t, cur]) => !((man.tables[sport + '.' + t] || {}).seasons || {})[cur]).length : fresh))
 console.log('#BACKFILL ' + files + ' ' + Math.round(bytes) + ' ' + (over ? 1 : 0) + ' ' + (detail.join('; ') || 'none'))
-process.exit(0)" "$SPORT" "$ONLY" "$BACKFILL_MAX_FILES" "$BACKFILL_MAX_MB" "$BACKFILL_BYTES_PER_ROW" "$STALE_MAX_FILES" "$CHECK_MAX_ROWS" 2>/dev/null)
+process.exit(0)" "$SPORT" "$ONLY" "$BACKFILL_MAX_FILES" "$BACKFILL_MAX_MB" "$BACKFILL_BYTES_PER_ROW" "$STALE_MAX_FILES" "$CHECK_MAX_ROWS" 2>"$OUT/plan.err")
+# The plan's last line is #BACKFILL. Without it the plan died (out of memory, an exception, a kill): until Dec 2026 that
+# read as "no tables", the run wrote nothing, not even the season in progress, and checked in a success.
+if ! grep -q '^#BACKFILL ' <<< "$PLAN"; then
+  warn "Parquet: the $SPORT plan failed ($(tail -1 "$OUT/plan.err" 2>/dev/null | tr -d '\r' | cut -c1-200)); nothing was written"
+  [ -n "$DRY_RUN" ] && rm -rf "$OUT"
+  exit 0
+fi
 PAIRS=$(grep -v '^#' <<< "$PLAN")
 read -r _ BF_FILES BF_BYTES BF_OVER BF_DETAIL <<< "$(grep '^#BACKFILL ' <<< "$PLAN")"
 read -r _ ST_ALL ST_NOW ST_CHANGED <<< "$(grep '^#STALE ' <<< "$PLAN")"
