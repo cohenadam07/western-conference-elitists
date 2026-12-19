@@ -22,6 +22,7 @@ import json
 import os
 import sys
 import time
+from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -67,27 +68,37 @@ def espn_ids():
 
 def nba_game_index(season):
     """{(date, home franchise): (nba game id, season type, away franchise)} from the engine's cached
-    LeagueGameLog tables. A game is two rows there, one per team: the "vs." row is the home side and
-    the "@" row of the same game id the away side."""
-    import pandas as pd
+    LeagueGameLog tables (or the Mac's upload of them in the cloud: registry._log_table, B77). A game is two
+    rows there, one per team: the "vs." row is the home side and the "@" row of the same game id the away side."""
+    import registry as RG
     import savant_engine as E
     out = {}
     for st in ("Regular Season", "Playoffs"):
         key = E._key("LeagueGameLog", dict(season=season, season_type_all_star=st, player_or_team_abbreviation="T"), 0)
-        p = os.path.join(SAVANT, "cache", key + ".json")
-        if not os.path.exists(p):
+        df = RG._log_table(key)
+        if df is None or not len(df):
             continue
-        df = pd.read_json(p)
-        home, away = {}, {}
+        home, away = {}, defaultdict(list)
         for r in df.itertuples(index=False):
             gid = str(r.GAME_ID).zfill(10)
             fr = TM.FRANCHISES.get(int(r.TEAM_ID)) or TM.franchise(r.TEAM_ABBREVIATION)
             if "vs." in str(r.MATCHUP):
                 home[gid] = (str(r.GAME_DATE)[:10], fr)
             else:
-                away[gid] = fr
+                away[gid].append((str(r.GAME_DATE)[:10], fr))
         for gid, (day, fr) in home.items():
-            out[(day, fr)] = (gid, st, away.get(gid))
+            out[(day, fr)] = (gid, st, away[gid][0][1] if away.get(gid) else None)
+        # B76 (Dec 2026): the NBA logs its neutral-site games (Mexico City, Paris, Berlin, London, the Cup's Las
+        # Vegas rounds) with both teams as visitors, "DEN @ IND" and "IND @ DEN", so the game had no home row and
+        # no entry here: the ESPN game never got its NBA id, nor did its stints, and nba.player_game_onoff left
+        # game_id null for five regular-season games in each of 2024-25 and 2025-26. Such a game is listed under
+        # both teams; join_nba_ids checks the pair either way round, so either finds it.
+        for gid, sides in away.items():
+            if gid in home or len(sides) != 2:
+                continue
+            (day, a), (_, b) = sides
+            out[(day, a)] = (gid, st, b)
+            out[(day, b)] = (gid, st, a)
     return out
 
 
