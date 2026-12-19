@@ -46,7 +46,7 @@ let tool
 before(async () => {
   await new Promise((r) => cdn.listen(0, '127.0.0.1', r))
   process.env.SAVANT_API_ORIGIN = `http://127.0.0.1:${cdn.address().port}`
-  const all = [...(await import('../../api/_basketball-lists.js')).tools, ...(await import('../../api/_fantasy.js')).tools]
+  const all = [...(await import('../../api/_basketball-lists.js')).tools, ...(await import('../../api/_fantasy.js')).tools, ...(await import('../../api/_bcoaching.js')).tools]
   tool = (name) => all.find((t) => t.name === name)
 })
 after(() => { cdn.close(); rmSync(dist, { recursive: true, force: true }) })
@@ -95,4 +95,29 @@ test('B50: nba_lineups sorted by minutes says "sorted by minutes", and the other
   assert.match((await run('raw')).text, /sorted by raw net\./)
   assert.match((await run('sample_adjusted')).text, /sorted by sample-adjusted net\./)
   assert.match((await run('luck_adjusted')).text, /sorted by luck-adjusted net\./)
+})
+
+// ---- B75 ----------------------------------------------------------------------------------------------------------
+// A season's rotation counts only the games ESPN's play-by-play covers, and nothing said so: Steve Kerr's 2015-16 read
+// "51 games" (of 82) and Stephen Curry's "over 49 games".
+test('B75: the coach profile says how many of his games the rotation covers, and only when it is short', async () => {
+  const run = (season) => tool('nba_get_coach_profile').run({ coach: 'Steve Kerr', group: 'rotation', season })
+  const short = await run('2015-16')
+  assert.match(short.text, /2015-16 GSW, 51 of his 82 regular-season games \(ESPN's play-by-play does not cover the other 31, so they have no rotation data\):/)
+  assert.equal(short.structured.rotation.regular_season_games, 82)
+  assert.equal(short.structured.rotation.games_without_play_by_play, 31)
+  const full = await run('2016-17')
+  assert.match(full.text, /2016-17 GSW, 82 games:/)
+  assert.doesNotMatch(full.text, /play-by-play does not cover/)
+  assert.equal(full.structured.rotation.games_without_play_by_play, 0)
+})
+
+test('B75: a player\'s rotation view says the same', async () => {
+  const run = (season) => tool('nba_player_splits').run({ player: 'Stephen Curry', season, view: 'rotation' })
+  const short = await run('2015-16')
+  assert.match(short.text, /over \d+ games \(\d+ starts\), of the 51 of Steve Kerr's 82 regular-season games that ESPN's play-by-play covers \(the other 31 have no rotation data\)\./)
+  assert.equal(short.structured.rotation.coach_games, 82)
+  assert.equal(short.structured.rotation.coach_games_with_play_by_play, 51)
+  const full = await run('2016-17')
+  assert.doesNotMatch(full.text, /play-by-play covers/)
 })
