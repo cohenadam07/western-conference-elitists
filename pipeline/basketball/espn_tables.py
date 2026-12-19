@@ -595,7 +595,17 @@ def parse_game(g):
                     subs = []
                     for q in pplays[pi:k]:
                         ids = [a for a in q["ath"] if a in team_of]
-                        if q["team"] == t and len(ids) >= 2:
+                        # B145 (Dec 2026): a substitution is made by the team its two men are on. ESPN's
+                        # 2012-13 feed has substitutions tagged with the other team and another play's text
+                        # (LAL at home to DAL, Oct 30 2012, 7:38 of the 2nd: "Rodrigue Beaubois makes three
+                        # point jumper", tagged DAL, its athletes Metta World Peace and Antawn Jamison).
+                        # Applied to Dallas it seated World Peace in Dallas's five and kept Jamison on for
+                        # the Lakers; applied to the Lakers both men's minutes come out at the box score's
+                        # (World Peace 36.2 of 36, Jamison 15.3 of 15). The box says whose men they are.
+                        owner = q["team"]
+                        if len(ids) >= 2 and team_of[ids[0]] == team_of[ids[1]] and team_of[ids[0]] in on:
+                            owner = team_of[ids[0]]
+                        if owner == t and len(ids) >= 2:
                             subs.append((ids[0], ids[1]))
                     if not subs:
                         continue

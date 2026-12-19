@@ -145,6 +145,12 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant stints {season}: {p}")
         return 4
     print(f"  Data Room stints {season}: every stints_ok game's stints add up to its final score, five a side")
+    problems = sides_check(proc)
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant stints {season}: {p}")
+        return 4
+    print(f"  stints {season}: every man in a five is one the game's box score lists for that team (B145)")
     problems = rotation_check(os.path.join(public, "bcs", "data", "rotation", f"{season}.json.gz"),
                               os.path.join(public, "bcs", "data", "stints", f"{season}.json.gz"))
     if problems:
@@ -680,6 +686,31 @@ def game_ids_check(path, proc):
         out.append(f"regular-season final {g} has no row")
     for g in sorted(have - want):
         out.append(f"regular-season row {g} is not a final the refresh read")
+    return out
+
+
+def sides_check(proc):
+    """Men seated in the other team's five (B145): in each stint with time on it, every man in the home
+    five that the game's box score lists is listed for the home team, and so for the away five. A man the
+    box leaves out is not judged (B13: ESPN's box sometimes drops a man who played). ESPN's 2012-13 feed
+    typed some plays as substitutions with the other team's men in them, which seated a Laker in Dallas's
+    five (Oct 30 2012); 104 seats in 23 games of 2012-13, and one 2002-03 playoff game, before the fix,
+    none after, and none in any season's parse since 2013-14."""
+    out = []
+    for g in (proc or {}).get("games", []):
+        box = {str(k): v.get("team") for k, v in g.get("players", {}).items()}
+        # the box score's teams are ESPN's code of the day (SEA in 2002-03); g["home"] is the franchise's
+        espn = {bool(t.get("home")): t.get("espn") for t in (g.get("team") or {}).values()}
+        home, away = espn.get(True) or g["home"], espn.get(False) or g["away"]
+        for s in g.get("stints") or []:
+            if s[1] - s[2] <= 0:
+                continue
+            for five, side in ((s[3], home), (s[4], away)):
+                for pid in five:
+                    t = box.get(str(pid))
+                    if t is not None and t != side:
+                        name = (g["players"].get(str(pid)) or g["players"].get(pid) or {}).get("name") or pid
+                        out.append(f"game {g.get('gid')} ({g.get('date')}): {name} ({t}) in {side}'s five, period {s[0]}, {s[1] - s[2]:.0f} seconds")
     return out
 
 
