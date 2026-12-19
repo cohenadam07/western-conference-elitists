@@ -5335,6 +5335,15 @@ function lbRenderPlayers(){
      tiny denominator produces extreme rates in both directions. "Settled" holds the list
      to players who have enough of the metric's own denominator to mean it; "Everyone"
      shows the rest, dimmed and starred rather than silently mixed in. */
+  /* Fewer than five qualified men at the position have the stat (B100): nobody's short sample
+     is estimated and estPool() is empty, so the board runs in the order of the numbers
+     themselves. It says so, and keeps the low-sample marks, as the connector's note does. */
+  var estHave=0;
+  if(useEst&&!estPool(LB.rank,LB.pos,LB.season).length){
+    var sps=seasonPlayers(LB.season);
+    for(var q=0;q<sps.length;q++){ var pq=sps[q]; if(pq.qualified&&pq.pos===LB.pos&&!miss(pq.m[LB.rank])) estHave++; }
+  }
+  var estShort=estHave>0;
   var thin=all.filter(function(p){ return !sampleOf(p,m).ok; });
   var strictOnly=!formWin&&(LB.sample==='settled'||(LB.sample==='est'&&!useEst));
   var rows = strictOnly ? all.filter(function(p){ return sampleOf(p,m).ok; }) : all;
@@ -5365,7 +5374,9 @@ function lbRenderPlayers(){
   }
   var cols=LB.cols.filter(function(k){ return MBY[k]&&MBY[k].pos.indexOf(LB.pos)>=0&&eraOK(MBY[k],LB.season); });
   var head='<thead><tr><th>#</th><th>Player</th><th>Tm</th>'
-    +(useEst?'<th title="Where his '+esc(m.label).toLowerCase()+' is likely to settle: what he has done so far, pulled toward what is normal at his position and toward his own last season by how little there is so far. The board is ranked on this.">Likely to settle</th>':'')
+    +(useEst?(estShort
+      ?'<th title="Too few qualified '+esc(COHORT_WORD[LB.pos]||LB.pos)+' have a number for '+esc(m.label)+' to estimate where it will settle, so this is each man\'s own number, unranked.">Likely to settle</th>'
+      :'<th title="Where his '+esc(m.label).toLowerCase()+' is likely to settle: what he has done so far, pulled toward what is normal at his position and toward his own last season by how little there is so far. The board is ranked on this.">Likely to settle</th>'):'')
     +cols.map(function(k){return '<th title="'+esc(((MBY[k].exp||{}).w)||'')+'">'+esc(MBY[k].label)+'</th>';}).join('')
     +'</tr></thead>';
   var anyThin=false;
@@ -5379,7 +5390,7 @@ function lbRenderPlayers(){
       var ev=estOf(p), ep=pctOf(ev,estPool(LB.rank,LB.pos,LB.season),m.lower);
       ecell='<td style="color:'+lbTextColor(ep)+'">'+esc(LB.display==='pct'?(ep==null?'·':ep):fmt(m.unit,ev))+'</td>';
     }
-    return '<tr class="'+((smp.ok||useEst)?'':'thin')+'"'+(tip?' title="'+esc(tip)+'"':'')+'>'
+    return '<tr class="'+((smp.ok||(useEst&&!estShort))?'':'thin')+'"'+(tip?' title="'+esc(tip)+'"':'')+'>'
       +'<td>'+(i+1)+'</td><td data-id="'+esc(p.id)+'">'+esc(p.name)+'</td>'
       +'<td style="color:'+teamInk(p.team)+'">'+esc(teamAbbr(p.team,String(LB.season)))+'</td>'+ecell
       +cols.map(function(k){
@@ -5392,7 +5403,15 @@ function lbRenderPlayers(){
   }).join('')+'</tbody>';
   var foot='';
   var span=3+cols.length+(useEst?1:0), need=thrFor(m,LB.pos);
-  if(useEst){
+  if(useEst&&estShort){
+    var plural=COHORT_WORD[LB.pos]||LB.pos;
+    foot='<tfoot><tr><td class="lb-foot" colspan="'+span+'">Only '+estHave+' qualified '
+      +esc(estHave===1?plural.replace(/men$/,'man').replace(/ies$/,'y').replace(/s$/,''):plural)+' '+(estHave===1?'has':'have')
+      +' a number for '+esc(m.label)+' in '+esc(LB.season)+', too few to rank where it will settle (that takes 5). '
+      +'So nobody\'s short sample is estimated: the board is in the order of the numbers themselves.'
+      +(anyThin?' Dimmed rows marked <b>*</b> are below '+need+' '+(CFG.denoms[m.den]||m.den)+': the rate is real, the ranking is not yet earned.':'')
+      +'</td></tr></tfoot>';
+  } else if(useEst){
     foot='<tfoot><tr><td class="lb-foot" colspan="'+span+'">Ranked on where each number is likely to settle, not on the raw number. '
       +'A man below '+need+' '+(CFG.denoms[m.den]||m.den)+' is pulled toward what is normal at his position, and toward his own last season, '
       +'by how far short he is. Switch Sample to <b>Everyone</b> for the raw order.</td></tr></tfoot>';

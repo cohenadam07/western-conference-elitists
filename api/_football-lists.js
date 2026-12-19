@@ -93,6 +93,7 @@ const isLow = (r, key) => (r.low || []).includes(key) || (r.xlow || []).includes
 const settleOf = (r, key) => (r.settle && r.settle[key]) || (r.xsettle && r.xsettle[key]) || null
 // A stat fewer than settlePool.min qualified men at the position have (B100): nobody's number
 // is estimated or ranked where it will settle. { have, min }, or null.
+export const onePeer = (w) => String(w).replace(/men$/, 'man').replace(/ies$/, 'y').replace(/s$/, '')
 const shortOf = (file, pos, key) => {
   const sp = file && file.settlePool
   const have = sp && sp.short && sp.short[pos] && sp.short[pos][key]
@@ -152,9 +153,12 @@ export async function leaderboard(args) {
   // Too few have the stat to estimate anyone or rank there: each man keeps his own number, in
   // its own order, and the null percentile says why.
   const short = useEst ? shortOf(file, pos, m.key) : null
-  const shortWhy = short
-    ? `Only ${short.have} qualified ${short.have === 1 ? label.toLowerCase() : peers} ${short.have === 1 ? 'has' : 'have'} a number for ${m.label} in ${season}, too few to rank where it will settle (that takes ${short.min}).`
+  // one man is named from the plural (posLabel gives "Offensive line", "Edge": positions, not men)
+  const shortSays = short
+    ? `Only ${short.have} qualified ${short.have === 1 ? onePeer(peers) : peers} ${short.have === 1 ? 'has' : 'have'} a number for ${m.label} in ${season}, too few to rank where it will settle (that takes ${short.min}).`
     : null
+  // on a row, the value too: with no estimate to give, likely_to_settle.value is his own number
+  const shortWhy = short ? `${shortSays} The value is his own number, not an estimate.` : null
   const thin = all.filter((r) => isLow(r, m.key))
   const pick = strict ? all.filter((r) => !isLow(r, m.key)) : all
   const estOf = (r) => { if (!isLow(r, m.key)) return cell(r, m.key)[0]; const e = settleOf(r, m.key); return e ? e[0] : cell(r, m.key)[0] }
@@ -189,7 +193,7 @@ export async function leaderboard(args) {
     : win
       ? `Each player's last ${args.window} games, reaching back into last season where he has played fewer this year, against every qualified ${label.toLowerCase()}'s same stretch. A window has no settled or unsettled: everyone who qualifies is shown, and a short window is form, not who a player is.`
       : `Qualified ${peers} only. The percentile is ${basis === 2 ? 'against every qualified season at the position since the stat was first tracked' : `against qualified ${peers} in ${season}`}.`)
-  if (short) notes.push(`${shortWhy} So nobody's short sample is estimated: the board is in the order of the numbers themselves, with no likely-to-settle percentile.${shown.some((r) => r.low_sample) ? ` Rows marked low sample are below ${thrOf(m, pos)} ${meta.denoms[m.den] || m.den}: the rate is real, the ranking is not yet earned.` : ''}`)
+  if (short) notes.push(`${shortSays} So nobody's short sample is estimated: the board is in the order of the numbers themselves, with no likely-to-settle percentile.${shown.some((r) => r.low_sample) ? ` Rows marked low sample are below ${thrOf(m, pos)} ${meta.denoms[m.den] || m.den}: the rate is real, the ranking is not yet earned.` : ''}`)
   else if (useEst) notes.push(`Ranked on where each number is likely to settle, not on the raw number: a man below ${thrOf(m, pos)} ${meta.denoms[m.den] || m.den} is pulled toward what is normal at his position and toward his own last season, by how far short he is. sample "everyone" gives the raw order.`)
   else if (strict && thin.length) notes.push(`${thin.length} player${thin.length === 1 ? '' : 's'} hidden: fewer than ${thrOf(m, pos)} ${meta.denoms[m.den] || m.den}, the point where ${m.label.toLowerCase()} stops wobbling. sample "everyone" shows them, marked.`)
   else if (shown.some((r) => r.low_sample)) notes.push(`Rows marked low sample are below ${thrOf(m, pos)} ${meta.denoms[m.den] || m.den}: the rate is real, the ranking is not yet earned.`)

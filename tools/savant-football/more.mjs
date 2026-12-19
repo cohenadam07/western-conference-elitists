@@ -745,27 +745,27 @@ test('2.3.1: a team page and its tool name every head coach of the season, with 
 // 60 targets it needs. Fewer than five is too few for posStat() to average, so nobody got an
 // estimate, and each number was ranked among the two settled ones alone: Kyren Williams's 2.84
 // (58 targets) came out 1st and Christian McCaffrey's 2.85 25th, on the page and in the
-// connector. The same shape, built from scratch so a nightly refresh cannot move it: six
-// qualified backs, all with yards per carry on a full sample, four with a RACR, two of those short.
-test('B100: a stat too few qualified players have is not ranked where it will settle, on the page or in the connector, and the board says why', async () => {
+// connector. The same shape, built from scratch: qualified backs, all with yards per carry on a
+// full sample, some with a RACR. The thresholds the test depends on are pinned here, not read from
+// the nightly file, so a refresh that moves them cannot move the test.
+const b100Back = (n, name, team, tgt, racr, ypc) => ({
+  id: `B100-${n}`, name, team, pos: 'RB', rawpos: 'RB', qualified: true,
+  m: { g: 12, car: 14, ypc, tgt: tgt / 12, ...(racr == null ? {} : { racr }) },
+  d: { g: 12, car: 168, tgt },
+})
+async function b100Board(players, o = {}) {
+  const { pos = 'RB', stat = 'racr', ctl: ctlKey = 'ypc', pins = [['racr', 'tgt', 60], ['ypc', 'car', 100]] } = o
   const cur = readJson('football-savant-current.json')
   const season = '2026'
-  const back = (n, name, team, tgt, racr, ypc) => ({
-    id: `B100-${n}`, name, team, pos: 'RB', rawpos: 'RB', qualified: true,
-    m: { g: 12, car: 14, ypc, tgt: tgt / 12, ...(racr == null ? {} : { racr }) },
-    d: { g: 12, car: 168, tgt },
-  })
-  const players = [
-    back(1, 'Back One', 'LV', 80, 7.1625, 4.9),
-    back(2, 'Back Two', 'SF', 70, 2.85, 4.4),
-    back(3, 'Back Three', 'LA', 58, 2.8416, 4.3),   // short of 60 targets, as Kyren Williams was
-    back(4, 'Back Four', 'SEA', 17, 1.5556, 4.1),   // and as Jadarian Price was, on 17
-    back(5, 'Back Five', 'BUF', 6, null, 4.6),      // no RACR, like the other 62
-    back(6, 'Back Six', 'KC', 5, null, 3.9),
-  ]
+  const cfg = JSON.parse(JSON.stringify(cur.cfg))
+  const pin = (key, den, thr) => {
+    const mt = cfg.metrics.find((x) => x.key === key)
+    assert.ok(mt && mt.pos.includes(pos), `${key} is no longer a ${pos} stat`)
+    Object.assign(mt, { den, thr }); delete mt.thrp
+  }
+  for (const [key, den, thr] of pins) pin(key, den, thr)
   const block = cur.data[Object.keys(cur.data)[0]]
-  const archive = { seasons: [season], generated: cur.generated, source: cur.source, cfg: cur.cfg, data: { [season]: { ...block, week: 12, players } } }
-
+  const archive = { seasons: [season], generated: cur.generated, source: cur.source, cfg, data: { [season]: { ...block, week: 12, players } } }
   // the connector's files, built from the fixture by the real writer
   const pub = mkdtempSync(path.join(os.tmpdir(), 'b100-pub-'))
   const dist = mkdtempSync(path.join(os.tmpdir(), 'b100-dist-'))
@@ -785,8 +785,8 @@ test('B100: a stat too few qualified players have is not ranked where it will se
     file = JSON.parse(gunzipSync(readFileSync(path.join(dist, 'savant-api/football/v1/seasons', `${season}.json.gz`))).toString())
     process.env.SAVANT_API_ORIGIN = `http://127.0.0.1:${await listen(fixture)}`
     core.clearCache()
-    got = await lists.leaderboard({ position: 'RB', stat: 'racr', season, sample: 'likely_to_settle' })
-    ctl = await lists.leaderboard({ position: 'RB', stat: 'ypc', season, sample: 'likely_to_settle' })
+    got = await lists.leaderboard({ position: pos, stat, season, sample: 'likely_to_settle' })
+    ctl = await lists.leaderboard({ position: pos, stat: ctlKey, season, sample: 'likely_to_settle' })
   } finally {
     process.env.SAVANT_API_ORIGIN = keep
     core.clearCache()
@@ -794,32 +794,93 @@ test('B100: a stat too few qualified players have is not ranked where it will se
     rmSync(pub, { recursive: true, force: true })
     rmSync(dist, { recursive: true, force: true })
   }
+  // the page's own board over the same fixture
+  const fixPage = loadPage(JSON.parse(JSON.stringify(archive)), null)
+  const base = { season, pos, topN: 25, team: '', share: 0, ageMin: null, ageMax: null, expMin: null, expMax: null, win: 0, basis: 'season', sample: 'est', sampleSet: true, display: 'pct' }
+  const racrTable = fixPage.board({ ...base, rank: stat, cols: [stat] }).table
+  const ypcTable = fixPage.board({ ...base, rank: ctlKey, cols: [ctlKey] }).table
+  const foot = (t) => unesc(((t.match(/<tfoot>(.*?)<\/tfoot>/) || [])[1] || '').replace(/<[^>]*>/g, ''))
+  const head = (t) => unesc((t.match(/<th title="([^"]*)">Likely to settle<\/th>/) || [])[1] || '')
+  return { season, got, ctl, file, racr: boardRows(racrTable), ypc: boardRows(ypcTable), racrFoot: foot(racrTable), racrHead: head(racrTable) }
+}
 
-  // the board: each man's own number, no percentile, and why
-  assert.deepEqual(got.structured.players.map((x) => [x.name, x.likely_to_settle.value, x.likely_to_settle.percentile]),
+test('B100: a stat too few qualified players have is not ranked where it will settle, on the page or in the connector, and both say why', async () => {
+  const b = await b100Board([
+    b100Back(1, 'Back One', 'LV', 80, 7.1625, 4.9),
+    b100Back(2, 'Back Two', 'SF', 70, 2.85, 4.4),
+    b100Back(3, 'Back Three', 'LA', 58, 2.8416, 4.3),   // short of 60 targets, as Kyren Williams was
+    b100Back(4, 'Back Four', 'SEA', 17, 1.5556, 4.1),   // and as Jadarian Price was, on 17
+    b100Back(5, 'Back Five', 'BUF', 6, null, 4.6),      // no RACR, like the other 62
+    b100Back(6, 'Back Six', 'KC', 5, null, 3.9),
+  ])
+  const says = 'Only 4 qualified running backs have a number for RACR in 2026, too few to rank where it will settle (that takes 5).'
+  // the board: each man's own number, no percentile, and why, the value included
+  assert.deepEqual(b.got.structured.players.map((x) => [x.name, x.likely_to_settle.value, x.likely_to_settle.percentile]),
     [['Back One', 7.1625, null], ['Back Two', 2.85, null], ['Back Three', 2.8416, null], ['Back Four', 1.5556, null]])
-  for (const x of got.structured.players) {
-    assert.equal(x.likely_to_settle.why, 'Only 4 qualified running backs have a number for RACR in 2026, too few to rank where it will settle (that takes 5).', `${x.name}: a null percentile with no reason`)
+  for (const x of b.got.structured.players) {
+    assert.equal(x.likely_to_settle.why, `${says} The value is his own number, not an estimate.`, `${x.name}: a null percentile or a raw value with no reason`)
   }
-  assert.ok(!got.structured.notes.some((n) => n.startsWith('Ranked on where each number is likely to settle')), 'the notes say the board is ranked on estimates, and nobody was estimated')
-  assert.ok(got.structured.notes.some((n) => n.startsWith('Only 4 qualified running backs') && n.includes('in the order of the numbers themselves') && n.includes('below 60 targets')), got.structured.notes.join(' | '))
-  assert.doesNotMatch(got.text, /likely to settle near/, 'a raw number quoted as where it is likely to settle')
+  assert.ok(!b.got.structured.notes.some((n) => n.startsWith('Ranked on where each number is likely to settle')), 'the notes say the board is ranked on estimates, and nobody was estimated')
+  assert.ok(b.got.structured.notes.some((n) => n.startsWith(says) && n.includes('in the order of the numbers themselves') && n.includes('below 60 targets')), b.got.structured.notes.join(' | '))
+  assert.doesNotMatch(b.got.text, /likely to settle near/, 'a raw number quoted as where it is likely to settle')
   // the season file: no RACR percentile among fewer than five, and the reason written down
-  assert.deepEqual(file.settlePool, { min: 5, short: { RB: { racr: 4 } } }, 'the season file says which stats are too thin to rank where they will settle')
-  for (const r of file.players) {
+  assert.deepEqual(b.file.settlePool, { min: 5, short: { RB: { racr: 4 } } }, 'the season file says which stats are too thin to rank where they will settle')
+  for (const r of b.file.players) {
     assert.equal((r.ep || {}).racr, undefined, `${r.name}: RACR ranked where it will settle among the two settled backs`)
     assert.equal((r.settle || {}).racr || (r.xsettle || {}).racr, undefined, `${r.name}: an estimate with nothing to average`)
     assert.ok((r.ep || {}).ypc != null, `${r.name}: yards per carry, which all six have, is no longer ranked`)
   }
   // and on the board a stat all six have is untouched
-  assert.ok(ctl.structured.players.length === 6 && ctl.structured.players.every((x) => x.likely_to_settle.percentile != null && !x.likely_to_settle.why))
+  assert.ok(b.ctl.structured.players.length === 6 && b.ctl.structured.players.every((x) => x.likely_to_settle.percentile != null && !x.likely_to_settle.why))
+  // the page agrees cell for cell, keeps the low-sample marks, and its footer and header say the same
+  assert.deepEqual(b.racr.map((x) => x.id), b.got.structured.players.map((x) => x.id), 'the page orders the board differently')
+  assert.deepEqual(b.racr.map((x) => x.cells[3].text), ['·', '·', '·', '·'], 'the page ranks RACR where it will settle among fewer than five')
+  assert.deepEqual(b.racr.map((x) => x.thin), [false, false, true, true], 'the short samples lost their low-sample mark')
+  assert.ok(b.racrFoot.startsWith(says) && b.racrFoot.includes('in the order of the numbers themselves') && b.racrFoot.includes('below 60 targets'), b.racrFoot)
+  assert.doesNotMatch(b.racrFoot, /Ranked on where each number is likely to settle/)
+  assert.doesNotMatch(b.racrHead, /ranked on this/i, 'the header says the board is ranked on estimates')
+  assert.deepEqual(b.ypc.map((x) => +x.cells[3].text), b.ctl.structured.players.map((x) => x.likely_to_settle.percentile))
+})
 
-  // the page's own board over the same fixture agrees, cell for cell
-  const fixPage = loadPage(JSON.parse(JSON.stringify(archive)), null)
-  const base = { season, pos: 'RB', topN: 25, team: '', share: 0, ageMin: null, ageMax: null, expMin: null, expMax: null, win: 0, basis: 'season', sample: 'est', sampleSet: true, display: 'pct' }
-  const racr = boardRows(fixPage.board({ ...base, rank: 'racr', cols: ['racr'] }).table)
-  assert.deepEqual(racr.map((x) => x.id), got.structured.players.map((x) => x.id), 'the page orders the board differently')
-  assert.deepEqual(racr.map((x) => x.cells[3].text), ['·', '·', '·', '·'], 'the page ranks RACR where it will settle among fewer than five')
-  const ypc = boardRows(fixPage.board({ ...base, rank: 'ypc', cols: ['ypc'] }).table)
-  assert.deepEqual(ypc.map((x) => +x.cells[3].text), ctl.structured.players.map((x) => x.likely_to_settle.percentile))
+test('B100: five with the stat is a pool, so everyone is estimated and ranked as before', async () => {
+  const b = await b100Board([
+    b100Back(1, 'Back One', 'LV', 80, 7.1625, 4.9),
+    b100Back(2, 'Back Two', 'SF', 70, 2.85, 4.4),
+    b100Back(3, 'Back Three', 'LA', 58, 2.8416, 4.3),
+    b100Back(4, 'Back Four', 'SEA', 17, 1.5556, 4.1),
+    b100Back(5, 'Back Five', 'BUF', 66, 1.9, 4.6),      // the fifth RACR
+    b100Back(6, 'Back Six', 'KC', 5, null, 3.9),
+  ])
+  assert.deepEqual(b.file.settlePool, { min: 5, short: {} }, 'five with the stat is reported as too thin')
+  assert.ok(b.got.structured.players.length === 5 && b.got.structured.players.every((x) => x.likely_to_settle.percentile != null && !x.likely_to_settle.why))
+  assert.ok(b.got.structured.notes.some((n) => n.startsWith('Ranked on where each number is likely to settle')), b.got.structured.notes.join(' | '))
+  assert.ok(b.racr.every((x) => x.cells[3].text !== '·'), 'the page leaves a pool of five unranked')
+  assert.ok(b.racrFoot.startsWith('Ranked on where each number is likely to settle'), b.racrFoot)
+  assert.match(b.racrHead, /ranked on this/)
+})
+
+test('B100: one man with the stat is named as one man', async () => {
+  const b = await b100Board([
+    b100Back(1, 'Back One', 'LV', 30, 1.2, 4.9),
+    b100Back(2, 'Back Two', 'SF', 5, null, 4.4),
+    b100Back(3, 'Back Three', 'LA', 5, null, 4.3),
+    b100Back(4, 'Back Four', 'SEA', 5, null, 4.1),
+    b100Back(5, 'Back Five', 'BUF', 5, null, 4.6),
+  ])
+  const says = 'Only 1 qualified running back has a number for RACR in 2026, too few to rank where it will settle (that takes 5).'
+  assert.equal(b.got.structured.players[0].likely_to_settle.why, `${says} The value is his own number, not an estimate.`)
+  assert.ok(b.racrFoot.startsWith(says), b.racrFoot)
+  // positions whose label is not a man's: "Offensive line", "Edge", "Interior D-line". An edge rusher
+  // with the one pressure rate on the board is "one qualified edge rusher", never "one qualified edge".
+  const rusher = (n, snaps, v) => ({
+    id: `B100-ED-${n}`, name: `Rusher ${n}`, team: 'NYJ', pos: 'ED', rawpos: 'DE', qualified: true,
+    m: { g: 12, prss: 3, ...(v == null ? {} : { prsssnap: v }) }, d: { g: 12, dsnap: snaps },
+  })
+  const e = await b100Board([rusher(1, 200, 0.12), rusher(2, 600, null), rusher(3, 600, null), rusher(4, 600, null), rusher(5, 600, null)],
+    { pos: 'ED', stat: 'prsssnap', ctl: 'prss', pins: [['prsssnap', 'dsnap', 250], ['prss', 'g', 8]] })
+  const one = 'Only 1 qualified edge rusher has a number for '
+  assert.ok(e.got.structured.players[0].likely_to_settle.why.startsWith(one), e.got.structured.players[0].likely_to_settle.why)
+  assert.ok(e.racrFoot.startsWith(one), e.racrFoot)
+  assert.deepEqual(['offensive linemen', 'edge rushers', 'interior linemen', 'safeties', 'running backs', 'guards'].map(lists.onePeer),
+    ['offensive lineman', 'edge rusher', 'interior lineman', 'safety', 'running back', 'guard'])
 })
