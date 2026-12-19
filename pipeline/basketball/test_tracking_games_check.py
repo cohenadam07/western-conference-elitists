@@ -3,9 +3,10 @@
 
     python3 -W ignore pipeline/basketball/test_tracking_games_check.py
 
-Cases from the first nightly run (Dec 19 2026): a traded player has one season row per team
-(Terance Mann, BKN then NOP), and NBA.com's season totals can trail its day answers by hours
-(the season table through Dec 18 did not hold Dec 18 yet).
+Cases from the first nightly runs (Dec 19 2026): NBA.com's season table gave a traded player one
+row per team in the morning and put all his games under his new team by the afternoon (Terance
+Mann, BKN then NOP), its season totals trailed its day answers by hours (the table through Dec 18
+did not hold Dec 18 yet), and it revised a few past games' drive counts after they were saved.
 """
 import datetime as dt
 import gzip
@@ -39,18 +40,33 @@ def answer(rows):
     return {"resultSets": [{"headers": H, "rowSet": rows}]}
 
 
-def fake_nba(totals_hold_through, bad=None):
-    """NBA.com: day answers for every day; season totals only through totals_hold_through."""
+def fake_nba(totals_hold_through, bad=None, relabel=False, revised=None):
+    """NBA.com: day answers for every day; season totals only through totals_hold_through.
+    relabel: the season table puts a traded player's games all under his newest team.
+    revised: {day: {player_id: drives}}, NBA.com's current numbers where they differ from the saved ones."""
+    revised = revised or {}
+
+    def now(d):
+        return [[pid, name, team, revised.get(d, {}).get(pid, drv)] for pid, name, team, drv in PLAY[d]]
+
     def ask(mod, cls, p):
+        ask.calls.append((cls, p.get("pt_measure_type"), p.get("date_from_nullable")))
         if cls == "LeagueGameLog":
             return {"resultSets": [{"headers": ["GAME_DATE"], "rowSet": [[d + "T00:00:00"] for d in DAYS]}]}
         to = dt.datetime.strptime(p["date_to_nullable"], "%m/%d/%Y").date().isoformat()
+        if p.get("date_from_nullable"):
+            return answer([[pid, name, team, 1, 1, drv, *Z] for pid, name, team, drv in now(to)])
+        newest = {}
+        for d in DAYS:
+            for pid, _, team, _ in PLAY[d]:
+                if d <= to:
+                    newest[pid] = team
         agg = {}
         for d in DAYS:
             if d > to or d > totals_hold_through:
                 continue
-            for pid, name, team, drv in PLAY[d]:
-                r = agg.setdefault((pid, team), [pid, name, team, 0, 0, 0, *Z])
+            for pid, name, team, drv in now(d):
+                r = agg.setdefault((pid, newest[pid] if relabel else team), [pid, name, newest[pid] if relabel else team, 0, 0, 0, *Z])
                 r[3] += 1
                 r[4] += 1
                 r[5] += drv
@@ -60,6 +76,7 @@ def fake_nba(totals_hold_through, bad=None):
                 if r[0] == bad:
                     r[5] += 1
         return answer(rows)
+    ask.calls = []
     return ask
 
 
@@ -85,11 +102,31 @@ def bundle(a):
         return json.load(g)
 
 
-def test_traded_player_checks_team_by_team():
+def test_traded_player_one_row_per_team():
     tg.ask = fake_nba("2026-12-18")
     a = args(saved_root())
     assert tg.cmd_check(a) == 0, a.result
     assert a.result["ok"] and a.result["off"] == 0 and a.result["through"] == "2026-12-18"
+
+
+def test_traded_player_all_under_his_new_team():
+    tg.ask = fake_nba("2026-12-18", relabel=True)
+    a = args(saved_root())
+    assert tg.cmd_check(a) == 0, a.result
+    assert a.result["ok"] and a.result["off"] == 0
+
+
+def test_a_revised_past_game_is_asked_again_and_then_checks():
+    tg.ask = fake_nba("2026-12-18", revised={"2026-12-16": {2: 10}})
+    tg.cmd_fetch = lambda a: 0
+    a = args(saved_root())
+    assert tg.cmd_nightly(a) == 0, a.result
+    assert a.result["ok"] and a.result["through"] == "2026-12-18"
+    asked = {(m, d) for c, m, d in tg.ask.calls if d}
+    assert asked == {("Drives", "12/16/2026"), ("Drives", "12/17/2026"), ("Drives", "12/18/2026")}, asked
+    doc = bundle(a)
+    i = doc["columns"].index("drives")
+    assert [r[i] for r in doc["rows"] if r[0] == "2026-12-16" and r[1] == 2] == [10]
 
 
 def test_season_totals_trailing_a_day_publish_through_the_day_before():
@@ -110,6 +147,7 @@ def test_a_real_mismatch_is_never_published():
     a = args(saved_root())
     assert tg.cmd_nightly(a) == 1
     assert not a.result["ok"] and a.result["through"] == "2026-12-18" and a.result["off"] >= 1
+    assert a.result["tables_off"] == {"drives": 1}
     doc = bundle(a)
     assert not doc["check"]["ok"] and doc["through"] == "2026-12-18"
 

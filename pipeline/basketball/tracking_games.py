@@ -49,6 +49,7 @@ TRIES = 4
 BLOCKED = 6
 REDO = 3
 BACK = 2   # nightly: how many days the check may step back when NBA.com's season totals trail
+REFETCH_TABLES = 3   # nightly: a failed check asks again, for every saved day, for at most this many tables
 
 # The tables asked for each day: (file name, nba_api module, class, extra params)
 PT = ["Drives", "Passing", "Possessions", "CatchShoot", "PullUpShot", "Defense", "Rebounding",
@@ -318,9 +319,10 @@ def cmd_bundle(a):
 
 
 def cmd_check(a, through=None):
-    """Sum of the saved days against NBA.com's season totals, player by player and team by team (a
-    traded player has one season row per team), every counted column. through: check only the
-    saved days up to that date."""
+    """Sum of the saved days against NBA.com's season totals, player by player, every counted column.
+    A traded player is added up across teams on both sides: NBA.com's season table may give him one
+    row per team or put every game under his new team (Terance Mann, Dec 2026), while the days saved
+    keep the team of the day. through: check only the saved days up to that date."""
     folder = os.path.join(a.root, a.season)
     days = sorted(d for d in os.listdir(folder) if os.path.exists(os.path.join(folder, d, "done.json")))
     if through:
@@ -333,8 +335,7 @@ def cmd_check(a, through=None):
     sums, games, anyday = {}, {}, {}
     for d in days:
         for pid, tabs in day_rows(a.root, a.season, d).items():
-            team = next(iter(tabs.values())).get("TEAM_ABBREVIATION")
-            pt = (pid, team)
+            pt = pid
             anyday[pt] = anyday.get(pt, 0) + 1
             for t, rec in tabs.items():
                 games[(t, pt)] = games.get((t, pt), 0) + _gp(rec)
@@ -343,20 +344,31 @@ def cmd_check(a, through=None):
                         k = (col, pt)
                         sums[k] = sums.get(k, 0) + _value(rec, src)
     bad, n = [], 0
-    absent = {}
+    absent, tables_off = {}, {}
     for name, mod, cls, extra in TABLES:
         h, rows = result_set(ask(mod, cls, params_for(a.season, extra, None) | dict(
             date_to_nullable=_mdy(dt.date.fromisoformat(days[-1])))))
+        season = {}
         for r in rows:
             rec = dict(zip(h, r))
-            pt = (int(rec["PLAYER_ID"]), rec.get("TEAM_ABBREVIATION"))
+            pid = int(rec["PLAYER_ID"])
+            if pid not in season:
+                season[pid] = dict(rec)
+                continue
+            # a second row for the same player (one per team): add it in
+            tot = season[pid]
+            for k in ("GP", "G", *{src for t, src in COLUMNS.values() if t == name and isinstance(src, str)}):
+                if k in rec and rec[k] is not None:
+                    tot[k] = (tot.get(k) or 0) + rec[k]
+        nbad = len(bad)
+        for pt, rec in season.items():
             gp, here = _gp(rec), games.get((name, pt), 0)
             if gp != here:
                 # A table that leaves a player out of a day: does the season count that day as a game?
                 if gp == anyday.get(pt, 0):
                     absent[name] = absent.get(name, 0) + 1
                 else:
-                    bad.append(f"{name} {rec['PLAYER_NAME']} ({pt[1]}): {gp} games in the season table, {here} days saved")
+                    bad.append(f"{name} {rec['PLAYER_NAME']}: {gp} games in the season table, {here} days saved")
             for col, (t, src) in COLUMNS.items():
                 if t != name or col in NOT_SUMMED:
                     continue
@@ -364,15 +376,63 @@ def cmd_check(a, through=None):
                 want, got = _value(rec, src) or 0, sums.get((col, pt), 0)
                 tol = (0.05 * max(1, gp) + 0.1) if col in ROUNDED else (0.01 if col == "feet" else 0)
                 if abs(want - got) > tol + 1e-9:
-                    bad.append(f"{name} {rec['PLAYER_NAME']} ({pt[1]}) {src}: season {want}, days add to {round(got, 3)}")
+                    bad.append(f"{name} {rec['PLAYER_NAME']} {src}: season {want}, days add to {round(got, 3)}")
+        if len(bad) > nbad:
+            tables_off[name] = len(bad) - nbad
     if absent:
         log(f"  player-games a table leaves out but its season total counts: {absent} (those days are games with none of that table's events)")
-    log(f"checked {n} player-season totals through {days[-1]} against NBA.com: {len(bad)} off")
+    log(f"checked {n} player-season totals through {days[-1]} against NBA.com: {len(bad)} off" + (f" {tables_off}" if tables_off else ""))
     for b in bad[:25]:
         log("  " + b)
     a.result = {"ok": not bad and n > 0, "through": days[-1], "compared": n, "off": len(bad), "examples": bad[:10], "absent": absent,
+                "tables_off": tables_off,
                 "when": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
     return 1 if bad else 0
+
+
+def _check_back(a):
+    """Check through the newest saved day; if that fails, through the day before, then the one
+    before that. NBA.com's season totals can trail its day-by-day answers by hours (Dec 19 2026:
+    the season table through Dec 18 did not hold Dec 18 yet). The bundle then stops at the day that
+    checked and the newer days wait for the next run; every day published matches NBA.com exactly.
+    a.result ends as the passing check, or the newest day's check when none passes."""
+    folder = os.path.join(a.root, a.season)
+    saved = sorted(d for d in os.listdir(folder) if os.path.exists(os.path.join(folder, d, "done.json"))) if os.path.isdir(folder) else []
+    first = None
+    for through in saved[::-1][:BACK + 1]:
+        try:
+            cmd_check(a, through)
+        except Exception as e:  # noqa
+            a.result = {"ok": False, "why": f"check failed: {repr(e)[:160]}"}
+            log(f"  check failed ({repr(e)[:160]})")
+            return
+        first = first or a.result
+        if a.result.get("ok"):
+            if through != saved[-1]:
+                a.result["held"] = [d for d in saved if d > through]
+                log(f"  publishing through {through}; {a.result['held']} wait until NBA.com's season totals hold them")
+            return
+    if first:
+        a.result = first
+
+
+def refetch_tables(root, season, names):
+    """Ask NBA.com again for the named tables on every saved day and replace those files. A day
+    whose answer comes back empty keeps its old file and stops the refetch."""
+    folder = os.path.join(root, season)
+    days = sorted(d for d in os.listdir(folder) if os.path.exists(os.path.join(folder, d, "done.json")))
+    for d in days:
+        for name, mod, cls, extra in TABLES:
+            if name not in names:
+                continue
+            p = params_for(season, extra, d)
+            h, rows = result_set(ask(mod, cls, p))
+            if not rows:
+                raise ValueError(f"{name} {d}: NBA.com answered with no players; old file kept")
+            _write_gz(os.path.join(folder, d, name + ".json.gz"),
+                      {"endpoint": cls, "params": p, "fetched": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                       "headers": h, "rows": rows})
+    return len(days)
 
 
 def cmd_nightly(a):
@@ -383,28 +443,22 @@ def cmd_nightly(a):
     if rc in (2, 3):
         return rc
     a.result = {"ok": False, "why": "not checked"}
-    folder = os.path.join(a.root, a.season)
-    saved = sorted(d for d in os.listdir(folder) if os.path.exists(os.path.join(folder, d, "done.json"))) if os.path.isdir(folder) else []
-    # NBA.com's season totals can trail its day-by-day answers by hours (Dec 19 2026: the season
-    # table through Dec 18 did not hold Dec 18 yet). If the newest day doesn't check, try through
-    # the day before, then the one before that; the bundle then stops at the day that checked and
-    # the newer days wait for the next run. Every day published still matches NBA.com exactly.
-    first = None
-    for through in saved[::-1][:BACK + 1]:
+    _check_back(a)
+    off = a.result.get("tables_off") or {}
+    if not a.result.get("ok") and off and len(off) <= REFETCH_TABLES:
+        # NBA.com revises a past game's tracking now and then (Dec 2026: a few drive counts moved by
+        # 1 to 4 after the day was saved), and the nightly fetch only asks again for the newest days.
+        # Ask again for every saved day of the tables that are off, then check once more.
         try:
-            cmd_check(a, through)
+            n = refetch_tables(a.root, a.season, sorted(off))
+            log(f"  asked NBA.com again for {sorted(off)} on {n} saved days; checking again")
+        except Blocked as e:
+            log(f"  refetch stopped: {e}")
+            return cmd_bundle(a) or 1
         except Exception as e:  # noqa
-            a.result = {"ok": False, "why": f"check failed: {repr(e)[:160]}"}
-            log(f"  check failed ({repr(e)[:160]})")
-            break
-        first = first or a.result
-        if a.result.get("ok"):
-            if through != saved[-1]:
-                a.result["held"] = [d for d in saved if d > through]
-                log(f"  publishing through {through}; {a.result['held']} wait until NBA.com's season totals hold them")
-            break
-    if not a.result.get("ok") and first:
-        a.result = first  # report the newest day's check
+            log(f"  refetch failed ({repr(e)[:160]})")
+            return cmd_bundle(a) or 1
+        _check_back(a)
     return cmd_bundle(a) or (0 if a.result.get("ok") else 1)
 
 
