@@ -200,7 +200,13 @@ class Planted(unittest.TestCase):
     def test_the_command_the_mac_runs(self):
         # it holds the real files' minimums too, which a league this small cannot meet: those, and only those, at first
         self.run_check()
-        cmd = [sys.executable, "-W", "ignore", os.path.join(HERE, "coaching", "refresh_live.py"), "--standing", "--public", self.pub]
+        # --out: one clean processed season, so the fives check (B145, tests_b145.EverySeason) has nothing to say
+        out = os.path.join(self.pub, "_out")
+        os.makedirs(os.path.join(out, "games"))
+        with gzip.open(os.path.join(out, "games", "2025-26.json.gz"), "wt") as fh:
+            json.dump({"games": []}, fh)
+        cmd = [sys.executable, "-W", "ignore", os.path.join(HERE, "coaching", "refresh_live.py"), "--standing", "--public", self.pub,
+               "--out", out]
         p = subprocess.run(cmd, capture_output=True, text=True)
         found = [line for line in p.stdout.splitlines() if line.startswith("PROBLEM:")]
         self.assertEqual((p.returncode, len(found)), (1, len(R.STANDING_MINIMUMS)))

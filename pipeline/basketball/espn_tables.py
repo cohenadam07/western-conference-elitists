@@ -29,6 +29,7 @@ from collections import defaultdict
 import pandas as pd
 
 from espn_source import nba_abbr  # noqa: F401  (re-exported for the shim)
+from espn_source import box_repeats, without_repeats  # noqa: F401  (B148; box_repeats for gamefile)
 
 # End of a period: does a possession that hadn't produced a shot, free throw or turnover yet
 # count? The NBA counts it (checked against its own team possessions, 2026-27).
@@ -254,6 +255,26 @@ def _shot_value(p, named=False, kinds=None):
     return 2
 
 
+def sub_owner(ids, tag, team_of, teams):
+    """B145 (Dec 2026): the team that makes a substitution is the team its two men are on. ids: the play's
+    athletes that team_of knows, in ESPN's order (in, out); tag: the team ESPN tagged the play with.
+
+    ESPN's 2012-13 feed has substitutions tagged with the other team and another play's text (LAL at home
+    to DAL, Oct 30 2012, 7:38 of the 2nd: "Rodrigue Beaubois makes three point jumper", tagged DAL, its
+    athletes Metta World Peace and Antawn Jamison). Applied to Dallas it seated World Peace in Dallas's five
+    and kept Jamison on for the Lakers; applied to the Lakers both men's minutes come out at the box score's
+    (World Peace 36.2 of 36, Jamison 15.3 of 15). The same rule takes the substitutions ESPN tags with no team
+    ("Harrison Barnes enters the game for Dewayne Dedmon", Golden State, Apr 2014), which were dropped. One
+    that names a man from each side is no team's change (None): the one in 25 seasons (BOS, Apr 27 2003, "Al
+    Harrington enters the game for Eric Williams") had seated Harrington, a Pacer, in Boston's five; without
+    it Williams plays 30.9 of his 31. With fewer than two known men, the tag stands."""
+    if len(ids) >= 2 and team_of[ids[0]] == team_of[ids[1]] and team_of[ids[0]] in teams:
+        return team_of[ids[0]]
+    if len(ids) >= 2 and team_of[ids[0]] != team_of[ids[1]]:
+        return None
+    return tag
+
+
 def _one_sub(on_t, tin, tout, rest, team, team_of, entering=()):
     """One substitution applied to a team's five (a set), as the feed says it, with one repair (B13, Dec
     2026): when the man said to come in is already on (DAL at SAS, Oct 24 2026: "Daniel Gafford enters
@@ -440,6 +461,7 @@ def parse_game(g):
         in the middle of a possession credits both sides of it, which is why the NBA's player
         possessions add up to a little more than five times the team's.
     """
+    g = without_repeats(g)                  # B148: a man ESPN's box lists twice is one man
     home, away = g["home"], g["away"]
     teams = (home, away)
     opp = {home: away, away: home}
@@ -595,7 +617,8 @@ def parse_game(g):
                     subs = []
                     for q in pplays[pi:k]:
                         ids = [a for a in q["ath"] if a in team_of]
-                        if q["team"] == t and len(ids) >= 2:
+                        owner = sub_owner(ids, q["team"], team_of, on)      # B145
+                        if owner == t and len(ids) >= 2:
                             subs.append((ids[0], ids[1]))
                     if not subs:
                         continue
@@ -817,6 +840,7 @@ class SeasonTables:
         self.parsed = []
         self.unmapped = set()
         for g in games:
+            g = without_repeats(g)              # B148 (fetch_season has done it; a caller's own games may not)
             pg = parse_game(g)
             pg["g"] = g
             self.parsed.append(pg)

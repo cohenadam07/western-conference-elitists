@@ -248,9 +248,27 @@ def _tx_dates(coach, franchise, year):
 
 
 # ------------------------------------------------------------------ the schedule
-def game_logs():
-    """{season: [team-game rows]} 1996-97 on, regular season and playoffs, from the engine's cache."""
+def _log_table(key):
+    """A LeagueGameLog table from the engine's cache, or from the Mac's upload (BCS_NBA_TABLES, gzipped under the same
+    key: export_tracking.py) when the cache has none, as nbatables._read does for the team tables. In the cloud the
+    season in progress has only the upload: until Dec 2026 game_logs() read the cache alone, so the cloud's schedule
+    came from ESPN and the Data Room's nba_gid was empty after the Mac's last full build (B77). None where neither has it."""
+    import gzip
+    import io
     import pandas as pd
+    p = os.path.join(SAVANT, "cache", key + ".json")
+    if os.path.exists(p):
+        return pd.read_json(p)
+    if os.environ.get("BCS_NBA_TABLES"):
+        q = os.path.join(os.environ["BCS_NBA_TABLES"], key + ".json.gz")
+        if os.path.exists(q):
+            return pd.read_json(io.StringIO(gzip.open(q).read().decode()))
+    return None
+
+
+def game_logs():
+    """{season: [team-game rows]} 1996-97 on, regular season and playoffs, from the engine's cache (or the Mac's
+    upload, _log_table)."""
     import savant_engine as E
     out = {}
     y = FIRST_GAME_SEASON
@@ -261,10 +279,9 @@ def game_logs():
         rows = []
         for st, tag in (("Regular Season", "RS"), ("Playoffs", "PO")):
             key = E._key("LeagueGameLog", dict(season=s, season_type_all_star=st, player_or_team_abbreviation="T"), 0)
-            p = os.path.join(SAVANT, "cache", key + ".json")
-            if not os.path.exists(p):
+            df = _log_table(key)
+            if df is None or not len(df):
                 continue
-            df = pd.read_json(p)
             for r in df.itertuples(index=False):
                 fr = TM.FRANCHISES.get(int(r.TEAM_ID)) or TM.franchise(r.TEAM_ABBREVIATION)
                 m = str(r.MATCHUP)
@@ -283,18 +300,17 @@ def game_logs():
 
 
 def playin_scores(season):
-    """{(date, franchise): points} from the NBA's play-in game log in the engine's cache (2019-20 on), {} where it
-    isn't there (the cloud, or a play-in not yet played). The play-in is not in the regular-season or playoff
+    """{(date, franchise): points} from the NBA's play-in game log in the engine's cache or the Mac's upload (2019-20
+    on), {} where neither has it (a play-in not yet played). The play-in is not in the regular-season or playoff
     logs, so its rows took ESPN's running score, which ends a basket off in some games (found by the wave 2
     review, Dec 2026)."""
-    import pandas as pd
     import savant_engine as E
     key = E._key("LeagueGameLog", dict(season=season, season_type_all_star="PlayIn", player_or_team_abbreviation="T"), 0)
-    p = os.path.join(SAVANT, "cache", key + ".json")
-    if not os.path.exists(p):
+    df = _log_table(key)
+    if df is None or not len(df):
         return {}
     out = {}
-    for r in pd.read_json(p).itertuples(index=False):
+    for r in df.itertuples(index=False):
         fr = TM.FRANCHISES.get(int(r.TEAM_ID)) or TM.franchise(r.TEAM_ABBREVIATION)
         if fr:
             out[(str(r.GAME_DATE)[:10], fr)] = int(r.PTS)

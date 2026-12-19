@@ -22,6 +22,7 @@ import json
 import os
 import sys
 import time
+from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -68,27 +69,37 @@ def espn_ids():
 
 def nba_game_index(season):
     """{(date, home franchise): (nba game id, season type, away franchise)} from the engine's cached
-    LeagueGameLog tables. A game is two rows there, one per team: the "vs." row is the home side and
-    the "@" row of the same game id the away side."""
-    import pandas as pd
+    LeagueGameLog tables (or the Mac's upload of them in the cloud: registry._log_table, B77). A game is two
+    rows there, one per team: the "vs." row is the home side and the "@" row of the same game id the away side."""
+    import registry as RG
     import savant_engine as E
     out = {}
     for st in ("Regular Season", "Playoffs"):
         key = E._key("LeagueGameLog", dict(season=season, season_type_all_star=st, player_or_team_abbreviation="T"), 0)
-        p = os.path.join(SAVANT, "cache", key + ".json")
-        if not os.path.exists(p):
+        df = RG._log_table(key)
+        if df is None or not len(df):
             continue
-        df = pd.read_json(p)
-        home, away = {}, {}
+        home, away = {}, defaultdict(list)
         for r in df.itertuples(index=False):
             gid = str(r.GAME_ID).zfill(10)
             fr = TM.FRANCHISES.get(int(r.TEAM_ID)) or TM.franchise(r.TEAM_ABBREVIATION)
             if "vs." in str(r.MATCHUP):
                 home[gid] = (str(r.GAME_DATE)[:10], fr)
             else:
-                away[gid] = fr
+                away[gid].append((str(r.GAME_DATE)[:10], fr))
         for gid, (day, fr) in home.items():
-            out[(day, fr)] = (gid, st, away.get(gid))
+            out[(day, fr)] = (gid, st, away[gid][0][1] if away.get(gid) else None)
+        # B76 (Dec 2026): the NBA logs its neutral-site games (Mexico City, Paris, Berlin, London, the Cup's Las
+        # Vegas rounds) with both teams as visitors, "DEN @ IND" and "IND @ DEN", so the game had no home row and
+        # no entry here: the ESPN game never got its NBA id, nor did its stints, and nba.player_game_onoff left
+        # game_id null for five regular-season games in each of 2024-25 and 2025-26. Such a game is listed under
+        # both teams; join_nba_ids checks the pair either way round, so either finds it.
+        for gid, sides in away.items():
+            if gid in home or len(sides) != 2:
+                continue
+            (day, a), (_, b) = sides
+            out[(day, a)] = (gid, st, b)
+            out[(day, b)] = (gid, st, a)
     return out
 
 
@@ -174,8 +185,14 @@ def parser_version():
         with open(os.path.join(here, f), "rb") as fh:
             h.update(fh.read())
     import inspect                      # the NBA-id join is part of what a season file holds (Dec 2026)
-    for fn in (nba_game_index, join_nba_ids):
+    import espn_source as ES
+    # and the box's repeated rows (B148), which live in espn_source with the fetch, not in the files above,
+    # and compare names with namematch: all of it, since norm reads its tables (_SUFFIX, _EXTRA)
+    for fn in (nba_game_index, join_nba_ids, ES.box_repeats, ES.without_repeats):
         h.update(inspect.getsource(fn).encode())
+    h.update(repr(ES._LINE).encode())
+    with open(os.path.join(here, "..", "namematch.py"), "rb") as fh:
+        h.update(fh.read())
     return h.hexdigest()[:12]
 
 
@@ -216,7 +233,9 @@ def map_ids(games, year, players, saved, alias):
     (seed/espn_aliases.json), each where the id is on one of the season's cards; the name match
     after that. Until Dec 2026 only the name match ran, so a player the cloud had matched but the
     name matcher missed stayed "e<ESPN id>" in the stints and the rotation. The name match tries his
-    first team, then his later ones (espn_alias, B141)."""
+    first team, then his later ones (espn_alias, B141). Where the first-team match puts two ESPN ids on
+    one NBA id and one has the card's name, the others go on to their later teams (espn_alias.unmerge,
+    B146); an alias is never sent on."""
     matcher = Matcher(players)
     on_cards = {str(p["id"]) for p in players}
     pairs = {}                                    # every (name, team) he plays under, in game order
@@ -234,6 +253,8 @@ def map_ids(games, year, players, saved, alias):
             name[e] = pl["name"] or f"ESPN {e}"
             nid = next((m for m in (saved.get(str(e)), alias.get(str(e))) if m is not None and str(m) in on_cards), None)
             first[e] = nid if nid is not None else matcher.find(*pairs[e][0])
+    aliased = {e for e in first if alias.get(str(e)) is not None and first[e] == alias.get(str(e))}
+    first = EA.unmerge(first, name, {str(p["id"]): p["name"] for p in players}, aliased)
     got = EA.resolve(list(first), first, lambda e, taken: EA.later_match(matcher, pairs[e], taken))
     idmap, unmapped = {}, {}
     for e, nid in got.items():
