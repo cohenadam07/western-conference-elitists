@@ -274,6 +274,12 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant stints {season}: {p}")
         return 4
     print(f"  stints {season}: every man in a five is one the game's box score lists for that team (B145)")
+    problems = repeats_check(proc)
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant box score {season}: {p}")
+        return 4
+    print(f"  box score {season}: no man listed twice that the plays cannot settle (B148)")
     problems = rotation_check(os.path.join(public, "bcs", "data", "rotation", f"{season}.json.gz"),
                               os.path.join(public, "bcs", "data", "stints", f"{season}.json.gz"))
     if problems:
@@ -885,12 +891,13 @@ def standing_cli(public, out, minimums=STANDING_MINIMUMS):
     sides, n = sides_all(out)
     for line in sides:
         print(f"PROBLEM: {line}")
-    print(f"sides check: {len(sides)} problem(s) over {n} processed season(s) under {out} (B145)")
+    print(f"sides check: {len(sides)} problem(s) over {n} processed season(s) under {out} (B145, B148)")
     return 1 if r["problems"] or sides else 0
 
 
 def sides_all(out):
-    """sides_check on every season the build has processed (<out>/games/<season>.json.gz), for `--standing`.
+    """sides_check and repeats_check (B148) on every season the build has processed (<out>/games/<season>.json.gz),
+    for `--standing`.
     The nightly refresh checks only the season it rebuilds, and B145 lived in past seasons: the Dec 9 2026
     files held 104 seats in 23 games of 2012-13 and 3 in one 2002-03 playoff game, which only the Mac's full
     build mends. -> (problems, seasons checked). No processed season at all is a problem too: the Mac runs
@@ -906,13 +913,31 @@ def sides_all(out):
         with gzip.open(f, "rt") as fh:
             d = json.load(fh)
         got = sides_check(d)
+        rep = repeats_check(d)                  # B148, in the same pass over the file
         checked += 1
         del d
         s_ = os.path.basename(f)[:7]
         problems += [f"{s_}: {x} (B145)" for x in got[:20]]
         if len(got) > 20:
             problems.append(f"{s_}: and {len(got) - 20} more men in the other team's five (B145)")
+        problems += [f"{s_}: {x} (B148)" for x in rep[:20]]
+        if len(rep) > 20:
+            problems.append(f"{s_}: and {len(rep) - 20} more box repeats the plays cannot settle (B148)")
     return problems, checked
+
+
+def repeats_check(proc):
+    """B148: a man ESPN's box lists twice, under two ids with one line, counts once: the row the plays name
+    (gamefile; espn_source.box_repeats). A repeat whose plays name neither or both of its ids cannot be settled
+    and stays in, his points twice in the box, so the game's play-by-play reads as broken (pbp_ok) and its
+    possessions, pace and ratings go blank. Named here. None in 25 seasons: the 29 repeats (2018-19 Isaiah
+    Canaan and Corey Brewer, 2019-20 Daryl Macon) are all settled."""
+    out = []
+    for g in (proc or {}).get("games", []):
+        for es in (g.get("box_repeats") or {}).get("undecided") or []:
+            out.append(f"game {g.get('gid')} ({g.get('date')}): ESPN ids {', '.join(str(e) for e in es)} have one box line, "
+                       "and the plays do not name exactly one of them")
+    return out
 
 
 def stints_check(stints_path, games_path):
