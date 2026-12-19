@@ -42,6 +42,20 @@ RATE = {
 MIN_TEST = 100
 
 
+# The raw rate (aggregate.rates) divides by the season total of its count, unclipped, and has no value unless that
+# total is above zero. Two counts are clipped at zero game by game for the fit. A lineup fault can leave a game at
+# -1 (his own makes above his team's while he was on the floor), so a +1 game and a -1 game net to no raw value
+# while the clipped total still gave an adjusted one (B132, Dec 2026: one 2026-27 assist %, garbage time in, which
+# stopped that morning's refresh at the gate). A player has an adjusted value only where his raw one exists.
+NET = {"astd": ("Tfgm", "fgm"), "blkd": ("Ofga", "Ofg3a")}
+
+
+def chances(df, c, d):
+    """{eid: bool} whether the raw rate over den d has a value: its season total, counted as the raw side does, > 0."""
+    v = (c[NET[d][0]] - c[NET[d][1]]) if d in NET else c[d]
+    return pd.Series(np.asarray(v, float), index=df.eid.values).groupby(level=0).sum() > 0
+
+
 def columns(df, gt=True):
     """The per-game num and den of every rate, as a DataFrame aligned with df."""
     c = pd.DataFrame(A.counts(df, gt), index=df.index)
@@ -90,7 +104,7 @@ def mult_values(df, c, keys=None):
         # a turnover against a team that forces many counts for less, the same arithmetic
         t = pd.DataFrame({"e": df.eid.values, "n": c[n].values * fo, "d": c[d].values, "raw": c[n].values, "fw": fo * c[d].values}).groupby("e").sum()
         with np.errstate(invalid="ignore", divide="ignore"):
-            out[key] = t.n / t.d
+            out[key] = (t.n / t.d).where(chances(df, c, d).reindex(t.index, fill_value=False))
             fac[key] = t.fw / t.d
     return out, fac
 
@@ -119,6 +133,7 @@ def reg_values(df, c, keys=None, damp=1.0):
         # from three (Aidan Kehoe, 2025-26), with a percentile. His adjusted value is no value, as his raw one is.
         seen = np.zeros(np_, dtype=bool)
         seen[pc] = True
+        seen &= chances(df, c, d).reindex(pl.categories, fill_value=False).values
         out[key] = pd.Series(np.where(seen, np.maximum(lg + b[:np_], 0.0), np.nan), index=pl.categories)
         eff[key] = pd.Series(b[np_:np_ + no], index=op.categories)
     return out, eff

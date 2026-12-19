@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import tempfile
+import math
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -338,6 +339,45 @@ class B132(unittest.TestCase):
         body = src[src.index("def player_season("):src.index('V["min_share"]')]
         self.assertRegex(body, r"(?<![\w.])adjusted_without_raw\(V\)")
         self.assertIn("raise SystemExit", body[body.index("adjusted_without_raw(V)"):])
+
+class B132Net(unittest.TestCase):
+    """B132's gate stopped the Dec 19 2026 CBB refresh: one 2026-27 assist % (garbage time in) had an adjusted
+    value and no raw one. The raw divides by his season total of (team makes while on the floor - own makes); the
+    fit clips that at zero game by game. A lineup fault left a game at -1, so +1 and -1 netted to no raw value while
+    the clipped total still gave an adjusted one. The adjusted side now asks the raw side's question."""
+
+    def frame(self):
+        import pandas as pd
+        # "N": +1 chance in one game, -1 in the other (his own make counted above his team's while on the floor)
+        rows = [("A", "t1", "o1", 6, 2, 2), ("A", "t1", "o2", 5, 1, 1), ("B", "t2", "o1", 7, 3, 1), ("B", "t2", "o2", 4, 2, 0),
+                ("N", "t3", "o1", 3, 2, 1), ("N", "t3", "o2", 1, 2, 0)]
+        df = pd.DataFrame({"eid": [r[0] for r in rows], "team": [r[1] for r in rows], "tm_opp": [r[2] for r in rows],
+                           "neutral": [False] * 6, "tm_home": [1, 0, 1, 0, 1, 0]})
+        c = pd.DataFrame({"Tfgm": [r[3] for r in rows], "fgm": [r[4] for r in rows], "ast": [r[5] for r in rows]})
+        c["astd"] = (c.Tfgm - c.fgm).clip(lower=0)
+        return df, c
+
+    def test_raw_side_has_no_value(self):
+        import aggregate as A
+        t = self.frame()[1].assign(eid=self.frame()[0].eid).groupby("eid").sum()
+        self.assertTrue(math.isnan(A._r(t.ast, t.Tfgm - t.fgm, 100)[list(t.index).index("N")]))
+
+    def test_mult_and_reg_agree_with_it(self):
+        import adjust as AJ
+        df, c = self.frame()
+        for name, fn in (("mult", AJ.mult_values), ("reg", AJ.reg_values)):
+            out, _ = fn(df, c, ["ast_pct"])
+            self.assertTrue(math.isnan(out["ast_pct"]["N"]), f"{name}: N has no raw assist % and read {out['ast_pct']['N']}")
+            for e in ("A", "B"):
+                self.assertFalse(math.isnan(out["ast_pct"][e]), f"{name}: {e} lost his value")
+
+    def test_nobody_else_moves(self):
+        import adjust as AJ
+        df, c = self.frame()
+        before = (c.Tfgm - c.fgm).groupby(df.eid.values).sum()
+        self.assertEqual(sorted(before[before > 0].index), ["A", "B"])
+        self.assertEqual(set(AJ.NET), {"astd", "blkd"}, "a new clipped count needs its raw-side total here too")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
