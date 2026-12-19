@@ -114,8 +114,12 @@ export function canon(kind, v) {
     default: return typeof v === 'string' ? v : typeof v === 'object' ? JSON.stringify(v) : String(v)
   }
 }
-export function checksum(kinds, rows) {
-  const lines = rows.map((r) => r.map((v, j) => canon(kinds[j], v)).join('\u0001'))
+// lead: a value each row starts with that the rows do not hold (the season a write prepends); conv: each value
+// as read (a Parquet value to JS). Both give the checksum of the rows as written without a copy of them: a copy of
+// a season's million possessions, twice over, ran the build out of a 2 GB heap (Dec 18 2026).
+export function checksum(kinds, rows, { lead, conv } = {}) {
+  const has = lead !== undefined, o = has ? 1 : 0, first = has ? canon(kinds[0], lead) + '\u0001' : ''
+  const lines = rows.map((r) => first + r.map((v, j) => canon(kinds[j + o], conv ? conv(v) : v)).join('\u0001'))
   lines.sort()
   const h = createHash('sha256')
   for (const l of lines) h.update(l).update('\n')
@@ -173,13 +177,13 @@ export async function writeSeason(con, { sport, table, season, columns, rows, ki
   await con.run(`COPY (SELECT ${select} FROM stage${sortCols.length ? ` ORDER BY ${sortCols.map(q).join(', ')}` : ''}) TO '${tmp.replace(/'/g, "''")}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE ${ROW_GROUP})`)
   await con.run('DROP TABLE stage')
 
-  // Read it back and hold it to the JSON.
+  // Read it back and hold it to the JSON (the JSON's checksum first, so its lines are gone before the read).
+  const a = checksum(k, rows, prepend ? { lead: season } : {})
   const back = await con.runAndReadAll(`SELECT * FROM read_parquet('${tmp.replace(/'/g, "''")}')`)
   const got = back.getRows()
-  const want = prepend ? rows.map((r) => [season, ...r]) : rows
-  if (got.length !== want.length) { rmSync(tmp); throw new Error(`${key} ${season}: ${got.length} rows read back, ${want.length} in the JSON`) }
+  if (got.length !== rows.length) { rmSync(tmp); throw new Error(`${key} ${season}: ${got.length} rows read back, ${rows.length} in the JSON`) }
   const toJs = (v) => (v && typeof v === 'object' && typeof v.toString === 'function' && !(Array.isArray(v)) ? v.toString() : v)
-  const a = checksum(k, want), b = checksum(k, got.map((r) => r.map(toJs)))
+  const b = checksum(k, got, { conv: toJs })
   if (a !== b) { rmSync(tmp); throw new Error(`${key} ${season}: the read-back checksum differs from the JSON's`) }
   // Each column's compressed size, for the engine's scan budget (api/_sql.js planBytes).
   const sizes = await con.runAndReadAll(`SELECT path_in_schema, sum(total_compressed_size) FROM parquet_metadata('${tmp.replace(/'/g, "''")}') GROUP BY 1`)

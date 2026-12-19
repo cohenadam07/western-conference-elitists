@@ -29,40 +29,62 @@ before(async () => {
 })
 after(() => server.close())
 
-test('B52: a five\'s names split back into five, a comma in a name or not, with their ids alongside', async () => {
+test('B52: a five\'s names split back into five, a comma in a name or not, with their ids alongside in order', async () => {
   const { cbbTable, NAMES } = await import('../../api/_cbb.js')
   const seasons = idx.seasons.map((x) => x.season).filter((s) => s >= '2024-25')
   let units = 0, cardet = 0
   for (const s of seasons) {
+    let teams = 0
     for (const t of read(`teams/${s}.json`).teams) {
-      let u
-      try { u = await cbbTable({ table: 'units', season: s, team: t.id }) } catch { continue }
+      if (!existsSync(path.join(ROOT, 'public', 'cbb', 't', s, `${t.id}.json.gz`))) continue   // no team file: no units to read
+      const roster = new Map(read(`t/${s}/${t.id}.json`).roster.map((r) => [String(r[0]), r[1]]))
+      const u = await cbbTable({ table: 'units', season: s, team: t.id })
       const pi = u.cols.indexOf('players'), ii = u.cols.indexOf('player_ids')
       for (const r of u.rows) {
         const n = r[pi].split(NAMES), ids = r[ii].split(NAMES)
         assert.equal(n.length, 5, `${s} ${t.name}: "${r[pi]}"`)
-        assert.equal(ids.length, 5, `${s} ${t.name}: ids "${r[ii]}"`)
+        assert.deepEqual(ids.map((x) => roster.get(x)), n, `${s} ${t.name}: ids "${r[ii]}" are not "${r[pi]}", in order`)
         units++
         if (n.includes('Wesley Cardet, Jr.')) cardet++
       }
+      teams++
     }
+    assert.ok(teams > 300, `${s}: units read for ${teams} teams`)
   }
   assert.ok(units > 20000, `${units} units`)
   assert.ok(cardet >= 70, `Wesley Cardet, Jr. in ${cardet} of Providence's 2024-25 units`)   // 79 read as six players before
 })
-test('B80: a possession lists five, or is in a game whose lineups failed their check, and says so', async () => {
+test('B80: a possession lists five, or is in a game whose lineups failed their check, and says so with the game\'s own flag', async () => {
   const { cbbTable, NAMES } = await import('../../api/_cbb.js')
-  // the team-seasons that held a short five on Dec 18 2026 (Providence 2026-27, 2025-26 Colorado State and others)
-  for (const [s, team] of [['2025-26', '156'], ['2025-26', '111'], ['2026-27', '2507'], ['2026-27', '2655']]) {
+  const flag = (s) => { const g = read(`games/${s}.json`); const gi = g.cols.indexOf('gid'), li = g.cols.indexOf('lineup_ok'); return new Map(g.rows.map((r) => [String(r[gi]), r[li]])) }
+  // 2025-26 is finished: Colorado State (156) and Alabama (111) held short fives on Dec 18 2026 and will keep them.
+  // 2026-27 teams that held them then (Providence 2507, Tulane 2655) are checked for the rule only, since a later
+  // refresh may repair those games.
+  for (const [s, team, mustHold] of [['2025-26', '156', true], ['2025-26', '111', true], ['2026-27', '2507', false], ['2026-27', '2655', false]]) {
+    const games = flag(s)
     const p = await cbbTable({ table: 'possessions', season: s, team })
-    const fi = p.cols.indexOf('five'), ii = p.cols.indexOf('five_ids'), li = p.cols.indexOf('lineup_ok')
+    const fi = p.cols.indexOf('five'), gi = p.cols.indexOf('gid'), li = p.cols.indexOf('lineup_ok')
     let short = 0
     for (const r of p.rows) {
-      const n = r[fi] ? r[fi].split(NAMES) : [], ids = r[ii] ? r[ii].split(NAMES) : []
-      assert.equal(ids.length, n.length, `${s} ${team}`)
-      assert.ok(r[li] === 0 || r[li] === 1, `${s} ${team} ${r[0]}: lineup_ok ${r[li]}`)
-      if (n.length !== 5) { assert.equal(r[li], 0, `${s} ${team} game ${r[0]}: ${n.length} names in a game whose lineups passed`); short++ }
+      assert.equal(r[li], games.get(String(r[gi])), `${s} ${team} game ${r[gi]}: lineup_ok ${r[li]}, the game's is ${games.get(String(r[gi]))}`)
+      const n = r[fi] ? r[fi].split(NAMES) : []
+      if (n.length !== 5) { assert.equal(r[li], 0, `${s} ${team} game ${r[gi]}: ${n.length} names in a game whose lineups passed`); short++ }
     }
-    assert.ok(short > 0, `${s} ${team}: the short fives this test was written for are gone; pick another team-season`)
+    if (mustHold) assert.ok(short > 0, `${s} ${team}: the short fives this test was written for are gone`)
   }
+})
+test('the Parquet build\'s checksum without a copy of the rows equals the checksum of the copy it used to make', async () => {
+  // Dec 18 2026: a copy of every row (season prepended) and another of the read-back ran cbb.possessions' build out
+  // of a 2 GB heap once it gained a column. The checksum is the published one (parquet.json.gz sha256): it must not move.
+  const { checksum } = await import('../../pipeline/dataroom/parquet.mjs')
+  const { cbbTable } = await import('../../api/_cbb.js')
+  const p = await cbbTable({ table: 'possessions', season: '2025-26', team: '156' })
+  const kinds = ['VARCHAR', ...p.cols.map((c, j) => (typeof p.rows[0][j] === 'number' ? (Number.isInteger(p.rows[0][j]) ? 'BIGINT' : 'DOUBLE') : 'VARCHAR'))]
+  assert.equal(checksum(kinds, p.rows, { lead: '2025-26' }), checksum(kinds, p.rows.map((r) => ['2025-26', ...r])))
+  const big = { toString: () => '7' }   // a Parquet BIGINT as DuckDB hands it back
+  const conv = (v) => (v && typeof v === 'object' && typeof v.toString === 'function' && !Array.isArray(v) ? v.toString() : v)
+  const got = [['2025-26', big, 'a; b', null, 1.5], ['2025-26', big, 'c', 2, null]]
+  const k = ['VARCHAR', 'BIGINT', 'VARCHAR', 'BIGINT', 'DOUBLE']
+  assert.equal(checksum(k, got, { conv }), checksum(k, got.map((r) => r.map(conv))))
+  assert.equal(checksum(k, [[big, 'a; b', null, 1.5]], { lead: '2025-26', conv }), checksum(k, [['2025-26', '7', 'a; b', null, 1.5]]))
 })

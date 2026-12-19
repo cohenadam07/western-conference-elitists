@@ -419,11 +419,19 @@ export async function cbbTable({ table, season, team }) {
       // with three or four known; every lineup number leaves those games out, and each row now says which it is.
       // (the team file's results carry it, last: pipeline/college/build.py)
       const lineupOk = new Map(T.results.map((g) => [String(g[0]), g[10]]))
-      cols = [...pd.cols.slice(0, op + 1), 'opp_team', ...pd.cols.slice(op + 1), 'five_ids', 'lineup_ok']
+      // (no ids column here, unlike units: a million rows a season, and a second string each ran the Data Room's
+      // Parquet build out of a 2 GB heap; the names now split cleanly, and units.player_ids maps them to ids)
+      const gi = pd.cols.indexOf('gid')
+      cols = [...pd.cols.slice(0, op + 1), 'opp_team', ...pd.cols.slice(op + 1), 'lineup_ok']
+      // each row made at its final length: a splice or push on a copied row grows its store by half again, and on a
+      // million rows a season that ran the Parquet build out of heap
       rows = pd.rows.map((r) => {
-        const x = r.slice(), ids = x[fi] || []
-        x[fi] = ids.map((e) => nm.get(e) || e).join(NAMES); x[oi] = (x[oi] || []).length; x.splice(op + 1, 0, names.get(r[op]) || 'Non-D1')
-        x.push(ids.join(NAMES), lineupOk.get(String(r[pd.cols.indexOf('gid')])) ?? null)
+        const x = new Array(r.length + 2)
+        for (let j = 0, k = 0; j < r.length; j++) {
+          x[k++] = j === fi ? (r[j] || []).map((e) => nm.get(e) || e).join(NAMES) : j === oi ? (r[j] || []).length : r[j]
+          if (j === op) x[k++] = names.get(r[op]) || 'Non-D1'
+        }
+        x[r.length + 1] = lineupOk.get(String(r[gi])) ?? null
         return x
       })
     } else if (table === 'units') {

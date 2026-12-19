@@ -256,8 +256,15 @@ games with stints), none failed.
 
 **Not in this change** (needs play-by-play the Mac holds, or a stored-schema rewrite): `assisted` on shots; fouls
 drawn and blocked attempts in the season in progress; a possession-level NBA table; playoffs in `nba.player_games`
-and `nba.shots`; the stint gaps above; ids beside the names in `cbb.possessions` and `cbb.units`; a college shots
-table; the college rebound split.
+and `nba.shots`; the stint gaps above; ids beside the names in `cbb.possessions` (`cbb.units` has them since Dec 18:
+`player_ids`); a college shots table; the college rebound split.
+
+**Dec 18 2026 (B52, B80):** the five names in `cbb.units.players` and `cbb.possessions.five` are separated by `"; "`, not
+`", "`: a name can hold a comma, and "Wesley Cardet, Jr." made 79 of Providence's 2024-25 units read as six players.
+`cbb.units.player_ids` is the same five as ESPN ids, in the same order. `cbb.possessions.lineup_ok` is the game's own
+flag (`cbb.games.lineup_ok`): every possession that lists three or four players (181, Dec 18) is in a game whose
+lineups failed their check, which every lineup figure leaves out. No ids column on possessions: a second string on a
+million rows a season ran `parquet.mjs` out of a 2 GB heap.
 
 ## International Savant in savant_sql (Dec 2, 2026)
 
