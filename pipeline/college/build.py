@@ -342,6 +342,20 @@ RAW = [s.key for s in C.STATS if s.key in ("pts", "ts", "efg", "fg2", "fg3", "ft
 SAMPLES = {"poss": 0, "dposs": 0, "n_fga": 0, "n_fg3a": 0, "n_fta": 0, "n_u": 0, "n_rim": 0, "n_pnt": 0, "n_mid": 0, "n_c3": 0, "n_ab3": 0, "n_fg": 0}
 
 
+def adjusted_without_raw(V):
+    """(stat, side, count) where an adjusted value and its raw value disagree on being there (B132). A rate with
+    no chances has no raw value; its adjusted value was the league rate (a big with no threes read 34.2% from
+    three, 1,047 of them in 2025-26), and a value only one side has is that bug or its reverse."""
+    out = []
+    for k, v in V.items():
+        for raw, adj in (("r", "a"), ("rg", "ag")):
+            if adj in v and raw in v:
+                n = sum((x is None) != (y is None) for x, y in zip(v[raw], v[adj]))
+                if n:
+                    out.append((k, adj, n))
+    return out
+
+
 def adjusted_tables(d, keys, gt, method="mult"):
     """The winner of adjust.py's transfer test: mult, or reg (the regression's player terms)."""
     c = AJ.columns(d, gt)
@@ -422,6 +436,9 @@ def player_season(season, gen, public, teams_cache, log):
             s = scale_of(k)
             V[k]["a"] = [rnd(aj_n[k].get(e, np.nan) * s, 4 if s == 1 else 2) for e in idx]
             V[k]["ag"] = [rnd(aj_g[k].get(e, np.nan) * s, 4 if s == 1 else 2) for e in idx]
+    off = adjusted_without_raw(V)
+    if off:
+        raise SystemExit(f"{season}: adjusted values where the raw value is empty, or the reverse: {off[:6]} (B132)")
     V["min_share"] = {"r": [rnd(100 * float(tot_all.mins.get(e, 0)) / max(1.0, float(tm_cap.get(main.team.get(e), 40))), 1) for e in idx]}
     V["pace"] = {"r": [rnd(40 * float(tot_all.poss.get(e, 0)) / max(1.0, float(tot_all.mins.get(e, 0))), 1) for e in idx]}
     V["sos"] = {"r": [rnd(sos.get(e, np.nan), 1) for e in idx]}

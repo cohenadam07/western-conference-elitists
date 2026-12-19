@@ -185,5 +185,53 @@ class B49(unittest.TestCase):
                 "b": [{"s": "2024-25", "v": {"usg": [9.0, 0]}}, {"s": "2025-26", "v": {"usg": [20.0, 1]}}]}
         self.assertEqual(B.pct_off_card(rows), [("a", "2025-26", "value", 100), ("b", "2024-25", "usg", 0)])
 
+
+class B132(unittest.TestCase):
+    """The opponent-adjusted rates (adjust.py reg_values) gave every player a value, chances or not: a player with
+    no threes has an all-zero column in the regression, lsqr gives him 0, and he read exactly the league rate.
+    Aidan Kehoe (2025-26, qualified) showed 34.2% from three with no attempts, with a percentile; 1,047 players
+    did in 2025-26 and about 93,700 values across the published seasons."""
+
+    def frame(self):
+        import pandas as pd
+        # three players over four games; "Z" never shoots a three
+        rows = [("A", "t1", 3, 8), ("A", "t2", 2, 6), ("B", "t1", 1, 5), ("B", "t2", 4, 9), ("Z", "t1", 0, 0), ("Z", "t2", 0, 0)]
+        df = pd.DataFrame({"eid": [r[0] for r in rows], "tm_opp": [r[1] for r in rows], "neutral": [False] * 6, "tm_home": [1, 0, 1, 0, 1, 0]})
+        c = pd.DataFrame({"fg3m": [r[2] for r in rows], "fg3a": [r[3] for r in rows]})
+        return df, c
+
+    def test_no_chances_no_adjusted_value(self):
+        import math
+        import adjust as AJ
+        df, c = self.frame()
+        out, _ = AJ.reg_values(df, c, ["fg3"])
+        self.assertTrue(math.isnan(out["fg3"]["Z"]), f"Z took no threes and read {out['fg3']['Z']}")
+        self.assertFalse(math.isnan(out["fg3"]["A"]))
+
+    def test_the_others_are_unchanged(self):
+        import adjust as AJ
+        df, c = self.frame()
+        keep = df.eid != "Z"
+        full, _ = AJ.reg_values(df, c, ["fg3"])
+        alone, _ = AJ.reg_values(df[keep].reset_index(drop=True), c[keep].reset_index(drop=True), ["fg3"])
+        for e in ("A", "B"):
+            self.assertAlmostEqual(full["fg3"][e], alone["fg3"][e], places=12)
+
+    def test_the_gate(self):
+        import build as B
+        V = {"fg3": {"r": [33.3, None], "rg": [33.3, None], "a": [34.0, 34.08], "ag": [34.0, None]}, "ft": {"r": [70.0, None]}}
+        self.assertEqual(B.adjusted_without_raw(V), [("fg3", "a", 1)])
+        V["fg3"]["a"][1] = None
+        self.assertEqual(B.adjusted_without_raw(V), [])
+        V["fg3"]["ag"][0] = None                           # the reverse: a raw value whose adjusted one went missing
+        self.assertEqual(B.adjusted_without_raw(V), [("fg3", "ag", 1)])
+
+    def test_the_season_build_runs_the_gate(self):
+        import re
+        src = open(os.path.join(HERE, "build.py")).read()
+        body = src[src.index("def player_season("):src.index('V["min_share"]')]
+        self.assertRegex(body, r"(?<![\w.])adjusted_without_raw\(V\)")
+        self.assertIn("raise SystemExit", body[body.index("adjusted_without_raw(V)"):])
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
