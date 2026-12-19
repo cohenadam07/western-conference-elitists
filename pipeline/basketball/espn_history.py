@@ -26,6 +26,7 @@ PUBLIC = os.path.join(HERE, "..", "..", "public")
 
 
 from namematch import Matcher  # noqa: E402
+import espn_alias as EA  # noqa: E402
 
 
 def archive_players(season, data=None):
@@ -39,19 +40,28 @@ OLD = {"NJ": "NJN", "SEA": "SEA", "NO": "NOH", "NOK": "NOK", "CHA": "CHA", "VAN"
 
 
 def idmap_for(games, players):
+    """{ESPN id: NBA id} for the season: the aliases where the id is on the season's cards, then the
+    name match on his first team and, when that finds no one, on his later teams (B141, espn_alias)."""
     m = Matcher(players)
-    out, miss, seen = {}, set(), set()
+    on_cards = {str(p["id"]) for p in players}
+    alias = {e: n for e, n in EA.aliases().items() if str(n) in on_cards}
+    pairs, first = {}, {}
     for g in games:
         for pl in g["players"]:
             eid = pl["eid"]
-            if eid in seen:
-                continue
-            seen.add(eid)
-            nid = m.find(pl["name"], OLD.get(pl["team"], pl["team"]))
-            if nid is not None:
-                out[eid] = nid
-            else:
-                miss.add(f"{pl['name']} ({pl['team']})")
+            p = (pl["name"], OLD.get(pl["team"], pl["team"]))
+            first.setdefault(eid, f"{pl['name']} ({pl['team']})")
+            if p not in pairs.setdefault(eid, []):
+                pairs[eid].append(p)
+    out, miss = {}, set()
+    for eid, ps in pairs.items():
+        nid = alias.get(str(eid))
+        if nid is None:
+            nid = EA.find_across_teams(m, ps)
+        if nid is not None:
+            out[eid] = nid
+        else:
+            miss.add(first[eid])
     return out, sorted(miss)
 
 
