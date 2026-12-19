@@ -85,6 +85,18 @@ def dump(path, obj, gz=False):
     return len(s)
 
 
+def file_ids(rows, men, onoff):
+    """The players a team-season file names, in an order that is the same every run (B142).
+
+    The ids were one set, iterated as it fell. NBA ids are ints, whose set order is fixed; ESPN stand-ins
+    ("e<ESPN id>", a player with no NBA id) are strings, whose hashes change with every Python process,
+    so the 24 team-season files that hold one (main, Dec 19) were rewritten on every refresh with nothing changed. NBA
+    ids still come first in the order their own set iterates, so a file without a stand-in is byte for
+    byte what it was; the stand-ins follow, sorted."""
+    nba = {i for i in rows if not isinstance(i, str)} | {i for i in men if not isinstance(i, str)} | {i for i in onoff if not isinstance(i, str)}
+    return list(nba) + sorted({i for i in (*rows, *men, *onoff) if isinstance(i, str)})
+
+
 def clean(o):
     """NaN -> None, tuples -> lists, int keys -> str, for JSON."""
     if isinstance(o, float):
@@ -889,8 +901,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
             for coach, r in entries:
                 u = b["units"].get((team, coach)) or {}
                 po = b["rot_po"].get((team, coach))
-                ids = {row["id"] for row in r["rows"]} | set(u.get("men", [])) | set((u.get("onoff") or {}).keys())
-                for pid in ids:
+                for pid in file_ids([row["id"] for row in r["rows"]], u.get("men", []), (u.get("onoff") or {}).keys()):
                     file_names[str(pid)] = names.get(pid)
                 out_entries.append(dict(
                     coach=coach, coach_name=coaches[coach]["name"], first=r["game_rows"][0]["date"] if r["game_rows"] else None, last=r["game_rows"][-1]["date"] if r["game_rows"] else None,
