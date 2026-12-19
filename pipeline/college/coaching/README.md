@@ -62,6 +62,10 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   contradict it on part of 2025-26; the rule (a second challenge only after a win) sided with the parenthetical.
 - **"Decided" is the last garbage run.** The safe-lead rule flags the final seconds of most close games;
   the Rotation Map's blowout cause starts at the final unbroken garbage run with a minute or more left.
+- **Staff seasons are seasons, not stints.** A season the team-season infobox and his biography both list is one
+  season (and two Wikipedia titles that redirect to one article are read once). Until Dec 18, 2026 both counted it
+  twice, in "seasons on D1 staffs before it" and in each head coach's count under Lineage, which is what picks the
+  suggested mentor; `build.staff_counts_hold` now stops a build whose printed count is not the seasons it lists.
 - **Player rates are not fully schedule-adjusted**, so the roster model carries each returning or transferring
   player's old team's net beside his rate (R² .62 to .74). For a returner that includes last season's team.
 - **No CBBD row leaves the Mac.** `public/cbcs` and the cloud bundle carry WCE's numbers only; the check scans
