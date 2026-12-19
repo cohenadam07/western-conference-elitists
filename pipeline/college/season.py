@@ -51,6 +51,7 @@ import espn_cbb as E  # noqa: E402
 import join as J  # noqa: E402
 import normalize as N  # noqa: E402
 import rebuild as R  # noqa: E402
+import same_player as SP  # noqa: E402
 
 OUT = os.path.join(CC.HOME, "rebuilt")
 POSS_COLS = ["gid", "lineup_ok", "team", "period", "start", "end", "kind", "ato", "pts", "g", "clutch", "margin", "five", "dfive", "first", "first_kind", "ato_by", "tv", "pbp_ok"]
@@ -221,6 +222,18 @@ def _one(a):
     return game, pg, tg, shots, [g["gid"], home, away, r["stints"]] if lineup_ok else None, names, pos, tinfo, plog, side_st
 
 
+def _ids(x):
+    """Every string in a nested stint record (the ids a lineup holds)."""
+    if isinstance(x, str):
+        yield x
+    elif isinstance(x, (list, tuple)):
+        for y in x:
+            yield from _ids(y)
+    elif isinstance(x, dict):
+        for y in x.values():
+            yield from _ids(y)
+
+
 def run(season, log=print, workers=8):
     t0 = time.time()
     seen = json.load(open(os.path.join(E.ROOT, season, "days.json")))
@@ -243,6 +256,9 @@ def run(season, log=print, workers=8):
                 if v:
                     poss[k] = v
             teams.update(ti)
+    still = SP.left(set(p["eid"] for p in pg) | set(names) | {a for st in stints for a in _ids(st)})
+    if still:   # a box line or play read without same_player.py would split the man again (B60)
+        raise SystemExit(f"{season}: ESPN ids that same_player.json reads as another are still in the season: {still}; nothing written")
     d = os.path.join(OUT, season)
     os.makedirs(d, exist_ok=True)
     G = pd.DataFrame(games).fillna({"spread": float("nan")})
