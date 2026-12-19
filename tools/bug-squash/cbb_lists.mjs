@@ -133,7 +133,7 @@ test('a shortened name never keeps the comma before its suffix, on the three pag
   assert.deepEqual(u, ['Joseph', 'Floyd', 'Cardet', 'Pierre', 'Essandoko'])
   for (const f of ['tools/savant-bcoaching/page-src/02-core.js', 'tools/savant-cbcoaching/page-src/02-core.js']) {
     const src = readFileSync(path.join(ROOT, f), 'utf8')
-    const m = src.match(/const LAST_SUFFIX = [^\n]*?;\s*const last = n => \{.*?\};/)
+    const m = src.match(/const LAST_SUFFIX = [^\n]*?;\s*(?:\/\/[^\n]*\n\s*)*const last = n => \{.*?\};/)
     assert.ok(m, `${f}: the surname rule moved; point this check at it`)
     const last = new Function(`${m[0]}; return last`)()
     assert.equal(last('Wesley Cardet, Jr.'), 'Cardet', f)
