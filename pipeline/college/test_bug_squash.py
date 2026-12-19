@@ -190,9 +190,11 @@ class B58(unittest.TestCase):
         import pandas as pd
         import audit_onoff as AO
 
-        def G(gap=0, mid=0, n=300, cols=True):
-            rows = [dict(gid=str(i), pbp_ok=True, lineup_ok=i % 2 == 0, log_gap=0, mid_trip=int(i < mid), tech_out=0) for i in range(n)]
+        def G(gap=0, mid=0, n=300, cols=True, over=0, other=0):
+            rows = [dict(gid=str(i), pbp_ok=True, lineup_ok=i % 2 == 0, log_gap=0, mid_trip=int(i < mid), tech_out=0, tech_over=0,
+                         poss_logged=140, other_starts=int(i < other)) for i in range(n)]
             rows[0]["log_gap"] = gap
+            rows[1]["tech_over"] = over
             d = pd.DataFrame(rows)
             return d if cols else d.drop(columns=["log_gap", "mid_trip", "tech_out"])
 
@@ -202,6 +204,10 @@ class B58(unittest.TestCase):
         self.assertTrue(AO.check_possession_log("2026-27", G(gap=1), {}, True))          # one point off the log fails
         self.assertEqual(AO.check_possession_log("2026-27", G(mid=30), {}, True), [])    # 10%: under the ceiling
         self.assertTrue(AO.check_possession_log("2026-27", G(mid=31), {}, True))         # over it
+        self.assertTrue(AO.check_possession_log("2026-27", G(over=2), {}, True))         # a foul's trip read as a technical's
+        self.assertEqual(AO.check_possession_log("2026-27", G(other=300), {}, True), [])  # 300 of 42,000: 0.7%
+        G2 = G(); G2["other_starts"] = 5                                                  # 1,500 of 42,000: 3.6%
+        self.assertTrue(AO.check_possession_log("2026-27", G2, {}, True))
         self.assertTrue(AO.check_possession_log("2026-27", G(cols=False), {}, True))     # the refresh needs the columns
         self.assertEqual(AO.check_possession_log("2024-25", G(cols=False), {}, False), [])  # an old season's tables, outside the refresh
 

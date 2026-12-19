@@ -572,7 +572,7 @@ def box_only(g, team_of):
     ot = max(0, round((m - 200) / 25))
     team = [{"team": t, "opp": opp[t], "home": t == home, "pts": g["teams"][t]["score"], "opp_pts": g["teams"][opp[t]]["score"], "poss": 0.0, "opp_poss": 0.0, "poss_g": 0.0,
              "box": tb[t], "pbp": _zero(ON), "pbp_g": _zero(ON), "ot": ot} for t in (home, away)]
-    return {"rows": rows, "team": team, "stints": [], "shots": [], "poss": [], "gate": {"gid": g["gid"], "plays": 0, "lineups": "none", "five": {}, "ot": ot, "score_ok": False, "box_players": 0, "box_match": 0, "pts_match": 0, "players": 0, "minutes_off": 0, "fga": 0, "loc": 0, "fixes": 0, "audit": None, "ft_open": 0, "ft_nofoul": 0, "mid_trip": 0, "tech_out": 0, "log_gap": 0}}
+    return {"rows": rows, "team": team, "stints": [], "shots": [], "poss": [], "gate": {"gid": g["gid"], "plays": 0, "lineups": "none", "five": {}, "ot": ot, "score_ok": False, "box_players": 0, "box_match": 0, "pts_match": 0, "players": 0, "minutes_off": 0, "fga": 0, "loc": 0, "fixes": 0, "audit": None, "ft_open": 0, "ft_nofoul": 0, "mid_trip": 0, "tech_out": 0, "tech_over": 0, "poss_logged": 0, "other_starts": 0, "log_gap": 0}}
 
 
 AUDIT_TOL = 1e-6
@@ -727,17 +727,23 @@ def _rebuild_game(g, need=None, reseed=True):
         if not later:
             last_ft.add(p["i"])
     # technical-foul free throws don't change possession: at a clock with a technical on the other side, unless
-    # the other side also fouled there (a personal foul and a technical together, a fight's or a flagrant's): a
-    # personal foul's free throws go to the team that has or gets the ball, so that trip is an ordinary one, the
-    # technical's shots with it. Until Dec 2026 all four free throws read as a technical's and their points left
-    # the possession log (5 clocks in 2026-27, 13 points; B58)
+    # the other side also committed a personal foul there that gave free throws of its own (a flagrant's, a fight's,
+    # a foul in the bonus): the team then shoots more than its technicals' two shots each, and a personal foul's
+    # free throws go to the team that has or gets the ball, so that trip is an ordinary one, the technical's shots
+    # with it. Until Dec 2026 all of them read as a technical's and their points left the possession log (11 clocks
+    # in 2026-27, 13 points; B58). A personal foul with no free throws of its own (a common foul outside the bonus,
+    # an offensive foul) leaves the technical's two shots as they were: the team that had the ball keeps it.
     tech = defaultdict(int)
     for p in plays:
         if p["tid"] == TFOUL and p["team"] in teams:
             tech[(p["period"], p["clock"], opp[p["team"]])] += 1
+    pfoul = {(p["period"], p["clock"], opp[p["team"]]) for p in plays if p["tid"] == PFOUL and p["team"] in teams}
+    shots_at = defaultdict(int)
     for p in plays:
-        if p["tid"] == PFOUL and p["team"] in teams:
-            tech.pop((p["period"], p["clock"], opp[p["team"]]), None)
+        if p["tid"] == FT and p["team"] in teams:
+            shots_at[(p["period"], p["clock"], p["team"])] += 1
+    for key in [k for k in tech if k in pfoul and shots_at[k] > 2 * tech[k]]:
+        del tech[key]
 
     rows = defaultdict(Row)
     stints = []
@@ -755,6 +761,7 @@ def _rebuild_game(g, need=None, reseed=True):
     ft_open = ft_nofoul = 0                       # possessions opened by free throws; those with no foul found
     mid_trip = 0                                  # possessions opened by a trip's later shot or an and-one (B58)
     tech_out = defaultdict(float)                 # technical free throws' points on no possession of the shooter's
+    tech_at = defaultdict(int)                    # the same, by (period, clock, team): never more than 2 a technical
 
     for period in sorted({p["period"] for p in plays}):
         pp = [p for p in plays if p["period"] == period]
@@ -1065,6 +1072,7 @@ def _rebuild_game(g, need=None, reseed=True):
                     box(a, "pts")
                     if is_tech and (cur_p is None or cur_p["team"] != team):
                         tech_out[team] += 1
+                        tech_at[(period, clock, team)] += 1
                     if p["i"] in last_ft and not is_tech:
                         close(p)
                         last_change = (clock, other)
@@ -1219,6 +1227,8 @@ def _rebuild_game(g, need=None, reseed=True):
             "fga": sum(1 for s in shots), "loc": sum(1 for s in shots if s["x"] is not None), "gar_sec": gar_sec,
             "audit": conservation(out, team_rows, st_rows, d1) if have_lineups else None,
             "ft_open": ft_open, "ft_nofoul": ft_nofoul, "mid_trip": mid_trip, "tech_out": int(sum(tech_out.values())),
+            "tech_over": int(sum(max(0, v - 2 * tech.get(k, 0)) for k, v in tech_at.items())),
+            "poss_logged": len(plog), "other_starts": sum(1 for x in plog if x[4] == "other"),
             # the play-by-play's points that no possession of the scorer's carries, past technical free throws taken
             # without the ball: none, in every game (B58; a possession dropped unlogged left its points out)
             "log_gap": int(sum(abs(team_t[t]["pts"] + team_tg[t]["pts"] - sum(x[6] for x in plog if x[0] == t) - tech_out[t]) for t in teams)),
