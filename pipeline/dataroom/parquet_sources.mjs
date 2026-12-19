@@ -110,15 +110,19 @@ const PER_TEAM = new Set(['player_games', 'units', 'possessions'])
 
 // Tables only the analysis engine reads (not in the Data Room catalog, so savant_data and
 // savant_dictionary are unchanged): what a study needs that the Data Room's rows do not carry.
-//   nba.player_seasons   NBA Savant's own player-seasons: position (Guard / Wing / Big, as the page
+//   nba.player_seasons   NBA Savant's own player-seasons: position (Guard / Wing / Forward / Center, as the page
 //                        assigns it), the page's qualified flag, team, age, experience and the per-game line.
 //                        It is what lets a stability study take its prior within position, as
 //                        settle_points.py does, and lets SQL use the page's own qualification. Since Nov
 //                        2026 it also carries the two matchup-difficulty stats side by side (mtch and
 //                        mtchc with its three parts and its sample), so an AI can compare them; the
 //                        columns the bio line does not explain carry a dictionary entry each.
-const readJson = (rel) => JSON.parse(readFileSync(path.join(PUB, rel), 'utf8'))
-const extSeason = (season) => { try { return readJson(`savant-ext/s/${season}.json`) } catch { return null } }
+// Read once a process: nba.player_seasons reads savant-data.json (75 MB) for every season, and the publish plan reads
+// every past season to hold it to the manifest (parquet.mjs sourceChanged). The files do not change under a run.
+const jsonCache = new Map()
+const readJson = (rel) => { if (!jsonCache.has(rel)) jsonCache.set(rel, JSON.parse(readFileSync(path.join(PUB, rel), 'utf8'))); return jsonCache.get(rel) }
+const readOnce = (rel) => JSON.parse(readFileSync(path.join(PUB, rel), 'utf8'))   // one season's file: not kept
+const extSeason = (season) => { try { return readOnce(`savant-ext/s/${season}.json`) } catch { return null } }
 const MAT = 'NBA.com stats (stats.nba.com) matchup data (LeagueSeasonMatchups: who guarded whom, partial possessions)'
 const MTCHC_FORMULA = 'average threat of the players he guarded, weighted by matchup possessions; threat = mean of three parts (Scoring: Points / 75 and points above league-average efficiency; Creation: Assist %, potential assists / 75, assist points created / 75, time of possession / 75; Overall: Offensive BPM and, from 2025-26, on-ball gravity, net of Scoring), each z-scored within the season against 500+ minute players and shrunk toward average by minutes / (minutes + k)'
 const DICTIONARY = {
@@ -136,7 +140,7 @@ const DICTIONARY = {
 export const EXTRA = {
   'nba.player_seasons': {
     row: 'player-season (NBA Savant)',
-    note: "NBA Savant's player-seasons as the page holds them (public/savant-data.json and savant-current.json): pos is the page's position group (Guard, Wing, Big), qualified the page's flag (20+ games at 15+ minutes), and ppg/rpg/apg/mpg its per-game line. mtch, mtchc, its three parts and matchup_poss are the page's matchup-difficulty stats, and mhunt, its two parts and mhunt_note its isolation targeting (a context stat), 2017-18 on (null before, and for a player who guarded no one); the dictionary defines each. Join to nba.player_games on season and player_id.",
+    note: "NBA Savant's player-seasons as the page holds them (public/savant-data.json and savant-current.json): pos is the page's position group (Guard, Wing, Forward or Center; three groups, with Big for both, until NBA Savant 2.12.0 in Dec 2026), qualified the page's flag (20+ games at 15+ minutes), and ppg/rpg/apg/mpg its per-game line. mtch, mtchc, its three parts and matchup_poss are the page's matchup-difficulty stats, and mhunt, its two parts and mhunt_note its isolation targeting (a context stat), 2017-18 on (null before, and for a player who guarded no one); the dictionary defines each. Join to nba.player_games on season and player_id.",
     dictionary: DICTIONARY,
     seasons: async () => {
       const d = readJson('savant-data.json'), c = readJson('savant-current.json')
