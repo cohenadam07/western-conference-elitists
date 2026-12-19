@@ -47,17 +47,7 @@ def main():
                          "(the Mac, before it commits past seasons' files)")
     a = ap.parse_args()
     if a.standing:
-        r = standing_check(a.public, minimums=STANDING_MINIMUMS)
-        for line in r["notes"]:
-            print(f"note: {line}")
-        for line in r["problems"]:
-            print(f"PROBLEM: {line}")
-        print(f"standing check: {len(r['problems'])} problem(s); checked {r['covered']}")
-        sides, n = sides_all(a.out)
-        for line in sides:
-            print(f"PROBLEM: {line}")
-        print(f"sides check: {len(sides)} problem(s) over {n} processed season(s) under {a.out} (B145)")
-        return 1 if r["problems"] or sides else 0
+        return standing_cli(a.public, a.out)
     os.environ["BCS_OUT"] = a.out
     if a.tracking:
         os.environ["BCS_NBA_TABLES"] = a.tracking
@@ -765,6 +755,22 @@ def sides_check(proc):
     return out
 
 
+def standing_cli(public, out, minimums=STANDING_MINIMUMS):
+    """`--standing`: the standing check on the published files and the fives of every processed season, both
+    strict. -> 1 when either has a problem, else 0."""
+    r = standing_check(public, minimums=minimums)
+    for line in r["notes"]:
+        print(f"note: {line}")
+    for line in r["problems"]:
+        print(f"PROBLEM: {line}")
+    print(f"standing check: {len(r['problems'])} problem(s); checked {r['covered']}")
+    sides, n = sides_all(out)
+    for line in sides:
+        print(f"PROBLEM: {line}")
+    print(f"sides check: {len(sides)} problem(s) over {n} processed season(s) under {out} (B145)")
+    return 1 if r["problems"] or sides else 0
+
+
 def sides_all(out):
     """sides_check on every season the build has processed (<out>/games/<season>.json.gz), for `--standing`.
     The nightly refresh checks only the season it rebuilds, and B145 lived in past seasons: the Dec 9 2026
@@ -777,17 +783,18 @@ def sides_all(out):
     files = sorted(glob.glob(os.path.join(out, "games", "*.json.gz")))
     if not files:
         return [f"no processed season under {os.path.join(out, 'games')}, so no season's fives were checked (B145)"], 0
-    problems = []
+    problems, checked = [], 0
     for f in files:
         with gzip.open(f, "rt") as fh:
             d = json.load(fh)
         got = sides_check(d)
+        checked += 1
         del d
         s_ = os.path.basename(f)[:7]
         problems += [f"{s_}: {x} (B145)" for x in got[:20]]
         if len(got) > 20:
             problems.append(f"{s_}: and {len(got) - 20} more men in the other team's five (B145)")
-    return problems, len(files)
+    return problems, checked
 
 
 def stints_check(stints_path, games_path):
