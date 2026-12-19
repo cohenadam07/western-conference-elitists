@@ -12,6 +12,7 @@ B76: nba.player_game_onoff had a null game_id for the neutral-site games (five a
      stints and its on/off rows never got the NBA's id.
 """
 import gzip
+import json
 import os
 import sys
 import tempfile
@@ -48,6 +49,12 @@ class Env:
         key = E._key("LeagueGameLog", dict(season=SEASON, season_type_all_star="Regular Season", player_or_team_abbreviation="T"), 0)
         with gzip.open(os.path.join(self.upload, key + ".json.gz"), "wt") as g:
             g.write(log_frame(ROWS).to_json())
+        pkey = E._key("LeagueGameLog", dict(season=SEASON, season_type_all_star="PlayIn", player_or_team_abbreviation="T"), 0)
+        with gzip.open(os.path.join(self.upload, pkey + ".json.gz"), "wt") as g:
+            g.write(log_frame([("0052600101", "2027-04-14", "BOS", "BOS vs. NYK", "W", 101, 3),
+                               ("0052600101", "2027-04-14", "NYK", "NYK @ BOS", "L", 98, -3)]).to_json())
+        with open(os.path.join(self.upload, "manifest.json"), "w") as f:
+            json.dump({"season": SEASON, "game_log": {"Regular Season": {"key": key, "games": 2, "through": "2026-11-07"}}}, f)
         self.saved = {k: os.environ.get(k) for k in ("BCS_NBA_TABLES",)}
         os.environ["BCS_NBA_TABLES"] = self.upload
         import process as P
@@ -99,6 +106,19 @@ class B77(unittest.TestCase):
                                                                 player_or_team_abbreviation="T")))
 
 
+    def test_the_play_in_scores_come_from_the_upload_too(self):
+        with Env() as env:
+            RG, _ = env.mods
+            self.assertEqual(RG.playin_scores(SEASON), {("2027-04-14", "BOS"): 101, ("2027-04-14", "NYK"): 98})
+
+    def test_the_cloud_refresh_hands_the_upload_to_the_build(self):
+        import inspect
+        import refresh_live as RL
+        src = inspect.getsource(RL.main)
+        self.assertIn('os.environ["BCS_NBA_TABLES"] = a.tracking', src)
+        self.assertRegex(inspect.getsource(RL.check_data_room), r"(?<![\w.])ids_check\(")    # not game_ids_check
+
+
 class B76(unittest.TestCase):
     def test_a_game_listed_with_two_visitors_is_indexed_under_both(self):
         with Env() as env:
@@ -115,6 +135,87 @@ class B76(unittest.TestCase):
                 g = [dict(gid="401909938", date="2026-11-07", home=home, away=away)]
                 self.assertEqual(P.join_nba_ids(g, ix), 1)
                 self.assertEqual(g[0]["nba_gid"], "0022600189")
+
+
+def table(rows, cols):
+    path = tempfile.mktemp(suffix=".json.gz")
+    with open(path, "wb") as f:
+        f.write(gzip.compress(json.dumps({"columns": cols, "rows": rows}).encode()))
+    return path
+
+
+GCOLS = ["gid", "nba_gid", "date", "type", "team", "home"]
+GOOD = [["401", "0022600001", "2026-10-20", "RS", "NYK", True], ["401", "0022600001", "2026-10-20", "RS", "BOS", False],
+        ["402", "0022600189", "2026-11-07", "RS", "IND", True], ["402", "0022600189", "2026-11-07", "RS", "DEN", False],
+        ["403", None, "2026-11-08", "RS", "NYK", True], ["403", None, "2026-11-08", "RS", "BOS", False]]
+SCOLS = ["gid", "nba_gid", "period"]
+SGOOD = [["401", "0022600001", 1], ["402", "0022600189", 1], ["403", None, 1]]
+
+
+class Gate(unittest.TestCase):
+    """refresh_live.ids_check, the refresh's gate for B76 and B77, on hand-made tables; the log is ROWS (through Nov 7)."""
+
+    def check(self, games=GOOD, stints=SGOOD, log=True, required=True):
+        return __import__("refresh_live").ids_check(table(games, GCOLS), table(stints, SCOLS),
+                                                    log_frame(ROWS) if log else None, required)
+
+    def edit(self, rows, i, col, value, cols=GCOLS):
+        out = [list(r) for r in rows]
+        out[i][cols.index(col)] = value
+        return out
+
+    def test_the_good_tables_pass(self):
+        self.assertEqual(self.check(), ([], []))
+        self.assertEqual(self.check(log=False), ([], []))      # game 403 is on the newest date: the log may not have it yet
+
+    def test_a_game_without_its_id_fails(self):
+        g = self.edit(self.edit(GOOD, 0, "nba_gid", None), 1, "nba_gid", None)
+        self.assertIn("without the NBA's id: 2026-10-20 401", self.check(g)[0][0])
+
+    def test_a_game_on_the_logs_last_date_counts(self):
+        g = self.edit(self.edit(GOOD, 2, "nba_gid", None), 3, "nba_gid", None)
+        self.assertIn("2026-11-07 402", self.check(g)[0][0])
+
+    def test_another_games_id_fails(self):
+        g = self.edit(self.edit(GOOD, 0, "nba_gid", "0022600189"), 1, "nba_gid", "0022600189")
+        g = self.edit(self.edit(g, 2, "nba_gid", "0022600001"), 3, "nba_gid", "0022600001")       # the two swapped
+        p = " ".join(self.check(g, [["401", "0022600189", 1], ["402", "0022600001", 1], ["403", None, 1]])[0])
+        self.assertIn("another game in the NBA's log", p)
+
+    def test_an_id_on_two_games_fails(self):
+        g = self.edit(self.edit(GOOD, 4, "nba_gid", "0022600001"), 5, "nba_gid", "0022600001")
+        self.assertIn("not on exactly the two rows of one game", " ".join(self.check(g)[0]))
+
+    def test_an_id_out_of_the_nbas_form_fails(self):
+        for bad in ("22600001", 22600001):
+            g = self.edit(self.edit(GOOD, 0, "nba_gid", bad), 1, "nba_gid", bad)
+            self.assertIn("not in the NBA's form", " ".join(self.check(g)[0]))
+
+    def test_stints_without_their_games_id_fail(self):
+        for bad in (None, "0022600001"):
+            self.assertIn("stints lack the NBA id", " ".join(self.check(stints=self.edit(SGOOD, 1, "nba_gid", bad, SCOLS))[0]))
+
+    def test_no_log_and_no_ids_fails_unless_the_upload_predates_the_log(self):
+        g = self.edit(self.edit(GOOD, 0, "nba_gid", None), 1, "nba_gid", None)
+        p, w = self.check(g, log=False)
+        self.assertIn("no NBA game log to fill them", p[0])
+        p, w = self.check(g, log=False, required=False)
+        self.assertEqual(p, [])
+        self.assertIn("no NBA game log to fill them", w[0])
+
+    def test_which_uploads_must_carry_the_log(self):
+        import refresh_live as RL
+        with Env() as env:
+            df, where, req = RL.game_log(SEASON)
+            self.assertEqual((len(df), req), (4, True))
+            m = os.path.join(env.upload, "manifest.json")
+            for manifest, required in (({"season": SEASON}, False), ({"season": SEASON, "game_log": {}}, True)):
+                with open(m, "w") as f:
+                    json.dump(manifest, f)
+                df, where, req = RL.game_log(SEASON)
+                self.assertEqual((df, req), (None, required), where)
+            os.remove(m)
+            self.assertEqual(RL.game_log(SEASON)[0::2], (None, True))
 
 
 if __name__ == "__main__":
