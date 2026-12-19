@@ -275,6 +275,98 @@ def sub_owner(ids, tag, team_of, teams):
     return tag
 
 
+def _legal_order(on_t, subs, limit=7):
+    """B154 (Dec 2026): the five a team's batch of substitutions at one clock reaches when the batch is taken in
+    an order in which every one of them can happen (the man going out is on, the man coming in is off). ESPN
+    lists a dead ball's substitutions out of order: CHA at home to WAS, Jan 17 2018, 4:00 of the 4th, "Bacon
+    for Lamb", "Monk for Howard", "Howard for Carter-Williams", Howard having come in first to shoot free
+    throws. Taken as listed, "Monk for Howard" sent off a man who was not on, the five went to six and the
+    drop by id took off Bacon, who had just come in: his 4 minutes (two shots in the plays) were 0. Taken in
+    the one possible order the five is Bacon, Kaminsky, O'Bryant, Monk, Graham, the men the plays show.
+
+    Not every such order happened: ESPN also lists substitutions that did not (DEN at home to NYK, Nov 18 2005,
+    2:46 of the 1st: "Elson for Anthony", "Najera for Elson", "Boykins for Johnson", Elson already on and
+    Anthony shooting the free throws that follow), so parse_game takes this five only when the plays after
+    the batch show it better (_off_actors) than the five taken as listed with _one_sub's repairs.
+
+    Every such order ends at the same five (each mention of a man flips him on or off), so the first one found
+    is the answer. None when no order works, when the team is not five to begin with, or when the batch is
+    longer than `limit`."""
+    if len(on_t) != 5 or len(subs) > limit:
+        return None
+
+    def walk(cur, left):
+        if not left:
+            return cur
+        for i, (tin, tout) in enumerate(left):
+            if tout in cur and tin not in cur:
+                got = walk((cur - {tout}) | {tin}, left[:i] + left[i + 1:])
+                if got is not None:
+                    return got
+        return None
+
+    got = walk(frozenset(on_t), list(subs))
+    return set(got) if got is not None else None
+
+
+def _off_actors(five, rest, team, team_of):
+    """B154: the men of `team` who act in the plays `rest` (a shot, rebound, foul, turnover, assist, block or
+    steal; a bench technical does not count) before the team's next substitution, and are not in `five`."""
+    out = set()
+    for p in rest:
+        tid = int(p.get("tid") or 0)
+        if tid in BENCH_IDS:
+            continue
+        ids = [a for a in (p.get("ath") or []) if team_of.get(a) == team]
+        if tid == SUB_ID:
+            if ids:
+                break
+            continue
+        if tid in END_PERIOD_IDS:
+            break
+        out |= {a for a in ids if a not in five}
+    return out
+
+
+def _batch_five(on_t, subs, rest, team, team_of):
+    """A team's five after a batch of substitutions at one clock that does not net to five by each man's last
+    mention: taken one at a time as listed, with _one_sub's repairs (B13), or, when the plays that follow
+    (`rest`) show it better, in an order in which every substitution can happen (B154, _legal_order)."""
+    cur_t = set(on_t)
+    entering = {tin for tin, _ in subs}
+    for tin, tout in subs:
+        cur_t = _one_sub(cur_t, tin, tout, rest, team, team_of, entering)
+    legal = _legal_order(on_t, subs)
+    if legal is not None and legal != cur_t and \
+            len(_off_actors(legal, rest, team, team_of)) < len(_off_actors(cur_t, rest, team, team_of)):
+        return legal
+    return cur_t
+
+
+def floor_gaps(pg, min_box=2.0, max_sec=30.0):
+    """B154's nightly check: the men ESPN's box gives `min_box` minutes or more whom a parse_game result `pg` (with
+    its game under "g", as SeasonTables keeps it) puts on the floor for under `max_sec` seconds, though the plays
+    name them on a shot, rebound, foul, turnover, assist, block or steal: a man the stints dropped. Dwayne Bacon,
+    Jan 17 2018 (4 minutes, 0 seconds, two shots) before B154. Measured Dec 2026 over the Mac's ESPN cache: 78
+    such player-games in 31,271 games of 2002-03 to 2026-27, one from 2020-21 on (Patrick Baldwin Jr., Jan 20
+    2026), none in 2026-27's first 342 games. -> [(gid, date, name, team, box minutes, seconds, plays)]."""
+    g = pg["g"]
+    named = defaultdict(int)
+    for p in g.get("plays") or ():
+        tid = int(p.get("tid") or 0)
+        if tid == SUB_ID or tid in BENCH_IDS:
+            continue
+        for a in p.get("ath") or ():
+            named[a] += 1
+    out = []
+    for b in g.get("players") or ():
+        m = b.get("min") or 0
+        sec = pg["seconds"].get(b["eid"], 0) or 0
+        if m >= min_box and sec < max_sec and named[b["eid"]]:
+            out.append((str(g.get("gid")), g.get("date"), b.get("name"), b.get("team"), m, round(sec), named[b["eid"]]))
+    return out
+
+
 def _one_sub(on_t, tin, tout, rest, team, team_of, entering=()):
     """One substitution applied to a team's five (a set), as the feed says it, with one repair (B13, Dec
     2026): when the man said to come in is already on (DAL at SAS, Oct 24 2026: "Daniel Gafford enters
@@ -630,11 +722,7 @@ def parse_game(g):
                     if len(net) == 5:
                         new[t] = net
                         continue
-                    cur_t = set(on[t])
-                    entering = {tin for tin, _ in subs}
-                    for tin, tout in subs:
-                        cur_t = _one_sub(cur_t, tin, tout, pplays[k:], t, team_of, entering)
-                    new[t] = cur_t
+                    new[t] = _batch_five(on[t], subs, pplays[k:], t, team_of)
                 if any(new[t] != on[t] for t in on):
                     on = new
                     cur.end = clock
