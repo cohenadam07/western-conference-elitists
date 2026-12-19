@@ -94,6 +94,11 @@ class UnmergeEdges(unittest.TestCase):
                          {"a": "Isaiah Canaan", "b": "Isaiah Canaan", "c": "Ike Canaan", "d": "Ian Canaan"}, {"1": "Isaiah Canaan"})
         self.assertEqual(out, {"a": 1, "b": 1, "c": None, "d": None})
 
+    def test_the_callers_map_is_left_as_it_was(self):
+        first = {"781": 2604, "2181": 2604}
+        EA.unmerge(first, {"781": "Steve Smith", "2181": "Theron Smith"}, {"2604": "Theron Smith"})
+        self.assertEqual(first, {"781": 2604, "2181": 2604})
+
     def test_an_alias_with_the_cards_name_still_parts_the_other(self):
         out = EA.unmerge({"3058": 200835, "77": 200835}, {"3058": "Walter Herrmann", "77": "Walter Heinrich"},
                          {"200835": "Walter Herrmann"}, keep={"3058"})
