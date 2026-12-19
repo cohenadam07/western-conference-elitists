@@ -18,6 +18,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import defender_check as D  # noqa: E402
 import ext_engine as X  # noqa: E402
 import savant_config as C  # noqa: E402
 import savant_engine as E  # noqa: E402
@@ -115,6 +116,58 @@ class DefenderPanel(unittest.TestCase):
     def test_efg_and_attempts_are_untouched(self):
         p = self.panel(SGA, drib=ALL)
         self.assertEqual([x[1:] for x in p["def"].values()], [[50.0, n] for n in SGA.values()])
+
+
+class Gate(unittest.TestCase):
+    """defender_check, the refresh's alarm: the split and Self-creation agree, on the files a run writes."""
+    NAMES = ("0-2 Feet - Very Tight", "2-4 Feet - Tight", "4-6 Feet - Open", "6+ Feet - Wide Open")
+
+    def files(self, shares=None, selfcr=52.7, n=283, defn="fixed"):
+        d = {k: [None, 50.0, SGA[s]] for k, s in zip(self.NAMES, SGA)}
+        ss = {"def": d, "drib": {"0 Dribbles": [100.0, 50.0, ALL]}}
+        X.rebase_defender({1: ss})
+        if shares is not None:                       # the NBA's own frequencies, as published before B140
+            for k, v in zip(self.NAMES, shares):
+                d[k][0] = v
+            ss.pop("defn", None)
+        if defn != "fixed":
+            ss["defn"] = defn
+        sav = {"data": {"2026-27": {"players": [
+            {"id": 1628983, "name": "Shai Gilgeous-Alexander", "m": {"selfcr": {"season": {"v": selfcr, "n": n}}}}]}}}
+        return sav, {"players": {"1628983": {"ss": ss}}}
+
+    def test_the_fixed_files_pass(self):
+        self.assertEqual(D.check(*self.files(), "2026-27"), [])
+
+    def test_the_files_published_before_b140_alarm_twice(self):
+        out = D.check(*self.files(shares=[5.3, 42.7, 31.5, 11.5], selfcr=48.0), "2026-27")
+        self.assertEqual(len(out), 2, out)
+        self.assertIn("do not sum to 100: 1 player (Shai Gilgeous-Alexander 91.0)", out[0])
+        self.assertIn("Self-creation disagrees", out[1])
+        self.assertIn("48.0 where the panel's 283 of 537 is 52.7", out[1])
+
+    def test_the_fallback_night_alarms(self):
+        out = D.check(*self.files(selfcr=48.0), "2026-27")
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("Self-creation disagrees", out[0])
+
+    def test_rounding_is_not_an_alarm(self):
+        self.assertEqual(D.check(*self.files(selfcr=52.8), "2026-27"), [])
+
+    def test_a_wrong_tight_count_alarms(self):
+        out = D.check(*self.files(n=290), "2026-27")
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("290 tight attempts where the panel has 283", out[0])
+
+    def test_coverage_that_does_not_match_its_bands_alarms(self):
+        out = D.check(*self.files(defn=[590, 590]), "2026-27")
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("defn", out[0])
+
+    def test_the_refresh_runs_it_after_the_blank_window_gate(self):
+        src = open(os.path.join(HERE, "cloud_refresh.py")).read()
+        self.assertIn('blank_gate(d, season, "out", alarm)\n        defender_gate(d, season, "out", alarm)', src)
+        self.assertIn("import defender_check as DC", src)
 
 
 if __name__ == "__main__":
