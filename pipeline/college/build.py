@@ -38,6 +38,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import adjust as AJ  # noqa: E402
+from pctile import pct  # noqa: E402  (careers' percentiles as the card prints them, B49)
 import aggregate as A  # noqa: E402
 import allsavant as AS  # noqa: E402
 import cbbd_client as CC  # noqa: E402
@@ -610,18 +611,6 @@ def team_files(season, gen, ctx, public, log):
 CAREER_STATS = ("value", "pts", "ts", "fg3", "ast_pct", "tov_pct", "orb_pct", "drb_pct", "stl_pct", "blk_pct", "usg", "rapm", "bi")
 
 
-def pct(values, v, lower=False):
-    if v is None:
-        return None
-    a = np.array([x for x in values if x is not None], float)
-    if not len(a):
-        return None
-    less = (a < v).sum()
-    eq = (a == v).sum()
-    p = 100 * (less + 0.5 * eq) / len(a)
-    return int(round(100 - p if lower else p))
-
-
 def nearest(df, feats, current):
     """{(player, season): his five nearest player-seasons} over df (one row per qualified player-season: e, s, pos,
     age, name, team and the feats). Same position, within a year of age, another player, and (B55, Dec 2026) never a
@@ -660,6 +649,13 @@ def nearest(df, feats, current):
 def comps_from(comps, season):
     """The (player, season, comp) whose comp is a player-season of `season`."""
     return [(e, s, c[1]) for (e, s), cs in comps.items() for c in cs if c[2] == season]
+
+
+def pct_off_card(rows):
+    """The (player, season, stat, percentile) a career row would print outside the card's 1..99 (B49: 8,080 read
+    100th and 31,877 read 0 on Dec 18 2026, where the card printed 99th and 1st)."""
+    return [(e, x["s"], k, v[1]) for e, r in rows.items() for x in r for k, v in (x.get("v") or {}).items()
+            if v[1] is not None and not 1 <= v[1] <= 99]
 
 
 def careers(contexts, public, log):
@@ -705,6 +701,9 @@ def careers(contexts, public, log):
     late = comps_from(comps, C.CURRENT)
     if late:
         raise SystemExit(f"comps: {len(late)} player-seasons compared with the season in progress, e.g. {late[:3]} (B55)")
+    off = pct_off_card(rows)
+    if off:
+        raise SystemExit(f"careers: {len(off)} percentiles outside the card's 1..99, e.g. {off[:3]} (B49)")
     shards = defaultdict(dict)
     for e, r in rows.items():
         r.sort(key=lambda x: x["s"])

@@ -14,53 +14,7 @@
   }
  ],
  "carried": [],
- "left": [
-  {
-   "player": "Michael Porter Jr.",
-   "team": "BKN",
-   "how": "now with NOP"
-  },
-  {
-   "player": "Terance Mann",
-   "team": "BKN",
-   "how": "now with NOP"
-  },
-  {
-   "player": "Aaron Gordon",
-   "team": "DEN",
-   "how": "now with LAC"
-  },
-  {
-   "player": "Zeke Nnaji",
-   "team": "DEN",
-   "how": "now with LAC"
-  },
-  {
-   "player": "Rui Hachimura",
-   "team": "LAC",
-   "how": "now with DEN"
-  },
-  {
-   "player": "Derrick Jones Jr.",
-   "team": "LAC",
-   "how": "now with DEN"
-  },
-  {
-   "player": "Kris Dunn",
-   "team": "LAC",
-   "how": "now with DEN"
-  },
-  {
-   "player": "Jordan Poole",
-   "team": "NOP",
-   "how": "now with BKN"
-  },
-  {
-   "player": "Trey Murphy III",
-   "team": "NOP",
-   "how": "now with BKN"
-  }
- ],
+ "left": [],
  "teams": {
   "CHI": [
    {

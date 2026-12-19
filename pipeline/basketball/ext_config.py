@@ -78,7 +78,7 @@ def M(key, label, group, sub, unit, thr, lower, fam, win, first, what, formula, 
 REB_NOTE = ("The NBA changed how it counts rebound chances twice: deferred chances nearly doubled in 2024-25 "
             "(13,904 to 24,914 league-wide), and in 2025-26 chances fell by a sixth (182,682 to 154,901) with rebounds level. "
             "The percentiles compare players within one season and hold; the raw percentage does not compare across "
-            "those seasons (B44, checked against stats.nba.com Dec 2026).")
+            "those seasons (checked against stats.nba.com, Dec 2026).")
 
 EXT_METRICS = [
     # ===================================================== OFFENSE: shot profile (shot charts)
