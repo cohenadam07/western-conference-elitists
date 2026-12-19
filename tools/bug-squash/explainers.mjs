@@ -34,6 +34,7 @@ test('every explainer on the page is the one explainers.py writes, and none is m
 test('the live explainers say what was decided: the counting change, the 10-second rule, four positions', () => {
   const a = lines(onPage)
   for (const k of ['rebconv', 'rebadj']) assert.match(a[k], /changed how it counts rebound chances twice/, k)
+  assert.match(a.rebadj, /It can pass 100%: the NBA's tracking counts a few chances both as his rebound and as deferred/, 'B78')
   assert.match(a.trfreq, /within 10 seconds of the opponent's miss/)
   assert.doesNotMatch(a.trfreq, /within 7 seconds of his team winning the ball/)
   assert.match(a.tm_rpos, /Guard, Wing, Forward or Center/)
