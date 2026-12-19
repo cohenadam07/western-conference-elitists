@@ -470,6 +470,21 @@ def halves_gate(tables, alarm):
         alarm(f"blank-name substitution check failed ({repr(e)[:160]})")
 
 
+def minutes_gate(tables, alarm):
+    """B156: a man whose stint minutes miss ESPN's box by more than 3 minutes (espn_tables.minutes_gaps): the fives
+    are wrong somewhere in his game, and his play-by-play stats, on/off and lineups with them. Published either
+    way; a failure of the check itself is an alarm too."""
+    try:
+        gaps = [x for pg in tables.parsed for x in T.minutes_gaps(pg)]
+        if gaps:
+            alarm(f"{len(gaps)} player-game(s) whose stint minutes miss ESPN's box by more than 3 minutes: " + "; ".join(
+                f"{n} ({t}, ESPN game {gid}, {d}): {m:g} min in the box, {s:g} in the stints" for gid, d, n, t, m, s in gaps[:10]))
+        else:
+            print(f"  minutes check: every man's stint minutes are within 3 of ESPN's box ({len(tables.parsed)} games)")
+    except Exception as e:  # noqa
+        alarm(f"minutes check failed ({repr(e)[:160]})")
+
+
 def report_short(log, alarm):
     """B45: a mirror answer with fewer numbers than the Mac's copy was set aside (espn_shim); the data is right
     tonight, but the fallback for a night the Mac is off is broken, so it is an alarm."""
@@ -524,6 +539,7 @@ def main():
     print(f"  box-score gate: every team-game's player points equal ESPN's final score ({2 * len(games)} team-games)")
     floor_gate(tables, alarm)
     halves_gate(tables, alarm)
+    minutes_gate(tables, alarm)
     if tables.standins:
         alarm(f"{len(tables.standins)} player(s) with no NBA id kept under a stand-in id, no card: "
               + ", ".join(f"{n} ({t}, ESPN {e})" for e, n, t, _ in tables.standins))
