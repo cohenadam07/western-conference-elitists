@@ -168,6 +168,8 @@ class Gate(unittest.TestCase):
         for k in ("ids_check", "cards_through", "sides_check"):
             if hasattr(R, k):
                 stubs[k] = (lambda *a: None) if k == "cards_through" else (lambda *a: [])
+        if hasattr(R, "nba_gids_check"):        # B77's gate (#198): the NBA's game ids, against its log
+            stubs.update(game_log=lambda season: (None, "no log in this test", False), nba_gids_check=lambda *a: ([], []))
         saved = {k: getattr(R, k) for k in stubs}
         old = sys.modules.get("process")
         sys.modules["process"] = fake
