@@ -322,6 +322,13 @@ class GateB152(Gate):
         p = " ".join(self.check(g, stints=SGOOD + [["404", "0052600102", 1]])[0])
         self.assertIn("play-in id(s) that are another game in the NBA's log: 0052600102 on 2027-04-14 BOS/NYK is not in the NBA's log", p)
 
+    def test_the_same_days_other_play_in_game_fails(self):
+        log = PI_LOG + [("0052600102", "2027-04-14", "DEN", "DEN vs. IND", "W", 110, 6), ("0052600102", "2027-04-14", "IND", "IND @ DEN", "L", 104, -6)]
+        g = self.edit(self.edit(GOOD + PI_ROWS, 6, "nba_gid", "0052600102"), 7, "nba_gid", "0052600102")
+        p = __import__("refresh_live").nba_gids_check(table(g, GCOLS), table(SGOOD + [["404", "0052600102", 1]], SCOLS), log_frame(ROWS), True,
+                                                      {"PI": log_frame(log)})[0]
+        self.assertIn("0052600102 on 2027-04-14 BOS/NYK is 2027-04-14 DEN/IND in the NBA's log", " ".join(p))
+
     def test_a_play_in_game_after_the_log_is_not_held_to_it(self):
         g = GOOD + PI_ROWS + [["405", None, "2027-04-16", "PI", "NYK", True], ["405", None, "2027-04-16", "PI", "DEN", False]]
         self.assertEqual(self.check(g, stints=SGOOD + [["404", "0052600101", 1], ["405", None, 1]]), ([], []))
