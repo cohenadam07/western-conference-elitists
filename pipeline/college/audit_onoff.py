@@ -150,7 +150,33 @@ def possession_split(poss, men, team_pts, opp):
     return bad
 
 
-def check_tables(season):
+def check_possession_log(season, G, facts, need=False):
+    """B58 (Dec 2026), the possession log of every game in it (pbp_ok or lineup_ok), from each game's own
+    checks (rebuild.py): no point the play-by-play scored may be left off it, past technical free throws taken
+    without the ball (log_gap: none, in every game); and possessions opened by a trip's second or third shot
+    (mid_trip) stay rare. That second check is a ceiling, not a rule: ESPN sometimes logs a trip's shots apart
+    (a double foul's two trips interleaved, a live-ball sequence logged between the two shots), and measured
+    on 2026-27's 2,393 logged games 91 games carry one (3.8%), against 853 (35.6%) before the fix of Dec 2026;
+    the ceiling, the larger of 20 games and 10%, sits between the two. A season whose feed names no shot
+    ("free throw 1 of 2": 2026-27 on) has none, either way."""
+    if "log_gap" not in G.columns:
+        facts["possession_log"] = "not in these tables"
+        return [f"{season}: the tables predate the possession-log check (games.pkl has no log_gap): rerun season.py"] if need else []
+    L = G[G.pbp_ok.astype(bool) | G.lineup_ok.astype(bool)]
+    gap = L[L.log_gap.fillna(0) != 0]
+    mid = int((L.mid_trip.fillna(0) > 0).sum())
+    facts.update(log_games=len(L), log_gap_games=len(gap), mid_trip_games=mid, tech_out_pts=int(L.tech_out.fillna(0).sum()))
+    probs = []
+    if len(gap):
+        probs.append(f"{season}: {len(gap)} games' possession logs leave out {int(gap.log_gap.sum())} points the play-by-play scored "
+                     f"(first {gap.gid.astype(str).iloc[0]}): a possession dropped or never logged")
+    if mid > max(20, 0.10 * len(L)):
+        probs.append(f"{season}: {mid} of {len(L)} games have a possession opened by a free-throw trip's later shot "
+                     f"(ceiling {max(20, int(0.10 * len(L)))}): trips are being split")
+    return probs
+
+
+def check_tables(season, need_log=False):
     """-> (problems, facts) for one season's rebuilt tables."""
     d = os.path.join(SZ.OUT, season)
     miss = _need(d, ("games.pkl", "pg.pkl", "tg.pkl", "stints.json.gz"))
@@ -168,6 +194,7 @@ def check_tables(season):
         probs.append(f"{season}: the tables predate the credit check (games.pkl has no audit_ok): rerun season.py")
     lo = set(G.loc[G.lineup_ok.astype(bool), "gid"].astype(str))
     facts = dict(season=season, lineup_games=len(lo))
+    probs += check_possession_log(season, G, facts, need_log)
     if not lo:
         return probs, facts
 
@@ -488,7 +515,7 @@ def main(argv):
             print(f"no rebuilt tables under {SZ.OUT} (set COLLEGE_HOME)")
             return verdict([f"no rebuilt tables under {SZ.OUT}"], "check")
     for s in seasons:
-        p, f = check_tables(s)
+        p, f = check_tables(s, need_log=a.mode == "gate")
         if a.mode == "gate" and not p:
             q, g = check_published(s, a.public)
             p += q
