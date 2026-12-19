@@ -1,39 +1,52 @@
 {
-  "generated_at": "2026-12-18T13:04:54.298707+00:00",
+  "generated_at": "2026-12-19T04:34:49.687409+00:00",
   "headlines": [
     {
-      "id": "99e6fc834d45ccd4",
-      "title": "Nikola Jokic, Ja Morant Fined $25K By NBA",
-      "url": "https://www.hoopsrumors.com/2026/12/nikola-jokic-ja-morant-fined-25k-by-nba.html",
-      "outlet": "Hoops Rumors",
-      "published": "2026-12-17T16:04:20+00:00",
+      "id": "a0dcc70aad3cfca9",
+      "title": "Pacers' Tyrese Haliburton to reportedly miss 'extended time' with left hamstring strain",
+      "url": "https://sports.yahoo.com/nba/article/pacers-tyrese-haliburton-to-reportedly-miss-extended-time-with-left-hamstring-strain-205510933.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-18T20:05:44+00:00",
       "also_covered_by": [
-        "ESPN NBA",
-        "RealGM"
+        "CBS Sports NBA",
+        "ESPN NBA"
       ],
-      "wce_line": "Both Jokic and Morant, key players in their teams' offenses, faced significant fines for their roles in a physical altercation during the game.",
+      "wce_line": "Haliburton's injury could push the Pacers' record further down to 6-13 without him during their upcoming Western road trip.",
       "players": [
         {
-          "name": "Nikola Jokić",
-          "savant_url": "/nba-savant?p=203999"
-        },
-        {
-          "name": "Ja Morant",
-          "savant_url": "/nba-savant?p=1629630"
+          "name": "Tyrese Haliburton",
+          "savant_url": "/nba-savant?p=1630169"
         }
       ]
     },
     {
-      "id": "bdecdf7e151db32e",
-      "title": "Nuggets-Clippers trade grades as Denver acquires 3 players for Aaron Gordon to try to save Jokic era",
-      "url": "https://www.sbnation.com/nba/1140027/nuggets-clippers-trade-grades-aaron-gordon-rui-hachimura-kris-dunn-picks",
-      "outlet": "SB Nation NBA",
-      "published": "2026-12-17T03:54:06+00:00",
+      "id": "d3c51496f0bfadc0",
+      "title": "Thunder’s Ajay Mitchell Suffers Apparent Left Knee Injury",
+      "url": "https://www.hoopsrumors.com/2026/12/thunders-ajay-mitchell-suffers-apparent-left-knee-injury.html",
+      "outlet": "Hoops Rumors",
+      "published": "2026-12-19T02:50:16+00:00",
       "also_covered_by": [
-        "ESPN NBA",
-        "Hoops Rumors"
+        "RealGM",
+        "Yahoo Sports NBA"
       ],
-      "wce_line": null,
+      "wce_line": "Mitchell's injury could significantly impact the Thunder, who have dealt with numerous player absences this season.",
+      "players": [
+        {
+          "name": "Ajay Mitchell",
+          "savant_url": "/nba-savant?p=1642349"
+        }
+      ]
+    },
+    {
+      "id": "da150d20551f6af6",
+      "title": "Grades for the Nuggets-Clippers trade: How much does Aaron Gordon have left?",
+      "url": "https://www.espn.com/nba/story/_/id/50423627/2026-27-nba-trade-grades-contracts-new-deals-rosters-teams",
+      "outlet": "ESPN NBA",
+      "published": "2026-12-17T19:29:34+00:00",
+      "also_covered_by": [
+        "CBS Sports NBA"
+      ],
+      "wce_line": "Aaron Gordon's declining offensive efficiency, particularly in points and true shooting, raises concerns about his remaining impact on the Nuggets' performance.",
       "players": [
         {
           "name": "Aaron Gordon",
@@ -42,81 +55,15 @@
       ]
     },
     {
-      "id": "259daad920b34b0a",
-      "title": "Brad Stevens, Celtics Sign Contract Extension",
-      "url": "https://basketball.realgm.com/wiretap/288880/Brad-Stevens-Celtics-Sign-Contract-Extension",
-      "outlet": "RealGM",
-      "published": "2026-12-17T14:44:04+00:00",
-      "also_covered_by": [
-        "CBS Sports NBA",
-        "ESPN NBA"
-      ],
-      "wce_line": "The Boston Celtics extended Brad Stevens' contract, continuing his role in the team's front office since June 2001.",
-      "players": []
-    },
-    {
-      "id": "4b057171e7c6ecab",
-      "title": "Kawhi Leonard Undergoes Arthroscopic Knee Surgery, Out Until After All-Star Break",
-      "url": "https://basketball.realgm.com/wiretap/288883/Kawhi-Leonard-Undergoes-Arthroscopic-Knee-Surgery-Out-Until-After-All-Star-Break",
-      "outlet": "RealGM",
-      "published": "2026-12-17T19:18:25+00:00",
-      "also_covered_by": [
-        "Hoops Rumors"
-      ],
-      "wce_line": "Leonard's surgery comes after he showed promise this season, posting a Box Plus/Minus at 82nd percentile before the injury.",
-      "players": [
-        {
-          "name": "Kawhi Leonard",
-          "savant_url": "/nba-savant?p=202695"
-        }
-      ]
-    },
-    {
-      "id": "27e759db0d34cafb",
-      "title": "Nuggets send Gordon to Clippers, AD trade speculation & the NBA’s best and worst value contracts with Bobby Marks",
-      "url": "https://sports.yahoo.com/nba/article/nuggets-send-gordon-to-clippers-ad-trade-speculation--the-nbas-best-and-worst-value-contracts-with-bobby-marks-183124022.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T18:31:24+00:00",
-      "also_covered_by": [
-        "ESPN NBA"
-      ],
-      "wce_line": "The trade includes Rui Hachimura, Derrick Jones Jr., and Kris Dunn in exchange for Aaron Gordon.",
-      "players": []
-    },
-    {
-      "id": "3164dc4c69d8dd70",
-      "title": "NBA reportedly proposes letting teams protect full roster from expansion draft in exchange for future second-round picks",
-      "url": "https://sports.yahoo.com/nba/article/nba-reportedly-proposes-letting-teams-protect-full-roster-from-expansion-draft-in-exchange-for-future-second-round-picks-225008311.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T22:49:07+00:00",
-      "also_covered_by": [
-        "ESPN NBA"
-      ],
-      "wce_line": "The proposal would allow teams to protect their entire roster by trading three future second-round picks for each additional player protected beyond the usual eight.",
-      "players": []
-    },
-    {
-      "id": "2f555834ae9dd093",
-      "title": "Trade Rumors: Davis, Embiid, Kings, Nets, Pacers, Pistons, Celtics",
-      "url": "https://www.hoopsrumors.com/2026/12/trade-rumors-davis-embiid-kings-nets-pacers-pistons-celtics.html",
+      "id": "c4e5607263a8f570",
+      "title": "Sixers’ Embiid: ‘I’m Not Getting Traded’",
+      "url": "https://www.hoopsrumors.com/2026/12/sixers-embiid-im-not-getting-traded.html",
       "outlet": "Hoops Rumors",
-      "published": "2026-12-17T18:09:41+00:00",
+      "published": "2026-12-18T13:55:39+00:00",
       "also_covered_by": [
-        "Yahoo Sports NBA"
+        "ESPN NBA"
       ],
-      "wce_line": "The 76ers remain focused on retaining Joel Embiid, with his agent emphasizing the player's commitment to Philadelphia despite trade speculation.",
-      "players": []
-    },
-    {
-      "id": "bd6fa1349ed2f90d",
-      "title": "NBA expansion is coming to Las Vegas and Seattle: Everything we know right now",
-      "url": "https://www.espn.com/nba/story/_/id/50801947/expansion-las-vegas-seattle-ownership-updates",
-      "outlet": "ESPN NBA",
-      "published": "2026-12-17T22:43:16+00:00",
-      "also_covered_by": [
-        "CBS Sports NBA"
-      ],
-      "wce_line": "The ownership groups for Las Vegas and Seattle include prominent business leaders and sports figures aiming to bring new NBA teams to their cities.",
+      "wce_line": "Embiid's maximum-salary contract and injury history make him less attractive to potential trade partners compared to his value with the Sixers.",
       "players": []
     },
     {
@@ -132,119 +79,54 @@
       "players": []
     },
     {
-      "id": "4f28a04a86c810ce",
-      "title": "Mitchell Robinson is still an elite rebounder",
-      "url": "https://sports.yahoo.com/nba/articles/mitchell-robinson-still-elite-rebounder-100000962.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-18T10:00:00+00:00",
-      "also_covered_by": [],
-      "wce_line": "Since returning from COVID, Mitchell Robinson has improved his rebounding significantly, averaging 7.3 rebounds per game and leading the Celtics in offensive rebounds.",
-      "players": [
-        {
-          "name": "Mitchell Robinson",
-          "savant_url": "/nba-savant?p=1629011"
-        }
-      ]
+      "id": "e711e4dce09cdf35",
+      "title": "Pacers, Trail Blazers To Play Two Preseason Games In China",
+      "url": "https://www.hoopsrumors.com/2026/12/pacers-trail-blazers-to-play-two-preseason-games-in-china.html",
+      "outlet": "Hoops Rumors",
+      "published": "2026-12-18T03:32:12+00:00",
+      "also_covered_by": [
+        "RealGM"
+      ],
+      "wce_line": "The NBA's third consecutive preseason series in Macao includes games between the Pacers and Trail Blazers, following matches by the Nets-Suns and Rockets-Mavericks pairs.",
+      "players": []
     },
     {
-      "id": "d4583853196cc419",
-      "title": "Joel Embiid After Scoring 30 Points In Sixers' Win: 'I'm Not Getting Traded'",
-      "url": "https://basketball.realgm.com/wiretap/288885/Joel-Embiid-After-Scoring-30-Points-In-Sixers-Win-Im-Not-Getting-Traded",
+      "id": "bd6fa1349ed2f90d",
+      "title": "NBA expansion is coming to Las Vegas and Seattle: Everything we know right now",
+      "url": "https://www.espn.com/nba/story/_/id/50801947/expansion-las-vegas-seattle-ownership-updates",
+      "outlet": "ESPN NBA",
+      "published": "2026-12-17T22:43:16+00:00",
+      "also_covered_by": [
+        "CBS Sports NBA"
+      ],
+      "wce_line": "The ownership groups for Las Vegas and Seattle include notable figures like Nancy Walton Laurie and Samantha Holloway, bringing significant connections and financial backing to their respective bids.",
+      "players": []
+    },
+    {
+      "id": "259daad920b34b0a",
+      "title": "Brad Stevens, Celtics Sign Contract Extension",
+      "url": "https://basketball.realgm.com/wiretap/288880/Brad-Stevens-Celtics-Sign-Contract-Extension",
       "outlet": "RealGM",
-      "published": "2026-12-18T06:37:12+00:00",
-      "also_covered_by": [],
-      "wce_line": "Joel Embiid acknowledged his underperformance this season, citing loyalty and ongoing improvement despite being in the 95th percentile for Usage%.",
-      "players": [
-        {
-          "name": "Joel Embiid",
-          "savant_url": "/nba-savant?p=203954"
-        }
-      ]
+      "published": "2026-12-17T14:44:04+00:00",
+      "also_covered_by": [
+        "CBS Sports NBA"
+      ],
+      "wce_line": "Stevens has overseen the Celtics' consistent playoff appearances and two NBA Finals since June 2001.",
+      "players": []
     },
     {
-      "id": "88d9a840c3ee702d",
-      "title": "What Kawhi Leonard's knee surgery means for the Raptors and their trade deadline approach",
-      "url": "https://sports.yahoo.com/nba/article/what-kawhi-leonards-knee-surgery-means-for-the-raptors-and-their-trade-deadline-approach-224959803.html",
+      "id": "43da379c49956c81",
+      "title": "Luka Doncic, Austin Reaves keep working magic vs Timberwolves",
+      "url": "https://sports.yahoo.com/nba/articles/luka-doncic-austin-reaves-keep-041206701.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T22:49:59+00:00",
+      "published": "2026-12-19T04:12:06+00:00",
       "also_covered_by": [],
-      "wce_line": "Kawhi Leonard's latest surgery could delay his return to form beyond the 2026 regular season, based on previous trends.",
+      "wce_line": "Doncic and Reaves combined for 144 points against the Timberwolves' No. 2 defensive rating over two games.",
       "players": [
         {
-          "name": "Kawhi Leonard",
-          "savant_url": "/nba-savant?p=202695"
-        }
-      ]
-    },
-    {
-      "id": "88db4c9a7a2d38b3",
-      "title": "When Tyrese Maxey shoots like this, the 76ers look like real NBA title contenders",
-      "url": "https://sports.yahoo.com/nba/articles/tyrese-maxey-shoots-76ers-look-040713722.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-18T04:07:13+00:00",
-      "also_covered_by": [],
-      "wce_line": "Tyrese Maxey's recent 62.5% 3-point shooting improved the 76ers' offensive efficiency significantly, as his struggles had led to just 22.0% from beyond the arc during losses.",
-      "players": [
-        {
-          "name": "Tyrese Maxey",
-          "savant_url": "/nba-savant?p=1630178"
-        }
-      ]
-    },
-    {
-      "id": "983a5e1ae8abe1d3",
-      "title": "Joel Embiid denies wrongdoing after his name surfaces in human trafficking case",
-      "url": "https://sports.yahoo.com/nba/articles/joel-embiid-denies-wrongdoing-name-023635550.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-18T02:36:35+00:00",
-      "also_covered_by": [],
-      "wce_line": "Joel Embiid's name was linked to a human trafficking case in Toronto, but the 76ers denied any wrongdoing and threatened legal action against allegations made by a livestreamer.",
-      "players": [
-        {
-          "name": "Joel Embiid",
-          "savant_url": "/nba-savant?p=203954"
-        }
-      ]
-    },
-    {
-      "id": "14976dc17cb9db81",
-      "title": "Jaylen Brown makes return: How did 76ers star do vs. Mavericks",
-      "url": "https://sports.yahoo.com/nba/articles/jaylen-brown-nearing-return-76ers-181427920.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T18:14:27+00:00",
-      "also_covered_by": [],
-      "wce_line": "Brown's return saw him contribute below his season averages, staying within the starting lineup for 25 minutes.",
-      "players": [
-        {
-          "name": "Jaylen Brown",
-          "savant_url": "/nba-savant?p=1627759"
-        }
-      ]
-    },
-    {
-      "id": "601b3ebe0d16444b",
-      "title": "Koa Peat’s bone edema diagnosis leaves recovery timeline unclear",
-      "url": "https://sports.yahoo.com/nba/articles/koa-peat-bone-edema-diagnosis-010000963.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-18T01:00:00+00:00",
-      "also_covered_by": [],
-      "wce_line": "Recovery from Koa Peat's left ankle bony edema could take six weeks to several months, complicating the Suns' frontcourt situation further.",
-      "players": [
-        {
-          "name": "Koa Peat",
-          "savant_url": "/nba-savant?p=1643520"
-        }
-      ]
-    },
-    {
-      "id": "5c3001e623c0542d",
-      "title": "Austin Reaves’ double-double puts aggressive side on display",
-      "url": "https://sports.yahoo.com/nba/articles/austin-reaves-double-double-puts-203312032.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T20:33:12+00:00",
-      "also_covered_by": [],
-      "wce_line": "Reaves improved his rebounding significantly, jumping from the 21st to the double-digit true shooting percentile this season.",
-      "players": [
+          "name": "Luka Dončić",
+          "savant_url": "/nba-savant?p=1629029"
+        },
         {
           "name": "Austin Reaves",
           "savant_url": "/nba-savant?p=1630559"
@@ -252,13 +134,153 @@
       ]
     },
     {
-      "id": "3df71cf1f3515e8d",
-      "title": "Luka Doncic’s status for Timberwolves rematch suddenly in doubt with latest update",
-      "url": "https://sports.yahoo.com/nba/articles/lakers-reveal-surprising-news-luka-234559913.html",
+      "id": "8d5a6ed710da464f",
+      "title": "Luka Doncic and Austin Reaves shine as Lakers sweep two-game Timberwolves test",
+      "url": "https://sports.yahoo.com/nba/articles/luka-doncic-austin-reaves-shine-034448566.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T23:45:59+00:00",
+      "published": "2026-12-19T03:44:48+00:00",
       "also_covered_by": [],
-      "wce_line": "Luka Doncic, averaging a league-leading 36.1 points per game, is questionable for Friday's Lakers-Timberwolves matchup due to a right calf contusion.",
+      "wce_line": "Austin Reaves extended his streak to four consecutive games with at least 30 points, becoming the 12th player in Lakers history to do so.",
+      "players": [
+        {
+          "name": "Luka Dončić",
+          "savant_url": "/nba-savant?p=1629029"
+        },
+        {
+          "name": "Austin Reaves",
+          "savant_url": "/nba-savant?p=1630559"
+        }
+      ]
+    },
+    {
+      "id": "494fd63a2326d3d3",
+      "title": "Timberwolves' Bones Hyland accidentally shoves ref amid battle with Lakers' Ziaire Williams",
+      "url": "https://sports.yahoo.com/nba/articles/timberwolves-bones-hyland-accidentally-shoves-032851809.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-19T03:28:51+00:00",
+      "also_covered_by": [],
+      "wce_line": "Hyland, known for his high assist percentage, accidentally shoved the referee instead of Williams during a scrum.",
+      "players": [
+        {
+          "name": "Bones Hyland",
+          "savant_url": "/nba-savant?p=1630538"
+        },
+        {
+          "name": "Ziaire Williams",
+          "savant_url": "/nba-savant?p=1630533"
+        }
+      ]
+    },
+    {
+      "id": "e3020d0190fc9a95",
+      "title": "Matisse Thybulle exits Lakers-Timberwolves game with knee injury",
+      "url": "https://sports.yahoo.com/nba/articles/matisse-thybulle-exits-lakers-timberwolves-025340922.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-19T02:53:40+00:00",
+      "also_covered_by": [],
+      "wce_line": "Thybulle's early exit drops the Lakers' season steal percentage to a league 99th percentile without his defensive presence.",
+      "players": [
+        {
+          "name": "Matisse Thybulle",
+          "savant_url": "/nba-savant?p=1629680"
+        }
+      ]
+    },
+    {
+      "id": "f80d78497cf298ad",
+      "title": "Trey Murphy III knows what needs to change as he gets chance to reintroduce himself with Nets",
+      "url": "https://sports.yahoo.com/nba/articles/trey-murphy-iii-knows-needs-015805306.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-19T01:58:05+00:00",
+      "also_covered_by": [],
+      "wce_line": "Murphy must improve his defensive metrics, currently at or below the league's 70th percentile for points and true shooting percentage, to better match his offensive capabilities.",
+      "players": [
+        {
+          "name": "Trey Murphy III",
+          "savant_url": "/nba-savant?p=1630530"
+        }
+      ]
+    },
+    {
+      "id": "077c3b4eab09c106",
+      "title": "Walker Kessler flexing his clutch gene with Luka Doncic, Austin Reaves reaping benefits",
+      "url": "https://sports.yahoo.com/nba/articles/walker-kessler-flexing-clutch-gene-013000983.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-19T01:30:00+00:00",
+      "also_covered_by": [],
+      "wce_line": "Walker Kessler's clutch blocks have been crucial, helping the Lakers secure big wins despite Luka Doncic's and Austin Reaves' high-scoring efforts.",
+      "players": [
+        {
+          "name": "Walker Kessler",
+          "savant_url": "/nba-savant?p=1631117"
+        },
+        {
+          "name": "Luka Dončić",
+          "savant_url": "/nba-savant?p=1629029"
+        },
+        {
+          "name": "Austin Reaves",
+          "savant_url": "/nba-savant?p=1630559"
+        }
+      ]
+    },
+    {
+      "id": "0dc2c0343f32d22a",
+      "title": "Andre Drummond ‘still trying to get it together’ as he looks to finally get his Knicks footing",
+      "url": "https://sports.yahoo.com/nba/articles/andre-drummond-still-trying-together-010344396.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-19T01:03:44+00:00",
+      "also_covered_by": [],
+      "wce_line": "Andre Drummond is struggling with his finishing around the rim, shooting just 42.3 percent on 2-pointers this season.",
+      "players": [
+        {
+          "name": "Andre Drummond",
+          "savant_url": "/nba-savant?p=203083"
+        }
+      ]
+    },
+    {
+      "id": "58923ae781c93084",
+      "title": "NBA trade rumors 2026-27: Joel Embiid says he's not getting traded, latest Anthony Davis rumors",
+      "url": "https://sports.yahoo.com/nba/articles/nba-trade-rumors-2026-27-003824278.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-19T00:38:24+00:00",
+      "also_covered_by": [],
+      "wce_line": "The Golden State Warriors and Atlanta Hawks are among the teams reportedly interested in trading for Anthony Davis, according to recent reports.",
+      "players": [
+        {
+          "name": "Joel Embiid",
+          "savant_url": "/nba-savant?p=203954"
+        },
+        {
+          "name": "Anthony Davis",
+          "savant_url": "/nba-savant?p=203076"
+        }
+      ]
+    },
+    {
+      "id": "3186af3983f6de8a",
+      "title": "Tyrese Haliburton (Hamstring) To Be Reevaluated In Three Weeks",
+      "url": "https://www.hoopsrumors.com/2026/12/tyrese-haliburton-hamstring-facing-another-extended-absence.html",
+      "outlet": "Hoops Rumors",
+      "published": "2026-12-19T00:30:12+00:00",
+      "also_covered_by": [],
+      "wce_line": "Haliburton's injury could significantly impact the Pacers' already struggling performance, with the team outscoring opponents by just -2.1 when he is absent.",
+      "players": [
+        {
+          "name": "Tyrese Haliburton",
+          "savant_url": "/nba-savant?p=1630169"
+        }
+      ]
+    },
+    {
+      "id": "d4667d7e0c657367",
+      "title": "Lakers receive positive Luka Doncic injury update against Timberwolves",
+      "url": "https://sports.yahoo.com/nba/articles/lakers-receive-positive-luka-doncic-002938859.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-19T00:29:38+00:00",
+      "also_covered_by": [],
+      "wce_line": "Luka Doncic, averaging a league-leading 36.1 points per game, returns after missing two games due to a right calf contusion.",
       "players": [
         {
           "name": "Luka Dončić",
@@ -267,194 +289,206 @@
       ]
     },
     {
-      "id": "d89d1ec15c9e8e02",
-      "title": "Kings landing spots: Best fits as Sacramento reportedly takes calls on Domantas Sabonis, Zach LaVine, more",
-      "url": "https://www.cbssports.com/nba/news/kings-landing-spots-best-fits-domantas-sabonis-zach-lavine-more/",
-      "outlet": "CBS Sports NBA",
-      "published": "2026-12-17T23:29:53+00:00",
-      "also_covered_by": [],
-      "wce_line": "The Kings' best fits for Sabonis include the Nets, where his playmaking and rebounding could be valued despite his large contract.",
-      "players": [
-        {
-          "name": "Domantas Sabonis",
-          "savant_url": "/nba-savant?p=1627734"
-        },
-        {
-          "name": "Zach LaVine",
-          "savant_url": "/nba-savant?p=203897"
-        }
-      ]
-    },
-    {
-      "id": "a3f4bacbf03a78f4",
-      "title": "Jaylen Brown, Dean Wade upgraded to available after returning to practice as full participants",
-      "url": "https://sports.yahoo.com/nba/articles/jaylen-brown-dean-wade-upgraded-222526318.html",
+      "id": "25b4ff0647dd66bd",
+      "title": "Celtics get good news about Payton Pritchard",
+      "url": "https://sports.yahoo.com/nba/articles/celtics-good-news-payton-pritchard-002313597.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T23:28:01+00:00",
+      "published": "2026-12-19T00:23:13+00:00",
       "also_covered_by": [],
-      "wce_line": "Both Jaylen Brown and Dean Wade are set to return after missing 10 out of the last 12 games with hamstring strains.",
+      "wce_line": "Pritchard, averaging 13.7 points and 4.2 assists, returns to the Celtics lineup after missing three games for personal reasons.",
       "players": [
         {
-          "name": "Jaylen Brown",
-          "savant_url": "/nba-savant?p=1627759"
-        },
-        {
-          "name": "Dean Wade",
-          "savant_url": "/nba-savant?p=1629731"
+          "name": "Payton Pritchard",
+          "savant_url": "/nba-savant?p=1630202"
         }
       ]
     },
     {
-      "id": "872e404950dd11ab",
-      "title": "Inside the NBA's deal with Kawhi Leonard that iced out Steve Ballmer and the Clippers",
-      "url": "https://www.espn.com/nba/story/_/id/50789886/kawhi-leonard-investigation-nba-la-clippers-steve-ballmer",
-      "outlet": "ESPN NBA",
-      "published": "2026-12-17T23:06:41+00:00",
+      "id": "89a15a3332089fe5",
+      "title": "Davion Mitchell dishes on how Miami Heat came together and started rolling",
+      "url": "https://sports.yahoo.com/nba/articles/davion-mitchell-dishes-miami-heat-000115479.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-19T00:01:15+00:00",
+      "also_covered_by": [],
+      "wce_line": "Davion Mitchell's assist percentage ranks at the 96th percentile, highlighting his crucial playmaking role for the Miami Heat.",
+      "players": [
+        {
+          "name": "Davion Mitchell",
+          "savant_url": "/nba-savant?p=1630558"
+        }
+      ]
+    },
+    {
+      "id": "8bb73f862fc6a864",
+      "title": "Injury updates: Draymond Green out, De’Anthony Melton & Steph Curry questionable",
+      "url": "https://sports.yahoo.com/nba/articles/injury-updates-draymond-green-anthony-185605249.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-18T18:56:05+00:00",
+      "also_covered_by": [],
+      "wce_line": "Draymond Green's abdominal injury could be a multi-game issue, while Steph Curry remains questionable due to swelling in his right elbow.",
+      "players": [
+        {
+          "name": "Draymond Green",
+          "savant_url": "/nba-savant?p=203110"
+        },
+        {
+          "name": "De'Anthony Melton",
+          "savant_url": "/nba-savant?p=1629001"
+        }
+      ]
+    },
+    {
+      "id": "46169d8dca34d215",
+      "title": "Cavs Jarrett Allen selected for NBA Cares Bob Lanier Community Assist Award",
+      "url": "https://sports.yahoo.com/nba/articles/cavs-jarrett-allen-selected-nba-221502186.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-18T22:15:02+00:00",
       "also_covered_by": [],
       "wce_line": null,
       "players": [
         {
-          "name": "Kawhi Leonard",
-          "savant_url": "/nba-savant?p=202695"
+          "name": "Jarrett Allen",
+          "savant_url": "/nba-savant?p=1628386"
         }
       ]
     },
     {
-      "id": "5709cfb8124ae35f",
-      "title": "What's next for Nikola Jokić and the Nuggets? Why Denver might not be done dealing",
-      "url": "https://sports.yahoo.com/nba/article/whats-next-for-nikola-jokic-and-the-nuggets-why-denver-might-not-be-done-dealing-214111753.html",
+      "id": "b5b4207a66c4daf1",
+      "title": "NBA All-Star 2027: Cooper Flagg and 9 other players who could become first-time All-Stars",
+      "url": "https://sports.yahoo.com/nba/article/nba-all-star-2027-cooper-flagg-and-9-other-players-who-could-become-first-time-all-stars-205733534.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T21:40:12+00:00",
+      "published": "2026-12-18T20:57:33+00:00",
       "also_covered_by": [],
-      "wce_line": "The Nuggets are relying on Derrick Jones Jr.'s catch-and-shoot 3-point shooting, with a 38% success rate over the last three seasons.",
+      "wce_line": "Cooper Flagg's strong all-around game, highlighted by his 97th percentile points per 75 and 96th percentile assist percentage, could earn him a first All-Star nod.",
       "players": [
         {
-          "name": "Nikola Jokić",
-          "savant_url": "/nba-savant?p=203999"
+          "name": "Cooper Flagg",
+          "savant_url": "/nba-savant?p=1642843"
         }
       ]
     },
     {
-      "id": "0efea833f6cb384e",
-      "title": "Nikola Jokic growing frustrated with Nuggets lends to dreams of Lakers deal in free agency",
-      "url": "https://sports.yahoo.com/nba/articles/nikola-jokic-growing-frustrated-nuggets-212732941.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T21:27:32+00:00",
+      "id": "31f71d0e962ce707",
+      "title": "Tyrese Haliburton Aggravates Left Hamstring, Out Extended Period",
+      "url": "https://basketball.realgm.com/wiretap/288944/Tyrese-Haliburton-Aggravates-Left-Hamstring-Out-Extended-Period",
+      "outlet": "RealGM",
+      "published": "2026-12-18T20:53:35+00:00",
       "also_covered_by": [],
-      "wce_line": "Nikola Jokic, despite a strong season with high percentiles in points and assists, remains frustrated with the Nuggets' inability to build around him.",
+      "wce_line": "Haliburton's extended absence could significantly impact the Pacers, given his 99th percentile Box Plus/Minute and 91st percentile Usage %.",
       "players": [
         {
-          "name": "Nikola Jokić",
-          "savant_url": "/nba-savant?p=203999"
+          "name": "Tyrese Haliburton",
+          "savant_url": "/nba-savant?p=1630169"
         }
       ]
     },
     {
-      "id": "3bad4b88588ccef8",
-      "title": "Kawhi Leonard injury update: Raptors star undergoes knee surgery, return to court unclear",
-      "url": "https://www.cbssports.com/nba/news/kawhi-leonard-injury-update-raptors-knee-surgery/",
+      "id": "bfb43076973f5284",
+      "title": "The Nuggets are making moves for Nikola Jokić. Will the Warriors do the same for Stephen Curry?",
+      "url": "https://www.cbssports.com/nba/news/warriors-trade-rumors-nba-stephen-curry-nuggets-nikola-jokic/",
       "outlet": "CBS Sports NBA",
-      "published": "2026-12-17T21:18:34+00:00",
+      "published": "2026-12-18T19:47:35+00:00",
       "also_covered_by": [],
-      "wce_line": "Kawhi Leonard's knee surgery drops his box plus/minus to 82nd percentile for the season.",
+      "wce_line": "The Warriors are willing to sacrifice future draft picks, including a top-20 protected one in 2030, for Nikola Jokić, showing their commitment to potentially trading for the league's premier playmaker.",
       "players": [
         {
-          "name": "Kawhi Leonard",
-          "savant_url": "/nba-savant?p=202695"
-        }
-      ]
-    },
-    {
-      "id": "49c172ddb02e7175",
-      "title": "Austin Reaves 'doesn't care' about being an All-Star; Lakers firmly disagree",
-      "url": "https://sports.yahoo.com/nba/articles/austin-reaves-doesnt-care-being-194909814.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T19:49:09+00:00",
-      "also_covered_by": [],
-      "wce_line": "Reaves, despite leading the league in points per 75 with 94th percentile efficiency, ranks only 21st in defensive rebounding.",
-      "players": [
-        {
-          "name": "Austin Reaves",
-          "savant_url": "/nba-savant?p=1630559"
-        }
-      ]
-    },
-    {
-      "id": "b869c0775cb99ce3",
-      "title": "NBA Minutes Report: Jaren Jackson Jr. and LaMelo Ball return, Jalen Johnson hurt, more",
-      "url": "https://sports.yahoo.com/nba/articles/nba-minutes-report-jaren-jackson-204230249.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T20:42:30+00:00",
-      "also_covered_by": [],
-      "wce_line": "Jalen Johnson's ankle injury will keep him out for two weeks, affecting the Hawks' rotation significantly.",
-      "players": [
-        {
-          "name": "Jaren Jackson Jr.",
-          "savant_url": "/nba-savant?p=1628991"
+          "name": "Nikola Jokić",
+          "savant_url": "/nba-savant?p=203999"
         },
         {
-          "name": "LaMelo Ball",
-          "savant_url": "/nba-savant?p=1630163"
+          "name": "Stephen Curry",
+          "savant_url": "/nba-savant?p=201939"
+        }
+      ]
+    },
+    {
+      "id": "513ce7e3ec1f2eec",
+      "title": "All-Star Check-in, Aaron Gordon Trade Reaction + Mercury & Sky Offseason Outlook",
+      "url": "https://sports.yahoo.com/nba/article/all-star-check-in-aaron-gordon-trade-reaction--mercury--sky-offseason-outlook-191820782.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-18T19:18:20+00:00",
+      "also_covered_by": [],
+      "wce_line": "The trade sent Aaron Gordon to the Los Angeles Clippers, where he is expected to contribute in rebounding and defense but may struggle with scoring efficiency.",
+      "players": [
+        {
+          "name": "Aaron Gordon",
+          "savant_url": "/nba-savant?p=203932"
+        }
+      ]
+    },
+    {
+      "id": "1e577009ec277a2a",
+      "title": "West GM: Donovan Mitchell, Evan Mobley Overpaid As James Harden Takes Blame",
+      "url": "https://basketball.realgm.com/wiretap/288943/West-GM-Donovan-Mitchell-Evan-Mobley-Overpaid-As-James-Harden-Takes-Blame",
+      "outlet": "RealGM",
+      "published": "2026-12-18T16:36:58+00:00",
+      "also_covered_by": [],
+      "wce_line": "Donovan Mitchell and Evan Mobley, ranked highly in points and true shooting, face scrutiny despite their valuable contributions.",
+      "players": [
+        {
+          "name": "Donovan Mitchell",
+          "savant_url": "/nba-savant?p=1628378"
         },
         {
-          "name": "Jalen Johnson",
-          "savant_url": "/nba-savant?p=1630552"
+          "name": "Evan Mobley",
+          "savant_url": "/nba-savant?p=1630596"
+        },
+        {
+          "name": "James Harden",
+          "savant_url": "/nba-savant?p=201935"
         }
       ]
     },
     {
-      "id": "b9c7d6b73d05b90a",
-      "title": "Kawhi Leonard injury: Raptors star to miss two more months after knee surgery",
-      "url": "https://sports.yahoo.com/nba/articles/kawhi-leonard-miss-least-two-201534220.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T20:15:34+00:00",
+      "id": "a27c3c027161c209",
+      "title": "NBA rumors: Joel Embiid dismisses trade rumblings; Cavs insist they won't move Donovan Mitchell, Evan Mobley",
+      "url": "https://www.cbssports.com/nba/news/nba-rumors-joel-embiid-trade-cavaliers-donovan-mitchell-evan-mobley/",
+      "outlet": "CBS Sports NBA",
+      "published": "2026-12-18T16:05:33+00:00",
       "also_covered_by": [],
-      "wce_line": "Without Leonard, the Raptors' performance has dropped significantly, as reflected in their 10-16 record approaching Christmas.",
+      "wce_line": "Joel Embiid's true shooting percentage ranks at the 19th percentile, indicating his efficiency concerns this season.",
       "players": [
         {
-          "name": "Kawhi Leonard",
-          "savant_url": "/nba-savant?p=202695"
+          "name": "Joel Embiid",
+          "savant_url": "/nba-savant?p=203954"
+        },
+        {
+          "name": "Donovan Mitchell",
+          "savant_url": "/nba-savant?p=1628378"
+        },
+        {
+          "name": "Evan Mobley",
+          "savant_url": "/nba-savant?p=1630596"
         }
       ]
     },
     {
-      "id": "feb43f9a1df1b52e",
-      "title": "Luka Doncic Magic on full display in historic night: ‘I saw the rim [get] pretty wide’",
-      "url": "https://sports.yahoo.com/nba/articles/luka-doncic-magic-full-display-195820033.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T19:58:20+00:00",
+      "id": "14ad5fb34098236c",
+      "title": "Nuggets View Aaron Gordon Trade As Extension Of Peyton Watson Deal",
+      "url": "https://basketball.realgm.com/wiretap/288895/Nuggets-View-Aaron-Gordon-Trade-As-Extension-Of-Peyton-Watson-Deal",
+      "outlet": "RealGM",
+      "published": "2026-12-18T16:04:13+00:00",
       "also_covered_by": [],
-      "wce_line": "Doncic's first-quarter performance pushed his points per 75 to a 99th percentile, showcasing his elite scoring ability.",
+      "wce_line": "The trade of Aaron Gordon is seen as an extension of the Peyton Watson deal, adding depth and expiring contracts while saving significant tax money for the Denver Nuggets.",
       "players": [
         {
-          "name": "Luka Dončić",
-          "savant_url": "/nba-savant?p=1629029"
-        }
-      ]
-    },
-    {
-      "id": "ff135d905852e14f",
-      "title": "Kawhi Leonard undergoes knee surgery, timetable revealed as misery continues after leaving Clippers",
-      "url": "https://sports.yahoo.com/nba/articles/kawhi-leonard-undergoes-knee-surgery-193638437.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T19:36:38+00:00",
-      "also_covered_by": [],
-      "wce_line": "Leonard is expected to miss two months before re-evaluation following his arthroscopic knee surgery.",
-      "players": [
+          "name": "Aaron Gordon",
+          "savant_url": "/nba-savant?p=203932"
+        },
         {
-          "name": "Kawhi Leonard",
-          "savant_url": "/nba-savant?p=202695"
+          "name": "Peyton Watson",
+          "savant_url": "/nba-savant?p=1631212"
         }
       ]
     },
     {
-      "id": "4a994777ed7f02ab",
-      "title": "Kawhi Leonard undergoes left knee surgery, out at least two months, Raptors announce",
-      "url": "https://sports.yahoo.com/nba/breaking-news/article/kawhi-leonard-undergoes-left-knee-surgery-out-at-least-two-months-raptors-announce-204209067.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-17T19:26:21+00:00",
+      "id": "27422ba134d42b10",
+      "title": "Kawhi Leonard is toast, and so are the Raptors",
+      "url": "https://www.sbnation.com/nba/1140096/kawhi-leonard-burned-toronto-raptors-injury-surgery-bad-trade",
+      "outlet": "SB Nation NBA",
+      "published": "2026-12-18T13:00:00+00:00",
       "also_covered_by": [],
-      "wce_line": "Without Kawhi Leonard, the Raptors' chances in the playoff race could drop significantly, given his 82nd percentile performance.",
+      "wce_line": "Kawhi Leonard's injury has left the Raptors winless in his absence for nearly a month, dealing a significant blow to their championship aspirations.",
       "players": [
         {
           "name": "Kawhi Leonard",
@@ -473,7 +507,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The article explores how officiating patterns, such as free throw rates, can significantly impact a team's performance on Christmas Day.",
+      "wce_line": "Referee tendencies can significantly impact the pace and style of play, affecting teams like the Heat's free throw rate and overall efficiency.",
       "source_type": "article"
     },
     {
@@ -485,7 +519,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The article tests whether 120 points reflect similar offensive efficiency, finding that pace and types of scoring opportunities significantly differ between teams.",
+      "wce_line": null,
       "source_type": "article"
     },
     {
@@ -497,7 +531,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how Boston's recent strategies align with their historical performance trends.",
+      "wce_line": "This article explores how Boston's recent strategies align with their historical success.",
       "source_type": "article"
     },
     {
@@ -509,7 +543,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Victor Wembanyama's NBA 2K rating soared from 84 as a rookie to an impressive 98, becoming the only player with that rating in the game.",
+      "wce_line": "Victor Wembanyama's rating surged from 84 as a rookie to an unprecedented 98, becoming the sole 98-rated player in NBA 2K27.",
       "source_type": "article"
     },
     {
@@ -521,7 +555,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The article examines whether players like Russell Westbrook and James Harden can maintain efficiency despite using a large share of their team's possessions.",
+      "wce_line": "The article examines whether players like Westbrook and Harden can maintain efficiency despite using a large share of their team's possessions.",
       "source_type": "article"
     },
     {
@@ -533,7 +567,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The article found that fans need apps with clear navigation, personalized alerts, and player analytics to keep up with NBA games around busy schedules.",
+      "wce_line": "The official NBA App offers personalized alerts and player analytics, allowing fans to stay informed without constant interruptions or overwhelming data.",
       "source_type": "article"
     },
     {
@@ -545,7 +579,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The Western Conference's tight competition means a strong net rating doesn't guarantee a high title prediction market price.",
+      "wce_line": "The crowded Western Conference means even a strong net rating like San Antonio's (+13.1) doesn't guarantee a high championship prediction market price.",
       "source_type": "article"
     },
     {
@@ -557,7 +591,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Coaches must navigate single-elimination NBA Cup games alongside regular-season commitments, balancing immediate pressure with long-term goals.",
+      "wce_line": "The NBA Cup's quarterfinals and semifinals in December create scheduling uncertainty, forcing teams to adapt mid-month.",
       "source_type": "article"
     },
     {
@@ -569,21 +603,8 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article explores how Cooper Flagg's defensive skills could impact his future prospects.",
+      "wce_line": "The article analyzes Cooper Flagg's potential as a defensive player in the NBA.",
       "source_type": "article"
-    },
-    {
-      "id": "55d7f4a23abdbfbd",
-      "title": "Missed Fouls under Selective Review: What the NBA's Last Two Minute Reports Identify",
-      "url": "https://arxiv.org/abs/2611.39689v1",
-      "outlet": "arXiv",
-      "published": "2026-11-29T14:08:52+00:00",
-      "authors": [
-        "Tianyu Guan",
-        "Yang Zhou"
-      ],
-      "wce_line": "The analysis found that the propensity of a true foul being called increases with its calling score, but this relationship is not strongly separable from non-calls.",
-      "source_type": "paper"
     },
     {
       "id": "423da1834c5204fb",
@@ -594,21 +615,8 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Each overtime period lasts five minutes but can feel much longer due to timeouts and free throws adding extra time.",
+      "wce_line": "Overtime periods begin with a jump ball at center court, giving teams a fresh start regardless of who won the opening tip.",
       "source_type": "article"
-    },
-    {
-      "id": "d40d401096ae3bc1",
-      "title": "Who Fills the Gap? Role Similarity and Teammates' Minutes When NBA Players Are Ruled Out",
-      "url": "https://arxiv.org/abs/2611.34688v1",
-      "outlet": "arXiv",
-      "published": "2026-11-25T16:49:30+00:00",
-      "authors": [
-        "Tianyu Guan",
-        "Yang Zhou"
-      ],
-      "wce_line": "A one-standard-deviation increase in role similarity among teammates correlates with about 0.63 additional minutes played when a key player is out.",
-      "source_type": "paper"
     },
     {
       "id": "1d7a7bb95c85a471",
@@ -619,7 +627,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Modern indoor training facilities help NBA teams maintain consistent practice routines and monitor athlete progress using video analysis and player-tracking data.",
+      "wce_line": "Modern indoor training facilities help NBA teams maintain consistent routines and allow for targeted feedback through video analysis and player-tracking data.",
       "source_type": "article"
     },
     {
@@ -631,20 +639,8 @@
       "authors": [
         "Paola Zuccolotto Marica Manisera"
       ],
-      "wce_line": "The book covers advanced statistical methods, machine learning, and computer-vision techniques applied to basketball analytics, offering fully reproducible workflows using real data and R code.",
+      "wce_line": "The book covers advanced statistical methods, machine learning, and computer-vision techniques to offer readers reproducible workflows and real-world case studies for enhancing basketball analytics.",
       "source_type": "article"
-    },
-    {
-      "id": "afd175d0a6c1c529",
-      "title": "The Science and Mythology of Sports Rankings: Evaluating the methods, assumptions, and attributes used to rank NCAA teams",
-      "url": "https://arxiv.org/abs/2611.27886v1",
-      "outlet": "arXiv",
-      "published": "2026-11-20T17:26:29+00:00",
-      "authors": [
-        "Lawrence Feldman"
-      ],
-      "wce_line": "The paper identifies four main tasks in sports ranking—prediction, retrospective evaluation, championship selection, and seeding—and argues that no single methodology can be considered universally superior.",
-      "source_type": "paper"
     },
     {
       "id": "ddc0fdaaf2e3cd28",
@@ -655,7 +651,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This article is behind a Patreon paywall for members who donate at least $1.",
+      "wce_line": "This article requires membership in Ben Taylor's $1+ Patreon for access.",
       "source_type": "article"
     },
     {
@@ -679,7 +675,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This app analyzes advanced statistics to help users better understand player and team performance.",
+      "wce_line": "The article discusses the development of a new statistics application for basketball analysis.",
       "source_type": "article"
     },
     {
@@ -691,7 +687,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This article discusses the Philadelphia team's new strategy but requires membership to read further details.",
+      "wce_line": "The article explores Philadelphia's new strategy but requires membership to read.",
       "source_type": "article"
     },
     {
@@ -703,7 +699,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how LaMelo Ball impacts both on and off the court for the Minnesota Timberwolves.",
+      "wce_line": "The article analyzes how LaMelo Ball's presence impacts the Minnesota Wolves both on and off the court.",
       "source_type": "article"
     },
     {
@@ -715,76 +711,8 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how Boston's defensive strategy impacts team performance.",
+      "wce_line": "The article analyzes how Boston's defensive strategy impacts their performance.",
       "source_type": "article"
-    },
-    {
-      "id": "8c2de0ad79ef639a",
-      "title": "Concave Processes for Multi-Task Career Trajectories: Evaluating Aging Across Multiple Measures of NBA Performance",
-      "url": "https://arxiv.org/abs/2609.33752v2",
-      "outlet": "arXiv",
-      "published": "2026-09-27T16:51:59+00:00",
-      "authors": [
-        "Abhijit Brahme",
-        "Alexander Franks"
-      ],
-      "wce_line": "The study found that athleticism-driven metrics like blocks and offensive rebounds peak earlier than skill-based shooting metrics, which peak later in a player's career.",
-      "source_type": "paper"
-    },
-    {
-      "id": "758e3c268eff904c",
-      "title": "From Metrics to Decisions in NBA Analytics: A Critical Integrative Review and Decision-Readiness Framework",
-      "url": "https://arxiv.org/abs/2609.27245v1",
-      "outlet": "arXiv",
-      "published": "2026-09-23T02:30:07+00:00",
-      "authors": [
-        "Yang Zhou",
-        "Tianyu Guan"
-      ],
-      "wce_line": "The review identifies gaps in NBA analytics where individual metrics fail to effectively combine or transfer across different contexts, impacting decision-making processes.",
-      "source_type": "paper"
-    },
-    {
-      "id": "646031f65baf40a5",
-      "title": "Dummy RAPM: Representing Low-Minute Players in Regularized Adjusted Plus-Minus",
-      "url": "https://arxiv.org/abs/2608.19454v2",
-      "outlet": "arXiv",
-      "published": "2026-08-19T21:14:45+00:00",
-      "authors": [
-        "Kenny Watts",
-        "Jonathan Pipping-Gamón",
-        "Abraham J. Wyner"
-      ],
-      "wce_line": "Dummy RAPM improves game-margin RMSE by an average of 0.042 points across 16 NBA seasons.",
-      "source_type": "paper"
-    },
-    {
-      "id": "7da56bb094dce610",
-      "title": "Longitudinal Bayesian networks for assessing team performance in the National Basketball Association",
-      "url": "https://arxiv.org/abs/2608.09824v1",
-      "outlet": "arXiv",
-      "published": "2026-08-10T16:40:39+00:00",
-      "authors": [
-        "Gabriel Calvo",
-        "Francisco Palmí-Perales",
-        "Carmen Armero",
-        "Virgilio Gómez-Rubio"
-      ],
-      "wce_line": "The study uses Bayesian networks to analyze the performance of the Philadelphia 76ers over multiple seasons, considering various player statistics.",
-      "source_type": "paper"
-    },
-    {
-      "id": "222cd8340a00db72",
-      "title": "Efficient Frontier Optimization of NBA Shot Selection Using Markov Reward Processes",
-      "url": "https://arxiv.org/abs/2607.02933v1",
-      "outlet": "arXiv",
-      "published": "2026-07-03T04:00:33+00:00",
-      "authors": [
-        "Nirek Duma",
-        "Leo Benaharon"
-      ],
-      "wce_line": "The study finds that increasing rim attempts while decreasing midrange and perimeter shots could optimize NBA shot selection closer to the efficient frontier.",
-      "source_type": "paper"
     }
   ]
 }
