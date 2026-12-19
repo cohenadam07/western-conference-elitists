@@ -17,6 +17,7 @@ the rebuild rather than publish pools computed from one season.
 """
 import argparse
 import datetime as dt
+import json
 import os
 import subprocess
 import sys
@@ -103,6 +104,19 @@ def newest_date(path):
         return None
 
 
+def cards_through(public):
+    """The date NBA Savant's season cards (savant-current.json) run through: None when there is no
+    file, and an alarm and None when it cannot be read, so the checks after it still run."""
+    path = os.path.join(public, "savant-current.json")
+    if not os.path.exists(path):
+        return None
+    try:
+        return json.load(open(path)).get("through")
+    except (OSError, ValueError) as e:
+        print(f"::error::NBA Coaching Savant: cannot read the cards' date in {path}: {e}")
+        return None
+
+
 def check_data_room(public, season):
     """Did the build publish the games the refresh read? The newest ESPN final processed for the
     season against the newest date in each Data Room table written to public/bcs/data. Until Nov
@@ -113,6 +127,14 @@ def check_data_room(public, season):
     want = max((g["date"] for g in (proc or {}).get("games", []) if g.get("stype") in (2, 3, 5)), default=None)
     if not want:
         return 0
+    # a man ESPN has minutes for and no NBA id: an alarm, published either way (B141). The rotation
+    # and units keep him under a stand-in, apart from his own NBA id's rows. Ahead of the Data Room
+    # dates, so a night the Data Room is behind still names him
+    split = ids_check(proc, cards_through(public))
+    for p in split[:20]:
+        print(f"::error::NBA Coaching Savant players {season}: {p}")
+    if not split:
+        print(f"  players {season}: every man with regular-season minutes in the ESPN games has an NBA id (B141)")
     bad = []
     # the games table must reach the newest final; the play-by-play tables may sit a day short
     # (a night whose last game came with no play-by-play has no stints for that date)
@@ -648,6 +670,30 @@ def finals_check(path, season, ref_root=None):
             out.append(f"{gid} ({ref.get('date')}): {mine} on the coaching pages, {theirs} in Basketball Savant's box "
                        f"(ESPN's final there {ref.get('final')})")
     return out, n
+
+
+def ids_check(proc, cards_through=None):
+    """Men with regular-season minutes in the season's ESPN games and no NBA id (B141).
+
+    NBA Savant's cards hold every man who played (2026-27, Dec 19: 499 with minutes in the NBA's own
+    game logs, 499 cards), so a stand-in id ("e<ESPN id>") with minutes is a man the matching missed,
+    counted apart from his own NBA id in the rotation, the units and on/off. Games after the cards'
+    through date are left out: a man can play before his card is made. Playoff-only men are left out
+    too: the cards are the regular season's. On the Mac's file of Dec 9 (made against older cards) it
+    names 9, Norchad Omier's 86 minutes the most; the cloud's 2026-27 files of Dec 19 (team files,
+    rotation, stints, units) hold no stand-in."""
+    secs, games, team = {}, {}, {}
+    for g in (proc or {}).get("games", []):
+        if g.get("stype") != 2 or (cards_through and g.get("date", "") > cards_through):
+            continue
+        for pid, pl in g["players"].items():
+            if str(pid).startswith("e") and (pl.get("sec") or 0) > 0:
+                k = (pl.get("name") or str(pid), str(pid))
+                secs[k] = secs.get(k, 0) + pl["sec"]
+                games[k] = games.get(k, 0) + 1
+                team.setdefault(k, set()).add(pl.get("team") or "?")
+    return [f"{n} ({'/'.join(sorted(team[(n, i)]))}, ESPN {i[1:]}): {secs[(n, i)] / 60:.1f} minutes in {games[(n, i)]} game{'s' if games[(n, i)] != 1 else ''} "
+            f"and no NBA id, so the rotation counts him apart from his NBA Savant card" for n, i in sorted(secs, key=lambda k: -secs[k])]
 
 
 def game_ids_check(path, proc):
