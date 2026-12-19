@@ -1,4 +1,4 @@
-"""Checks for the Dec 8 2026 bug squash, wave 1, CBB side (B53). Offline.
+"""Checks for the Dec 8 2026 bug squash, CBB side: wave 1 (B53) and wave 5 (B49). Offline.
 
     python3 -W ignore pipeline/college/test_bug_squash.py
 """
@@ -210,6 +210,26 @@ class B58(unittest.TestCase):
         self.assertTrue(AO.check_possession_log("2026-27", G2, {}, True))
         self.assertTrue(AO.check_possession_log("2026-27", G(cols=False), {}, True))     # the refresh needs the columns
         self.assertEqual(AO.check_possession_log("2024-25", G(cols=False), {}, False), [])  # an old season's tables, outside the refresh
+
+
+class B49(unittest.TestCase):
+    def test_career_percentiles_print_as_the_cards_do(self):
+        """The career file's percentiles hold to the page's 1..99 (public/savant-cbb.js pct). Lendeborg's
+        2025-26 value, rapm and bi printed "100th" in cbb_player_career while his card read 99th."""
+        import pctile as B                                         # build.py's pct, without its scipy
+        self.assertEqual(B.pct([1, 2, 3, 4], 9), 99)              # above the whole pool: 100 before
+        self.assertEqual(B.pct([1, 2, 3, 4], 0), 1)               # below it: 0 before
+        self.assertEqual(B.pct([1, 2, 3, 4], 9, lower=True), 1)   # lower is better, worst of all
+        self.assertEqual(B.pct([1, 2, 3, 4], 0, lower=True), 99)
+        self.assertEqual(B.pct([1, 2, 3, 4], 3), 63)              # 62.5 rounds up, as Math.round does on the card (62 before)
+        self.assertEqual(B.pct([1, 2, 3, 4, 5, 6, 7, 8], 3), 31)   # 31.25: the middle is untouched
+        self.assertIsNone(B.pct([1, 2], None))
+
+    def test_the_build_gate_names_a_percentile_the_card_would_not_print(self):
+        import build as B
+        rows = {"a": [{"s": "2025-26", "v": {"value": [53.0, 100], "pts": [0.2, 50], "rapm": [None, None]}}],
+                "b": [{"s": "2024-25", "v": {"usg": [9.0, 0]}}, {"s": "2025-26", "v": {"usg": [20.0, 1]}}]}
+        self.assertEqual(B.pct_off_card(rows), [("a", "2025-26", "value", 100), ("b", "2024-25", "usg", 0)])
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
