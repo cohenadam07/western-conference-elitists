@@ -60,6 +60,17 @@ class NotInCloud(RuntimeError):
     pass
 
 
+# Columns a mirror answer may lack: who and where, never a number a reader counts (B45).
+def _label(col):
+    return col != "PLAYER_ID" and (col.endswith(("_ID", "_NAME", "_ABBREVIATION")) or col in ("W", "L"))
+
+
+def mirror_short(mirror_df, mac_df):
+    """The Mac's columns that a mirror answer lacks, labels aside (B45: the closest-defender bands came
+    without FGA, which cost Self-creation its season window and emptied a shot-split panel all season)."""
+    return sorted(c for c in mac_df.columns if c not in mirror_df.columns and not _label(c))
+
+
 def read_seed_key(seed_dir, key):
     """A seed table by cache key (the engine's md5 of endpoint + params + frame)."""
     import gzip, io
@@ -115,6 +126,10 @@ class Shim:
                     try:
                         md = self.mirror.answer(name, params)
                     except Exception:  # noqa
+                        md = None
+                    if md is not None and df is not None and mirror_short(md, df):
+                        # A mirror answer that carries fewer numbers than the Mac's copy is never used.
+                        LOG.append(f"mirror short {name}: {', '.join(mirror_short(md, df))}")
                         md = None
                     if md is not None:
                         LOG.append(f"from the mirror {name}")
