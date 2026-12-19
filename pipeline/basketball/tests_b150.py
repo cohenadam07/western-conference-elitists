@@ -10,9 +10,11 @@ check passed. It never passed:
     again, so a correction older than that would have failed the check every night from then on;
   - a traded player can have one season row a team (Terance Mann, 12 games and 1), each compared with all
     of his days.
-nightly now fetches the last week again every run, checks through the newest day and, when that fails,
-through each day of the week before it and then the newest settled day, and bundles through the last day
-that checks out; the check adds a player's rows together.
+nightly now fetches the last week again every run and checks through the newest day. When that fails it
+checks the newest settled day (older than the week); if that fails too it finds the first day off, fetches
+it again and checks again, and otherwise tries each day of the week, newest first. It bundles through the
+last day that checks out and names the days held back; the check adds a player's rows together and also
+compares the players the season tables leave out.
 
 These tests run nightly's fetch, check and bundle against a fake NBA.com (tracking_games.ask and
 game_days), on a temporary folder of saved days.
@@ -66,7 +68,7 @@ class NBA:
     def __init__(self, played, lag=()):
         self.played, self.lag, self.asked = played, set(lag), []
         self.truth = {(d, p, t): line(p, d, t) for d, ps in played.items() for p in ps for t, *_ in TG.TABLES}
-        self.season_extra, self.split = {}, set()
+        self.season_extra, self.split, self.unlisted = {}, set(), set()
 
     def bump(self, day, pid, table, col, by, season_only=False):
         target = self.season_extra if season_only else self.truth
@@ -97,7 +99,7 @@ class NBA:
         recs = []
         for p in PLAYERS:
             ds = [d for d in DAYS if d <= to and d not in self.lag and p in self.played.get(d, ())]
-            if not ds:
+            if not ds or p in self.unlisted:
                 continue
             if p in self.split and len(ds) > 1:
                 recs += [self.record(p, self.total(p, table, ds[:1]), 1, team="BKN"),
@@ -171,7 +173,7 @@ class Nightly(Base):
         self.assertNotIn(DAYS[-1], {r[0] for r in doc["rows"]}, "a held day's rows went out")
         self.assertEqual(len(doc["rows"]), sum(len(self.played[d]) for d in DAYS[:-1]))
         self.assertIn(f"held back {DAYS[-1]}", log)
-        self.assertEqual(nba.cuts(), [DAYS[-1], DAYS[-2]], "it stops at the first day that checks out")
+        self.assertEqual(nba.cuts(), [DAYS[-1], SETTLED, DAYS[-2]], "the newest, the settled day, then the week, newest first")
 
     def test_a_day_nba_com_corrected_after_it_was_saved(self):
         # Mikal Bridges: 7 drives saved for Dec 16, NBA.com's day and season tables say 8 half an hour later
@@ -188,7 +190,7 @@ class Nightly(Base):
         nba.bump(WEEK[0], 1, "drives", "DRIVES", 2, season_only=True)
         rc, doc, log = self.run_nightly(nba)
         self.assertEqual((rc, doc["check"]["ok"], doc["through"], doc["check"]["held"]), (0, True, SETTLED, WEEK))
-        self.assertEqual(nba.cuts(), WEEK[::-1] + [SETTLED])
+        self.assertEqual(nba.cuts(), [DAYS[-1], SETTLED] + WEEK[::-1][1:])
         self.assertEqual(sorted({r[0] for r in doc["rows"]}), DAYS[:2])
 
     def test_a_settled_day_off_fails_and_nothing_is_held_back(self):
@@ -200,7 +202,73 @@ class Nightly(Base):
         self.assertEqual(doc["check"]["through"], DAYS[-1], "the failure reported is the newest day's")
         self.assertGreater(doc["check"]["off"], 0)
         self.assertNotIn("held", doc["check"])
-        self.assertEqual(nba.cuts(), WEEK[::-1] + [SETTLED], "it goes back through the week and one settled day, no further")
+        self.assertEqual(doc["check"]["first_off"], DAYS[0])
+        self.assertEqual((doc["check"]["settled"]["through"], doc["check"]["settled"]["ok"]), (SETTLED, False))
+        # the newest, the settled day, the first day off found (NBA.com's day table for it is unchanged: no
+        # recheck), and no day of the week: they could pass only by errors cancelling
+        self.assertEqual(nba.cuts(), [DAYS[-1], SETTLED, DAYS[0]])
+
+    def test_an_older_day_nba_com_corrected_is_fetched_again_the_same_night(self):
+        # a correction more than a week after the game, in NBA.com's day table and its season totals
+        nba = NBA(self.played)
+        self.save(nba)
+        nba.bump(DAYS[0], 2, "drives", "DRIVES", 1)
+        rc, doc, log = self.run_nightly(nba)
+        self.assertEqual((rc, doc["check"]["ok"], doc["through"], doc["check"]["held"]), (0, True, DAYS[-1], []))
+        self.assertIn(f"{DAYS[0]}: the season totals through it no longer add up", log)
+        self.assertEqual(TG.day_rows(self.root, SEASON, DAYS[0])[2]["drives"]["DRIVES"], line(2, DAYS[0], "drives")["DRIVES"] + 1)
+        self.assertEqual(nba.cuts(), [DAYS[-1], SETTLED, DAYS[0], SETTLED, DAYS[-1]])
+        through_first = [t for t, frm, to in nba.asked if frm is None and to == mdy(DAYS[0])]
+        self.assertEqual(through_first, ["drives"], "the search asks only the tables that are off")
+
+    def test_the_first_day_off_among_many(self):
+        # Dec 30: the settled days are Dec 5, 8, 14 and 15; NBA.com corrected Dec 8 in both tables
+        nba = NBA(self.played)
+        self.save(nba)
+        nba.bump(DAYS[1], 1, "drives", "DRIVES", 1)
+        TG.ask, TG.game_days = nba.ask, self.game_log
+        TG.cmd_fetch = lambda a: 0
+        a = self.ns()
+        a.today = "2026-12-30"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = TG.cmd_nightly(a)
+        doc = json.load(gzip.open(os.path.join(self.out, "games", f"{SEASON}.json.gz")))
+        self.assertEqual((rc, doc["check"]["ok"], doc["through"]), (0, True, DAYS[-1]))
+        self.assertIn(f"{DAYS[1]}: the season totals through it no longer add up", out.getvalue())
+
+    def test_two_older_days_corrected(self):
+        nba = NBA(self.played)
+        self.save(nba)
+        nba.bump(DAYS[0], 1, "passing", "PASSES_MADE", 2)
+        nba.bump(DAYS[1], 3, "drives", "DRIVES", 1)
+        rc, doc, _ = self.run_nightly(nba)
+        self.assertEqual((rc, doc["check"]["ok"], doc["through"]), (0, True, DAYS[-1]))
+
+    def test_at_most_repairs_older_days_a_night(self):
+        # REPAIRS 1, two older days corrected: one fetched again tonight (and the night fails), the other next night
+        nba = NBA(self.played)
+        self.save(nba)
+        nba.bump(DAYS[0], 1, "drives", "DRIVES", 1)
+        nba.bump(DAYS[1], 1, "drives", "DRIVES", 1)
+        repairs, TG.REPAIRS = TG.REPAIRS, 1
+        try:
+            rc, doc, _ = self.run_nightly(nba)
+            self.assertEqual((rc, doc["check"]["ok"], doc["check"]["first_off"]), (1, False, DAYS[0]))
+            now = [TG.day_rows(self.root, SEASON, d)[1]["drives"]["DRIVES"] == nba.truth[(d, 1, "drives")]["DRIVES"] for d in DAYS[:2]]
+            self.assertEqual(now, [True, False])
+            rc, doc, _ = self.run_nightly(nba)
+            self.assertEqual((rc, doc["check"]["ok"], doc["through"]), (0, True, DAYS[-1]), "the next night finishes the repair")
+        finally:
+            TG.REPAIRS = repairs
+
+    def test_an_unsaved_newest_day_is_named_held(self):
+        # its fetch failed: the days before it check out, and the result says it is not in the bundle
+        nba = NBA(self.played)
+        self.save(nba, DAYS[:-1])
+        rc, doc, log = self.run_nightly(nba)
+        self.assertEqual((rc, doc["check"]["ok"], doc["through"], doc["check"]["held"]), (0, True, DAYS[-2], [DAYS[-1]]))
+        self.assertIn(f"not saved ({DAYS[-1]})", log)
 
     def test_a_held_day_comes_back_once_it_checks_out(self):
         nba = NBA(self.played, lag=[DAYS[-1]])
@@ -216,6 +284,32 @@ class Nightly(Base):
         nba.bump(WEEK[0], 1, "drives", "DRIVES", 2, season_only=True)
         self.run_nightly(nba)
         self.assertEqual(self.logs, 1)
+
+    def test_one_game_log_a_run_with_its_fetch(self):
+        nba = NBA(self.played)
+        self.save(nba)
+        nba.bump(WEEK[0], 1, "drives", "DRIVES", 2, season_only=True)
+        TG.ask, TG.game_days = nba.ask, self.game_log
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = TG.cmd_nightly(self.ns())
+        self.assertEqual((rc, self.logs), (0, 1))
+
+    def test_nightly_uses_its_own_today_after_a_long_break(self):
+        # Dec 30, no game since Dec 18: the newest three are the recent days, Dec 15 the settled one. A Dec 15
+        # game the season tables count differently fails it: nothing is published (with the machine's clock,
+        # Dec 19, Dec 14 would pass)
+        nba = NBA(self.played)
+        self.save(nba)
+        nba.bump(DAYS[3], 1, "drives", "DRIVES", 2, season_only=True)
+        TG.ask, TG.game_days = nba.ask, self.game_log
+        TG.cmd_fetch = lambda a: 0
+        a = self.ns()
+        a.today = "2026-12-30"
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = TG.cmd_nightly(a)
+        doc = json.load(gzip.open(os.path.join(self.out, "games", f"{SEASON}.json.gz")))
+        self.assertEqual((rc, doc["check"]["ok"], doc["check"]["through"], doc["check"]["first_off"]), (1, False, DAYS[-1], DAYS[3]))
+        self.assertEqual(nba.cuts(), ["2026-12-18", "2026-12-15", "2026-12-08", "2026-12-14"])
 
 
 class Fetch(Base):
@@ -237,6 +331,21 @@ class Fetch(Base):
 
     def test_a_day_not_over_is_not_fetched(self):
         self.assertEqual(self.fetched(DAYS[-1]), (0, DAYS[2:-1]))
+
+    def test_a_game_day_seven_days_back_is_still_in_the_week(self):
+        self.assertEqual(self.fetched("2026-12-21"), (0, DAYS[2:]))
+
+    def test_a_game_day_eight_days_back_is_not(self):
+        self.assertEqual(self.fetched("2026-12-22"), (0, DAYS[3:]))
+
+    def test_exactly_three_days_after_a_long_break(self):
+        # the number itself, not TG.REDO
+        self.assertEqual(self.fetched("2026-12-30"), (0, ["2026-12-16", "2026-12-17", "2026-12-18"]))
+
+    def test_nothing_fetched_again_four_weeks_on(self):
+        # the offseason: the last game days are settled
+        self.assertEqual(self.fetched("2027-01-16"), (0, []))
+        self.assertEqual(self.fetched("2027-01-15"), (0, ["2026-12-18"]))
 
 
 class Check(Base):
@@ -277,6 +386,20 @@ class Check(Base):
         rc, res = self.check()
         self.assertEqual((rc, res["ok"], res["off"]), (1, False, 1), res.get("examples"))
 
+    def test_a_player_the_season_tables_leave_out(self):
+        # his saved days were never compared with anything (review, Dec 19)
+        self.nba.unlisted = {2}
+        rc, res = self.check()
+        self.assertEqual((rc, res["ok"]), (1, False))
+        self.assertIn("not in the season table", " ".join(res["examples"]))
+        self.assertEqual(res["tables_off"], sorted(t for t, *_ in TG.TABLES))
+
+    def test_a_part_of_the_check_never_passes(self):
+        a = self.ns()
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = TG.cmd_check(a, tables=["drives"])
+        self.assertEqual((a.result["ok"], a.result["off"]), (False, 0))
+
     def test_no_saved_day_through_it(self):
         rc, res = self.check("2026-10-01")
         self.assertEqual((rc, res["ok"]), (1, False))
@@ -294,7 +417,7 @@ class Check(Base):
         with contextlib.redirect_stdout(io.StringIO()):
             rc = TG.cmd_nightly(self.ns())
         doc = json.load(gzip.open(os.path.join(self.out, "games", f"{SEASON}.json.gz")))
-        self.assertEqual((rc, doc["through"], doc["check"]["held"]), (0, DAYS[3], [DAYS[5], DAYS[6]]))
+        self.assertEqual((rc, doc["through"], doc["check"]["held"]), (0, DAYS[3], DAYS[4:]))
 
 
 class Bundle(Base):
