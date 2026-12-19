@@ -233,7 +233,9 @@ def map_ids(games, year, players, saved, alias):
     (seed/espn_aliases.json), each where the id is on one of the season's cards; the name match
     after that. Until Dec 2026 only the name match ran, so a player the cloud had matched but the
     name matcher missed stayed "e<ESPN id>" in the stints and the rotation. The name match tries his
-    first team, then his later ones (espn_alias, B141)."""
+    first team, then his later ones (espn_alias, B141). Where the first-team match puts two ESPN ids on
+    one NBA id and one has the card's name, the others go on to their later teams (espn_alias.unmerge,
+    B146); an alias is never sent on."""
     matcher = Matcher(players)
     on_cards = {str(p["id"]) for p in players}
     pairs = {}                                    # every (name, team) he plays under, in game order
@@ -251,6 +253,8 @@ def map_ids(games, year, players, saved, alias):
             name[e] = pl["name"] or f"ESPN {e}"
             nid = next((m for m in (saved.get(str(e)), alias.get(str(e))) if m is not None and str(m) in on_cards), None)
             first[e] = nid if nid is not None else matcher.find(*pairs[e][0])
+    aliased = {e for e in first if alias.get(str(e)) is not None and first[e] == alias.get(str(e))}
+    first = EA.unmerge(first, name, {str(p["id"]): p["name"] for p in players}, aliased)
     got = EA.resolve(list(first), first, lambda e, taken: EA.later_match(matcher, pairs[e], taken))
     idmap, unmapped = {}, {}
     for e, nid in got.items():
