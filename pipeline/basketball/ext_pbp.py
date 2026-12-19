@@ -327,8 +327,10 @@ def game_counts(g, parsed):
 
 def season_counts(games, parse):
     """Sum game_counts over a season. `parse` is espn_tables.parse_game."""
+    from espn_source import without_repeats
     tot = defaultdict(_blank)
     for g in games:
+        g = without_repeats(g)          # B148: fetch_season has done it; a caller's own games may not have
         try:
             parsed = parse(g)
         except Exception:  # noqa

@@ -167,6 +167,12 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant stints {season}: {p}")
         return 4
     print(f"  Data Room stints {season}: every stints_ok game's stints add up to its final score, five a side")
+    problems = repeats_check(proc)
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant box score {season}: {p}")
+        return 4
+    print(f"  box score {season}: no man listed twice that the plays cannot settle (B148)")
     problems = rotation_check(os.path.join(public, "bcs", "data", "rotation", f"{season}.json.gz"),
                               os.path.join(public, "bcs", "data", "stints", f"{season}.json.gz"))
     if problems:
@@ -726,6 +732,20 @@ def game_ids_check(path, proc):
         out.append(f"regular-season final {g} has no row")
     for g in sorted(have - want):
         out.append(f"regular-season row {g} is not a final the refresh read")
+    return out
+
+
+def repeats_check(proc):
+    """B148: a man ESPN's box lists twice, under two ids with one line, counts once: the row the plays name
+    (gamefile; espn_source.box_repeats). A repeat whose plays name neither or both of its ids cannot be settled
+    and stays in, his points twice in the box, so the game's play-by-play reads as broken (pbp_ok) and its
+    possessions, pace and ratings go blank. Named here. None in 25 seasons: the 29 repeats (2018-19 Isaiah
+    Canaan and Corey Brewer, 2019-20 Daryl Macon) are all settled."""
+    out = []
+    for g in (proc or {}).get("games", []):
+        for es in (g.get("box_repeats") or {}).get("undecided") or []:
+            out.append(f"game {g.get('gid')} ({g.get('date')}): ESPN ids {', '.join(str(e) for e in es)} have one box line, "
+                       "and the plays do not name exactly one of them")
     return out
 
 
