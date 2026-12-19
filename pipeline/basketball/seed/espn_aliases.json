@@ -1,5 +1,5 @@
 {
-  "_about": "ESPN athlete id -> NBA person id for the players ESPN names a way no rule in namematch.py can match (B141, Dec 2026). Read by coaching/process.py and espn_history.py after NBA Savant's own map (espn_ids.json) and before the name match, and used only where the NBA id is on that season's cards. Each is joined on two facts: the names are one man's (a second surname, a nickname, a spelling) and, in every team-season, his games and minutes in ESPN's play-by-play equal the NBA's own game logs in each team-season listed (nba.player_games in the Data Room, Dec 19 2026). Add one only with both.",
+  "_about": "ESPN athlete id -> NBA person id for the players ESPN names a way no rule in namematch.py can match (B141, Dec 2026). Read by coaching/process.py and espn_history.py after NBA Savant's own map (espn_ids.json) and before the name match, and used only where the NBA id is on that season's cards. Each is joined on two facts: the names are one man's (a second surname, a nickname, a spelling) and, in every team-season, his games in ESPN's play-by-play equal the NBA's own game logs in each team-season he played, and his minutes agree (each team-season is in its evidence, with any difference) (nba.player_games in the Data Room, Dec 19 2026). Add one only with both.",
   "3058": {
     "nba": 200835,
     "espn_name": "Walter Herrmann Heinrich",
@@ -10,7 +10,7 @@
     "nba": 201632,
     "espn_name": "Hamed Ehaddadi",
     "nba_name": "Hamed Haddadi",
-    "evidence": "ESPN's spelling. Games, minutes, ESPN vs NBA: MEM 2008-09 19, 119.4 vs 19, 119.7; MEM 2009-10 36, 239.9 vs 36, 240.2; MEM 2010-11 31, 168.2 vs 31, 168.4; MEM 2011-12 35, 205.8 vs 35, 205.9; MEM 2012-13 13, 86.9 vs 13, 86.9"
+    "evidence": "ESPN's spelling. Games, minutes, ESPN vs NBA: MEM 2008-09 19, 119.4 vs 19, 119.7; MEM 2009-10 36, 239.9 vs 36, 240.2; MEM 2010-11 31, 168.2 vs 31, 168.4; MEM 2011-12 35, 205.8 vs 35, 205.9; MEM 2012-13 13, 86.9 vs 13, 86.9; PHX 2012-13 17, 241.1 vs 17, 234.6"
   },
   "3036": {
     "nba": 200790,

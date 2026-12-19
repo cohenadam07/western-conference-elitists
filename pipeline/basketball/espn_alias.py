@@ -11,8 +11,9 @@ kinds of player stayed under a stand-in id ("e<ESPN id>"), split from his NBA Sa
     match is kept exactly as before.
   * a name ESPN gives in a form no rule can match: Walter Herrmann ("Walter Herrmann Heinrich"), Hamed
     Haddadi ("Hamed Ehaddadi"), Marcus Vinicius ("Marquinhos Vieira"). seed/espn_aliases.json joins
-    each on his games and minutes, which equal the NBA's own in every team-season the file lists
-    (Haddadi's Phoenix games of 2012-13 are left out: ESPN puts one of them on Sacramento's side, B143).
+    each on his games and minutes against the NBA's own game logs, in every team-season he played: the
+    games equal in all of them, the minutes within 0.3 in all but Haddadi's 2012-13 Phoenix (17 games
+    both, 241.1 minutes in ESPN's play-by-play against the NBA's 234.6).
 
 Measured on the 25 seasons NBA Coaching has, 2002-03 to 2026-27, against main's code with the same
 archive and maps: all 12,405 existing matches are unchanged, and 15 player-seasons of these 6 men
