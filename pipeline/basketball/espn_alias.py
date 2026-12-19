@@ -1,5 +1,6 @@
 """
-espn_alias.py: two ways an ESPN id reaches its NBA id that the name match alone missed (B141, Dec 2026).
+espn_alias.py: two ways an ESPN id reaches its NBA id that the name match alone missed (B141, Dec 2026),
+and one way it is kept off another man's (B146, below).
 
 NBA Coaching (coaching/process.py) and NBA Savant's play-by-play stats for finished seasons
 (espn_history.py) both matched an ESPN id once, on the first team it appeared for that season. Two
@@ -22,9 +23,19 @@ with regular-season minutes (9 men); after this, 260, 12 and 3. The 3 (Slava Kra
 Johnson 2012-13, the Marcus Williams of 2008-09) wait for NBA Savant's finished-season cards, which
 list each on a team he did not play for (#185). The other 9 with minutes played only in the playoffs,
 and there are no playoff cards.
+
+B146 (unmerge): the first-team match can put two ESPN ids of a season on one NBA id, a man and the
+teammate with his surname. When one of them has the card's own name (namematch.norm), the others are
+sent on to their later teams (resolve), or become stand-ins with nowhere to go. In 25 seasons that parts
+ESPN's Steve Smith of 2004-05 from Theron Smith (he is Steven Smith on Miami) and five men with no
+minutes. It does not look at teams: a man whose name ESPN spells unlike his card, sharing an id with a
+different man who has the card's exact name, would be the one sent on. No such pair exists in the 25
+seasons; the 2013-14 Chris Johnsons, two men with the same name on one id, are left together, 0 minutes.
 """
 import json
 import os
+
+import namematch as NM
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PATH = os.path.join(HERE, "seed", "espn_aliases.json")
@@ -61,6 +72,36 @@ def later_match(matcher, pairs, taken=frozenset()):
         return None
     nid = next(iter(later))
     return None if str(nid) in taken else nid
+
+
+def unmerge(first, name_of, card_name, keep=frozenset()):
+    """B146 (Dec 2026): the first pass can put two men on one NBA id. On his first team the name match takes
+    the one teammate with his surname before it tries first names, so ESPN's Steve Smith of 2004-05 (ESPN 781:
+    758 minutes in 53 games, 37 for Charlotte and 16 for Miami, 3 of them playoff games; his card is "Steven Smith", Miami) became Theron
+    Smith (2604), his Charlotte teammate, who has his own ESPN id (2181): one NBA id on two men, twice in one five
+    in 78 stints. ESPN's Charlotte lines are the NBA's for each man: 37 games and 636 minutes against Steven
+    Smith's 635.5, 33 games and 510 against Theron's 507.5.
+
+    first: {ESPN id: NBA id or None}. Where two or more ESPN ids share an NBA id and at least one of them has
+    the card's name (namematch.norm), each of the others whose name is not the card's is set to None, for
+    resolve to try on his later teams. Ids in `keep` (the alias file's, joined on evidence) are never moved,
+    and one man ESPN lists under two ids with the card's name (Isaiah Canaan 2018-19) keeps both."""
+    by = {}
+    for e, n in first.items():
+        if n is not None:
+            by.setdefault(str(n), []).append(e)
+    out = dict(first)
+    for n, es in by.items():
+        if len(es) < 2:
+            continue
+        card = NM.norm(card_name.get(n) or "")
+        exact = [e for e in es if card and NM.norm(name_of.get(e) or "") == card]
+        if not exact:
+            continue
+        for e in es:
+            if e not in exact and e not in keep:
+                out[e] = None
+    return out
 
 
 def resolve(order, first, later):
