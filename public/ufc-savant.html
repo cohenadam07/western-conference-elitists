@@ -763,6 +763,8 @@ function pctRaw(v,pool,lower){
   var eq=lo2-less, pct=100*(less+0.5*eq)/n;
   return lower?100-pct:pct;
 }
+// 1st, 2nd, 3rd, 11th, 21st: a weak spot is usually a low percentile, and "3th" read wrong in 3,022 of them (B63, Dec 2026)
+function ordinal(p){ var n=Math.round(p), t=n%100, u=n%10; return n+((t>=11&&t<=13)?'th':u===1?'st':u===2?'nd':u===3?'rd':'th'); }
 function pctOf(v,pool,lower){ var p=pctRaw(v,pool,lower); return p==null?null:Math.max(1,Math.min(99,Math.round(p))); }
 function poolCount(div,w){
   w=w||win; var n=0;
@@ -1134,7 +1136,7 @@ function renderWeak(e,r){
   if((!flaws.length&&!wc.length)||cmp.length){ el.hidden=true; el.innerHTML=''; return; }
   el.hidden=false;
   el.innerHTML='<div class="comps-h"><b>Where he can be beaten</b><span class="comps-cap">his weakest dimensions, and fighters who share them</span></div>'
-    +(flaws.length?'<div class="wk-banner">'+flaws.map(function(f){var m=MBY[f.k]; return '<span class="wk-flaw">'+esc(m?m.label:f.k)+' <b>'+f.pct+'th</b></span>';}).join('')+'</div>':'')
+    +(flaws.length?'<div class="wk-banner">'+flaws.map(function(f){var m=MBY[f.k]; return '<span class="wk-flaw">'+esc(m?m.label:f.k)+' <b>'+ordinal(f.pct)+'</b></span>';}).join('')+'</div>':'')
     +(wc.length?'<div class="comps-grid">'+wc.map(function(c){return compCard(c,'#FF6B70');}).join('')+'</div>':'');
   wireCompCards(el);
 }

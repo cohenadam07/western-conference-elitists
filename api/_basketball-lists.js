@@ -321,7 +321,8 @@ export async function playerCareer({ player, stats }) {
     const share = r.m.avail ? r.m.avail[0] : null
     return (!miss(gp) && gp >= PEAK_MIN_GP) || (!miss(share) && share >= PEAK_MIN_SHARE)
   }
-  // trendPctOf(): his Box Plus/Minus inside his position's qualified pool, unclamped
+  // trendPctOf(): his Box Plus/Minus inside his position's qualified pool, unclamped; the career line clamps it
+  // to the bars' 1..99 when it prints it (B49: Jordan 1995-96 read "100th")
   const posPct = (r, file) => {
     const v = r.m.bpm ? r.m.bpm[0] : null
     if (miss(v)) return null
@@ -338,7 +339,7 @@ export async function playerCareer({ player, stats }) {
     const good = okk && !miss(b)
     const why = okk ? null : !r.qualified ? 'under the 20 games / 15 minutes qualifier' : `${r.gp == null ? 'too few games' : `${r.gp} games`}${r.m.avail ? ` (${r.m.avail[0].toFixed(0)}% of the team's)` : ''}, under the ${PEAK_MIN_GP}-game floor`
     const pp = good ? posPct(r, file) : null
-    return { season: s, team: r.team, position: r.pos, games: r.gp ?? null, bpm: good ? b : null, bpm_position_percentile: pp == null ? null : Math.round(pp), counts: good, why_not: why, honours: r.aw || [] }
+    return { season: s, team: r.team, position: r.pos, games: r.gp ?? null, bpm: good ? b : null, bpm_position_percentile: pp == null ? null : Math.max(1, Math.min(99, Math.round(pp))), counts: good, why_not: why, honours: r.aw || [] }
   })
   let peak = null
   for (const p of pts) if (p.counts && (!peak || p.bpm > peak.bpm)) peak = p
@@ -426,6 +427,7 @@ const PT_NAME = { Isolation: 'Isolation', Transition: 'Transition', PRBallHandle
 // NBA Coaching Savant's team-season files (pipeline/basketball/coaching/build.py): the
 // Rotation Map row for one player, for the card's rotation strip and the "rotation" view.
 const bcsFiles = makeLoader('bcs', { what: 'NBA Coaching Savant', shape: (b) => b && typeof b === 'object' && Array.isArray(b.coaches) })
+const bcsCoaches = makeLoader('bcs', { what: 'NBA Coaching Savant', shape: (b) => b && typeof b === 'object' && Array.isArray(b.seasons) })
 const wwFiles = makeLoader('bcs/ww', { what: 'NBA Savant', maxCached: 16, shape: (b) => b && typeof b === 'object' && (Array.isArray(b.units) || !!b.players) })
 const ROT_ALIAS = { NJN: 'BKN', BRK: 'BKN', SEA: 'OKC', VAN: 'MEM', CHH: 'CHA', CHO: 'CHA', NOH: 'NOP', NOK: 'NOP', NO: 'NOP', PHO: 'PHX', GS: 'GSW', NY: 'NYK', SA: 'SAS', UTAH: 'UTA', WSH: 'WAS', WSB: 'WAS' }
 
@@ -557,8 +559,12 @@ export async function playerSplits({ player, season, view = 'play_types', teamma
     let t = null, row = null
     for (const e of file.coaches || []) { const x = e.rotation.rows.find((y) => String(y.id) === String(who.id)); if (x && (!row || x.gp > row.gp)) { row = x; t = e } }
     if (!row) throw new SavantError(`${who.name} is not on a ${r.team} Rotation Map for ${s}: under 100 minutes with the team, or his minutes came with another team that season.`)
-    const rotation = { coach: t.coach_name, coach_id: t.coach, team: file.team, games_played: row.gp, starts: row.starts, minutes: row.min, mpg: row.mpg, usual_windows: row.text, windows_minutes: row.windows, on_share_by_minute: row.played, on_script_pct: row.off != null ? +(100 * (1 - row.off)).toFixed(1) : null, off_by_choice_pct: row.off_choice != null ? +(100 * row.off_choice).toFixed(1) : null, page: `${SITE}/nba-coaching-savant#c=${encodeURIComponent(t.coach)}&season=${s}` }
-    const text = [`${who.name}, ${s}, under ${t.coach_name} (${t.team}): ${row.text}.`, `${row.mpg} minutes a game over ${row.gp} games (${row.starts} starts).${rotation.on_script_pct != null ? ` ${rotation.on_script_pct}% of his scripted minutes went to the coach's script${rotation.off_by_choice_pct != null ? `, ${rotation.off_by_choice_pct}% off it by choice (no absence, blowout or foul trouble to explain it)` : ''}.` : ''}`, `Share of the games he played that he was on the floor, by minute (Q1 to Q4, measured on minutes still in the balance): ${row.played.map((v, i) => (i % 12 === 0 ? `| Q${i / 12 + 1}: ` : '') + v).join(' ')}`, 'His usual windows are the minutes where that share is 60% or better. The model\'s view, not a verdict: it cannot see fatigue, minor injuries, match-ups or development plans.', '', `Rotation Map: ${rotation.page}`, `Card: ${base.url}`, `Source: ${SOURCE}; NBA Coaching Savant.`]
+    // B75 (Dec 2026): the map counts only the games ESPN's play-by-play covers; Stephen Curry's 2015-16 read "over 49
+    // games" with no word that 31 of the Warriors' 82 have no play-by-play. The coach's games come from his own file.
+    const cg = await bcsCoaches.load(`c/${t.coach}.json`).then((c) => (c.seasons.find((x) => x.season === s && x.team === file.team) || {}).g ?? null).catch(() => null)
+    const covered = t.rotation?.games ?? null, uncovered = cg != null && covered != null && covered < cg ? cg - covered : 0
+    const rotation = { coach: t.coach_name, coach_id: t.coach, team: file.team, games_played: row.gp, coach_games: cg, coach_games_with_play_by_play: covered, starts: row.starts, minutes: row.min, mpg: row.mpg, usual_windows: row.text, windows_minutes: row.windows, on_share_by_minute: row.played, on_script_pct: row.off != null ? +(100 * (1 - row.off)).toFixed(1) : null, off_by_choice_pct: row.off_choice != null ? +(100 * row.off_choice).toFixed(1) : null, page: `${SITE}/nba-coaching-savant#c=${encodeURIComponent(t.coach)}&season=${s}` }
+    const text = [`${who.name}, ${s}, under ${t.coach_name} (${t.team}): ${row.text}.`, `${row.mpg} minutes a game over ${row.gp} games (${row.starts} starts)${uncovered ? `, of the ${covered} of ${t.coach_name}'s ${cg} regular-season games that ESPN's play-by-play covers (the other ${uncovered} have no rotation data)` : ''}.${rotation.on_script_pct != null ? ` ${rotation.on_script_pct}% of his scripted minutes went to the coach's script${rotation.off_by_choice_pct != null ? `, ${rotation.off_by_choice_pct}% off it by choice (no absence, blowout or foul trouble to explain it)` : ''}.` : ''}`, `Share of the games he played that he was on the floor, by minute (Q1 to Q4, measured on minutes still in the balance): ${row.played.map((v, i) => (i % 12 === 0 ? `| Q${i / 12 + 1}: ` : '') + v).join(' ')}`, 'His usual windows are the minutes where that share is 60% or better. The model\'s view, not a verdict: it cannot see fatigue, minor injuries, match-ups or development plans.', '', `Rotation Map: ${rotation.page}`, `Card: ${base.url}`, `Source: ${SOURCE}; NBA Coaching Savant.`]
     return { structured: { ...base, rotation }, text: text.join('\n') }
   }
   if (view === 'months') {

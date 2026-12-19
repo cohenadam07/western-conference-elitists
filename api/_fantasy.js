@@ -494,7 +494,7 @@ export async function lineups({ team, season, size = 5, min_minutes, sort = 'sam
   const key = { sample_adjusted: 'est', luck_adjusted: 'adj', raw: 'net', minutes: 'min' }[sort] || 'est'
   units = units.slice().sort((a, b) => b[key] - a[key]).slice(0, limit)
   const k = (L.k || {})[String(size)]
-  const text = [`${size}-man units, ${s}${team ? `, ${team.toUpperCase()}` : ''}, ${floor}+ minutes, sorted by ${sort.replace('_', '-')} net. Sample-adjusted = luck-adjusted net pulled toward the team's by k = ${k} possessions (measured from split-season reliability).`,
+  const text = [`${size}-man units, ${s}${team ? `, ${team.toUpperCase()}` : ''}, ${floor}+ minutes, sorted by ${sort === 'minutes' ? 'minutes' : `${sort.replace('_', '-')} net`}. Sample-adjusted = luck-adjusted net pulled toward the team's by k = ${k} possessions (measured from split-season reliability).`,
     ...units.map((u, i) => `${i + 1}. ${u.names.join(' / ')} (${u.t}): ${u.min} min, ${u.poss} poss; net ${u.net}, luck-adj ${u.adj}, sample-adj ${u.est}; ORtg ${u.ortg}, DRtg ${u.drtg}.`), `${SITE}/nba-savant#lineups`, teamUrl ? `Team page: ${teamUrl}` : ''].filter(Boolean).join('\n')
   return { text, structured: { season: s, size, k, units, url: `${SITE}/nba-savant#lineups`, team_url: teamUrl } }
 }

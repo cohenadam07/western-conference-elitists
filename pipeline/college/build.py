@@ -38,6 +38,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import adjust as AJ  # noqa: E402
+from pctile import pct  # noqa: E402  (careers' percentiles as the card prints them, B49)
 import aggregate as A  # noqa: E402
 import allsavant as AS  # noqa: E402
 import cbbd_client as CC  # noqa: E402
@@ -341,6 +342,20 @@ RAW = [s.key for s in C.STATS if s.key in ("pts", "ts", "efg", "fg2", "fg3", "ft
 SAMPLES = {"poss": 0, "dposs": 0, "n_fga": 0, "n_fg3a": 0, "n_fta": 0, "n_u": 0, "n_rim": 0, "n_pnt": 0, "n_mid": 0, "n_c3": 0, "n_ab3": 0, "n_fg": 0}
 
 
+def adjusted_without_raw(V):
+    """(stat, side, count) where an adjusted value and its raw value disagree on being there (B132). A rate with
+    no chances has no raw value; its adjusted value was the league rate (a big with no threes read 34.2% from
+    three, 1,047 of them in 2025-26), and a value only one side has is that bug or its reverse."""
+    out = []
+    for k, v in V.items():
+        for raw, adj in (("r", "a"), ("rg", "ag")):
+            if adj in v and raw in v:
+                n = sum((x is None) != (y is None) for x, y in zip(v[raw], v[adj]))
+                if n:
+                    out.append((k, adj, n))
+    return out
+
+
 def adjusted_tables(d, keys, gt, method="mult"):
     """The winner of adjust.py's transfer test: mult, or reg (the regression's player terms)."""
     c = AJ.columns(d, gt)
@@ -421,6 +436,9 @@ def player_season(season, gen, public, teams_cache, log):
             s = scale_of(k)
             V[k]["a"] = [rnd(aj_n[k].get(e, np.nan) * s, 4 if s == 1 else 2) for e in idx]
             V[k]["ag"] = [rnd(aj_g[k].get(e, np.nan) * s, 4 if s == 1 else 2) for e in idx]
+    off = adjusted_without_raw(V)
+    if off:
+        raise SystemExit(f"{season}: adjusted values where the raw value is empty, or the reverse: {off[:6]} (B132)")
     V["min_share"] = {"r": [rnd(100 * float(tot_all.mins.get(e, 0)) / max(1.0, float(tm_cap.get(main.team.get(e), 40))), 1) for e in idx]}
     V["pace"] = {"r": [rnd(40 * float(tot_all.poss.get(e, 0)) / max(1.0, float(tot_all.mins.get(e, 0))), 1) for e in idx]}
     V["sos"] = {"r": [rnd(sos.get(e, np.nan), 1) for e in idx]}
@@ -610,18 +628,6 @@ def team_files(season, gen, ctx, public, log):
 CAREER_STATS = ("value", "pts", "ts", "fg3", "ast_pct", "tov_pct", "orb_pct", "drb_pct", "stl_pct", "blk_pct", "usg", "rapm", "bi")
 
 
-def pct(values, v, lower=False):
-    if v is None:
-        return None
-    a = np.array([x for x in values if x is not None], float)
-    if not len(a):
-        return None
-    less = (a < v).sum()
-    eq = (a == v).sum()
-    p = 100 * (less + 0.5 * eq) / len(a)
-    return int(round(100 - p if lower else p))
-
-
 def nearest(df, feats, current):
     """{(player, season): his five nearest player-seasons} over df (one row per qualified player-season: e, s, pos,
     age, name, team and the feats). Same position, within a year of age, another player, and (B55, Dec 2026) never a
@@ -660,6 +666,13 @@ def nearest(df, feats, current):
 def comps_from(comps, season):
     """The (player, season, comp) whose comp is a player-season of `season`."""
     return [(e, s, c[1]) for (e, s), cs in comps.items() for c in cs if c[2] == season]
+
+
+def pct_off_card(rows):
+    """The (player, season, stat, percentile) a career row would print outside the card's 1..99 (B49: 8,080 read
+    100th and 31,877 read 0 on Dec 18 2026, where the card printed 99th and 1st)."""
+    return [(e, x["s"], k, v[1]) for e, r in rows.items() for x in r for k, v in (x.get("v") or {}).items()
+            if v[1] is not None and not 1 <= v[1] <= 99]
 
 
 def careers(contexts, public, log):
@@ -705,6 +718,9 @@ def careers(contexts, public, log):
     late = comps_from(comps, C.CURRENT)
     if late:
         raise SystemExit(f"comps: {len(late)} player-seasons compared with the season in progress, e.g. {late[:3]} (B55)")
+    off = pct_off_card(rows)
+    if off:
+        raise SystemExit(f"careers: {len(off)} percentiles outside the card's 1..99, e.g. {off[:3]} (B49)")
     shards = defaultdict(dict)
     for e, r in rows.items():
         r.sort(key=lambda x: x["s"])
@@ -740,7 +756,7 @@ def registry(public, gen):
                           k=k.get("k"), sample_unit=k.get("unit"), gt_side=C.GT_SIDE.get(s.key), what=s.what, formula=s.formula, source=s.source, note=s.sample))
     adj = load_json(os.path.join(HOME, "adjust-test.json")) or {}
     return jdump(os.path.join(public, "cbb", "registry.json"), dict(version=C.VERSION, generated=gen, groups=C.GROUPS, stats=stats, adjusted=adj.get("adjust", []), three_prior=settle.get("_three_prior"),
-                                                                     rapm_early=C.RAPM_EARLY, min_pool=C.MIN_POOL, qual_min_share=C.QUAL_MIN_SHARE, per=[70, 100], high_major=sorted(AJ.HIGH_MAJOR), rapm_min=500))
+                                                                     rapm_early=C.RAPM_EARLY, rapm_final=C.RAPM_FINAL, rapm_pool=C.RAPM_POOL, min_pool=C.MIN_POOL, qual_min_share=C.QUAL_MIN_SHARE, per=[70, 100], high_major=sorted(AJ.HIGH_MAJOR), rapm_min=500))
 
 
 def games_lite(public, season):
@@ -883,7 +899,7 @@ def main():
         if not os.path.exists(p):
             return None
         return "full" if json.loads(gzip.decompress(open(p, "rb").read())).get("pbp") else "rotation"
-    idx = dict(version=C.VERSION, generated=gen, current=newest[-1], seasons=[dict(season=s, through=docs[s]["through"], players=len(docs[s]["P"]), qualified=sum(1 for p in docs[s]["P"] if p[11]), context=ctx_of(s), **tr[s]) for s in newest], default_season=dflt, landing_note=dnote)
+    idx = dict(version=C.VERSION, generated=gen, current=newest[-1], seasons=[dict(season=s, through=docs[s]["through"], players=len(docs[s]["P"]), qualified=sum(1 for p in docs[s]["P"] if p[11]), context=ctx_of(s), final=s < C.CURRENT or is_final_lite(s, games_lite(public, s)), **tr[s]) for s in newest], default_season=dflt, landing_note=dnote)
     jdump(os.path.join(public, "cbb", "index.json"), idx)
     log("index written")
 

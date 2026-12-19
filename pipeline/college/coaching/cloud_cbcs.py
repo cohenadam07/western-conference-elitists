@@ -43,6 +43,11 @@ def bundle(dest):
     if subprocess.run([sys.executable, "-W", "ignore", audit]).returncode != 0:
         print("bundle not written: College Savant's tables fail the on/off audit (npm run check:audit-cbb-onoff)")
         return 3
+    import wiki as W
+    miss = W.unfetched()
+    if miss:      # B122: a coach with no biography stays two coaches
+        print(f"bundle not written: {len(miss)} linked head-coach titles were never fetched ({', '.join(miss[:5])}): python3 wiki.py coaches")
+        return 3
     os.makedirs(dest, exist_ok=True)
     for f in FILES:
         os.makedirs(os.path.dirname(os.path.join(dest, f)) or dest, exist_ok=True)

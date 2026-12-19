@@ -78,7 +78,14 @@ def M(key, label, group, sub, unit, thr, lower, fam, win, first, what, formula, 
 REB_NOTE = ("The NBA changed how it counts rebound chances twice: deferred chances nearly doubled in 2024-25 "
             "(13,904 to 24,914 league-wide), and in 2025-26 chances fell by a sixth (182,682 to 154,901) with rebounds level. "
             "The percentiles compare players within one season and hold; the raw percentage does not compare across "
-            "those seasons (B44, checked against stats.nba.com Dec 2026).")
+            "those seasons (checked against stats.nba.com, Dec 2026).")
+
+# B78 (Dec 2026): Danny Wolf's 2025-26 adjusted rebound chance read 100.7%. It is the NBA's own figure, and the NBA's
+# own counts give it: its rebounds ÷ (chances − deferred) matches REB_CHANCE_PCT_ADJ to 0.0005 for every 2025-26 player,
+# rebounds never pass chances, yet for 6 of 578 a few chances count both as his rebound and as deferred to a teammate
+# (Kadary Richmond: 10 rebounds on 10 chances, 2 of them deferred). It stays as the NBA gives it, and the explainer says so.
+REBADJ_NOTE = ("It can pass 100%: the NBA's tracking counts a few chances both as his rebound and as deferred to a teammate "
+               "(Danny Wolf, 2025-26: 281 rebounds on 322 chances, 43 deferred, 100.7%). It is shown as the NBA gives it.")
 
 EXT_METRICS = [
     # ===================================================== OFFENSE: shot profile (shot charts)
@@ -439,7 +446,7 @@ EXT_METRICS = [
       f"{TRK} (rebounding), 2013-14 on. {REB_NOTE} {NBA_NOTE}", "Hatched under 150 chances.", "output"),
     M("rebadj", "Adjusted rebound chance %", "reb", "Tracking", "pct1", 150, False, "track", True, "2013-14",
       "The same, after taking out the chances he deferred to a teammate. Credits the big who boxes out and lets the guard grab it.",
-      "Adjusted % = 100 × rebounds ÷ (chances − deferred chances) (REB_CHANCE_PCT_ADJ)", f"{TRK} (rebounding), 2013-14 on. {REB_NOTE} {NBA_NOTE}",
+      f"Adjusted % = 100 × rebounds ÷ (chances − deferred chances) (REB_CHANCE_PCT_ADJ). {REBADJ_NOTE}", f"{TRK} (rebounding), 2013-14 on. {REB_NOTE} {NBA_NOTE}",
       "Hatched under 150 chances.", "output"),
     M("rebdef75", "Deferred rebound chances / 75", "reb", "Tracking", "num2", 300, False, "track", True, "2013-14",
       "Rebound chances he left for a teammate per 75: the selfless side of rebounding.", P75("Deferred rebound chances"),

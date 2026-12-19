@@ -747,7 +747,8 @@ test('the "style" group is what the page draws: comps, weaknesses, strike map an
   let comps = 0
   let maps = 0
   let curves = 0
-  const pctText = (p) => `${p}th`
+  // the banner's ordinal: 1st, 2nd, 3rd, 11th, 21st (B63; this read `${p}th`, the page's old bug)
+  const pctText = (p) => { const n = Math.round(p), t = n % 100, u = n % 10; return n + ((t >= 11 && t <= 13) ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th') }
   for (const w of WINDOWS) {
     for (const id of ids) {
       const { structured: s, text } = await call('ufc_get_fighter_profile', { fighter: id, window: w, group: 'style' })
