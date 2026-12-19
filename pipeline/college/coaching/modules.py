@@ -154,10 +154,16 @@ def suggest_mentors(stints_by_coach, head_of, first_hc):
                 if h == cid:
                     continue
                 if fh is not None and season >= fh:
-                    later[h][0] += 1; later[h][1].add(season)
+                    later[h][1].add(season)
                     continue
                 x = served[h]
-                x[0] += 1; x[1] = max(x[1], season); x[2].add(season); x[3].add(src)
+                x[1] = max(x[1], season); x[2].add(season); x[3].add(src)
+        # seasons, not stints: a season both the infobox and the biography list is one season (B124, Dec 2026;
+        # it had counted twice, in the count shown and in which head coach was suggested)
+        for v in served.values():
+            v[0] = len(v[2])
+        for v in later.values():
+            v[0] = len(v[1])
         later_rows = [[h, v[0], sorted(v[1])] for h, v in sorted(later.items(), key=lambda kv: (-kv[1][0], kv[0]))]
         if not served:
             out[cid] = dict(mentor=None, also=[], under=[], later=later_rows)
@@ -218,6 +224,7 @@ def scouting_season(values, pct, pools, season):
                 cands.append((abs(p - 50), s, p, val, n))
         cands.sort(key=lambda x: -x[0])
         for _, s, p, val, n in cands[:2]:
+            k = s["key"]          # the row's own stat: the first loop's variable named the last stat it read (Dec 18 2026)
             how = ("among the most" if p >= 85 else "among the least") if s["kind"] == "much" else ("among the best" if p >= 85 else "among the worst")
             shown = (f"No. {val:.0f}" if s["unit"] == "rank" else f"{val:.0f} (percentile)" if s["unit"] == "pctile"
                      else (f"{val:+.1f}" if s["unit"].startswith("sgn") else f"{val:.1f}") + ("%" if s["u"] == "%" else f" {s['u']}"))

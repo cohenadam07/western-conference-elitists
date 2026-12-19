@@ -38,6 +38,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import adjust as AJ  # noqa: E402
+from pctile import pct  # noqa: E402  (careers' percentiles as the card prints them, B49)
 import aggregate as A  # noqa: E402
 import allsavant as AS  # noqa: E402
 import cbbd_client as CC  # noqa: E402
@@ -170,34 +171,45 @@ def onoff(pg, lg3, lgft):
     """Per player, in clean-lineup D1 games, garbage time out."""
     d = pg[(pg.lineup_ok) & (pg.non_d1 == 0)]
     if not len(d):
-        return pd.DataFrame(columns=["onoff", "onoff_luck", "on_poss"])
+        return pd.DataFrame(columns=ONOFF_COLS)
     a = d.groupby(["eid", "team"]).agg(p=("pos_o", "sum"), q=("pos_d", "sum"), pts=("t_pts", "sum"), opts=("o_pts", "sum"), o3a=("o_fg3a", "sum"), o3m=("o_fg3m", "sum"), ofta=("o_fta", "sum"), oftm=("o_ftm", "sum")).reset_index()
     # the team's totals in the same games
     teams = d.groupby(["gid", "team"]).agg(p=("tm_poss", "first"), pg_=("tm_poss_g", "first"), op=("op_poss", "first")).reset_index()
     return a, teams
 
 
-def team_game_totals(season, gids):
+def team_game_totals(season, gids, gt=False):
+    """The team's totals in the given games, garbage time out (gt=False) or in (gt=True)."""
     T = pd.read_pickle(os.path.join(SZ.OUT, season, "tg.pkl"))
     T = T[T.gid.isin(gids)]
     x = T.copy()
-    x["np"] = x.p_poss - x.pg_poss
-    x["npts"] = x.p_pts - x.pg_pts
-    x["n3a"] = x.p_fg3a - x.pg_fg3a
-    x["n3m"] = x.p_fg3m - x.pg_fg3m
-    x["nfta"] = x.p_fta - x.pg_fta
-    x["nftm"] = x.p_ftm - x.pg_ftm
+    g = 0 if gt else 1                     # the pg_ columns are the garbage-time part of the p_ totals
+    x["np"] = x.p_poss - g * x.pg_poss
+    x["npts"] = x.p_pts - g * x.pg_pts
+    x["n3a"] = x.p_fg3a - g * x.pg_fg3a
+    x["n3m"] = x.p_fg3m - g * x.pg_fg3m
+    x["nfta"] = x.p_fta - g * x.pg_fta
+    x["nftm"] = x.p_ftm - g * x.pg_ftm
     k = x[["gid", "team", "np", "npts", "n3a", "n3m", "nfta", "nftm"]]
     o = k.rename(columns={"team": "opp", "np": "onp", "npts": "onpts", "n3a": "on3a", "n3m": "on3m", "nfta": "onfta", "nftm": "onftm"})
     m = x[["gid", "team", "opp"]].merge(k, on=["gid", "team"]).merge(o, on=["gid", "opp"])
     return m.groupby("team")[["np", "npts", "onp", "onpts", "on3a", "on3m", "onfta", "onftm"]].sum()
 
 
-def onoff_table(season, pg):
+ONOFF_COLS = ["onoff", "onoff_luck", "on_poss", "off_poss", "oo_n"]
+# player-game columns of on/off, and the garbage-time part added to each when garbage time is in
+_OO = {"p": ("pos_o", "pos_og"), "q": ("pos_d", "pos_dg"), "pts": ("t_pts", "tg_pts"), "opts": ("o_pts", "og_pts"),
+       "o3a": ("o_fg3a", "og_fg3a"), "o3m": ("o_fg3m", "og_fg3m"), "ofta": ("o_fta", "og_fta"), "oftm": ("o_ftm", "og_ftm")}
+
+
+def onoff_table(season, pg, gt=False):
+    """On/off per player in clean-lineup D1 games, garbage time out (the default) or in (gt=True).
+    off_poss is the team's offensive possessions with him off the floor in the same games: on/off is a
+    difference of two samples, and the thinner one decides how much it means (B113)."""
     d = pg[(pg.lineup_ok) & (pg.non_d1 == 0)]
     if not len(d):
-        return pd.DataFrame(columns=["onoff", "onoff_luck", "on_poss"]), None, None
-    tt = team_game_totals(season, set(d.gid))
+        return pd.DataFrame(columns=ONOFF_COLS), None, None
+    tt = team_game_totals(season, set(d.gid), gt)
     lg3 = float(d.c_fg3m.sum() / max(1, d.c_fg3a.sum()))
     lgft = float(d.c_ftm.sum() / max(1, d.c_fta.sum()))
     # A man on the floor at a foul who left before the free throws, with no second played, is credited
@@ -205,10 +217,14 @@ def onoff_table(season, pg):
     # possessions come back here and only here, so they match the stints and no one gains a game played.
     # In clean D1 games: 10, 9 and 5 player-games in 2024-25, 2025-26 and 2026-27 (15, 10 and 7 possessions).
     z = pd.read_pickle(os.path.join(SZ.OUT, season, "pg.pkl"))
-    z = z[~(z["min"].gt(0) | z.sec.gt(0)) & (z.pos_o + z.pos_d).gt(0) & z.gid.isin(set(d.gid))]
+    z = z[~(z["min"].gt(0) | z.sec.gt(0)) & (z.pos_o + z.pos_d + z.pos_og + z.pos_dg).gt(0) & z.gid.isin(set(d.gid))]
+    cols = sorted({c for pair in _OO.values() for c in pair})
     if len(z):
-        d = pd.concat([d, z[["eid", "team", "gid", "pos_o", "pos_d", "t_pts", "o_pts", "o_fg3a", "o_fg3m", "o_fta", "o_ftm"]].fillna(0.0)], ignore_index=True)
-    a = d.groupby(["eid", "team"]).agg(p=("pos_o", "sum"), q=("pos_d", "sum"), pts=("t_pts", "sum"), opts=("o_pts", "sum"), o3a=("o_fg3a", "sum"), o3m=("o_fg3m", "sum"), ofta=("o_fta", "sum"), oftm=("o_ftm", "sum")).reset_index()
+        d = pd.concat([d, z[["eid", "team", "gid"] + cols].fillna(0.0)], ignore_index=True)
+    d = d.copy()
+    for k, (a, g) in _OO.items():
+        d["_" + k] = d[a].fillna(0.0) + (d[g].fillna(0.0) if gt else 0.0)
+    a = d.groupby(["eid", "team"]).agg(**{k: ("_" + k, "sum") for k in _OO}).reset_index()
     a = a.join(tt, on="team")
     def luck(o3a, o3m, ofta, oftm):
         return 3 * (o3m - o3a * lg3) + (oftm - ofta * lgft)
@@ -220,8 +236,10 @@ def onoff_table(season, pg):
     off_l = off + 100 * luck(a.on3a - a.o3a, a.on3m - a.o3m, a.onfta - a.ofta, a.onftm - a.oftm) / fq.where(fq > 0)
     a["onoff_luck"] = on_l - off_l
     a["on_poss"] = a.p
+    a["off_poss"] = fp.clip(lower=0)
+    a["oo_n"] = a[["on_poss", "off_poss"]].min(axis=1, skipna=False)
     a = a.sort_values("p", ascending=False).drop_duplicates("eid").set_index("eid")
-    return a[["onoff", "onoff_luck", "on_poss"]], lg3, lgft
+    return a[ONOFF_COLS], lg3, lgft
 
 
 # ---------------------------------------------------------------- lineups
@@ -366,15 +384,25 @@ def player_season(season, gen, public, teams_cache, log):
     method = adj_test.get("winner", "mult")
     aj_n, aj_g = adjusted_tables(d, adj_keys, False, method), adjusted_tables(d, adj_keys, True, method)
     oo, lg3, lgft = onoff_table(season, pg)
+    oog, _, _ = onoff_table(season, pg, gt=True)       # B114: the garbage-time toggle reaches on/off
     imp = (load_json(os.path.join(HOME, "impact", f"{season}.json")) or {}).get("players", {})
     if not tracked(season)["court"]:         # §3: a season that failed its gate shows no on/off or RAPM
         oo = oo.iloc[0:0] if len(oo) else oo
+        oog = oog.iloc[0:0] if len(oog) else oog
         imp = {e: {"bi": v.get("bi")} for e, v in imp.items()}
-    xf = pd.DataFrame()
+    xf = xfg_ = pd.DataFrame()
     try:
         import xfg as X
         if os.path.exists(X.MODEL) and season not in C.BOX_TIER:
-            xf, _ = X.apply(season)
+            xfg_, XS = X.apply(season)          # every located shot: garbage time in
+            # B114: the card's default is garbage time out, as every other stat; the same per-shot
+            # model, summed over the shots outside garbage time. The all-shots table is the "rg" side.
+            if len(XS) and "g" in XS:
+                k = XS[XS.g.fillna(0).eq(0)]
+                v = 1 + 0.5 * k.three.values
+                xf = pd.DataFrame({"e": k.eid.values, "xe": k.xp.values * v, "ae": k.made.values * v, "n": 1.0}).groupby("e").agg(xefg=("xe", "mean"), efg=("ae", "mean"), n=("n", "sum"))
+            else:
+                xf = xfg_
     except Exception as e:  # noqa
         log(f"xfg skipped for {season}: {e}")
     # sos and pace
@@ -403,22 +431,36 @@ def player_season(season, gen, public, teams_cache, log):
     fac = pd.DataFrame({"e": d.eid.values, "n": opp_def.fillna(0).values * pw, "w": pw}).groupby("e").sum()
     faced = fac.n / fac.w.replace(0, np.nan)
     V["def_faced"] = {"r": [rnd(faced.get(e, np.nan), 2) for e in idx]}
-    V["onoff"] = {"r": [rnd(oo.onoff.get(e, np.nan) if len(oo) else None, 1) for e in idx]}
-    V["onoff_luck"] = {"r": [rnd(oo.onoff_luck.get(e, np.nan) if len(oo) else None, 1) for e in idx]}
+    for k in ("onoff", "onoff_luck"):
+        V[k] = {"r": [rnd(oo[k].get(e, np.nan) if len(oo) else None, 1) for e in idx],
+                "rg": [rnd(oog[k].get(e, np.nan) if len(oog) else None, 1) for e in idx]}
     for k in ("rapm", "rapm_o", "rapm_d", "bi"):
         V[k] = {"r": [rnd((imp.get(e) or {}).get(k), 1) for e in idx]}
-    V["shotmk"] = {"r": [rnd(100 * (xf.efg.get(e, np.nan) - xf.xefg.get(e, np.nan)), 1) if len(xf) else None for e in idx]}
-    N = {k: [rnd(x, 0) for x in tb_nog[k].values] for k in ("poss", "n_fga", "n_fg3a", "n_fta", "n_u", "n_rim", "n_pnt", "n_mid", "n_c3", "n_ab3", "n_fg")}
-    N["dposs"] = [rnd(tot_nog.dposs.get(e), 0) for e in idx]
-    N["n_tsa"] = [rnd(2 * (float(tot_nog.fga.get(e, 0)) + 0.475 * float(tot_nog.fta.get(e, 0))), 0) for e in idx]
-    N["n_fg2a"] = [rnd(float(tot_nog.fga.get(e, 0)) - float(tot_nog.fg3a.get(e, 0)), 0) for e in idx]
-    N["n_astd"] = [rnd(float(tot_nog.Tfgm.get(e, 0)) - float(tot_nog.fgm.get(e, 0)), 0) for e in idx]
-    N["n_orbd"] = [rnd(float(tot_nog.Toreb.get(e, 0)) + float(tot_nog.Odreb.get(e, 0)), 0) for e in idx]
-    N["n_drbd"] = [rnd(float(tot_nog.Tdreb.get(e, 0)) + float(tot_nog.Ooreb.get(e, 0)), 0) for e in idx]
-    N["n_blkd"] = [rnd(float(tot_nog.Ofga.get(e, 0)) - float(tot_nog.Ofg3a.get(e, 0)), 0) for e in idx]
+    V["shotmk"] = {"r": [rnd(100 * (xf.efg.get(e, np.nan) - xf.xefg.get(e, np.nan)), 1) if len(xf) else None for e in idx],
+                   "rg": [rnd(100 * (xfg_.efg.get(e, np.nan) - xfg_.xefg.get(e, np.nan)), 1) if len(xfg_) else None for e in idx]}
+    N = {}
+    # B102: every sample twice, garbage time out (the default) and in ("_g"), so the toggle moves the
+    # attempts a reader sees with the percentage they belong to. Before, the counts were always "out".
+    for sfx, tb, tot in (("", tb_nog, tot_nog), ("_g", tb_all.reindex(idx), tot_all)):
+        for k in ("poss", "n_fga", "n_fg3a", "n_fta", "n_u", "n_rim", "n_pnt", "n_mid", "n_c3", "n_ab3", "n_fg"):
+            N[k + sfx] = [rnd(x, 0) for x in tb[k].values]
+        N["dposs" + sfx] = [rnd(tot.dposs.get(e), 0) for e in idx]
+        N["n_tsa" + sfx] = [rnd(2 * (float(tot.fga.get(e, 0)) + 0.475 * float(tot.fta.get(e, 0))), 0) for e in idx]
+        N["n_fg2a" + sfx] = [rnd(float(tot.fga.get(e, 0)) - float(tot.fg3a.get(e, 0)), 0) for e in idx]
+        N["n_astd" + sfx] = [rnd(float(tot.Tfgm.get(e, 0)) - float(tot.fgm.get(e, 0)), 0) for e in idx]
+        N["n_orbd" + sfx] = [rnd(float(tot.Toreb.get(e, 0)) + float(tot.Odreb.get(e, 0)), 0) for e in idx]
+        N["n_drbd" + sfx] = [rnd(float(tot.Tdreb.get(e, 0)) + float(tot.Ooreb.get(e, 0)), 0) for e in idx]
+        N["n_blkd" + sfx] = [rnd(float(tot.Ofga.get(e, 0)) - float(tot.Ofg3a.get(e, 0)), 0) for e in idx]
     N["rapm_n"] = [(imp.get(e) or {}).get("rapm_n") for e in idx]
     N["on_poss"] = [rnd(oo.on_poss.get(e, np.nan) if len(oo) else None, 0) for e in idx]
+    N["off_poss"] = [rnd(oo.off_poss.get(e, np.nan) if len(oo) else None, 0) for e in idx]
+    # B113: on/off is as sure as its thinner side, on the floor or off it
+    N["oo_n"] = [rnd(oo.oo_n.get(e, np.nan) if len(oo) else None, 0) for e in idx]
+    N["on_poss_g"] = [rnd(oog.on_poss.get(e, np.nan) if len(oog) else None, 0) for e in idx]
+    N["off_poss_g"] = [rnd(oog.off_poss.get(e, np.nan) if len(oog) else None, 0) for e in idx]
+    N["oo_n_g"] = [rnd(oog.oo_n.get(e, np.nan) if len(oog) else None, 0) for e in idx]
     N["n_loc"] = [rnd(xf.n.get(e, np.nan) if len(xf) else None, 0) for e in idx]
+    N["n_loc_g"] = [rnd(xfg_.n.get(e, np.nan) if len(xfg_) else None, 0) for e in idx]
     conf = {k: v.get("conf") for k, v in ids["teams"].items()}
     P = []
     for e in idx:
@@ -569,16 +611,51 @@ def team_files(season, gen, ctx, public, log):
 CAREER_STATS = ("value", "pts", "ts", "fg3", "ast_pct", "tov_pct", "orb_pct", "drb_pct", "stl_pct", "blk_pct", "usg", "rapm", "bi")
 
 
-def pct(values, v, lower=False):
-    if v is None:
-        return None
-    a = np.array([x for x in values if x is not None], float)
-    if not len(a):
-        return None
-    less = (a < v).sum()
-    eq = (a == v).sum()
-    p = 100 * (less + 0.5 * eq) / len(a)
-    return int(round(100 - p if lower else p))
+def nearest(df, feats, current):
+    """{(player, season): his five nearest player-seasons} over df (one row per qualified player-season: e, s, pos,
+    age, name, team and the feats). Same position, within a year of age, another player, and (B55, Dec 2026) never a
+    season in progress: its numbers move every night, and a finished season's comps moved with them (5,020 of them
+    were 2026-27 seasons, some nine games old, on Dec 18). A player of the season in progress is compared with
+    finished seasons only.
+    The scales are still every qualified player-season's, the live season's included (each stat's mean and spread,
+    and the median distance a match is read against), so a finished season's matches still move a little as the
+    season goes on. Measured Dec 18 2026 and left: on the finished seasons' scales alone 5,317 more finished
+    player-seasons would change comps and 12,678 more would move a match by 0.01 or 0.02, a change of what the
+    match is read against rather than this bug."""
+    df = df.copy()
+    done = df.s.values != current
+    for k in feats:
+        c = pd.to_numeric(df[k], errors="coerce")
+        m, sd = c.mean(), c.std()
+        df[k] = ((c - m) / sd).fillna(0.0) if sd and np.isfinite(sd) else 0.0
+    X = df[list(feats)].values
+    comps = {}
+    W = np.array(list(feats.values()))
+    for pos in ("Guard", "Wing", "Big"):
+        ii = np.where(df.pos.values == pos)[0]
+        for a in range(0, len(ii), 500):
+            batch = ii[a:a + 500]
+            D = np.sqrt((((X[batch, None, :] - X[ii][None, :, :]) ** 2) * W).sum(axis=2) / W.sum())
+            for bi_, i in enumerate(batch):
+                age = df.age.values[i]
+                typ = float(np.median(D[bi_])) or 1.0
+                ok = (np.abs(df.age.values[ii] - age) <= 1.0) & (df.e.values[ii] != df.e.values[i]) & done[ii]
+                dist = np.where(ok, D[bi_], np.inf)
+                top = np.argsort(dist, kind="stable")[:5]
+                comps[(df.e.values[i], df.s.values[i])] = [[df.e.values[ii][j], df.name.values[ii][j], df.s.values[ii][j], df.team.values[ii][j], rnd(max(0.0, 1 - dist[j] / typ), 2)] for j in top if np.isfinite(dist[j])]
+    return comps
+
+
+def comps_from(comps, season):
+    """The (player, season, comp) whose comp is a player-season of `season`."""
+    return [(e, s, c[1]) for (e, s), cs in comps.items() for c in cs if c[2] == season]
+
+
+def pct_off_card(rows):
+    """The (player, season, stat, percentile) a career row would print outside the card's 1..99 (B49: 8,080 read
+    100th and 31,877 read 0 on Dec 18 2026, where the card printed 99th and 1st)."""
+    return [(e, x["s"], k, v[1]) for e, r in rows.items() for x in r for k, v in (x.get("v") or {}).items()
+            if v[1] is not None and not 1 <= v[1] <= 99]
 
 
 def careers(contexts, public, log):
@@ -603,7 +680,6 @@ def careers(contexts, public, log):
                     r["v"][k] = [v, pct(ref[k], v, st.lower) if len(ref[k]) >= C.MIN_POOL else None]
                 rows[p[0]].append(r)
                 bio[p[0]] = [p[1], p[6], p[7]]
-    comps = {}
     # Comps (Nov 2026 rework). Opponent-adjusted rates where a stat has them, plus box impact (how
     # good) and the defenses faced (what level), weighted, so a high-major star's neighbours are
     # players of his calibre and schedule, not low-major lookalikes. The match is 0-1: 1 - distance
@@ -621,25 +697,13 @@ def careers(contexts, public, log):
                     arr = v.get("a") or v.get("r") or [None] * len(P)
                     vals.append(arr[i])
                 allrows.append([p[0], season, p[3], p[5], p[1], p[2]] + vals)
-    df = pd.DataFrame(allrows, columns=["e", "s", "pos", "age", "name", "team"] + list(feats))
-    for k in feats:
-        c = pd.to_numeric(df[k], errors="coerce")
-        m, sd = c.mean(), c.std()
-        df[k] = ((c - m) / sd).fillna(0.0) if sd and np.isfinite(sd) else 0.0
-    X = df[list(feats)].values
-    W = np.array(list(feats.values()))
-    for pos in ("Guard", "Wing", "Big"):
-        ii = np.where(df.pos.values == pos)[0]
-        for a in range(0, len(ii), 500):
-            batch = ii[a:a + 500]
-            D = np.sqrt((((X[batch, None, :] - X[ii][None, :, :]) ** 2) * W).sum(axis=2) / W.sum())
-            for bi_, i in enumerate(batch):
-                age = df.age.values[i]
-                typ = float(np.median(D[bi_])) or 1.0
-                ok = (np.abs(df.age.values[ii] - age) <= 1.0) & (df.e.values[ii] != df.e.values[i])
-                dist = np.where(ok, D[bi_], np.inf)
-                top = np.argsort(dist, kind="stable")[:5]
-                comps[(df.e.values[i], df.s.values[i])] = [[df.e.values[ii][j], df.name.values[ii][j], df.s.values[ii][j], df.team.values[ii][j], rnd(max(0.0, 1 - dist[j] / typ), 2)] for j in top if np.isfinite(dist[j])]
+    comps = nearest(pd.DataFrame(allrows, columns=["e", "s", "pos", "age", "name", "team"] + list(feats)), feats, C.CURRENT)
+    late = comps_from(comps, C.CURRENT)
+    if late:
+        raise SystemExit(f"comps: {len(late)} player-seasons compared with the season in progress, e.g. {late[:3]} (B55)")
+    off = pct_off_card(rows)
+    if off:
+        raise SystemExit(f"careers: {len(off)} percentiles outside the card's 1..99, e.g. {off[:3]} (B49)")
     shards = defaultdict(dict)
     for e, r in rows.items():
         r.sort(key=lambda x: x["s"])
@@ -670,9 +734,9 @@ def registry(public, gen):
     settle = load_json(os.path.join(HOME, "settle.json")) or {}
     stats = []
     for s in C.STATS:
-        k = settle.get(s.settle) or {}
+        k = settle.get(s.settle) or ({"k": C.ONOFF_SETTLE[s.key], "unit": "possessions on the thinner side"} if s.key in C.ONOFF_SETTLE else {})
         stats.append(dict(key=s.key, label=s.label, group=s.group, kind=s.kind, unit=s.unit, lower=s.lower, sample=s.n, start=s.start, family=s.family,
-                          k=k.get("k"), sample_unit=k.get("unit"), what=s.what, formula=s.formula, source=s.source, note=s.sample))
+                          k=k.get("k"), sample_unit=k.get("unit"), gt_side=C.GT_SIDE.get(s.key), what=s.what, formula=s.formula, source=s.source, note=s.sample))
     adj = load_json(os.path.join(HOME, "adjust-test.json")) or {}
     return jdump(os.path.join(public, "cbb", "registry.json"), dict(version=C.VERSION, generated=gen, groups=C.GROUPS, stats=stats, adjusted=adj.get("adjust", []), three_prior=settle.get("_three_prior"),
                                                                      rapm_early=C.RAPM_EARLY, min_pool=C.MIN_POOL, qual_min_share=C.QUAL_MIN_SHARE, per=[70, 100], high_major=sorted(AJ.HIGH_MAJOR), rapm_min=500))

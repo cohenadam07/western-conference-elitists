@@ -8,12 +8,13 @@
   'use strict'
   const COL = { id: 0, name: 1, team: 2, pos: 3, cls: 4, age: 5, ht: 6, wt: 7, gp: 8, gs: 9, min: 10, qual: 11, conf: 12, head: 13, jersey: 14, home: 15, stars: 16, rrank: 17, hs: 18 }
   const ok = (v) => v !== null && v !== undefined && Number.isFinite(+v)
-  /* The surname, never a suffix: "Patrick Ngongba II" is Ngongba, "Deron Rippey Jr." is Rippey. */
+  /* The surname, never a suffix: "Patrick Ngongba II" is Ngongba, "Deron Rippey Jr." is Rippey, and "Wesley Cardet, Jr."
+     is Cardet, not "Cardet," (until Dec 2026 his units read "Joseph, Floyd, Cardet,, Pierre, Essandoko"). */
   const SUFFIX = /^(jr|sr|ii|iii|iv|v)\.?$/i
   function surname(name) {
     const w = String(name || '').trim().split(/\s+/)
     while (w.length > 1 && SUFFIX.test(w[w.length - 1])) w.pop()
-    return w[w.length - 1] || ''
+    return (w[w.length - 1] || '').replace(/,+$/, '')
   }
 
   function pct(values, v, lower) {
@@ -77,7 +78,7 @@
      the fit on FT% and three-point rate (settle.py). */
   function likely(doc, reg, stat, i, ids, o) {
     if (!stat.k || !stat.sample) return null
-    const c = column(doc, stat.key, o), s = doc.samples[stat.sample]
+    const c = column(doc, stat.key, o), s = (o && o.gt && doc.samples[stat.sample + '_g']) || doc.samples[stat.sample]
     if (!c || !s || !ok(c[i]) || !ok(s[i])) return null
     const n = +s[i]
     if (n >= stat.k) return null
@@ -112,19 +113,26 @@
     const { poolName = 'pos', adj = true, gt = false, per = 70 } = o || {}
     const pl = pool(doc, reg, i, poolName)
     const v = (column(doc, stat.key, { adj, gt }) || [])[i]
+    /* B114: say when a toggle cannot move this stat, instead of falling back without a word. */
+    const c0 = doc.values[stat.key] || {}
+    const fixed = { gt: c0.rg ? null : (stat.gt_side || 'out'), adj: adj && !c0.a ? 'raw' : null }
     const started = doc.season >= stat.start
     if (!started || !ok(v)) return { key: stat.key, tracked: false, reason: started ? 'no value' : `not tracked before ${stat.start}`, pool: pl }
-    const nArr = stat.sample ? doc.samples[stat.sample] : null
+    /* B113/B114: a sample with garbage time in has its own column (on/off's "_g"), so the toggle
+       moves the sample with the value; on/off also carries both sides, on the floor and off it. */
+    const nArr = stat.sample ? ((gt && doc.samples[stat.sample + '_g']) || doc.samples[stat.sample]) : null
     const n = nArr ? nArr[i] : null
+    const onA = doc.samples[gt && doc.samples.on_poss_g ? 'on_poss_g' : 'on_poss'], offA = doc.samples[gt && doc.samples.off_poss_g ? 'off_poss_g' : 'off_poss']
+    const sides = stat.sample === 'oo_n' && onA && offA ? { on: onA[i], off: offA[i] } : null
     const min = stat.key.startsWith('rapm') ? reg.rapm_min : 0
-    if (min && (!ok(n) || n < min)) return { key: stat.key, tracked: true, low: true, value: +v, shown: display(stat, v, per), pool: pl, n, reason: 'low sample' }
+    if (min && (!ok(n) || n < min)) return { key: stat.key, tracked: true, low: true, value: +v, shown: display(stat, v, per), pool: pl, n, fixed, reason: 'low sample' }
     const refIds = min ? pl.ids.filter((j) => (nArr[j] || 0) >= min) : pl.ids
     const vals = valuesFor(doc, stat.key, refIds, { adj, gt })
     const p = pct(vals, +v, stat.lower)
     let raw = null
     if (adj && hasAdj(doc, stat.key)) raw = pct(valuesFor(doc, stat.key, refIds, { adj: false, gt }), +column(doc, stat.key, { adj: false, gt })[i], stat.lower)
     const l = likely(doc, reg, stat, i, refIds, { adj, gt })
-    return { key: stat.key, tracked: true, value: +v, shown: display(stat, v, per), pct: p, raw, n, poolN: vals.length, pool: pl, settling: l !== null, likely: l, likelyShown: l === null ? null : display(stat, l, per), likelyPct: l === null ? null : pct(vals, l, stat.lower) }
+    return { key: stat.key, tracked: true, value: +v, shown: display(stat, v, per), pct: p, raw, n, sides, fixed, poolN: vals.length, pool: pl, settling: l !== null, likely: l, likelyShown: l === null ? null : display(stat, l, per), likelyPct: l === null ? null : pct(vals, l, stat.lower) }
   }
 
   /* With/Without: a team's fives, summed over any men on or off. On a line by possessions, net of
@@ -140,6 +148,18 @@
     }
     const ortg = t.p ? 100 * t.pts / t.p : null, drtg = t.q ? 100 * t.opts / t.q : null
     return { min: t.sec / 60, poss: t.p, ortg, drtg, net: ortg === null || drtg === null ? null : ortg - drtg }
+  }
+
+  /* B57 (Dec 2026): how much of a team's season its lineups cover. Units, pairs and With/Without come only from D1
+     games whose play-by-play places all ten men (lineup_ok), garbage time out, and until Dec 2026 nothing said so:
+     a team's lineups read as its season from 8 of its 31 D1 games (2024-25, 24% of its minutes; the mean 80% that
+     season, 91% in 2025-26). results rows: [gid, date, opp, home, neutral, pts, opp pts, non_d1, postseason, ot,
+     lineup_ok]; a D1 game is 40 minutes and 5 an overtime. */
+  function coverage(T) {
+    const d1 = (T.results || []).filter((g) => !g[7])
+    const total = d1.reduce((a, g) => a + 40 + 5 * (g[9] || 0), 0)
+    const minutes = (T.fives || []).reduce((a, f) => a + f[1], 0) / 60
+    return { games: d1.filter((g) => g[10]).length, d1_games: d1.length, minutes, d1_minutes: total, share: total ? minutes / total : null }
   }
 
   const nth = (n) => { const v = n % 100; return n + (['th', 'st', 'nd', 'rd'][(v - 20) % 10] || ['th', 'st', 'nd', 'rd'][v] || 'th') }
@@ -224,5 +244,5 @@
   }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, likely, display, row, withWithout }
+  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, likely, display, row, withWithout, coverage }
 })

@@ -51,6 +51,7 @@ import fit as FT  # noqa: E402
 import games as GM  # noqa: E402
 import modules as MD  # noqa: E402
 import registry as RG  # noqa: E402
+import changes as CH  # noqa: E402
 import rosters as RS  # noqa: E402
 import rotation as RT  # noqa: E402
 import units as UN  # noqa: E402
@@ -104,7 +105,7 @@ def has_games(s):
 
 
 # ---------------------------------------------------------------- shared inputs
-def carry_current(reg):
+def carry_current(reg, cuts=None):
     """The season in progress: a game played after the Mac last ran registry.py (the cloud's nightly refresh
     never does) goes to the team's coach of record, the coach of its latest assigned game or else its one
     registry row, so every stat and the Rotation Map move with each night's games (Nov 6 2026: without this
@@ -115,11 +116,39 @@ def carry_current(reg):
     who = reg["who"].setdefault(CURRENT, {})
     G = sorted(GM.load(CURRENT), key=lambda g: (g["date"], g["gid"]))
     last, n = {}, 0
+    # changes.json (B110, B111): on these teams every game is assigned afresh, the earlier man's first
+    # after_games and the new man's the rest, and each row's record is counted again from the games
+    # B110: a team that plays no game as a D1 team this season has no D1 coaching season (Hartford, which left
+    # D1 in 2023, and five non-D1 programs ESPN's coach list carries): its rows and games go
+    d1_now = {t for g in G for t in (g["home"], g["away"]) if t not in g["non_d1"]}
+    reg["dropped_non_d1"] = sorted(k for k in reg["seasons"] if k.endswith("|" + CURRENT) and k.split("|", 1)[0] not in d1_now)
+    for k in reg["dropped_non_d1"]:
+        del reg["seasons"][k]
+        t = k.split("|", 1)[0]
+        for tm in who.values():
+            tm.pop(t, None)
+    cuts = {t: ch for (t, s), ch in (cuts or {}).items() if s == CURRENT}
+    played = defaultdict(int)
+    for t in cuts:
+        for r in reg["seasons"].get(f"{t}|{CURRENT}") or []:
+            r["games"] = None
     for g in G:
         for t in (g["home"], g["away"]):
             if t in g["non_d1"]:
                 continue
             c = who.get(g["gid"], {}).get(t)
+            if t in cuts:
+                ch = cuts[t]
+                c = ch["before"] if ch.get("before") and played[t] < ch["after_games"] else ch["coach"]
+                played[t] += 1
+                who.setdefault(g["gid"], {})[t] = c
+                rows = reg["seasons"].get(f"{t}|{CURRENT}") or []
+                row = next((r for r in rows if r["coach"] == c), None)
+                won = (g["hs"] > g["as_"]) == (t == g["home"])
+                f = row.get("games") or [g["date"], g["date"], 0, 0, 0]
+                row["games"] = [min(f[0], g["date"]), max(f[1], g["date"]), f[2] + 1, f[3] + won, f[4] + (not won)]
+                last[t] = c
+                continue
             if not c:
                 rows = reg["seasons"].get(f"{t}|{CURRENT}") or []
                 c = last.get(t) or (rows[-1]["coach"] if rows else None)
@@ -133,13 +162,20 @@ def carry_current(reg):
                     f = row.get("games") or [g["date"], g["date"], 0, 0, 0]
                     row["games"] = [min(f[0], g["date"]), max(f[1], g["date"]), f[2] + 1, f[3] + won, f[4] + (not won)]
             last[t] = c
+    for t, ch in cuts.items():             # the cut is where the sources put it: his record at the change
+        if ch.get("record_before"):
+            g = next(r for r in reg["seasons"][f"{t}|{CURRENT}"] if r["coach"] == ch["before"])["games"] or [0, 0, 0, 0, 0]
+            if [g[3], g[4]] != ch["record_before"]:
+                raise ValueError(f"changes.json {t}: {ch['before']} is {g[3]}-{g[4]} over the first {ch['after_games']} games, the source says {ch['record_before']}")
     return n
 
 
 def inputs():
     I = {}
     I["reg"] = RG.load()
-    I["carried"] = carry_current(I["reg"])
+    MOVED.clear(); MOVED.update(I["reg"].get("moved") or {})
+    I["changes"] = CH.apply(I["reg"])
+    I["carried"] = carry_current(I["reg"], I["changes"])
     I["R"] = RS.load()
     I["nets"] = X.team_nets()
     I["E"], I["efit"] = X.load()
@@ -342,10 +378,13 @@ def pass_one(s, I):
     if live:
         lpct = MD.season_percentiles(vals, games, live=True, pools=lpools)
     for k, c in B["cts"].items():
-        c["pct"] = pct.get(k, {})
-        c["ranked"] = games[k] >= CF.MIN_SEASON_GAMES
-        c["live_pct"] = lpct.get(k) if live and not c["ranked"] else None
-        c["live_pools"] = lpools if live and not c["ranked"] else None
+        # B109 (Dec 18 2026): the season in progress is ranked provisionally all season, every coach in one pool. Until
+        # now a coach who reached MIN_SEASON_GAMES left that pool for the finished-season one, which in December held
+        # only the few coaches past 15 games ("75th percentile of 2"), and his career began counting the season.
+        c["ranked"] = games[k] >= CF.MIN_SEASON_GAMES and not live
+        c["pct"] = pct.get(k, {}) if c["ranked"] else {}
+        c["live_pct"] = lpct.get(k) if live else None
+        c["live_pools"] = lpools if live and lpct.get(k) else None
         c["in_progress"] = live
     med = {}
     for key in CF.BY_KEY:
@@ -610,8 +649,12 @@ def save_bundle(B):
     dump(bundle_path(B["season"]), b, gz=True)
 
 
+MOVED = {}          # registry.load()'s old id -> kept id (B108), applied to every stored bundle
+
+
 def load_bundle(s):
-    b = json.loads(gzip.open(bundle_path(s)).read())
+    text = gzip.open(bundle_path(s)).read().decode()
+    b = json.loads(RG.remap_text(text, MOVED) if MOVED else text)
     b["cts"] = {tuple(k.split("|", 1)): v for k, v in b["cts"].items()}
     return b
 
@@ -631,7 +674,7 @@ def pass_two(bundles, I, public):
     # ------------------------------------------------ careers
     careers, eligible = {}, set()
     for cid, cs in by_coach.items():
-        careers[cid] = MD.career([(c["values"], c["g"]) for c in cs if c["season"] != CURRENT or c["g"] >= CF.MIN_SEASON_GAMES])
+        careers[cid] = MD.career([(c["values"], c["g"]) for c in cs if c["season"] != CURRENT])   # finished seasons only (B109)
         stat_seasons = [c for c in cs if c["season"] >= STATS_FROM and c["season"] != CURRENT]
         if len({c["season"] for c in stat_seasons}) >= CF.MIN_CAREER_SEASONS and sum(c["g"] for c in stat_seasons) >= CF.MIN_CAREER_GAMES:
             eligible.add(cid)
@@ -739,7 +782,7 @@ def pass_two(bundles, I, public):
         doc = dict(id=cid, name=info["name"], version=VERSION,
                    bio=dict(born=info.get("born"), birthplace=info.get("birthplace"), wiki=info.get("wiki"), wiki_url=info.get("wiki_url"), espn=info.get("espn"),
                             first_hc=first_hc.get(cid), age_first_hc=age_at(info.get("born"), first_hc.get(cid)),
-                            assistant_seasons_before=sum(1 for st in ast.get(cid, []) if not first_hc.get(cid) or st[0] < first_hc[cid]),
+                            assistant_seasons_before=staff_seasons_before(ast.get(cid, []), first_hc.get(cid)),
                             nba=nba.get(info["name"])),
                    records=rs, assistant=[dict(season=st[0], team=st[1], role=st[2], src=st[3], heads=head_ts.get((st[0], st[1]), [])) for st in sorted(set(ast.get(cid, [])))],
                    stints=stints, seasons=seasons_out,
@@ -750,11 +793,15 @@ def pass_two(bundles, I, public):
                    player_names=pnames, fingerprint=fp.get(cid, {}), comps=[[b, d, cl, coaches.get(b, {}).get("name")] for b, d, cl in comp.get(cid, [])],
                    lineage=lineage, arrivals=arrivals, scouting=MD.scouting(cv, cpct.get(cid, {}), cpools) if cid in eligible else [],
                    scouting_season=scout_season, fits=coach_fits(cid, fit_tables, prof, who_team, pname) if cid in current_coaches else None)
+        staff_counts_hold(doc)
         dump(os.path.join(public, "cbcs", "c", f"{cid}.json.gz"), doc, gz=True)
         idx_rows.append(dict(id=cid, name=info["name"], g=sum(c["g"] for c in cs), w=sum(c["w"] for c in cs), l=sum(c["l"] for c in cs), seasons=len({c["season"] for c in cs}),
                              all_g=tot_w + tot_l, all_w=tot_w, all_l=tot_l, all_seasons=len({x["season"] for x in rs}), first=rs[0]["season"] if rs else None,
                              last=rs[-1]["season"] if rs else None, teams=sorted({x["team"] for x in rs}), active=any(x["season"] == CURRENT for x in rs),
                              eligible=cid in eligible, hc=bool(rs), assistant=cid in ast, ncaa=len(ncaa_apps), titles=titles, espn=info.get("espn")))
+    # an id merged into another (B108) keeps a page that sends its links to the kept one
+    for old_id, kept in sorted(MOVED.items()):
+        dump(os.path.join(public, "cbcs", "c", f"{old_id}.json.gz"), dict(id=old_id, moved_to=kept, name=coaches.get(kept, {}).get("name")), gz=True)
     # ------------------------------------------------ leaders
     leaders = leader_boards(careers, cpct, cpools, eligible, coaches, bundles, next_hc, I)
     produced = sorted(([coaches[c]["name"], c, [coaches[k]["name"] for k in kids[c] if k in coaches]] for c in kids if c in coaches), key=lambda x: (-len(x[2]), x[1]))[:40]
@@ -765,7 +812,7 @@ def pass_two(bundles, I, public):
                           spread_n=I["curve"].n, resources=I["res_b"], fit=I["fit_test"]),
                 model_note=MODEL_NOTE, credit=CREDIT, tree_note="One mentor per coach: the D1 head coach he served under most seasons before his first head job, from Wikipedia's team-season staffs and coach biographies. Ties are flagged; every other coach he served under is on his page.",
                 unconfirmed=sum(1 for rs in records.values() for x in rs if not x["confirmed"]), first_seasons=first_seasons())
-    idx = dict(meta=meta, coaches=sorted(idx_rows, key=lambda r: (-r["all_g"], r["id"])), leaders=leaders, tree=dict(nodes=nodes, roots=roots[:60], note=meta["tree_note"]),
+    idx = dict(meta=meta, moved=dict(sorted(MOVED.items())), coaches=sorted(idx_rows, key=lambda r: (-r["all_g"], r["id"])), leaders=leaders, tree=dict(nodes=nodes, roots=roots[:60], note=meta["tree_note"]),
                trends=trends, league={s: {k: v for k, v in L.items()} for s, L in league.items()}, teams={t: v for t, v in names.items()},
                stats=CF.STATS, groups=CF.GROUPS, group_labels=CF.GROUP_LABELS, fingerprint=CF.FINGERPRINT, produced=produced, next_hc=next_hc[:60])
     dump(os.path.join(public, "cbcs", "index.json.gz"), idx, gz=True)
@@ -837,7 +884,7 @@ def assistant_stints(I, coaches):
     """{coach id: [(season, team, role, source)]}: team-season infobox staffs, and biography stints whose
     team links to a D1 program's article (role 'assistant')."""
     reg = I["reg"]
-    by_title = {c["wiki"]: cid for cid, c in coaches.items() if c.get("wiki")}
+    by_title = RG.by_title(coaches)
     by_key = defaultdict(list)
     for cid, c in coaches.items():
         by_key[RG.nkey(c["name"])].append(cid)
@@ -857,10 +904,15 @@ def assistant_stints(I, coaches):
         if x.get("article"):
             art[x["article"]] = tid
     BIO = json.load(open(os.path.join(OUT, "wiki", "coaches.json")))
+    read = set()
     for title, b in BIO.items():
         cid = by_title.get(title) or by_title.get(b.get("resolved_title"))
         if not cid:
             continue
+        page = b.get("resolved_title") or title
+        if (cid, page) in read:      # two titles that redirect to one article: its stints once
+            continue
+        read.add((cid, page))
         for st in b.get("stints") or []:
             if st.get("role") != "assistant" or st.get("from") is None:
                 continue
@@ -870,6 +922,28 @@ def assistant_stints(I, coaches):
             for y in range(st["from"], (st.get("to") or st["from"]) + (0 if st.get("to") and st["to"] > st["from"] else 1)):
                 out[cid].append((f"{y}-{str(y + 1)[2:]}", tid, "assistant", "biography"))
     return out
+
+
+def staff_seasons_before(stints, first):
+    """Seasons on a D1 staff before his first head job: seasons, not stints. A season both the team-season
+    infobox and his biography list was counted twice until Dec 18 2026 (B124: Tommy Lloyd's 20 Gonzaga
+    seasons read 39, Chris Beard's 18 read 44; 341 coaches over the distinct count)."""
+    return len({st[0] for st in stints if not first or st[0] < first})
+
+
+def staff_counts_hold(doc):
+    """The refresh gate for B124: every staff count a coach page prints is the number of distinct seasons the
+    same page lists beside it. The counts and the lists come from different paths (the raw stints, the
+    de-duplicated ones), which is how a season both sources listed came to count twice. A page that breaks
+    it stops the build, and the site keeps the last good files."""
+    b, L, first = doc["bio"], doc.get("lineage") or {}, doc["bio"].get("first_hc")
+    listed = {a["season"] for a in doc["assistant"] if not first or a["season"] < first}
+    bad = [] if (b.get("assistant_seasons_before") or 0) == len(listed) else [f"{b.get('assistant_seasons_before')} staff seasons before {first}, {len(listed)} listed"]
+    bad += [f"{u[2]} seasons under {u[0]}, {len(set(u[3]))} listed" for u in (L.get("under") or []) + (L.get("later") or []) if u[2] != len(set(u[3]))]
+    if L.get("mentor") and (L.get("under") or [[None]])[0][0] != L["mentor"]:
+        bad.append(f"mentor {L['mentor']} is not the head coach he served under most")
+    if bad:
+        raise SystemExit(f"{doc['id']}: " + "; ".join(bad))
 
 
 def mentor_role(m, coaches, I):
@@ -937,7 +1011,7 @@ def staff_rows(I, c):
     if not x:
         return []
     coaches = I["reg"]["coaches"]
-    by_title = {v["wiki"]: k for k, v in coaches.items() if v.get("wiki")}
+    by_title = RG.by_title(coaches)
     return [dict(name=n, id=by_title.get(t) if t else None, wiki=t, src=x["src"]) for n, t in x["rows"]]
 
 
@@ -1004,7 +1078,7 @@ def next_head_coaches(I, coaches, records, head_ts, bundles):
                 e["seasons"].append((s, t))
                 if s == latest or s == CURRENT:
                     e["current"] = t
-    hc_titles = {c["wiki"] for cid, c in coaches.items() if c.get("wiki") and records.get(cid)}
+    hc_titles = {t for t, cid in RG.by_title(coaches).items() if records.get(cid)}
     hc_keys = {RG.nkey(c["name"]) for cid, c in coaches.items() if records.get(cid)}
     out = []
     for key, e in cand.items():

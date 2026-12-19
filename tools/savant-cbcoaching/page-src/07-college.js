@@ -62,6 +62,8 @@ async function openCoach(id, hash){
     el.innerHTML = '<div class="col wide"><div class="empty">loading…</div></div>';
     try { COACH = await fetchJSON(`${BASE}/c/${encodeURIComponent(id)}.json`); }
     catch (e) { el.innerHTML = `<div class="col wide"><h2 class="col-h">No page for “${esc(id)}”</h2><p class="small">Search above for a head coach or assistant.</p></div>`; return; }
+    // one man under two ids was merged (B108): an old link goes on to the kept id
+    if (COACH.moved_to) { const to = COACH.moved_to, rest = (hash || '').includes('&') ? hash.slice(hash.indexOf('&')) : ''; COACH = null; location.replace('#c=' + encodeURIComponent(to) + rest); return; }
     cmp = cmp.filter(c => c !== id);
   }
   const m = /season=([0-9-]+|career)/.exec(hash || '');

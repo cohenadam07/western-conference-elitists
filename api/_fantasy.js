@@ -494,7 +494,7 @@ export async function lineups({ team, season, size = 5, min_minutes, sort = 'sam
   const key = { sample_adjusted: 'est', luck_adjusted: 'adj', raw: 'net', minutes: 'min' }[sort] || 'est'
   units = units.slice().sort((a, b) => b[key] - a[key]).slice(0, limit)
   const k = (L.k || {})[String(size)]
-  const text = [`${size}-man units, ${s}${team ? `, ${team.toUpperCase()}` : ''}, ${floor}+ minutes, sorted by ${sort.replace('_', '-')} net. Sample-adjusted = luck-adjusted net pulled toward the team's by k = ${k} possessions (measured from split-season reliability).`,
+  const text = [`${size}-man units, ${s}${team ? `, ${team.toUpperCase()}` : ''}, ${floor}+ minutes, sorted by ${sort === 'minutes' ? 'minutes' : `${sort.replace('_', '-')} net`}. Sample-adjusted = luck-adjusted net pulled toward the team's by k = ${k} possessions (measured from split-season reliability).`,
     ...units.map((u, i) => `${i + 1}. ${u.names.join(' / ')} (${u.t}): ${u.min} min, ${u.poss} poss; net ${u.net}, luck-adj ${u.adj}, sample-adj ${u.est}; ORtg ${u.ortg}, DRtg ${u.drtg}.`), `${SITE}/nba-savant#lineups`, teamUrl ? `Team page: ${teamUrl}` : ''].filter(Boolean).join('\n')
   return { text, structured: { season: s, size, k, units, url: `${SITE}/nba-savant#lineups`, team_url: teamUrl } }
 }
@@ -533,7 +533,7 @@ export const tools = [
         scoring: scoringArg,
         window: z.enum(['ros', 'next7', 'week', 'pre', 'dyn']).default('ros').describe('ros = rest of season; next7; week = rest of this Mon-Sun week; pre = full 82-game season; dyn = three seasons weighted 1/0.8/0.6.'),
         per_game: z.boolean().default(false).describe('Rank per game instead of totals.'),
-        position: z.enum(['Guard', 'Wing', 'Big']).optional().describe('Only this position group.'),
+        position: z.enum(['Guard', 'Wing', 'Forward', 'Center']).optional().describe('Only this position group.'),
         team: z.string().trim().max(40).optional().describe('Team, e.g. "BOS" or "Celtics".'),
         players: z.array(z.string().trim().min(1).max(80)).max(30).optional().describe('Only these players (names or ids).'),
         punt: z.array(z.enum(['pts', 'reb', 'ast', 'stl', 'blk', 'fg3m', 'tov', 'fg_pct', 'ft_pct'])).max(4).default([]).describe('9-cat only: categories to punt (left out of the value), e.g. ["fg_pct", "tov"].'),

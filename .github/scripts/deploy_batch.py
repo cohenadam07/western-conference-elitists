@@ -59,6 +59,18 @@ def git(*args):
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
 
+def fetch_main(tries=4):
+    """git fetch, retried: GitHub sometimes drops a fetch (exit 128), which used to stop the watcher."""
+    for n in range(1, tries + 1):
+        try:
+            return git("fetch", "-q", "--depth=120", "origin", "main")
+        except subprocess.CalledProcessError as e:
+            if n == tries:
+                raise
+            print(f"git fetch failed (try {n} of {tries}): {(e.stderr or '').strip()[:200]}; retrying", flush=True)
+            time.sleep(15 * n)
+
+
 def waiting(ref="origin/main", depth=120):
     """The bots' commits since the last commit Vercel built, newest first, and that commit."""
     out = git("log", "--first-parent", f"-n{depth}", "--format=%H%x1f%ae%x1f%ct%x1f%s%x1e", ref)
@@ -141,7 +153,7 @@ def one_pass(dry, force):
     """Look once and deploy if due. Returns 'deployed', 'waiting' or 'failed'."""
     for attempt in range(1, 4):
         if not dry:
-            git("fetch", "-q", "--depth=120", "origin", "main")
+            fetch_main()
         pending, last = waiting()
         go, reason = decide(pending, last, time.time(), force)
         print(f"{dt.datetime.now(ET):%-I:%M %p} {'deploy' if go else 'wait'}: {reason}", flush=True)

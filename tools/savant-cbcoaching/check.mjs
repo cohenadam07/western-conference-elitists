@@ -80,10 +80,108 @@ test('every stat is in the registry, every percentile sits in 1..99 and names a 
       const pools = s.ranked ? index.league[s.season]?.pools || {} : s.live_pools || {}
       for (const [k, pct] of Object.entries(s.ranked ? s.pct : s.live_pct || {})) { assert.ok(pct >= 1 && pct <= 99, `${id} ${s.season} ${k}: ${pct}`); assert.ok(pools[k] >= 2, `${id} ${s.season} ${k}: no pool`) }
       if (!s.ranked) assert.equal(Object.keys(s.pct || {}).length, 0, `${id} ${s.season}: ranked under the line`)
+      // B109: the season in progress is ranked provisionally all season, in one pool; a coach past 15 games used to
+      // leave it for the finished-season pool, a handful of coaches in December ("75th percentile of 2")
+      if (s.in_progress) assert.ok(!s.ranked, `${id} ${s.season}: the season in progress ranked as a finished one`)
     }
   }
   assert.ok(n > 10000, `only ${n} career stats`)
   for (const s of index.stats) for (const f of ['what', 'formula', 'source', 'sample', 'first']) assert.ok(s[f], `${s.key}: no ${f}`)
+})
+
+// B108: one man, one id. An id merged into another keeps only a forwarding page, to a coach the index lists;
+// no two listed coaches with the same name carry the same Wikipedia article.
+test('merged ids forward to a listed coach, and no article is listed twice', () => {
+  const listed = new Set(index.coaches.map((c) => c.id))
+  for (const [old, kept] of Object.entries(index.moved || {})) {
+    assert.ok(!listed.has(old), `${old}: merged into ${kept} but still listed`)
+    assert.ok(listed.has(kept), `${old}: forwards to ${kept}, which is not listed`)
+    assert.equal(J(`c/${old}.json`).moved_to, kept, `${old}: its page does not forward to ${kept}`)
+  }
+  const byWiki = new Map()
+  for (const [id, p] of Object.entries(pages)) {
+    const w = p.bio?.wiki_url
+    if (!w || !p.career?.all_time?.g) continue
+    const k = p.name + '|' + w
+    assert.ok(!byWiki.has(k), `${id} and ${byWiki.get(k)}: one article, two coaches (${w})`)
+    byWiki.set(k, id)
+  }
+})
+
+// Added Dec 2026 (B124): a staff season both the team-season infobox and the biography listed counted twice, in
+// "N seasons on D1 staffs before it" (Tommy Lloyd's 20 Gonzaga seasons read 39) and in each head coach's count
+// under Lineage, which is also what picks the suggested mentor (Shaka Smart's one season under Oliver Purnell
+// read 2 and tied Keith Dambrot's two). Every count must be the number of distinct seasons it names.
+test('staff seasons are counted as seasons: the bio\'s count and every Lineage count match the seasons listed', () => {
+  for (const [id, p] of Object.entries(pages)) {
+    const first = p.bio?.first_hc
+    const before = new Set((p.assistant || []).filter((a) => !first || a.season < first).map((a) => a.season))
+    assert.equal(p.bio?.assistant_seasons_before ?? 0, before.size, `${id}: ${p.bio?.assistant_seasons_before} seasons on staffs before his first head job, ${before.size} listed`)
+    const L = p.lineage || {}
+    for (const u of L.under || []) assert.equal(u[2], new Set(u[3]).size, `${id}: ${u[2]} seasons under ${u[0]}, ${new Set(u[3]).size} listed`)
+    for (const u of L.later || []) assert.equal(u[2], new Set(u[3]).size, `${id}: ${u[2]} later seasons under ${u[0]}, ${new Set(u[3]).size} listed`)
+    if (L.mentor) {
+      const top = (L.under || [])[0]
+      assert.equal(top?.[0], L.mentor, `${id}: the suggested mentor is not the head coach he served under most`)
+      assert.equal(L.seasons, top[2], `${id}: the mentor's ${L.seasons} seasons, ${top[2]} listed`)
+    }
+  }
+})
+
+// Python's round(): half to even. 100 * midrank / n lands on .5 often enough to matter.
+const roundHalfEven = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1) }
+// modules.pct_rank: midrank percentile, held to 1..99; fewer than two in the pool ranks nobody.
+export function pctRank(pairs) {
+  const vals = pairs.map(([, v]) => v).sort((a, b) => a - b), n = vals.length, out = new Map()
+  if (n < 2) return out
+  const lower = (v) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (vals[m] < v) lo = m + 1; else hi = m } return lo }
+  const upper = (v) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (vals[m] <= v) lo = m + 1; else hi = m } return lo }
+  for (const [id, v] of pairs) { const lo = lower(v), hi = upper(v); out.set(id, Math.min(99, Math.max(1, roundHalfEven((100 * (lo + 0.5 * (hi - lo))) / n)))) }
+  return out
+}
+
+// Added Dec 2026: every finished season's sec_poss percentiles ran backwards (built while the registry
+// still said lower = True). Recomputing every stored season percentile from the published values catches
+// any stat whose stored ranks disagree with the registry's direction, threshold or pool.
+test('finished seasons: every stored percentile is the registry\'s own ranking of the published values', () => {
+  const ming = index.meta.rules.min_season_games
+  const units = new Map()                                   // season -> [{ id, s }]
+  for (const [id, p] of Object.entries(pages)) {
+    for (const s of p.seasons || []) {
+      if (s.season === index.meta.current) continue
+      if (!units.has(s.season)) units.set(s.season, [])
+      units.get(s.season).push({ id: `${id}|${s.team}`, s })
+    }
+  }
+  const wrong = new Map()                                   // stat -> [count, first example]
+  const miss = (k, msg) => { const w = wrong.get(k) || [0, msg]; w[0]++; wrong.set(k, w) }
+  let cells = 0
+  for (const [season, us] of units) {
+    const pools = new Map()
+    for (const u of us) {
+      if ((u.s.g || 0) < ming) continue
+      for (const [k, vn] of Object.entries(u.s.values || {})) {
+        const st = stats.get(k)
+        if (!st || vn == null || vn[0] == null || vn[1] < st.thr) continue
+        if (!pools.has(k)) pools.set(k, [])
+        pools.get(k).push([u.id, st.lower ? -vn[0] : vn[0]])
+      }
+    }
+    const ranks = new Map([...pools].map(([k, pairs]) => [k, pctRank(pairs)]))
+    for (const u of us) {
+      const stored = u.s.pct || {}
+      for (const [k, r] of ranks) {
+        if (!r.has(u.id)) continue
+        cells++
+        if (stored[k] !== r.get(u.id)) miss(k, `${season} ${u.id} ${k}: stored ${stored[k]}, the values give ${r.get(u.id)}`)
+      }
+      for (const [k, p] of Object.entries(stored)) {
+        if (p != null && !ranks.get(k)?.has(u.id)) miss(k, `${season} ${u.id} ${k}: stored ${p}, but not in the pool`)
+      }
+    }
+  }
+  assert.ok(cells > 100000, `only ${cells} season percentiles checked`)
+  assert.equal(wrong.size, 0, [...wrong].map(([k, [n, ex]]) => `${k}: ${n} off (e.g. ${ex})`).join('\n'))
 })
 
 test('Leaders rows point at coaches with pages; every board names its pool; the tree is made of coaches', () => {

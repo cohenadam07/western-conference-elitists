@@ -6253,10 +6253,10 @@
 "coverage": "complete"
 },
 "2017-18|ATL": {
-"apron_status": "under the cap",
-"label": "under the cap",
+"apron_status": "over the cap",
+"label": "over the cap",
 "note": null,
-"line": "under the cap",
+"line": "over the cap",
 "coverage": "complete"
 },
 "2017-18|BKN": {
@@ -6533,10 +6533,10 @@
 "coverage": "complete"
 },
 "2018-19|HOU": {
-"apron_status": "over the cap",
-"label": "over the cap",
+"apron_status": "over the tax",
+"label": "over the tax",
 "note": null,
-"line": "over the cap",
+"line": "taxpayer",
 "coverage": "complete"
 },
 "2018-19|IND": {
@@ -6778,10 +6778,10 @@
 "coverage": "partial"
 },
 "2019-20|MIA": {
-"apron_status": "over the cap",
-"label": "over the cap",
+"apron_status": "over the tax",
+"label": "over the tax",
 "note": null,
-"line": "over the cap",
+"line": "taxpayer",
 "coverage": "complete"
 },
 "2019-20|MIL": {
@@ -7569,10 +7569,10 @@
 "coverage": "complete"
 },
 "2023-24|DET": {
-"apron_status": "under the cap",
-"label": "under the cap",
+"apron_status": "over the cap",
+"label": "over the cap",
 "note": null,
-"line": "under the cap",
+"line": "over the cap",
 "coverage": "complete"
 },
 "2023-24|GSW": {
@@ -7849,10 +7849,10 @@
 "coverage": "complete"
 },
 "2024-25|NOP": {
-"apron_status": "over the cap",
-"label": "over the cap",
+"apron_status": "over the tax",
+"label": "over the tax",
 "note": null,
-"line": "over the cap",
+"line": "taxpayer",
 "coverage": "complete"
 },
 "2024-25|NYK": {

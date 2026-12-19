@@ -1,8 +1,8 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-09",
- "moves_through": "2026-12-08",
- "moves_read": "2026-12-09",
+ "as_of": "2026-12-18",
+ "moves_through": "2026-12-16",
+ "moves_read": "2026-12-18",
  "red_after_days": 3,
  "filled": [
   {
@@ -11,18 +11,23 @@
    "how": "cba",
    "cap_hit": 140771,
    "evidence": "10-day contract signed 2026-10-29 (NBA.com and Basketball-Reference): the CBA sets its salary at the minimum, 10 of 174 days, with 4 years of service"
-  },
-  {
-   "player": "John Ukomadu",
-   "team": "WAS",
-   "how": "two_way",
-   "cap_hit": 0
   }
  ],
  "carried": [],
  "left": [],
  "teams": {
   "CHI": [
+   {
+    "short": "waived Jul 1, what he is still owed not yet reported",
+    "player": "Drew Peterson",
+    "nba_id": 1643408,
+    "br_id": null,
+    "team": "CHI",
+    "kind": "left",
+    "reason": "now with UTA 2026-07-01, and no source says what CHI still owes him",
+    "since": "2026-12-13",
+    "days": 5
+   },
    {
     "short": "waived Nov 23, what he is still owed not yet reported",
     "player": "Orlando Robinson",
@@ -32,7 +37,7 @@
     "kind": "left",
     "reason": "waived 2026-11-23, and no source says what CHI still owes him",
     "since": "2026-11-29",
-    "days": 10
+    "days": 19
    }
   ],
   "OKC": [
@@ -45,10 +50,10 @@
     "kind": "left",
     "reason": "waived 2026-11-08 (rest of season deal signed 2026-11-04), and no source lists him or what is still owed",
     "since": "2026-11-08",
-    "days": 31
+    "days": 40
    }
   ]
  },
  "status": "failure",
- "line": "2 teams incomplete: CHI (Orlando Robinson 10d); OKC (Dalen Terry 31d) | 2 filled, 0 carried forward"
+ "line": "2 teams incomplete: CHI (Drew Peterson 5d, Orlando Robinson 19d); OKC (Dalen Terry 40d) | 1 filled, 0 carried forward"
 }

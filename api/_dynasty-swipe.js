@@ -76,7 +76,7 @@ export const MODES = {
   all: { label: 'All players', test: () => true },
   guard: { label: 'Guards', test: (e) => e[0] === 'Guard' },
   wing: { label: 'Wings', test: (e) => e[0] === 'Wing' },
-  big: { label: 'Bigs', test: (e) => e[0] === 'Big' },
+  big: { label: 'Forwards & centers', test: (e) => e[0] === 'Forward' || e[0] === 'Center' || e[0] === 'Big' },
   rookie: { label: 'Rookies', test: (e) => e[1] === 1 },
   u25: { label: 'Under 25', test: (e) => e[2] != null && e[2] < 25 },
 }
@@ -108,7 +108,7 @@ export const RUN_RE = /^[a-z0-9]{8,24}$/i
 let poolCache = null
 let poolAt = 0
 
-// id -> [Guard|Wing|Big, rookie, age], written at build time by scripts/lib/dynasty-cards.mjs.
+// id -> [Guard|Wing|Forward|Center, rookie, age], written at build time by scripts/lib/dynasty-cards.mjs.
 // Fetched from this deployment, because it is a build output and not in the function bundle.
 // A protected preview answers that fetch with its login page, so the fallback is the board's
 // own player file (bundled with the function through vercel.json includeFiles), with the
@@ -136,7 +136,7 @@ export async function loadPool(req, fallbackPlayers) {
       players = JSON.parse(readFileSync(path.join(process.cwd(), 'public', 'dynasty', 'players.json'), 'utf8')).players || []
     } catch { players = [] }
   }
-  const map = { PG: 'Guard', SG: 'Guard', SF: 'Wing', PF: 'Big', C: 'Big' }
+  const map = { PG: 'Guard', SG: 'Guard', SF: 'Wing', PF: 'Forward', C: 'Center' }
   const out = {}
   for (const p of players) out[p.id] = [map[p.pos] || null, p.rookie ? 1 : 0, p.age ?? null]
   return out

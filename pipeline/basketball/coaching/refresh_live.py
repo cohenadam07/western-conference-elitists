@@ -131,6 +131,13 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant games {season}: {p}")
         return 4
     print(f"  Data Room games {season}: every game id on two rows, one per team, one date; regular season = the ESPN finals read")
+    problems, n = finals_check(os.path.join(public, "bcs", "data", "games", f"{season}.json.gz"), season)
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant finals {season}: {p}")
+        return 4
+    print(f"  Data Room games {season}: " + (f"every final equals Basketball Savant's settled box ({n} games) (B74)" if n
+                                            else "finals not compared, no Basketball Savant copy of the games here"))
     problems = stints_check(os.path.join(public, "bcs", "data", "stints", f"{season}.json.gz"),
                             os.path.join(public, "bcs", "data", "games", f"{season}.json.gz"))
     if problems:
@@ -151,6 +158,12 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant pages {season}: {p}")
         return 4
     print(f"  pages {season}: lines on the season's finals, every record up with the games, career percentiles 1-99 in board order")
+    problems = moves_check(public, season)
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant coaching moves {season}: {p}")
+        return 4
+    print(f"  coaching moves {season}: every known hire and firing of the season is in the games (B83)")
     r = standing_check(public, live=season, minimums=STANDING_MINIMUMS)
     for n in r["notes"]:
         print(f"  standing check: {n}")
@@ -464,6 +477,15 @@ def pages_check(public, season, min_lines=0.95, slack=4):
                 out.append(f"{c['id']}: all-time {at.get('w')}-{at.get('l')} is not the books' record ({f} should be {want}: "
                            f"seasons before 1996-97, the games {car.get('w')}-{car.get('l')}, acting stints out {len(acting_out)} and in {len(acting_in)})")
                 break
+        # B02/B116: his stints add up to the games on his page. Until Dec 2026 the stints were the registry's (a Mac step,
+        # some days old) and every active coach's read a few games short of his header (30 of 195 on Dec 18: Johnson's
+        # Spurs 114-70 under 117-70, Daigneault's Thunder 286-219 under 289-219); finished careers always agreed
+        st = page.get("stints")
+        got = tuple(sum(x.get(f) or 0 for x in st or ()) for f in ("g", "w", "l", "pw", "pl"))
+        want = tuple(car.get(f) or 0 for f in ("g", "w", "l", "pw", "pl"))
+        if st is not None and got != want:
+            out.append(f"{c['id']}: stints {got[1]}-{got[2]} in {got[0]} games (playoffs {got[3]}-{got[4]}) against his games' "
+                       f"{want[1]}-{want[2]} in {want[0]} (playoffs {want[3]}-{want[4]})")
         # titles against Basketball-Reference's own remarks, over the seasons it has rows for (a title newer than its
         # scrape is left out of both counts), and the all-time count against the page's rows
         champ = lambda r: (r.get("remarks") or "").startswith(("NBA Champions", "BAA Champions"))   # noqa: E731
@@ -578,6 +600,54 @@ def pages_check(public, season, min_lines=0.95, slack=4):
             if n >= 2 and rows[0]["pct"] != top and rows[1]["pct"] != rows[0]["pct"]:
                 out.append(f"board {b['id']}: led at the {rows[0]['pct']} percentile by {rows[0]['name']}; the top of a pool of {n} is {top}")
     return out
+
+
+def moves_check(public, season, moves=None):
+    """B83 (Dec 2026): no known coaching move of the season ahead of the published games. registry.br_behind on the
+    tenures the build wrote (coaches.json) and the season's games table: a departure whose man still has games after
+    it, or a hire or interim with none. Sacramento fired Doug Christie on Dec 3 2026 and named Mike Woodson interim;
+    until build.late_moves every Kings game after it was still Christie's (Dec 18: 25 of 25)."""
+    import gzip
+    import json
+    import registry as RG
+    cp = os.path.join(public, "bcs", "data", "coaches.json")
+    gp = os.path.join(public, "bcs", "data", "games", f"{season}.json.gz")
+    if not (os.path.exists(cp) and os.path.exists(gp)):
+        return [f"moves: no {'coaches.json' if not os.path.exists(cp) else 'games table'} for {season}"]
+    tenures = [t for t in json.load(open(cp)).get("tenures") or [] if t["season"] == season]
+    g = json.loads(gzip.decompress(open(gp, "rb").read()))
+    ix = {c: i for i, c in enumerate(g["columns"])}
+    logs = {season: [dict(team=r[ix["team"]], date=r[ix["date"]]) for r in g["rows"] if r[ix["type"]] in ("RS", "PO")]}
+    return [f"moves: {b['team']} {b['coach']} ({b['move']} {b['date']}): {b['note']}, {b['games_after']} game(s)"
+            for b in RG.br_behind(tenures, logs, moves)]
+
+
+def finals_check(path, season, ref_root=None):
+    """B74: every team's final in the games table against the players' points in Basketball Savant's settled copy of the
+    same ESPN game (espn_games.ref_game). The fetch has already pulled again any game where the two disagreed, so what
+    is left is ESPN itself changing a box after Basketball Savant took it. -> (problems, games compared)."""
+    import gzip
+    import json
+    import espn_games as G
+    try:
+        d = json.loads(gzip.decompress(open(path, "rb").read()))
+    except FileNotFoundError:
+        return [], 0
+    ix = {c: i for i, c in enumerate(d["columns"])}
+    rows = {}
+    for r in d["rows"]:
+        rows.setdefault(str(r[ix["gid"]]), {})[r[ix["team"]]] = r[ix["pts"]]
+    out, n = [], 0
+    for gid, mine in sorted(rows.items()):
+        ref = G.ref_game(season, gid, ref_root)
+        if ref is None:
+            continue
+        n += 1
+        theirs = G.box_points(ref)
+        if any(theirs.get(t) != v for t, v in mine.items()):
+            out.append(f"{gid} ({ref.get('date')}): {mine} on the coaching pages, {theirs} in Basketball Savant's box "
+                       f"(ESPN's final there {ref.get('final')})")
+    return out, n
 
 
 def game_ids_check(path, proc):

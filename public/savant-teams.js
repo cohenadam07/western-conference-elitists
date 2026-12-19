@@ -106,10 +106,12 @@ function getv(t,k){
     case 'oefg':return ff.oefg; case 'otov':return ff.otov; case 'drb':return ok(ff.oorb)?1-ff.oorb:null; case 'oftr':return ff.oftr;
     case 'wpct':return t.gp?t.w/t.gp:null;
     case 'left':case 'b2b':case 'sos':case 'oppb2b':case 'next7': return t.sched?t.sched[k]:null;
-    default: return t[k];
+    default:
+      if(k.slice(0,3)==='bs_'){ var side=t.bs&&t.bs[k.charAt(3)]; return side?side[k.slice(5)]:null; }   // ball screens: bs_o_ppp = t.bs.o.ppp
+      return t[k];
   }
 }
-var LOW_GOOD={drtg:1,tov:1,oefg:1,oftr:1,b2b:1,sos:1,adjd:1};
+var LOW_GOOD={drtg:1,tov:1,oefg:1,oftr:1,b2b:1,sos:1,adjd:1,bs_d_ppp:1};
 
 /* ------------------------------------------------------------------ Teams */
 /* A season's 30 teams, with next season's schedule laid over them in the preseason (the table
@@ -153,7 +155,8 @@ function tmFmt(k,t){ var x=getv(t,k);
   if(['efg','tov','orb','ftr','oefg','otov','drb','oftr','fg3r','ts','astpct','fg3','ft','ofg3','oft'].indexOf(k)>=0) return pc(x);
   if(k==='net'||k==='adjnet'||k==='luck'||k==='sos') return sg(x);
   if(k==='left'||k==='b2b'||k==='oppb2b'||k==='next7'||k==='poss'||k==='home') return ok(x)?Math.round(x).toLocaleString('en-US'):'—';
-  if(k==='ast_to') return ok(x)?x.toFixed(2):'—';
+  if(k==='ast_to'||k==='bs_o_ppp'||k==='bs_d_ppp') return ok(x)?x.toFixed(2):'—';
+  if(k.slice(0,3)==='bs_'&&k.slice(5)!=='per100') return ok(x)?f1(x)+'%':'—';
   if(k==='adjd') return f1(x);
   return f1(x); }
 function bar(pct,max,color){ var w=Math.max(0,Math.min(100,100*pct/max)); return '<div style="height:8px;background:var(--track);border-radius:4px;overflow:hidden"><div style="height:8px;width:'+w+'%;background:'+color+'"></div></div>'; }
@@ -254,6 +257,10 @@ var STAT_ROWS=[
     ['3P%','fg3','tm_fg3','hi'],['FT%','ft','tm_ft','hi'],['AST/TO','ast_to','tm_astto','hi'],['3PA rate','fg3r','tm_fg3r','ctx',null,'most threes'],['Assisted share','astpct','tm_astpct','ctx',null,'most assisted']]],
   ['Defense',[['DRtg','drtg','tm_drtg','lo'],['Luck-adj DRtg','adjd','tm_adjd','lo'],['Opp eFG%','oefg','tm_oefg','lo'],['Opp TOV%','otov','tm_otov','hi'],['DRB%','drb','tm_drb','hi'],['Opp FT rate','oftr','tm_oftr','lo'],
     ['Opp 3P%','ofg3','tm_ofg3','ctx',null,'highest'],['Opp FT%','oft','tm_oft','ctx',null,'highest']]],
+  ['Ball screens',[['Ball screens / 100 poss','bs_o_per100','tm_bs','ctx',null,'most'],['Ball-screen pts / poss','bs_o_ppp','tm_bs','hi'],
+    ['Screener rolls','bs_o_roll','tm_bs','ctx',null,'most'],['Screener pops','bs_o_pop','tm_bs','ctx',null,'most'],
+    ['Ball-screen pts / poss allowed','bs_d_ppp','tm_bs','lo'],['Drop coverage','bs_d_drop','tm_bs','ctx',null,'most'],
+    ['Switches on the ball','bs_d_swb','tm_bs','ctx',null,'most'],['Blitzes','bs_d_blitz','tm_bs','ctx',null,'most']]],
   ['Pace',[['Pace','pace','tm_pace','ctx',null,'fastest'],['Possessions','poss','tm_poss','ctx',null,'most']]],
   ['Schedule ahead',[['Games left','left','tm_left','ctx',null,'most'],['Next 7 days','next7','tm_next7','ctx',null,'most'],['Back-to-backs left','b2b','tm_b2b','lo'],
     ['Opp. on a B2B','oppb2b','tm_oppb2b','hi'],['SOS','sos','tm_sos','lo']]]
@@ -295,7 +302,7 @@ function rosterRows(abbr,season){
   }).sort(function(a,b){ var x=a.v?a.v.value:null, y=b.v?b.v.value:null;
     if(x==null&&y==null) return b.mpg-a.mpg; if(x==null) return 1; if(y==null) return -1; return y-x; })};
 }
-var POS_WORD={Guard:'guards',Wing:'wings',Big:'bigs'};
+var POS_WORD={Guard:'guards',Wing:'wings',Forward:'forwards',Center:'centers',Big:'bigs'};
 function valFmt(v){ var r=Math.round(v); return (r>0?'+':r<0?'−':'')+Math.abs(r).toLocaleString('en-US'); }
 function headImg(p,season){
   var hs=(typeof headSrc==='function')?headSrc(p.id,season,p.team):null;
@@ -308,7 +315,7 @@ function rosterSec(abbr,season,live){
     +'<p class="sv-note">Every player NBA Savant has on '+esc(abbr)+' in '+esc(season)+(live?' so far':'')+', by '+xk('Savant value','tm_value')+'. '
     +'A player traded during the season is listed with the team he finished it with, and his numbers are his whole season. '
     +xk('Position rank','tm_posrank')+' is his value among every qualified player at his position in '+esc(season)+', all 30 teams'
-    +(R.hasValue?' ('+['Guard','Wing','Big'].filter(function(k){ return R.pools[k]; }).map(function(k){ return R.pools[k].length+' '+POS_WORD[k]; }).join(', ')+').':'.')
+    +(R.hasValue?' ('+['Guard','Wing','Forward','Center'].filter(function(k){ return R.pools[k]; }).map(function(k){ return R.pools[k].length+' '+POS_WORD[k]; }).join(', ')+').':'.')
     +' Click a name for his card.</p>';
   h+='<div class="sv-tw"><table class="sv-t tp-ros"><tr><th>#</th><th class="l">Player</th>'+th('Pos','tm_rpos','l')+th('GP','tm_gp')+th('MPG','mpg')+(R.hasValue?th('Savant value','tm_value')+th('Pos. rank','tm_posrank'):'')+'</tr>'
     +R.rows.map(function(x,i){ var p=x.p;
@@ -406,6 +413,16 @@ function renderTeamPage(){
       +keys.map(function(k){ var o=(t.pt.o||{})[k]||[], dd=(t.pt.d||{})[k]||[];
         return '<tr><td class="l">'+PTN[k]+'</td><td>'+f1(o[0])+'%</td><td>'+(ok(o[1])?o[1].toFixed(2):'—')+'</td><td>'+f0(o[2])+'</td><td>'+f1(dd[0])+'%</td><td>'+(ok(dd[1])?dd[1].toFixed(2):'—')+'</td><td>'+f0(dd[2])+'</td></tr>'; }).join('')+'</table>';
   }
+  if(t.bs&&(t.bs.o||t.bs.d)){
+    var bo=t.bs.o||{}, bd=t.bs.d||{}, sh=function(x){ return ok(x)?f1(x)+'%':'—'; }, p2=function(x){ return ok(x)?x.toFixed(2):'—'; };
+    h+='<h3>'+xk('Ball screens','tm_bs')+' <span class="tp-unq">the NBA’s Ball Screen Actions, 2025-26 on; ball screens and handoffs; rank of '+teams.length+' beside each</span></h3>'
+      +'<table class="sv-t"><tr><th class="l">Offense</th><th>Per 100 poss</th><th>Pts / poss</th><th>Rejected</th><th>Re-screen</th><th>Roll</th><th>Pop</th><th>Slip</th><th>Ghost</th></tr>'
+      +'<tr><td class="l">'+(ok(bo.n)?bo.n.toLocaleString('en-US')+' screens':'')+'</td><td>'+f1(bo.per100)+' '+rk('bs_o_per100')+'</td><td>'+p2(bo.ppp)+' '+rk('bs_o_ppp')+'</td><td>'+sh(bo.rej)+'</td><td>'+sh(bo.rs)+'</td><td>'+sh(bo.roll)+'</td><td>'+sh(bo.pop)+'</td><td>'+sh(bo.slip)+'</td><td>'+sh(bo.ghost)+'</td></tr></table>'
+      +'<table class="sv-t"><tr><th class="l">Defense</th><th>Per 100 poss</th><th>Pts / poss allowed</th><th>Over</th><th>Under</th><th>Switch</th><th>Drop</th><th>Up to touch</th><th>Show</th><th>Blitz</th></tr>'
+      +'<tr><td class="l">'+(ok(bd.n)?bd.n.toLocaleString('en-US')+' screens':'')+'</td><td>'+f1(bd.per100)+' '+rk('bs_d_per100')+'</td><td>'+p2(bd.ppp)+' '+rk('bs_d_ppp')+'</td><td>'+sh(bd.over)+'</td><td>'+sh(bd.under)+'</td><td>'+sh(bd.swb)+'</td><td>'+sh(bd.drop)+'</td><td>'+sh(bd.touch)+'</td><td>'+sh(bd.show)+'</td><td>'+sh(bd.blitz)+'</td></tr></table>'
+      +'<p class="sv-note">Over, under and switch: what the ball handler’s defender did. Drop, up to touch, show and blitz: the screener’s defender. Each is a share of the screens; Pts / poss counts every possession with a ball screen.</p>';
+  }
+  else if(s<'2025-26') h+='<h3>'+xk('Ball screens','tm_bs')+' <span class="tp-unq">not tracked before 2025-26 (the NBA’s table starts there)</span></h3>';
   if(t.sched){
     var sc=t.sched;
     h+='<h3>'+xk('Schedule ahead','tm_sos')+(st.up?' <span class="tp-unq">'+esc(st.up.season)+'</span>':'')+'</h3><div class="sv-kpis">'

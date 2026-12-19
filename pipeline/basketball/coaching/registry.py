@@ -566,9 +566,9 @@ def br_behind(tenures, logs, moves=None):
     Sacramento, Dec 9 2026: Woodson named interim Dec 3, coached the Dec 6 game, which the site still gave Christie."""
     moves, depart, hire = moves or known_moves()
     # a departure that can be announced before his last game, or end and be undone, is not one: Clifford's 'transition'
-    # (Apr 3 2024, said he would leave at the season's end), a leave he may come back from. Those benches are checked
-    # through the interim or the hire, who must have the games after the date.
-    depart = tuple(k for k in depart if k not in ('transition', 'leave', 'not retained'))
+    # (Apr 3 2024, said he would leave at the season's end), a leave or a suspension he may come back from. Those
+    # benches are checked through the interim or the hire, who must have the games after the date.
+    depart = tuple(k for k in depart if k not in ('transition', 'leave', 'suspended', 'not retained'))
     if not logs:
         return []
     season = max(logs)

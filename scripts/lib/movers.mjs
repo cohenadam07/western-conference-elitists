@@ -22,7 +22,7 @@ import { MIN_POOL } from './player-pages.mjs'
 export const SNAP_DIR = path.join('data', 'savant-snapshots')
 const UTM = 'utm_source=newsletter&utm_medium=email&utm_campaign=weekly-board'
 
-const isOutcome = (r) => r.layer === 'output' && ['off', 'def', 'val'].includes(r.group)
+const isOutcome = (r) => r.layer === 'output' && ['off', 'reb', 'def', 'val'].includes(r.group)
 const NOT_A_PERCENT = new Set(['bpm', 'obpm', 'dbpm']) // see player-pages.mjs
 const shown = (r) => (NOT_A_PERCENT.has(r.key) && r.unit === 'sgn' ? r.text.replace(/%$/, '') : r.text)
 

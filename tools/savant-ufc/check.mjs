@@ -464,6 +464,8 @@ test('every fighter opens by the tool\'s link, and the page shows what the profi
       const bonus = tr.match(/<span class="bonus" title="([^"]*)">/)
       // A fight from ESPN carries the page's ESPN tag, and its bonuses are not tracked (null), not none.
       assert.equal(tr.includes('<span class="srctag"'), x.source === 'ESPN', `${f.name} fight ${i + 1}: source`)
+      // Its round-by-round lines are filled in separately (pipeline/ufc/rounds.py): page and tool agree on which have them.
+      assert.equal(!/<span class="srctag" title="[^"]*round by round/.test(tr), x.rounds_tracked, `${f.name} fight ${i + 1}: rounds tracked`)
       assert.deepEqual(bonus ? unesc(bonus[1]).split(', ') : x.source === 'ESPN' ? null : [], x.bonuses, `${f.name} fight ${i + 1}: bonuses`)
       assert.deepEqual(cell(/<td class="ev">([^<]*)<br><span[^>]*>([^<]*)<\/span>(?: <span class="srctag"[^>]*>ESPN<\/span>)?<\/td>/), [x.event || '', date(x.date)])
       assert.deepEqual(cell(/<td>([^<]*)<br><span[^>]*>R(\d+) ([^<]*)<\/span><\/td>/), [x.method || '', String(x.round), x.time || '—'])

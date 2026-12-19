@@ -393,6 +393,7 @@ def main():
     except SourceBlocked as e:
         blocked(str(e))
         from_espn()
+    fill_rounds()
     try:
         upcoming()
     except Exception as e:  # noqa
@@ -422,6 +423,32 @@ def from_espn():
     if n:
         save('events', events); save('fights', fights); save('fighters', fighters)
     print(f'fights from ESPN: {n} fights on {len(added)} cards' + (f'; {len(held)} cards held' if held else ''))
+
+
+def fill_rounds():
+    """Round-by-round lines for ESPN's fights, which come as totals only (rounds.py). Never fatal: a fight it can't
+    settle stays "not tracked" and is asked again next run."""
+    import rounds
+    try:
+        fights = load('fights')
+        res = rounds.fill(fights)
+        if res['total'] or res['mirror']:
+            save('fights', fights)
+    except Exception as e:  # noqa: BLE001
+        print(f'rounds failed: {e}')
+        return
+    if res['blocked']:
+        blocked(res['blocked'], source='GitHub (round-by-round copy)')
+    if res['error']:
+        print(f'rounds: the copy could not be read: {res["error"]}')
+    for f, why in res['left']:
+        print(f'rounds, left for the next run: {f["date"]} {" vs ".join(x["name"] for x in f["f"])}: {why}')
+    said = rounds.say(res)
+    if said:
+        print(said)
+        p = status_path()
+        was = json.load(open(p)).get('note', '') if os.path.exists(p) else ''
+        note_status(note=f'{was} {said}'.strip(), rounds_left=len(res['left']))
 
 
 def store(a):

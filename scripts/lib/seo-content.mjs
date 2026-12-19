@@ -33,6 +33,7 @@ export const PRODUCTS = [
   { name: 'NBA Coaching Savant', href: '/nba-coaching-savant', blurb: 'Every NBA head coach: the Rotation Map, lineups judged from their parts, timeouts and challenges, wins against two expectations, and a coaching tree suggested from the record, 1946-47 to today.' },
   { name: 'NFL Coaching Savant', href: '/nfl-coaching-savant', blurb: 'Every NFL head coach since 1999: records, playoff history, what they called, and a coaching tree drawn back to Paul Brown.' },
   { name: 'NBA Draft Savant', href: '/nba-draft-savant', blurb: 'NBA Draft prospect models and the full board, every class back to 2010.' },
+  { name: 'WCE Lab', href: '/lab', blurb: 'Build any leaderboard and chart any stat from every Savant, against the pool you choose. Make your own stats and share the image.' },
   { name: 'Dynasty Exchange', href: '/dynasty', blurb: 'A dynasty basketball board priced by the people who argue about it. Rank four players and move the market, or paste your roster and see what it is worth.' },
   { name: 'Big Board', href: '/rankings', blurb: 'Every draft prospect ranked and tiered. A personal board, not a consensus mock.' },
   { name: 'Comp Chain', href: '/comp-chain', blurb: 'Hop player to player through their statistical comps in as few moves as you can. A new puzzle every day.' },
@@ -211,6 +212,7 @@ export const toolUrl = (file) => SITE + (CLEAN[file]?.path || `/${file}`)
 // The same product, said in one line for structured data on the React pages that are products.
 export const APPS = {
   '/dynasty': { name: 'Dynasty Exchange', category: 'SportsApplication' },
+  '/lab': { name: 'WCE Lab', category: 'SportsApplication' },
   '/comp-chain': { name: 'Comp Chain', category: 'GameApplication' },
   '/hoops': { name: 'Flappy Hoops', category: 'GameApplication' },
 }
@@ -218,6 +220,10 @@ export const APPS = {
 // Longer first-paint text for the React pages that are products. Everything else falls back to
 // its description. Wording follows the page's own copy (src/pages/Dynasty.jsx).
 export const LEDES = {
+  '/lab': [
+    'WCE Lab is the leaderboard and chart builder for every WCE Savant. Pick a season, or a run of seasons back to 1979-80, rank players by any stat on NBA Savant, and add up to ten more columns, each a percentile bar against the pool you choose: the whole league, one position, or only the players that pass your own filters.',
+    'Switch to Chart to plot any stat against any other, see where everyone sits on one number, compare this season with any past season, or follow players across their careers. Make your own stat by blending percentiles or writing a formula, then copy the link or save a share image sized for X or Instagram. Every number is the one on the Savant cards. Free.',
+  ],
   '/dynasty': [
     'Dynasty Exchange is a dynasty basketball trade-value board priced by the crowd, not by a panel of experts. Rank four NBA players at a time: that single answer is six head-to-head results, and each one reprices both sides against what the market already believed.',
     'Browse the whole board, see who is moving, settle an argument in a room with friends, or paste your roster from any platform and see what it is worth. Opening prices come from Hashtag Basketball’s points-league dynasty ranking, and they move from the first pick onward.',

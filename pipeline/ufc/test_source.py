@@ -16,6 +16,7 @@ import espn       # noqa: E402
 import espn_fights  # noqa: E402
 import freshness  # noqa: E402
 import headshots  # noqa: E402
+import rounds     # noqa: E402
 import scrape     # noqa: E402
 
 NOW = datetime(2026, 12, 10, 17, 0, tzinfo=timezone.utc)
@@ -424,16 +425,142 @@ class FightsFromESPN(unittest.TestCase):
 
     def test_a_blocked_refresh_takes_the_fights_from_espn(self):
         with mock.patch.object(scrape, 'store', side_effect=scrape.SourceBlocked('a bot check')), \
-             mock.patch.object(scrape, 'blocked'), mock.patch.object(scrape, 'upcoming'), \
+             mock.patch.object(scrape, 'blocked'), mock.patch.object(scrape, 'upcoming'), mock.patch.object(scrape, 'fill_rounds') as fr, \
              mock.patch.object(scrape, 'from_espn') as fe, mock.patch.object(sys, 'argv', ['scrape.py']):
             scrape.main()
         fe.assert_called_once()
+        fr.assert_called_once()                                                # and then their rounds
 
     def test_a_readable_ufcstats_never_asks_espn_for_fights(self):
-        with mock.patch.object(scrape, 'store'), mock.patch.object(scrape, 'upcoming'), \
+        with mock.patch.object(scrape, 'store'), mock.patch.object(scrape, 'upcoming'), mock.patch.object(scrape, 'fill_rounds'), \
              mock.patch.object(scrape, 'from_espn') as fe, mock.patch.object(sys, 'argv', ['scrape.py']):
             scrape.main()
         fe.assert_not_called()
+
+
+def csv_row(fighter, rnd, ss, ssa, ctrl='0:00', event='UFC Fight Night: Adesanya vs. Kopylov', bout='Israel Adesanya vs. Roman Kopylov'):
+    """A row of the copy's ufc_fight_stats.csv: every strike a head strike from distance."""
+    return {'EVENT': event, 'BOUT': bout, 'ROUND': f'Round {rnd}', 'FIGHTER': fighter, 'KD': '0', 'SIG.STR.': f'{ss} of {ssa}',
+            'SIG.STR. %': '50%', 'TOTAL STR.': f'{ss} of {ssa}', 'TD': '0 of 0', 'TD %': '---', 'SUB.ATT': '0', 'REV.': '0',
+            'CTRL': ctrl, 'HEAD': f'{ss} of {ssa}', 'BODY': '0 of 0', 'LEG': '0 of 0', 'DISTANCE': f'{ss} of {ssa}',
+            'CLINCH': '0 of 0', 'GROUND': '0 of 0'}
+
+
+def total(name, ss, ssa, ctrl=0):
+    z = {k: 0 for k in rounds.STAT}
+    return dict(z, id=name, name=name, rounds=None, ss=ss, ssa=ssa, ts=ss, tsa=ssa, head=ss, heada=ssa, dist=ss, dista=ssa, ctrl=ctrl)
+
+
+class Rounds(unittest.TestCase):
+    """Round-by-round lines for ESPN's fights: from the totals in round 1, else from the GitHub copy if they add up."""
+    EVENTS_CSV = [{'EVENT': 'UFC Fight Night: Adesanya vs. Kopylov', 'DATE': 'December 05, 2026'}]
+
+    def fights(self, rnd=2, a='Israel Adesanya', b='Roman Kopylov'):
+        return {'espn:c1': dict(id='espn:c1', src='espn', stats=True, date='2026-12-05', round=rnd,
+                                f=[total(a, 30, 60, ctrl=65), total(b, 12, 40)])}
+
+    def rows(self, **kw):
+        return [csv_row('Israel Adesanya', 1, 10, 20, '1:05', **kw), csv_row('Israel Adesanya', 2, 20, 40, **kw),
+                csv_row('Roman Kopylov', 1, 4, 15, **kw), csv_row('Roman Kopylov', 2, 8, 25, **kw)]
+
+    def fill(self, fights, rows, events=None):
+        return rounds.fill(fights, read=lambda n: rows if n == 'ufc_fight_stats.csv' else (events or self.EVENTS_CSV))
+
+    def refused(self, fights, rows, events=None):
+        res = self.fill(fights, rows, events)
+        self.assertEqual((res['mirror'], len(res['left'])), (0, 1))
+        f = fights['espn:c1']
+        self.assertTrue(all(x['rounds'] is None for x in f['f']))              # still not tracked: never zero, never half
+        self.assertNotIn('rsrc', f)
+        return res['left'][0][1]
+
+    def test_rounds_that_add_up_are_taken_and_say_where_from(self):
+        fights = self.fights()
+        res = self.fill(fights, self.rows())
+        f = fights['espn:c1']
+        self.assertEqual((res['mirror'], res['left'], f['rsrc'], f['src']), (1, [], 'mirror', 'espn'))
+        self.assertEqual([[r['ss'] for r in x['rounds']] for x in f['f']], [[10, 20], [4, 8]])
+        self.assertEqual(f['f'][0]['rounds'][0]['ctrl'], 65)
+        self.assertEqual(set(f['f'][0]['rounds'][0]), {'r', *rounds.STAT})     # the store's own fields, no others
+        self.assertEqual(f['f'][0]['ss'], 30)                                  # the totals are still ESPN's
+
+    def test_the_corners_the_other_way_round(self):
+        fights = self.fights(a='Roman Kopylov', b='Israel Adesanya')
+        fights['espn:c1']['f'] = [total('Roman Kopylov', 12, 40), total('Israel Adesanya', 30, 60, ctrl=65)]
+        self.fill(fights, self.rows())
+        self.assertEqual([r['ss'] for r in fights['espn:c1']['f'][0]['rounds']], [4, 8])
+
+    def test_one_strike_off_refuses_the_whole_fight(self):
+        rows = self.rows()
+        rows[3] = csv_row('Roman Kopylov', 2, 9, 25)
+        self.assertIn('does not add up', self.refused(self.fights(), rows))
+
+    def test_a_round_missing_or_extra_is_refused(self):
+        self.assertIn('ended in round 2', self.refused(self.fights(), [r for r in self.rows() if r['ROUND'] != 'Round 2']))
+        self.assertIn('ended in round 3', self.refused(self.fights(rnd=3), self.rows()))
+
+    def test_an_unreadable_cell_is_refused_not_zero(self):
+        rows = self.rows()
+        rows[2]['TD'] = '---'
+        self.assertIn('td', self.refused(self.fights(), rows))
+
+    def test_a_rematch_on_another_date_is_not_this_fight(self):
+        old = [{'EVENT': 'UFC Fight Night: Adesanya vs. Kopylov', 'DATE': 'March 07, 2026'}]
+        self.assertEqual(self.refused(self.fights(), self.rows(), old), 'not in the copy yet')
+
+    def test_one_respelled_name_is_the_same_bout_two_are_not(self):
+        for bout, ours, same in ((('Mathieu Letho Duclos', 'Mahammadali Osmanli'), ('Matthieu Duclos', 'Mahammadali Osmanli'), True),
+                                 (('Mathieu Letho Duclos', 'Mehemmedeli Osmanli'), ('Matthieu Duclos', 'Mahammadali Osmanli'), False),
+                                 (('Someone Else', 'Mahammadali Osmanli'), ('Matthieu Duclos', 'Mahammadali Osmanli'), False)):
+            f = {'f': [{'name': n} for n in ours]}
+            self.assertEqual(rounds.same_bout(f, {'names': list(bout)}), list(bout) if same else None)
+
+    def test_a_first_round_finish_is_its_total_and_fetches_nothing(self):
+        fights = self.fights(rnd=1)
+
+        def never(name):
+            raise AssertionError('the copy was read')
+        res = rounds.fill(fights, read=never)
+        f = fights['espn:c1']
+        self.assertEqual((res['total'], f['rsrc']), (1, 'total'))
+        self.assertEqual([(len(x['rounds']), x['rounds'][0]['ss']) for x in f['f']], [(1, 30), (1, 12)])
+
+    def test_ufcstats_fights_and_filled_ones_are_left_alone(self):
+        fights = self.fights()
+        self.fill(fights, self.rows())
+        fights['u1'] = {'id': 'u1', 'stats': True, 'date': '2026-11-21', 'round': 2, 'f': [{'rounds': []}, {'rounds': []}]}
+        self.assertEqual(rounds.missing(fights), [])
+
+    def test_a_copy_that_will_not_read_never_stops_the_refresh(self):
+        for err, key in ((RuntimeError('HTTP 500'), 'error'), (espn.SourceBlocked('HTTP 403'), 'blocked')):
+            fights = self.fights()
+
+            def read(name, err=err):
+                raise err
+            res = rounds.fill(fights, read=read)
+            self.assertTrue(res[key])
+            self.assertIsNone(fights['espn:c1']['f'][0]['rounds'])
+
+    def test_the_refresh_saves_them_and_the_amber_light_counts_them(self):
+        fights, saved = self.fights(rnd=1), {}
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {'UFC_SOURCE_STATUS': os.path.join(d, 's.json')}), \
+             mock.patch.object(scrape, 'load', return_value=fights), mock.patch.object(scrape, 'save', side_effect=lambda n, r: saved.update({n: r})):
+            scrape.blocked('a bot check')
+            scrape.note_status(note='Fights from ESPN: 1 new.')
+            scrape.fill_rounds()
+            st = json.load(open(os.path.join(d, 's.json')))
+        self.assertEqual(saved['fights']['espn:c1']['rsrc'], 'total')
+        self.assertEqual(st['rounds_left'], 0)
+        self.assertTrue(st['note'].startswith('Fights from ESPN: 1 new. Rounds: 1 fight(s) filled in'))
+
+    def test_the_copy_is_read_from_github_under_our_own_name(self):
+        self.assertTrue(rounds.MIRROR.startswith('https://raw.githubusercontent.com/'))
+        with mock.patch('requests.get', return_value=Response(200, 'EVENT,DATE\nUFC 1,"November 12, 1993"\n', 'text/plain')) as g:
+            self.assertEqual(rounds.get_csv('ufc_event_details.csv'), [{'EVENT': 'UFC 1', 'DATE': 'November 12, 1993'}])
+        self.assertEqual(g.call_args.kwargs['headers']['User-Agent'], espn.UA)
+        with mock.patch('requests.get', return_value=Response(403, '')):
+            with self.assertRaises(espn.SourceBlocked):
+                rounds.get_csv('ufc_event_details.csv')
 
 
 class NeverAnswerABotCheck(unittest.TestCase):

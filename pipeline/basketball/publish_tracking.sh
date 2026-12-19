@@ -47,6 +47,13 @@ cd "$SAVANT" || exit 1
 PYTHONPATH="$WT/pipeline/basketball" "$PY" -u "$WT/pipeline/basketball/export_tracking.py" "$OUT" || { echo "export failed"; exit 1; }
 [ -f "$OUT/manifest.json" ] || { echo "no manifest; nothing to push"; exit 1; }
 
+# The season game by game (tracking_games.py): new days saved on the WCE SSD, checked against
+# NBA.com's season totals, bundled into $OUT/games/ for the cloud's Data Room. Never blocks the
+# tables above: if the SSD is unplugged or NBA.com refuses, the upload goes without it and the
+# Data Room keeps its last checked version.
+PYTHONPATH="$WT/pipeline/basketball" "$PY" -u "$WT/pipeline/basketball/tracking_games.py" nightly --out "$OUT" \
+  || echo "tracking games: not updated this run (see above)"
+
 # One parentless commit with just these files, so the branch never grows a history.
 IDX=$(mktemp -u)   # a path only: git creates the index itself
 export GIT_DIR="$SITE/.git" GIT_WORK_TREE="$OUT" GIT_INDEX_FILE="$IDX"

@@ -404,8 +404,110 @@ def build(log=print):
     return out, check
 
 
+# ---------------------------------------------------------------- one person, one id (B108)
+# Two linked ids are one man when their Wikipedia titles resolve to the same article: "Jay Wright
+# (basketball)" redirects to "Jay Wright", "Chris Beard (basketball)" to "Chris Beard". The season
+# rows came from different team pages that linked him by different titles, so he got two ids, two
+# cards and two career ranks (B108, Dec 18 2026: 40 such pairs, Will Wade, Mick Cronin, Mike White
+# among them). A pair is merged only when the article is a biography with a birthdate, no member has a
+# different birthdate, and the two never share a season (one man, one team a season). Pairs that fail a
+# condition stay apart and are listed in moves()' second result: Charlie Woollum, Erv Inniger, Gordon
+# Stauffer and J.W. St. Clair hold rows in the same season under both ids, which is a duplicate to
+# review, not a merge to make. The merge runs at load, so the cloud (which never runs build()) and every
+# finished season's bundle get it too; old ids are kept as `moved` so their links still arrive.
+def moves(reg, bio):
+    """({old id: kept id}, [held groups]) from the registry and wiki/coaches.json."""
+    coaches = reg["coaches"]
+    seasons_of = defaultdict(set)
+    for k, rows in reg["seasons"].items():
+        s = k.split("|", 1)[1]
+        for r in rows:
+            seasons_of[r["coach"]].add(s)
+    groups = defaultdict(list)
+    for cid, c in coaches.items():
+        t = (c.get("wiki") or "").split("#")[0]
+        if t:            # a title with no biography of its own may be the article another title redirects to
+            groups[(bio.get(t) or {}).get("resolved_title") or t].append(cid)
+    latest = max((s for v in seasons_of.values() for s in v), default=None)
+    out, held = {}, []
+    for title, ids in sorted(groups.items()):
+        if len(ids) < 2:
+            continue
+        ids = sorted(ids)
+        page_born = (bio.get(title) or {}).get("born") or next((b for i in ids if (b := (bio.get(coaches[i]["wiki"]) or {}).get("born"))), None)
+        borns = {coaches[i].get("born") for i in ids if coaches[i].get("born")}
+        shared = any(seasons_of[a] & seasons_of[b] for n, a in enumerate(ids) for b in ids[n + 1:])
+        if not page_born or len(borns) > 1 or shared:
+            held.append(dict(article=title, ids=ids, why="shares a season" if shared else "birthdates differ" if len(borns) > 1 else "no birthdate on the article"))
+            continue
+        cur = [i for i in ids if latest in seasons_of[i]]
+        keep = (cur or sorted(ids, key=lambda i: (-len(seasons_of[i]), len(i), i)))[0]
+        for i in ids:
+            if i != keep:
+                out[i] = keep
+    return out, held
+
+
+def _merge_pairs(pairs):
+    """object_pairs_hook: after the remap a coach id can appear twice as a key; merge the two."""
+    d = {}
+    for k, v in pairs:
+        if k in d and isinstance(d[k], dict) and isinstance(v, dict) and "id" in v and "teams" in v:
+            a = d[k]
+            for f, x in v.items():
+                if f == "teams":
+                    a["teams"] = sorted(set(a["teams"]) | set(x))
+                elif a.get(f) in (None, "") and x not in (None, ""):
+                    a[f] = x
+        else:
+            d[k] = v
+    return d
+
+
+def remap_text(text, moved):
+    """Every old id, as a JSON string or as the coach half of a "team|coach" key, becomes the kept one."""
+    for old, new in moved.items():
+        text = text.replace(f'"{old}"', f'"{new}"').replace(f'|{old}"', f'|{new}"')
+    return text
+
+
+def apply_moves(reg, moved):
+    """The registry with every moved id folded into the one kept. The kept coach's own fields win (name, title,
+    links, birthdate); an empty one is filled from the other id's; teams join. Until Dec 18 2026 the two entries
+    met as a repeated key after remap_text and whichever came first in the file won, so ten coaches merged that
+    day showed the other id's name: Mike White as "Michael White", Monk Younger as "William L. Younger", and a
+    staff list lost its link to Ernie Zeigler once his name read "Ernie Ziegler"."""
+    co = reg["coaches"]
+    for old, new in moved.items():
+        a, b = co[new], co.pop(old)
+        a["teams"] = sorted(set(a.get("teams") or []) | set(b.get("teams") or []))
+        if b.get("wiki") and b["wiki"] != a.get("wiki"):     # a staff list may still link him by the other title
+            a["also_wiki"] = sorted(set(a.get("also_wiki") or []) | {b["wiki"]})
+        for f, x in b.items():
+            if f not in ("id", "teams", "also_wiki") and a.get(f) in (None, "") and x not in (None, ""):
+                a[f] = x
+    return json.loads(remap_text(json.dumps(reg), moved), object_pairs_hook=_merge_pairs)
+
+
+def by_title(coaches):
+    """{Wikipedia title: coach id}, every title a joined coach was linked by included: a team-season staff
+    list that names Joe Dooley as "Joe Dooley (basketball coach)" reaches the coach kept as "Joe Dooley
+    (basketball)". Whichever title a merge kept, the other one's links had been dropped (Dec 2026)."""
+    out = {}
+    for cid, c in coaches.items():
+        for t in ([c["wiki"]] if c.get("wiki") else []) + list(c.get("also_wiki") or []):
+            out.setdefault(t, cid)
+    return out
+
+
 def load():
-    return json.load(open(os.path.join(OUT, "registry.json")))
+    reg = json.load(open(os.path.join(OUT, "registry.json")))
+    bp = os.path.join(OUT, "wiki", "coaches.json")
+    moved, held = moves(reg, json.load(open(bp))) if os.path.exists(bp) else ({}, [])
+    if moved:
+        reg = apply_moves(reg, moved)
+    reg["moved"], reg["moved_held"] = moved, held
+    return reg
 
 
 if __name__ == "__main__":

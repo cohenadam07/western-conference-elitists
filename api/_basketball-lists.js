@@ -57,7 +57,7 @@ function parseStat(input, metrics) {
   const show = (hits.length ? hits : metrics).slice(0, 25).map((m) => `${m.key} (${m.label})`)
   throw new SavantError(`${hits.length ? `"${input}" fits ${hits.length} stats` : `No stat called "${input}"`}. Give a key or the full label: ${show.join('; ')}${hits.length > 25 || (!hits.length && metrics.length > 25) ? '; ...' : ''}.`)
 }
-const POS = { guard: 'Guard', guards: 'Guard', g: 'Guard', wing: 'Wing', wings: 'Wing', w: 'Wing', big: 'Big', bigs: 'Big', b: 'Big', all: 'All' }
+const POS = { guard: 'Guard', guards: 'Guard', g: 'Guard', wing: 'Wing', wings: 'Wing', w: 'Wing', forward: 'Forward', forwards: 'Forward', f: 'Forward', center: 'Center', centers: 'Center', c: 'Center', big: 'Center', bigs: 'Center', b: 'Center', all: 'All' }
 
 // the season the Leaderboard Builder opens on: the newest with 30 qualified players
 // (the page's defaultSeason())
@@ -78,7 +78,7 @@ export async function leaderboard(args) {
   const since = m.ext ? (m.first || m.since) : m.since
   if (startYear(season) < startYear(since)) throw new SavantError(`${m.label} was not tracked in ${season}; it starts in ${since}.`)
   const pos = args.position ? POS[norm(args.position)] : 'All'
-  if (!pos) throw new SavantError('position is Guard, Wing, Big or All.')
+  if (!pos) throw new SavantError('position is Guard, Wing, Forward, Center or All.')
   const settling = (args.estimate || 'settled') !== 'raw' && windowKey === 'season' && !!file.in_progress
   const valOf = (r, key) => {
     if (windowKey === 'season') {
@@ -289,7 +289,7 @@ export async function teamRankings({ season, sort = 'adjnet', team, top }) {
     const ps = sf.players.filter((p) => p.team === code)
     if (!ps.length) throw new SavantError(`No ${code} players in NBA Savant's ${sf.season}. Give the team's three-letter code, e.g. BOS.`)
     const mp = (p) => (p.m.mpg ? p.m.mpg[0] : 0)
-    const groups = ['Guard', 'Wing', 'Big', 'Other'].map((g) => ({ group: g, players: ps.filter((p) => (g === 'Other' ? !['Guard', 'Wing', 'Big'].includes(p.pos) : p.pos === g)).sort((a, b2) => mp(b2) - mp(a)) }))
+    const groups = ['Guard', 'Wing', 'Forward', 'Center', 'Other'].map((g) => ({ group: g, players: ps.filter((p) => (g === 'Other' ? !['Guard', 'Wing', 'Forward', 'Center'].includes(p.pos) : p.pos === g)).sort((a, b2) => mp(b2) - mp(a)) }))
       .filter((g) => g.players.length)
       .map((g) => ({ group: g.group, players: g.players.map((p) => ({ id: String(p.id), name: p.name, mpg: +mp(p).toFixed(1), ppg: p.line && !miss(p.line.ppg) ? +(+p.line.ppg).toFixed(1) : null, rpg: p.line ? p.line.rpg ?? null : null, apg: p.line ? p.line.apg ?? null : null, url: cardUrl(p.id) })) }))
     structured.depth_chart = { team: code, season: sf.season, groups }
@@ -321,7 +321,8 @@ export async function playerCareer({ player, stats }) {
     const share = r.m.avail ? r.m.avail[0] : null
     return (!miss(gp) && gp >= PEAK_MIN_GP) || (!miss(share) && share >= PEAK_MIN_SHARE)
   }
-  // trendPctOf(): his Box Plus/Minus inside his position's qualified pool, unclamped
+  // trendPctOf(): his Box Plus/Minus inside his position's qualified pool, unclamped; the career line clamps it
+  // to the bars' 1..99 when it prints it (B49: Jordan 1995-96 read "100th")
   const posPct = (r, file) => {
     const v = r.m.bpm ? r.m.bpm[0] : null
     if (miss(v)) return null
@@ -338,7 +339,7 @@ export async function playerCareer({ player, stats }) {
     const good = okk && !miss(b)
     const why = okk ? null : !r.qualified ? 'under the 20 games / 15 minutes qualifier' : `${r.gp == null ? 'too few games' : `${r.gp} games`}${r.m.avail ? ` (${r.m.avail[0].toFixed(0)}% of the team's)` : ''}, under the ${PEAK_MIN_GP}-game floor`
     const pp = good ? posPct(r, file) : null
-    return { season: s, team: r.team, position: r.pos, games: r.gp ?? null, bpm: good ? b : null, bpm_position_percentile: pp == null ? null : Math.round(pp), counts: good, why_not: why, honours: r.aw || [] }
+    return { season: s, team: r.team, position: r.pos, games: r.gp ?? null, bpm: good ? b : null, bpm_position_percentile: pp == null ? null : Math.max(1, Math.min(99, Math.round(pp))), counts: good, why_not: why, honours: r.aw || [] }
   })
   let peak = null
   for (const p of pts) if (p.counts && (!peak || p.bpm > peak.bpm)) peak = p
@@ -611,7 +612,7 @@ export const tools = [
         stat: z.string().trim().max(80).optional().describe('Stat key or label, e.g. "ts" or "True shooting %". Omit for points.'),
         season: z.string().trim().max(12).optional().describe('e.g. "2025-26". Omit for the page\'s default season.'),
         window: z.enum(['season', 'l10', 'l25', 'l75']).optional().describe('Latest season only: last 10, 25 or 75 games.'),
-        position: z.string().trim().max(10).optional().describe('Guard, Wing, Big or All (default).'),
+        position: z.string().trim().max(10).optional().describe('Guard, Wing, Forward, Center or All (default).'),
         team: z.string().trim().max(40).optional().describe('Team, e.g. "BOS" or "Celtics".'),
         age_min: z.number().optional().describe('Minimum age.'),
         age_max: z.number().optional().describe('Maximum age.'),

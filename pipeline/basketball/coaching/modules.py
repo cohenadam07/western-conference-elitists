@@ -736,6 +736,7 @@ def scouting_season(values, pct, pools, season, g):
                 cands.append((abs(p - 50), s, p, val, n))
         cands.sort(key=lambda x: -x[0])
         for _, s, p, val, n in cands[:2]:
+            key = s["key"]          # the row's own stat: the first loop's variable named the last stat it read (Dec 18 2026)
             how = ("among the most" if p >= 85 else "among the least") if s["kind"] == "much" else ("among the best" if p >= 85 else "among the worst")
             unit = {"pct1": "%"}.get(s["unit"], "")
             shown = f"{val:+.1f}" if s["unit"].startswith("sgn") else (f"{val:.1f}{unit}" if isinstance(val, float) else f"{val}{unit}")
