@@ -6651,7 +6651,7 @@ function rcRender(host,key){
     const c=(p.pct==null)?'var(--navy)':colorAt(p.pct);
     g+='<circle class="rc-pt" cx="'+X(i).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="3.4" fill="'+c+'">'
       +'<title>'+p.full+' — '+fmt(m.unit,p.v,p.pct)
-      +(p.pct!=null?' ('+p.pct+'th pct)':'')+(p.gp!=null?' · '+p.gp+' g':'')+'</title></circle>';
+      +(p.pct!=null?' ('+ordinal(p.pct)+' pct)':'')+(p.gp!=null?' · '+p.gp+' g':'')+'</title></circle>';
   });
 
   const first=pts[0], last=pts[pts.length-1];
