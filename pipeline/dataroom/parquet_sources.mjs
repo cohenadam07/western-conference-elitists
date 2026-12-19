@@ -110,7 +110,7 @@ const PER_TEAM = new Set(['player_games', 'units', 'possessions'])
 
 // Tables only the analysis engine reads (not in the Data Room catalog, so savant_data and
 // savant_dictionary are unchanged): what a study needs that the Data Room's rows do not carry.
-//   nba.player_seasons   NBA Savant's own player-seasons: position (Guard / Wing / Big, as the page
+//   nba.player_seasons   NBA Savant's own player-seasons: position (Guard / Wing / Forward / Center, as the page
 //                        assigns it), the page's qualified flag, team, age, experience and the per-game line.
 //                        It is what lets a stability study take its prior within position, as
 //                        settle_points.py does, and lets SQL use the page's own qualification. Since Nov
@@ -140,7 +140,7 @@ const DICTIONARY = {
 export const EXTRA = {
   'nba.player_seasons': {
     row: 'player-season (NBA Savant)',
-    note: "NBA Savant's player-seasons as the page holds them (public/savant-data.json and savant-current.json): pos is the page's position group (Guard, Wing, Big), qualified the page's flag (20+ games at 15+ minutes), and ppg/rpg/apg/mpg its per-game line. mtch, mtchc, its three parts and matchup_poss are the page's matchup-difficulty stats, and mhunt, its two parts and mhunt_note its isolation targeting (a context stat), 2017-18 on (null before, and for a player who guarded no one); the dictionary defines each. Join to nba.player_games on season and player_id.",
+    note: "NBA Savant's player-seasons as the page holds them (public/savant-data.json and savant-current.json): pos is the page's position group (Guard, Wing, Forward or Center; three groups, with Big for both, until NBA Savant 2.12.0 in Dec 2026), qualified the page's flag (20+ games at 15+ minutes), and ppg/rpg/apg/mpg its per-game line. mtch, mtchc, its three parts and matchup_poss are the page's matchup-difficulty stats, and mhunt, its two parts and mhunt_note its isolation targeting (a context stat), 2017-18 on (null before, and for a player who guarded no one); the dictionary defines each. Join to nba.player_games on season and player_id.",
     dictionary: DICTIONARY,
     seasons: async () => {
       const d = readJson('savant-data.json'), c = readJson('savant-current.json')

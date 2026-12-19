@@ -295,6 +295,14 @@ async function main() {
     // in another, or a column is empty until a later build fills it); the rest are inferred.
     entry = { columns: columns.map((c) => [c, (src.types && src.types[c]) || kinds[c] || null]), own_season: ownSeason, ...(src.row ? { analysis_only: true, row: src.row, note: src.note, ...(src.dictionary ? { dictionary: src.dictionary } : {}) } : {}), sort: (src.sort || SORT[key] || DEFAULT_SORT).filter((c) => columns.includes(c)), seasons: all ? {} : (entry?.seasons || {}) }
     manifest.tables[key] = entry
+  } else if (src.row) {
+    // An analysis-only table's description is its source's, on every write. It was set only when the entry was made
+    // (or on --all), so a description fixed in its source never reached savant_sql: in Dec 2026 nba.player_stats
+    // lacked the rebound chance counting note, cbb.player_seasons the age caveat, and both NBA tables still said
+    // Guard, Wing, Big (B127). The sort is not refreshed: it is how the stored files are ordered.
+    Object.assign(entry, { analysis_only: true, row: src.row, note: src.note })
+    if (src.dictionary) entry.dictionary = src.dictionary
+    else delete entry.dictionary
   }
   const kinds = Object.fromEntries(entry.columns)
   const names = entry.columns.map(([c]) => c)

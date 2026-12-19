@@ -145,3 +145,23 @@ test('the plan refuses another manifest outside the dry run, before it does anyt
     else { assert.equal(r.status, 2, `PARQUET_DRY_RUN=${dry}`); assert.doesNotMatch(r.stdout, /went on/) }
   }
 })
+
+// A cousin found the same night: an analysis-only table's description (row, note, dictionary) was set only when its
+// manifest entry was made, so a fix to it in its source never reached savant_sql (nba.player_stats lacked the rebound
+// chance counting note, cbb.player_seasons the age caveat). A write now takes it from the source. Run for real, on
+// cbb.pro_links (one small file, into a scratch folder); the manifest is put back whatever happens.
+test('a write takes an analysis-only table\'s description from its source', async () => {
+  const MAN = path.join(ROOT, 'public/dataroom/parquet.json.gz'), keep = readFileSync(MAN)
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'b127-'))
+  try {
+    const man = P.readManifest(), e = man.tables['cbb.pro_links'], col = Object.keys(e.dictionary)[0]
+    e.note = 'stale note'; e.row = 'stale row'; e.dictionary[col] = { definition: 'stale' }
+    P.writeManifest(man)
+    const r = spawnSync('node', ['pipeline/dataroom/parquet.mjs', 'cbb', 'pro_links', 'all', '--out', dir], { cwd: ROOT, encoding: 'utf8', timeout: 300000 })
+    assert.equal(r.status, 0, r.stderr)
+    const after = P.readManifest().tables['cbb.pro_links'], src = S.EXTRA['cbb.pro_links']
+    assert.equal(after.note, src.note)
+    assert.equal(after.row, src.row)
+    assert.deepEqual(after.dictionary, src.dictionary)
+  } finally { writeFileSync(MAN, keep); rmSync(dir, { recursive: true, force: true }) }
+})
