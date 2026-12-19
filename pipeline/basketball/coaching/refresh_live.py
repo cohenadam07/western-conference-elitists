@@ -17,6 +17,7 @@ the rebuild rather than publish pools computed from one season.
 """
 import argparse
 import datetime as dt
+import json
 import os
 import subprocess
 import sys
@@ -42,16 +43,11 @@ def main():
     ap.add_argument("--out", default=os.environ.get("BCS_OUT") or os.path.expanduser("~/Basketball-Savant/out/bcs"))
     ap.add_argument("--tracking", default=None)
     ap.add_argument("--standing", action="store_true",
-                    help="only the standing check, strict, on --public (the Mac, before it commits past seasons' files)")
+                    help="only the standing check, strict, on --public, and every processed season's fives under --out "
+                         "(the Mac, before it commits past seasons' files)")
     a = ap.parse_args()
     if a.standing:
-        r = standing_check(a.public, minimums=STANDING_MINIMUMS)
-        for line in r["notes"]:
-            print(f"note: {line}")
-        for line in r["problems"]:
-            print(f"PROBLEM: {line}")
-        print(f"standing check: {len(r['problems'])} problem(s); checked {r['covered']}")
-        return 1 if r["problems"] else 0
+        return standing_cli(a.public, a.out)
     os.environ["BCS_OUT"] = a.out
     if a.tracking:
         os.environ["BCS_NBA_TABLES"] = a.tracking
@@ -103,6 +99,19 @@ def newest_date(path):
         return None
 
 
+def cards_through(public):
+    """The date NBA Savant's season cards (savant-current.json) run through: None when there is no
+    file, and an alarm and None when it cannot be read, so the checks after it still run."""
+    path = os.path.join(public, "savant-current.json")
+    if not os.path.exists(path):
+        return None
+    try:
+        return json.load(open(path)).get("through")
+    except (OSError, ValueError) as e:
+        print(f"::error::NBA Coaching Savant: cannot read the cards' date in {path}: {e}")
+        return None
+
+
 def game_log(season):
     """(the NBA's regular-season game log for the season as a DataFrame or None, where it was read or why not,
     whether its absence is an error). Read from the Mac's upload (BCS_NBA_TABLES: its manifest's game_log names
@@ -136,7 +145,7 @@ def game_log(season):
     return pd.read_json(p), "the engine's cache", True
 
 
-def ids_check(games_path, stints_path, log_df, required=True):
+def nba_gids_check(games_path, stints_path, log_df, required=True):
     """The NBA's game ids in the season's Data Room games and stints. -> (problems, warnings)
     B77: with the NBA's log (log_df), every regular-season team-game dated on or before its last date carries the NBA
     id (the cloud's games had ids for 88 of 410 in 2026-27), and every id is the log's game: on the log's date (a day
@@ -219,6 +228,14 @@ def check_data_room(public, season):
     want = max((g["date"] for g in (proc or {}).get("games", []) if g.get("stype") in (2, 3, 5)), default=None)
     if not want:
         return 0
+    # a man ESPN has minutes for and no NBA id: an alarm, published either way (B141). The rotation
+    # and units keep him under a stand-in, apart from his own NBA id's rows. Ahead of the Data Room
+    # dates, so a night the Data Room is behind still names him
+    split = ids_check(proc, cards_through(public))
+    for p in split[:20]:
+        print(f"::error::NBA Coaching Savant players {season}: {p}")
+    if not split:
+        print(f"  players {season}: every man with regular-season minutes in the ESPN games has an NBA id (B141)")
     bad = []
     # the games table must reach the newest final; the play-by-play tables may sit a day short
     # (a night whose last game came with no play-by-play has no stints for that date)
@@ -251,6 +268,12 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant stints {season}: {p}")
         return 4
     print(f"  Data Room stints {season}: every stints_ok game's stints add up to its final score, five a side")
+    problems = sides_check(proc)
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant stints {season}: {p}")
+        return 4
+    print(f"  stints {season}: every man in a five is one the game's box score lists for that team (B145)")
     problems = rotation_check(os.path.join(public, "bcs", "data", "rotation", f"{season}.json.gz"),
                               os.path.join(public, "bcs", "data", "stints", f"{season}.json.gz"))
     if problems:
@@ -271,7 +294,7 @@ def check_data_room(public, season):
         return 4
     print(f"  coaching moves {season}: every known hire and firing of the season is in the games (B83)")
     log_df, where, required = game_log(season)
-    problems, warnings = ids_check(os.path.join(public, "bcs", "data", "games", f"{season}.json.gz"),
+    problems, warnings = nba_gids_check(os.path.join(public, "bcs", "data", "games", f"{season}.json.gz"),
                                    os.path.join(public, "bcs", "data", "stints", f"{season}.json.gz"), log_df, required)
     for w in warnings:
         print(f"::warning::NBA Coaching Savant NBA game ids {season}: {w}")
@@ -768,6 +791,30 @@ def finals_check(path, season, ref_root=None):
     return out, n
 
 
+def ids_check(proc, cards_through=None):
+    """Men with regular-season minutes in the season's ESPN games and no NBA id (B141).
+
+    NBA Savant's cards hold every man who played (2026-27, Dec 19: 499 with minutes in the NBA's own
+    game logs, 499 cards), so a stand-in id ("e<ESPN id>") with minutes is a man the matching missed,
+    counted apart from his own NBA id in the rotation, the units and on/off. Games after the cards'
+    through date are left out: a man can play before his card is made. Playoff-only men are left out
+    too: the cards are the regular season's. On the Mac's file of Dec 9 (made against older cards) it
+    names 9, Norchad Omier's 86 minutes the most; the cloud's 2026-27 files of Dec 19 (team files,
+    rotation, stints, units) hold no stand-in."""
+    secs, games, team = {}, {}, {}
+    for g in (proc or {}).get("games", []):
+        if g.get("stype") != 2 or (cards_through and g.get("date", "") > cards_through):
+            continue
+        for pid, pl in g["players"].items():
+            if str(pid).startswith("e") and (pl.get("sec") or 0) > 0:
+                k = (pl.get("name") or str(pid), str(pid))
+                secs[k] = secs.get(k, 0) + pl["sec"]
+                games[k] = games.get(k, 0) + 1
+                team.setdefault(k, set()).add(pl.get("team") or "?")
+    return [f"{n} ({'/'.join(sorted(team[(n, i)]))}, ESPN {i[1:]}): {secs[(n, i)] / 60:.1f} minutes in {games[(n, i)]} game{'s' if games[(n, i)] != 1 else ''} "
+            f"and no NBA id, so the rotation counts him apart from his NBA Savant card" for n, i in sorted(secs, key=lambda k: -secs[k])]
+
+
 def game_ids_check(path, proc):
     """The games table against the ESPN games the refresh read: every ESPN id on exactly two rows
     (one per team, one date), and its regular-season ids exactly the regular-season finals read
@@ -799,6 +846,73 @@ def game_ids_check(path, proc):
     for g in sorted(have - want):
         out.append(f"regular-season row {g} is not a final the refresh read")
     return out
+
+
+def sides_check(proc):
+    """Men seated in the other team's five (B145): in each stint with time on it, every man in the home
+    five that the game's box score lists is listed for the home team, and so for the away five. A man the
+    box leaves out is not judged (B13: ESPN's box sometimes drops a man who played). ESPN's 2012-13 feed
+    typed some plays as substitutions with the other team's men in them, which seated a Laker in Dallas's
+    five (Oct 30 2012); 104 seats in 23 games of 2012-13, and one 2002-03 playoff game, before the fix,
+    none after, and none in any season's parse since 2013-14."""
+    out = []
+    for g in (proc or {}).get("games", []):
+        box = {str(k): v.get("team") for k, v in g.get("players", {}).items()}
+        # the box score's teams are ESPN's code of the day (SEA in 2002-03); g["home"] is the franchise's
+        espn = {bool(t.get("home")): t.get("espn") for t in (g.get("team") or {}).values()}
+        home, away = espn.get(True) or g["home"], espn.get(False) or g["away"]
+        for s in g.get("stints") or []:
+            if s[1] - s[2] <= 0:
+                continue
+            for five, side in ((s[3], home), (s[4], away)):
+                for pid in five:
+                    t = box.get(str(pid))
+                    if t is not None and t != side:
+                        name = (g["players"].get(str(pid)) or g["players"].get(pid) or {}).get("name") or pid
+                        out.append(f"game {g.get('gid')} ({g.get('date')}): {name} ({t}) in {side}'s five, period {s[0]}, {s[1] - s[2]:.0f} seconds")
+    return out
+
+
+def standing_cli(public, out, minimums=STANDING_MINIMUMS):
+    """`--standing`: the standing check on the published files and the fives of every processed season, both
+    strict. -> 1 when either has a problem, else 0."""
+    r = standing_check(public, minimums=minimums)
+    for line in r["notes"]:
+        print(f"note: {line}")
+    for line in r["problems"]:
+        print(f"PROBLEM: {line}")
+    print(f"standing check: {len(r['problems'])} problem(s); checked {r['covered']}")
+    sides, n = sides_all(out)
+    for line in sides:
+        print(f"PROBLEM: {line}")
+    print(f"sides check: {len(sides)} problem(s) over {n} processed season(s) under {out} (B145)")
+    return 1 if r["problems"] or sides else 0
+
+
+def sides_all(out):
+    """sides_check on every season the build has processed (<out>/games/<season>.json.gz), for `--standing`.
+    The nightly refresh checks only the season it rebuilds, and B145 lived in past seasons: the Dec 9 2026
+    files held 104 seats in 23 games of 2012-13 and 3 in one 2002-03 playoff game, which only the Mac's full
+    build mends. -> (problems, seasons checked). No processed season at all is a problem too: the Mac runs
+    this where its build wrote them, so none means a wrong --out, not a clean league."""
+    import glob
+    import gzip
+    import json
+    files = sorted(glob.glob(os.path.join(out, "games", "*.json.gz")))
+    if not files:
+        return [f"no processed season under {os.path.join(out, 'games')}, so no season's fives were checked (B145)"], 0
+    problems, checked = [], 0
+    for f in files:
+        with gzip.open(f, "rt") as fh:
+            d = json.load(fh)
+        got = sides_check(d)
+        checked += 1
+        del d
+        s_ = os.path.basename(f)[:7]
+        problems += [f"{s_}: {x} (B145)" for x in got[:20]]
+        if len(got) > 20:
+            problems.append(f"{s_}: and {len(got) - 20} more men in the other team's five (B145)")
+    return problems, checked
 
 
 def stints_check(stints_path, games_path):

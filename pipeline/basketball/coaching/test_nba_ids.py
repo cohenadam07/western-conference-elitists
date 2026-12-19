@@ -116,7 +116,7 @@ class B77(unittest.TestCase):
         import refresh_live as RL
         src = inspect.getsource(RL.main)
         self.assertIn('os.environ["BCS_NBA_TABLES"] = a.tracking', src)
-        self.assertRegex(inspect.getsource(RL.check_data_room), r"(?<![\w.])ids_check\(")    # not game_ids_check
+        self.assertRegex(inspect.getsource(RL.check_data_room), r"(?<![\w.])nba_gids_check\(")    # B77's, not B141's ids_check
 
 
 class B76(unittest.TestCase):
@@ -153,10 +153,10 @@ SGOOD = [["401", "0022600001", 1], ["402", "0022600189", 1], ["403", None, 1]]
 
 
 class Gate(unittest.TestCase):
-    """refresh_live.ids_check, the refresh's gate for B76 and B77, on hand-made tables; the log is ROWS (through Nov 7)."""
+    """refresh_live.nba_gids_check, the refresh's gate for B76 and B77, on hand-made tables; the log is ROWS (through Nov 7)."""
 
     def check(self, games=GOOD, stints=SGOOD, log=True, required=True):
-        return __import__("refresh_live").ids_check(table(games, GCOLS), table(stints, SCOLS),
+        return __import__("refresh_live").nba_gids_check(table(games, GCOLS), table(stints, SCOLS),
                                                     log_frame(ROWS) if log else None, required)
 
     def edit(self, rows, i, col, value, cols=GCOLS):

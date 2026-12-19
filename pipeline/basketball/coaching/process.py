@@ -32,6 +32,7 @@ import espn_games as G  # noqa: E402
 import gamefile as GF  # noqa: E402
 import teams as TM  # noqa: E402
 from namematch import Matcher  # noqa: E402
+import espn_alias as EA  # noqa: E402
 
 PUBLIC = os.path.join(HERE, "..", "..", "..", "public")
 OUT = os.environ.get("BCS_OUT") or os.path.expanduser("~/Basketball-Savant/out/bcs")
@@ -219,6 +220,41 @@ def stale(old, n_games, n_core=0):
     return old.get("n_games") != n_games or old.get("parser") != parser_version() or old.get("core_odds", 0) != n_core
 
 
+def map_ids(games, year, players, saved, alias):
+    """({ESPN id: NBA id}, {ESPN id: name} for the rest) for one season's parsed games.
+
+    NBA Savant's own ESPN -> NBA id map first (the cloud refresh keeps it), then the aliases
+    (seed/espn_aliases.json), each where the id is on one of the season's cards; the name match
+    after that. Until Dec 2026 only the name match ran, so a player the cloud had matched but the
+    name matcher missed stayed "e<ESPN id>" in the stints and the rotation. The name match tries his
+    first team, then his later ones (espn_alias, B141)."""
+    matcher = Matcher(players)
+    on_cards = {str(p["id"]) for p in players}
+    pairs = {}                                    # every (name, team) he plays under, in game order
+    for x in games:
+        for e, pl in x["players"].items():
+            key = TM.franchise(pl["team"])
+            p = (pl["name"], TM.nba_abbr(key, year) if key else pl["team"])
+            if p not in pairs.setdefault(e, []):
+                pairs[e].append(p)
+    first, name = {}, {}                          # the rules before B141, in first-appearance order
+    for x in games:
+        for e, pl in x["players"].items():
+            if e in first:
+                continue
+            name[e] = pl["name"] or f"ESPN {e}"
+            nid = next((m for m in (saved.get(str(e)), alias.get(str(e))) if m is not None and str(m) in on_cards), None)
+            first[e] = nid if nid is not None else matcher.find(*pairs[e][0])
+    got = EA.resolve(list(first), first, lambda e, taken: EA.later_match(matcher, pairs[e], taken))
+    idmap, unmapped = {}, {}
+    for e, nid in got.items():
+        if nid is not None:
+            idmap[str(e)] = int(nid) if str(nid).isdigit() else nid
+        else:
+            unmapped[str(e)] = name[e]
+    return idmap, unmapped
+
+
 def process(season, workers=6, force=False, log=print):
     os.makedirs(os.path.join(OUT, "games"), exist_ok=True)
     dst = os.path.join(OUT, "games", f"{season}.json.gz")
@@ -254,30 +290,7 @@ def process(season, workers=6, force=False, log=print):
         log("WARNING " + warn)
     # ids
     year = int(season[:4])
-    players = archive_players(season)
-    matcher = Matcher(players)
-    on_cards = {str(p["id"]) for p in players}
-    saved = espn_ids()
-    seen, idmap, unmapped = {}, {}, {}
-    for x in games:
-        for e, pl in x["players"].items():
-            if e in seen:
-                continue
-            # NBA Savant's own ESPN -> NBA id map first (the cloud refresh keeps it), where the id
-            # is on one of the season's cards; the name match after that. Until Dec 2026 only the
-            # name match ran, so a player the cloud had matched but the name matcher missed stayed
-            # "e<ESPN id>" in the stints and the rotation.
-            nid = saved.get(str(e))
-            if nid is not None and str(nid) not in on_cards:
-                nid = None
-            key = TM.franchise(pl["team"])
-            if nid is None:
-                nid = matcher.find(pl["name"], TM.nba_abbr(key, year) if key else pl["team"])
-            seen[e] = nid
-            if nid is not None:
-                idmap[str(e)] = int(nid) if str(nid).isdigit() else nid
-            else:
-                unmapped[str(e)] = pl["name"] or f"ESPN {e}"
+    idmap, unmapped = map_ids(games, year, archive_players(season), espn_ids(), EA.aliases())
     names = {}
     for x in games:
         for e, pl in x["players"].items():
