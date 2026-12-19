@@ -197,8 +197,11 @@ class B17Parser(unittest.TestCase):
         for f in ("coaching/gamefile.py", "espn_tables.py", "ext_pbp.py"):
             h.update(open(os.path.join(HERE, f), "rb").read())
         import inspect                                    # and the NBA-id join (class NbaJoin)
-        for fn in (P.nba_game_index, P.join_nba_ids):
+        import espn_source as ES                          # and the box's repeated rows (B148)
+        import namematch as NMM
+        for fn in (P.nba_game_index, P.join_nba_ids, ES.box_repeats, ES.without_repeats, NMM.words, NMM.norm):
             h.update(inspect.getsource(fn).encode())
+        h.update(repr(ES._LINE).encode())
         self.assertEqual(P.parser_version(), h.hexdigest()[:12])
 
 
