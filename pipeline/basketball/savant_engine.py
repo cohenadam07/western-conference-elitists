@@ -205,6 +205,28 @@ def load_ptshot(ln, range_key, season):
     df = call(L.LeagueDashPlayerPtShot, params)
     return df.set_index(f["id"])
 
+def selfcr_values(vt, tt, rest, fp):
+    """(player id, Self-creation, tight FGA) for everyone with a tightly guarded attempt.
+    vt, tt: the 0-2 and 2-4 ft bands; rest: [4-6 ft, 6+ ft], or None when they did not load, in which
+    case it falls back to the NBA's own frequencies (a share of all his FGA). B140."""
+    def fga(df, pid):
+        return float(df.loc[pid, fp["fga"]] or 0) if pid in df.index else 0.0
+
+    def freq(df, pid):
+        return float(df.loc[pid, fp["fga_freq"]] or 0) if pid in df.index else 0.0
+    out = []
+    for pid in set(vt.index) | set(tt.index):
+        tight = fga(vt, pid) + fga(tt, pid)
+        n = round(tight)
+        if n <= 0:
+            continue
+        if rest is None:
+            out.append((pid, round(100 * (freq(vt, pid) + freq(tt, pid)), 1), n))
+        else:
+            banded = tight + sum(fga(df, pid) for df in rest)
+            out.append((pid, round(100 * tight / banded, 1), n))
+    return out
+
 def load_ptdefend(ln, season):
     from nba_api.stats.endpoints import leaguedashptdefend as L
     f = C.FIELD_MAP["ptdefend"]
@@ -769,20 +791,25 @@ def build_one_season(season, current=None, qualify=None):
         except Exception:
             unavailable.add("potast")
 
-        # selfcr: self-creation = FGA_FREQUENCY at Very Tight + Tight closest-defender distance
+        # selfcr: self-creation = his FGA with the closest defender 0-4 ft, as a share of his FGA that have a
+        # defender distance at all (B140, Dec 2026). The NBA's FGA_FREQUENCY on each band is over ALL his FGA,
+        # and its tracking gives some shots no band (2026-27: 1.9% for the median player, 9% for
+        # Gilgeous-Alexander, 15% at worst; 2024-25 and 2025-26 under 1%; none before), so adding the two tight
+        # frequencies counted every unbanded shot as not tight: SGA read 48.0 where his banded shots say 52.7.
+        # The open and wide bands are the same requests ext_engine makes for its 3P% by distance.
         try:
             fp = C.FIELD_MAP["ptshot"]
             vt = load_ptshot(ln, "range_very_tight", season)
             tt = load_ptshot(ln, "range_tight", season)
-            for pid in set(vt.index) | set(tt.index):
-                if pid not in universe: continue
-                vfreq = float(vt.loc[pid, fp["fga_freq"]]) if pid in vt.index else 0.0
-                tfreq = float(tt.loc[pid, fp["fga_freq"]]) if pid in tt.index else 0.0
-                vfga = float(vt.loc[pid, fp["fga"]]) if pid in vt.index else 0.0
-                tfga = float(tt.loc[pid, fp["fga"]]) if pid in tt.index else 0.0
-                n = round(vfga + tfga)
-                if n > 0:
-                    universe[pid]["m"].setdefault("selfcr", {})[win] = {"v": round(100*(vfreq+tfreq), 1), "n": n}
+            try:
+                rest = [load_ptshot(ln, "range_open", season), load_ptshot(ln, "range_wide", season)]
+            except Exception as e:  # noqa
+                rest = None
+                print(f"::warning::selfcr {win}: the open and wide bands did not load ({repr(e)[:60]}), so it is "
+                      "the NBA's share of all his FGA this run, unbanded shots counted as not tight")
+            for pid, v, n in selfcr_values(vt, tt, rest, fp):
+                if pid in universe:
+                    universe[pid]["m"].setdefault("selfcr", {})[win] = {"v": v, "n": n}
         except Exception:
             unavailable.add("selfcr")
 

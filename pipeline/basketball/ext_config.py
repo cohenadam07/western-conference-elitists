@@ -684,7 +684,7 @@ EXT_PANELS = {
                source=f"{NBA} shot charts (ACTION_TYPE), 1996-97 on; the season in progress from {ESP}.", sample="Families under 20 attempts are greyed."),
     "ss": dict(title="Shot splits",
                what="How his shooting holds up by dribbles before the shot, how long he held the ball, the shot clock, and how close the nearest defender was.",
-               formula="For each split: share of his attempts and eFG% in it.", source=f"{TRK}, 2013-14 on. {SEASON_ONLY}",
+               formula="For each split: share of his attempts and eFG% in it. Closest defender, from 2026-27: share of the attempts that have a defender distance (the NBA's tracking gives some none, from 2024-25).", source=f"{TRK}, 2013-14 on. {SEASON_ONLY}",
                sample="Splits under 25 attempts are greyed."),
     "tp": dict(title="Touches",
                what="What happens when he touches the ball at the elbow, in the post and in the paint: how often, and whether he shoots, passes, turns it over or gets fouled.",
