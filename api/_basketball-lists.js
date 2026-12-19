@@ -321,7 +321,8 @@ export async function playerCareer({ player, stats }) {
     const share = r.m.avail ? r.m.avail[0] : null
     return (!miss(gp) && gp >= PEAK_MIN_GP) || (!miss(share) && share >= PEAK_MIN_SHARE)
   }
-  // trendPctOf(): his Box Plus/Minus inside his position's qualified pool, unclamped
+  // trendPctOf(): his Box Plus/Minus inside his position's qualified pool, unclamped; the career line clamps it
+  // to the bars' 1..99 when it prints it (B49: Jordan 1995-96 read "100th")
   const posPct = (r, file) => {
     const v = r.m.bpm ? r.m.bpm[0] : null
     if (miss(v)) return null
@@ -338,7 +339,7 @@ export async function playerCareer({ player, stats }) {
     const good = okk && !miss(b)
     const why = okk ? null : !r.qualified ? 'under the 20 games / 15 minutes qualifier' : `${r.gp == null ? 'too few games' : `${r.gp} games`}${r.m.avail ? ` (${r.m.avail[0].toFixed(0)}% of the team's)` : ''}, under the ${PEAK_MIN_GP}-game floor`
     const pp = good ? posPct(r, file) : null
-    return { season: s, team: r.team, position: r.pos, games: r.gp ?? null, bpm: good ? b : null, bpm_position_percentile: pp == null ? null : Math.round(pp), counts: good, why_not: why, honours: r.aw || [] }
+    return { season: s, team: r.team, position: r.pos, games: r.gp ?? null, bpm: good ? b : null, bpm_position_percentile: pp == null ? null : Math.max(1, Math.min(99, Math.round(pp))), counts: good, why_not: why, honours: r.aw || [] }
   })
   let peak = null
   for (const p of pts) if (p.counts && (!peak || p.bpm > peak.bpm)) peak = p

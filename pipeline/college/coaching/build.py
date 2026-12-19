@@ -884,7 +884,7 @@ def assistant_stints(I, coaches):
     """{coach id: [(season, team, role, source)]}: team-season infobox staffs, and biography stints whose
     team links to a D1 program's article (role 'assistant')."""
     reg = I["reg"]
-    by_title = {c["wiki"]: cid for cid, c in coaches.items() if c.get("wiki")}
+    by_title = RG.by_title(coaches)
     by_key = defaultdict(list)
     for cid, c in coaches.items():
         by_key[RG.nkey(c["name"])].append(cid)
@@ -1011,7 +1011,7 @@ def staff_rows(I, c):
     if not x:
         return []
     coaches = I["reg"]["coaches"]
-    by_title = {v["wiki"]: k for k, v in coaches.items() if v.get("wiki")}
+    by_title = RG.by_title(coaches)
     return [dict(name=n, id=by_title.get(t) if t else None, wiki=t, src=x["src"]) for n, t in x["rows"]]
 
 
@@ -1078,7 +1078,7 @@ def next_head_coaches(I, coaches, records, head_ts, bundles):
                 e["seasons"].append((s, t))
                 if s == latest or s == CURRENT:
                     e["current"] = t
-    hc_titles = {c["wiki"] for cid, c in coaches.items() if c.get("wiki") and records.get(cid)}
+    hc_titles = {t for t, cid in RG.by_title(coaches).items() if records.get(cid)}
     hc_keys = {RG.nkey(c["name"]) for cid, c in coaches.items() if records.get(cid)}
     out = []
     for key, e in cand.items():

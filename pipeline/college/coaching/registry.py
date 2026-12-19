@@ -471,13 +471,41 @@ def remap_text(text, moved):
     return text
 
 
+def apply_moves(reg, moved):
+    """The registry with every moved id folded into the one kept. The kept coach's own fields win (name, title,
+    links, birthdate); an empty one is filled from the other id's; teams join. Until Dec 18 2026 the two entries
+    met as a repeated key after remap_text and whichever came first in the file won, so ten coaches merged that
+    day showed the other id's name: Mike White as "Michael White", Monk Younger as "William L. Younger", and a
+    staff list lost its link to Ernie Zeigler once his name read "Ernie Ziegler"."""
+    co = reg["coaches"]
+    for old, new in moved.items():
+        a, b = co[new], co.pop(old)
+        a["teams"] = sorted(set(a.get("teams") or []) | set(b.get("teams") or []))
+        if b.get("wiki") and b["wiki"] != a.get("wiki"):     # a staff list may still link him by the other title
+            a["also_wiki"] = sorted(set(a.get("also_wiki") or []) | {b["wiki"]})
+        for f, x in b.items():
+            if f not in ("id", "teams", "also_wiki") and a.get(f) in (None, "") and x not in (None, ""):
+                a[f] = x
+    return json.loads(remap_text(json.dumps(reg), moved), object_pairs_hook=_merge_pairs)
+
+
+def by_title(coaches):
+    """{Wikipedia title: coach id}, every title a joined coach was linked by included: a team-season staff
+    list that names Joe Dooley as "Joe Dooley (basketball coach)" reaches the coach kept as "Joe Dooley
+    (basketball)". Whichever title a merge kept, the other one's links had been dropped (Dec 2026)."""
+    out = {}
+    for cid, c in coaches.items():
+        for t in ([c["wiki"]] if c.get("wiki") else []) + list(c.get("also_wiki") or []):
+            out.setdefault(t, cid)
+    return out
+
+
 def load():
-    text = open(os.path.join(OUT, "registry.json")).read()
-    reg = json.loads(text)
+    reg = json.load(open(os.path.join(OUT, "registry.json")))
     bp = os.path.join(OUT, "wiki", "coaches.json")
     moved, held = moves(reg, json.load(open(bp))) if os.path.exists(bp) else ({}, [])
     if moved:
-        reg = json.loads(remap_text(text, moved), object_pairs_hook=_merge_pairs)
+        reg = apply_moves(reg, moved)
     reg["moved"], reg["moved_held"] = moved, held
     return reg
 
