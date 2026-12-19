@@ -178,7 +178,9 @@ def _one(a):
                 fixes=gate.get("fixes", 0), joined_locs=(joined or {}).get("locs", 0),
                 audit_ok=None if gate.get("audit") is None else bool(gate["audit"]["ok"]), audit_dev=(gate.get("audit") or {}).get("dev"),
                 audit_why=(gate.get("audit") or {}).get("why"), audit_only=bool(lineup_ok_before_audit(gate, basis) and not lineup_ok) if r["team"] else False,
-                ft_open=gate.get("ft_open", 0), ft_nofoul=gate.get("ft_nofoul", 0))
+                ft_open=gate.get("ft_open", 0), ft_nofoul=gate.get("ft_nofoul", 0),
+                log_gap=gate.get("log_gap", 0), mid_trip=gate.get("mid_trip", 0), tech_out=gate.get("tech_out", 0),
+                tech_over=gate.get("tech_over", 0), poss_logged=gate.get("poss_logged", 0), other_starts=gate.get("other_starts", 0))
     game["lineup_repaired"] = sum(1 for sd in (gate.get("sides") or {}).values() if sd.get("repaired"))   # sides the repair corrected
     names = {p["eid"]: p["name"] for p in g["players"]}
     pos = {p["eid"]: p["pos"] for p in g["players"]}

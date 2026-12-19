@@ -470,5 +470,30 @@ class Reply08(unittest.TestCase):
         dp = next(m for m in mv if m["coach"] == "chrisdo01c")["departure"]
         self.assertEqual((dp["date"], dp["kind"]), ("2026-12-03", "fired"))
 
+
+class B64(unittest.TestCase):
+    """Dec 2026: the card's Win % (the games from 1996-97) carried the header's explainer (1946-47, Basketball-
+    Reference), so a coach with seasons before 1996-97 read two numbers under one; the Most wins board said "the
+    games he coached" after B27 had credited an acting coach's games to the head coach of record."""
+
+    def test_no_card_stat_claims_seasons_before_the_game_level_data(self):
+        import re
+        import config as CF
+        src = open(os.path.join(HERE, "coaching", "modules.py")).read()
+        computed = set(re.findall(r'v\["([a-z0-9_]+)"\]\s*=', src))
+        self.assertIn("winpct", computed)
+        early = [s["key"] for s in CF.STATS if s["key"] in computed and s["first"] < "1996-97"]
+        self.assertEqual(early, [], "a card stat computed from the coach-team-seasons (1996-97 on) says it starts earlier")
+        w = CF.BY_KEY["winpct"]
+        self.assertNotIn("Basketball-Reference", w["source"])
+        self.assertIn("1996-97", w["what"])
+
+    def test_most_wins_says_how_it_credits(self):
+        src = open(os.path.join(HERE, "coaching", "build.py")).read()
+        i = src.index('board("most_wins"')
+        line = src[i:src.index("\n", i)]
+        self.assertNotIn("in the games he coached", line)
+        self.assertIn("acting coach", line)
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
