@@ -227,7 +227,9 @@ def map_ids(games, year, players, saved, alias):
     (seed/espn_aliases.json), each where the id is on one of the season's cards; the name match
     after that. Until Dec 2026 only the name match ran, so a player the cloud had matched but the
     name matcher missed stayed "e<ESPN id>" in the stints and the rotation. The name match tries his
-    first team, then his later ones (espn_alias, B141)."""
+    first team, then his later ones (espn_alias, B141). Where the first-team match puts two ESPN ids on
+    one NBA id and one has the card's name, the others go on to their later teams (espn_alias.unmerge,
+    B146); an alias is never sent on."""
     matcher = Matcher(players)
     on_cards = {str(p["id"]) for p in players}
     pairs = {}                                    # every (name, team) he plays under, in game order
