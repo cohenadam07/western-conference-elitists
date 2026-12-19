@@ -79,5 +79,32 @@ class B53(unittest.TestCase):
             self.assertRegex(line, r"push failed")
 
 
+class B55(unittest.TestCase):
+    """Comps (Dec 18 2026): 5,020 finished seasons' comps were 2026-27 seasons, some nine games old (Yaxel Lendeborg
+    2024-25: Santiago Trouet 2026-27). A season in progress is in no one's comps."""
+
+    def frame(self):
+        import pandas as pd
+        feats = {"pts": 1.0, "ts": 1.0}
+        rows = [["a", "2024-25", "Big", 21.0, "A", "1", 20.0, 0.60],
+                ["b", "2026-27", "Big", 21.2, "B", "2", 20.0, 0.60],    # A's twin, nine games into the season in progress
+                ["c", "2023-24", "Big", 21.5, "C", "3", 18.0, 0.58],
+                ["d", "2022-23", "Big", 20.5, "D", "4", 10.0, 0.45],
+                ["e", "2026-27", "Big", 21.0, "E", "5", 19.0, 0.59]]
+        return pd.DataFrame(rows, columns=["e", "s", "pos", "age", "name", "team"] + list(feats)), feats
+
+    def test_no_season_in_progress_in_anyone_s_comps(self):
+        import build as B
+        df, feats = self.frame()
+        comps = B.nearest(df, feats, "2026-27")
+        self.assertEqual([c[0] for c in comps[("a", "2024-25")]], ["c", "d"])      # not his twin b
+        self.assertEqual(sorted(c[0] for c in comps[("e", "2026-27")]), ["a", "c", "d"])  # a live season's player: finished seasons only
+        self.assertEqual(B.comps_from(comps, "2026-27"), [])
+
+    def test_the_build_gate_names_a_live_comp(self):
+        import build as B
+        self.assertEqual(B.comps_from({("a", "2024-25"): [["b", "B", "2026-27", "2", 0.9]]}, "2026-27"), [("a", "2024-25", "B")])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
