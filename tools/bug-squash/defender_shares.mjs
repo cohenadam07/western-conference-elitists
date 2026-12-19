@@ -23,6 +23,8 @@ test('the connector says how many shots have no defender distance, and only when
   assert.ok(got.lines.includes(NOTE.replace('\u2019', "'")), got.lines.join('\n'))
   assert.deepEqual(got.data['closest defender coverage'], { shots_with_defender_distance: 537, all_shots: 590, without: 53 })
   assert.deepEqual(got.data['closest defender'].map((r) => r.share), [5.8, 46.9, 34.6, 12.7])
+  const noTable = describePanel('ss', { drib: SGA.drib, defn: [537, 590] })
+  assert.ok(!noTable.lines.some((l) => l.includes('defender distance')), 'a note without the table')
   const full = describePanel('ss', FULL)
   assert.ok(!full.lines.some((l) => l.includes('defender distance')), full.lines.join('\n'))
   assert.equal(full.data['closest defender coverage'], undefined)
@@ -57,4 +59,13 @@ test('Self-creation\'s explainer says it divides by the shots with a defender di
   assert.doesNotMatch(e.formula, /share of his FGA with the closest defender 0/)
   const src = readFileSync(path.join(ROOT, 'tools', 'savant-explainers', 'explainers.py'), 'utf8')
   assert.ok(src.includes(e.formula), 'the page and tools/savant-explainers/explainers.py disagree on the formula')
+})
+
+test('the shot splits\' explainer says its closest-defender shares are of the shots with a distance, as its source does', () => {
+  const line = PAGE.split('\n').find((l) => l.startsWith(' x_ss:{'))
+  assert.ok(line, 'x_ss explainer not found')
+  const e = JSON.parse(line.slice(line.indexOf('{')).replace(/,\s*$/, ''))
+  assert.match(e.formula, /Closest defender, from 2026-27: share of the attempts that have a defender distance/)
+  const src = readFileSync(path.join(ROOT, 'pipeline', 'basketball', 'ext_config.py'), 'utf8')
+  assert.ok(src.includes('share of the attempts that have a defender distance'), 'pipeline/basketball/ext_config.py lost the closest-defender sentence')
 })

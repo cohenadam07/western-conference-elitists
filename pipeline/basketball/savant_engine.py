@@ -796,7 +796,8 @@ def build_one_season(season, current=None, qualify=None):
         # and its tracking gives some shots no band (2026-27: 1.9% for the median player, 9% for
         # Gilgeous-Alexander, 15% at worst; 2024-25 and 2025-26 under 1%; none before), so adding the two tight
         # frequencies counted every unbanded shot as not tight: SGA read 48.0 where his banded shots say 52.7.
-        # The open and wide bands are the same requests ext_engine makes for its 3P% by distance.
+        # The open and wide bands are the requests ext_engine makes for its 3P% by distance, here in this
+        # window (ln), like the two tight ones.
         try:
             fp = C.FIELD_MAP["ptshot"]
             vt = load_ptshot(ln, "range_very_tight", season)

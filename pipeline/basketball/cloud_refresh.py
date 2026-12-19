@@ -428,7 +428,10 @@ def defender_gate(doc, season, out_dir, alarm):
         import defender_check as DC
         import ext_files as XFL
         p = XFL.panels_path(out_dir, season)
-        for msg in DC.check(doc, json.load(open(p)) if os.path.exists(p) else None, season):
+        if not os.path.exists(p):
+            alarm(f"closest-defender check: this run wrote no shot-splits panels ({p})")
+            return
+        for msg in DC.check(doc, json.load(open(p)), season):
             alarm(msg)
     except Exception as e:  # noqa
         alarm(f"closest-defender check failed ({repr(e)[:160]})")

@@ -7,13 +7,15 @@ window). Since B140 both divide by the shots that have a defender distance, beca
 gives some shots none (about 1 in 100 in 2024-25 and 2025-26, 2.8% in 2026-27, almost none before).
 Checked on the files a run just wrote:
 
-  1. a panel's four closest-defender shares sum to 100 (each is rounded to 0.1, so within 0.25);
-  2. its "defn" = [banded, all] is its own band total, and "all" is more;
-  3. the season Self-creation is 100 x (0-2 ft + 2-4 ft) / (all four bands) from the panel, within 0.15,
-     and its count is the panel's 0-2 ft + 2-4 ft attempts.
+  1. a panel's closest-defender shares sum to 100 (each is rounded to 0.1, so within 0.25);
+  2. "defn" = [banded, all] is there exactly when the dribble split (which covers every shot) has more
+     shots than the bands, and then it is those two totals;
+  3. a player with a tight attempt in the panel has a season Self-creation, and it is
+     100 x (0-2 ft + 2-4 ft) / (the bands' total) from the panel (a band he has no row in counts 0),
+     equal to the published value but for float noise, with the panel's tight attempts as its count.
 
 On the files published Dec 19 (before B140), 1 fails for 327 of the 487 players with the split
-(Gilgeous-Alexander's summed to 91.0) and 3 for 307; with B140's code, for none. A night when the
+(Gilgeous-Alexander's summed to 91.0), 2 for 330 and 3 for 371; with B140's code, for none. A night when the
 open and wide bands do not load makes Self-creation fall back to the NBA's own frequencies, and 3
 says so.
 
@@ -22,9 +24,8 @@ says so.
 cloud_refresh.defender_gate turns each message into an alarm. Published either way.
 """
 VT, TT = "0-2 Feet - Very Tight", "2-4 Feet - Tight"
-BANDS = (VT, TT, "4-6 Feet - Open", "6+ Feet - Wide Open")
 SUM_TOL = 0.25
-SELFCR_TOL = 0.15
+SELFCR_TOL = 0.05     # both sides round the same division to 0.1; rebuilt, they agree on all 479 (Dec 19)
 SHOW = 3
 
 
@@ -51,15 +52,19 @@ def check(savant_doc, panels_doc, season):
         if abs(total - 100) > SUM_TOL:
             bad_sum.append(f"{name} {total:.1f}")
         banded = sum(x[2] or 0 for x in d.values())
-        defn = ss.get("defn")
-        if defn is not None and (defn[0] != banded or defn[1] <= defn[0]):
-            bad_defn.append(f"{name} {defn} against {banded} banded")
+        every = sum(x[2] or 0 for x in ss["drib"].values()) if ss.get("drib") else None
+        want_defn = [banded, every] if every and every > banded else None
+        if ss.get("defn") != want_defn:
+            bad_defn.append(f"{name} {ss.get('defn')} where the bands hold {banded} of {every}")
         p = players.get(str(pid))
-        if not p or any(b not in d for b in BANDS) or not banded:
+        if not p or not banded:
             continue
-        tight = (d[VT][2] or 0) + (d[TT][2] or 0)
+        tight = sum((d.get(b) or [0, 0, 0])[2] or 0 for b in (VT, TT))
+        if tight <= 0:
+            continue
         s = ((p.get("m") or {}).get("selfcr") or {}).get("season") or {}
-        if s.get("v") is None or tight <= 0:
+        if s.get("v") is None:
+            bad_selfcr.append(f"{name} has none where the panel's {tight} of {banded} is {round(100 * tight / banded, 1)}")
             continue
         want = round(100 * tight / banded, 1)
         if abs(s["v"] - want) > SELFCR_TOL:

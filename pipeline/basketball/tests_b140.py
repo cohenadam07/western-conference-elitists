@@ -74,8 +74,18 @@ class SelfCreation(unittest.TestCase):
         self.assertEqual(self.values(sga_bands())[1628983][1], 283)
 
     def test_the_field_map_names_all_four_bands(self):
-        self.assertEqual({FP[k] for k in ("range_very_tight", "range_tight", "range_open", "range_wide")},
-                         {"0-2 Feet - Very Tight", "2-4 Feet - Tight", "4-6 Feet - Open", "6+ Feet - Wide Open"})
+        self.assertEqual({k: FP[k] for k in ("range_very_tight", "range_tight", "range_open", "range_wide")},
+                         {"range_very_tight": "0-2 Feet - Very Tight", "range_tight": "2-4 Feet - Tight",
+                          "range_open": "4-6 Feet - Open", "range_wide": "6+ Feet - Wide Open"})
+
+    def test_it_rounds(self):
+        b = {"very_tight": {4: (1, 9)}, "tight": {4: (1, 9)}, "open": {4: (1, 9)}, "wide": {}}
+        self.assertEqual(self.values(b)[4], (66.7, 2))           # 2 of 3, not 66.6
+
+    def test_tight_only_with_an_unbanded_shot(self):
+        # no row in the open or wide answers at all: those bands are 0 for him, not a reason to fall back
+        b = {"very_tight": {6: (5, 6)}, "tight": {}, "open": {}, "wide": {}}
+        self.assertEqual(self.values(b)[6], (100.0, 5))
 
     def test_the_engine_uses_it_with_all_four_bands(self):
         tree = ast.parse(open(os.path.join(HERE, "savant_engine.py")).read())
@@ -84,6 +94,9 @@ class SelfCreation(unittest.TestCase):
         self.assertTrue(any(c.func.id == "selfcr_values" for c in calls), "build_one_season no longer calls selfcr_values")
         keys = {a.value for c in calls if c.func.id == "load_ptshot" for a in c.args if isinstance(a, ast.Constant)}
         self.assertTrue({"range_very_tight", "range_tight", "range_open", "range_wide"} <= keys, keys)
+        for c in calls:                                   # every band in this window, not the season's
+            if c.func.id == "load_ptshot" and any(isinstance(a, ast.Constant) and str(a.value).startswith("range_") for a in c.args):
+                self.assertTrue(isinstance(c.args[0], ast.Name) and c.args[0].id == "ln", ast.dump(c)[:160])
         sums = [n for n in ast.walk(fn) if isinstance(n, ast.BinOp) and "fga_freq" in ast.dump(n)]
         self.assertEqual(sums, [], "a selfcr built from FGA_FREQUENCY is back in build_one_season")
 
@@ -104,6 +117,17 @@ class DefenderPanel(unittest.TestCase):
 
     def test_it_says_how_many_have_none(self):
         self.assertEqual(self.panel(SGA, drib=ALL)["defn"], [537, 590])
+
+    def test_a_gap_of_one_shot_still_says_so(self):
+        self.assertEqual(self.panel(SGA, drib=538)["defn"], [537, 538])
+
+    def test_the_panel_builder_rebases_after_reading_the_bands(self):
+        tree = ast.parse(open(os.path.join(HERE, "ext_engine.py")).read())
+        fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_panels_nba")
+        call = [n.lineno for n in ast.walk(fn) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "rebase_defender"]
+        reads = [n.lineno for n in ast.walk(fn) if isinstance(n, ast.Constant) and n.value == "def"]
+        self.assertEqual(len(call), 1)
+        self.assertTrue(reads and call[0] > max(reads), (call, reads))
 
     def test_no_gap_no_note(self):
         self.assertNotIn("defn", self.panel(SGA, drib=537))
@@ -139,20 +163,54 @@ class Gate(unittest.TestCase):
     def test_the_fixed_files_pass(self):
         self.assertEqual(D.check(*self.files(), "2026-27"), [])
 
-    def test_the_files_published_before_b140_alarm_twice(self):
+    def test_the_files_published_before_b140_alarm_three_times(self):
         out = D.check(*self.files(shares=[5.3, 42.7, 31.5, 11.5], selfcr=48.0), "2026-27")
-        self.assertEqual(len(out), 2, out)
+        self.assertEqual(len(out), 3, out)
         self.assertIn("do not sum to 100: 1 player (Shai Gilgeous-Alexander 91.0)", out[0])
-        self.assertIn("Self-creation disagrees", out[1])
-        self.assertIn("48.0 where the panel's 283 of 537 is 52.7", out[1])
+        self.assertIn("None where the bands hold 537 of 590", out[1])
+        self.assertIn("Self-creation disagrees", out[2])
+        self.assertIn("48.0 where the panel's 283 of 537 is 52.7", out[2])
 
     def test_the_fallback_night_alarms(self):
         out = D.check(*self.files(selfcr=48.0), "2026-27")
         self.assertEqual(len(out), 1, out)
         self.assertIn("Self-creation disagrees", out[0])
 
-    def test_rounding_is_not_an_alarm(self):
-        self.assertEqual(D.check(*self.files(selfcr=52.8), "2026-27"), [])
+    def test_only_float_noise_is_not_an_alarm(self):
+        self.assertEqual(D.check(*self.files(selfcr=52.70000001), "2026-27"), [])
+        self.assertEqual(len(D.check(*self.files(selfcr=52.8), "2026-27")), 1)
+
+    def test_a_small_drift_alarms(self):
+        self.assertIn("Self-creation disagrees", D.check(*self.files(selfcr=53.0), "2026-27")[0])
+
+    def test_shares_half_a_point_short_alarm(self):
+        out = D.check(*self.files(shares=[5.8, 46.9, 34.6, 12.2]), "2026-27")
+        self.assertTrue(any("do not sum to 100" in m for m in out), out)
+
+    def test_coverage_that_says_nothing_is_missing_alarms(self):
+        out = D.check(*self.files(defn=[537, 537]), "2026-27")
+        self.assertEqual(len(out), 1, out)
+
+    def test_missing_coverage_alarms(self):
+        sav, pan = self.files()
+        pan["players"]["1628983"]["ss"].pop("defn")
+        self.assertIn("defn", D.check(sav, pan, "2026-27")[0])
+
+    def test_no_self_creation_where_the_panel_has_tight_shots_alarms(self):
+        sav, pan = self.files()
+        sav["data"]["2026-27"]["players"][0]["m"] = {}
+        out = D.check(sav, pan, "2026-27")
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("has none", out[0])
+
+    def test_a_band_he_has_no_row_in_counts_zero(self):
+        sav, pan = self.files(selfcr=round(100 * 283 / 469, 1))
+        d = pan["players"]["1628983"]["ss"]["def"]
+        d.pop("6+ Feet - Wide Open")
+        X.rebase_defender({1: pan["players"]["1628983"]["ss"]})
+        self.assertEqual(D.check(sav, pan, "2026-27"), [])
+        sav["data"]["2026-27"]["players"][0]["m"]["selfcr"]["season"]["v"] = 52.7
+        self.assertEqual(len(D.check(sav, pan, "2026-27")), 1)
 
     def test_a_wrong_tight_count_alarms(self):
         out = D.check(*self.files(n=290), "2026-27")
@@ -163,6 +221,24 @@ class Gate(unittest.TestCase):
         out = D.check(*self.files(defn=[590, 590]), "2026-27")
         self.assertEqual(len(out), 1, out)
         self.assertIn("defn", out[0])
+
+    def test_the_refresh_alarms_on_the_files_it_wrote(self):
+        import tempfile
+        import json as J
+        import cloud_refresh as CR
+        import ext_files as XFL
+        sav, pan = self.files(shares=[5.3, 42.7, 31.5, 11.5], selfcr=48.0)
+        with tempfile.TemporaryDirectory() as out:
+            got = []
+            CR.defender_gate(sav, "2026-27", out, got.append)
+            self.assertEqual(len(got), 1)
+            self.assertIn("wrote no shot-splits panels", got[0])
+            p = XFL.panels_path(out, "2026-27")
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            J.dump(pan, open(p, "w"))
+            got = []
+            CR.defender_gate(sav, "2026-27", out, got.append)
+            self.assertEqual(len(got), 3, got)          # shares, coverage, Self-creation
 
     def test_the_refresh_runs_it_after_the_blank_window_gate(self):
         src = open(os.path.join(HERE, "cloud_refresh.py")).read()
