@@ -223,7 +223,7 @@ const GAME_ID = 'The id nba.player_games and nba.shots use for this game: the NB
 export const MORE = (start) => ({
   'nba.games': {
     row: 'game (both ids, game type, teams, score)',
-    note: 'One row per NBA game, 1996-97 on, from NBA Coaching Savant\'s team-games. It joins the tables that carry the NBA\'s game id (nba.player_games and nba.shots in finished seasons) to the ones that carry ESPN\'s (the coaching tables\' gid), and carries the game type the stint tables lack: type is RS (regular season), PO (playoffs) or PI (play-in). Join nba.player_games or nba.shots on season and game_id; join the coaching tables on season and gid (2002-03 on) or nba_gid. Play-in games have no nba_gid. gid is null before 2002-03.',
+    note: 'One row per NBA game, 1996-97 on, from NBA Coaching Savant\'s team-games. It joins the tables that carry the NBA\'s game id (nba.player_games and nba.shots in finished seasons) to the ones that carry ESPN\'s (the coaching tables\' gid), and carries the game type the stint tables lack: type is RS (regular season), PO (playoffs) or PI (play-in). Join nba.player_games or nba.shots on season and game_id; join the coaching tables on season and gid (2002-03 on) or nba_gid. Play-in games carry nba_gid from 2019-20, the first play-in, on. gid is null before 2002-03.',
     sort: ['date', 'home'],
     seasons: async () => seasonsIn(`${BCS}/games`),
     read: async (season) => readGames(season),

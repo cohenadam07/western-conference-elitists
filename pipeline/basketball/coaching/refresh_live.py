@@ -145,7 +145,37 @@ def game_log(season):
     return pd.read_json(p), "the engine's cache", True
 
 
-def nba_gids_check(games_path, stints_path, log_df, required=True):
+def other_logs(season):
+    """B152: {"PO": the NBA's playoff game log, "PI": its play-in log} for the season, each where it is found: in the
+    Mac's upload (its manifest's game_log names the files) when the cloud has one, else in the engine's cache. Neither
+    is required (a season's play-in and playoffs come in April); a log that is found holds those games to it."""
+    import gzip
+    import io
+    import json
+    import pandas as pd
+    out = {}
+    up = os.environ.get("BCS_NBA_TABLES")
+    for st, kind in (("Playoffs", "PO"), ("PlayIn", "PI")):
+        try:
+            if up:
+                m = json.load(open(os.path.join(up, "manifest.json")))
+                key = ((m.get("game_log") or {}).get(st) or {}).get("key") if m.get("season") == season else None
+                q = os.path.join(up, f"{key}.json.gz") if key else None
+                df = pd.read_json(io.StringIO(gzip.open(q).read().decode())) if q and os.path.exists(q) else None
+            else:
+                import savant_engine as E
+                import registry as RG
+                key = E._key("LeagueGameLog", dict(season=season, season_type_all_star=st, player_or_team_abbreviation="T"), 0)
+                p = os.path.join(RG.SAVANT, "cache", key + ".json")
+                df = pd.read_json(p) if os.path.exists(p) else None
+        except (OSError, ValueError):
+            df = None
+        if df is not None and len(df):
+            out[kind] = df
+    return out
+
+
+def nba_gids_check(games_path, stints_path, log_df, required=True, others=None):
     """The NBA's game ids in the season's Data Room games and stints. -> (problems, warnings)
     B77: with the NBA's log (log_df), every regular-season team-game dated on or before its last date carries the NBA
     id (the cloud's games had ids for 88 of 410 in 2026-27), and every id is the log's game: on the log's date (a day
@@ -153,7 +183,10 @@ def nba_gids_check(games_path, stints_path, log_df, required=True):
     the table's newest date that lack the id are an error, or a warning when the log is not required (game_log).
     Always: an id is the NBA's form (00 and eight digits) and sits on exactly the two rows of one ESPN game.
     B76: a game's stints carry the id its games rows have (the neutral-site games the NBA lists with two visitors
-    had none there)."""
+    had none there).
+    B152: others ({"PO": log, "PI": log}, other_logs) holds the playoff and play-in games to their own logs the same
+    way: every one dated on or before its log's last date carries the id, and the id is that log's game. Until Dec
+    2026 the build never read the play-in log for ids, and none of the 37 play-in games of 2019-20 to 2025-26 had one."""
     import datetime as dt
     import gzip
     import json
@@ -177,20 +210,22 @@ def nba_gids_check(games_path, stints_path, log_df, required=True):
     if split:
         problems.append(f"{len(split)} id(s) not on exactly the two rows of one game: "
                         + ", ".join(f"{k} ({len(on[k])} rows)" for k in split[:8]))
-    if log_df is not None and len(log_df):
-        through = str(log_df["GAME_DATE"].max())[:10]
+    def against(df, kind, name):
+        """The rows of one game type held to the NBA's log of that type: the ids missing, and the ids that are another game."""
+        through = str(df["GAME_DATE"].max())[:10]
         log = defaultdict(lambda: [None, set()])
-        for r in log_df.itertuples(index=False):
+        for r in df.itertuples(index=False):
             e = log[str(r.GAME_ID).zfill(10)]
             e[0] = str(r.GAME_DATE)[:10]
             e[1].add(TM.FRANCHISES.get(int(r.TEAM_ID)) or TM.franchise(r.TEAM_ABBREVIATION))
-        miss = sorted({(at(r, "date"), at(r, "gid")) for r in rows if at(r, "date") and at(r, "date") <= through and not at(r, "nba_gid")})
+        miss = sorted({(at(r, "date"), at(r, "gid")) for r in g["rows"] if at(r, "type") == kind
+                       and at(r, "date") and at(r, "date") <= through and not at(r, "nba_gid")})
         if miss:
-            problems.append(f"{len(miss)} regular-season game(s) through {through} without the NBA's id: "
+            problems.append(f"{len(miss)} {name} game(s) through {through} without the NBA's id: "
                             + ", ".join(f"{d} {x}" for d, x in miss[:8]))
         wrong = []
         for k, rs in on.items():
-            if not any(at(x, "type") == "RS" for x in rs):
+            if not any(at(x, "type") == kind for x in rs):
                 continue
             e = log.get(k)
             day = at(rs[0], "date")
@@ -200,7 +235,13 @@ def nba_gids_check(games_path, stints_path, log_df, required=True):
                     wrong.append(f"{k} on {day} {'/'.join(sorted(str(at(x, 'team')) for x in rs))}"
                                  + (f" is {e[0]} {'/'.join(sorted(map(str, e[1])))} in the NBA's log" if e else " is not in the NBA's log"))
         if wrong:
-            problems.append(f"{len(wrong)} id(s) that are another game in the NBA's log: {', '.join(wrong[:6])}")
+            problems.append(f"{len(wrong)} {name} id(s) that are another game in the NBA's log: {', '.join(wrong[:6])}")
+
+    for kind, name in (("PO", "playoff"), ("PI", "play-in")):
+        if (others or {}).get(kind) is not None and len(others[kind]):
+            against(others[kind], kind, name)
+    if log_df is not None and len(log_df):
+        against(log_df, "RS", "regular-season")
     else:
         newest = max((at(r, "date") for r in rows if at(r, "date")), default=None)
         miss = sorted({(at(r, "date"), at(r, "gid")) for r in rows if newest and at(r, "date") < newest and not at(r, "nba_gid")})
@@ -300,8 +341,9 @@ def check_data_room(public, season):
         return 4
     print(f"  coaching moves {season}: every known hire and firing of the season is in the games (B83)")
     log_df, where, required = game_log(season)
+    others = other_logs(season)
     problems, warnings = nba_gids_check(os.path.join(public, "bcs", "data", "games", f"{season}.json.gz"),
-                                   os.path.join(public, "bcs", "data", "stints", f"{season}.json.gz"), log_df, required)
+                                   os.path.join(public, "bcs", "data", "stints", f"{season}.json.gz"), log_df, required, others)
     for w in warnings:
         print(f"::warning::NBA Coaching Savant NBA game ids {season}: {w}")
     if problems:
@@ -310,6 +352,7 @@ def check_data_room(public, season):
         return 4
     print(f"  NBA game ids {season}: " + (f"every regular-season game through the NBA's log ({where}) carries its own NBA id (B77)"
                                           if log_df is not None else f"not checked against the NBA's log, {where}")
+          + "".join(f"; every {n} game through the NBA's {n} log too (B152)" for k, n in (("PO", "playoff"), ("PI", "play-in")) if k in others)
           + "; each id on the two rows of one game; every game's stints carry the id its games row has (B76)")
     r = standing_check(public, live=season, minimums=STANDING_MINIMUMS)
     for n in r["notes"]:
