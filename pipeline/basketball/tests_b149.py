@@ -205,7 +205,8 @@ class Fixtures(unittest.TestCase):
         self.assertEqual((rec["blank_box"], rec["final_missed"], rec["final_wrong"]), (0, 0, 0))
         next(p for p in g["players"] if p["team"] == "WAS" and p.get("pts"))["pts"] += 3
         _, rec = WW.game_rows(g)
-        self.assertEqual((rec["blank_box"], rec["final_wrong"]), (0, 1))
+        # B151: the three lands on one team only, so no reading matches both teams: left to the plays, as it should be
+        self.assertEqual((rec["blank_box"], rec["final_wrong"]), (1, 0))
 
     def test_one_teams_points_given_to_the_other(self):
         # the totals add up, the teams do not: only the scoreboard, team by team, sees it
@@ -215,10 +216,11 @@ class Fixtures(unittest.TestCase):
         okc["pts"] -= 4
         lal["pts"] = (lal.get("pts") or 0) + 4
         _, rec = WW.game_rows(g)
-        self.assertEqual((rec["blank_box"], rec["final_wrong"]), (0, 1))
+        # B151: the trust is team by team now, so the box is left to the plays before the scoreboard is asked
+        self.assertEqual((rec["blank_box"], rec["final_wrong"]), (1, 0))
         g.pop("final")
         _, rec = WW.game_rows(g)
-        self.assertEqual(rec["final_wrong"], 0, "no scoreboard, nothing to name")
+        self.assertEqual((rec["blank_box"], rec["final_wrong"]), (1, 0), "and without a scoreboard too")
 
     def test_a_blank_box_is_named_neither_way(self):
         g = fixture("401937101")
@@ -234,6 +236,61 @@ class Fixtures(unittest.TestCase):
         g["players"] = [p for p in g["players"] if p is not top]
         _, rec = WW.game_rows(g)
         self.assertEqual((rec["blank_box"], rec["final_missed"]), (1, 0))
+
+
+class B151(unittest.TestCase):
+    """The box is trusted only where one reading of the final matches it team by team, as well as in total.
+    Over the 31,305 games cached on the Mac, 10 lose the trust (2002-03 to 2005-06) and none gains it."""
+
+    def test_the_totals_alone_were_enough(self):
+        g = plays((100, 95))
+        self.assertTrue(WW.adds_up(g, 195, 0), "the total alone, as before")
+        self.assertFalse(WW.adds_up(g, 195, 0, (97, 98)), "3 points given to the other team")
+        self.assertTrue(WW.adds_up(g, 195, 0, (98, 97)), "each within 2")
+
+    def test_the_total_still_counts(self):
+        # each team 2 over: within 2 team by team, 4 in all: not trusted (nothing is trusted that was not)
+        self.assertFalse(WW.adds_up(plays((100, 95)), 199, 0, (102, 97)))
+
+    def test_each_reading_team_by_team(self):
+        g = plays((90, 88), (113, 117), (94, 91))           # OKC-LAL: the highest is the final
+        self.assertTrue(WW.adds_up(g, 230, 0, (113, 117)))
+        self.assertFalse(WW.adds_up(g, 230, 0, (117, 113)))
+        g = plays((100, 103), (103, 103), (100, 103))       # a basket taken back: the last listed
+        self.assertTrue(WW.adds_up(g, 203, 0, (100, 103)))
+        self.assertFalse(WW.adds_up(g, 203, 0, (103, 100)))
+
+    def test_every_row_at_the_highest_total(self):
+        self.assertTrue(WW.adds_up(plays((103, 103), (100, 106), (50, 50)), 206, 0, (100, 106)))
+
+    def test_the_plays_own_points_team_by_team(self):
+        g = plays((133, 102))                               # the running score 3 off, the plays' own points right
+        self.assertTrue(WW.adds_up(g, 232, 232, (130, 102), (130, 102)))
+        self.assertFalse(WW.adds_up(g, 232, 232, (127, 105), (130, 102)))
+        self.assertTrue(WW.adds_up(g, 232, 232, (130, 102)), "without the plays' split, their total")
+
+    def test_orl_tor_2002(self):
+        # the plays end 111-111 at the end of the 4th; the box has Orlando 109 and Toronto 115: 224, within 2 of 222
+        g = fixture("221112019")
+        box = {t: sum(p.get("pts") or 0 for p in g["players"] if p["team"] == t) for t in (g["home"], g["away"])}
+        self.assertEqual((g["home"], g["away"], box["ORL"], box["TOR"]), ("ORL", "TOR", 109, 115))
+        _, rec = WW.game_rows(g)
+        self.assertEqual(rec["blank_box"], 1)
+
+    def test_phx_dal_2006(self):
+        # the plays end 103-88; the box has Phoenix 106 and Dallas 86
+        g = fixture("260530021")
+        _, rec = WW.game_rows(g)
+        self.assertEqual(rec["blank_box"], 1)
+
+    def test_the_fixtures_that_match_stay_trusted(self):
+        for gid in ("401937101", "400489234", "401909092"):
+            _, rec = WW.game_rows(fixture(gid))
+            self.assertEqual(rec["blank_box"], 0, gid)
+
+    def test_game_rows_passes_the_teams(self):
+        import inspect
+        self.assertIn("trust = adds_up(g, box_pts, own, by_team, own_by_team)", inspect.getsource(WW.game_rows))
 
 
 class Gate(unittest.TestCase):
