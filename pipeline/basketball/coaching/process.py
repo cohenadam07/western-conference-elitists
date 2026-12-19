@@ -268,6 +268,7 @@ def map_ids(games, year, players, saved, alias):
 def process(season, workers=6, force=False, log=print):
     os.makedirs(os.path.join(OUT, "games"), exist_ok=True)
     dst = os.path.join(OUT, "games", f"{season}.json.gz")
+    G.settle_index(season, log=log)                  # B157: an index written by an older counts()
     idx = G.index_of(season)
     if not idx:
         log(f"{season}: no ESPN games cached")
