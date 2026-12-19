@@ -42,7 +42,8 @@ def main():
     ap.add_argument("--out", default=os.environ.get("BCS_OUT") or os.path.expanduser("~/Basketball-Savant/out/bcs"))
     ap.add_argument("--tracking", default=None)
     ap.add_argument("--standing", action="store_true",
-                    help="only the standing check, strict, on --public (the Mac, before it commits past seasons' files)")
+                    help="only the standing check, strict, on --public, and every processed season's fives under --out "
+                         "(the Mac, before it commits past seasons' files)")
     a = ap.parse_args()
     if a.standing:
         r = standing_check(a.public, minimums=STANDING_MINIMUMS)
@@ -51,7 +52,11 @@ def main():
         for line in r["problems"]:
             print(f"PROBLEM: {line}")
         print(f"standing check: {len(r['problems'])} problem(s); checked {r['covered']}")
-        return 1 if r["problems"] else 0
+        sides, n = sides_all(a.out)
+        for line in sides:
+            print(f"PROBLEM: {line}")
+        print(f"sides check: {len(sides)} problem(s) over {n} processed season(s) under {a.out} (B145)")
+        return 1 if r["problems"] or sides else 0
     os.environ["BCS_OUT"] = a.out
     if a.tracking:
         os.environ["BCS_NBA_TABLES"] = a.tracking
@@ -712,6 +717,31 @@ def sides_check(proc):
                         name = (g["players"].get(str(pid)) or g["players"].get(pid) or {}).get("name") or pid
                         out.append(f"game {g.get('gid')} ({g.get('date')}): {name} ({t}) in {side}'s five, period {s[0]}, {s[1] - s[2]:.0f} seconds")
     return out
+
+
+def sides_all(out):
+    """sides_check on every season the build has processed (<out>/games/<season>.json.gz), for `--standing`.
+    The nightly refresh checks only the season it rebuilds, and B145 lived in past seasons: the Dec 9 2026
+    files held 104 seats in 23 games of 2012-13 and 3 in one 2002-03 playoff game, which only the Mac's full
+    build mends. -> (problems, seasons checked). No processed season at all is a problem too: the Mac runs
+    this where its build wrote them, so none means a wrong --out, not a clean league."""
+    import glob
+    import gzip
+    import json
+    files = sorted(glob.glob(os.path.join(out, "games", "*.json.gz")))
+    if not files:
+        return [f"no processed season under {os.path.join(out, 'games')}, so no season's fives were checked (B145)"], 0
+    problems = []
+    for f in files:
+        with gzip.open(f, "rt") as fh:
+            d = json.load(fh)
+        got = sides_check(d)
+        del d
+        s_ = os.path.basename(f)[:7]
+        problems += [f"{s_}: {x} (B145)" for x in got[:20]]
+        if len(got) > 20:
+            problems.append(f"{s_}: and {len(got) - 20} more men in the other team's five (B145)")
+    return problems, len(files)
 
 
 def stints_check(stints_path, games_path):
