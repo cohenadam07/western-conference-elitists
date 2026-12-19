@@ -189,6 +189,12 @@ export function describePanel(key, d) {
         data[label] = Object.entries(d[k]).map(([b, v]) => ({ split: b, share: v[0], efg_pct: v[1], fga: v[2], small_sample: v[2] < 25 }))
         lines.push(`${label[0].toUpperCase()}${label.slice(1)}: ${data[label].map((r) => `${r.split} ${p1(r.share)} of shots, ${p1(r.efg_pct)} eFG (${r.fga} FGA)`).join('; ')}`)
       }
+      // B140: the closest-defender shares are of the shots that have a defender distance
+      if (d.def && d.defn) {
+        const [banded, all] = d.defn
+        data['closest defender coverage'] = { shots_with_defender_distance: banded, all_shots: all, without: all - banded }
+        lines.push(`Closest defender: shares of the ${banded} shots with a defender distance. The NBA's tracking has none for the other ${all - banded} of his ${all}.`)
+      }
       return { data, lines }
     }
     case 'tp': {
