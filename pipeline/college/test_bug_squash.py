@@ -119,5 +119,11 @@ class B49(unittest.TestCase):
         self.assertEqual(B.pct([1, 2, 3, 4, 5, 6, 7, 8], 3), 31)   # 31.25: the middle is untouched
         self.assertIsNone(B.pct([1, 2], None))
 
+    def test_the_build_gate_names_a_percentile_the_card_would_not_print(self):
+        import build as B
+        rows = {"a": [{"s": "2025-26", "v": {"value": [53.0, 100], "pts": [0.2, 50], "rapm": [None, None]}}],
+                "b": [{"s": "2024-25", "v": {"usg": [9.0, 0]}}, {"s": "2025-26", "v": {"usg": [20.0, 1]}}]}
+        self.assertEqual(B.pct_off_card(rows), [("a", "2025-26", "value", 100), ("b", "2024-25", "usg", 0)])
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

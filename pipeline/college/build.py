@@ -651,6 +651,13 @@ def comps_from(comps, season):
     return [(e, s, c[1]) for (e, s), cs in comps.items() for c in cs if c[2] == season]
 
 
+def pct_off_card(rows):
+    """The (player, season, stat, percentile) a career row would print outside the card's 1..99 (B49: 8,080 read
+    100th and 31,877 read 0 on Dec 18 2026, where the card printed 99th and 1st)."""
+    return [(e, x["s"], k, v[1]) for e, r in rows.items() for x in r for k, v in (x.get("v") or {}).items()
+            if v[1] is not None and not 1 <= v[1] <= 99]
+
+
 def careers(contexts, public, log):
     """Each man's seasons with percentiles vs D1 at his position (raw), and his nearest comps."""
     rows = defaultdict(list)
@@ -694,6 +701,9 @@ def careers(contexts, public, log):
     late = comps_from(comps, C.CURRENT)
     if late:
         raise SystemExit(f"comps: {len(late)} player-seasons compared with the season in progress, e.g. {late[:3]} (B55)")
+    off = pct_off_card(rows)
+    if off:
+        raise SystemExit(f"careers: {len(off)} percentiles outside the card's 1..99, e.g. {off[:3]} (B49)")
     shards = defaultdict(dict)
     for e, r in rows.items():
         r.sort(key=lambda x: x["s"])
