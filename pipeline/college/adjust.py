@@ -114,7 +114,12 @@ def reg_values(df, c, keys=None, damp=1.0):
         X = sp.csr_matrix((np.r_[w, w, w * home[m]], (np.r_[rows, rows, rows], np.r_[pc, np_ + oc, np.full(m.sum(), np_ + no)])), shape=(m.sum(), np_ + no + 1))
         b = lsqr(X, w * (y - lg), damp=damp * float(np.sqrt(np.median(dd[m]))), iter_lim=120)[0]
         # a rate is a count over a count: the regression's term can dip below zero on a thin sample
-        out[key] = pd.Series(np.maximum(lg + b[:np_], 0.0), index=pl.categories)
+        # B132 (Dec 2026): a player with no chances for the rate (no game with dd > 0) has an all-zero column, so
+        # lsqr gives him 0 and he came out as exactly the league rate: a qualified big with no threes read 34.2%
+        # from three (Aidan Kehoe, 2025-26), with a percentile. His adjusted value is no value, as his raw one is.
+        seen = np.zeros(np_, dtype=bool)
+        seen[pc] = True
+        out[key] = pd.Series(np.where(seen, np.maximum(lg + b[:np_], 0.0), np.nan), index=pl.categories)
         eff[key] = pd.Series(b[np_:np_ + no], index=op.categories)
     return out, eff
 
