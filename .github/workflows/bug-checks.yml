@@ -74,7 +74,11 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 35, not 20 (B153, Dec 19 2026): dataroom_stale.mjs runs the real NBA and UFC plans, which fetch published
+    # files from the releases. In three runs on Dec 19 those two tests took 33 s, 5 min and 14 min, and the third run
+    # was stopped at 20 minutes with every test passed so far. The suite itself is
+    # unchanged; this only stops a slow download from reading as a failure.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
