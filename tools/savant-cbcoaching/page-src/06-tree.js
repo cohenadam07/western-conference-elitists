@@ -95,11 +95,11 @@ function layoutForest(assistants){
   const pad = 70;
   return (FOREST[key] = {trees: all, sproutN: sprouts.length, w: Math.max(x, Math.min(sprouts.length, perRow) * 110 + 50) + pad, h: (maxY - minY) + pad * 2, groundY: ground, top: minY - pad, kids: f.kids});
 }
-function nodeLabel(id){ const r = recOf(id); return r?.hc ? `${r.all_w}–${r.all_l}` : 'assistant'; }
+function nodeLabel(id){ const r = recOf(id); return r?.hc ? (r.all_rec_seasons === 0 ? 'no record on file' : `${r.all_w}–${r.all_l}`) : 'assistant'; }
 function nodeTip(id){
   const N = IDX.tree.nodes, n = N[id], r = recOf(id);
   const line = [];
-  if (r?.hc) line.push(`${r.all_w}–${r.all_l}, ${r.all_seasons} season${r.all_seasons === 1 ? '' : 's'} as a head coach${r.titles ? `, ${r.titles} title${r.titles > 1 ? 's' : ''}` : ''}${r.first ? ` (${r.first.slice(0, 4)}–${(r.last || '').slice(0, 4)})` : ''}`);
+  if (r?.hc) line.push(`${recLine(r)} as a head coach${r.titles ? `, ${r.titles} title${r.titles > 1 ? 's' : ''}` : ''}${r.first ? ` (${r.first.slice(0, 4)}–${(r.last || '').slice(0, 4)})` : ''}`);
   else line.push('never a head coach of record');
   if (n.mentor && N[n.mentor]) line.push(`<span class="k">mentor: ${esc(N[n.mentor].name)}${n.role ? ', ' + esc(n.role) : ''}${n.override ? ' · set by hand' : ''}${n.tie ? ' · a tie' : ''}</span>`);
   if (n.size > 1) line.push(`<span class="k">${n.size - 1} head coach${n.size === 2 ? '' : 'es'} beneath him</span>`);

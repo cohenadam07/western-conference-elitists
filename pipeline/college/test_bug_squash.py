@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import tempfile
+import math
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -106,6 +107,172 @@ class B55(unittest.TestCase):
         self.assertEqual(B.comps_from({("a", "2024-25"): [["b", "B", "2026-27", "2", 0.9]]}, "2026-27"), [("a", "2024-25", "B")])
 
 
+
+class B58(unittest.TestCase):
+    """B58 (Dec 2026): the CBB possession log. Each case is a few plays of a real 2026-27 game's shape, between
+    A (home) and B (away), with no substitutions (so no lineups): what the possession log and the team's
+    possession count must say."""
+
+    def game(self, plays, score):
+        import rebuild as R
+        P = []
+        h = a = 0
+        for i, (clock, team, tid, text, made) in enumerate(plays):
+            shot = tid in ("558", "572")
+            val = 1 if tid == "540" else (3 if "three" in text else 2) if shot else 0
+            if made:
+                h, a = (h + val, a) if team == "A" else (h, a + val)
+            P.append({"i": i, "seq": i, "pid": f"g{i}", "type": tid, "tid": tid, "text": text, "period": 1, "clock": float(clock),
+                      "team": team, "score_home": h, "score_away": a, "scoring": bool(made), "shooting": shot or tid == "540",
+                      "value": val, "pts_att": val, "x": None, "y": None, "ath": [f"{team}1"]})
+        assert (h, a) == score, (h, a)
+        box = {k: 0 for k in ("pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "dreb", "reb", "ast", "tov", "stl", "blk", "pf")}
+        g = {"gid": "t", "home": "A", "away": "B", "non_d1": [], "plays": P, "season": "2026-27",
+             "teams": {"A": {"id": "A", "abbr": "A", "score": h}, "B": {"id": "B", "abbr": "B", "score": a}},
+             "players": [dict(box, eid=f"{t}1", name=t, team=t, starter=True, dnp=False, min=40.0) for t in ("A", "B")]}
+        r = R.rebuild_game(g)
+        log = [(x[0], x[6]) for x in r["poss"]]
+        n = {t["team"]: t["poss"] for t in r["team"]}
+        pts = {t: sum(p for tm, p in log if tm == t) for t in ("A", "B")}
+        return log, n, pts
+
+    def test_own_free_throw_rebound_keeps_the_possession(self):
+        # A makes 1 of 2, misses 2 of 2, and the feed calls A's rebound defensive: one A possession, with its point
+        log, n, pts = self.game([(600, "A", "558", "A1 misses jumper", 0), (598, "B", "587", "B1 Defensive Rebound.", 0),
+                                 (590, "A", "519", "Foul on A1.", 0), (590, "B", "540", "B1 makes free throw 1 of 2", 1),
+                                 (590, "B", "540", "B1 misses free throw 2 of 2", 0), (589, "B", "587", "B1 Defensive Rebound.", 0),
+                                 (580, "B", "572", "B1 misses layup", 0), (578, "A", "587", "A1 Defensive Rebound.", 0)], (0, 1))
+        self.assertEqual(pts["B"], 1, log)
+        self.assertEqual([t for t, _ in log], ["A", "B"] + (["A"] if len(log) > 2 else []), log)
+
+    def test_foul_and_technical_together_score_on_a_possession(self):
+        # B misses and A gets a dead-ball team rebound (which by itself changes nothing); B fouls and is called for a
+        # technical at that clock; A shoots four. A personal foul's free throws open A's possession: all four points
+        # land on it (UNC v Western Carolina, Dec 2026). Until Dec 2026 they read as a technical's and left the log.
+        log, n, pts = self.game([(600, "A", "558", "A1 misses jumper", 0), (598, "B", "587", "B1 Defensive Rebound.", 0),
+                                 (592, "B", "558", "B1 misses jumper", 0), (590, "A", "449", "A Deadball Team Rebound.", 0),
+                                 (590, "B", "519", "Foul on B1.", 0), (590, "B", "521", "Technical Foul on B1.", 0),
+                                 (590, "A", "540", "A1 makes free throw 1 of 2", 1), (590, "A", "540", "A1 makes free throw 2 of 2", 1),
+                                 (590, "A", "540", "A1 makes free throw 1 of 2", 1), (590, "A", "540", "A1 makes free throw 2 of 2", 1),
+                                 (580, "B", "558", "B1 misses jumper", 0), (578, "A", "587", "A1 Defensive Rebound.", 0)], (4, 0))
+        self.assertEqual(pts["A"], 4, log)
+        self.assertEqual([t for t, _ in log][:4], ["A", "B", "A", "B"], log)
+
+    def test_a_technical_alone_still_changes_nothing(self):
+        # A has the ball and is called for a technical; B shoots two and A keeps the ball: one A possession, and B's
+        # two points come on no possession of B's (the rule, unchanged)
+        log, n, pts = self.game([(600, "B", "558", "B1 misses jumper", 0), (598, "A", "587", "A1 Defensive Rebound.", 0),
+                                 (595, "A", "521", "Technical Foul on A1.", 0), (595, "B", "540", "B1 makes free throw 1 of 2", 1),
+                                 (595, "B", "540", "B1 makes free throw 2 of 2", 1), (585, "A", "572", "A1 makes layup", 1),
+                                 (575, "B", "558", "B1 misses jumper", 0), (573, "A", "587", "A1 Defensive Rebound.", 0)], (2, 2))
+        self.assertEqual([t for t, _ in log][:3], ["B", "A", "B"], log)
+        self.assertEqual(log[1], ("A", 2), log)
+        self.assertEqual(pts["B"], 0, log)
+
+    def test_a_clock_tick_between_free_throws_is_one_trip(self):
+        # 1 of 2 at 590, 2 of 2 logged at 589: one A possession, not two
+        log, n, pts = self.game([(600, "B", "558", "B1 misses jumper", 0), (598, "A", "587", "A1 Defensive Rebound.", 0),
+                                 (590, "B", "519", "Foul on B1.", 0), (590, "A", "540", "A1 makes free throw 1 of 2", 1),
+                                 (589, "A", "540", "A1 makes free throw 2 of 2", 1), (580, "B", "558", "B1 misses jumper", 0),
+                                 (578, "A", "587", "A1 Defensive Rebound.", 0)], (2, 0))
+        self.assertEqual([t for t, _ in log][:3], ["B", "A", "B"], log)
+        self.assertEqual(n["A"] - n["B"], 0, (n, log))
+
+    def test_a_clock_tick_before_the_and_one(self):
+        # A scores at 590; the foul and the scorer's "1 of 1" are logged at 589: one A possession of 3 points
+        log, n, pts = self.game([(600, "B", "558", "B1 misses jumper", 0), (598, "A", "587", "A1 Defensive Rebound.", 0),
+                                 (590, "A", "572", "A1 makes layup", 1), (589, "B", "519", "Foul on B1.", 0),
+                                 (589, "A", "540", "A1 makes free throw 1 of 1", 1), (580, "B", "558", "B1 misses jumper", 0),
+                                 (578, "A", "587", "A1 Defensive Rebound.", 0)], (3, 0))
+        self.assertEqual([t for t, _ in log][:3], ["B", "A", "B"], log)
+        self.assertEqual(log[1], ("A", 3), log)
+
+    def test_the_refresh_gate_holds_the_log(self):
+        import pandas as pd
+        import audit_onoff as AO
+
+        def G(gap=0, mid=0, n=300, cols=True, over=0, other=0):
+            rows = [dict(gid=str(i), pbp_ok=True, lineup_ok=i % 2 == 0, log_gap=0, mid_trip=int(i < mid), tech_out=0, tech_over=0,
+                         poss_logged=140, other_starts=int(i < other)) for i in range(n)]
+            rows[0]["log_gap"] = gap
+            rows[1]["tech_over"] = over
+            d = pd.DataFrame(rows)
+            return d if cols else d.drop(columns=["log_gap", "mid_trip", "tech_out"])
+
+        f = {}
+        self.assertEqual(AO.check_possession_log("2026-27", G(), f, True), [])
+        self.assertEqual((f["log_gap_games"], f["mid_trip_games"]), (0, 0))
+        self.assertTrue(AO.check_possession_log("2026-27", G(gap=1), {}, True))          # one point off the log fails
+        self.assertEqual(AO.check_possession_log("2026-27", G(mid=30), {}, True), [])    # 10%: under the ceiling
+        self.assertTrue(AO.check_possession_log("2026-27", G(mid=31), {}, True))         # over it
+        self.assertTrue(AO.check_possession_log("2026-27", G(over=2), {}, True))         # a foul's trip read as a technical's
+        self.assertEqual(AO.check_possession_log("2026-27", G(other=300), {}, True), [])  # 300 of 42,000: 0.7%
+        G2 = G(); G2["other_starts"] = 5                                                  # 1,500 of 42,000: 3.6%
+        self.assertTrue(AO.check_possession_log("2026-27", G2, {}, True))
+        self.assertTrue(AO.check_possession_log("2026-27", G(cols=False), {}, True))     # the refresh needs the columns
+        self.assertEqual(AO.check_possession_log("2024-25", G(cols=False), {}, False), [])  # an old season's tables, outside the refresh
+
+
+class B60(unittest.TestCase):
+    """One man under two ESPN ids (Dec 2026): Jack Riley (Marquette 2023-24, Western Illinois 2026-27) and Tacko
+    Ifaola (Colorado 2025-26, Florida Atlantic 2026-27) were each two players. same_player.json joins them."""
+
+    def summary(self, eid):
+        box = {"team": {"id": "2710"}, "statistics": [{"keys": ["minutes", "points"], "totals": ["40", "2"],
+               "athletes": [{"athlete": {"id": eid, "displayName": "Jack Riley"}, "stats": ["30", "2"], "starter": True}]}]}
+        return {"header": {"competitions": [{"competitors": [{"team": {"id": "2710", "location": "Western Illinois"}, "homeAway": "home", "score": "2"},
+                                                            {"team": {"id": "1", "location": "Other"}, "homeAway": "away", "score": "0"}]}]},
+                "boxscore": {"players": [box]},
+                "plays": [{"id": "1", "sequenceNumber": "1", "type": {"text": "JumpShot", "id": "558"}, "text": "Jack Riley made Jumper.",
+                           "period": {"number": 1}, "clock": {"displayValue": "19:30"}, "team": {"id": "2710"}, "homeScore": 2, "awayScore": 0,
+                           "scoringPlay": True, "shootingPlay": True, "scoreValue": 2, "participants": [{"athlete": {"id": eid}}]}]}
+
+    def test_a_dropped_id_is_read_as_the_kept_one_in_box_and_plays(self):
+        import normalize as N
+        g = N.normalize(self.summary("5314439"), "401", {"teams": [{"id": "2710", "conf": "20"}, {"id": "1", "conf": "4"}]}, "2026-27")
+        self.assertEqual([p["eid"] for p in g["players"]], ["5175366"])
+        self.assertEqual(g["plays"][0]["ath"], ["5175366"])
+        g = N.normalize(self.summary("4433625"), "402", {"teams": [{"id": "2710", "conf": "20"}, {"id": "1", "conf": "4"}]}, "2026-27")
+        self.assertEqual([p["eid"] for p in g["players"]], ["4433625"])      # anyone else is untouched
+
+    def test_the_two_pairs_and_their_evidence(self):
+        import same_player as SP
+        self.assertEqual(SP.MAP, {"5314439": "5175366", "5254160": "5311913"})
+        self.assertEqual(SP.left(["5254160", "5311913", "1"]), ["5254160"])   # the season gate's question
+        self.assertEqual(SP.also("5311913"), ["5254160"])
+
+    def test_a_pair_without_two_facts_is_refused(self):
+        import json
+        import tempfile
+        import same_player as SP
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+            json.dump({"pairs": [{"keep": "1", "drop": "2", "name": "X", "evidence": ["same name"]}]}, fh)
+        with self.assertRaises(SystemExit):
+            SP.pairs(fh.name)
+
+    def test_identity_asks_espn_for_the_other_id_when_the_kept_one_has_no_record(self):
+        import tempfile
+        import espn_cbb as E
+        import identity as I
+        asked, real_get, real_bio = [], E.get, I.BIO
+        def get(url):
+            asked.append(url.rsplit("/", 1)[1])
+            return {"displayName": "Jack Riley", "height": 79, "weight": 215} if url.endswith("/5314439") else None
+        try:
+            E.get, I.BIO = get, tempfile.mkdtemp()
+            I.fetch_bio("2026-27", ["5175366"], log=lambda m: None)
+            self.assertEqual(asked, ["5175366", "5314439"])
+            self.assertEqual(I.load_bio("2026-27", "5175366")["ht"], 79)
+        finally:
+            E.get, I.BIO = real_get, real_bio
+
+    def test_the_season_build_refuses_a_dropped_id(self):
+        import season as SZ
+        src = open(SZ.__file__).read()
+        self.assertIn("still = SP.left(", src)
+        self.assertEqual(sorted(set(SZ._ids(["401", "2710", "1", [[["5254160", "x"], 3.0]]]))), ["1", "2710", "401", "5254160", "x"])
+
+
 class B49(unittest.TestCase):
     def test_career_percentiles_print_as_the_cards_do(self):
         """The career file's percentiles hold to the page's 1..99 (public/savant-cbb.js pct). Lendeborg's
@@ -124,6 +291,94 @@ class B49(unittest.TestCase):
         rows = {"a": [{"s": "2025-26", "v": {"value": [53.0, 100], "pts": [0.2, 50], "rapm": [None, None]}}],
                 "b": [{"s": "2024-25", "v": {"usg": [9.0, 0]}}, {"s": "2025-26", "v": {"usg": [20.0, 1]}}]}
         self.assertEqual(B.pct_off_card(rows), [("a", "2025-26", "value", 100), ("b", "2024-25", "usg", 0)])
+
+
+class B132(unittest.TestCase):
+    """The opponent-adjusted rates (adjust.py reg_values) gave every player a value, chances or not: a player with
+    no threes has an all-zero column in the regression, lsqr gives him 0, and he read exactly the league rate.
+    Aidan Kehoe (2025-26, qualified) showed 34.2% from three with no attempts, with a percentile; 1,047 players
+    did in 2025-26 and about 93,700 values across the published seasons."""
+
+    def frame(self):
+        import pandas as pd
+        # three players over four games; "Z" never shoots a three
+        rows = [("A", "t1", 3, 8), ("A", "t2", 2, 6), ("B", "t1", 1, 5), ("B", "t2", 4, 9), ("Z", "t1", 0, 0), ("Z", "t2", 0, 0)]
+        df = pd.DataFrame({"eid": [r[0] for r in rows], "tm_opp": [r[1] for r in rows], "neutral": [False] * 6, "tm_home": [1, 0, 1, 0, 1, 0]})
+        c = pd.DataFrame({"fg3m": [r[2] for r in rows], "fg3a": [r[3] for r in rows]})
+        return df, c
+
+    def test_no_chances_no_adjusted_value(self):
+        import math
+        import adjust as AJ
+        df, c = self.frame()
+        out, _ = AJ.reg_values(df, c, ["fg3"])
+        self.assertTrue(math.isnan(out["fg3"]["Z"]), f"Z took no threes and read {out['fg3']['Z']}")
+        self.assertFalse(math.isnan(out["fg3"]["A"]))
+
+    def test_the_others_are_unchanged(self):
+        import adjust as AJ
+        df, c = self.frame()
+        keep = df.eid != "Z"
+        full, _ = AJ.reg_values(df, c, ["fg3"])
+        alone, _ = AJ.reg_values(df[keep].reset_index(drop=True), c[keep].reset_index(drop=True), ["fg3"])
+        for e in ("A", "B"):
+            self.assertAlmostEqual(full["fg3"][e], alone["fg3"][e], places=12)
+
+    def test_the_gate(self):
+        import build as B
+        V = {"fg3": {"r": [33.3, None], "rg": [33.3, None], "a": [34.0, 34.08], "ag": [34.0, None]}, "ft": {"r": [70.0, None]}}
+        self.assertEqual(B.adjusted_without_raw(V), [("fg3", "a", 1)])
+        V["fg3"]["a"][1] = None
+        self.assertEqual(B.adjusted_without_raw(V), [])
+        V["fg3"]["ag"][0] = None                           # the reverse: a raw value whose adjusted one went missing
+        self.assertEqual(B.adjusted_without_raw(V), [("fg3", "ag", 1)])
+
+    def test_the_season_build_runs_the_gate(self):
+        import re
+        src = open(os.path.join(HERE, "build.py")).read()
+        body = src[src.index("def player_season("):src.index('V["min_share"]')]
+        self.assertRegex(body, r"(?<![\w.])adjusted_without_raw\(V\)")
+        self.assertIn("raise SystemExit", body[body.index("adjusted_without_raw(V)"):])
+
+class B132Net(unittest.TestCase):
+    """B132's gate stopped the Dec 19 2026 CBB refresh: one 2026-27 assist % (garbage time in) had an adjusted
+    value and no raw one. The raw divides by his season total of (his minutes share of the team's makes - own makes),
+    an estimate that goes below zero in a short stint he outscores; the fit clips it at zero game by game. A basket in
+    a 0-minute box game left one game at -1, so the season netted to no raw value while the clipped total still gave
+    an adjusted one. The adjusted side now asks the raw side's question."""
+
+    def frame(self):
+        import pandas as pd
+        # "N": +1 chance in one game, -1 in the other (a make above his estimated share of the team's)
+        rows = [("A", "t1", "o1", 6, 2, 2), ("A", "t1", "o2", 5, 1, 1), ("B", "t2", "o1", 7, 3, 1), ("B", "t2", "o2", 4, 2, 0),
+                ("N", "t3", "o1", 3, 2, 1), ("N", "t3", "o2", 1, 2, 0)]
+        df = pd.DataFrame({"eid": [r[0] for r in rows], "team": [r[1] for r in rows], "tm_opp": [r[2] for r in rows],
+                           "neutral": [False] * 6, "tm_home": [1, 0, 1, 0, 1, 0]})
+        c = pd.DataFrame({"Tfgm": [r[3] for r in rows], "fgm": [r[4] for r in rows], "ast": [r[5] for r in rows]})
+        c["astd"] = (c.Tfgm - c.fgm).clip(lower=0)
+        return df, c
+
+    def test_raw_side_has_no_value(self):
+        import aggregate as A
+        t = self.frame()[1].assign(eid=self.frame()[0].eid).groupby("eid").sum()
+        self.assertTrue(math.isnan(A._r(t.ast, t.Tfgm - t.fgm, 100)[list(t.index).index("N")]))
+
+    def test_mult_and_reg_agree_with_it(self):
+        import adjust as AJ
+        df, c = self.frame()
+        for name, fn in (("mult", AJ.mult_values), ("reg", AJ.reg_values)):
+            out, _ = fn(df, c, ["ast_pct"])
+            self.assertTrue(math.isnan(out["ast_pct"]["N"]), f"{name}: N has no raw assist % and read {out['ast_pct']['N']}")
+            for e in ("A", "B"):
+                self.assertFalse(math.isnan(out["ast_pct"][e]), f"{name}: {e} lost his value")
+
+    def test_nobody_else_moves(self):
+        import adjust as AJ
+        df, c = self.frame()
+        before = (c.Tfgm - c.fgm).groupby(df.eid.values).sum()
+        self.assertEqual(sorted(before[before > 0].index), ["A", "B"])
+        self.assertEqual(set(AJ.NET), {"astd", "blkd"}, "a new clipped count needs its raw-side total here too")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
