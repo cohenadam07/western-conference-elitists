@@ -106,6 +106,112 @@ class B55(unittest.TestCase):
         self.assertEqual(B.comps_from({("a", "2024-25"): [["b", "B", "2026-27", "2", 0.9]]}, "2026-27"), [("a", "2024-25", "B")])
 
 
+
+class B58(unittest.TestCase):
+    """B58 (Dec 2026): the CBB possession log. Each case is a few plays of a real 2026-27 game's shape, between
+    A (home) and B (away), with no substitutions (so no lineups): what the possession log and the team's
+    possession count must say."""
+
+    def game(self, plays, score):
+        import rebuild as R
+        P = []
+        h = a = 0
+        for i, (clock, team, tid, text, made) in enumerate(plays):
+            shot = tid in ("558", "572")
+            val = 1 if tid == "540" else (3 if "three" in text else 2) if shot else 0
+            if made:
+                h, a = (h + val, a) if team == "A" else (h, a + val)
+            P.append({"i": i, "seq": i, "pid": f"g{i}", "type": tid, "tid": tid, "text": text, "period": 1, "clock": float(clock),
+                      "team": team, "score_home": h, "score_away": a, "scoring": bool(made), "shooting": shot or tid == "540",
+                      "value": val, "pts_att": val, "x": None, "y": None, "ath": [f"{team}1"]})
+        assert (h, a) == score, (h, a)
+        box = {k: 0 for k in ("pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "dreb", "reb", "ast", "tov", "stl", "blk", "pf")}
+        g = {"gid": "t", "home": "A", "away": "B", "non_d1": [], "plays": P, "season": "2026-27",
+             "teams": {"A": {"id": "A", "abbr": "A", "score": h}, "B": {"id": "B", "abbr": "B", "score": a}},
+             "players": [dict(box, eid=f"{t}1", name=t, team=t, starter=True, dnp=False, min=40.0) for t in ("A", "B")]}
+        r = R.rebuild_game(g)
+        log = [(x[0], x[6]) for x in r["poss"]]
+        n = {t["team"]: t["poss"] for t in r["team"]}
+        pts = {t: sum(p for tm, p in log if tm == t) for t in ("A", "B")}
+        return log, n, pts
+
+    def test_own_free_throw_rebound_keeps_the_possession(self):
+        # A makes 1 of 2, misses 2 of 2, and the feed calls A's rebound defensive: one A possession, with its point
+        log, n, pts = self.game([(600, "A", "558", "A1 misses jumper", 0), (598, "B", "587", "B1 Defensive Rebound.", 0),
+                                 (590, "A", "519", "Foul on A1.", 0), (590, "B", "540", "B1 makes free throw 1 of 2", 1),
+                                 (590, "B", "540", "B1 misses free throw 2 of 2", 0), (589, "B", "587", "B1 Defensive Rebound.", 0),
+                                 (580, "B", "572", "B1 misses layup", 0), (578, "A", "587", "A1 Defensive Rebound.", 0)], (0, 1))
+        self.assertEqual(pts["B"], 1, log)
+        self.assertEqual([t for t, _ in log], ["A", "B"] + (["A"] if len(log) > 2 else []), log)
+
+    def test_foul_and_technical_together_score_on_a_possession(self):
+        # B misses and A gets a dead-ball team rebound (which by itself changes nothing); B fouls and is called for a
+        # technical at that clock; A shoots four. A personal foul's free throws open A's possession: all four points
+        # land on it (UNC v Western Carolina, Dec 2026). Until Dec 2026 they read as a technical's and left the log.
+        log, n, pts = self.game([(600, "A", "558", "A1 misses jumper", 0), (598, "B", "587", "B1 Defensive Rebound.", 0),
+                                 (592, "B", "558", "B1 misses jumper", 0), (590, "A", "449", "A Deadball Team Rebound.", 0),
+                                 (590, "B", "519", "Foul on B1.", 0), (590, "B", "521", "Technical Foul on B1.", 0),
+                                 (590, "A", "540", "A1 makes free throw 1 of 2", 1), (590, "A", "540", "A1 makes free throw 2 of 2", 1),
+                                 (590, "A", "540", "A1 makes free throw 1 of 2", 1), (590, "A", "540", "A1 makes free throw 2 of 2", 1),
+                                 (580, "B", "558", "B1 misses jumper", 0), (578, "A", "587", "A1 Defensive Rebound.", 0)], (4, 0))
+        self.assertEqual(pts["A"], 4, log)
+        self.assertEqual([t for t, _ in log][:4], ["A", "B", "A", "B"], log)
+
+    def test_a_technical_alone_still_changes_nothing(self):
+        # A has the ball and is called for a technical; B shoots two and A keeps the ball: one A possession, and B's
+        # two points come on no possession of B's (the rule, unchanged)
+        log, n, pts = self.game([(600, "B", "558", "B1 misses jumper", 0), (598, "A", "587", "A1 Defensive Rebound.", 0),
+                                 (595, "A", "521", "Technical Foul on A1.", 0), (595, "B", "540", "B1 makes free throw 1 of 2", 1),
+                                 (595, "B", "540", "B1 makes free throw 2 of 2", 1), (585, "A", "572", "A1 makes layup", 1),
+                                 (575, "B", "558", "B1 misses jumper", 0), (573, "A", "587", "A1 Defensive Rebound.", 0)], (2, 2))
+        self.assertEqual([t for t, _ in log][:3], ["B", "A", "B"], log)
+        self.assertEqual(log[1], ("A", 2), log)
+        self.assertEqual(pts["B"], 0, log)
+
+    def test_a_clock_tick_between_free_throws_is_one_trip(self):
+        # 1 of 2 at 590, 2 of 2 logged at 589: one A possession, not two
+        log, n, pts = self.game([(600, "B", "558", "B1 misses jumper", 0), (598, "A", "587", "A1 Defensive Rebound.", 0),
+                                 (590, "B", "519", "Foul on B1.", 0), (590, "A", "540", "A1 makes free throw 1 of 2", 1),
+                                 (589, "A", "540", "A1 makes free throw 2 of 2", 1), (580, "B", "558", "B1 misses jumper", 0),
+                                 (578, "A", "587", "A1 Defensive Rebound.", 0)], (2, 0))
+        self.assertEqual([t for t, _ in log][:3], ["B", "A", "B"], log)
+        self.assertEqual(n["A"] - n["B"], 0, (n, log))
+
+    def test_a_clock_tick_before_the_and_one(self):
+        # A scores at 590; the foul and the scorer's "1 of 1" are logged at 589: one A possession of 3 points
+        log, n, pts = self.game([(600, "B", "558", "B1 misses jumper", 0), (598, "A", "587", "A1 Defensive Rebound.", 0),
+                                 (590, "A", "572", "A1 makes layup", 1), (589, "B", "519", "Foul on B1.", 0),
+                                 (589, "A", "540", "A1 makes free throw 1 of 1", 1), (580, "B", "558", "B1 misses jumper", 0),
+                                 (578, "A", "587", "A1 Defensive Rebound.", 0)], (3, 0))
+        self.assertEqual([t for t, _ in log][:3], ["B", "A", "B"], log)
+        self.assertEqual(log[1], ("A", 3), log)
+
+    def test_the_refresh_gate_holds_the_log(self):
+        import pandas as pd
+        import audit_onoff as AO
+
+        def G(gap=0, mid=0, n=300, cols=True, over=0, other=0):
+            rows = [dict(gid=str(i), pbp_ok=True, lineup_ok=i % 2 == 0, log_gap=0, mid_trip=int(i < mid), tech_out=0, tech_over=0,
+                         poss_logged=140, other_starts=int(i < other)) for i in range(n)]
+            rows[0]["log_gap"] = gap
+            rows[1]["tech_over"] = over
+            d = pd.DataFrame(rows)
+            return d if cols else d.drop(columns=["log_gap", "mid_trip", "tech_out"])
+
+        f = {}
+        self.assertEqual(AO.check_possession_log("2026-27", G(), f, True), [])
+        self.assertEqual((f["log_gap_games"], f["mid_trip_games"]), (0, 0))
+        self.assertTrue(AO.check_possession_log("2026-27", G(gap=1), {}, True))          # one point off the log fails
+        self.assertEqual(AO.check_possession_log("2026-27", G(mid=30), {}, True), [])    # 10%: under the ceiling
+        self.assertTrue(AO.check_possession_log("2026-27", G(mid=31), {}, True))         # over it
+        self.assertTrue(AO.check_possession_log("2026-27", G(over=2), {}, True))         # a foul's trip read as a technical's
+        self.assertEqual(AO.check_possession_log("2026-27", G(other=300), {}, True), [])  # 300 of 42,000: 0.7%
+        G2 = G(); G2["other_starts"] = 5                                                  # 1,500 of 42,000: 3.6%
+        self.assertTrue(AO.check_possession_log("2026-27", G2, {}, True))
+        self.assertTrue(AO.check_possession_log("2026-27", G(cols=False), {}, True))     # the refresh needs the columns
+        self.assertEqual(AO.check_possession_log("2024-25", G(cols=False), {}, False), [])  # an old season's tables, outside the refresh
+
+
 class B60(unittest.TestCase):
     """One man under two ESPN ids (Dec 2026): Jack Riley (Marquette 2023-24, Western Illinois 2026-27) and Tacko
     Ifaola (Colorado 2025-26, Florida Atlantic 2026-27) were each two players. same_player.json joins them."""
