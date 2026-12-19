@@ -103,6 +103,56 @@ def newest_date(path):
         return None
 
 
+def log_through(season):
+    """(the last date of the NBA's regular-season game log for the season, where it was read), or (None, why not).
+    Read from the Mac's upload manifest (export_tracking.py's game_log) when the cloud has one, else from the
+    engine's cache on the Mac: independent of the build's own reading of the log, so a build that stops reading it
+    (B77) is caught rather than excused."""
+    import json
+    up = os.environ.get("BCS_NBA_TABLES")
+    if up:
+        try:
+            m = json.load(open(os.path.join(up, "manifest.json")))
+        except (OSError, ValueError):
+            m = {}
+        if m.get("season") == season and (m.get("game_log") or {}).get("Regular Season", {}).get("through"):
+            return m["game_log"]["Regular Season"]["through"], "the Mac's upload"
+        return None, "the Mac's upload carries no game log for it yet"
+    import pandas as pd
+    import savant_engine as E
+    import registry as RG
+    key = E._key("LeagueGameLog", dict(season=season, season_type_all_star="Regular Season", player_or_team_abbreviation="T"), 0)
+    p = os.path.join(RG.SAVANT, "cache", key + ".json")
+    if not os.path.exists(p):
+        return None, "no game log in the engine's cache"
+    d = pd.read_json(p)
+    return (str(d["GAME_DATE"].max())[:10] if len(d) else None), "the engine's cache"
+
+
+def ids_check(games_path, stints_path, through):
+    """B77: every regular-season team-game dated on or before the NBA log's last date (through; None skips this part)
+    carries the NBA's game id (the cloud's games had ids for 88 of 410 in 2026-27). B76: a game with an NBA id in the games table has it in the
+    stints too (the neutral-site games the NBA lists with two visitors had none there). -> problems"""
+    import gzip
+    import json
+    g = json.loads(gzip.decompress(open(games_path, "rb").read()))
+    c = g["columns"]
+    at = lambda r, k: r[c.index(k)]  # noqa: E731
+    miss = sorted({(at(r, "date"), at(r, "gid")) for r in g["rows"] if through and at(r, "type") == "RS"
+                   and at(r, "date") and at(r, "date") <= through and not at(r, "nba_gid")})
+    out = [f"{len(miss)} regular-season game(s) through {through} without the NBA's id: "
+           + ", ".join(f"{d} {x}" for d, x in miss[:8])] if miss else []
+    nba_of = {str(at(r, "gid")): at(r, "nba_gid") for r in g["rows"] if at(r, "type") == "RS" and at(r, "nba_gid") and at(r, "gid")}
+    if os.path.exists(stints_path):
+        st = json.loads(gzip.decompress(open(stints_path, "rb").read()))
+        sc = st["columns"]
+        lost = sorted({str(r[sc.index("gid")]) for r in st["rows"]
+                       if str(r[sc.index("gid")]) in nba_of and r[sc.index("nba_gid")] != nba_of[str(r[sc.index("gid")])]})
+        if lost:
+            out.append(f"{len(lost)} game(s) whose stints lack the NBA id the games table gives them: {', '.join(lost[:8])}")
+    return out
+
+
 def check_data_room(public, season):
     """Did the build publish the games the refresh read? The newest ESPN final processed for the
     season against the newest date in each Data Room table written to public/bcs/data. Until Nov
@@ -164,6 +214,16 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant coaching moves {season}: {p}")
         return 4
     print(f"  coaching moves {season}: every known hire and firing of the season is in the games (B83)")
+    through, where = log_through(season)
+    problems = ids_check(os.path.join(public, "bcs", "data", "games", f"{season}.json.gz"),
+                         os.path.join(public, "bcs", "data", "stints", f"{season}.json.gz"), through)
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant NBA game ids {season}: {p}")
+        return 4
+    print(f"  NBA game ids {season}: " + (f"every regular-season game through {through} ({where}) carries the NBA's id (B77)"
+                                          if through else f"not counted against the log, {where}")
+          + "; every game's stints carry the id its games row has (B76)")
     r = standing_check(public, live=season, minimums=STANDING_MINIMUMS)
     for n in r["notes"]:
         print(f"  standing check: {n}")

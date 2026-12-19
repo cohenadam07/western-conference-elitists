@@ -22,6 +22,7 @@ import json
 import os
 import sys
 import time
+from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -77,16 +78,27 @@ def nba_game_index(season):
         df = RG._log_table(key)
         if df is None or not len(df):
             continue
-        home, away = {}, {}
+        home, away = {}, defaultdict(list)
         for r in df.itertuples(index=False):
             gid = str(r.GAME_ID).zfill(10)
             fr = TM.FRANCHISES.get(int(r.TEAM_ID)) or TM.franchise(r.TEAM_ABBREVIATION)
             if "vs." in str(r.MATCHUP):
                 home[gid] = (str(r.GAME_DATE)[:10], fr)
             else:
-                away[gid] = fr
+                away[gid].append((str(r.GAME_DATE)[:10], fr))
         for gid, (day, fr) in home.items():
-            out[(day, fr)] = (gid, st, away.get(gid))
+            out[(day, fr)] = (gid, st, away[gid][0][1] if away.get(gid) else None)
+        # B76 (Dec 2026): the NBA logs its neutral-site games (Mexico City, Paris, Berlin, London, the Cup's Las
+        # Vegas rounds) with both teams as visitors, "DEN @ IND" and "IND @ DEN", so the game had no home row and
+        # no entry here: the ESPN game never got its NBA id, nor did its stints, and nba.player_game_onoff left
+        # game_id null for five regular-season games in each of 2024-25 and 2025-26. Such a game is listed under
+        # both teams; join_nba_ids checks the pair either way round, so either finds it.
+        for gid, sides in away.items():
+            if gid in home or len(sides) != 2:
+                continue
+            (day, a), (_, b) = sides
+            out[(day, a)] = (gid, st, b)
+            out[(day, b)] = (gid, st, a)
     return out
 
 
