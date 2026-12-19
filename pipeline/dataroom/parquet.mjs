@@ -126,6 +126,33 @@ export function checksum(kinds, rows, { lead, conv } = {}) {
   return h.digest('hex')
 }
 
+// A season's rows as its source has them now, in the stored columns and order, with the season in front where the
+// table adds it, and the kinds they are stored as: what a write stores, and what the manifest's sha256 is over.
+export function storedKinds(entry) {
+  const K = Object.fromEntries(entry.columns), k = entry.columns.map(([c]) => K[c])
+  return entry.own_season ? k : ['VARCHAR', ...k]
+}
+export function storedRows(entry, season, t) {
+  const ix = entry.columns.map(([c]) => t.columns.indexOf(c))
+  return t.rows.map((r) => { const x = ix.map((i) => (i < 0 ? null : r[i] === undefined ? null : r[i])); return entry.own_season ? x : [season, ...x] })
+}
+
+// Whether a season's Parquet copy still holds what its source holds now: null if it does (or its entry has no
+// checksum to hold it to), else why not. The plan (parquet_publish.sh) asks it of every past season of a table
+// whose source has no file checksum of its own (sourceSha). Until Dec 2026 nothing did: a past season was written
+// once, so when NBA Savant moved to four positions (2.12.0) every finished season in the Data Room kept the old
+// three and their position percentiles (Dirk Nowitzki 2015-16 a Wing, 68th in true shooting among wings; the page:
+// a Forward, 56th), nba.games kept no spread or total before 2026-27, and CBB's shot-making kept 484 rows the page
+// had dropped (B127).
+export async function sourceChanged(sport, table, season, entry) {
+  const held = entry && entry.seasons[season]
+  if (!held || !held.sha256) return null
+  const t = await sourceFor(sport, table).read(season)
+  const rows = storedRows(entry, season, t)
+  if (rows.length !== held.rows) return `${held.rows} rows held, ${rows.length} in its source`
+  return checksum(storedKinds(entry), rows) === held.sha256 ? null : 'its values differ from its source'
+}
+
 // ---- writing one season ------------------------------------------------------------------------
 const q = (name) => `"${String(name).replace(/"/g, '""')}"`
 
@@ -351,14 +378,11 @@ async function verifyAll(argv, out) {
     const [sport, table] = key.split('.')
     const entry = manifest.tables[key]
     const src = sourceFor(sport, table)
-    const names = entry.columns.map(([c]) => c)
-    const kinds = entry.own_season ? names.map((c) => Object.fromEntries(entry.columns)[c]) : ['VARCHAR', ...names.map((c) => Object.fromEntries(entry.columns)[c])]
+    const kinds = storedKinds(entry)
     let ok = 0
     for (const s of Object.keys(entry.seasons).sort()) {
       n++
-      const t = await src.read(s)
-      const ix = names.map((c) => t.columns.indexOf(c))
-      const rows = t.rows.map((r) => { const x = ix.map((i) => (i < 0 ? null : r[i] === undefined ? null : r[i])); return entry.own_season ? x : [s, ...x] })
+      const rows = storedRows(entry, s, await src.read(s))
       const file = path.join(out, parquetName(sport, table, s)).replace(/'/g, "''")
       const back = (await con.runAndReadAll(`SELECT * FROM read_parquet('${file}')`)).getRows().map((r) => r.map((v) => (v && typeof v === 'object' && !Array.isArray(v) && typeof v.toString === 'function' ? v.toString() : v)))
       const a = checksum(kinds, rows), b = checksum(kinds, back)

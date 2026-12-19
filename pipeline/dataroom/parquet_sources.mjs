@@ -117,8 +117,12 @@ const PER_TEAM = new Set(['player_games', 'units', 'possessions'])
 //                        2026 it also carries the two matchup-difficulty stats side by side (mtch and
 //                        mtchc with its three parts and its sample), so an AI can compare them; the
 //                        columns the bio line does not explain carry a dictionary entry each.
-const readJson = (rel) => JSON.parse(readFileSync(path.join(PUB, rel), 'utf8'))
-const extSeason = (season) => { try { return readJson(`savant-ext/s/${season}.json`) } catch { return null } }
+// Read once a process: nba.player_seasons reads savant-data.json (75 MB) for every season, and the publish plan reads
+// every past season to hold it to the manifest (parquet.mjs sourceChanged). The files do not change under a run.
+const jsonCache = new Map()
+const readJson = (rel) => { if (!jsonCache.has(rel)) jsonCache.set(rel, JSON.parse(readFileSync(path.join(PUB, rel), 'utf8'))); return jsonCache.get(rel) }
+const readOnce = (rel) => JSON.parse(readFileSync(path.join(PUB, rel), 'utf8'))   // one season's file: not kept
+const extSeason = (season) => { try { return readOnce(`savant-ext/s/${season}.json`) } catch { return null } }
 const MAT = 'NBA.com stats (stats.nba.com) matchup data (LeagueSeasonMatchups: who guarded whom, partial possessions)'
 const MTCHC_FORMULA = 'average threat of the players he guarded, weighted by matchup possessions; threat = mean of three parts (Scoring: Points / 75 and points above league-average efficiency; Creation: Assist %, potential assists / 75, assist points created / 75, time of possession / 75; Overall: Offensive BPM and, from 2025-26, on-ball gravity, net of Scoring), each z-scored within the season against 500+ minute players and shrunk toward average by minutes / (minutes + k)'
 const DICTIONARY = {

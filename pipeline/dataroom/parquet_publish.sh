@@ -32,6 +32,14 @@ BACKFILL_BYTES_PER_ROW="${PARQUET_BACKFILL_BYTES_PER_ROW:-100}"
 # files, so they are not in the cap above; at most STALE_MAX_FILES a run, changed ones first, then seasons whose
 # entry has no checksum yet.
 STALE_MAX_FILES="${PARQUET_STALE_MAX_FILES:-200}"
+# A past season of any other table but a release-hosted one (NBA Savant's player_stats and player_seasons, nba.games,
+# CBB Savant's tables, the public JSON of NFL, CFB and UFC) has no file checksum to compare: since Dec 2026 (B127) the
+# plan reads it from its source and holds its rows to the checksum the manifest has for them
+# (parquet.mjs sourceChanged), and one that differs is written again like a changed site table, inside the same
+# STALE_MAX_FILES. Until then a past season was written once and never again: NBA Savant's four positions (2.12.0)
+# never reached the Data Room's finished seasons. A table whose largest season holds more than CHECK_MAX_ROWS rows
+# (cbb.possessions) is not read for it, and the log says so.
+CHECK_MAX_ROWS="${PARQUET_CHECK_MAX_ROWS:-400000}"
 # GitHub holds 1,000 files a release, and an upload past that fails. Every new file (a new season, or a new version of
 # one) goes to the first Data Room release with room for this run's files (push.sh dr_pick_release: PARQUET_RELEASES,
 # default "dataroom dataroom-2 dataroom-3", and PARQUET_RELEASE_ROOM, default 900), and its manifest entry names the
@@ -40,6 +48,9 @@ STALE_MAX_FILES="${PARQUET_STALE_MAX_FILES:-200}"
 # stops: nothing built, uploaded, reported or changed. PARQUET_DRY_RUN=build also builds the files into a
 # temporary folder for their exact sizes, then puts the manifest back; still no upload and no report.
 DRY_RUN="${PARQUET_DRY_RUN:-}"
+# PARQUET_PLAN_MANIFEST=<file>, with PARQUET_DRY_RUN=1 only: plan against that manifest instead of the published one
+# (tools/bug-squash/dataroom_stale.mjs plants a stale season in a copy).
+if [ -n "${PARQUET_PLAN_MANIFEST:-}" ] && [ "$DRY_RUN" != 1 ]; then echo "PARQUET_PLAN_MANIFEST is for PARQUET_DRY_RUN=1 only"; exit 2; fi
 TAG=dataroom
 OUT=$(mktemp -d)
 MAN=public/dataroom/parquet.json.gz
@@ -70,12 +81,13 @@ cp "$MAN" "$OUT/manifest.before" 2>/dev/null || true
 # names a file the release lacks. The last line, "#BACKFILL files bytes over", sums the missing seasons;
 # over the cap, they are left out and only the seasons in progress are written.
 PLAN=$(node --input-type=module -e "
-import { readManifest } from './pipeline/dataroom/parquet.mjs'
-import { EXTRA, sourceSha } from './pipeline/dataroom/parquet_sources.mjs'
+import { readManifest, sourceChanged } from './pipeline/dataroom/parquet.mjs'
+import { EXTRA, releaseHosted, sourceSha } from './pipeline/dataroom/parquet_sources.mjs'
 import { gunzipSync } from 'node:zlib'; import { readFileSync } from 'node:fs'
 const cat = JSON.parse(gunzipSync(readFileSync('public/dataroom/catalog.json.gz')))
-const man = readManifest()
-const [sport, only, maxFiles, maxMb, perRowDefault, maxStale] = process.argv.slice(1)
+const man = readManifest(process.env.PARQUET_PLAN_MANIFEST || undefined)
+const [sport, only, maxFiles, maxMb, perRowDefault, maxStale, maxCheckRows] = process.argv.slice(1)
+const changed = {}, unchecked = []   // changed: table -> [seasons, the first one's reason]
 const extra = Object.keys(EXTRA).filter((k) => k.startsWith(sport + '.')).map((k) => k.split('.')[1])
 const tables = new Set([...Object.keys(cat.sports[sport] || {}), ...extra])
 const rows = [], detail = []
@@ -102,12 +114,24 @@ for (const t of tables) {
   files += missing.length; bytes += tb
   if (missing.length) detail.push(key + ': ' + missing.length + ' (' + missing[0] + (missing.length > 1 ? ' to ' + missing[missing.length - 1] : '') + ', about ' + (tb / 1e6).toFixed(2) + ' MB)')
   fresh += missing.length + (have[cur] ? 0 : 1)
+  const byRows = cur !== 'all' && !releaseHosted(sport, t)
+  const big = held.some((x) => (x.rows || 0) > +maxCheckRows)
+  let skipped = false
   for (const s of all) {
     if (!have[s] || s === cur) continue
     const src = sourceSha(sport, t, s)
-    if (!src || have[s].src_sha === src) continue
-    stale.push([have[s].src_sha || have[s].rows !== (catSeasons[s] || {}).rows ? 0 : 1, t, s])
+    if (src) {
+      if (have[s].src_sha !== src) stale.push([have[s].src_sha || have[s].rows !== (catSeasons[s] || {}).rows ? 0 : 1, t, s])
+      continue
+    }
+    if (!byRows) continue
+    if (big) { skipped = true; continue }
+    try {
+      const why = await sourceChanged(sport, t, s, man.tables[key])
+      if (why) { stale.push([0, t, s]); (changed[key] = changed[key] || [[], why])[0].push(s) }
+    } catch (e) { unchecked.push(key + ' ' + s + ' (' + String(e.message || e).slice(0, 80) + ')') }
   }
+  if (skipped) unchecked.push(key + ' (over ' + maxCheckRows + ' rows a season, not read)')
   rows.push([t, cur, missing])
 }
 const over = files > +maxFiles || bytes > +maxMb * 1e6
@@ -117,14 +141,21 @@ const redo = stale.slice(0, +maxStale)
 // a column reads as before until the last upload
 for (const [t, cur, missing] of rows) console.log(t + ' ' + [...new Set([...(over ? [] : missing), ...redo.filter((x) => x[1] === t).map((x) => x[2]), cur])].sort().join(' '))
 console.log('#STALE ' + stale.length + ' ' + redo.length + ' ' + stale.filter((x) => !x[0]).length)
+const ch = Object.entries(changed).map(([k, [ss, why]]) => k + ': ' + ss.length + (ss.length > 1 ? ' (' + ss[0] + ' to ' + ss[ss.length - 1] + ')' : ' (' + ss[0] + ')') + ', first: ' + why)
+console.log('#CHANGED ' + Object.values(changed).reduce((n, [ss]) => n + ss.length, 0) + ' ' + (ch.join('; ') || 'none'))
+console.log('#UNCHECKED ' + unchecked.length + ' ' + (unchecked.join('; ') || 'none'))
 console.log('#FRESH ' + (over ? rows.filter(([t, cur]) => !((man.tables[sport + '.' + t] || {}).seasons || {})[cur]).length : fresh))
 console.log('#BACKFILL ' + files + ' ' + Math.round(bytes) + ' ' + (over ? 1 : 0) + ' ' + (detail.join('; ') || 'none'))
-process.exit(0)" "$SPORT" "$ONLY" "$BACKFILL_MAX_FILES" "$BACKFILL_MAX_MB" "$BACKFILL_BYTES_PER_ROW" "$STALE_MAX_FILES" 2>/dev/null)
+process.exit(0)" "$SPORT" "$ONLY" "$BACKFILL_MAX_FILES" "$BACKFILL_MAX_MB" "$BACKFILL_BYTES_PER_ROW" "$STALE_MAX_FILES" "$CHECK_MAX_ROWS" 2>/dev/null)
 PAIRS=$(grep -v '^#' <<< "$PLAN")
 read -r _ BF_FILES BF_BYTES BF_OVER BF_DETAIL <<< "$(grep '^#BACKFILL ' <<< "$PLAN")"
 read -r _ ST_ALL ST_NOW ST_CHANGED <<< "$(grep '^#STALE ' <<< "$PLAN")"
 read -r _ FRESH <<< "$(grep '^#FRESH ' <<< "$PLAN")"
 [ "${ST_ALL:-0}" != 0 ] && echo "Parquet: $SPORT past seasons to write again: ${ST_ALL} (${ST_CHANGED} changed, the rest without a checksum yet); this run writes ${ST_NOW}"
+read -r _ CH_N CH_DETAIL <<< "$(grep '^#CHANGED ' <<< "$PLAN")"
+[ "${CH_N:-0}" != 0 ] && echo "Parquet: $SPORT past seasons that no longer hold their source: ${CH_DETAIL}"
+read -r _ UN_N UN_DETAIL <<< "$(grep '^#UNCHECKED ' <<< "$PLAN")"
+[ "${UN_N:-0}" != 0 ] && echo "Parquet: $SPORT past seasons not held to their source: ${UN_DETAIL}"
 BF_MB=$(awk "BEGIN{printf \"%.1f\", ${BF_BYTES:-0}/1e6}")
 if [ "${BF_FILES:-0}" != 0 ]; then
   echo "Parquet: $SPORT backfill: ${BF_FILES} missing files, about ${BF_MB} MB: ${BF_DETAIL}"
