@@ -75,6 +75,14 @@ export function tempoControl(seasons, first = '') {
 
 /** The rotation after a loss against after a win, in percentage points off script, said the way it
  * reads (B16: "ran −1.9 points more off script" read backwards). */
+// B75 (Dec 2026): a season's rotation counts only the games ESPN's play-by-play covers (rotation.py skips pbp_ok false),
+// and nothing said so: Steve Kerr's 2015-16 read "51 games" of his 82. Measured on every coach-season from 2002-03, the
+// rotation's games equal his regular-season games with play-by-play in 837 of 839 (the other two are the 2023 Cup final,
+// counted in the rotation and not the record, B101), and his games equal the games table's in all 839.
+export function rotationGames(n, g) {
+  return g != null && n < g ? `${n} of his ${g} regular-season games (ESPN's play-by-play does not cover the other ${g - n}, so they have no rotation data)` : `${n} games`
+}
+
 export function afterLossLine(d) {
   const amt = Math.abs(d).toFixed(1)
   if (amt === '0.0') return 'After a loss the rotation ran as close to script as after a win.'
@@ -208,7 +216,7 @@ async function rotationBlock(idx, p, season, notes) {
   const t = { ...entry, names: file.names }
   const r = srow.rotation, bc = r.by_cause || {}
   say(notes, L, idx.meta.model_note)
-  L.push(`${srow.season} ${srow.team}, ${r.games} games: ${(100 * (1 - r.off_script)).toFixed(1)}% of scripted player-minutes went to script${srow.pct?.stability ? ` (${ordinal(srow.pct.stability)} percentile of the season)` : ''}. Off script by cause: absence ${(100 * (bc.absence || 0)).toFixed(1)}%, blowout ${(100 * (bc.blowout || 0)).toFixed(1)}%, foul trouble ${(100 * (bc.foul || 0)).toFixed(1)}%, choice ${(100 * (bc.choice || 0)).toFixed(1)}%.`)
+  L.push(`${srow.season} ${srow.team}, ${rotationGames(r.games, srow.g)}: ${(100 * (1 - r.off_script)).toFixed(1)}% of scripted player-minutes went to script${srow.pct?.stability ? ` (${ordinal(srow.pct.stability)} percentile of the season)` : ''}. Off script by cause: absence ${(100 * (bc.absence || 0)).toFixed(1)}%, blowout ${(100 * (bc.blowout || 0)).toFixed(1)}%, foul trouble ${(100 * (bc.foul || 0)).toFixed(1)}%, choice ${(100 * (bc.choice || 0)).toFixed(1)}%.`)
   if (r.after_loss != null && r.after_win != null) L.push(afterLossLine(100 * (r.after_loss - r.after_win)))
   if (r.hot?.n) L.push(`Hot hand: ${display('sgn1', r.hot.extra_q4)} fourth-quarter minutes against his usual windows on ${r.hot.n} nights a man was 8+ over his average through three (a tendency).`)
   const sh = r.shape || {}
@@ -218,7 +226,7 @@ async function rotationBlock(idx, p, season, notes) {
   const windows = t.rotation.rows.map((x) => ({ id: x.id, name: x.name, games: x.gp, starts: x.starts, mpg: x.mpg, usual: x.text, windows: x.windows, on_share_by_minute: x.played, bpm: x.bpm }))
   L.push('Usual windows (60%+ of the games he played, minutes still in the balance):')
   for (const w of windows.slice(0, 10)) L.push(`- ${w.name} (${w.mpg} mpg, ${w.games} g): ${w.usual}`)
-  const structured = { season: srow.season, team: srow.team, games: r.games, on_script_pct: +(100 * (1 - r.off_script)).toFixed(1), season_percentile: srow.pct?.stability ?? null, off_script_by_cause: { absence: bc.absence, blowout: bc.blowout, foul_trouble: bc.foul, choice: bc.choice }, after_loss_minus_after_win: r.after_loss != null && r.after_win != null ? +(100 * (r.after_loss - r.after_win)).toFixed(1) : null, hot_hand: r.hot, shape: sh, closing: cl, players: windows,
+  const structured = { season: srow.season, team: srow.team, games: r.games, regular_season_games: srow.g ?? null, games_without_play_by_play: srow.g != null && r.games < srow.g ? srow.g - r.games : 0, on_script_pct: +(100 * (1 - r.off_script)).toFixed(1), season_percentile: srow.pct?.stability ?? null, off_script_by_cause: { absence: bc.absence, blowout: bc.blowout, foul_trouble: bc.foul, choice: bc.choice }, after_loss_minus_after_win: r.after_loss != null && r.after_win != null ? +(100 * (r.after_loss - r.after_win)).toFixed(1) : null, hot_hand: r.hot, shape: sh, closing: cl, players: windows,
     games_detail: t.rotation.game_rows.map((g) => ({ gid: g.gid, date: g.date, opp: g.opp, home: g.home, margin: g.margin, off_script_share: g.share, causes: Object.fromEntries(['absence', 'blowout', 'foul_trouble', 'choice'].map((c, i) => [c, g.causes[i]])), scripted_player_minutes: g.scripted, garbage_time: g.garbage, overtime: g.ot })),
     pairs_top: t.matrix.slice(0, 12).map(([a, b, min, est, adj, poss]) => ({ a: t.names[String(a)] || a, b: t.names[String(b)] || b, minutes: min, net_sample_adjusted: est, net_luck_adjusted: adj, possessions: poss })),
     units_top: t.units5.slice(0, 8).map((u) => ({ players: u.ids.map((i) => t.names[String(i)] || i), minutes: u.min, possessions: u.poss, net: u.net, luck_adjusted: u.adj, sample_adjusted: u.est, projected_from_parts: u.proj ?? null, sum_bpm: u.sum_bpm })),

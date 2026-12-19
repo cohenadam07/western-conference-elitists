@@ -283,6 +283,8 @@ FIELD_MAP = {
                # "range_*" are CloseDefDistRange filter VALUES (not column names).
     "id":"PLAYER_ID","fga":"FGA","fga_freq":"FGA_FREQUENCY",
     "range_very_tight":"0-2 Feet - Very Tight","range_tight":"2-4 Feet - Tight",
+    # B140 (Dec 2026): Self-creation divides by the shots that have a defender distance, so it needs all four
+    "range_open":"4-6 Feet - Open","range_wide":"6+ Feet - Wide Open",
   },
   "ptdefend": {  # DefenseCategory="Less Than 6Ft"
     "id":"CLOSE_DEF_PERSON_ID","d_fga":"FGA_LT_06","fg_pct":"LT_06_PCT","plusminus":"PLUSMINUS",

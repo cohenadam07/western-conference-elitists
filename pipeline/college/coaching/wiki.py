@@ -4,6 +4,7 @@ wiki.py — the Wikipedia layer of the head-coach registry, and the coach biogra
     python3 wiki.py crawl        fetch every program's pages and every linked coach article (raw cache)
     python3 wiki.py parse        raw cache -> programs.json and coaches.json, then the coverage report
     python3 wiki.py all          both
+    python3 wiki.py coaches      the coach articles only, the team-season infoboxes' links included (after wiki_seasons.py parse)
 
 What it reads. Every ESPN team id in public/cbb/teams/<season>.json.gz. For each program:
   * "<full> men's basketball" (MediaWiki search when that title does not exist)
@@ -224,9 +225,50 @@ def crawl():
                 titles.add(r["coach_title"])
             elif r.get("coach"):
                 unlinked.add(clean_name(r["coach"]))
+    titles |= set(season_titles())
     fetch_titles(sorted(titles))
     fetch_titles(sorted(n for n in unlinked if n and n not in titles))
     log(f"crawl done: {len(titles)} linked coach titles, {len(unlinked)} unlinked names")
+
+
+def season_titles():
+    """{head coach title: {school}} the team-season articles link (wiki_seasons.py's seasons.json, when it has run).
+    Until Dec 2026 only the program pages' links were fetched and parsed, so a coach a team-season infobox linked by
+    another title had no biography, and his two ids could not be told to be one man: Jay Wright ("Jay Wright
+    (coach)", Villanova 2004-05 to 2016-17) and Frank Martin ("Frank Martin (basketball coach)", Kansas State
+    2007-09) each stayed two coaches; 175 such titles had never been fetched (B122)."""
+    p = os.path.join(OUT, "seasons.json")
+    out = {}
+    if not os.path.exists(p):
+        return out
+    P = programs()
+    for tid, by in json.load(open(p)).items():
+        school = ((P.get(tid) or {}).get("full") or (P.get(tid) or {}).get("team") or "").split(" ")[0].lower()
+        for row in by.values():
+            if row.get("coach_title"):
+                out.setdefault(row["coach_title"], set()).add(school)
+    return out
+
+
+def unfetched():
+    """Head-coach titles a program page or a team-season infobox links that the cache has never asked Wikipedia
+    for: a coach among them has no biography, so his ids cannot be told to be one man. The bundle the cloud
+    reads is not written while any is left (cloud_cbcs.py bundle)."""
+    return unfetched_from(json.load(open(os.path.join(OUT, "programs.json"))))
+
+
+def unfetched_from(progs):
+    titles = {r["coach_title"] for pr in progs.values() for r in pr["seasons"] + pr["coach_list"] if r.get("coach_title")}
+    return sorted(t for t in titles | set(season_titles()) if cached_title(t) is None)
+
+
+def coaches_only():
+    """Fetch the coach articles (program pages' links and team-season infoboxes') and parse: run after
+    wiki_seasons.py parse, which writes the infoboxes' links."""
+    progs = parse_programs()
+    titles = {r["coach_title"] for pr in progs.values() for r in pr["seasons"] + pr["coach_list"] if r.get("coach_title")}
+    fetch_titles(sorted(titles | set(season_titles())))
+    parse_all()
 
 
 # ---------------------------------------------------------------- wikitext tools
@@ -984,6 +1026,8 @@ def parse_coaches(progs):
                 titles.setdefault(r["coach_title"], set()).add(school)
             elif r.get("coach"):
                 unlinked.setdefault(clean_name(r["coach"]), set()).add(school)
+    for t, schools in season_titles().items():
+        titles.setdefault(t, set()).update(schools)
     out = {}
     for t in titles:
         rec = cached_title(t)
@@ -1038,6 +1082,8 @@ def report(progs, coaches):
         print(f"  {tid} {name}: {len(miss)} missing ({miss[0]}..{miss[-1]})")
     with_ast = sum(1 for c in coaches.values() if any(s["role"] == "assistant" for s in c["stints"]))
     print(f"biographies parsed {len(coaches)}; with assistant stints {with_ast}; resolved by name {sum(1 for c in coaches.values() if c.get('resolved_by_name'))}")
+    miss = unfetched()
+    print(f"linked head-coach titles never fetched: {len(miss)}" + (f" ({', '.join(miss[:5])}): run python3 wiki.py coaches" if miss else ""))
     checks = [("150", "2021-22"), ("150", "2022-23"), ("96", "2023-24"), ("8", "2024-25"), ("97", "2017-18"), ("41", "2023-24")]
     for tid, s in checks:
         p = progs.get(tid, {})
@@ -1060,3 +1106,5 @@ if __name__ == "__main__":
         crawl()
     if cmd in ("parse", "all"):
         parse_all()
+    if cmd == "coaches":
+        coaches_only()

@@ -127,7 +127,7 @@ function load() {
   vm.createContext(sandbox)
   const fns = ['_norm', 'prepData', 'buildIndex', 'miss', 'poolVals', 'pctRaw', 'pctOf', 'seasonTier', 'settleLive', 'settlePrev', 'settlePos', 'settleRow', 'settleEst', 'settleVal', 'settlePoolVals',
     'rowFor', 'seasonPlayers', 'byKey', 'mix', 'colorAt', 'inFt', 'word', 'fmt', 'lbSeasonPlayers', 'lbSettling', 'lbVal', 'lbEligible', 'lbLeaguePool', 'lbPoolVals', 'lbPct', 'lbEncode', 'lbSyncURL', 'lbTextColor', 'lbRender',
-    'peakEligible', 'peakWhy', 'trendPctOf', 'careerArc', 'accolades', 'openTeam', 'notYet']
+    'peakEligible', 'peakWhy', 'trendPctOf', 'careerArc', 'accolades', 'openTeam', 'notYet', 'pctShown', 'ordinal']
   const code = `(function (DATA, CFG) {
     ${grabLine(html, 'const POS_FIX_ID')}
     ${grabLine(html, 'const POS_FIX_NAME')}
@@ -160,6 +160,7 @@ function load() {
       data: DATA, cfg: CFG,
       board: function (o) { for (var k in o) LB[k] = o[k]; SETTLE_CACHE = {}; lbRender(); return document.getElementById('lbTable').innerHTML; },
       arc: function (id) { return careerArc(id); },
+      shown: function (p) { return pctShown(p); },   // a career percentile as the page prints it, 1st..99th (B49)
       honours: function (id, s) { return accolades(id, s); },
       team: function (s, t) { curSeason = s; openTeam(t); return document.getElementById('teamPanel').innerHTML; },
     };
@@ -268,7 +269,9 @@ test('a career arc, its peak and every season\'s honours are the page\'s', async
     const arc = clone(page.arc(row.id))
     assert.deepEqual(got.structured.arc.map((p) => [p.season, p.counts, p.bpm]), arc.pts.map((p) => [p.s, p.ok, p.b]), `${row.name}: arc`)
     assert.deepEqual(got.structured.peak ? got.structured.peak.season : null, arc.peak ? arc.peak.season : null, `${row.name}: peak`)
-    got.structured.arc.forEach((p, i) => { if (p.counts) assert.equal(p.bpm_position_percentile, Math.round(arc.pts[i].pct), `${row.name} ${p.season}: BPM percentile`) })
+    // The connector prints the percentile as the page's career line does, 1st..99th (B49, #192): its arc keeps
+    // the unrounded value to place the point, so compare against what the page shows, not against that.
+    got.structured.arc.forEach((p, i) => { if (p.counts) assert.equal(p.bpm_position_percentile, arc.pts[i].pct == null ? null : parseInt(page.shown(arc.pts[i].pct), 10), `${row.name} ${p.season}: BPM percentile`) })
     careers++
     seasons += arc.pts.length
   }

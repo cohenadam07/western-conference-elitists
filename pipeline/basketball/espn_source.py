@@ -223,6 +223,56 @@ def counts_in_season(g):
     return True
 
 
+# B148: the counting stats two box rows must share to be one man listed twice
+_LINE = ("min", "pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "dreb", "reb", "ast", "tov", "stl", "blk", "pf")
+
+
+def box_repeats(g):
+    """B148 (Dec 2026): box rows that repeat another. -> (ESPN ids to drop, [[ids] the plays cannot settle]).
+
+    ESPN's box sometimes lists a man twice, under two ids, with one line: 2018-19 Isaiah Canaan (18 games)
+    and Corey Brewer (8), 2019-20 Daryl Macon (3), the 29 such games in 25 seasons. Both rows counted, so the
+    box had his points twice (Phoenix 109 for its 104 on Nov 27 2018) and, in the 16 games he started, six
+    starters. NBA Coaching then took 21 of the 29 games' play-by-play for broken (pbp_ok) and dropped their
+    possessions, pace and ratings.
+
+    Two rows are one man when the team, the name (namematch.norm) and every counting stat agree, with minutes
+    on the floor. The row kept is the one the plays name, so his stints and his box line have one id: in all
+    29 the plays name exactly one. A group whose plays name none or more than one of its ids is left as it is
+    and returned (refresh_live.repeats_check names it). In each of the 29 one row's plus-minus is -1 and the
+    other's is the NBA's; in 28 the plays name the NBA's (Canaan +4 on Nov 27 2018, the repeat -1), and in
+    401071433 (MIN, Jan 30 2019) the -1 row (the NBA's is -17). Nothing in NBA Coaching reads the box's
+    plus-minus; NBA Savant's ESPN shim does, for the season in progress only, which has no repeat. Same-name
+    rows whose lines differ are not repeats: in 25 seasons, 122 such pairs, every one with at most one row
+    that has a line (Boniface N'Dong 2005-06 under two ids, one of them empty)."""
+    from collections import defaultdict
+    from namematch import norm
+    groups = defaultdict(list)
+    for b in g.get("players") or ():
+        if not b.get("dnp") and (b.get("min") or 0) > 0:
+            groups[(b.get("team"), norm(b.get("name")), tuple(b.get(k) for k in _LINE))].append(b["eid"])
+    drop, undecided, named = set(), [], None
+    for es in groups.values():
+        if len(es) < 2:
+            continue
+        if named is None:
+            named = {a for p in g.get("plays") or () for a in (p.get("ath") or ())}
+        used = [e for e in es if e in named]
+        if len(used) == 1:
+            drop |= set(es) - set(used)
+        else:
+            undecided.append(sorted(es))
+    return drop, undecided
+
+
+def without_repeats(g):
+    """The game with its box's repeated rows taken out (box_repeats); the same dict when there are none."""
+    drop, _ = box_repeats(g)
+    if not drop:
+        return g
+    return {**g, "players": [b for b in g["players"] if b["eid"] not in drop]}
+
+
 def fetch_season(season, cache_dir, through=None, workers=8, log=print):
     """Every final regular-season game so far, normalized. Cached per game in cache_dir."""
     os.makedirs(os.path.join(cache_dir, "games"), exist_ok=True)
@@ -254,7 +304,7 @@ def fetch_season(season, cache_dir, through=None, workers=8, log=print):
     games = []
     for g, d in finals:
         with gzip.open(os.path.join(cache_dir, "games", f"{g}.json.gz"), "rt") as fh:
-            games.append(json.load(fh))
+            games.append(without_repeats(json.load(fh)))       # B148
     skipped = [g for g in games if not counts_in_season(g)]
     games = [g for g in games if counts_in_season(g)]
     log(f"  ESPN: {len(games)} final games ({len(todo)} newly fetched"

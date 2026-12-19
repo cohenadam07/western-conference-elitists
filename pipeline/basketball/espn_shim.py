@@ -60,6 +60,36 @@ class NotInCloud(RuntimeError):
     pass
 
 
+# Columns a mirror answer may lack: who and where, never a number a reader counts (B45).
+def _label(col):
+    return col != "PLAYER_ID" and (col.endswith(("_ID", "_NAME", "_ABBREVIATION")) or col in ("W", "L"))
+
+
+def mirror_short(mirror_df, mac_df):
+    """The Mac's columns that a mirror answer lacks, labels aside (B45: the closest-defender bands came
+    without FGA, which cost Self-creation its season window and emptied a shot-split panel all season)."""
+    return sorted(c for c in mac_df.columns if c not in mirror_df.columns and not _label(c))
+
+
+def mirror_missing(mirror_df, mac_df):
+    """The players the Mac's copy has and a mirror answer lacks, when the two cover the same games: games played
+    agree on every player both carry. B45: the mirror's SpeedDistance (from its hustle file) lacked 8 of the Mac's
+    499 players in 2026-27, equal to the last digit on the other 491, so 8 men lost their season speed and distance.
+    If the games differ (the Mac's copy older), the mirror's fresher answer stands and this is empty."""
+    if "PLAYER_ID" not in mirror_df.columns or "PLAYER_ID" not in mac_df.columns:
+        return []
+    gp = next((c for c in ("GP", "G") if c in mirror_df.columns and c in mac_df.columns), None)
+    if gp is None:
+        return []
+    a = mirror_df.assign(PLAYER_ID=pd.to_numeric(mirror_df.PLAYER_ID, errors="coerce")).dropna(subset=["PLAYER_ID"])
+    a = a.drop_duplicates("PLAYER_ID").set_index("PLAYER_ID")[gp]
+    b = mac_df.drop_duplicates("PLAYER_ID").set_index("PLAYER_ID")[gp]
+    both = a.index.intersection(b.index)
+    if not len(both) or not (pd.to_numeric(a.loc[both]).values == pd.to_numeric(b.loc[both]).values).all():
+        return []
+    return sorted(int(x) for x in b.index.difference(a.index))
+
+
 def read_seed_key(seed_dir, key):
     """A seed table by cache key (the engine's md5 of endpoint + params + frame)."""
     import gzip, io
@@ -116,6 +146,17 @@ class Shim:
                         md = self.mirror.answer(name, params)
                     except Exception:  # noqa
                         md = None
+                    if md is not None and df is not None:
+                        # A mirror answer with fewer numbers than the Mac's copy is never used, nor one with
+                        # fewer players over the same games (B45).
+                        short = mirror_short(md, df)
+                        gone = [] if short else mirror_missing(md, df)
+                        if short:
+                            LOG.append(f"mirror short {name}: {', '.join(short)}")
+                            md = None
+                        elif gone:
+                            LOG.append(f"mirror missing {name}: {len(gone)} of the Mac's players")
+                            md = None
                     if md is not None:
                         LOG.append(f"from the mirror {name}")
                         out[fr] = md
