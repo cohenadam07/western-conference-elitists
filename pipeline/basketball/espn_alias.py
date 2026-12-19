@@ -26,6 +26,8 @@ and there are no playoff cards.
 import json
 import os
 
+import namematch as NM
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PATH = os.path.join(HERE, "seed", "espn_aliases.json")
 
@@ -61,6 +63,36 @@ def later_match(matcher, pairs, taken=frozenset()):
         return None
     nid = next(iter(later))
     return None if str(nid) in taken else nid
+
+
+def unmerge(first, name_of, card_name, keep=frozenset()):
+    """B146 (Dec 2026): the first pass can put two men on one NBA id. On his first team the name match takes
+    the one teammate with his surname before it tries first names, so ESPN's Steve Smith of 2004-05 (ESPN 781:
+    758 minutes in 53 games, 37 for Charlotte and 16 for Miami; his card is "Steven Smith", Miami) became Theron
+    Smith (2604), his Charlotte teammate, who has his own ESPN id (2181): one NBA id on two men, twice in one five
+    in 78 stints. ESPN's Charlotte lines are the NBA's for each man: 37 games and 636 minutes against Steven
+    Smith's 635.5, 33 games and 510 against Theron's 507.5.
+
+    first: {ESPN id: NBA id or None}. Where two or more ESPN ids share an NBA id and at least one of them has
+    the card's name (namematch.norm), each of the others whose name is not the card's is set to None, for
+    resolve to try on his later teams. Ids in `keep` (the alias file's, joined on evidence) are never moved,
+    and one man ESPN lists under two ids with the card's name (Isaiah Canaan 2018-19) keeps both."""
+    by = {}
+    for e, n in first.items():
+        if n is not None:
+            by.setdefault(str(n), []).append(e)
+    out = dict(first)
+    for n, es in by.items():
+        if len(es) < 2:
+            continue
+        card = NM.norm(card_name.get(n) or "")
+        exact = [e for e in es if card and NM.norm(name_of.get(e) or "") == card]
+        if not exact:
+            continue
+        for e in es:
+            if e not in exact and e not in keep:
+                out[e] = None
+    return out
 
 
 def resolve(order, first, later):

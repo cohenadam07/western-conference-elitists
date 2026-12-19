@@ -234,6 +234,8 @@ def map_ids(games, year, players, saved, alias):
             name[e] = pl["name"] or f"ESPN {e}"
             nid = next((m for m in (saved.get(str(e)), alias.get(str(e))) if m is not None and str(m) in on_cards), None)
             first[e] = nid if nid is not None else matcher.find(*pairs[e][0])
+    aliased = {e for e in first if alias.get(str(e)) is not None and first[e] == alias.get(str(e))}
+    first = EA.unmerge(first, name, {str(p["id"]): p["name"] for p in players}, aliased)
     got = EA.resolve(list(first), first, lambda e, taken: EA.later_match(matcher, pairs[e], taken))
     idmap, unmapped = {}, {}
     for e, nid in got.items():
