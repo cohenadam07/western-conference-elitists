@@ -8,12 +8,13 @@
   'use strict'
   const COL = { id: 0, name: 1, team: 2, pos: 3, cls: 4, age: 5, ht: 6, wt: 7, gp: 8, gs: 9, min: 10, qual: 11, conf: 12, head: 13, jersey: 14, home: 15, stars: 16, rrank: 17, hs: 18 }
   const ok = (v) => v !== null && v !== undefined && Number.isFinite(+v)
-  /* The surname, never a suffix: "Patrick Ngongba II" is Ngongba, "Deron Rippey Jr." is Rippey. */
+  /* The surname, never a suffix: "Patrick Ngongba II" is Ngongba, "Deron Rippey Jr." is Rippey, and "Wesley Cardet, Jr."
+     is Cardet, not "Cardet," (until Dec 2026 his units read "Joseph, Floyd, Cardet,, Pierre, Essandoko"). */
   const SUFFIX = /^(jr|sr|ii|iii|iv|v)\.?$/i
   function surname(name) {
     const w = String(name || '').trim().split(/\s+/)
     while (w.length > 1 && SUFFIX.test(w[w.length - 1])) w.pop()
-    return w[w.length - 1] || ''
+    return (w[w.length - 1] || '').replace(/,+$/, '')
   }
 
   function pct(values, v, lower) {
@@ -149,6 +150,18 @@
     return { min: t.sec / 60, poss: t.p, ortg, drtg, net: ortg === null || drtg === null ? null : ortg - drtg }
   }
 
+  /* B57 (Dec 2026): how much of a team's season its lineups cover. Units, pairs and With/Without come only from D1
+     games whose play-by-play places all ten men (lineup_ok), garbage time out, and until Dec 2026 nothing said so:
+     a team's lineups read as its season from 8 of its 31 D1 games (2024-25, 24% of its minutes; the mean 80% that
+     season, 91% in 2025-26). results rows: [gid, date, opp, home, neutral, pts, opp pts, non_d1, postseason, ot,
+     lineup_ok]; a D1 game is 40 minutes and 5 an overtime. */
+  function coverage(T) {
+    const d1 = (T.results || []).filter((g) => !g[7])
+    const total = d1.reduce((a, g) => a + 40 + 5 * (g[9] || 0), 0)
+    const minutes = (T.fives || []).reduce((a, f) => a + f[1], 0) / 60
+    return { games: d1.filter((g) => g[10]).length, d1_games: d1.length, minutes, d1_minutes: total, share: total ? minutes / total : null }
+  }
+
   const nth = (n) => { const v = n % 100; return n + (['th', 'st', 'nd', 'rd'][(v - 20) % 10] || ['th', 'st', 'nd', 'rd'][v] || 'th') }
 
   /* Part 2. The possession-weighted strength of the defenses he played, as a rank in his position. */
@@ -231,5 +244,5 @@
   }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, likely, display, row, withWithout }
+  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, likely, display, row, withWithout, coverage }
 })
