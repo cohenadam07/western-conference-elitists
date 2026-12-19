@@ -59,7 +59,7 @@ const fetchJSON = async (p) => { const r = await fetch(p, {cache:'no-cache'}); i
 const nameOf = id => (IDX.tree.nodes[id]?.name) || (IDX.coaches.find(c => c.id === id)?.name) || id;
 // the surname, never a suffix (CBB Savant's surname(), savant-cbb.js): "Patrick Ngongba II" is Ngongba, not II
 const LAST_SUFFIX = /^(jr|sr|ii|iii|iv|v)\.?$/i;
-const last = n => { const w = String(n || '').trim().split(/\s+/); while (w.length > 1 && LAST_SUFFIX.test(w[w.length - 1])) w.pop(); return w[w.length - 1] || ''; };
+const last = n => { const w = String(n || '').trim().split(/\s+/); while (w.length > 1 && LAST_SUFFIX.test(w[w.length - 1])) w.pop(); return (w[w.length - 1] || '').replace(/,+$/, ''); };   // "Wesley Cardet, Jr." is Cardet, not "Cardet," (Dec 2026)
 // a chart's or a unit's labels: surnames, with a first initial where two in the same set share one, and the
 // whole first name where the initials match too (CBB Savant's unitNames, savant-cbb.js): Duke 2025-26 has
 // Cameron and Cayden Boozer, so "Cameron Boozer, Cayden Boozer", never "Boozer, Boozer"
