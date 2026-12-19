@@ -5,7 +5,7 @@ Both matched an ESPN id once, on the first team it appeared for in the season, a
 Murray (ESPN "Ronald Murray") began 2005-06 in Seattle and the archive lists him in Cleveland, so he
 was "e1777" for 89 games; Walter Herrmann is "Walter Herrmann Heinrich" to ESPN. espn_alias.py tries
 the later teams when the first finds no one, and seed/espn_aliases.json joins three names on their
-games and minutes.
+games and minutes. B142: the team-season files that hold a stand-in id get the same order every run.
 
     python3 pipeline/basketball/tests_b141.py
 """
@@ -132,6 +132,38 @@ class History(unittest.TestCase):
     def test_a_miss_is_named_by_his_first_appearance(self):
         games = [hist_game(("5", "Nobody Here", "SEA")), hist_game(("5", "Nobody Here", "CLE"))]
         self.assertEqual(H.idmap_for(games, ARCHIVE_0506), ({}, ["Nobody Here (SEA)"]))
+
+
+class FileOrder(unittest.TestCase):
+    """B142: a team-season file with a stand-in id was rewritten every run, in a new order."""
+    ROWS, MEN, ONOFF = [2436, "e1777", 1628983, 9], [9, "e3058", 201632, 2436], ["e3478", 1628983, 77]
+
+    def run_with_seed(self, seed, rows, men, onoff):
+        import subprocess
+        code = ("import sys, json; sys.path[:0] = [%r]; import build; "
+                "print(json.dumps(build.file_ids(%r, %r, %r)))" % (os.path.join(HERE, "coaching"), rows, men, onoff))
+        env = dict(os.environ, PYTHONHASHSEED=str(seed))
+        return json.loads(subprocess.run([sys.executable, "-W", "ignore", "-c", code], env=env, capture_output=True, text=True, check=True).stdout.splitlines()[-1])
+
+    def test_the_same_order_whatever_the_hash_seed(self):
+        got = {tuple(self.run_with_seed(seed, self.ROWS, self.MEN, self.ONOFF)) for seed in (0, 1, 2, 3, 4, 5)}
+        self.assertEqual(len(got), 1, got)
+        self.assertEqual(list(got)[0][-3:], ("e1777", "e3058", "e3478"))
+
+    def test_a_file_without_a_stand_in_keeps_its_order(self):
+        import build as BLD
+        rows, men, onoff = [1630000 + 7 * k for k in range(40)], [1630000 + 7 * k for k in range(0, 40, 3)] + [64, 8], [1630007, 2, 1630000 + 512]
+        self.assertEqual(BLD.file_ids(rows, men, onoff), list(set(rows) | set(men) | set(onoff)))
+
+    def test_every_id_once(self):
+        import build as BLD
+        got = BLD.file_ids(self.ROWS, self.MEN, self.ONOFF)
+        self.assertEqual(sorted(map(str, got)), sorted({str(i) for i in self.ROWS + self.MEN + self.ONOFF}))
+
+    def test_the_build_uses_it(self):
+        src = open(os.path.join(HERE, "coaching", "build.py")).read()
+        self.assertIn("for pid in file_ids(", src)
+        self.assertNotIn('ids = {row["id"] for row in r["rows"]} | set(', src)
 
 
 if __name__ == "__main__":
