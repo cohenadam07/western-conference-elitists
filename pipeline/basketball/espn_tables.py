@@ -381,6 +381,54 @@ def _batch_five(on_t, subs, rest, team, team_of):
     return cur_t
 
 
+def _first_word(rest, team, team_of, to_next_sub=False):
+    """Each man of `team` whom the plays `rest` name, and what his first mention there says he was when they begin:
+    "on" (he acts, or a substitution takes him out) or "off" (a substitution brings him in). A bench technical is
+    not a mention; a substitution neither whole nor a half (sub_pair) is skipped. `to_next_sub`: read only up to
+    and including the next substitution by either team, the next dead ball at which a change could have gone
+    unlogged."""
+    first = {}
+    for p in rest:
+        tid = int(p.get("tid") or 0)
+        if tid in BENCH_IDS:
+            continue
+        ids = [a for a in (p.get("ath") or []) if team_of.get(a) == team]
+        if tid == SUB_ID:
+            pair = sub_pair(p, ids)
+            if pair is not None:
+                if pair[0]:
+                    first.setdefault(pair[0], "off")
+                if pair[1]:
+                    first.setdefault(pair[1], "on")
+            if to_next_sub:
+                break
+            continue
+        for a in ids:
+            first.setdefault(a, "on")
+    return first
+
+
+def _undo_contradicted(five, last, rest, team, team_of):
+    """B156 (Dec 2026): a team's five after a batch of substitutions at one clock, with the moves the period's later
+    plays contradict on both sides undone: a man the batch put on (his last word in it is "in") whose next mention
+    is being brought in, so he was off, and a man the batch took off whose next mention has him on the floor (he
+    acts, or is taken out). Undone only when there are as many of one as of the other. MIL at DET, Nov 27 2026,
+    12:00 of the 3rd: "AJ Green enters the game for Tyler Herro", then Herro plays the whole quarter and Green is
+    brought in again at 0:24.8 (Herro had 23.1 stint minutes against the box's 35, Green 16.7 against 5);
+    Detroit's halftime batch at the same clock nets Paul Reed on, whose next mention brings him in at 4:07, and
+    Javonte Green off, who is taken out at 10:32. The man taken off must be seen on the floor before the next
+    substitution by either team: at that dead ball a change could have gone unlogged (IND, Mar 26 2004: "Anthony
+    Johnson enters the game for Al Harrington" at 4:22 of the 4th, Harrington next seen at 1:58, after an
+    Orlando substitution at 2:35, and the box gives him 37 minutes, not the 40.5 undoing it would). Counted over the Mac's ESPN cache: 422 whole substitutions
+    contradicted on both sides in 1.43 million (2002-03 to 2026-27), 13 in 2026-27's first 342 games."""
+    first, soon = _first_word(rest, team, team_of), _first_word(rest, team, team_of, to_next_sub=True)
+    cin = [a for a in sorted(five) if last.get(a) == "in" and first.get(a) == "off"]
+    cout = [a for a in sorted(last) if last[a] == "out" and a not in five and soon.get(a) == "on"]
+    if cin and len(cin) == len(cout):
+        return (set(five) - set(cin)) | set(cout)
+    return set(five)
+
+
 def _complete_halves(net, last, whole, rest, team, team_of):
     """B155: a team's five after a batch at one clock with half substitutions (half_sub) that does not net to five:
     a man came in or went out whom ESPN left blank. Who he was, from the period's later plays (`rest`): each
@@ -392,23 +440,7 @@ def _complete_halves(net, last, whole, rest, team, team_of):
     contradict is undone (LAL, Oct 20 2017, 7:31 of the 4th: "enters the game for Jordan Clarkson", and Clarkson
     is taken out again at 1:35 without coming back in). None when the plays don't settle it (the batch then
     reads as before)."""
-    first = {}
-    for p in rest:
-        tid = int(p.get("tid") or 0)
-        if tid in BENCH_IDS:
-            continue
-        ids = [a for a in (p.get("ath") or []) if team_of.get(a) == team]
-        if tid == SUB_ID:
-            pair = sub_pair(p, ids)
-            if pair is None:
-                continue
-            if pair[0]:
-                first.setdefault(pair[0], "off")
-            if pair[1]:
-                first.setdefault(pair[1], "on")
-            continue
-        for a in ids:
-            first.setdefault(a, "on")
+    first = _first_word(rest, team, team_of)
     if len(net) < 5:
         cand = [a for a, v in first.items() if v == "on" and a not in net and not (a in whole and last.get(a) == "out")]
         return set(net) | set(cand[:5 - len(net)]) if len(cand) >= 5 - len(net) else None
@@ -430,6 +462,25 @@ def unsettled_halves(pg, tol=1.0):
                and abs((pg["seconds"].get(b["eid"], 0) or 0) / 60 - (b.get("min") or 0)) > tol]
         if off:
             out.append((str(g.get("gid")), g.get("date"), team, period, clock, off))
+    return out
+
+
+def minutes_gaps(pg, tol=3.0):
+    """B156's nightly check: every man with box minutes whose stint minutes miss ESPN's box by more than `tol`
+    minutes (the box rounds to whole minutes). A parse_game result `pg`, with its game under "g" as SeasonTables
+    keeps it. Measured Dec 2026 on 2026-27's first 342 games, before B156: Tyler Herro (35 in the box, 23.1 in
+    the stints), AJ Green (5, 16.7), Paul Reed (23, 30.9), Javonte Green (28, 19.6), Ronald Holland II (20,
+    25.9), Brayden Burries, Ryan Rollins and Daniss Jenkins, all MIL at DET Nov 27 2026, and Ryan Kalkbrenner
+    (19, 22.1), CHA at BKN Nov 4 2026; after it, none. -> [(gid, date, name, team, box minutes, stint minutes)]."""
+    g = pg["g"]
+    out = []
+    for b in g.get("players") or ():
+        box = b.get("min") or 0
+        if box <= 0:
+            continue
+        stint = round((pg["seconds"].get(b["eid"], 0) or 0) / 60, 1)
+        if abs(stint - box) > tol:
+            out.append((str(g.get("gid")), g.get("date"), b.get("name"), b.get("team"), box, stint))
     return out
 
 
@@ -816,17 +867,15 @@ def parse_game(g):
                     if not last:
                         continue
                     net = (on[t] - {a for a, v in last.items() if v == "out"}) | {a for a, v in last.items() if v == "in"}
-                    if len(net) == 5:
-                        new[t] = net
-                        continue
-                    if halves:
-                        got = _complete_halves(net, last, whole, pplays[k:], t, team_of)
-                        if got is not None:
-                            new[t] = got
-                            continue
-                        unsettled.append((period, clock, t))
-                    if subs:
-                        new[t] = _batch_five(on[t], subs, pplays[k:], t, team_of)
+                    five = net if len(net) == 5 else None
+                    if five is None and halves:
+                        five = _complete_halves(net, last, whole, pplays[k:], t, team_of)
+                        if five is None:
+                            unsettled.append((period, clock, t))
+                    if five is None and subs:
+                        five = _batch_five(on[t], subs, pplays[k:], t, team_of)
+                    if five is not None:
+                        new[t] = _undo_contradicted(five, last, pplays[k:], t, team_of)     # B156
                 if any(new[t] != on[t] for t in on):
                     on = new
                     cur.end = clock
