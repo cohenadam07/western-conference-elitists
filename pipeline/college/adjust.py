@@ -43,10 +43,13 @@ MIN_TEST = 100
 
 
 # The raw rate (aggregate.rates) divides by the season total of its count, unclipped, and has no value unless that
-# total is above zero. Two counts are clipped at zero game by game for the fit. A lineup fault can leave a game at
-# -1 (his own makes above his team's while he was on the floor), so a +1 game and a -1 game net to no raw value
-# while the clipped total still gave an adjusted one (B132, Dec 2026: one 2026-27 assist %, garbage time in, which
-# stopped that morning's refresh at the gate). A player has an adjusted value only where his raw one exists.
+# total is above zero. Two counts are clipped at zero game by game for the fit. astd is an estimate, not a lineup
+# count: his minutes share of the team's makes (aggregate.counts: seat x team FGM, the Basketball-Reference assist %
+# denominator) less his own makes, so a short stint in which he outscores his share goes below zero. That is normal
+# (2026-27, garbage time in: 120 player-games, median 1 minute, longest 10), not a fault. Yssam Moungalla made a basket
+# in a game the box lists at 0 minutes (-1) and had +0.75 in his other: no raw value, but the clipped total gave an
+# adjusted one (B132, Dec 2026; it stopped that morning's refresh at the gate). An adjusted value exists only where
+# its raw one does.
 NET = {"astd": ("Tfgm", "fgm"), "blkd": ("Ofga", "Ofg3a")}
 
 
