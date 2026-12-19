@@ -406,6 +406,34 @@ def prepare(season, cache_dir, public_dir, through=None, games=None, log=print, 
     return games, tables, rosters, idmap
 
 
+def blank_gate(doc, season, out_dir, alarm):
+    """B45: a stat with last-N values and (almost) no season values was lost on the way; the season window holds
+    every game the others do. Reads the files this run just wrote under out_dir. Published either way: the alarm
+    says which, and a failure of the check itself is an alarm too, never a failed refresh."""
+    try:
+        import blank_windows as BW
+        import ext_files as XFL
+        rd = lambda p: json.load(open(p)) if os.path.exists(p) else None  # noqa: E731
+        for msg in BW.check(doc, rd(XFL.season_path(out_dir, season)), rd(XFL.panels_path(out_dir, season)), season):
+            alarm(f"blank season window: {msg}")
+    except Exception as e:  # noqa
+        alarm(f"blank season window: the check failed ({repr(e)[:160]})")
+
+
+def report_short(log, alarm):
+    """B45: a mirror answer with fewer numbers than the Mac's copy was set aside (espn_shim); the data is right
+    tonight, but the fallback for a night the Mac is off is broken, so it is an alarm."""
+    short = sorted({x for x in log if x.startswith("mirror short")})
+    if short:
+        alarm("the public mirror answered with fewer columns than the Mac's copy, so the Mac's was used: "
+              + "; ".join(x.split(" ", 2)[2] for x in short))
+    # fewer players over the same games: the Mac's copy answered in full, so a note, not an alarm
+    gone = sorted({x for x in log if x.startswith("mirror missing")})
+    if gone:
+        print("::warning::the public mirror lacked players the Mac's copy has, so the Mac's was used: "
+              + "; ".join(x.split(" ", 2)[2] for x in gone))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("season", nargs="?", default=C.SEASON)
@@ -497,13 +525,7 @@ def main():
             d["tracking"] = {"through": man.get("through"), "uploaded": man.get("generated")}
         import safe_io
         safe_io.write_text(R.OUT, R.strict_json(d))
-        # B45: a stat with last-N values and no season values was lost on the way (the season window
-        # holds every game the others do). Published either way; the alarm says which.
-        import blank_windows as BW
-        import ext_files as XFL
-        rd = lambda p: json.load(open(p)) if os.path.exists(p) else None  # noqa: E731
-        for msg in BW.check(d, rd(XFL.season_path("out", season)), rd(XFL.panels_path("out", season)), season):
-            alarm(f"blank season window: {msg}")
+        blank_gate(d, season, "out", alarm)
     if SH.LOG:
         un = sorted({x for x in SH.LOG if x.startswith("unavailable")})
         if un:
@@ -511,10 +533,7 @@ def main():
         mac = sorted({x for x in SH.LOG if x.startswith("from the Mac")})
         if mac:
             print(f"  from the Mac's upload: {', '.join(u.split(' ', 3)[3] for u in mac)}")
-        short = sorted({x for x in SH.LOG if x.startswith("mirror short")})
-        if short:
-            alarm("the public mirror answered with fewer columns than the Mac's copy, so the Mac's was used: "
-                  + "; ".join(x.split(" ", 2)[2] for x in short))
+        report_short(SH.LOG, alarm)
         mi = sorted({x for x in SH.LOG if x.startswith("from the mirror")})
         if mi:
             print(f"  from the public mirror: {', '.join(u.split(' ', 3)[3] for u in mi)}")

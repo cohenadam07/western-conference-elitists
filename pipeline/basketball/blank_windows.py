@@ -12,7 +12,10 @@ Run after the refresh writes its files (cloud_refresh.py raises an alarm for eac
     savant(doc, season)   savant-current.json: players' m[key][window]
     ext(doc)              savant-ext/s/<season>.json: keys, players {id: {window: [cell, ...]}}
     panels(doc)           savant-ext/panels/<season>.json: the shot splits' four parts
-A stat counts as present in a window once MIN players carry it, so a lone row is not a pattern.
+A shorter window is compared once MIN players carry it. The season must carry at least as many players as
+every shorter window, and each shot split as many as the fullest: measured over 47 archived seasons, both hold
+everywhere except 2026-27, where the misses are this bug's (selfcr, the def split, and the mirror's speed and
+distance table, 491 players to the Mac's 499).
 """
 from collections import Counter, defaultdict
 
@@ -23,11 +26,11 @@ SPLITS = ("drib", "touch", "clock", "def")   # ext_engine's shot splits (ext_con
 def _gaps(counts):
     out = []
     for key, c in sorted(counts.items()):
-        if c.get("season"):
-            continue
-        short = {w: n for w, n in c.items() if w != "season" and n >= MIN}
+        n = c.get("season", 0)
+        short = {w: m for w, m in c.items() if w != "season" and m >= MIN and m > n}
         if short:
-            out.append(f"{key}: no season values while " + ", ".join(f"{w} has {n} players" for w, n in sorted(short.items())))
+            out.append(f"{key}: {'no' if not n else f'{n} players with'} season values while "
+                       + ", ".join(f"{w} has {m} players" for w, m in sorted(short.items())))
     return out
 
 
@@ -62,7 +65,7 @@ def panels(doc):
     full = max((c[s] for s in SPLITS), default=0)
     if full < MIN:
         return []
-    return [f"shot splits: {s} is empty for every player while another split has {full}" for s in SPLITS if not c[s]]
+    return [f"shot splits: {s} has {c[s] or 'no'} players while another split has {full}" for s in SPLITS if c[s] < full]
 
 
 def check(savant_doc, ext_doc, panels_doc, season):
