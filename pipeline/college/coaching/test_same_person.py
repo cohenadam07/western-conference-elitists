@@ -60,5 +60,55 @@ class SamePerson(unittest.TestCase):
         self.assertEqual(out["cts"], {"1|b": 1})
 
 
+class KeptCoachKeepsHisOwnFields(unittest.TestCase):
+    """Dec 18 2026: the merged-away id's name won whenever it came first in the file (Mike White as "Michael White")."""
+    def test_load_keeps_the_kept_coach_s_name(self):
+        import tempfile
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "wiki"))
+        coaches = {"michael-white": dict(id="michael-white", name="Michael White", wiki="Michael White (basketball)", born=None, teams=["1"]),
+                   "mike-white": dict(id="mike-white", name="Mike White", wiki="Mike White (basketball)", born=None, teams=["2"])}
+        seasons = {"1|2010-11": [dict(coach="michael-white")], "2|2011-12": [dict(coach="mike-white")], "2|2012-13": [dict(coach="mike-white")]}
+        json.dump(dict(coaches=coaches, seasons=seasons), open(os.path.join(d, "registry.json"), "w"))
+        json.dump({"Michael White (basketball)": dict(resolved_title="Mike White (basketball)"),
+                   "Mike White (basketball)": dict(resolved_title="Mike White (basketball)", born="1977-01-01")},
+                  open(os.path.join(d, "wiki", "coaches.json"), "w"))
+        was = RG.OUT
+        RG.OUT = d
+        try:
+            r = RG.load()
+        finally:
+            RG.OUT = was
+        self.assertEqual(r["moved"], {"michael-white": "mike-white"})
+        self.assertEqual(list(r["coaches"]), ["mike-white"])
+        self.assertEqual(r["coaches"]["mike-white"]["name"], "Mike White")
+        self.assertEqual(r["coaches"]["mike-white"]["wiki"], "Mike White (basketball)")
+        self.assertEqual(r["coaches"]["mike-white"]["teams"], ["1", "2"])
+        self.assertEqual(r["seasons"]["1|2010-11"][0]["coach"], "mike-white")
+        self.assertEqual(RG.by_title(r["coaches"]), {"Mike White (basketball)": "mike-white", "Michael White (basketball)": "mike-white"})
+
+
+class SeasonInfoboxTitlesGetABiography(unittest.TestCase):
+    """B122: a coach the team-season infoboxes link by a title the program pages never use had no biography, so
+    his two ids stayed two coaches (Jay Wright, "Jay Wright (coach)"; Frank Martin, "Frank Martin (basketball coach)")."""
+    def test_parse_reads_the_infobox_titles(self):
+        import tempfile
+        import wiki as W
+        d = tempfile.mkdtemp()
+        json.dump({"222": {"2004-05": dict(coach="Jay Wright", coach_title="Jay Wright (coach)")}}, open(os.path.join(d, "seasons.json"), "w"))
+        saved = W.OUT, W.cached_title, W.parse_bio, W.programs
+        W.OUT = d
+        W.cached_title = lambda t: dict(requested=t, resolved="Jay Wright", wikitext="{{Infobox}}")
+        W.parse_bio = lambda t, rec: dict(name="Jay Wright", resolved_title=rec["resolved"], born="1961-12-24", stints=[])
+        W.programs = lambda: {"222": dict(name="Villanova", full="Villanova Wildcats")}
+        try:
+            out = W.parse_coaches({})
+            self.assertEqual(out["Jay Wright (coach)"]["resolved_title"], "Jay Wright")
+            W.cached_title = lambda t: None
+            self.assertEqual(W.unfetched_from({}), ["Jay Wright (coach)"])
+        finally:
+            W.OUT, W.cached_title, W.parse_bio, W.programs = saved
+
+
 if __name__ == "__main__":
     unittest.main()

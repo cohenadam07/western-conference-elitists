@@ -622,6 +622,46 @@ def pct(values, v, lower=False):
     return int(round(100 - p if lower else p))
 
 
+def nearest(df, feats, current):
+    """{(player, season): his five nearest player-seasons} over df (one row per qualified player-season: e, s, pos,
+    age, name, team and the feats). Same position, within a year of age, another player, and (B55, Dec 2026) never a
+    season in progress: its numbers move every night, and a finished season's comps moved with them (5,020 of them
+    were 2026-27 seasons, some nine games old, on Dec 18). A player of the season in progress is compared with
+    finished seasons only.
+    The scales are still every qualified player-season's, the live season's included (each stat's mean and spread,
+    and the median distance a match is read against), so a finished season's matches still move a little as the
+    season goes on. Measured Dec 18 2026 and left: on the finished seasons' scales alone 5,317 more finished
+    player-seasons would change comps and 12,678 more would move a match by 0.01 or 0.02, a change of what the
+    match is read against rather than this bug."""
+    df = df.copy()
+    done = df.s.values != current
+    for k in feats:
+        c = pd.to_numeric(df[k], errors="coerce")
+        m, sd = c.mean(), c.std()
+        df[k] = ((c - m) / sd).fillna(0.0) if sd and np.isfinite(sd) else 0.0
+    X = df[list(feats)].values
+    comps = {}
+    W = np.array(list(feats.values()))
+    for pos in ("Guard", "Wing", "Big"):
+        ii = np.where(df.pos.values == pos)[0]
+        for a in range(0, len(ii), 500):
+            batch = ii[a:a + 500]
+            D = np.sqrt((((X[batch, None, :] - X[ii][None, :, :]) ** 2) * W).sum(axis=2) / W.sum())
+            for bi_, i in enumerate(batch):
+                age = df.age.values[i]
+                typ = float(np.median(D[bi_])) or 1.0
+                ok = (np.abs(df.age.values[ii] - age) <= 1.0) & (df.e.values[ii] != df.e.values[i]) & done[ii]
+                dist = np.where(ok, D[bi_], np.inf)
+                top = np.argsort(dist, kind="stable")[:5]
+                comps[(df.e.values[i], df.s.values[i])] = [[df.e.values[ii][j], df.name.values[ii][j], df.s.values[ii][j], df.team.values[ii][j], rnd(max(0.0, 1 - dist[j] / typ), 2)] for j in top if np.isfinite(dist[j])]
+    return comps
+
+
+def comps_from(comps, season):
+    """The (player, season, comp) whose comp is a player-season of `season`."""
+    return [(e, s, c[1]) for (e, s), cs in comps.items() for c in cs if c[2] == season]
+
+
 def careers(contexts, public, log):
     """Each man's seasons with percentiles vs D1 at his position (raw), and his nearest comps."""
     rows = defaultdict(list)
@@ -644,7 +684,6 @@ def careers(contexts, public, log):
                     r["v"][k] = [v, pct(ref[k], v, st.lower) if len(ref[k]) >= C.MIN_POOL else None]
                 rows[p[0]].append(r)
                 bio[p[0]] = [p[1], p[6], p[7]]
-    comps = {}
     # Comps (Nov 2026 rework). Opponent-adjusted rates where a stat has them, plus box impact (how
     # good) and the defenses faced (what level), weighted, so a high-major star's neighbours are
     # players of his calibre and schedule, not low-major lookalikes. The match is 0-1: 1 - distance
@@ -662,25 +701,10 @@ def careers(contexts, public, log):
                     arr = v.get("a") or v.get("r") or [None] * len(P)
                     vals.append(arr[i])
                 allrows.append([p[0], season, p[3], p[5], p[1], p[2]] + vals)
-    df = pd.DataFrame(allrows, columns=["e", "s", "pos", "age", "name", "team"] + list(feats))
-    for k in feats:
-        c = pd.to_numeric(df[k], errors="coerce")
-        m, sd = c.mean(), c.std()
-        df[k] = ((c - m) / sd).fillna(0.0) if sd and np.isfinite(sd) else 0.0
-    X = df[list(feats)].values
-    W = np.array(list(feats.values()))
-    for pos in ("Guard", "Wing", "Big"):
-        ii = np.where(df.pos.values == pos)[0]
-        for a in range(0, len(ii), 500):
-            batch = ii[a:a + 500]
-            D = np.sqrt((((X[batch, None, :] - X[ii][None, :, :]) ** 2) * W).sum(axis=2) / W.sum())
-            for bi_, i in enumerate(batch):
-                age = df.age.values[i]
-                typ = float(np.median(D[bi_])) or 1.0
-                ok = (np.abs(df.age.values[ii] - age) <= 1.0) & (df.e.values[ii] != df.e.values[i])
-                dist = np.where(ok, D[bi_], np.inf)
-                top = np.argsort(dist, kind="stable")[:5]
-                comps[(df.e.values[i], df.s.values[i])] = [[df.e.values[ii][j], df.name.values[ii][j], df.s.values[ii][j], df.team.values[ii][j], rnd(max(0.0, 1 - dist[j] / typ), 2)] for j in top if np.isfinite(dist[j])]
+    comps = nearest(pd.DataFrame(allrows, columns=["e", "s", "pos", "age", "name", "team"] + list(feats)), feats, C.CURRENT)
+    late = comps_from(comps, C.CURRENT)
+    if late:
+        raise SystemExit(f"comps: {len(late)} player-seasons compared with the season in progress, e.g. {late[:3]} (B55)")
     shards = defaultdict(dict)
     for e, r in rows.items():
         r.sort(key=lambda x: x["s"])
