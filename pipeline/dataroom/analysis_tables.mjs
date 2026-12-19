@@ -278,7 +278,7 @@ export const MORE = (start) => ({
       stat: def('The stat\'s key, as savant_query and nba_leaderboard take it.', 'text', 'NBA Savant', '1979-80'),
       value: def('The stat\'s value for the season, in the unit column\'s unit.', 'see unit', 'NBA Savant', '1979-80'),
       pct_league: def('The page\'s percentile against every qualified player that season (1-99, higher is better).', 'percentile', 'NBA Savant', '1979-80', 'Null where the page ranks no pool for it.'),
-      pct_position: def('The page\'s percentile against qualified players at his position (Guard, Wing, Big) that season.', 'percentile', 'NBA Savant', '1979-80'),
+      pct_position: def('The page\'s percentile against qualified players at his position (Guard, Wing, Forward or Center) that season.', 'percentile', 'NBA Savant', '1979-80'),
       low_sample: def('True when his sample is under the stat\'s stabilization threshold (the hatched bar on the page).', 'flag', 'NBA Savant', '1979-80'),
       lower_better: def('True when a lower value is the better mark; null for a context stat with no better direction.', 'flag', 'NBA Savant', '1979-80'),
       qualified: def('The page\'s qualified flag for the player-season (in the percentile pools).', 'flag', 'NBA Savant', '1979-80'),
