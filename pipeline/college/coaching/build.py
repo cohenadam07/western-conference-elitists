@@ -748,6 +748,10 @@ def pass_two(bundles, I, public):
         cv = careers.get(cid, {})
         stats = {k: dict(v=x[0], n=x[1], seasons=x[2], pct=cpct.get(cid, {}).get(k), pool=cpools.get(k), **({"sum": x[3]} if len(x) > 3 else {})) for k, x in cv.items()}
         tot_w = sum(x["w"] or 0 for x in rs)
+        # B129 (Dec 2026): seasons with a W-L on file. The totals add up only those, and until then nothing said so:
+        # Jay Wright read 519-197 over 28 seasons (his 7 at Hofstra have no record here; the books say 642-282) and
+        # Ray Meyer 0-0 over 42. 1,950 of 4,285 coaches have a season without one.
+        rec_seasons = len({x["season"] for x in rs if x.get("w") is not None})
         tot_l = sum(x["l"] or 0 for x in rs)
         ncaa_apps = [x for x in rs if x.get("seed")]
         titles = sum(1 for x in rs if x.get("ncaa") == "CH")
@@ -787,7 +791,7 @@ def pass_two(bundles, I, public):
                    records=rs, assistant=[dict(season=st[0], team=st[1], role=st[2], src=st[3], heads=head_ts.get((st[0], st[1]), [])) for st in sorted(set(ast.get(cid, [])))],
                    stints=stints, seasons=seasons_out,
                    career=dict(eligible=cid in eligible, stats=stats, g=sum(x["g"] or 0 for x in rs if x["g"]), w=tot_w, l=tot_l,
-                               all_time=dict(w=tot_w, l=tot_l, g=tot_w + tot_l, seasons=len({x["season"] for x in rs}), first=rs[0]["season"] if rs else None,
+                               all_time=dict(w=tot_w, l=tot_l, g=tot_w + tot_l, seasons=len({x["season"] for x in rs}), rec_seasons=rec_seasons, first=rs[0]["season"] if rs else None,
                                              last=rs[-1]["season"] if rs else None, ncaa=len(ncaa_apps), ncaa_w=sum(x.get("ncaa_w") or 0 for x in ncaa_apps),
                                              f4=f4, titles=titles)),
                    player_names=pnames, fingerprint=fp.get(cid, {}), comps=[[b, d, cl, coaches.get(b, {}).get("name")] for b, d, cl in comp.get(cid, [])],
@@ -796,7 +800,7 @@ def pass_two(bundles, I, public):
         staff_counts_hold(doc)
         dump(os.path.join(public, "cbcs", "c", f"{cid}.json.gz"), doc, gz=True)
         idx_rows.append(dict(id=cid, name=info["name"], g=sum(c["g"] for c in cs), w=sum(c["w"] for c in cs), l=sum(c["l"] for c in cs), seasons=len({c["season"] for c in cs}),
-                             all_g=tot_w + tot_l, all_w=tot_w, all_l=tot_l, all_seasons=len({x["season"] for x in rs}), first=rs[0]["season"] if rs else None,
+                             all_g=tot_w + tot_l, all_w=tot_w, all_l=tot_l, all_seasons=len({x["season"] for x in rs}), all_rec_seasons=rec_seasons, first=rs[0]["season"] if rs else None,
                              last=rs[-1]["season"] if rs else None, teams=sorted({x["team"] for x in rs}), active=any(x["season"] == CURRENT for x in rs),
                              eligible=cid in eligible, hc=bool(rs), assistant=cid in ast, ncaa=len(ncaa_apps), titles=titles, espn=info.get("espn")))
     # an id merged into another (B108) keeps a page that sends its links to the kept one

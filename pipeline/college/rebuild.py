@@ -14,8 +14,8 @@ Nothing here changes the counts above: it only records what the possession logic
 
 Why this is not espn_tables.parse_game. That parser reads the NBA's feed; the college feed differs
 in every place it leans on:
-  * one free-throw type (540) for every free throw, with no "1 of 2", so the last shot of a trip
-    is found by looking ahead along the clock
+  * one free-throw type (540) for every free throw, with no "1 of 2" before 2026-27, so the last shot
+    of a trip is found by looking ahead along the clock (and, where the text names the shot, by it: B58)
   * one turnover type (598), and steals (607) and blocks (618) as their own events
   * substitutions are two events, one man each ("X subbing out", "Y subbing in")
   * "Deadball Team Rebound" (449), which means nothing for possession
@@ -53,12 +53,14 @@ game: (lead - 3 ± 0.5)² > seconds left, +0.5 if the leader has the ball. Flagg
 tallied separately: they stay in totals and leave the default percentiles.
 """
 import math
+import re
 from collections import defaultdict
 
 SUB, JUMP, OREB, DREB, DEADREB, STEAL, BLOCK, FT = "584", "615", "586", "587", "449", "607", "618", "540"
 TOV, PFOUL, TFOUL = "598", "519", "521"
 END_IDS = {"412", "402"}
 NON_ACTION = {"580", "579", "578", "216", "215"}  # timeouts, challenges
+FT_OF = re.compile(r"free throw (\d) of (\d)")
 TEAM_TIMEOUTS, TV_TIMEOUTS = {"579", "578"}, {"580"}   # a coach's timeout; the media timeout
 
 
@@ -570,7 +572,7 @@ def box_only(g, team_of):
     ot = max(0, round((m - 200) / 25))
     team = [{"team": t, "opp": opp[t], "home": t == home, "pts": g["teams"][t]["score"], "opp_pts": g["teams"][opp[t]]["score"], "poss": 0.0, "opp_poss": 0.0, "poss_g": 0.0,
              "box": tb[t], "pbp": _zero(ON), "pbp_g": _zero(ON), "ot": ot} for t in (home, away)]
-    return {"rows": rows, "team": team, "stints": [], "shots": [], "poss": [], "gate": {"gid": g["gid"], "plays": 0, "lineups": "none", "five": {}, "ot": ot, "score_ok": False, "box_players": 0, "box_match": 0, "pts_match": 0, "players": 0, "minutes_off": 0, "fga": 0, "loc": 0, "fixes": 0, "audit": None, "ft_open": 0, "ft_nofoul": 0}}
+    return {"rows": rows, "team": team, "stints": [], "shots": [], "poss": [], "gate": {"gid": g["gid"], "plays": 0, "lineups": "none", "five": {}, "ot": ot, "score_ok": False, "box_players": 0, "box_match": 0, "pts_match": 0, "players": 0, "minutes_off": 0, "fga": 0, "loc": 0, "fixes": 0, "audit": None, "ft_open": 0, "ft_nofoul": 0, "mid_trip": 0, "tech_out": 0, "tech_over": 0, "poss_logged": 0, "other_starts": 0, "log_gap": 0}}
 
 
 AUDIT_TOL = 1e-6
@@ -696,7 +698,11 @@ def _rebuild_game(g, need=None, reseed=True):
         fives, lfix, lsource = {}, {"fixes": 0, "seed_over": 0}, "none"
     have_lineups = bool(fives)
 
-    # the last shot of a free-throw trip: no later free throw by that team before the clock moves
+    # the last shot of a free-throw trip: no later free throw by that team before the clock moves. Where the feed
+    # names the shot ("makes free throw 1 of 2", 2026-27 on), a shot that is not the trip's last is not, though the
+    # clock ticks between the shots: the next free throw by that team before any other action is the trip's next.
+    # Until Dec 2026 a tick made a made first shot the last, so the possession closed on it and the second shot
+    # opened a new one for the same team (B58)
     last_ft = set()
     for i, p in enumerate(plays):
         if p["tid"] != FT:
@@ -708,13 +714,36 @@ def _rebuild_game(g, need=None, reseed=True):
             if q["tid"] == FT and q["team"] == p["team"]:
                 later = True
                 break
+        m = FT_OF.search(p["text"] or "")
+        if not later and m and int(m.group(1)) < int(m.group(2)):
+            for q in plays[i + 1:]:
+                if q["period"] != p["period"]:
+                    break
+                if q["tid"] == FT and q["team"] == p["team"]:
+                    later = True
+                    break
+                if q["tid"] not in (SUB, PFOUL, TFOUL, DEADREB) and q["tid"] not in NON_ACTION:
+                    break
         if not later:
             last_ft.add(p["i"])
-    # technical-foul free throws don't change possession: at a clock with a technical on the other side
+    # technical-foul free throws don't change possession: at a clock with a technical on the other side, unless
+    # the other side also committed a personal foul there that gave free throws of its own (a flagrant's, a fight's,
+    # a foul in the bonus): the team then shoots more than its technicals' two shots each, and a personal foul's
+    # free throws go to the team that has or gets the ball, so that trip is an ordinary one, the technical's shots
+    # with it. Until Dec 2026 all of them read as a technical's, and the points of those taken by the side without
+    # the ball left the possession log (85 clocks in 81 games of 2026-27, 13 points off the log; B58). A personal foul with no free throws of its own (a common foul outside the bonus,
+    # an offensive foul) leaves the technical's two shots as they were: the team that had the ball keeps it.
     tech = defaultdict(int)
     for p in plays:
         if p["tid"] == TFOUL and p["team"] in teams:
             tech[(p["period"], p["clock"], opp[p["team"]])] += 1
+    pfoul = {(p["period"], p["clock"], opp[p["team"]]) for p in plays if p["tid"] == PFOUL and p["team"] in teams}
+    shots_at = defaultdict(int)
+    for p in plays:
+        if p["tid"] == FT and p["team"] in teams:
+            shots_at[(p["period"], p["clock"], p["team"])] += 1
+    for key in [k for k in tech if k in pfoul and shots_at[k] > 2 * tech[k]]:
+        del tech[key]
 
     rows = defaultdict(Row)
     stints = []
@@ -730,12 +759,16 @@ def _rebuild_game(g, need=None, reseed=True):
     events = 0
     act_in, act_all = 0, 0
     ft_open = ft_nofoul = 0                       # possessions opened by free throws; those with no foul found
+    mid_trip = 0                                  # possessions opened by a trip's later shot or an and-one (B58)
+    tech_out = defaultdict(float)                 # technical free throws' points on no possession of the shooter's
+    tech_at = defaultdict(int)                    # the same, by (period, clock, team): never more than 2 a technical
 
     for period in sorted({p["period"] for p in plays}):
         pp = [p for p in plays if p["period"] == period]
         clock_prev = period_length(period)
         # possession state
         off, open_, garbage, made_pending = None, False, False, None
+        last_made = None                         # (team, scorer) of the basket that closed the last possession
         last_change, last_oreb = None, None      # (clock, team) of the last change of possession / offensive rebound
         stint = None
         cred = None                              # the stint the open possession's counts go to (its opening ten)
@@ -790,8 +823,11 @@ def _rebuild_game(g, need=None, reseed=True):
             return s
 
         def start_poss(team, p, k=None):
-            nonlocal off, open_, garbage, cur_p, to_pending, to_by, cred, ft_open, ft_nofoul
+            nonlocal off, open_, garbage, cur_p, to_pending, to_by, cred, ft_open, ft_nofoul, mid_trip
             off, open_ = team, True
+            if p["tid"] == FT:
+                m = FT_OF.search(p["text"] or "")
+                mid_trip += bool(m and (int(m.group(1)) > 1 or (m.group(0) == "free throw 1 of 1" and why == "made" and last_made == (team, (p["ath"] or [None])[0]))))
             h, a = score_at(p)
             lead = abs(h - a)
             leader = home if h > a else away if a > h else None
@@ -896,13 +932,19 @@ def _rebuild_game(g, need=None, reseed=True):
             if tid in END_IDS:
                 continue
 
-            # a made basket's possession ends at the next thing that isn't its and-one
+            # a made basket's possession ends at the next thing that isn't its and-one. Where the feed names the shot,
+            # the scorer's own "1 of 1" with nothing but fouls, substitutions and timeouts since is the and-one, though
+            # the clock ticked between the basket and the foul: until Dec 2026 the tick closed the possession on the
+            # basket and the and-one opened a second one for the same team (B58)
             if made_pending is not None and tid not in (SUB, PFOUL, TFOUL) and tid not in NON_ACTION:
-                t0, c0 = made_pending
+                t0, c0, s0 = made_pending
                 made_pending = None
-                if not (tid == FT and team == t0 and clock == c0):
+                and_one = tid == FT and team == t0 and (clock == c0 or (
+                    s0 is not None and p["ath"][:1] == [s0] and (FT_OF.search(p["text"] or "") or [None])[0] == "free throw 1 of 1"))
+                if not and_one:
                     close(p)
                     why, why_at = "made", c0
+                    last_made = (t0, s0)
 
             cur = stint_for(on, garbage)
             cur["end"] = clock
@@ -997,7 +1039,7 @@ def _rebuild_game(g, need=None, reseed=True):
                             box(shooter, "mid_ast")
                     else:
                         box(shooter, "uast_m")
-                    made_pending = (team, clock)
+                    made_pending = (team, clock, shooter)
                     if cur_p is not None:
                         cur_p["made_at"] = clock
                 last_oreb = None
@@ -1028,6 +1070,9 @@ def _rebuild_game(g, need=None, reseed=True):
                     count(team, "pts")
                     box(a, "ftm")
                     box(a, "pts")
+                    if is_tech and (cur_p is None or cur_p["team"] != team):
+                        tech_out[team] += 1
+                        tech_at[(period, clock, team)] += 1
                     if p["i"] in last_ft and not is_tech:
                         close(p)
                         last_change = (clock, other)
@@ -1047,10 +1092,19 @@ def _rebuild_game(g, need=None, reseed=True):
                 count(team, "dreb")
                 if p["ath"]:
                     box(p["ath"][0], "dreb")
-                why, why_at = "dreb", clock
-                start_poss(team, p)
-                cur = stint_for(on, garbage)
-                last_change = (clock, team)
+                if off == team and cur_p is not None:
+                    # A defensive rebound by the team that has the ball: the feed's label for a rebound of its own miss,
+                    # mostly a missed last free throw (sometimes one the feed never logged), so its possession goes on.
+                    # Until Dec 2026 a new one started on top of it and the open one was dropped, uncounted and
+                    # unlogged: the count came out the same, but its points (the made free throw before the miss) left
+                    # the possession log, in 17 of 2026-27's team-games (B58). Where the feed lost a whole possession of
+                    # the other side's in between, the count is one short either way.
+                    cur_p["reset"] = clock
+                else:
+                    why, why_at = "dreb", clock
+                    start_poss(team, p)
+                    cur = stint_for(on, garbage)
+                    last_change = (clock, team)
                 last_oreb = None
             elif tid == DEADREB:
                 pass
@@ -1172,7 +1226,12 @@ def _rebuild_game(g, need=None, reseed=True):
             "ot": ot, "expect_sec": expect, "poss": {t: team_t[t]["poss"] + team_tg[t]["poss"] for t in teams}, "formula": formula,
             "fga": sum(1 for s in shots), "loc": sum(1 for s in shots if s["x"] is not None), "gar_sec": gar_sec,
             "audit": conservation(out, team_rows, st_rows, d1) if have_lineups else None,
-            "ft_open": ft_open, "ft_nofoul": ft_nofoul,
+            "ft_open": ft_open, "ft_nofoul": ft_nofoul, "mid_trip": mid_trip, "tech_out": int(sum(tech_out.values())),
+            "tech_over": int(sum(max(0, v - 2 * tech.get(k, 0)) for k, v in tech_at.items())),
+            "poss_logged": len(plog), "other_starts": sum(1 for x in plog if x[4] == "other"),
+            # the play-by-play's points that no possession of the scorer's carries, past technical free throws taken
+            # without the ball: none, in every game (B58; a possession dropped unlogged left its points out)
+            "log_gap": int(sum(abs(team_t[t]["pts"] + team_tg[t]["pts"] - sum(x[6] for x in plog if x[0] == t) - tech_out[t]) for t in teams)),
             "score_ok": bool(plays and ((plays[-1].get("score_home") == g["teams"][home]["score"]) and (plays[-1].get("score_away") == g["teams"][away]["score"])))}
     # whether ESPN logged this game's media timeouts on their own: where it did not (0.1-2.6% of games a
     # season), the TV breaks come through as team timeouts, so after-timeout numbers leave the game out

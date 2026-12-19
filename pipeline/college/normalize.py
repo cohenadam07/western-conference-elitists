@@ -17,11 +17,13 @@ import sys
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "basketball"))
 
 import cbbd_client as CC  # noqa: E402
 import espn_cbb as E  # noqa: E402
 from namematch import words  # noqa: E402
+import same_player as SP  # noqa: E402
 
 
 def _num(v):
@@ -240,6 +242,7 @@ def normalize(summary, gid, ev, season):
                       "pts_att": p.get("pointsAttempted") or 0, "x": x, "y": y,
                       "ath": [pp["athlete"]["id"] for pp in p.get("participants") or [] if pp.get("athlete")]})
     filled = fill_missing(summary, players, plays, teams, season)
+    SP.apply(players, plays)   # one man under two ESPN ids is read as one (same_player.json, B60)
     gi = summary.get("gameInfo") or {}
     non_d1 = [k for k, v in teams.items() if not v["conf"]]
     return {"gid": str(gid), "date": ev.get("date"), "season": season, "home": home, "away": away, "teams": teams,
