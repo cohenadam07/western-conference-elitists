@@ -1,0 +1,25 @@
+{
+  "note": "One man under two ESPN athlete ids: every row of the dropped id is read as the kept id (pipeline/college/same_player.py). The kept id is the one the finished seasons hold, so only seasons still built from ESPN's games change. A pair is added only when two independent facts tie the two ids to one man (Dec 2026, B60).",
+  "pairs": [
+    {
+      "keep": "5175366",
+      "drop": "5314439",
+      "name": "Jack Riley",
+      "seasons": "Marquette 2023-24 (keep); Western Illinois 2026-27 (drop)",
+      "evidence": [
+        "Western Illinois's roster announcement names him a transfer from Northern Oklahoma-Tonkawa after a walk-on season at Marquette of 11 games and 15 minutes (goleathernecks.com/news/2025/7/3/mens-basketball-announces-2025-26-roster.aspx); ESPN's Marquette 2023-24 id has 11 games and 15 minutes",
+        "Both ids carry the same build, 6-7 (79 in) and 215 lb, at forward"
+      ]
+    },
+    {
+      "keep": "5311913",
+      "drop": "5254160",
+      "name": "Fawaz \"Tacko\" Ifaola",
+      "seasons": "Colorado 2025-26 (keep); Florida Atlantic 2026-27 (drop)",
+      "evidence": [
+        "Florida Atlantic's roster lists his previous school as Colorado and announced him on July 8, 2026 (fausports.com/sports/mens-basketball/roster/fawaz-tacko-ifaola/19364)",
+        "Colorado's 2025-26 season as reported (20 games, two starts in February) is the Colorado id's: 20 games, 2 starts; both ids are a 7-0 (84 in) center"
+      ]
+    }
+  ]
+}
