@@ -17,6 +17,7 @@ the rebuild rather than publish pools computed from one season.
 """
 import argparse
 import datetime as dt
+import json
 import os
 import subprocess
 import sys
@@ -125,6 +126,14 @@ def check_data_room(public, season):
     if bad:
         print(f"::error::NBA Coaching Savant Data Room {season} is behind the ESPN games it read (through {want}): {', '.join(bad)}")
         return 4
+    # a man ESPN has minutes for and no NBA id: an alarm, published either way (B141). The rotation
+    # and units keep him under a stand-in, apart from his own NBA id's rows
+    cards = os.path.join(public, "savant-current.json")
+    split = ids_check(proc, json.load(open(cards)).get("through") if os.path.exists(cards) else None)
+    for p in split[:20]:
+        print(f"::error::NBA Coaching Savant players {season}: {p}")
+    if not split:
+        print(f"  players {season}: every man with regular-season minutes in the ESPN games has an NBA id (B141)")
     problems = game_ids_check(os.path.join(public, "bcs", "data", "games", f"{season}.json.gz"), proc)
     if problems:
         for p in problems[:20]:
@@ -648,6 +657,30 @@ def finals_check(path, season, ref_root=None):
             out.append(f"{gid} ({ref.get('date')}): {mine} on the coaching pages, {theirs} in Basketball Savant's box "
                        f"(ESPN's final there {ref.get('final')})")
     return out, n
+
+
+def ids_check(proc, cards_through=None):
+    """Men with regular-season minutes in the season's ESPN games and no NBA id (B141).
+
+    NBA Savant's cards hold every man who played (2026-27, Dec 19: 499 with minutes in the NBA's own
+    game logs, 499 cards), so a stand-in id ("e<ESPN id>") with minutes is a man the matching missed,
+    counted apart from his own NBA id in the rotation, the units and on/off. Games after the cards'
+    through date are left out: a man can play before his card is made. Playoff-only men are left out
+    too: the cards are the regular season's. On the Mac's file of Dec 9 (made against older cards) it
+    names 9, Norchad Omier's 86 minutes the most; the cloud's 2026-27 files of Dec 19 (team files,
+    rotation, stints, units) hold no stand-in."""
+    secs, games, team = {}, {}, {}
+    for g in (proc or {}).get("games", []):
+        if g.get("stype") != 2 or (cards_through and g.get("date", "") > cards_through):
+            continue
+        for pid, pl in g["players"].items():
+            if str(pid).startswith("e") and (pl.get("sec") or 0) > 0:
+                k = (pl.get("name") or str(pid), str(pid))
+                secs[k] = secs.get(k, 0) + pl["sec"]
+                games[k] = games.get(k, 0) + 1
+                team.setdefault(k, set()).add(pl.get("team") or "?")
+    return [f"{n} ({'/'.join(sorted(team[(n, i)]))}, ESPN {i[1:]}): {secs[(n, i)] / 60:.1f} minutes in {games[(n, i)]} game{'s' if games[(n, i)] != 1 else ''} "
+            f"and no NBA id, so the rotation counts him apart from his NBA Savant card" for n, i in sorted(secs, key=lambda k: -secs[k])]
 
 
 def game_ids_check(path, proc):

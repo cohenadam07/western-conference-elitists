@@ -166,5 +166,42 @@ class FileOrder(unittest.TestCase):
         self.assertNotIn('ids = {row["id"] for row in r["rows"]} | set(', src)
 
 
+class RefreshAlarm(unittest.TestCase):
+    """B141's refresh gate: a man with regular-season minutes and no NBA id."""
+
+    def proc(self, *games):
+        return {"games": [dict(date=d, stype=st, players={pid: dict(name=n, team=t, sec=sec)}) for d, st, pid, n, t, sec in games]}
+
+    def setUp(self):
+        import refresh_live
+        self.R = refresh_live
+
+    def test_a_stand_in_with_minutes_alarms(self):
+        out = self.R.ids_check(self.proc(("2026-12-01", 2, "e3137259", "Gabe Vincent", "SAC", 600),
+                                         ("2026-12-03", 2, "e3137259", "Gabe Vincent", "SAC", 300)), "2026-12-18")
+        self.assertEqual(len(out), 1)
+        self.assertIn("Gabe Vincent (SAC, ESPN 3137259): 15.0 minutes in 2 games and no NBA id", out[0])
+
+    def test_nothing_to_say(self):
+        self.assertEqual(self.R.ids_check(self.proc(
+            ("2026-12-01", 2, "1629216", "Gabe Vincent", "SAC", 600),        # matched
+            ("2026-12-01", 2, "e1", "Did Not Play", "SAC", 0),              # no minutes
+            ("2026-12-01", 3, "e2", "Playoffs Only", "SAC", 900),           # the cards are the regular season's
+            ("2026-12-19", 2, "e3", "Debut Tonight", "SAC", 900)),          # after the cards' through date
+            "2026-12-18"), [])
+
+    def test_the_biggest_first_and_every_team(self):
+        out = self.R.ids_check(self.proc(("2026-11-01", 2, "e9", "A", "LAL", 60), ("2026-11-02", 2, "e9", "A", "MEM", 60),
+                                         ("2026-11-02", 2, "e8", "B", "CLE", 600)), None)
+        self.assertTrue(out[0].startswith("B (CLE"))
+        self.assertIn("A (LAL/MEM, ESPN 9): 2.0 minutes in 2 games", out[1])
+
+    def test_the_refresh_runs_it(self):
+        src = open(os.path.join(HERE, "coaching", "refresh_live.py")).read()
+        i, j = src.index("def check_data_room("), src.index("def standing_check(")
+        self.assertIn("split = ids_check(proc, ", src[i:j])
+        self.assertIn('print(f"::error::NBA Coaching Savant players {season}: {p}")', src[i:j])
+
+
 if __name__ == "__main__":
     unittest.main()
