@@ -453,6 +453,23 @@ def floor_gate(tables, alarm):
         alarm(f"floor check failed ({repr(e)[:160]})")
 
 
+def halves_gate(tables, alarm):
+    """B155: a substitution ESPN logged with one name blank that the plays could not settle, in a team whose stint
+    minutes then miss the box by more than a minute (espn_tables.unsettled_halves): that team's fives may be
+    wrong from there. Published either way; a failure of the check itself is an alarm too."""
+    try:
+        bad = [x for pg in tables.parsed for x in T.unsettled_halves(pg)]
+        if bad:
+            alarm(f"{len(bad)} substitution(s) with a blank name the plays could not settle, and the team's minutes "
+                  "miss the box: " + "; ".join(
+                      f"{t}, ESPN game {gid} ({d}), period {per} at {clk:g} s: "
+                      + ", ".join(f"{n} {s} stint min of {m:g}" for n, m, s in off[:3]) for gid, d, t, per, clk, off in bad[:10]))
+        else:
+            print(f"  blank-name substitutions: every one settled, or the minutes match the box ({len(tables.parsed)} games)")
+    except Exception as e:  # noqa
+        alarm(f"blank-name substitution check failed ({repr(e)[:160]})")
+
+
 def report_short(log, alarm):
     """B45: a mirror answer with fewer numbers than the Mac's copy was set aside (espn_shim); the data is right
     tonight, but the fallback for a night the Mac is off is broken, so it is an alarm."""
@@ -506,6 +523,7 @@ def main():
         return 5
     print(f"  box-score gate: every team-game's player points equal ESPN's final score ({2 * len(games)} team-games)")
     floor_gate(tables, alarm)
+    halves_gate(tables, alarm)
     if tables.standins:
         alarm(f"{len(tables.standins)} player(s) with no NBA id kept under a stand-in id, no card: "
               + ", ".join(f"{n} ({t}, ESPN {e})" for e, n, t, _ in tables.standins))

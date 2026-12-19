@@ -113,6 +113,38 @@ class Stint:
         return max(0.0, self.start - self.end)
 
 
+def half_sub(p):
+    """B155 (Dec 2026): a substitution ESPN logged with one man's name blank and only the other man's id:
+    ("out", id) for "enters the game for Marcus Smart" (Smart went out; the man who came in is blank), ("in", id)
+    for "Rashad Vaughn enters the game for" (Vaughn came in; the man who went out is blank). None for any other
+    play. Counted Dec 2026 over the Mac's ESPN cache: 2,680 in 2012-13 to 2025-26, 2,490 of them in 2017-18 to
+    2019-20, none in 2026-27; most come in pairs at one clock, the two halves of one substitution. Read as a
+    whole substitution with the lone id coming in, a half "out" kept its man on the floor and the man who came in
+    off it (Aron Baynes, BOS-CLE, Oct 17 2017: 16.9 minutes against the box's 19, Marcus Smart 37.2 against 35)."""
+    if int(p.get("tid") or 0) != SUB_ID:
+        return None
+    ids = [a for a in (p.get("ath") or []) if a]
+    if len(ids) != 1:
+        return None
+    t = (p.get("text") or "").strip().rstrip(".")
+    if t.startswith("enters the game for "):
+        return ("out", ids[0])
+    if t.endswith(" enters the game for"):
+        return ("in", ids[0])
+    return None
+
+
+def sub_pair(p, ids):
+    """(in, out) of a substitution play from its athletes `ids` (ESPN's order: in, then out), with None for the
+    man ESPN left blank (B155, half_sub). None when the play is neither whole nor a half."""
+    if len(ids) >= 2:
+        return ids[0], ids[1]
+    h = half_sub(p) if len(ids) == 1 else None
+    if h is None or h[1] != ids[0]:
+        return None
+    return (ids[0], None) if h[0] == "in" else (None, ids[0])
+
+
 def _starters_for_period(plays, period, team_of, prev_end, box_starters):
     """The five each team started the period with."""
     first = {}  # espn id -> "in" | "other"
@@ -120,9 +152,13 @@ def _starters_for_period(plays, period, team_of, prev_end, box_starters):
         if p["period"] != period or int(p["tid"] or 0) in BENCH_IDS:
             continue
         ids = [a for a in p["ath"] if a in team_of]
-        if int(p["tid"] or 0) == SUB_ID and len(ids) >= 2:
-            first.setdefault(ids[0], "in")
-            first.setdefault(ids[1], "other")
+        pair = sub_pair(p, ids) if int(p["tid"] or 0) == SUB_ID else None
+        if pair is not None:
+            # B155: a half sub's man went the way its text says ("Vaughn enters the game for": in)
+            if pair[0]:
+                first.setdefault(pair[0], "in")
+            if pair[1]:
+                first.setdefault(pair[1], "other")
         elif int(p["tid"] or 0) == JUMPBALL_ID:
             for a in ids[:2]:   # the two jumpers are on the floor; the tip-receiver is too
                 first.setdefault(a, "other")
@@ -169,12 +205,14 @@ def _who_came_in(rest, team, on, tout, team_of, entering=()):
             continue
         ids = [a for a in (p.get("ath") or []) if team_of.get(a) == team]
         if int(p.get("tid") or 0) == SUB_ID:
-            if not left and len(ids) >= 2 and ids[1] == tout:
+            # B155: a half sub ("enters the game for X") takes its man out; the old reading put him in
+            pair = sub_pair(p, ids) or ((ids[0], None) if ids else (None, None))
+            if not left and pair[1] == tout:
                 return ("phantom", None)
-            if ids and ids[0] == tout:
+            if pair[0] == tout:
                 left = True
-            if ids:
-                seen_in.add(ids[0])
+            if pair[0]:
+                seen_in.add(pair[0])
             continue
         for a in ids:
             if a == tout:
@@ -341,6 +379,58 @@ def _batch_five(on_t, subs, rest, team, team_of):
             len(_off_actors(legal, rest, team, team_of)) < len(_off_actors(cur_t, rest, team, team_of)):
         return legal
     return cur_t
+
+
+def _complete_halves(net, last, whole, rest, team, team_of):
+    """B155: a team's five after a batch at one clock with half substitutions (half_sub) that does not net to five:
+    a man came in or went out whom ESPN left blank. Who he was, from the period's later plays (`rest`): each
+    teammate's first mention there says whether he was on at this clock (he acts, or a substitution takes him
+    out) or off (a substitution brings him in). Short of five: the men who were on and are not, in the order the
+    plays first name them (as _who_came_in takes the first). Over five: the men whom a later substitution brings
+    in. A man a whole substitution of the batch (`whole`, the men named in one; `last`, each man's last word in
+    the batch) moves stays where it put him; a man only a half moves is judged like the rest, so a half the plays
+    contradict is undone (LAL, Oct 20 2017, 7:31 of the 4th: "enters the game for Jordan Clarkson", and Clarkson
+    is taken out again at 1:35 without coming back in). None when the plays don't settle it (the batch then
+    reads as before)."""
+    first = {}
+    for p in rest:
+        tid = int(p.get("tid") or 0)
+        if tid in BENCH_IDS:
+            continue
+        ids = [a for a in (p.get("ath") or []) if team_of.get(a) == team]
+        if tid == SUB_ID:
+            pair = sub_pair(p, ids)
+            if pair is None:
+                continue
+            if pair[0]:
+                first.setdefault(pair[0], "off")
+            if pair[1]:
+                first.setdefault(pair[1], "on")
+            continue
+        for a in ids:
+            first.setdefault(a, "on")
+    if len(net) < 5:
+        cand = [a for a, v in first.items() if v == "on" and a not in net and not (a in whole and last.get(a) == "out")]
+        return set(net) | set(cand[:5 - len(net)]) if len(cand) >= 5 - len(net) else None
+    cand = [a for a in sorted(net) if not (a in whole and last.get(a) == "in") and first.get(a) == "off"]
+    return set(net) - set(cand) if len(cand) == len(net) - 5 else None
+
+
+def unsettled_halves(pg, tol=1.0):
+    """B155's nightly check: the batches with half substitutions (half_sub) that the plays did not settle, in a team
+    whose stint minutes then miss ESPN's box by more than `tol` minutes for some man: the five after them may be
+    wrong. A parse_game result `pg`, with its game under "g" as SeasonTables keeps it. Measured Dec 2026 over the
+    Mac's ESPN cache: 0 or 1 unsettled a season from 2020-21 on (none in 2026-27's first 342 games), 67 to 84 a
+    season in 2017-18 to 2019-20. -> [(gid, date, team, period, clock, [(name, box minutes, stint minutes)])]."""
+    g = pg["g"]
+    out = []
+    for period, clock, team in pg.get("unsettled") or ():
+        off = [(b.get("name"), b.get("min") or 0, round((pg["seconds"].get(b["eid"], 0) or 0) / 60, 1))
+               for b in g.get("players") or () if b.get("team") == team
+               and abs((pg["seconds"].get(b["eid"], 0) or 0) / 60 - (b.get("min") or 0)) > tol]
+        if off:
+            out.append((str(g.get("gid")), g.get("date"), team, period, clock, off))
+    return out
 
 
 def floor_gaps(pg, min_box=2.0, max_sec=30.0):
@@ -582,6 +672,7 @@ def parse_game(g):
     periods = sorted({p["period"] for p in plays})
 
     stints, shots = [], []
+    unsettled = []                  # B155: (period, clock, team) of batches whose halves the plays don't settle
 
     def bump(eid, key, n=1):
         """His own count in the stint in progress: With/Without splits a player's box by stint."""
@@ -706,23 +797,36 @@ def parse_game(g):
                     k += 1
                 new = {t: set(v) for t, v in on.items()}
                 for t in sorted(on):
-                    subs = []
+                    subs, halves, last, whole = [], 0, {}, set()
                     for q in pplays[pi:k]:
                         ids = [a for a in q["ath"] if a in team_of]
                         owner = sub_owner(ids, q["team"], team_of, on)      # B145
-                        if owner == t and len(ids) >= 2:
+                        if owner != t:
+                            continue
+                        if len(ids) >= 2:
                             subs.append((ids[0], ids[1]))
-                    if not subs:
+                            last[ids[1]] = "out"
+                            last[ids[0]] = "in"
+                            whole |= {ids[0], ids[1]}
+                            continue
+                        pair = sub_pair(q, ids)       # B155: half a substitution, one name blank
+                        if pair is not None and team_of[ids[0]] == t:
+                            halves += 1
+                            last[ids[0]] = "in" if pair[0] else "out"
+                    if not last:
                         continue
-                    last = {}
-                    for tin, tout in subs:
-                        last[tout] = "out"
-                        last[tin] = "in"
                     net = (on[t] - {a for a, v in last.items() if v == "out"}) | {a for a, v in last.items() if v == "in"}
                     if len(net) == 5:
                         new[t] = net
                         continue
-                    new[t] = _batch_five(on[t], subs, pplays[k:], t, team_of)
+                    if halves:
+                        got = _complete_halves(net, last, whole, pplays[k:], t, team_of)
+                        if got is not None:
+                            new[t] = got
+                            continue
+                        unsettled.append((period, clock, t))
+                    if subs:
+                        new[t] = _batch_five(on[t], subs, pplays[k:], t, team_of)
                 if any(new[t] != on[t] for t in on):
                     on = new
                     cur.end = clock
@@ -872,7 +976,7 @@ def parse_game(g):
                 sec[a] += s.seconds
     return {"stints": stints, "shots": shots, "seconds": dict(sec), "team_of": team_of,
             "pcred": {k: tuple(v) for k, v in pcred.items()}, "ptal": dict(ptal),
-            "pall": {k: tuple(v) for k, v in pall.items()}}
+            "pall": {k: tuple(v) for k, v in pall.items()}, "unsettled": unsettled}
 
 
 def _copy(t):
