@@ -342,13 +342,14 @@ class B132(unittest.TestCase):
 
 class B132Net(unittest.TestCase):
     """B132's gate stopped the Dec 19 2026 CBB refresh: one 2026-27 assist % (garbage time in) had an adjusted
-    value and no raw one. The raw divides by his season total of (team makes while on the floor - own makes); the
-    fit clips that at zero game by game. A lineup fault left a game at -1, so +1 and -1 netted to no raw value while
-    the clipped total still gave an adjusted one. The adjusted side now asks the raw side's question."""
+    value and no raw one. The raw divides by his season total of (his minutes share of the team's makes - own makes),
+    an estimate that goes below zero in a short stint he outscores; the fit clips it at zero game by game. A basket in
+    a 0-minute box game left one game at -1, so the season netted to no raw value while the clipped total still gave
+    an adjusted one. The adjusted side now asks the raw side's question."""
 
     def frame(self):
         import pandas as pd
-        # "N": +1 chance in one game, -1 in the other (his own make counted above his team's while on the floor)
+        # "N": +1 chance in one game, -1 in the other (a make above his estimated share of the team's)
         rows = [("A", "t1", "o1", 6, 2, 2), ("A", "t1", "o2", 5, 1, 1), ("B", "t2", "o1", 7, 3, 1), ("B", "t2", "o2", 4, 2, 0),
                 ("N", "t3", "o1", 3, 2, 1), ("N", "t3", "o2", 1, 2, 0)]
         df = pd.DataFrame({"eid": [r[0] for r in rows], "team": [r[1] for r in rows], "tm_opp": [r[2] for r in rows],
