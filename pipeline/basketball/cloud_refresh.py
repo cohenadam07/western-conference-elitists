@@ -437,6 +437,22 @@ def defender_gate(doc, season, out_dir, alarm):
         alarm(f"closest-defender check failed ({repr(e)[:160]})")
 
 
+def floor_gate(tables, alarm):
+    """B154: a man ESPN's box gives 2 minutes or more, whom the plays name, with under 30 seconds in the stints
+    (espn_tables.floor_gaps): the stints dropped him, and his play-by-play stats, on/off and lineups are short.
+    Published either way; a failure of the check itself is an alarm too."""
+    try:
+        gaps = [x for pg in tables.parsed for x in T.floor_gaps(pg)]
+        if gaps:
+            alarm(f"{len(gaps)} player-game(s) where ESPN's box has 2+ minutes and the plays name the man, but the "
+                  "stints put him on the floor under 30 seconds: " + "; ".join(
+                      f"{n} ({t}, ESPN game {gid}, {d}): {m:g} min in the box, {sec} s in the stints" for gid, d, n, t, m, sec, _ in gaps[:10]))
+        else:
+            print(f"  floor check: every man with 2+ box minutes whom the plays name is on the floor ({len(tables.parsed)} games)")
+    except Exception as e:  # noqa
+        alarm(f"floor check failed ({repr(e)[:160]})")
+
+
 def report_short(log, alarm):
     """B45: a mirror answer with fewer numbers than the Mac's copy was set aside (espn_shim); the data is right
     tonight, but the fallback for a night the Mac is off is broken, so it is an alarm."""
@@ -489,6 +505,7 @@ def main():
         print(f"::error::{len(bad)} team-game(s) whose box score does not add up to ESPN's final score; nothing published")
         return 5
     print(f"  box-score gate: every team-game's player points equal ESPN's final score ({2 * len(games)} team-games)")
+    floor_gate(tables, alarm)
     if tables.standins:
         alarm(f"{len(tables.standins)} player(s) with no NBA id kept under a stand-in id, no card: "
               + ", ".join(f"{n} ({t}, ESPN {e})" for e, n, t, _ in tables.standins))
