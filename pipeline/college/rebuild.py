@@ -730,8 +730,8 @@ def _rebuild_game(g, need=None, reseed=True):
     # the other side also committed a personal foul there that gave free throws of its own (a flagrant's, a fight's,
     # a foul in the bonus): the team then shoots more than its technicals' two shots each, and a personal foul's
     # free throws go to the team that has or gets the ball, so that trip is an ordinary one, the technical's shots
-    # with it. Until Dec 2026 all of them read as a technical's and their points left the possession log (11 clocks
-    # in 2026-27, 13 points; B58). A personal foul with no free throws of its own (a common foul outside the bonus,
+    # with it. Until Dec 2026 all of them read as a technical's, and the points of those taken by the side without
+    # the ball left the possession log (85 clocks in 81 games of 2026-27, 13 points off the log; B58). A personal foul with no free throws of its own (a common foul outside the bonus,
     # an offensive foul) leaves the technical's two shots as they were: the team that had the ball keeps it.
     tech = defaultdict(int)
     for p in plays:
