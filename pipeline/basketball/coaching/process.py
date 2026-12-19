@@ -186,11 +186,13 @@ def parser_version():
             h.update(fh.read())
     import inspect                      # the NBA-id join is part of what a season file holds (Dec 2026)
     import espn_source as ES
-    import namematch as NMM
-    # and the box's repeated rows (B148), which live in espn_source with the fetch, not in the files above
-    for fn in (nba_game_index, join_nba_ids, ES.box_repeats, ES.without_repeats, NMM.words, NMM.norm):
+    # and the box's repeated rows (B148), which live in espn_source with the fetch, not in the files above,
+    # and compare names with namematch: all of it, since norm reads its tables (_SUFFIX, _EXTRA)
+    for fn in (nba_game_index, join_nba_ids, ES.box_repeats, ES.without_repeats):
         h.update(inspect.getsource(fn).encode())
     h.update(repr(ES._LINE).encode())
+    with open(os.path.join(here, "..", "namematch.py"), "rb") as fh:
+        h.update(fh.read())
     return h.hexdigest()[:12]
 
 
