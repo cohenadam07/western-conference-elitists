@@ -71,7 +71,11 @@ function start() {
   if (started) return started
   const server = http.createServer(async (req, res) => {
     const url = decodeURIComponent(req.url.split('?')[0])
-    const send = (code, body, type = 'application/json') => { res.writeHead(code, { 'content-type': type }); res.end(body) }
+    // Each answer closes its connection. The reader keeps idle connections for reuse, and a run that blocks for longer
+    // than the server keeps one open (a plan run with spawnSync, minutes in the cloud) came back to a connection the
+    // server had closed: its next read failed at once with "fetch failed" (dataroom_stale.mjs, the Bug checks run on
+    // Node 22, Dec 19 2026). A new connection to this process costs nothing.
+    const send = (code, body, type = 'application/json') => { res.writeHead(code, { 'content-type': type, connection: 'close' }); res.end(body) }
     if (url.startsWith('/savant-api/basketball/')) {
       // the per-season files the site build makes (scripts/lib/savant-api.mjs), built here from public/
       let f
