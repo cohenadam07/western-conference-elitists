@@ -191,6 +191,22 @@ class Gate(unittest.TestCase):
         self.assertIn("::error::NBA Coaching Savant box score 2012-13: game 1", out.getvalue())
 
 
+class EverySeason(unittest.TestCase):
+    def test_the_macs_strict_run_reads_every_season_for_it(self):
+        d = tempfile.mkdtemp()
+        try:
+            os.makedirs(os.path.join(d, "games"))
+            for name, und in (("2018-19", [["1", "2"]]), ("2019-20", [])):
+                with gzip.open(os.path.join(d, "games", f"{name}.json.gz"), "wt") as fh:
+                    json.dump({"games": [{"gid": "7", "date": "2018-10-20", "home": "PHX", "away": "DEN", "players": {}, "stints": [],
+                                          "box_repeats": {"dropped": [], "undecided": und}}]}, fh)
+            problems, n = R.sides_all(d)
+        finally:
+            shutil.rmtree(d)
+        self.assertEqual((n, problems), (2, ["2018-19: game 7 (2018-10-20): ESPN ids 1, 2 have one box line, and the plays "
+                                              "do not name exactly one of them (B148)"]))
+
+
 class Fingerprint(unittest.TestCase):
     def test_the_rule_is_in_the_reprocess_fingerprint(self):
         # a change to the rule must re-read the Mac's season files, though it lives in espn_source
