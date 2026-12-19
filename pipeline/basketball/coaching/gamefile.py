@@ -332,8 +332,11 @@ def game(g, cfg=CFG):
             wp_line.append((sec, w))
 
         if tid == SUB_ID:
-            if team in first_sub and first_sub[team] is None:
-                first_sub[team] = sec
+            # whose substitution: the team its men are on, not ESPN's tag (B145; espn_tables.sub_owner). The
+            # tag put POR's first change of 400278184 at 630 seconds; Portland's men first changed at 275.
+            owner = T.sub_owner([a for a in (p.get("ath") or []) if a in team_of], team, team_of, first_sub)
+            if owner in first_sub and first_sub[owner] is None:
+                first_sub[owner] = sec
             continue
         if tid in END_PERIOD:
             end_poss(sec, "period")
