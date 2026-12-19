@@ -112,9 +112,19 @@ async function lastTeams(s) {                       // player id -> team id, the
 }
 
 // ---- answers --------------------------------------------------------------------------
-function statLine(s, r, R) {
+// B59 (Dec 2026): the RAPM note for the season asked. A finished season's said it "firms up as the season goes"
+// (Cameron Boozer, 2025-26). index.json says which seasons are over (final); an index from before it said so
+// counts every season but the newest as over, and a registry without the finished text keeps the early one.
+async function rapmNote(s, R) {
+  const idx = await index()
+  const e = idx.seasons.find((x) => x.season === s) || {}
+  const done = e.final != null ? e.final : s !== idx.current
+  return (done && R.rapm_final) || R.rapm_early
+}
+
+function statLine(s, r, R, note) {
   const b = { key: s.key, label: s.label, group: s.group, context: s.kind === 'context', lower_is_better: s.lower, tracked: r.tracked }
-  if (s.key.startsWith('rapm')) b.early = R.rapm_early
+  if (s.key.startsWith('rapm')) b.early = note
   if (!r.tracked) return { ...b, value: null, percentile: null, note: r.reason }
   if (r.fixed && r.fixed.gt) b.garbage_time = r.fixed.gt === 'in' ? 'always in: the garbage-time setting does not change it' : 'always out: the garbage-time setting does not change it'
   if (r.fixed && r.fixed.adj) b.adjusted = 'not opponent-adjusted: the Adjusted setting does not change it'
@@ -139,7 +149,8 @@ async function profile({ player, season, pool, adjusted, garbage_time, per, grou
   if (i < 0) throw new SavantError(`${p[1]} has no line in ${s}. Try cbb_player_career.`)
   const pl = d.players[i]
   const o = { poolName: POOLKEY[pool], adj: adjusted, gt: garbage_time, per }
-  const rows = R.stats.filter((x) => group === 'all' || x.group.toLowerCase() === group).map((x) => statLine(x, M.row(d, R, x, i, o), R))
+  const note = await rapmNote(s, R)
+  const rows = R.stats.filter((x) => group === 'all' || x.group.toLowerCase() === group).map((x) => statLine(x, M.row(d, R, x, i, o), R, note))
   const pp = M.pool(d, R, i, POOLKEY[pool])
   const label = M.poolLabel(pp, pl, { adj: adjusted, season: s })
   const team = await tname(pl[C.team])
@@ -154,7 +165,7 @@ async function profile({ player, season, pool, adjusted, garbage_time, per, grou
   const like = await coachesLikeHim(pl[C.id])
   const lines = [`${pl[C.name]}, ${team}, ${s}. ${pl[C.pos] || 'position unknown'}, ${pl[C.cls] || ''}, age ${miss(pl[C.age]) ? 'unknown' : pl[C.age].toFixed(1)} on Feb 1.`, `Percentiles ${label} (${pp.ids.length} players).${pp.widened ? ` ${pp.widened}.` : ''} Rates per ${per} possessions.`]
   for (const r of rows) lines.push(r.tracked ? `${r.label}${r.context ? ' (context)' : ''}: ${r.shown ?? '—'}${r.percentile == null ? (r.note ? ` (${r.note})` : '') : `, ${ordinal(r.percentile)} percentile`}${r.likely_to_settle_at ? `, likely to settle at ${r.likely_to_settle_at}` : ''}${r.on_floor_possessions != null ? ` (${r.on_floor_possessions} possessions on the floor, ${r.off_floor_possessions} off)` : ''}` : `${r.label}: ${r.note}`)
-  if (rows.some((r) => r.early)) lines.push(`RAPM: ${R.rapm_early}`)
+  if (rows.some((r) => r.early)) lines.push(`RAPM: ${note}`)
   if (val) lines.push(`Savant value: ${val.value.toFixed(1)} points over a replacement ${String(pl[C.pos]).toLowerCase()}${val.on_floor_part ? '' : ' (box score only: lineups start in 2024-25)'}.`)
   if (sched) lines.push(`${sched.text}.`)
   if (conf_) lines.push(`Adjustment confidence: ${conf_.text}.`)
@@ -260,7 +271,7 @@ async function leaderboard({ stat, season, position, min_possessions, min_sample
     rows.push({ rank: k + 1, id: p[C.id], name: p[C.name], team: await tname(p[C.team]), conference: CONFS[p[C.conf]] || null, class: p[C.cls], ...(before ? { last_season_team: before.has(p[C.id]) ? await tname(before.get(p[C.id])) : null } : {}), position: p[C.pos], ...(st.sample && st.sample_unit && ownA ? { sample: ownA[i], sample_unit: st.sample_unit } : {}), value: +c[i], shown: M.display(st, c[i], per), percentile: r.pct ?? null, url: playerUrl(p[C.id], s) })
   }
   const pool = `vs D1 ${position === 'all' ? 'players' : `${position.toLowerCase()}s`}, ${adjusted && M.hasAdj(d, st.key) ? 'opponent-adjusted' : M.hasAdj(d, st.key) ? 'raw' : 'as computed (no separate opponent-adjusted version)'}, ${s}`
-  const early = st.key.startsWith('rapm') ? R.rapm_early : null
+  const early = st.key.startsWith('rapm') ? await rapmNote(s, R) : null
   const only = [cid && CONFS[cid], level && level !== 'all' && level.replace('_', '-'), cls, tid && (await tname(tid)), transfers_only && 'transfers (new school this season)', returning_only && 'returning to the same school'].filter(Boolean)
   return { text: [`${st.label} leaders, ${pool}, min ${min_possessions} possessions${min_sample && st.sample_unit ? `, min ${min_sample} ${st.sample_unit}` : ''}${only.length ? `; only ${only.join(', ')}` : ''} (${ids.length} players)${only.length ? '. Percentiles stay against the full pool' : ''}:`, ...rows.map((r) => `${r.rank}. ${r.name}, ${r.team} (${r.conference || 'D1'}, ${r.class || '?'}${r.last_season_team && r.last_season_team !== r.team ? `, from ${r.last_season_team}` : ''}): ${r.shown}${r.sample != null ? ` on ${Math.round(r.sample)} ${r.sample_unit}` : ''}${r.percentile == null ? '' : `, ${ordinal(r.percentile)} percentile`}`), ...(early ? [`RAPM: ${early}`] : []), `Data through ${day(d.through)}. ${PAGE}#leaders`].join('\n'), structured: { stat: st.key, label: st.label, season: s, pool, players: ids.length, offset, ...(offset + rows.length < ids.length ? { next_offset: offset + rows.length } : {}), rows, data_through: day(d.through), ...(early ? { early } : {}) } }
 }
@@ -353,6 +364,12 @@ function pickIdx(T, names, t, s) {
   })
 }
 
+// "With Cameron Boozer, without nobody" (B59, Dec 2026): a side nobody asked for is left out.
+function withWithout(withNames, without) {
+  const w = (withNames || []).join(', '), wo = (without || []).join(', ')
+  return w && wo ? `With ${w}, without ${wo}` : w ? `With ${w} on the floor` : `Without ${wo} on the floor`
+}
+
 async function lineups({ team, season, size, with: withNames, without }) {
   const t = await findTeam(team)
   const { s, row } = await pickSeason(season)
@@ -374,7 +391,7 @@ async function lineups({ team, season, size, with: withNames, without }) {
     return { minutes: t.sec / 60, possessions: t.p, ortg, drtg, net: ortg === null || drtg === null ? null : ortg - drtg }
   })() : null
   const lines = [`${t[1]} ${s}, ${size}-man units (min ${size === 5 ? 30 : 60} possessions, D1 games only, as on/off, garbage time out; net per 100; shrunk pulls small samples toward the team). From ${cv.games} of ${cv.d1_games} D1 games, the ones whose play-by-play places all ten: ${Math.round(cv.minutes).toLocaleString('en-US')} of ${cv.d1_minutes.toLocaleString('en-US')} minutes${cv.share == null ? '' : ` (${Math.round(100 * cv.share)}%)`}, garbage time out.`, ...units.slice(0, 8).map((u) => `${u.players.join(', ')}: ${u.possessions} poss, net ${u.net}, shrunk ${u.shrunk}`)]
-  if (filtered) lines.push(`With ${(withNames || []).join(', ') || 'anyone'}, without ${(without || []).join(', ') || 'nobody'}: ${Math.round(w.poss)} possessions, offense ${w.ortg === null ? '—' : w.ortg.toFixed(1)}, defense ${w.drtg === null ? '—' : w.drtg.toFixed(1)}, net ${w.net === null ? '—' : w.net.toFixed(1)} per 100. The rest of the time: ${Math.round(rest.possessions)} possessions, net ${rest.net === null ? '—' : rest.net.toFixed(1)}. Raw, not luck-adjusted; the units above are the ones matching the filter.`)
+  if (filtered) lines.push(`${withWithout(withNames, without)}: ${Math.round(w.poss)} possessions, offense ${w.ortg === null ? '—' : w.ortg.toFixed(1)}, defense ${w.drtg === null ? '—' : w.drtg.toFixed(1)}, net ${w.net === null ? '—' : w.net.toFixed(1)} per 100. The rest of the time: ${Math.round(rest.possessions)} possessions, net ${rest.net === null ? '—' : rest.net.toFixed(1)}. Raw, not luck-adjusted; the units above are the ones matching the filter.`)
   lines.push(teamUrl(t[0], s))
   return { text: lines.join('\n'), structured: { team: t[1], season: s, tracked: true, size, coverage: { games: cv.games, d1_games: cv.d1_games, minutes: r1(cv.minutes), d1_minutes: cv.d1_minutes, share: cv.share == null ? null : Math.round(1000 * cv.share) / 1000 }, units, with_without: { with: withNames || [], without: without || [], minutes: r1(w.min), possessions: Math.round(w.poss), ortg: r1(w.ortg), drtg: r1(w.drtg), net: r1(w.net), rest_of_the_time: rest && { minutes: r1(rest.minutes), possessions: Math.round(rest.possessions), ortg: r1(rest.ortg), drtg: r1(rest.drtg), net: r1(rest.net) }, luck_adjusted: false } } }
 }

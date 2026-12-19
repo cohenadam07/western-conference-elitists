@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "claude/check-numbers-skill (connector 3.13.0, Dec 17 2026: retaken for wce_check_numbers and the dropped $schema label; main matches once this merges)",
+ "commit": "origin/main b5381b53e53 (Dec 19 2026: retaken for #160's four positions and #195's lineup coverage sentence, both intended)",
  "public": {
   "tools": 97,
-  "tools_sha256": "a64bf337b78636a48ccef7b3d1822e7a384d8f9c60209c8b629f1a3b89e701c1",
+  "tools_sha256": "2e1eaf7857275952cb07bc8424e5419909cf6b9af0294ac59fc8e73a24b06ab4",
   "instructions_sha256": "36bafde482d0700d6b76c4623b310b62672412e002c31ec39cfbc519dff60534",
-  "upfront": 84050
+  "upfront": 84182
  },
  "key": {
   "tools": 98,
-  "tools_sha256": "807928dd2d6ad557dd6ac683f18f3920a157c5d6451f72b297f86f6485a35eee",
+  "tools_sha256": "53be276f5045676cac694b479ad4e45450ae7f58b6d6f4c19a2db26c31f75fda",
   "instructions_sha256": "c5a6f142d66a1a75714d84f749b849dbe9c1ec66e407c2b055e53af911f143bb",
-  "upfront": 87984
+  "upfront": 88128
  },
  "unknown": {
   "tools": 97,
-  "tools_sha256": "a64bf337b78636a48ccef7b3d1822e7a384d8f9c60209c8b629f1a3b89e701c1",
+  "tools_sha256": "2e1eaf7857275952cb07bc8424e5419909cf6b9af0294ac59fc8e73a24b06ab4",
   "instructions_sha256": "43edc8cb96ee37d592c1f0bc9a6d63c36dff4c060a7adaa95dd3c69c7eb9b8b9",
-  "upfront": 84050
+  "upfront": 84182
  },
  "unchecked": {
   "tools": 97,
-  "tools_sha256": "a64bf337b78636a48ccef7b3d1822e7a384d8f9c60209c8b629f1a3b89e701c1",
+  "tools_sha256": "2e1eaf7857275952cb07bc8424e5419909cf6b9af0294ac59fc8e73a24b06ab4",
   "instructions_sha256": "e77c1440e87d37ed12a44f022e6c0aeb12651dda60918d3afd5656759de2f9bd",
-  "upfront": 84050
+  "upfront": 84182
  }
 }

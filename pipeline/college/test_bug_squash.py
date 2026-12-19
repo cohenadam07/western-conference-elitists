@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import tempfile
+import math
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -290,6 +291,94 @@ class B49(unittest.TestCase):
         rows = {"a": [{"s": "2025-26", "v": {"value": [53.0, 100], "pts": [0.2, 50], "rapm": [None, None]}}],
                 "b": [{"s": "2024-25", "v": {"usg": [9.0, 0]}}, {"s": "2025-26", "v": {"usg": [20.0, 1]}}]}
         self.assertEqual(B.pct_off_card(rows), [("a", "2025-26", "value", 100), ("b", "2024-25", "usg", 0)])
+
+
+class B132(unittest.TestCase):
+    """The opponent-adjusted rates (adjust.py reg_values) gave every player a value, chances or not: a player with
+    no threes has an all-zero column in the regression, lsqr gives him 0, and he read exactly the league rate.
+    Aidan Kehoe (2025-26, qualified) showed 34.2% from three with no attempts, with a percentile; 1,047 players
+    did in 2025-26 and about 93,700 values across the published seasons."""
+
+    def frame(self):
+        import pandas as pd
+        # three players over four games; "Z" never shoots a three
+        rows = [("A", "t1", 3, 8), ("A", "t2", 2, 6), ("B", "t1", 1, 5), ("B", "t2", 4, 9), ("Z", "t1", 0, 0), ("Z", "t2", 0, 0)]
+        df = pd.DataFrame({"eid": [r[0] for r in rows], "tm_opp": [r[1] for r in rows], "neutral": [False] * 6, "tm_home": [1, 0, 1, 0, 1, 0]})
+        c = pd.DataFrame({"fg3m": [r[2] for r in rows], "fg3a": [r[3] for r in rows]})
+        return df, c
+
+    def test_no_chances_no_adjusted_value(self):
+        import math
+        import adjust as AJ
+        df, c = self.frame()
+        out, _ = AJ.reg_values(df, c, ["fg3"])
+        self.assertTrue(math.isnan(out["fg3"]["Z"]), f"Z took no threes and read {out['fg3']['Z']}")
+        self.assertFalse(math.isnan(out["fg3"]["A"]))
+
+    def test_the_others_are_unchanged(self):
+        import adjust as AJ
+        df, c = self.frame()
+        keep = df.eid != "Z"
+        full, _ = AJ.reg_values(df, c, ["fg3"])
+        alone, _ = AJ.reg_values(df[keep].reset_index(drop=True), c[keep].reset_index(drop=True), ["fg3"])
+        for e in ("A", "B"):
+            self.assertAlmostEqual(full["fg3"][e], alone["fg3"][e], places=12)
+
+    def test_the_gate(self):
+        import build as B
+        V = {"fg3": {"r": [33.3, None], "rg": [33.3, None], "a": [34.0, 34.08], "ag": [34.0, None]}, "ft": {"r": [70.0, None]}}
+        self.assertEqual(B.adjusted_without_raw(V), [("fg3", "a", 1)])
+        V["fg3"]["a"][1] = None
+        self.assertEqual(B.adjusted_without_raw(V), [])
+        V["fg3"]["ag"][0] = None                           # the reverse: a raw value whose adjusted one went missing
+        self.assertEqual(B.adjusted_without_raw(V), [("fg3", "ag", 1)])
+
+    def test_the_season_build_runs_the_gate(self):
+        import re
+        src = open(os.path.join(HERE, "build.py")).read()
+        body = src[src.index("def player_season("):src.index('V["min_share"]')]
+        self.assertRegex(body, r"(?<![\w.])adjusted_without_raw\(V\)")
+        self.assertIn("raise SystemExit", body[body.index("adjusted_without_raw(V)"):])
+
+class B132Net(unittest.TestCase):
+    """B132's gate stopped the Dec 19 2026 CBB refresh: one 2026-27 assist % (garbage time in) had an adjusted
+    value and no raw one. The raw divides by his season total of (his minutes share of the team's makes - own makes),
+    an estimate that goes below zero in a short stint he outscores; the fit clips it at zero game by game. A basket in
+    a 0-minute box game left one game at -1, so the season netted to no raw value while the clipped total still gave
+    an adjusted one. The adjusted side now asks the raw side's question."""
+
+    def frame(self):
+        import pandas as pd
+        # "N": +1 chance in one game, -1 in the other (a make above his estimated share of the team's)
+        rows = [("A", "t1", "o1", 6, 2, 2), ("A", "t1", "o2", 5, 1, 1), ("B", "t2", "o1", 7, 3, 1), ("B", "t2", "o2", 4, 2, 0),
+                ("N", "t3", "o1", 3, 2, 1), ("N", "t3", "o2", 1, 2, 0)]
+        df = pd.DataFrame({"eid": [r[0] for r in rows], "team": [r[1] for r in rows], "tm_opp": [r[2] for r in rows],
+                           "neutral": [False] * 6, "tm_home": [1, 0, 1, 0, 1, 0]})
+        c = pd.DataFrame({"Tfgm": [r[3] for r in rows], "fgm": [r[4] for r in rows], "ast": [r[5] for r in rows]})
+        c["astd"] = (c.Tfgm - c.fgm).clip(lower=0)
+        return df, c
+
+    def test_raw_side_has_no_value(self):
+        import aggregate as A
+        t = self.frame()[1].assign(eid=self.frame()[0].eid).groupby("eid").sum()
+        self.assertTrue(math.isnan(A._r(t.ast, t.Tfgm - t.fgm, 100)[list(t.index).index("N")]))
+
+    def test_mult_and_reg_agree_with_it(self):
+        import adjust as AJ
+        df, c = self.frame()
+        for name, fn in (("mult", AJ.mult_values), ("reg", AJ.reg_values)):
+            out, _ = fn(df, c, ["ast_pct"])
+            self.assertTrue(math.isnan(out["ast_pct"]["N"]), f"{name}: N has no raw assist % and read {out['ast_pct']['N']}")
+            for e in ("A", "B"):
+                self.assertFalse(math.isnan(out["ast_pct"][e]), f"{name}: {e} lost his value")
+
+    def test_nobody_else_moves(self):
+        import adjust as AJ
+        df, c = self.frame()
+        before = (c.Tfgm - c.fgm).groupby(df.eid.values).sum()
+        self.assertEqual(sorted(before[before > 0].index), ["A", "B"])
+        self.assertEqual(set(AJ.NET), {"astd", "blkd"}, "a new clipped count needs its raw-side total here too")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
