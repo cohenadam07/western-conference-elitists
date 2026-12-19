@@ -67,17 +67,16 @@ def espn_ids():
 
 def nba_game_index(season):
     """{(date, home franchise): (nba game id, season type, away franchise)} from the engine's cached
-    LeagueGameLog tables. A game is two rows there, one per team: the "vs." row is the home side and
-    the "@" row of the same game id the away side."""
-    import pandas as pd
+    LeagueGameLog tables (or the Mac's upload of them in the cloud: registry._log_table, B77). A game is two
+    rows there, one per team: the "vs." row is the home side and the "@" row of the same game id the away side."""
+    import registry as RG
     import savant_engine as E
     out = {}
     for st in ("Regular Season", "Playoffs"):
         key = E._key("LeagueGameLog", dict(season=season, season_type_all_star=st, player_or_team_abbreviation="T"), 0)
-        p = os.path.join(SAVANT, "cache", key + ".json")
-        if not os.path.exists(p):
+        df = RG._log_table(key)
+        if df is None or not len(df):
             continue
-        df = pd.read_json(p)
         home, away = {}, {}
         for r in df.itertuples(index=False):
             gid = str(r.GAME_ID).zfill(10)
