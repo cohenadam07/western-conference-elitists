@@ -45,6 +45,36 @@ class NotAPerson(unittest.TestCase):
             self.assertFalse(RG.not_a_person(n, NAMES["2320"]), n)
 
 
+class ASchoolIsNotAPerson(unittest.TestCase):
+    """B167: the registry's own cells (Dec 20 2026). "Niagara University Purple Eagles" stood as Niagara's coach for
+    31 seasons, 1979-80 to 2011-12 (439-463); the real men's own college after their name stays a man."""
+    NIAGARA = dict(name="Niagara", full="Niagara Purple Eagles")
+
+    def test_the_program_under_a_longer_name(self):
+        self.assertTrue(RG.not_a_person("Niagara University Purple Eagles", self.NIAGARA))
+        self.assertTrue(RG.not_a_person("Niagara University Purple Eagles"))           # its "University" alone says so
+
+    def test_school_names_and_link_leftovers(self):
+        for n in ("South Park Junior College", "Normal School ]]", "Normal School and", "Teachers College", "College ]]", "University ]]"):
+            self.assertTrue(RG.not_a_person(n), n)
+
+    def test_his_college_after_his_name_is_still_him(self):
+        for n in ("Duane Klueh (Indiana State)", "John Smith (Kansas State University)", "Bill Hodges (Purdue / Marian, (Ind.)",
+                  "Tommy Joe Eagles", "Joe Mihalich", "Ed Diddle"):
+            self.assertFalse(RG.not_a_person(n, self.NIAGARA), n)
+        self.assertFalse(RG.not_a_person("Tommy Joe Eagles", dict(name="Auburn", full="Auburn Tigers")))
+
+    def test_the_seasons_keep_their_record_with_no_coach(self):
+        r = reg([coach("niagara-university-purple-eagles", "Niagara University Purple Eagles", ["315"]), coach("joe-mihalich", "Joe Mihalich", ["315"])],
+                {"315|2003-04": [row("niagara-university-purple-eagles", "Niagara University Purple Eagles", 22, 10)],
+                 "315|2004-05": [row("joe-mihalich", "Joe Mihalich", 20, 10, sources=("infobox",))]})
+        r["names"] = dict(NAMES, **{"315": self.NIAGARA})
+        RG.clean(r)
+        self.assertNotIn("315|2003-04", r["seasons"])
+        self.assertEqual([(u["w"], u["l"], u["why"]) for u in r["uncoached"]["315|2003-04"]], [(22, 10, "names no person")])
+        self.assertIn("niagara-university-purple-eagles", r["removed"])
+        self.assertEqual(r["seasons"]["315|2004-05"][0]["coach"], "joe-mihalich")
+
 class Names(unittest.TestCase):
     def test_a_college_after_the_name_goes(self):
         self.assertEqual(RG.drop_school("Duane Klueh (Indiana State)"), "Duane Klueh")
