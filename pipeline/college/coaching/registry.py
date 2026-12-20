@@ -118,13 +118,13 @@ def not_a_person(name, team=None):
 JOIN = re.compile(r"\s*/\s*|\s+(?:&|and)\s+", re.I)
 
 
-def joined(name):
+def joined(name, comma=True):
     """The two men of 'Chris Holtmann/Jake Diebler' (B128): a program list that gives one cell to a season's two
     coaches. B166: 'A & B' and 'A and B' too, which stood as one man in 7 cells ("Fred McCall & Danny Roberts" with
     Campbell's 20-10 of 1968-69, "Shawn Forrest and Al Grushkin" at Arkansas State). -> [names] or None."""
     n = drop_school(name)
     parts = [p.strip() for p in JOIN.split(n)]
-    if len(parts) < 2 and "," in n:
+    if comma and len(parts) < 2 and "," in n:
         # B172: a comma between two full names (Drexel's 1907-08 "Walter S. Brokaw, F. Bennett" and 1908-09
         # "F. Bennett, G. Doughty" stood as two men who never existed), not before a suffix ("Joe Dean, Jr.")
         cp = [p.strip() for p in n.split(",")]
@@ -179,7 +179,9 @@ def clean(reg):
         out = []
         for r in reg["seasons"][k]:
             n = r.get("name") or (co.get(r["coach"]) or {}).get("name") or ""
-            parts = None if not_a_person(n, names.get(t)) else joined(n)
+            # B172: not a season with its games on record ("Mark Price, Houston Fancher", Charlotte 2017-18): split, its
+            # games would lose their coach, as Ohio State's 2023-24 did (B162); the games' own coaches settle those
+            parts = None if not_a_person(n, names.get(t)) else joined(n, comma=r.get("games") is None)
             if parts is None and not not_a_person(n, names.get(t)):
                 out.append(dict(r, name=unreverse(r["name"])) if r.get("name") and unreverse(r["name"]) != r["name"] else r)
                 continue
@@ -923,6 +925,9 @@ def birth_year(born):
 def too_young(reg, bio=None):
     """reg with B168's birthdates put right, in place. -> reg; reg["young"] lists what changed.
 
+    0. B173: his article's birthdate, where it gives one, is his. The registry took a birthdate only when it built
+       his entry, and filled an empty one from ESPN: 121 coaches whose articles came later had none, and ESPN's
+       placeholder 1900-01-01 made Jim Shaw 123.8 at his first head job (his article: 1980-09-25).
     1. A birthdate that is not his article's (ESPN's) and makes him under ESPN_YOUNGEST at his first head season is
        not used: born is None, so the page shows no birthdate and no age at his first job. The birthplace stays.
     2. A head season that starts before his article's man was ARTICLE_YOUNGEST belongs to another man: it moves to the
@@ -935,6 +940,11 @@ def too_young(reg, bio=None):
             s = k.split("|", 1)[1]
             first[r["coach"]] = min(first.get(r["coach"], s), s)
     young = []
+    for cid, c in sorted(co.items()):
+        own = (bio.get((c.get("wiki") or "").split("#")[0]) or {}).get("born")
+        if own and c.get("born") != own:
+            young.append(dict(coach=cid, why="his article's birthdate", born=c.get("born"), article=own))
+            c["born"] = own
     for cid, c in sorted(co.items()):
         y, own = birth_year(c.get("born")), (bio.get(c.get("wiki") or "") or {}).get("born")
         if y and first.get(cid) and c.get("born") != own and int(first[cid][:4]) - y < ESPN_YOUNGEST:

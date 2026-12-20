@@ -78,10 +78,16 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   team when they never share a season and its seasons sit within `PLAIN_GAP` (2) of his, or inside a head stint at the
   program in his biography. Anything else is held in `moved_held`. `registry.py` writes the same file every run: the
   name match used to pick between the two ids in set order.
+- **His article's birthdate is his** (B173, Dec 2026). `too_young()` first sets each linked coach's birthdate to his
+  article's where it gives one: the registry took one only when it made his entry and filled an empty one from ESPN,
+  so 121 coaches had none and ESPN's placeholder 1900-01-01 made Jim Shaw 123.8 at his first head job. B168's ESPN
+  rule now applies only to a coach whose article gives no birthdate.
 - **A comma between two full names is two men** (B172, Dec 2026). `joined()` splits "Walter S. Brokaw, F. Bennett"
   (Drexel 1907-08) and "F. Bennett, G. Doughty" (1908-09) as it splits "A/B", when every part has two words, so
   "Joe Dean, Jr." stays one man; B128's rules follow (each half joins a coach the registry has at the team, or the
-  season has no coach on record). `unreverse()` turns Oakland's surname-first "Mitchell, Frederick" around.
+  season has no coach on record), except in a season with its games on record (Charlotte's 2017-18 "Mark Price,
+  Houston Fancher"), whose games would lose their coach (B162). `unreverse()` turns Oakland's "Mitchell, Frederick"
+  around.
 - **The plain name can be another form of his** (B169, Dec 2026). `plain_moves` also joins a plain row to the one
   linked coach at the team whose name B164's `same_man_name` reads as the same man ("Kenneth" and Kenny Blakeney,
   "Marcel" and Marc Guley) or whose own article's title gives that name (Colorado's "Frosty Cox" beside "Forrest Cox",

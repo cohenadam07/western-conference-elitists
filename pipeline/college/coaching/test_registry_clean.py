@@ -128,6 +128,34 @@ class TooYoung(unittest.TestCase):
         self.assertEqual(r["seasons"]["84|1901-02"][0]["coach"], "phelps-darby")
         self.assertEqual(len(r["young"]), 3)
 
+class ArticleBirthdate(unittest.TestCase):
+    """B173: the registry's own entries (Dec 20 2026). ESPN's placeholder 1900-01-01 stood for Jim Shaw (Texas A&M-Corpus
+    Christi, head coach from 2023-24), 123.8 at his first head job; his article gives 1980-09-25. Mike Morrell's
+    article gives 1982-08-22 beside ESPN's 2003-11-24; Patrick Chambers's article gives 1970-12-13, which the registry
+    never took, as for 121 coaches whose articles were read after their entries were made."""
+
+    def test_the_articles_birthdate_wins(self):
+        cs = [dict(coach("jim-shaw-basketball", "Jim Shaw", ["357"]), wiki="Jim Shaw (basketball)", born="1900-01-01"),
+              dict(coach("mike-morrell-basketball", "Mike Morrell", ["2427"]), wiki="Mike Morrell (basketball)", born="2003-11-24"),
+              dict(coach("patrick-chambers", "Patrick Chambers", ["104"]), wiki="Patrick Chambers"),
+              dict(coach("dru-joyce-iii", "Dru Joyce III", ["2184"]), wiki="Dru Joyce III", born="2003-10-07")]
+        r = reg(cs, {"357|2023-24": [row("jim-shaw-basketball", "Jim Shaw")],
+                     "2427|2018-19": [row("mike-morrell-basketball", "Mike Morrell")],
+                     "104|2009-10": [row("patrick-chambers", "Patrick Chambers")],
+                     "2184|2024-25": [row("dru-joyce-iii", "Dru Joyce III")]})
+        bio = {"Jim Shaw (basketball)": dict(born="1980-09-25"), "Mike Morrell (basketball)": dict(born="1982-08-22"),
+               "Patrick Chambers": dict(born="1970-12-13"), "Dru Joyce III": dict(born=None)}
+        RG.too_young(r, bio)
+        self.assertEqual([r["coaches"][c]["born"] for c in ("jim-shaw-basketball", "mike-morrell-basketball", "patrick-chambers")],
+                         ["1980-09-25", "1982-08-22", "1970-12-13"])
+        self.assertIsNone(r["coaches"]["dru-joyce-iii"]["born"])          # his article gives none: B168's rule still drops ESPN's
+
+    def test_an_article_with_no_birthdate_leaves_his_alone(self):
+        r = reg([dict(coach("a-coach", "A Coach", ["145"]), wiki="A Coach", born="1960-01-02")],     # a made-up man
+                {"145|2018-19": [row("a-coach", "A Coach")]})
+        RG.too_young(r, {"A Coach": dict(born=None)})
+        self.assertEqual(r["coaches"]["a-coach"]["born"], "1960-01-02")
+
 class Names(unittest.TestCase):
     def test_a_college_after_the_name_goes(self):
         self.assertEqual(RG.drop_school("Duane Klueh (Indiana State)"), "Duane Klueh")
@@ -322,6 +350,15 @@ class CommasInNames(unittest.TestCase):
         self.assertFalse(out["seasons"].get("2182|1908-09"))
         self.assertEqual(out["uncoached"]["2182|1908-09"][0]["why"], "two men in one name")
         self.assertEqual(sorted(out["removed"]), ["f-bennett-g-doughty-2182", "walter-s-brokaw-f-bennett-2182"])
+
+    def test_a_season_with_its_games_is_left_whole(self):
+        # Charlotte 2017-18: splitting it would leave its 29 games with no coach, as Ohio State's 2023-24 (B162)
+        NAMES["2429"] = dict(name="Charlotte", full="Charlotte 49ers")
+        r = reg([coach("houston-fancher", "Houston Fancher", ["2429"]), coach("mark-price", "Mark Price", ["2429"])],
+                {"2429|2016-17": [row("mark-price", "Mark Price")],
+                 "2429|2017-18": [row("houston-fancher", "Mark Price, Houston Fancher", games=["g1"])]})
+        out = RG.clean(r)
+        self.assertEqual([x["coach"] for x in out["seasons"]["2429|2017-18"]], ["houston-fancher"])
 
     def test_oakland(self):
         r = reg([coach("mitchell-frederick-2473", "Mitchell, Frederick", ["2473"])],
