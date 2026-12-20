@@ -1467,6 +1467,24 @@ def who_follows(reg):
     return fixed
 
 
+TITLE_SUFFIX = re.compile(r",?\s+(?:Jr\.?|Sr\.?|II|III|IV)")
+
+
+def title_suffix(reg):
+    """B187 (Dec 2026): a card's name kept the program list's spelling when its article's title adds the man's
+    generational suffix: John Thompson III's card read "John Thompson" beside his father's "John Thompson, Jr.", and
+    Jeff Capel III's "Jeff Capel" beside Jeff Capel II's. The title's name, without its "(basketball)", is the name.
+    Last in load(), so no fix that matches by name sees it. -> {id: [old name, new name]}"""
+    out = {}
+    for cid, c in reg["coaches"].items():
+        t = re.sub(r"\s*\(.*\)$", "", c.get("wiki") or "").strip()
+        if t and t != c["name"] and t.startswith(c["name"]) and TITLE_SUFFIX.fullmatch(t[len(c["name"]):]):
+            out[cid] = [c["name"], t]
+            c["name"] = t
+    reg["title_suffix"] = out
+    return out
+
+
 def load():
     reg = json.load(open(os.path.join(OUT, "registry.json")))
     bp = os.path.join(OUT, "wiki", "coaches.json")
@@ -1495,6 +1513,7 @@ def load():
     doubled_rows(reg, progs)
     coach_list_fill(reg, progs)
     who_follows(reg)
+    title_suffix(reg)
     return reg
 
 

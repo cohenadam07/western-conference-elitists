@@ -452,6 +452,18 @@ class OtherTable(unittest.TestCase):
         self.assertEqual([x["coach"] for x in r["seasons"]["2739|1982-83"]], ["dick-lien-2739", "an-interim"])
 
 
+class TitleSuffix(unittest.TestCase):
+    def test_the_articles_suffix_is_his_name(self):
+        # B187: John Thompson III's card read "John Thompson" beside his father's "John Thompson, Jr."
+        r = dict(coaches={"john-thompson-iii": dict(coach("john-thompson-iii", "John Thompson", ["46", "163"]), wiki="John Thompson III"),
+                          "john-thompson-basketball": dict(coach("john-thompson-basketball", "John Thompson, Jr.", ["46"]), wiki="John Thompson (basketball)"),
+                          "jeff-capel-iii": dict(coach("jeff-capel-iii", "Jeff Capel", ["201"]), wiki="Jeff Capel III"),
+                          "frosty-cox": dict(coach("frosty-cox", "Forrest Cox", ["38"]), wiki="Frosty Cox")})
+        self.assertEqual(RG.title_suffix(r), {"john-thompson-iii": ["John Thompson", "John Thompson III"], "jeff-capel-iii": ["Jeff Capel", "Jeff Capel III"]})
+        self.assertEqual(r["coaches"]["john-thompson-basketball"]["name"], "John Thompson, Jr.")   # his own suffix stays
+        self.assertEqual(r["coaches"]["frosty-cox"]["name"], "Forrest Cox")                        # another name is not a suffix
+
+
 class OtherInitials(unittest.TestCase):
     def test_other_initials_are_another_man(self):
         # B186: Purdue (2509) 1902-03 "C.I. Freeman" (8-0) on O. L. Freeman, Middle Tennessee's (2393) 1945-46 coach;
