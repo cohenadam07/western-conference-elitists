@@ -637,17 +637,38 @@ def plain_moves(reg, bio, linked_moves=None):
         t, s = k.split("|", 1)
         for r in rows:
             at[lm.get(r["coach"], r["coach"])][t].add(s)
-    linked = defaultdict(set)
+    linked, linked_at = defaultdict(set), defaultdict(set)
     for cid, c in coaches.items():
         if c.get("wiki"):
-            for t in c.get("teams") or []:
+            # B169: the teams his rows give him as well as his "teams" list, which can miss one (Frosty Cox's lists only
+            # Montana, his ten linked Colorado seasons not; Wayne Dobbs's misses George Washington)
+            for t in set(c.get("teams") or []) | set(at[lm.get(cid, cid)]):
                 linked[(nkey(c.get("name")), t)].add(lm.get(cid, cid))
+                linked_at[t].add(lm.get(cid, cid))
     out, held = {}, []
     for cid, c in sorted(coaches.items()):
-        if c.get("wiki") or cid in lm or len(at[cid]) != 1:
+        # B169: a title with no biography behind it reads as no link ("Brett Reed", two of Lehigh's seasons, beside
+        # "Brett Reed (basketball)", Lehigh's head coach since 2007): it joins only a coach whose title has one
+        nobio = bool(c.get("wiki")) and c["wiki"].split("#")[0] not in bio
+        if (c.get("wiki") and not nobio) or cid in lm or len(at[cid]) != 1:
             continue
         t, mine = next(iter(at[cid].items()))
-        cands = sorted(linked.get((nkey(c.get("name")), t), ()))
+        # B169: a "Sr." is not the man without one (nkey drops the suffix: Mississippi State's "Kermit Davis Sr" would
+        # have joined his son's card); no join made on Dec 20 2026 had two suffixes that differ
+        sx = _name_parts(c.get("name"))[3]
+        same_sx = lambda k: _name_parts(coaches[k]["name"])[3] == sx or _name_parts(linked_name(coaches[k]))[3] == sx
+        cands = sorted(k for k in linked.get((nkey(c.get("name")), t), ())
+                       if k != cid and k in coaches and same_sx(k) and (not nobio or (coaches[k].get("wiki") or "").split("#")[0] in bio))
+        variant = not cands
+        if not cands and nobio:
+            continue
+        if not cands:
+            # B169 (Dec 2026): the name the list gives him is another form of the linked man's: a given name B164 reads
+            # as his ("Kenneth" for Kenny Blakeney, Howard 2026-27; "Marcel" for Marc Guley; "Dwayne" for Dwane
+            # Morrison), or the name his own article's title gives (Colorado's "Frosty Cox" plain for ten seasons,
+            # the linked "Forrest Cox", title "Frosty Cox", for ten more). The same season checks follow.
+            cands = sorted(k for k in linked_at[t] if k in coaches and same_sx(k) and (
+                nkey(linked_name(coaches[k])) == nkey(c.get("name")) or same_man_name(c.get("name"), coaches[k]["name"])))
         if not cands:
             continue
         if len(cands) > 1:
@@ -657,7 +678,8 @@ def plain_moves(reg, bio, linked_moves=None):
         his = at[keep].get(t) or set()
         title = coaches.get(keep, {}).get("wiki") or ""
         if not his or any(mine & v for v in at[keep].values()):
-            held.append(dict(article=title, ids=[cid, keep], why="shares a season" if his else "no season at the team"))
+            if not variant:       # a variant that shares his season is twice_moves' to weigh (B164), not held here
+                held.append(dict(article=title, ids=[cid, keep], why="shares a season" if his else "no season at the team"))
             continue
         b = bio.get(title.split("#")[0]) or {}
         team = ((names.get(t) or {}).get("name") or "").lower()
@@ -715,7 +737,8 @@ SHORT = [{a, b} for a, b in (("bill", "william"), ("will", "william"), ("bob", "
                              ("fred", "frederick"), ("al", "albert"), ("al", "alfred"), ("gene", "eugene"),
                              ("hank", "henry"), ("harry", "henry"), ("ben", "benjamin"), ("sam", "samuel"),
                              ("pat", "patrick"), ("ron", "ronald"), ("don", "donald"), ("doug", "douglas"),
-                             ("greg", "gregory"), ("jerry", "gerald"), ("jerry", "jerome"), ("nick", "nicholas"))]
+                             ("greg", "gregory"), ("jerry", "gerald"), ("jerry", "jerome"), ("nick", "nicholas"),
+                             ("kenny", "kenneth"))]
 
 
 def _name_parts(name):

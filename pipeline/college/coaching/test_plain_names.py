@@ -136,5 +136,39 @@ class Published(unittest.TestCase):
         self.assertFalse([h for h in held if h["why"] in ("two linked coaches of the name at the team",)])
 
 
+class OtherFormsOfHisName(unittest.TestCase):
+    """B169: the registry's own pairs (Dec 20 2026). Colorado's list names "Frosty Cox" plain for 1938-39 to 1949-50
+    beside the linked "Forrest Cox" (title "Frosty Cox") for ten other seasons, and his "teams" list gives only Montana;
+    Howard's 2026-27 is "Kenneth Blakeney" beside Kenny Blakeney's 2019-20 to 2025-26; Lehigh's "Brett Reed"
+    links a title with no biography beside "Brett Reed (basketball)", head coach there since 2007."""
+
+    def test_the_name_his_own_title_gives(self):
+        rows = {**tenure("frosty-cox", "38", 1935, 1937), **tenure("frosty-cox-38", "38", 1938, 1949), **tenure("frosty-cox", "149", 1953, 1961)}
+        r = reg(rows, [coach("frosty-cox", "Forrest Cox", "Frosty Cox", ("149",)), coach("frosty-cox-38", "Frosty Cox", None, ("38",))])
+        self.assertEqual(RG.moves(r, {"Frosty Cox": dict(stints=[])})[0], {"frosty-cox-38": "frosty-cox"})
+
+    def test_a_given_name_b164_reads_as_his(self):
+        rows = {**tenure("kenny-blakeney", "47", 2019, 2025), **tenure("kenneth-blakeney-47", "47", 2026, 2026)}
+        r = reg(rows, [coach("kenny-blakeney", "Kenny Blakeney", "Kenny Blakeney", ("47",)), coach("kenneth-blakeney-47", "Kenneth Blakeney", None, ("47",))])
+        self.assertEqual(RG.moves(r, {"Kenny Blakeney": dict(stints=[])})[0], {"kenneth-blakeney-47": "kenny-blakeney"})
+
+    def test_a_father_is_not_his_son(self):
+        rows = {**tenure("kermit-davis", "344", 1972, 1975), **tenure("kermit-davis-sr-344", "344", 1970, 1971)}
+        r = reg(rows, [coach("kermit-davis", "Kermit Davis", "Kermit Davis", ("344",)), coach("kermit-davis-sr-344", "Kermit Davis Sr", None, ("344",))])
+        self.assertEqual(RG.moves(r, {"Kermit Davis": dict(stints=[])})[0], {})
+
+    def test_different_given_names_stay_two(self):
+        rows = {**tenure("jon-perry", "2426", 2025, 2025), **tenure("john-perry-2426", "2426", 2026, 2026)}
+        r = reg(rows, [coach("jon-perry", "Jon Perry", "Jon Perry", ("2426",)), coach("john-perry-2426", "John Perry", None, ("2426",))])
+        self.assertEqual(RG.moves(r, {"Jon Perry": dict(stints=[])})[0], {})
+
+    def test_a_title_with_no_biography_joins_the_one_with(self):
+        rows = {**tenure("brett-reed-basketball", "2329", 2007, 2009), **tenure("brett-reed", "2329", 2010, 2010),
+                **tenure("brett-reed-basketball", "2329", 2011, 2025), **tenure("brett-reed", "2329", 2026, 2026)}
+        r = reg(rows, [coach("brett-reed-basketball", "Brett Reed", "Brett Reed (basketball)", ("2329",)), coach("brett-reed", "Brett Reed", "Brett Reed", ("2329",))])
+        self.assertEqual(RG.moves(r, {"Brett Reed (basketball)": dict(stints=[])})[0], {"brett-reed": "brett-reed-basketball"})
+        self.assertEqual(RG.moves(r, {"Brett Reed (basketball)": dict(stints=[]), "Brett Reed": dict(stints=[])})[0], {})   # both read: two articles
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -78,6 +78,12 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   team when they never share a season and its seasons sit within `PLAIN_GAP` (2) of his, or inside a head stint at the
   program in his biography. Anything else is held in `moved_held`. `registry.py` writes the same file every run: the
   name match used to pick between the two ids in set order.
+- **The plain name can be another form of his** (B169, Dec 2026). `plain_moves` also joins a plain row to the one
+  linked coach at the team whose name B164's `same_man_name` reads as the same man ("Kenneth" and Kenny Blakeney,
+  "Marcel" and Marc Guley) or whose own article's title gives that name (Colorado's "Frosty Cox" beside "Forrest Cox",
+  title "Frosty Cox"), with B125's season checks. It reads the teams his rows give him, not only his "teams" list,
+  which can miss one; a title with no biography behind it ("Brett Reed" at Lehigh) counts as no link; and a name with
+  a suffix ("Sr.") joins only a coach with the same one.
 - **One man listed twice in a season under two spellings is joined at `load()`** (B164, Dec 2026). A program's list
   and its article each give the season's coach; when one says "Bob Doak" and the other 'Robert "Bob" Doak',
   `twice_moves` joins them if the surnames are equal or one letter apart, no shared season has a record for each,
