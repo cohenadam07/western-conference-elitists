@@ -153,7 +153,7 @@ class Build(unittest.TestCase):
         self.B.REMOVED.clear()
 
     def test_a_stored_bundle_drops_the_removed_coach(self):
-        b = dict(cts={("2320", "lamar-cardinals-2320"): {"g": 30}, ("2320", "x"): {"g": 1}},
+        b = dict(season="2009-10", league={}, cts={("2320", "lamar-cardinals-2320"): {"g": 30, "values": {}}, ("2320", "x"): {"g": 1, "values": {}}},
                  tfiles={"2320": {"lamar-cardinals-2320": {}, "x": {}}},
                  data=dict(games=dict(cols=["season", "team", "coach", "pts"], rows=[["2009-10", "2320", "lamar-cardinals-2320", 70], ["2009-10", "1", "y", 60]])))
         self.B.drop_removed(b)
@@ -161,6 +161,53 @@ class Build(unittest.TestCase):
         self.assertEqual(list(b["tfiles"]["2320"]), ["x"])
         self.assertEqual([r[2] for r in b["data"]["games"]["rows"]], [None, "y"])
         self.assertEqual(b["data"]["games"]["rows"][0][3], 70)               # the game stays
+
+    def test_the_season_is_ranked_again_without_him(self):
+        # B162: 2019-20 was ranked with "Lamar Cardinals" in it, so each real coach's stored percentile was a point or
+        # more off the published values. Win% by hand, midrank: with him (55) the three rank 12, 38, 88; without, 17, 50, 83.
+        unit = lambda w, pct: {"g": 30, "values": {"winpct": [w, 30]}, "pct": {"winpct": pct}, "ranked": True}
+        b = dict(season="2019-20", league={"pools": {"winpct": 4}, "median": {"winpct": 52.5}, "other": 1},
+                 cts={("2320", "lamar-cardinals-2320"): unit(55.0, 62), ("1", "a"): unit(40.0, 12), ("2", "b"): unit(50.0, 38), ("3", "c"): unit(60.0, 88)},
+                 tfiles={}, data={})
+        self.B.drop_removed(b)
+        self.assertEqual({k[1]: c["pct"]["winpct"] for k, c in b["cts"].items()}, {"a": 17, "b": 50, "c": 83})
+        self.assertEqual(b["league"]["pools"]["winpct"], 3)
+        self.assertEqual(b["league"]["median"]["winpct"], 50.0)
+        self.assertEqual(b["league"]["other"], 1)                          # the rest of the league block stays
+
+    def test_a_season_that_loses_nobody_keeps_its_ranks(self):
+        unit = lambda w, pct: {"g": 30, "values": {"winpct": [w, 30]}, "pct": {"winpct": pct}, "ranked": True}
+        b = dict(season="2018-19", league={"pools": {"winpct": 99}}, cts={("1", "a"): unit(40.0, 1), ("2", "b"): unit(50.0, 2)}, tfiles={}, data={})
+        self.B.drop_removed(b)
+        self.assertEqual([c["pct"]["winpct"] for c in b["cts"].values()], [1, 2])   # not ranked again: stored as built
+        self.assertEqual(b["league"]["pools"]["winpct"], 99)
+
+    def test_stored_bundles_rank_as_built(self):
+        """Every stored bundle in CBCS_OUT (a copy of cbcs-bundles, the cloud's) that loses nobody ranks again to
+        exactly its stored percentiles: the ranking drop_removed reruns is pass one's own. Not the Mac's
+        out/cbcs/bundles, which are Dec 3's and rank sec_poss the old way (B126)."""
+        import copy
+        out = os.environ.get("CBCS_OUT")
+        d = os.path.join(out or "", "bundles")
+        if not out or not os.path.isdir(d):
+            self.skipTest("set CBCS_OUT to a copy of cbcs-bundles")
+        self.B.REMOVED.clear()
+        n = 0
+        for f in sorted(os.listdir(d)):
+            s = f.split(".")[0]
+            if s == self.B.CURRENT:
+                continue
+            b = self.B.load_bundle(s) if os.path.dirname(self.B.bundle_path(s)) == d else None
+            if b is None:
+                self.skipTest("CBCS_OUT is not this machine's")
+            want = {k: dict(c.get("pct") or {}) for k, c in b["cts"].items()}
+            pools = dict(b["league"].get("pools") or {})
+            c2 = copy.deepcopy(b)
+            self.B.rank_season(c2)
+            self.assertEqual({k: c["pct"] for k, c in c2["cts"].items()}, want, s)
+            self.assertEqual(c2["league"]["pools"], pools, s)
+            n += 1
+        self.assertGreater(n, 0)
 
     def test_the_gate_stops_a_fake_coach_and_a_doubled_season(self):
         rows = [dict(id="lamar-cardinals-2320", name="Lamar Cardinals", teams=["2320"])]
