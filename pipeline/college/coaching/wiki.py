@@ -409,6 +409,19 @@ def season_of(s):
     return None, False
 
 
+def seasons_spanned(s):
+    """How many seasons an "a–b" season field covers: 1 for "2009–10", 3 for "1953–56" (Belmont's list gives each
+    coach's whole tenure on one line, season=1953–56, overall=58–42), None for a bare year or no year."""
+    m = SEASON_RX.search(plain(s))
+    if not m:
+        return None
+    a, b = int(m.group(1)), m.group(2)
+    b = int(b) if len(b) == 4 else (a // 100 * 100 + int(b))
+    if b < a:
+        b += 100
+    return max(1, b - a)
+
+
 def wl(s):
     m = re.search(r"(\d+)\s*[–\-—]\s*(\d+)", plain(s))
     return (int(m.group(1)), int(m.group(2))) if m else (None, None)
@@ -514,6 +527,15 @@ def parse_yearly(wt, src, team=None):
             ss, sure = season_of(kw.get("season", ""))
             if not ss:
                 continue
+            # B170: a season that links one season and shows another could be either, so its record is no one
+            # season's (Old Dominion's list shows "2014–15" twice, the second linking the 2015–16 team, 25–13, and
+            # read Jeff Jones's 2014-15 as 52-20; UT Rio Grande Valley's shows "2001–02" linking 2000–01)
+            tg = re.match(r"\s*\[\[([^|\]]+)\|", kw.get("season", ""))
+            torn = False
+            if tg and SEASON_RX.search(tg.group(1)):
+                ts_, tsure = season_of(tg.group(1))
+                if ts_ and tsure and ts_ != ss:
+                    torn, sure = True, False
             # B191: an entry that repeats the one before it for the same man, overall and conference record alike, is the
             # same season given again when it lands in that season (Stony Brook's 1968-69 and 1984-85 rows twice;
             # SIU Edwardsville's "1978–80" after 1978-79) or past his subhead's years (Herb Brown's 16-9 once more as
@@ -533,11 +555,14 @@ def parse_yearly(wt, src, team=None):
                 continue
             ov = kw.get("overall", "")
             w, l_ = wl(ov)
+            many = torn or (seasons_spanned(kw.get("season", "")) or 1) > 1
+            if many:
+                w = l_ = None                   # B170: a record over several seasons is no one season's
             if len(ppl) > 1:
                 # B199: a line that gives each man his part, one record a line ("9–3<br>4–15", Duke's 1994-95 for Mike
                 # Krzyzewski and Pete Gaudet): each man takes his, in order, when the men and the records are as many
                 parts = [wl(x) for x in re.split(r"<br\s*/?>", ov, flags=re.I) if plain(x).strip()]
-                if len(parts) != len(ppl) or any(a is None or b is None for a, b in parts):
+                if many or len(parts) != len(ppl) or any(a is None or b is None for a, b in parts):
                     parts = [(None, None)] * len(ppl)
                 for (n, t, it), (pw, pl) in zip(ppl, parts):
                     row = dict(season=ss, coach=n, coach_title=t, w=pw, l=pl, interim=it, record_text=plain(ov), split=True,
@@ -918,6 +943,8 @@ def parse_tables(wt, src):
             if hdr_season and cs < len(r):
                 ss, sure = season_of(r[cs])
                 if ss and SEASON_RX.search(plain(r[cs])):
+                    if (seasons_spanned(r[cs]) or 1) > 1:
+                        w = l_ = None               # B170: as in parse_yearly
                     row = dict(season=ss, coach=nm, coach_title=first_link(raw), w=w, l=l_, interim=is_interim(raw), source_url=src, how="table")
                     if not sure:
                         row["unconfirmed"] = True
@@ -1054,6 +1081,23 @@ def text_interim(name, texts):
     return any(re.search(p, t, re.I) for p in pats for t in texts)
 
 
+def one_row_per_coach(rs):
+    """A season's rows, one per coach. Two with records are the halves of a split season and add up, unless both
+    say the same record: that is the one season written twice (B170: Florida State's 1971-72 is 27-6 in its season
+    table and again in its Final Four table, and read 54-12; Stony Brook's list repeats its 1968-69 entry, 16-9,
+    and read 32-18)."""
+    dd = {}
+    for r in rs:
+        k = r["coach"].lower()
+        if k in dd and (dd[k]["w"], dd[k]["l"]) == (r["w"], r["l"]):
+            continue
+        if k in dd and dd[k]["w"] is not None and r["w"] is not None:
+            dd[k] = dict(dd[k], w=dd[k]["w"] + r["w"], l=(dd[k]["l"] or 0) + (r["l"] or 0))
+        else:
+            dd.setdefault(k, r)
+    return list(dd.values())
+
+
 def parse_programs(P=None):
     P = P or programs()
     out = {}
@@ -1108,15 +1152,7 @@ def parse_programs(P=None):
                 # B193: the season table's record, for the one man the coach list gives the season
                 w_, l_, src_ = bare[s]
                 rs = [dict(rs[0], w=w_, l=l_, how="table", source_url=src_, coach_from="coach_list")]
-            # one row per coach a season
-            dd = {}
-            for r in rs:
-                k = r["coach"].lower()
-                if k in dd and dd[k]["w"] is not None and r["w"] is not None:
-                    dd[k] = dict(dd[k], w=dd[k]["w"] + r["w"], l=(dd[k]["l"] or 0) + (r["l"] or 0))
-                else:
-                    dd.setdefault(k, r)
-            seasons.extend(dd.values())
+            seasons.extend(one_row_per_coach(rs))
         seasons = table_records_check(seasons, cl2, exp)
         prose = [re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", strip_refs(wt)) for _, wt in pages]
         nseas = {}
