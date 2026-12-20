@@ -453,6 +453,21 @@ def floor_gate(tables, alarm):
         alarm(f"floor check failed ({repr(e)[:160]})")
 
 
+def sat_gate(tables, alarm):
+    """B159: a man ESPN's box has not playing whom the stints put on the floor, though no play but a substitution
+    names him (espn_tables.sat_gaps): a substitution named the wrong man, and his team's fives are wrong from there.
+    Published either way; a failure of the check itself is an alarm too."""
+    try:
+        gaps = [x for pg in tables.parsed for x in T.sat_gaps(pg)]
+        if gaps:
+            alarm(f"{len(gaps)} player-game(s) where ESPN's box has a man not playing and the stints put him on the "
+                  "floor: " + "; ".join(f"{n} ({t}, ESPN game {gid}, {d}): {sec} s in the stints" for gid, d, n, t, sec in gaps[:10]))
+        else:
+            print(f"  did-not-play check: no man the box has not playing is on the floor ({len(tables.parsed)} games)")
+    except Exception as e:  # noqa
+        alarm(f"did-not-play check failed ({repr(e)[:160]})")
+
+
 def halves_gate(tables, alarm):
     """B155: a substitution ESPN logged with one name blank that the plays could not settle, in a team whose stint
     minutes then miss the box by more than a minute (espn_tables.unsettled_halves): that team's fives may be
@@ -542,6 +557,7 @@ def main():
         return 5
     print(f"  box-score gate: every team-game's player points equal ESPN's final score ({2 * len(games)} team-games)")
     floor_gate(tables, alarm)
+    sat_gate(tables, alarm)
     halves_gate(tables, alarm)
     minutes_gate(tables, alarm)
     if tables.standins:
