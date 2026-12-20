@@ -38,6 +38,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -625,7 +626,7 @@ def wikitables(wt):
     for m in re.finditer(r"\{\|(.*?)\n\|\}", wt, re.S):
         body = m.group(1)
         lines = body.split("\n")
-        header, rows, cur, heads = [], [], [], []
+        header, rows, cur, heads = Header(), [], [], []
         hrows, started = [], [False]
 
         def close_row():
@@ -636,6 +637,7 @@ def wikitables(wt):
                 else:
                     hrows.append(list(cur))
                     header[:] = merge_header(hrows)
+                    header.groups = header_groups(hrows)
             elif cur:
                 rows.append(list(cur))
                 if len(cur) > 1:
@@ -694,6 +696,57 @@ def wikitables(wt):
                 grid.append(out)
         res.append((header, grid))
     return res
+
+
+class Header(list):
+    """A table's column labels, with groups: for each column the labels of the colspan cells over it, lower-cased and
+    joined ("season results conference"), or "" (B201)."""
+    groups = None
+
+
+def header_groups(hrows):
+    """B201: stacked header rows -> for each column, the labels of the colspan cells over it. Oklahoma's season list
+    heads its W-L columns "Conference: Win(s), Loss(es)" and then "Overall: Win(s), Loss(es)"; merge_header keeps only
+    the lower labels, so the first Win(s) column, the conference's, stood for the season."""
+    cols, taken = defaultdict(list), {}
+    for ri, row in enumerate(hrows):
+        ci = 0
+        for txt, attrs in row:
+            while taken.get((ri, ci)):
+                ci += 1
+            cs = re.search(r"colspan\s*=\s*\"?(\d+)", attrs or "")
+            rs = re.search(r"rowspan\s*=\s*\"?(\d+)", attrs or "")
+            span = int(cs.group(1)) if cs else 1
+            down = int(rs.group(1)) if rs else 1
+            for k in range(span):
+                if span > 1:
+                    cols[ci + k].append(plain(txt).lower().strip())
+                for d in range(1, down):
+                    taken[(ri + d, ci + k)] = True
+            ci += span
+    n = max([ci for ci in cols] + [-1]) + 1
+    return [" ".join(cols.get(i) or []) for i in range(n)]
+
+
+def overall_cols(header, co, cw, cl):
+    """B201: the record columns under an "Overall" group, when the table has one, for (co, cw, cl): a "Record" (or
+    "W–L") column there, or its wins and losses. -> (co, cw, cl), as given when no group says Overall."""
+    g = getattr(header, "groups", None) or []
+    under = [i for i, x in enumerate(g) if i < len(header) and re.search(r"\boverall\b", x)]
+    if not under:
+        return co, cw, cl
+    def pick(*names):
+        for i in under:
+            hl = plain(header[i]).lower()
+            if any(hl == n or hl.startswith(n) for n in names):
+                return i
+        return None
+    r_, w_, l_ = pick("record", "w–l", "w-l", "overall"), pick("wins", "w", "won"), pick("losses", "l", "lost", "loss")
+    if r_ is not None:
+        return r_, cw, cl
+    if w_ is not None and l_ is not None:
+        return None, w_, l_
+    return co, cw, cl
 
 
 def merge_header(hrows):
@@ -781,6 +834,7 @@ def divider_seasons(header, grid, cs, src):
     out, coach, ctitle = [], None, None
     co = _col(header, "overall", "record")
     cw, cl = _col(header, "wins", "w", "won"), _col(header, "losses", "l", "lost", "loss")
+    co, cw, cl = overall_cols(header, co, cw, cl)
     for r in grid:
         if len(set(r)) == 1:
             m = DIVIDER.match(plain(r[0]))
@@ -868,6 +922,7 @@ def parse_tables(wt, src):
         cf_, clast = _col(header, "first year", "first season"), _col(header, "last year", "last season")
         co = _col(header, "overall", "record", "overall record")
         cw, cl = _col(header, "wins", "w", "won"), _col(header, "losses", "l", "lost", "loss")
+        co, cw, cl = overall_cols(header, co, cw, cl)
         ct = _col(header, "tenure", "years active", "term")
         cy = _col(header, "years", "seasons", "yrs")
         hdr_season = cs is not None and plain(header[cs]).lower().startswith("season")
@@ -956,19 +1011,45 @@ def parse_bullets(wt, src):
             nm = clean_name(re.split(r"\(|,|\s[–\-—]\s|:", plain(raw))[0])
             if not nm or not re.search(r"[A-Za-z]", nm) or len(nm) > 50:
                 continue
+            # B203: every range of years in the parenthesis is a stint ("Elmer Ripley (1927–1929, 1938–1943, 1946–1949)",
+            # "Murray Greason (1933–43, 1945–57; no team in 1944)"); a record is read after the last one, never a range of
+            # years (Ripley read 1938-1943, Greason 1945-57)
+            spans = [ym] if ym else []
             if ym:
-                a = int(ym.group(1))
-                b = ym.group(2)
+                p0, p1 = t.rfind("(", 0, ym.start()), t.find(")", ym.end())
+                if p0 >= 0 and p1 > 0 and ")" not in t[p0:ym.start()]:
+                    spans += [x for x in re.finditer(r"(\d{4})\s*[–\-—]\s*(\d{2,4}|present)", t[:p1], re.I) if x.start() > ym.start()]
+            stints = []
+            for x in spans:
+                a = int(x.group(1))
+                b = x.group(2)
                 b = CURRENT_END if b.lower() == "present" else (int(b) if len(b) == 4 else a // 100 * 100 + int(b))
                 if b < a:
                     b += 100
-            else:
-                a = b = int(one.group(1))
+                stints.append((a, b))
+            if not stints:
+                stints = [(int(one.group(1)), int(one.group(1)))]
             w, l_ = None, None
-            rm = re.search(r"(\d+)\s*[–\-—]\s*(\d+)\s*(?:\(|$|,|;)", t[ym.end():] if ym else "")
-            if rm:
+            rm = re.search(r"(\d+)\s*[–\-—]\s*(\d+)\s*(?:\(|$|,|;)", t[spans[-1].end():] if spans else "")
+            if rm and len(rm.group(1)) < 4:
                 w, l_ = int(rm.group(1)), int(rm.group(2))
-            out.append(dict(coach=nm, coach_title=first_link(raw), frm=a, to=b, w=w, l=l_, seasons=None, interim=is_interim(ln), source_url=src))
+            for a, b in stints:
+                out.append(dict(coach=nm, coach_title=first_link(raw), frm=a, to=b, w=w, l=l_, seasons=None, interim=is_interim(ln), source_url=src))
+    return out
+
+
+def dedupe_lines(coach_list):
+    """One coach-list line for each (coach, first year, last year), in the pages' order of preference; B203: a later
+    page's line with its record stands over an earlier one with none (Georgetown's article lists its coaches by name
+    and years, its head-coach list with their records: Elmer Ripley 1938 to 1943, 68-39)."""
+    seen, out = {}, []
+    for c in coach_list:
+        k = (c["coach"], c["frm"], c["to"])
+        if k not in seen:
+            seen[k] = len(out)
+            out.append(c)
+        elif out[seen[k]].get("w") is None and c.get("w") is not None:
+            out[seen[k]] = c
     return out
 
 
@@ -1055,12 +1136,7 @@ def parse_programs(P=None):
                     by_how[how].setdefault(s, rs)       # first page (by preference) to have the season wins
             coach_list.extend(cl + cr)
         # dedupe coach list
-        seen, cl2 = set(), []
-        for c in coach_list:
-            k = (c["coach"], c["frm"], c["to"])
-            if k not in seen:
-                seen.add(k)
-                cl2.append(c)
+        cl2 = dedupe_lines(coach_list)
         exp = {}
         for r in expand(cl2):
             exp.setdefault(r["season"], []).append(r)
