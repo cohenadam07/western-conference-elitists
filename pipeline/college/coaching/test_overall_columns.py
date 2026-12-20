@@ -118,5 +118,33 @@ class OverallColumns(unittest.TestCase):
         self.assertEqual([(r["season"], r["w"], r["l"]) for r in self.W.parse_tables(wt, "u")[0]], [("2001-02", 20, 10)])
 
 
+class BulletStints(unittest.TestCase):
+    """B203: Georgetown's and Wake Forest's articles list their coaches as bullets; the real lines, references cut."""
+    WT = ("==Head coaches==\n"
+          "* [[Elmer Ripley]] (1927–1929, 1938–1943, 1946–1949)\n"
+          "* Bill Dudak (1929–1930)\n"
+          "* [[Murray Greason]] (1933–43, 1945–57; no team in 1944)\n")
+    LIST = "https://en.wikipedia.org/wiki/List_of_Georgetown_Hoyas_men's_basketball_head_coaches"
+
+    def setUp(self):
+        import wiki
+        self.W = wiki
+
+    def test_every_stint_and_no_years_for_a_record(self):
+        got = [(r["coach"], r["frm"], r["to"], r["w"], r["l"]) for r in self.W.parse_bullets(self.WT, "u")]
+        self.assertEqual(got, [("Elmer Ripley", 1927, 1929, None, None), ("Elmer Ripley", 1938, 1943, None, None),
+                               ("Elmer Ripley", 1946, 1949, None, None), ("Bill Dudak", 1929, 1930, None, None),
+                               ("Murray Greason", 1933, 1943, None, None), ("Murray Greason", 1945, 1957, None, None)])
+
+    def test_a_line_with_its_record_stands(self):
+        art = self.W.parse_bullets(self.WT, "u")[:3]
+        # Georgetown's head-coach list: Ripley 24-6, 68-39 and 41-37 for his three stints
+        lst = [dict(coach="Elmer Ripley", coach_title=None, frm=a, to=b, w=w, l=l, seasons=None, interim=False, source_url=self.LIST)
+               for a, b, w, l in ((1927, 1929, 24, 6), (1938, 1943, 68, 39), (1946, 1949, 41, 37))]
+        got = [(c["frm"], c["to"], c["w"], c["l"], c["source_url"]) for c in self.W.dedupe_lines(art + lst)]
+        self.assertEqual(got, [(1927, 1929, 24, 6, self.LIST), (1938, 1943, 68, 39, self.LIST), (1946, 1949, 41, 37, self.LIST)])
+        self.assertEqual(len(self.W.dedupe_lines(lst + art)), 3)
+
+
 if __name__ == "__main__":
     unittest.main()

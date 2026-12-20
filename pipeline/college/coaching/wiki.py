@@ -984,19 +984,45 @@ def parse_bullets(wt, src):
             nm = clean_name(re.split(r"\(|,|\s[–\-—]\s|:", plain(raw))[0])
             if not nm or not re.search(r"[A-Za-z]", nm) or len(nm) > 50:
                 continue
+            # B203: every range of years in the parenthesis is a stint ("Elmer Ripley (1927–1929, 1938–1943, 1946–1949)",
+            # "Murray Greason (1933–43, 1945–57; no team in 1944)"); a record is read after the last one, never a range of
+            # years (Ripley read 1938-1943, Greason 1945-57)
+            spans = [ym] if ym else []
             if ym:
-                a = int(ym.group(1))
-                b = ym.group(2)
+                p0, p1 = t.rfind("(", 0, ym.start()), t.find(")", ym.end())
+                if p0 >= 0 and p1 > 0 and ")" not in t[p0:ym.start()]:
+                    spans += [x for x in re.finditer(r"(\d{4})\s*[–\-—]\s*(\d{2,4}|present)", t[:p1], re.I) if x.start() > ym.start()]
+            stints = []
+            for x in spans:
+                a = int(x.group(1))
+                b = x.group(2)
                 b = CURRENT_END if b.lower() == "present" else (int(b) if len(b) == 4 else a // 100 * 100 + int(b))
                 if b < a:
                     b += 100
-            else:
-                a = b = int(one.group(1))
+                stints.append((a, b))
+            if not stints:
+                stints = [(int(one.group(1)), int(one.group(1)))]
             w, l_ = None, None
-            rm = re.search(r"(\d+)\s*[–\-—]\s*(\d+)\s*(?:\(|$|,|;)", t[ym.end():] if ym else "")
-            if rm:
+            rm = re.search(r"(\d+)\s*[–\-—]\s*(\d+)\s*(?:\(|$|,|;)", t[spans[-1].end():] if spans else "")
+            if rm and len(rm.group(1)) < 4:
                 w, l_ = int(rm.group(1)), int(rm.group(2))
-            out.append(dict(coach=nm, coach_title=first_link(raw), frm=a, to=b, w=w, l=l_, seasons=None, interim=is_interim(ln), source_url=src))
+            for a, b in stints:
+                out.append(dict(coach=nm, coach_title=first_link(raw), frm=a, to=b, w=w, l=l_, seasons=None, interim=is_interim(ln), source_url=src))
+    return out
+
+
+def dedupe_lines(coach_list):
+    """One coach-list line for each (coach, first year, last year), in the pages' order of preference; B203: a later
+    page's line with its record stands over an earlier one with none (Georgetown's article lists its coaches by name
+    and years, its head-coach list with their records: Elmer Ripley 1938 to 1943, 68-39)."""
+    seen, out = {}, []
+    for c in coach_list:
+        k = (c["coach"], c["frm"], c["to"])
+        if k not in seen:
+            seen[k] = len(out)
+            out.append(c)
+        elif out[seen[k]].get("w") is None and c.get("w") is not None:
+            out[seen[k]] = c
     return out
 
 
@@ -1066,12 +1092,7 @@ def parse_programs(P=None):
                     by_how[how].setdefault(s, rs)       # first page (by preference) to have the season wins
             coach_list.extend(cl + cr)
         # dedupe coach list
-        seen, cl2 = set(), []
-        for c in coach_list:
-            k = (c["coach"], c["frm"], c["to"])
-            if k not in seen:
-                seen.add(k)
-                cl2.append(c)
+        cl2 = dedupe_lines(coach_list)
         exp = {}
         for r in expand(cl2):
             exp.setdefault(r["season"], []).append(r)
