@@ -78,6 +78,12 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   team when they never share a season and its seasons sit within `PLAIN_GAP` (2) of his, or inside a head stint at the
   program in his biography. Anything else is held in `moved_held`. `registry.py` writes the same file every run: the
   name match used to pick between the two ids in set order.
+- **A program list's record is one season's, once** (B170, Dec 2026, `wiki.py parse`). A yearly-record line whose
+  season covers several years (Belmont's "1953–56 … 58–42 (.580)", a coach's whole tenure) gives no season a record;
+  so does a line that links one season and shows another (Old Dominion's 2015-16 line shows "2014–15"). Two rows of
+  one coach in one season add up only when their records differ: the same record twice is one season written twice
+  (Florida State's 1971-72 in its season table and its Final Four table). It changes `wiki/programs.json`, which the
+  Mac builds and the cloud receives in the bundles, so it reaches the pages with the Mac's next registry rebuild.
 - **The plain name can be another form of his** (B169, Dec 2026). `plain_moves` also joins a plain row to the one
   linked coach at the team whose name B164's `same_man_name` reads as the same man ("Kenneth" and Kenny Blakeney,
   "Marcel" and Marc Guley) or whose own article's title gives that name (Colorado's "Frosty Cox" beside "Forrest Cox",
