@@ -247,6 +247,17 @@ def resources_line(I):
     return dict(b=round(b, 3), n=len(x), r=round(float(np.corrcoef(x, y)[0, 1]), 3) if len(x) > 2 else None)
 
 
+def season_games(r):
+    """B194: the games that count for a season's record, or None when the season's own listed record stands. ESPN keeps a
+    school's games only against D1 teams, so a season it played outside D1 counts a few: UC San Diego's 2002-03 (7-21, a
+    Division II season) has 2 games there, both lost, and Florida Gulf Coast's 2006-07 (27-6) has 3. When the games are
+    under half of the season's listed record, the listed record is the season's, as it is for the seasons ESPN has none."""
+    g = r.get("games")
+    if g and r.get("w") is not None and r.get("l") is not None and 2 * g[2] < r["w"] + r["l"]:
+        return None
+    return g
+
+
 def main_coach(rows):
     return max(rows, key=lambda r: (r.get("games") or [0, 0, 0])[2])["coach"]
 
@@ -801,7 +812,7 @@ def pass_two(bundles, I, public):
     for key, rows in reg["seasons"].items():
         t, s = key.split("|")
         for r in rows:
-            g = r.get("games")
+            g = season_games(r)
             nc = (I["ncaa"].get(s, {}).get("teams") or {}).get(t) if len(rows) == 1 or r["coach"] == main_coach(rows) else None
             records[r["coach"]].append(dict(season=s, team=t, w=g[3] if g else r.get("w"), l=g[4] if g else r.get("l"), g=g[2] if g else None,
                                             interim=r["interim"], confirmed=r["confirmed"], src=r["src"][:3], split=bool(r.get("split") or r.get("split_unknown")),
@@ -1378,7 +1389,7 @@ def programs_table(I, records, bundles):
             ap = I["ap"].get(s, {}).get(t) or {}
             e = I["E"].get(f"{s}|{t}") or {}
             nc = (I["ncaa"].get(s, {}).get("teams") or {}).get(t) or {}
-            g = r.get("games")
+            g = season_games(r)
             rows.append([s, t, None, g[3] if g else r["w"], g[4] if g else r["l"], bool(r.get("interim")), bool(r.get("confirmed")), nc.get("seed"), nc.get("result"),
                          ap.get("pre"), ap.get("peak"), ap.get("final"), I["spend"].get(s, {}).get(t), I["nets"].get(s, {}).get(t, {}).get("net"), e.get("exp_net"),
                          r["src"][0] if r["src"] else None])
