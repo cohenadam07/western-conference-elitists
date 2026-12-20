@@ -636,5 +636,41 @@ class CoachListFill(unittest.TestCase):
         self.assertEqual(RG.coach_list_fill(reg, progs), [])
 
 
+class DoubledRows(unittest.TestCase):
+    """B181: Ole Miss's rows and coach list (the registry, Dec 20 2026)."""
+    JARVIS = [(10, 14), (10, 15), (11, 15), (13, 12), (14, 12), (15, 10), (8, 18), (6, 21), (11, 16), (10, 17)]   # 1968-69 to 1977-78
+    WELTLICH = [(11, 16), (10, 17), (11, 16), (17, 13), (16, 14), (18, 12)]                                     # 1976-77 to 1981-82
+    LIST = "https://en.wikipedia.org/wiki/List_of_Ole_Miss_Rebels_men's_basketball_head_coaches"
+
+    def reg(self, jarvis_line=(87, 117)):
+        seasons = {}
+        for first, cid, name, recs in ((1968, "cob-jarvis", "Cob Jarvis", self.JARVIS), (1976, "bob-weltlich", "Bob Weltlich", self.WELTLICH)):
+            for i, (w, l) in enumerate(recs):
+                seasons.setdefault(f"145|{first + i}-{str(first + i + 1)[2:]}", []).append(dict(name=name, w=w, l=l, coach=cid, sources=["program", "yearly"]))
+        reg = dict(coaches={c: dict(id=c, name=n, teams=["145"]) for c, n in (("cob-jarvis", "Cob Jarvis"), ("bob-weltlich", "Bob Weltlich"))},
+                   seasons=seasons, names={"145": {"name": "Ole Miss"}})
+        cl = [dict(coach="Cob Jarvis", coach_title="Cob Jarvis", w=jarvis_line[0], l=jarvis_line[1], interim=False, source_url=self.LIST, **{"from": 1968, "to": 1976}),
+              dict(coach="Bob Weltlich", coach_title="Bob Weltlich", w=83, l=88, interim=False, source_url=self.LIST, **{"from": 1976, "to": 1982})]
+        return reg, {"145": dict(coach_list=cl)}
+
+    def test_the_season_goes_to_the_man_the_list_gives_it(self):
+        reg, progs = self.reg()
+        gone = RG.doubled_rows(reg, progs)
+        self.assertEqual([(g["season"], g["coach"], g["kept"]) for g in gone],
+                         [("145|1976-77", "cob-jarvis", "bob-weltlich"), ("145|1977-78", "cob-jarvis", "bob-weltlich")])
+        self.assertEqual([r["coach"] for r in reg["seasons"]["145|1977-78"]], ["bob-weltlich"])
+        self.assertEqual(len([1 for rs in reg["seasons"].values() for r in rs if r["coach"] == "cob-jarvis"]), 8)
+
+    def test_a_tenure_that_does_not_add_up_keeps_both(self):
+        reg, progs = self.reg(jarvis_line=(87, 118))     # one loss off his eight seasons
+        self.assertEqual(RG.doubled_rows(reg, progs), [])
+        self.assertEqual(len(reg["seasons"]["145|1976-77"]), 2)
+
+    def test_two_records_that_differ_are_two_men(self):
+        reg, progs = self.reg()
+        reg["seasons"]["145|1976-77"][0]["w"] = 5        # a made-up record for Jarvis: a mid-season change, not a doubled row
+        self.assertEqual([g["season"] for g in RG.doubled_rows(reg, progs)], ["145|1977-78"])
+
+
 if __name__ == "__main__":
     unittest.main()
