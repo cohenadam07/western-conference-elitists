@@ -641,7 +641,7 @@ def plain_moves(reg, bio, linked_moves=None):
     for cid, c in coaches.items():
         if c.get("wiki"):
             # B169: the teams his rows give him as well as his "teams" list, which can miss one (Frosty Cox's lists only
-            # Utah State, his ten linked Colorado seasons not; Wayne Dobbs's misses George Washington)
+            # Montana, his ten linked Colorado seasons not; Wayne Dobbs's misses George Washington)
             for t in set(c.get("teams") or []) | set(at[lm.get(cid, cid)]):
                 linked[(nkey(c.get("name")), t)].add(lm.get(cid, cid))
                 linked_at[t].add(lm.get(cid, cid))

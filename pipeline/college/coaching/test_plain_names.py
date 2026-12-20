@@ -138,7 +138,7 @@ class Published(unittest.TestCase):
 
 class OtherFormsOfHisName(unittest.TestCase):
     """B169: the registry's own pairs (Dec 20 2026). Colorado's list names "Frosty Cox" plain for 1938-39 to 1949-50
-    beside the linked "Forrest Cox" (title "Frosty Cox") for ten other seasons, and his "teams" list gives only Utah
+    beside the linked "Forrest Cox" (title "Frosty Cox") for ten other seasons, and his "teams" list gives only Montana;
     State; Howard's 2026-27 is "Kenneth Blakeney" beside Kenny Blakeney's 2019-20 to 2025-26; Lehigh's "Brett Reed"
     links a title with no biography beside "Brett Reed (basketball)", head coach there since 2007."""
 
