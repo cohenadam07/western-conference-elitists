@@ -43,8 +43,9 @@ class Planted(unittest.TestCase):
         self.games = [["RS", "Coach A", f"g{i}", "2025-01-01", "BOS", 0.40, 0.17, 0.17, 99.0] for i in range(400)]
         self.games += [["PI", "Coach B", f"p{i}", "2025-04-15", "MIA", 0.38, 0.16, 0.16, 97.0] for i in range(4)]
         self.other = {}                         # more seasons' games files: season -> rows
-        # 2024-25 challenges: 420, one each, all with a result
-        self.decs = [[f"g{i}", "2025-01-01", "BOS", "NYK", "challenge", 2, 100.0, "overturned"] for i in range(420)]
+        # 2024-25 challenges: 420, one a team in a game, all with a result (in the games file's games, B157)
+        self.decs = [[f"g{i}", "2025-01-01", "BOS", "NYK", "challenge", 2, 100.0, "overturned"] for i in range(400)]
+        self.decs += [[f"g{i}", "2025-01-01", "NYK", "BOS", "challenge", 2, 300.0, "overturned"] for i in range(200, 220)]
         self.coaches = [dict(id="old01c", hc=True, first="1970-71"), dict(id="new01c", hc=True, first="2010-11")]
         self.pages = {"old01c": dict(records=[dict(season="1970-71", lg="NBA")], career=dict(stats={"tempo_ctl": dict(v=40.0, pct=50)})),
                       "new01c": dict(records=[], career=dict(stats={"tempo_ctl": dict(v=150.0, pct=None)}))}   # unranked: may run past 100
@@ -52,7 +53,7 @@ class Planted(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_check(self, known=None, live=None, columns=GAMES, in_progress="2099-00", minimums=None):
+    def run_check(self, known=None, live=None, columns=GAMES, in_progress="2099-00", minimums=None, known_games=None):
         write_gz(os.path.join(self.pub, "bcs", "data", "games", "2024-25.json.gz"), dict(columns=columns, rows=self.games))
         for s, rows in self.other.items():
             write_gz(os.path.join(self.pub, "bcs", "data", "games", f"{s}.json.gz"), dict(columns=GAMES, rows=rows))
@@ -61,7 +62,8 @@ class Planted(unittest.TestCase):
         json.dump(dict(coaches=self.coaches), open(os.path.join(self.pub, "bcs", "index.json"), "w"))
         for k, v in self.pages.items():
             json.dump(v, open(os.path.join(self.pub, "bcs", "c", f"{k}.json"), "w"))
-        return R.standing_check(self.pub, live=live, known=known or {}, in_progress=in_progress, minimums=minimums)
+        return R.standing_check(self.pub, live=live, known=known or {}, in_progress=in_progress, minimums=minimums,
+                                known_games=known_games or {})
 
     def tags(self, **kw):
         return tags(self.run_check(**kw)["problems"])
@@ -71,7 +73,7 @@ class Planted(unittest.TestCase):
         self.assertEqual((r["problems"], r["warnings"], r["notes"]), ([], [], []))
         self.assertEqual(r["covered"], {"game seasons": 1, "team-games": 404, "season averages": 1, "challenge seasons": 1,
                                         "challenges": 420, "coach pages": 2, "ranked tempo control": 1,
-                                        "pre-1996-97 head coaches": 1})
+                                        "pre-1996-97 head coaches": 1, "files matched to the games": 1})
 
     def test_b09_transition_share(self):
         for r in self.games:
