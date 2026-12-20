@@ -127,12 +127,42 @@ def half_sub(p):
     ids = [a for a in (p.get("ath") or []) if a]
     if len(ids) != 1:
         return None
+    if p.get("half") and p["half"][1] == ids[0]:
+        return tuple(p["half"])     # B159: a man the box has not playing, read as blank (sat_out_blanked)
     t = (p.get("text") or "").strip().rstrip(".")
     if t.startswith("enters the game for "):
         return ("out", ids[0])
     if t.endswith(" enters the game for"):
         return ("in", ids[0])
     return None
+
+
+def sat_out_blanked(plays, box, teams=()):
+    """B159 (Dec 2026): `plays` with each substitution that names a man ESPN's box marks as not playing (dnp), and
+    whom no other play names, read as a half (half_sub): the other man came in or went out, his partner blank, as
+    ESPN logs a half. Such a substitution is ESPN's mistake about who it was: ORL-MEM, Mar 22 2019, at 2:10 of the
+    3rd, "Khem Birch enters the game for Jerian Grant", after " enters the game for Wesley Iwundu" at 4:02, with
+    Grant not playing in the box; read whole, Grant came in at 4:02 and played 1.9 minutes, a game the NBA does not
+    give him. A man the plays name on anything else (a shot, a rebound, a foul) played, whatever the box says: his
+    substitutions stand. Counted Dec 2026 over the Mac's ESPN cache (complete play-by-play, 2002-03 to 2026-27): 13
+    such men put on the floor, 2004-05 to 2022-23; parse_game takes this reading for 10 of them. Made only for the
+    `teams` given: parse_game reads each team both ways and keeps this reading where ESPN's
+    box minutes are no further off for it. -> (a new list, in which a play that changes is a copy with `half` set;
+    the teams with such a substitution, whether or not in `teams`)."""
+    acts = {a for p in plays if int(p.get("tid") or 0) not in BENCH_IDS | {SUB_ID} for a in (p.get("ath") or ())}
+    sat = {b["eid"] for b in box if b.get("dnp") and b.get("eid") not in acts}
+    if not sat:
+        return plays, set()
+    out, found = [], set()
+    for p in plays:
+        ids = [a for a in (p.get("ath") or []) if a]
+        if int(p.get("tid") or 0) == SUB_ID and len(ids) >= 2 and (ids[0] in sat) != (ids[1] in sat):
+            found.add(p.get("team"))
+            if p.get("team") in teams:
+                keep = ids[1] if ids[0] in sat else ids[0]
+                p = dict(p, ath=[keep], half=("out" if ids[0] in sat else "in", keep))
+        out.append(p)
+    return out, found
 
 
 def sub_pair(p, ids):
@@ -569,6 +599,28 @@ def floor_gaps(pg, min_box=2.0, max_sec=30.0):
     return out
 
 
+def sat_gaps(pg):
+    """B159's nightly check: the men ESPN's box marks as not playing (dnp) whom a parse_game result `pg` (with its
+    game under "g", as SeasonTables keeps it) puts on the floor, though no play but a substitution names them: a
+    substitution named the wrong man, and parse_game kept that reading because the other one (sat_out_blanked)
+    put the team's men further from the box. Jerian Grant, Mar 22 2019 (112 s) before B159. Measured Dec 2026
+    over the Mac's ESPN cache, 2002-03 to 2026-27: 16 such player-games before B159, 6 after it (three the box keeps,
+    three men ESPN's box also lists as starters), none in 2026-27. -> [(gid, date, name, team, seconds)]."""
+    g = pg["g"]
+    named = set()
+    for p in g.get("plays") or ():
+        tid = int(p.get("tid") or 0)
+        if tid == SUB_ID or tid in BENCH_IDS:
+            continue
+        named.update(p.get("ath") or ())
+    out = []
+    for b in without_repeats(g).get("players") or ():
+        sec = pg["seconds"].get(b["eid"], 0) or 0
+        if b.get("dnp") and sec > 0 and b["eid"] not in named:
+            out.append((str(g.get("gid")), g.get("date"), b.get("name"), b.get("team"), round(sec)))
+    return out
+
+
 def _one_sub(on_t, tin, tout, rest, team, team_of, entering=()):
     """One substitution applied to a team's five (a set), as the feed says it, with one repair (B13, Dec
     2026): when the man said to come in is already on (DAL at SAS, Oct 24 2026: "Daniel Gafford enters
@@ -744,9 +796,10 @@ def chronological(g):
     return sorted((p for i, p in enumerate(plays) if i not in drop), key=lambda p: (p["period"], -p["clock"]))
 
 
-def _parse(g, fixes=frozenset()):
+def _parse(g, fixes=frozenset(), sat=frozenset()):
     """Stints, per-player seconds and possessions, and shots for one normalized ESPN game, with the repairs
-    `fixes` (B158; see parse_game, which chooses them).
+    `fixes` (B158) and, for the teams `sat`, substitutions naming a man the box has not playing read as halves
+    (B159, sat_out_blanked); parse_game chooses both.
 
     Possessions are counted twice over, the way the NBA does:
       * once per team (`Tally["poss"]`, credited to the stint the possession ends in), which
@@ -772,7 +825,7 @@ def _parse(g, fixes=frozenset()):
     # replaced stayed "on", and when that man really came back the lineup fell to four. A substitution
     # names the team making it, so both of its players are that team's. (Over the plays with each man under
     # one id: a second id for a man in the box is not a second man; see aliases.)
-    plays = chronological(g)
+    plays, sat_teams = sat_out_blanked(chronological(g), g["players"], sat)     # B159: a man the box has not playing
     orig = {id(p): i for i, p in enumerate(plays)}      # B158: a play's place in time order, the same in every parse
     for k in sorted((k for k in fixes if k[0] == "entry"), reverse=True):
         _, at, period_, clock_, team_, tin, tout = k    # B158: a substitution ESPN did not log, before plays[at]
@@ -1113,7 +1166,7 @@ def _parse(g, fixes=frozenset()):
     return {"stints": stints, "shots": shots, "seconds": dict(sec), "team_of": team_of,
             "pcred": {k: tuple(v) for k, v in pcred.items()}, "ptal": dict(ptal),
             "pall": {k: tuple(v) for k, v in pall.items()}, "unsettled": unsettled,
-            "cands": cands, "offacts": dict(offacts)}
+            "cands": cands, "offacts": dict(offacts), "sat_teams": sat_teams}
 
 
 REPAIR_MARGIN = 1.0     # B158: box minutes a repair must bring a team's men closer by, in all
@@ -1134,7 +1187,9 @@ def parse_game(g):
         that happen again later, the men they took off playing on (Dejounte Murray 20.2 against 25).
       * ("entry", ...): a man who acts while the stints have him off came in for the one man of the five the
         later plays do not show on (_entry_candidate; Myron Gardner, LAC at MIA, Dec 18 2026).
-    Each is made, one at a time in game order, only when it brings the team's men closer to ESPN's box minutes
+    And (B159, sat_out_blanked) a substitution naming a man ESPN's box has not playing, whom no other play names,
+    is read as a half, team by team, where that leaves the team's men no further from the box minutes.
+    Each repair is made, one at a time in game order, only when it brings the team's men closer to ESPN's box minutes
     by REPAIR_MARGIN minutes in all (the box rounds each man to the minute) and leaves no more of the team's
     plays by men off the floor. "repairs": the ones made; "offacts": plays by men the stints have off, by team.
 
@@ -1146,15 +1201,23 @@ def parse_game(g):
     player-games more than 3 minutes off, 7,769 to 6,576 (most of the rest are 2002-03 games whose plays ESPN has
     only in part). Parsing takes 7% longer."""
     pg = _parse(g)
+    box = [(b["eid"], b.get("team"), b.get("min")) for b in without_repeats(g).get("players") or ()]
+
+    def err(x, team):
+        mins = [(e, m) for e, t, m in box if t == team]
+        if not any(m for _, m in mins):
+            return None             # no box minutes to ask
+        return sum(abs((x["seconds"].get(e, 0) or 0) / 60 - (m or 0)) for e, m in mins)
+
+    sat = frozenset()
+    for team in sorted(t for t in pg["sat_teams"] if t):    # B159: a substitution naming a man who did not play
+        before = err(pg, team)
+        if before is None:
+            continue
+        trial = _parse(g, sat=sat | {team})
+        if err(trial, team) <= before and trial["offacts"].get(team, 0) <= pg["offacts"].get(team, 0):
+            sat, pg = sat | {team}, trial
     if pg["cands"]:
-        box = [(b["eid"], b.get("team"), b.get("min")) for b in without_repeats(g).get("players") or ()]
-
-        def err(x, team):
-            mins = [(e, m) for e, t, m in box if t == team]
-            if not any(m for _, m in mins):
-                return None             # no box minutes to ask
-            return sum(abs((x["seconds"].get(e, 0) or 0) / 60 - (m or 0)) for e, m in mins)
-
         fixes, tried = frozenset(), set()
         while len(tried) < REPAIR_TRIES:
             todo = [c for c in pg["cands"] if c not in tried and c not in fixes]
@@ -1166,14 +1229,15 @@ def parse_game(g):
             before = err(pg, team)
             if before is None:
                 continue
-            trial = _parse(g, fixes | {c})
+            trial = _parse(g, fixes | {c}, sat)
             if err(trial, team) <= before - REPAIR_MARGIN and \
                     trial["offacts"].get(team, 0) <= pg["offacts"].get(team, 0):
                 fixes, pg = fixes | {c}, trial
         pg["repairs"] = sorted(fixes)
     else:
         pg["repairs"] = []
-    del pg["cands"]
+    pg["sat_out"] = sorted(sat)     # B159: the teams whose substitutions naming a man who did not play read as halves
+    del pg["cands"], pg["sat_teams"]
     return pg
 
 

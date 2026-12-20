@@ -204,8 +204,8 @@ class TheBoxDecides(unittest.TestCase):
     def test_a_repair_that_leaves_more_plays_off_the_floor_is_not_made(self):
         real = T._parse
 
-        def worse(g, fixes=frozenset()):
-            pg = real(g, fixes)
+        def worse(g, fixes=frozenset(), sat=frozenset()):
+            pg = real(g, fixes, sat)
             if fixes:
                 pg["offacts"] = dict(pg["offacts"], MIA=100)
             return pg
