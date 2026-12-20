@@ -367,6 +367,9 @@ def plain(s):
     s = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", s)
     s = re.sub(r"'{2,}", "", s)
     s = re.sub(r"<[^>]+>", " ", s)
+    # B171: five program lists write their dashes as entities (William & Mary's "2009&ndash;2010 … 22&ndash;11"),
+    # and none of their seasons or records was read
+    s = s.replace("&ndash;", "–").replace("&mdash;", "—").replace("&minus;", "−")
     s = s.replace("&nbsp;", " ").replace("†", "").replace("*", "").replace("^", "").replace("#", "")
     return re.sub(r"\s+", " ", s).strip()
 
@@ -436,10 +439,13 @@ def _people(raw):
     """A name field that may hold two coaches ("A<br>B", "A / B")."""
     # B192: a link whose text is broken by <br> (Western Kentucky's 1914-15 cell) is its text, so the pieces read whole
     raw = re.sub(r"\[\[[^\]|]*\|([^\]]*<br[^\]]*)\]\]", r"\1", raw or "", flags=re.I)
-    bits = re.split(r"<br\s*/?>|\s+/\s+|\s*;\s*", raw)
+    raw = raw.replace("&ndash;", "–").replace("&mdash;", "—")     # B171: the ";" of "&ndash;" split a name
+    # and a cell can give each man's part of the season after his name: Loyola Maryland's 1992-93 is
+    # "Tom Schneider (1–10)/Joe Boylan (1–15)"
+    bits = re.split(r"<br\s*/?>|\s+/\s+|\s*;\s*|(?<=\))\s*/\s*|(?<=\d\))\s+(?=[A-Z])", raw)
     out = []
     for b in bits:
-        n = clean_name(b)
+        n = clean_name(re.sub(r"\s*\(\s*\d{1,3}\s*[–\-]\s*\d{1,3}\s*\)", "", b) if len(bits) > 1 else b)
         if n and re.search(r"[A-Za-z]", n):
             out.append((n, first_link(b), is_interim(b)))
     return out

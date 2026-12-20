@@ -168,6 +168,11 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   season has no coach on record), except in a season with its games on record (Charlotte's 2017-18 "Mark Price,
   Houston Fancher"), whose games would lose their coach (B162). `unreverse()` turns Oakland's "Mitchell, Frederick"
   around.
+- **Dashes written as `&ndash;` are dashes** (B171, Dec 2026, `wiki.py parse`). Five lists (William & Mary, Army,
+  DePaul, George Mason, Loyola Maryland) write them that way, and none of their records was read; their seasons fell
+  back to a bare year and each coach's seasons moved one season early (Mike Krzyzewski's Army years read 1974-75 to
+  1978-79). A cell that gives each man's part of a season ("Tom Schneider (1–10)/Joe Boylan (1–15)") is two men.
+  Like B170 it changes `wiki/programs.json`, so it reaches the pages with the Mac's next registry rebuild.
 - **The plain name can be another form of his** (B169, Dec 2026). `plain_moves` also joins a plain row to the one
   linked coach at the team whose name B164's `same_man_name` reads as the same man ("Kenneth" and Kenny Blakeney,
   "Marcel" and Marc Guley) or whose own article's title gives that name (Colorado's "Frosty Cox" beside "Forrest Cox",
