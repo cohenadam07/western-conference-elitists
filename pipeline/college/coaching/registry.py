@@ -299,7 +299,11 @@ def build(log=print):
             by_title[t] = cid
         else:
             k = nkey(name)
-            hits = [c for c in by_key.get(k, ()) if team in coaches[c]["teams"]]
+            # B125 (Dec 2026): by_key holds a set, whose order changes from run to run, so with two ids of the name at
+            # the team (Henry Bibby's USC 1995-96 row, name only, made henry-bibby-30 before his linked seasons) the
+            # pick was a coin toss: a rebuild moved his 2004-05 there. Now the plain id first, then the id itself, so
+            # the file repeats and a plain row joins a linked namesake only through plain_moves' checks at load().
+            hits = sorted((c for c in by_key.get(k, ()) if team in coaches[c]["teams"]), key=lambda c: (bool(coaches[c]["wiki"]), c))
             if hits:
                 return hits[0]
             hits = list(by_key.get(k, ()))
@@ -567,6 +571,79 @@ def moves(reg, bio):
         for i in ids:
             if i != keep:
                 out[i] = keep
+    plain, plain_held = plain_moves(reg, bio, out)
+    out.update(plain)
+    return out, held + plain_held
+
+
+# ---------------------------------------------------------------- a name with no link, one man (B125)
+# A program's coach list links a coach in most of its rows and leaves a row or two as plain text: the first season,
+# an interim one, the season in progress. A plain row gets the name's own id with the team's (pat-skerry-119), so the
+# man had two cards: Pat Skerry's first Towson season and this one on one, the other twelve on the other; Steve
+# Fisher's 1988-89 Michigan title apart from his eight seasons there; Greg Gard's interim 2015-16 apart from his
+# Wisconsin career. 29 such pairs on Dec 20 2026, all one man. A plain id joins the linked one when it is the only
+# linked id of the name key at the team, the two never share a season, and each of its seasons there is within
+# PLAIN_GAP seasons of his (or of a plain season that is), or inside a head-coaching stint at the program in his
+# biography (Marty Wilson,
+# Pepperdine's interim in 1995-96, fifteen years before his own tenure; Henry Swasey, New Hampshire 1922 to 1962).
+PLAIN_GAP = 2
+
+
+def plain_moves(reg, bio, linked_moves=None):
+    """({plain id: linked id}, [held]) for ids with no Wikipedia title that are a linked coach of the same name at
+    the same team. `linked_moves`: moves() of linked ids already made, so a plain id goes to the id kept."""
+    lm = linked_moves or {}
+    coaches = reg["coaches"]
+    names = reg.get("names") or {}
+    at = defaultdict(lambda: defaultdict(set))          # kept id -> team -> seasons
+    for k, rows in reg["seasons"].items():
+        t, s = k.split("|", 1)
+        for r in rows:
+            at[lm.get(r["coach"], r["coach"])][t].add(s)
+    linked = defaultdict(set)
+    for cid, c in coaches.items():
+        if c.get("wiki"):
+            for t in c.get("teams") or []:
+                linked[(nkey(c.get("name")), t)].add(lm.get(cid, cid))
+    out, held = {}, []
+    for cid, c in sorted(coaches.items()):
+        if c.get("wiki") or cid in lm or len(at[cid]) != 1:
+            continue
+        t, mine = next(iter(at[cid].items()))
+        cands = sorted(linked.get((nkey(c.get("name")), t), ()))
+        if not cands:
+            continue
+        if len(cands) > 1:
+            held.append(dict(article=None, ids=[cid] + cands, why="two linked coaches of the name at the team"))
+            continue
+        keep = cands[0]
+        his = at[keep].get(t) or set()
+        title = coaches.get(keep, {}).get("wiki") or ""
+        if not his or any(mine & v for v in at[keep].values()):
+            held.append(dict(article=title, ids=[cid, keep], why="shares a season" if his else "no season at the team"))
+            continue
+        b = bio.get(title.split("#")[0]) or {}
+        team = ((names.get(t) or {}).get("name") or "").lower()
+        stints = [st for st in b.get("stints") or [] if st.get("role") == "head" and st.get("from") is not None
+                  and team and team in (st.get("team") or "").lower()]
+
+        # his seasons: inside a biography stint, or within PLAIN_GAP of one of his, counting the plain seasons already
+        # his, so an unbroken run of plain rows next to his tenure is his (Savannah State's John Williams, 1990-91 to
+        # 1993-94 plain, 1994-95 linked)
+        yrs = {int(h[:4]) for h in his}
+        todo = {int(x[:4]) for x in mine}
+        for y in sorted(todo):
+            if any(st["from"] <= y + 1 and (st.get("to") or y + 1) >= y for st in stints):
+                yrs.add(y)
+        grew = True
+        while grew:
+            near = {y for y in todo - yrs if min(abs(y - h) for h in yrs) <= PLAIN_GAP}
+            grew = bool(near)
+            yrs |= near
+        if todo <= yrs:
+            out[cid] = keep
+        else:
+            held.append(dict(article=title, ids=[cid, keep], why="seasons far from his, and not in his biography"))
     return out, held
 
 
