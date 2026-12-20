@@ -1189,6 +1189,58 @@ def other_table(reg, progs):
     return gone
 
 
+def coach_list_fill(reg, progs):
+    """B179: a season whose season-list cell names the school, not a man (B167: Niagara's 1979-80 to 2011-12 read
+    "Niagara University Purple Eagles"), is the man the program's own coach list gives it, when that list's line for
+    him and the season list agree: every season of his tenure there is on record with its record, he is the only man
+    of each, and those records add up to the list's own W-L for him. Joe Mihalich, Niagara 1998 to 2013, 265-203 in
+    both; W. H. Britton, Tennessee 1926 to 1935, 80-73 in both. The man must already have rows at the team under that
+    name (no new coach is made here). The season keeps its record and its games. -> [(team|season, coach id)]"""
+    co, unc, done = reg["coaches"], reg.get("uncoached") or {}, []
+    ids = defaultdict(lambda: defaultdict(set))
+    for k, rs in reg["seasons"].items():
+        for r in rs:
+            ids[k.split("|", 1)[0]][nkey(r.get("name") or "")].add(r["coach"])
+    for t, p in sorted((progs or {}).items()):
+        for c in p.get("coach_list") or []:
+            a, b = c.get("from"), c.get("to")
+            cid = ids[t].get(nkey(c.get("coach") or "")) or set()
+            if a is None or b is None or b <= a or c.get("w") is None or c.get("l") is None or len(cid) != 1:
+                continue
+            cid = next(iter(cid))
+            keys = [f"{t}|{y}-{str(y + 1)[2:]}" for y in range(a, b)]
+            if any(len([x for x in (p.get("coach_list") or []) if x.get("from") is not None and x.get("to") is not None
+                        and x["from"] <= int(k.split("|", 1)[1][:4]) < x["to"]]) != 1 for k in keys):
+                continue                                 # a season the list gives two men (a change mid-season)
+            recs, fill = [], []
+            for k in keys:
+                rows, us = reg["seasons"].get(k) or [], unc.get(k) or []
+                if rows and not us and [r["coach"] for r in rows] == [cid]:
+                    recs.append((rows[0].get("w"), rows[0].get("l")))
+                elif not rows and len(us) == 1 and us[0].get("why") == "names no person":
+                    recs.append((us[0].get("w"), us[0].get("l")))
+                    fill.append(k)
+                else:
+                    break
+            else:
+                if fill and all(w is not None and l is not None for w, l in recs) and all(w + l for w, l in recs) \
+                        and (sum(w for w, _ in recs), sum(l for _, l in recs)) == (c["w"], c["l"]):
+                    for k in fill:
+                        u = unc.pop(k)[0]
+                        reg["seasons"][k] = [dict(name=c["coach"], title=c.get("coach_title"), w=u["w"], l=u["l"],
+                                                  interim=bool(c.get("interim") or u.get("interim")),
+                                                  src=list(dict.fromkeys((u.get("src") or []) + [c["source_url"]])),
+                                                  confirmed=u.get("confirmed"), sources=["program", "yearly"], coach=cid,
+                                                  named_by="coach_list", cell=u["name"],
+                                                  **({"games": u["games"]} if u.get("games") is not None else {}))]
+                        done.append((k, cid))
+                    co[cid]["teams"] = sorted(set(co[cid].get("teams") or []) | {t})
+    if "cleaned" in reg:
+        reg["cleaned"]["uncoached_rows"] = sum(len(v) for v in unc.values())
+    reg["coach_list_fill"] = [dict(season=k, id=c) for k, c in done]
+    return done
+
+
 def load():
     reg = json.load(open(os.path.join(OUT, "registry.json")))
     bp = os.path.join(OUT, "wiki", "coaches.json")
@@ -1209,7 +1261,9 @@ def load():
     reg["moved"], reg["moved_held"], reg["stint_rows"] = moved, held, [dict(season=k, id=x, to=y) for k, x, y in part]
     reg = clean(too_young(reg, bio))
     pp = os.path.join(OUT, "wiki", "programs.json")
-    other_table(reg, json.load(open(pp)) if os.path.exists(pp) else {})
+    progs = json.load(open(pp)) if os.path.exists(pp) else {}
+    other_table(reg, progs)
+    coach_list_fill(reg, progs)
     return reg
 
 

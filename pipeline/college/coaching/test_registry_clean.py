@@ -538,5 +538,54 @@ class Build(unittest.TestCase):
         self.assertEqual([r[:5] for r in t["rows"]], [["2009-10", "2320", None, 14, 18]])
 
 
+class CoachListFill(unittest.TestCase):
+    """B179: the registry's own rows and coach lists (Dec 20 2026)."""
+    TENNESSEE = [(7, 12), (0, 12), (11, 5), (13, 4), (11, 10), (8, 7)]       # 1926-27 to 1931-32, W. H. Britton's rows
+    CELLS = [(9, 11), (10, 7), (11, 5)]                                        # 1932-33 to 1934-35, "Tennessee Volunteers"
+    LIST = "https://en.wikipedia.org/wiki/List_of_Tennessee_Volunteers_head_basketball_coaches"
+
+    def reg(self, rows, cells, line):
+        seasons = {f"2633|{1926 + i}-{str(1927 + i)[2:]}": [dict(name="W. H. Britton", w=w, l=l, coach="w-h-britton", sources=["program", "yearly"])]
+                   for i, (w, l) in enumerate(rows)}
+        unc = {f"2633|{1926 + len(rows) + i}-{str(1927 + len(rows) + i)[2:]}": [dict(name="Tennessee Volunteers", w=w, l=l, games=None,
+                                                                                       src=["https://en.wikipedia.org/wiki/Tennessee_Volunteers_basketball"], confirmed=True, why="names no person")]
+               for i, (w, l) in enumerate(cells)}
+        reg = dict(coaches={"w-h-britton": dict(id="w-h-britton", name="W. H. Britton", teams=["2633"])}, seasons=seasons, uncoached=unc,
+                   names={"2633": {"name": "Tennessee"}}, cleaned=dict(uncoached_rows=len(unc)))
+        return reg, {"2633": dict(coach_list=[dict(coach="W.H. Britton", coach_title="W.H. Britton", w=line[0], l=line[1], interim=False,
+                                                   source_url=self.LIST, **{"from": 1926, "to": 1935})])}
+
+    def test_the_list_and_the_seasons_agree(self):
+        reg, progs = self.reg(self.TENNESSEE, self.CELLS, (80, 73))
+        done = RG.coach_list_fill(reg, progs)
+        self.assertEqual([k for k, _ in done], ["2633|1932-33", "2633|1933-34", "2633|1934-35"])
+        r = reg["seasons"]["2633|1934-35"][0]
+        self.assertEqual((r["coach"], r["w"], r["l"], r["named_by"], r["cell"]), ("w-h-britton", 11, 5, "coach_list", "Tennessee Volunteers"))
+        self.assertEqual((reg["uncoached"], reg["cleaned"]["uncoached_rows"]), ({}, 0))
+
+    def test_records_that_do_not_add_up_stay(self):
+        # Lamar's Tic Price: the list says 112-113 for 2014 to 2021, the seasons add up to 111-109
+        reg, progs = self.reg(self.TENNESSEE, self.CELLS, (80, 74))   # one loss off
+        self.assertEqual(RG.coach_list_fill(reg, progs), [])
+        self.assertEqual(len(reg["uncoached"]), 3)
+
+    def test_a_season_off_the_record_stays(self):
+        reg, progs = self.reg(self.TENNESSEE, self.CELLS[:2], (80, 73))
+        self.assertEqual(RG.coach_list_fill(reg, progs), [])
+
+    def test_a_season_with_no_record_stays(self):
+        # a war year's cell, Florida's 1943-44 "No team (WWII)", has no record: no season of his
+        reg, progs = self.reg(self.TENNESSEE, self.CELLS[:2] + [(None, None)], (69, 68))
+        self.assertEqual(RG.coach_list_fill(reg, progs), [])
+        reg, progs = self.reg(self.TENNESSEE, self.CELLS[:2] + [(0, 0)], (69, 68))   # a made-up 0-0 cell: no games, no season
+        self.assertEqual(RG.coach_list_fill(reg, progs), [])
+
+    def test_a_season_the_list_gives_two_men_stays(self):
+        reg, progs = self.reg(self.TENNESSEE, self.CELLS, (80, 73))
+        progs["2633"]["coach_list"].append(dict(coach="A Made-up Man", coach_title=None, w=None, l=None, interim=True,
+                                                source_url=self.LIST, **{"from": 1934, "to": 1935}))
+        self.assertEqual(RG.coach_list_fill(reg, progs), [])
+
+
 if __name__ == "__main__":
     unittest.main()

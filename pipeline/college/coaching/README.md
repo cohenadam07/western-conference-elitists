@@ -93,6 +93,14 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   `inside_moves()`: an id whose seasons, all at one program, fall inside another id's run there, under a form of his
   name, neither with a biography and no season shared, joins it: High Point's 1963-64 "Thomas Quinn" (25-7) inside
   Tom Quinn's 1962-63 to 1965-66. The programs table loses Albany's seven doubled Hatfield rows (153 to 146).
+- **A season the coach list and the season list agree on** (B179, Dec 2026). `coach_list_fill()`, last in `load()`:
+  a season whose season-list cell names the school, not a man (B167 takes those off: Niagara's 1979-80 to 2011-12
+  read "Niagara University Purple Eagles"), goes to the man the program's own coach list gives it, only when the
+  two lists agree on him: every season of his tenure is on record with a record, he is its only man, and the
+  records add up to the coach list's W-L for him. On Dec 20 2026: Joe Mihalich, Niagara 1998 to 2013, 265-203 in
+  both (12 seasons back); W. H. Britton, Tennessee 1926 to 1935, 80-73 in both (3). Lamar's Tic Price stays apart
+  (the list says 112-113, the seasons 111-109), and no coach is made here: Niagara's Pete Lonergan, Andy Walker
+  and Jack Armstrong have no rows there, so their seasons wait for the parse to read the coach list (`wiki.py`).
 - **Another team's table on the season list** (B176, Dec 2026). `other_table()`, after `clean()` in `load()`, reads
   `wiki/programs.json`: Green Bay's men's season list holds its women's table too, so Carol Hammerle, Kevin Borseth,
   Matt Bollant and Kayla Karius stood as men's coaches beside the men's in 44 seasons and alone in 1973-74 to 1980-81.
