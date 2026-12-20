@@ -506,6 +506,37 @@ class NonD1(unittest.TestCase):
         self.assertEqual(r["removed"]["del-harris-185"]["why"], "a non-D1 team's coach")
 
 
+class LeftD1(unittest.TestCase):
+    def test_a_schools_seasons_after_it_left_d1_go(self):
+        # B190: Hartford (42), D1 to 2022-23: Tom Devitt's 2022-23 (5-23) stays, his 2024-25 0-0 from ESPN goes, and
+        # Aaron Toomey, with only 2023-24 (7-18 in the program article), is removed; Centenary (2113), D1 to 2010-11:
+        # Adam Walsh's 2013-14 (0-2 against D1 teams, ESPN) goes and so does he. Harvard (108) sat out 2020-21 and is
+        # back in 2021-22, so Tommy Amaker's 2020-21 stays; Saint Francis (2598) is missing only from the newest list
+        # (the season in progress), so Luke McConnell's 2025-26 stays. The lists are College Savant's own, cut down to
+        # these four teams; the game id is made up.
+        listed = {s: set(ts) for s, ts in {"2010-11": ["108", "2598", "42", "2113"], "2013-14": ["108", "2598", "42"], "2019-20": ["108", "2598", "42"],
+                                            "2020-21": ["2598", "42"], "2021-22": ["108", "2598", "42"], "2022-23": ["108", "2598", "42"],
+                                            "2023-24": ["108", "2598"], "2024-25": ["108", "2598"], "2025-26": ["108", "2598"], "2026-27": ["108"]}.items()}
+        r = dict(names={t: dict(name=n) for t, n in [("42", "Hartford"), ("2113", "Centenary (LA)"), ("108", "Harvard"), ("2598", "Saint Francis")]},
+                 coaches={c["id"]: c for c in [coach("tom-devitt", "Tom Devitt", ["42"]), coach("aaron-toomey-42", "Aaron Toomey", ["42"]),
+                                                coach("adam-walsh-2113", "Adam Walsh", ["2113"]), coach("tommy-amaker", "Tommy Amaker", ["108"]),
+                                                coach("luke-mcconnell-basketball", "Luke McConnell", ["2598"])]},
+                 seasons={"42|2022-23": [row("tom-devitt", "Tom Devitt", 5, 23, sources=("espn", "infobox", "program", "yearly"))],
+                          "42|2023-24": [row("aaron-toomey-42", "Aaron Toomey", 7, 18, sources=("program", "yearly"))],
+                          "42|2024-25": [row("tom-devitt", "Tom Devitt", 0, 0, sources=("espn",))],
+                          "2113|2013-14": [row("adam-walsh-2113", "Adam Walsh", 0, 2, sources=("espn",))],
+                          "108|2020-21": [row("tommy-amaker", "Tommy Amaker")],
+                          "2598|2025-26": [row("luke-mcconnell-basketball", "Luke McConnell", 7, 24, sources=("espn", "program", "yearly"))]},
+                 who={"2013-14": {"g1": {"2113": "adam-walsh-2113", "2348": "x"}}})
+        self.assertEqual(RG.left_d1(r, listed), ["2113|2013-14", "42|2023-24", "42|2024-25"])
+        self.assertEqual(sorted(r["seasons"]), ["108|2020-21", "2598|2025-26", "42|2022-23"])
+        self.assertEqual(r["who"]["2013-14"]["g1"], {"2348": "x"})
+        self.assertEqual(r["coaches"]["tom-devitt"]["teams"], ["42"])
+        self.assertEqual(sorted(r["removed"]), ["aaron-toomey-42", "adam-walsh-2113"])
+        self.assertEqual(r["removed"]["adam-walsh-2113"]["why"], "coached only after his school left D1")
+        self.assertEqual(r["left_d1"], {"2113|2013-14": "2010-11", "42|2023-24": "2022-23", "42|2024-25": "2022-23"})
+
+
 class WhoFollows(unittest.TestCase):
     def test_a_game_goes_to_its_seasons_one_coach(self):
         # B183: Bethune-Cookman (2065) 2009-10, Clifford Reed's alone by B177, kept its games under Oregon State's
@@ -632,6 +663,26 @@ class Build(unittest.TestCase):
         self.assertEqual([r[3] for r in b["data"]["games"]["rows"]], [None, "x"])
         self.assertEqual(b["cts"][("167", "x")]["pct"], {"winpct": 50})          # nobody ranked went: not ranked again
         self.assertEqual(b["league"]["pools"]["winpct"], 7)
+
+    def test_a_stored_season_after_the_school_left_d1_goes(self):
+        # B190: Centenary (2113) in 2025-26, Adam Walsh 0-1 against D1 teams, stored; Louisiana Tech's (2348) entry stays
+        B = self.B
+        B.D1_TEAMS.clear(); B.D1_TEAMS.update({"2113", "2348"}); B.LEFT_D1.clear(); B.LEFT_D1["2025-26"] = {"2113"}
+        unit = {"g": 1, "values": {}, "ranked": False}
+        b = dict(season="2025-26", league={"pools": {}}, cts={("2113", "adam-walsh-2113"): dict(unit), ("2348", "x"): dict(unit, g=30)},
+                 tfiles={"2113": {"adam-walsh-2113": {}}, "2348": {"x": {}}},
+                 data=dict(games=dict(cols=["season", "gid", "team", "coach"], rows=[["2025-26", "g1", "2113", "adam-walsh-2113"], ["2025-26", "g1", "2348", "x"]])))
+        try:
+            got = B.drop_non_d1(b)
+            other = dict(b, season="2024-25", cts={("2113", "y"): dict(unit)}, tfiles={}, data={})
+            kept = B.drop_non_d1(other)
+        finally:
+            B.D1_TEAMS.clear(); B.LEFT_D1.clear()
+        self.assertEqual(got, [("2113", "adam-walsh-2113")])
+        self.assertEqual(list(b["cts"]), [("2348", "x")])
+        self.assertEqual(list(b["tfiles"]), ["2348"])
+        self.assertEqual([r[3] for r in b["data"]["games"]["rows"]], [None, "x"])
+        self.assertEqual(kept, [])                                  # only the seasons the registry names go
 
     def test_a_season_with_two_coaches_is_left(self):
         # Ohio State (194) 2023-24: Chris Holtmann and Jake Diebler, the cut unknown; one stored entry under the id of
@@ -807,6 +858,191 @@ class DoubledRows(unittest.TestCase):
         reg, progs = self.reg()
         reg["seasons"]["145|1976-77"][0]["w"] = 5        # a made-up record for Jarvis: a mid-season change, not a doubled row
         self.assertEqual([g["season"] for g in RG.doubled_rows(reg, progs)], ["145|1977-78"])
+
+
+
+class RepeatedLines(unittest.TestCase):
+    """B191, the rows already built: the registry's and the season lists' own rows (cbcs-bundles, Dec 2026)."""
+
+    def setUp(self):
+        line = lambda s, n, w, l, text: dict(season=s, coach=n, w=w, l=l, record_text=text, how="yearly_record")
+        row = lambda cid, n, w, l: dict(coach=cid, name=n, w=w, l=l, sources=["program", "yearly"])
+        self.progs = {"2619": dict(seasons=[line("1967-68", "Herb Brown", 7, 15, "7–15"), line("1968-69", "Herb Brown", 32, 18, "16–9"),
+                                            line("1969-70", "Herb Brown", 16, 9, "16–9"), line("1969-70", "Rollie Massimino", 18, 6, "18–6"),
+                                            line("1984-85", "Joe Castigle", 32, 22, "16–11")],
+                                   coach_list=[dict(coach="Herb Brown", **{"from": 1964, "to": 1969}),
+                                               dict(coach="Rollie Massimino", **{"from": 1969, "to": 1971})]),
+                      "2565": dict(seasons=[line("1977-78", "Jim Dudley", 11, 14, "11–14"), line("1978-79", "Jim Dudley", 26, 28, "13–14")],
+                                   coach_list=[])}
+        self.reg = dict(coaches={"herb-brown": dict(name="Herb Brown"), "rollie-massimino": dict(name="Rollie Massimino"),
+                                 "joe-castigle-2619": dict(name="Joe Castigle"), "jim-dudley-2565": dict(name="Jim Dudley")},
+                        seasons={"2619|1967-68": [row("herb-brown", "Herb Brown", 7, 15)],
+                                 "2619|1968-69": [row("herb-brown", "Herb Brown", 32, 18)],
+                                 "2619|1969-70": [row("herb-brown", "Herb Brown", 16, 9), row("rollie-massimino", "Rollie Massimino", 18, 6)],
+                                 "2619|1984-85": [row("joe-castigle-2619", "Joe Castigle", 32, 22)],
+                                 "2565|1977-78": [row("jim-dudley-2565", "Jim Dudley", 11, 14)],
+                                 "2565|1978-79": [row("jim-dudley-2565", "Jim Dudley", 26, 28)]},
+                        who={})
+
+    def wl(self, k):
+        return [(x["coach"], x["w"], x["l"]) for x in self.reg["seasons"][k]]
+
+    def test_a_line_counted_twice_reads_once(self):
+        RG.repeated_lines(self.reg, self.progs)
+        self.assertEqual(self.wl("2619|1968-69"), [("herb-brown", 16, 9)])
+        self.assertEqual(self.wl("2619|1984-85"), [("joe-castigle-2619", 16, 11)])
+        self.assertEqual(self.wl("2565|1978-79"), [("jim-dudley-2565", 13, 14)])
+        self.assertEqual(self.wl("2565|1977-78"), [("jim-dudley-2565", 11, 14)])
+
+    def test_a_line_given_again_past_his_years_goes(self):
+        RG.repeated_lines(self.reg, self.progs)
+        self.assertEqual(self.wl("2619|1969-70"), [("rollie-massimino", 18, 6)])
+        self.assertIn("herb-brown", self.reg["coaches"])          # his other seasons stay
+
+    def test_the_same_record_inside_his_years_stays(self):
+        # a made-up list: Herb Brown's years run to 1970, so a 1969-70 line with 1968-69's record is his own
+        self.progs["2619"]["coach_list"][0]["to"] = 1970
+        RG.repeated_lines(self.reg, self.progs)
+        self.assertEqual(self.wl("2619|1969-70"), [("herb-brown", 16, 9), ("rollie-massimino", 18, 6)])
+
+    def test_the_clean_cap_no_longer_blanks_them(self):
+        RG.repeated_lines(self.reg, self.progs)
+        self.assertTrue(all(x["w"] + x["l"] <= RG.MAX_SEASON_GAMES for rs in self.reg["seasons"].values() for x in rs))
+
+
+class SurnameLines(unittest.TestCase):
+    """B192, the rows already built: the registry's rows with no record and the season lists' lines (Dec 2026)."""
+
+    def setUp(self):
+        line = lambda s, n, w, l: dict(season=s, coach=n, w=w, l=l, record_text=f"{w}–{l}", how="yearly_record",
+                                       source_url="https://en.wikipedia.org/wiki/List")
+        self.progs = {"107": dict(seasons=[line("1946-47", "Julian", 27, 3), line("1947-48", "Julian", 26, 4)]),
+                      "2711": dict(seasons=[line("1975-76", "Miller", 25, 3)])}
+        row = lambda cid, n: dict(coach=cid, name=n, w=None, l=None, sources=[], src=[])
+        self.reg = dict(seasons={"107|1946-47": [row("doggie-julian", "Doggie Julian")],
+                                 "107|1947-48": [row("doggie-julian", "Doggie Julian")],
+                                 "2711|1975-76": [row("eldon-miller", "Eldon Miller")]}, who={}, coaches={})
+
+    def test_the_mans_surname_gives_his_season_its_record(self):
+        self.assertEqual(RG.surname_lines(self.reg, self.progs), ["107|1946-47", "107|1947-48", "2711|1975-76"])
+        self.assertEqual([(x["w"], x["l"]) for x in self.reg["seasons"]["107|1946-47"]], [(27, 3)])
+        self.assertEqual([(x["w"], x["l"]) for x in self.reg["seasons"]["2711|1975-76"]], [(25, 3)])
+
+    def test_another_surname_gives_nothing(self):
+        self.progs["2711"]["seasons"][0]["coach"] = "Means"       # a made-up line: Sonny Means's surname in Miller's season
+        RG.surname_lines(self.reg, self.progs)
+        self.assertEqual([(x["w"], x["l"]) for x in self.reg["seasons"]["2711|1975-76"]], [(None, None)])
+
+    def test_a_game_season_keeps_its_games(self):
+        self.reg["who"] = {"1975-76": {}}                         # made up: as if 1975-76 had its games on file
+        RG.surname_lines(self.reg, self.progs)
+        self.assertEqual([(x["w"], x["l"]) for x in self.reg["seasons"]["2711|1975-76"]], [(None, None)])
+
+
+class WikiYearly(unittest.TestCase):
+    """B191: the season lists' own lines (Wikipedia, cached Dec 2026), cut to the seasons that matter."""
+    SB = ("{{CBB Yearly Record Subhead||name=[[Herb Brown]]|startyear=1964|conference=Independent|endyear=1969}}\n"
+          "{{CBB Yearly Record Entry|championship=|season=1967–68|name=Herb Brown|overall=7–15|conference=3–4|confstanding=|postseason=}}\n"
+          "{{CBB Yearly Record Entry|championship=|season=1968–69|name=Herb Brown|overall=16–9|conference=7–2|confstanding=|postseason=}}\n"
+          "{{CBB Yearly Record Entry|championship=|season=1968–69|name=Herb Brown|overall=16–9|conference=7–2|confstanding=|postseason=}}\n"
+          "{{CBB Yearly Record Entry|championship=|season=1969–70|name=Herb Brown|overall=16–9|conference=7–2|confstanding=|postseason=}}\n"
+          "{{CBB Yearly Record Subhead||name=[[Rollie Massimino]]|startyear=1969|conference=Knickerbocker|endyear=1971}}\n"
+          "{{CBB Yearly Record Entry|championship=|season=1969–70|name=Rollie Massimino|overall=18–6|conference=8–0|confstanding=|postseason=}}\n"
+          "{{CBB Yearly Record Entry|championship=|season=1970–71|name=Rollie Massimino|overall=15–10|conference=7–2|confstanding=|postseason=}}\n")
+
+    def setUp(self):
+        import wiki
+        self.W = wiki
+
+    def rows(self, wt, team=None):
+        return [(r["season"], r["coach"], r["w"], r["l"]) for r in self.W.parse_yearly(wt, "u", team)]
+
+    def test_a_row_given_again_counts_once(self):
+        # Stony Brook: 1968-69 twice, then the same line as 1969-70 past Herb Brown's years (the next subhead's)
+        self.assertEqual(self.rows(self.SB), [("1967-68", "Herb Brown", 7, 15), ("1968-69", "Herb Brown", 16, 9),
+                                              ("1969-70", "Rollie Massimino", 18, 6), ("1970-71", "Rollie Massimino", 15, 10)])
+
+    def test_a_mistyped_span_is_its_own_season_or_a_repeat(self):
+        # Temple's "1946–-47" is 1946-47; SIU Edwardsville's "1978–80" repeats 1978-79's line and counts once
+        temple = ("{{CBB Yearly Record Entry | championship = | season = 1945–46 | name = Josh Cody | overall = 12–8 | conference = | confstanding = | postseason = }}\n"
+                  "{{CBB Yearly Record Entry | championship = | season = 1946–-47 | name = Josh Cody | overall = 8–12 | conference = | confstanding = | postseason = }}\n")
+        self.assertEqual(self.rows(temple), [("1945-46", "Josh Cody", 12, 8), ("1946-47", "Josh Cody", 8, 12)])
+        siue = ("{{CBB Yearly Record Entry| season =1978–79 | name = Jim Dudley | overall = 13–14 | conference =}}\n"
+                "{{CBB Yearly Record Entry| season =1978–80 | name = Jim Dudley | overall = 13–14 | conference =}}\n")
+        self.assertEqual(self.rows(siue), [("1978-79", "Jim Dudley", 13, 14)])
+
+    def test_a_mans_year_in_the_name_cell_is_not_a_man(self):
+        # Illinois State's and Kansas City's lists name the man's year ("First"), under the subhead that names him
+        isu = ("{{CBB Yearly Record Subhead| |name=[[Will Robinson (basketball)|Will Robinson]] |startyear=1970 |endyear=1972 |}}\n"
+               "{{CBB Yearly Record Entry| season = [[1970-71 Illinois State Redbirds men's basketball team#Schedule|1970–71]] | name = First | overall = 16–10 | conference = 3–5}}\n"
+               "{{CBB Yearly Record Entry| season = [[1971-72 Illinois State Redbirds men's basketball team#Schedule|1971–72]] | name = Second | overall = 16–10 | conference = 6–2}}\n")
+        self.assertEqual(self.rows(isu), [("1970-71", "Will Robinson", 16, 10), ("1971-72", "Will Robinson", 16, 10)])
+        kc = ("{{CBB Yearly Record Subhead | name = Lee Hunt | startyear = 1987 | endyear = 1994 }}\n"
+              "{{CBB Yearly Record Entry| season = [[1987–88 NCAA Division I men's basketball season|1987—88]] | name = [[1987–88 UMKC Kangaroos men's basketball team|First]] | overall = 9–18 | conference = –}}\n")
+        self.assertEqual(self.rows(kc), [("1987-88", "Lee Hunt", 9, 18)])
+
+    def test_the_seasons_total_line_is_no_mans(self):
+        # Illinois State 2021-22: Dan Muller 11-15, Brian Jones (interim) 2-5, then the season's 13-20 under Jones's subhead
+        isu = ("{{CBB Yearly Record Subhead| |name=[[Dan Muller (basketball)|Dan Muller]] |startyear=2012 |endyear=2022 |}}\n"
+               "{{CBB Yearly Record Entry| season = ''2021–22'' | name = Tenth | overall = 11–15 | conference = 4–9}}\n"
+               "{{CBB Yearly Record Subhead| |name=[[Brian Jones (basketball, born 1971)|Brian Jones]] |startyear=2022 |endyear=2022 |}}\n"
+               "{{CBB Yearly Record Entry| season = ''2022'' | name = Interim | overall = 2–5 | conference = 1–4}}\n"
+               "{{CBB Yearly Record Entry| season = [[2021–22 Illinois State Redbirds men's basketball team#Schedule and results|2021–22]] | name = | overall = 13–20 | conference = 5–13}}\n")
+        self.assertEqual(self.rows(isu), [("2021-22", "Dan Muller", 11, 15), ("2021-22", "Brian Jones", 2, 5)])
+
+    def test_a_surname_alone_is_the_subheads_man(self):
+        # UT Arlington's list gives surnames under full-name subheads, "Odgen" for Chris Ogden among them
+        uta = ("{{CBB Yearly Record Subhead |name=[[Scott Cross (basketball coach)|Scott Cross]] |startyear=2013 |endyear=2018 |}}\n"
+               "{{CBB Yearly Record Entry| season = 2017–2018 | name = Cross | overall = 21–13 | conference = 10–8}}\n"
+               "{{CBB Yearly Record Subhead |name=[[Chris Ogden]] |startyear= 2018 |endyear= 2021 |}}\n"
+               "{{CBB Yearly Record Entry| season = 2018–2019 | name = Ogden | overall =17-16 | conference =12-6}}\n"
+               "{{CBB Yearly Record Entry| season = 2019–2020 | name = Odgen | overall = 14-18 | conference = 10-10}}\n"
+               "{{CBB Yearly Record Subhead |name=[[Royce Johnson (basketball)|Royce Johnson]] |startyear=2023 |endyear=2023 |}}\n"
+               "{{CBB Yearly Record Entry| season = 2023 | name = Johnson | overall = 2-5 | conference = 2-4}}\n")
+        self.assertEqual(self.rows(uta), [("2017-18", "Scott Cross", 21, 13), ("2018-19", "Chris Ogden", 17, 16),
+                                          ("2019-20", "Chris Ogden", 14, 18), ("2022-23", "Royce Johnson", 2, 5)])
+        self.assertFalse(self.W._surname_of("Means", "Eldon Miller"))
+        self.assertFalse(self.W._surname_of("Miller", "Miller"))
+
+    def test_the_schools_name_in_the_cell_is_the_subheads_man(self):
+        # Western Kentucky's list heads each man "Coach E. A. Diddle" and writes the school in the name cell
+        wku = ("{{CBB yearly record subhead|\n | name = Coach J.L. Arthur\n | startyear = 1914\n | conference = Independent\n | endyear = 1916\n}}\n"
+               "{{CBB yearly record entry\n | season = {{nowrap|1914–15}}\n | name = [[1914–15 Western Kentucky Hilltoppers basketball team|<small>Western Kentucky State<br />Normal School</small>]]\n | overall = 5–1\n | conference = \n}}\n"
+               "{{CBB Yearly Record Entry\n | season = 1915–16\n | name = WKS\n | overall = 2–1\n | conference = \n}}\n"
+               "{{CBB Yearly Record Subhead|\n | name = Coach L.T. Smith\n | startyear = 1921\n | conference = Independent\n | endyear = 1922\n}}\n"
+               "{{CBB Yearly Record Entry\n | season = 1921–22\n | name = <small>Western Kentucky State<br />Normal School and<br />Teachers College</small>\n | overall = 3–1\n | conference = \n}}\n"
+               "{{CBB Yearly Record Subhead\n | name = Coach [[E. A. Diddle]]\n | startyear = 1922\n | conference = Independent \n | endyear = 1926\n}}\n"
+               "{{CBB Yearly Record Entry\n | season = 1922–23\n | name = [[1922–23 Western Kentucky Hilltoppers basketball team|WKS]]\n | overall = 12–2\n | conference = \n}}\n"
+               "{{CBB Yearly Record Entry\n | season = 1923–24\n | name = WKS\n | overall = 9–9\n | conference = \n}}\n")
+        self.assertEqual(self.rows(wku, team="Western Kentucky Hilltoppers"),
+                         [("1914-15", "J.L. Arthur", 5, 1), ("1915-16", "J.L. Arthur", 2, 1), ("1921-22", "L.T. Smith", 3, 1),
+                          ("1922-23", "E. A. Diddle", 12, 2), ("1923-24", "E. A. Diddle", 9, 9)])
+
+    def test_a_coachless_season_table_and_the_coach_list(self):
+        # Minnesota's season table has no coach column; its coach list gives Carl Nordly 1942 to 1944, 17-23, and
+        # Weston Mitchell 1944 to 1945, 8-13 (the lists' own lines, cut to these three seasons)
+        table = ("{| class=\"wikitable\"\n! Season !! Overall record !! Conference record !! Post-season !! Notes\n|-\n"
+                 "| 1942–43|| 10–9|| 5–7|| none|| \n|-\n| 1943–44|| 7–14|| 2–10|| none|| \n|-\n| 1944–45|| 8–13|| 4–8|| none|| \n|}")
+        bare = self.W.bare_seasons(table, "u")
+        self.assertEqual({k: v[:2] for k, v in bare.items()}, {"1942-43": (10, 9), "1943-44": (7, 14), "1944-45": (8, 13)})
+        cl = [dict(coach="Carl Nordly", w=17, l=23), dict(coach="Weston Mitchell", w=8, l=13)]
+        exp = {s: [dict(season=s, coach=c, w=None, l=None)] for s, c in
+               (("1942-43", "Carl Nordly"), ("1943-44", "Carl Nordly"), ("1944-45", "Weston Mitchell"))}
+        filled = [dict(exp[s][0], w=bare[s][0], l=bare[s][1], coach_from="coach_list") for s in sorted(exp)]
+        got = self.W.table_records_check(filled, cl, exp)
+        self.assertEqual([(r["coach"], r["w"], r["l"]) for r in got],
+                         [("Carl Nordly", 10, 9), ("Carl Nordly", 7, 14), ("Weston Mitchell", 8, 13)])
+        cl[0] = dict(coach="Carl Nordly", w=18, l=22)          # a made-up coach-list W-L that the seasons don't add up to
+        got = self.W.table_records_check(filled, cl, exp)
+        self.assertEqual([(r["coach"], r["w"], r["l"]) for r in got],
+                         [("Carl Nordly", None, None), ("Carl Nordly", None, None), ("Weston Mitchell", 8, 13)])
+
+    def test_the_same_record_a_season_later_inside_his_years_is_his(self):
+        # a made-up list: one man, the same overall and conference record two seasons running, both inside his years
+        made_up = ("{{CBB Yearly Record Subhead|name=A Coach|startyear=1995|endyear=2003}}\n"
+                   "{{CBB Yearly Record Entry|season=2001–02|name=A Coach|overall=7–21|conference=3–13}}\n"
+                   "{{CBB Yearly Record Entry|season=2002–03|name=A Coach|overall=7–21|conference=3–13}}\n")
+        self.assertEqual(self.rows(made_up), [("2001-02", "A Coach", 7, 21), ("2002-03", "A Coach", 7, 21)])
 
 
 if __name__ == "__main__":

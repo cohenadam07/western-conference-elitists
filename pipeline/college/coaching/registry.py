@@ -1515,6 +1515,56 @@ def other_initials(reg):
     return out
 
 
+def d1_lists():
+    """{season: {team id}}: the D1 teams College Savant lists each season (public/cbb/teams/<season>.json.gz, a team with
+    D1 games that season; 2009-10, 2010-11 and 2013-14 on)."""
+    d = os.path.join(RS.PUBLIC, "cbb", "teams")
+    if not os.path.isdir(d):
+        return {}
+    return {f.split(".", 1)[0]: {t["id"] for t in json.loads(gzip.open(os.path.join(d, f)).read())["teams"]}
+            for f in sorted(os.listdir(d)) if f.endswith(".json.gz")}
+
+
+def left_d1(reg, listed=None):
+    """B190 (Dec 2026): a school that left D1 is not D1 in the seasons after: Centenary (D1 to 2010-11), Savannah State
+    (to 2018-19), Hartford (to 2022-23), St. Francis Brooklyn (to 2022-23). ESPN still lists their coaches, with the odd
+    game against a D1 team, and the program articles go on season by season: Centenary's Division III coach stood as
+    a D1 coach 0-15 over 11 seasons, Hartford's 2024-25 and 2025-26 as 0-0 seasons with a record. non_d1 (B185) takes
+    the schools the site has no name for; these have one, from their D1 years. A school has left when a finished
+    season's list (any before the newest, which may be the season in progress and fills as teams play) leaves it out
+    after its last listed season; a school back in a later list (2020-21's opt-outs) has not. Its rows after that season
+    go, and their games' coach; a coach left with no season is removed. -> [team|season gone]"""
+    listed = d1_lists() if listed is None else listed
+    done = sorted(listed)[:-1]
+    last = {}
+    for s in sorted(listed):
+        for t in listed[s]:
+            last[t] = s
+    left = {t: s for t, s in last.items() if any(d > s for d in done)}
+    gone = sorted(k for k in reg["seasons"] if k.split("|", 1)[0] in left and k.split("|", 1)[1] > left[k.split("|", 1)[0]])
+    hit = set()
+    for k in gone:
+        hit |= {r["coach"] for r in reg["seasons"].pop(k)}
+    for s, gm in (reg.get("who") or {}).items():
+        for tm in gm.values():
+            for t in [t for t in tm if t in left and s > left[t]]:
+                del tm[t]
+    have = {r["coach"] for rows in reg["seasons"].values() for r in rows}
+    at = defaultdict(set)
+    for k, rows in reg["seasons"].items():
+        for r in rows:
+            at[r["coach"]].add(k.split("|", 1)[0])
+    co, removed = reg["coaches"], reg.setdefault("removed", {})
+    for cid in sorted(hit & set(co)):
+        if cid not in have:
+            removed[cid] = dict(name=co[cid]["name"], why="coached only after his school left D1")
+            del co[cid]
+        else:
+            co[cid]["teams"] = [t for t in co[cid].get("teams") or [] if t in at[cid]]
+    reg["left_d1"] = {k: left[k.split("|", 1)[0]] for k in gone}
+    return gone
+
+
 def who_follows(reg):
     """B183 (Dec 2026): each game's coach (reg["who"]) is one of its team-season's coaches. The fixes in load() move
     and drop rows; a whole id they fold into another moves in who with remap_text, but a row moved a season at a time
@@ -1553,6 +1603,90 @@ def title_suffix(reg):
     return out
 
 
+def repeated_lines(reg, progs):
+    """B191: a season-list line Wikipedia gives twice. The parse (wiki.py before Dec 20 2026) added a man's lines of one
+    season together, so a line given twice read double: Stony Brook's 1968-69 (Herb Brown 16-9, read 32-18) and
+    1984-85 (Joe Castigle 16-11, read 32-22), and SIU Edwardsville's 1978-79 (Jim Dudley 13-14, read 26-28; its next
+    line, "1978–80", repeats it). Over 45 games, the three then went blank (B175). A line's record_text is its first
+    copy's, so a sum exactly twice it is two copies of one record: the row takes that record once. Stony Brook's list
+    gives Herb Brown's 16-9 a third time, as 1969-70, past his years in its coach list (1964 to 1969) and in a season
+    the list gives Rollie Massimino alone (18-6 that year): that row goes. wiki.py now reads each line once; this
+    corrects the rows already built from the old parse, and does nothing once they are rebuilt. -> (halved, gone)"""
+    def one(text):
+        m = re.match(r"\s*(\d+)\s*[–\-—]\s*(\d+)", text or "")
+        return (int(m.group(1)), int(m.group(2))) if m else None
+    co, halved, gone = reg["coaches"], [], []
+    for t, p in sorted((progs or {}).items()):
+        lines = {(r["season"], nkey(r["coach"])): r for r in p.get("seasons") or []
+                 if r.get("how") == "yearly_record" and r.get("w") is not None and r.get("l") is not None}
+        for (s, n), r in sorted(lines.items()):
+            o = one(r.get("record_text"))
+            if not o or sum(o) == 0 or (r["w"], r["l"]) != (2 * o[0], 2 * o[1]):
+                continue
+            for x in reg["seasons"].get(f"{t}|{s}", []):
+                if nkey(x.get("name") or "") == n and (x.get("w"), x.get("l")) == (r["w"], r["l"]):
+                    x.update(w=o[0], l=o[1])
+                    halved.append(dict(season=f"{t}|{s}", coach=x["coach"], read=[r["w"], r["l"]], now=list(o)))
+        cl = [c for c in p.get("coach_list") or [] if c.get("from") is not None and c.get("to") is not None]
+        for (s, n), r in sorted(lines.items()):
+            y = int(s[:4])
+            before = lines.get((f"{y - 1}-{str(y)[2:]}", n))
+            o = one(r.get("record_text"))
+            if not before or not o or before.get("record_text") != r.get("record_text") or s in (reg.get("who") or {}):
+                continue
+            mine = [c for c in cl if nkey(c["coach"]) == n]
+            given = {nkey(c["coach"]) for c in cl if c["from"] <= y < c["to"]}
+            if not mine or any(c["from"] <= y < c["to"] for c in mine) or len(given) != 1:
+                continue
+            rows = reg["seasons"].get(f"{t}|{s}", [])
+            if not any(nkey(x.get("name") or "") in given and x.get("w") is not None for x in rows):
+                continue
+            for x in list(rows):
+                if nkey(x.get("name") or "") == n and (x.get("w"), x.get("l")) == o:
+                    rows.remove(x)
+                    gone.append(dict(season=f"{t}|{s}", coach=x["coach"], w=o[0], l=o[1]))
+    left = {r["coach"] for rs in reg["seasons"].values() for r in rs}
+    removed = reg.setdefault("removed", {})
+    for cid in sorted({g["coach"] for g in gone} - left):
+        if cid in co:
+            removed[cid] = dict(name=co[cid]["name"], why="a season-list line given again past his years")
+            del co[cid]
+    reg["repeated_lines"] = dict(halved=halved, gone=gone)
+    return halved, gone
+
+
+def surname_lines(reg, progs):
+    """B192: a season-list line that names its man by his surname alone. Holy Cross's list gives "Julian" 27-3 for 1946-47
+    and Western Michigan's "Miller" 25-3 for 1975-76; taken for another man, the line's record never reached Doggie
+    Julian's or Eldon Miller's season, which the registry has from the coach list with no record. 149 such seasons, at
+    Holy Cross (64), Western Michigan (62), Oakland (22) and UT Arlington (1). When a season has one man and one line,
+    and the line's one word is his surname, the season takes the line's record. Holy Cross's coach list adds them up:
+    J. Fred Powers 54-33 over 1901 to 1909, the list's own W-L for him. Game seasons keep their games' record.
+    wiki.py now reads such a line as its subhead's man where the list has subheads (B192). -> [team|season]"""
+    def letters(x):
+        return re.sub(r"[^a-z]", "", (x or "").lower())
+    done = []
+    who = reg.get("who") or {}
+    for k, rows in sorted(reg["seasons"].items()):
+        t, s = k.split("|", 1)
+        if len(rows) != 1 or rows[0].get("w") is not None or rows[0].get("games") is not None or s in who:
+            continue
+        x = rows[0]
+        nm = [p for p in (x.get("name") or "").split() if letters(p) not in ("jr", "sr", "ii", "iii", "iv")]
+        lines = [r for r in ((progs or {}).get(t) or {}).get("seasons") or [] if r["season"] == s and r.get("how") == "yearly_record"]
+        if len(lines) != 1 or len(nm) < 2:
+            continue
+        r = lines[0]
+        if r.get("w") is None or r.get("l") is None or len((r.get("coach") or "").split()) != 1 or letters(r["coach"]) != letters(nm[-1]):
+            continue
+        x.update(w=r["w"], l=r["l"], named_by=x.get("named_by") or "surname")
+        x["src"] = list(dict.fromkeys((x.get("src") or []) + [r["source_url"]]))
+        x["sources"] = sorted(set(x.get("sources") or []) | {"yearly"})
+        done.append(k)
+    reg["surname_lines"] = done
+    return done
+
+
 def load():
     reg = json.load(open(os.path.join(OUT, "registry.json")))
     bp = os.path.join(OUT, "wiki", "coaches.json")
@@ -1571,11 +1705,14 @@ def load():
         moved = {a: whole.get(b, b) for a, b in moved.items()}
         moved.update(whole)
     reg["moved"], reg["moved_held"], reg["stint_rows"] = moved, held, [dict(season=k, id=x, to=y) for k, x, y in part]
-    reg = clean(too_young(reg, bio))
-    non_d1(reg)
-    other_initials(reg)
     pp = os.path.join(OUT, "wiki", "programs.json")
     progs = json.load(open(pp)) if os.path.exists(pp) else {}
+    repeated_lines(reg, progs)
+    surname_lines(reg, progs)
+    reg = clean(too_young(reg, bio))
+    non_d1(reg)
+    left_d1(reg)
+    other_initials(reg)
     other_table(reg, progs)
     two_schools(reg, bio, progs)
     doubled_rows(reg, progs)
