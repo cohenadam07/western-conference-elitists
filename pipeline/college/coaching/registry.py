@@ -1189,6 +1189,50 @@ def other_table(reg, progs):
     return gone
 
 
+def doubled_rows(reg, progs):
+    """B181: one team-season's record given twice, to its coach and to the man before him. Ole Miss's season list
+    gives 1976-77 (11-16) and 1977-78 (10-17) to Bob Weltlich and again to Cob Jarvis. The program's coach list
+    settles it when it gives the season to one of the two, and gives the other a tenure that misses the season and
+    whose seasons inside it add up to the list's W-L for him exactly: Cob Jarvis 1968 to 1976, 87-117, his eight
+    seasons there 87-117. The other's row for the season goes. -> [rows gone]"""
+    co, gone = reg["coaches"], []
+    for t, p in sorted((progs or {}).items()):
+        cl = [c for c in p.get("coach_list") or [] if c.get("from") is not None and c.get("to") is not None]
+        if not cl:
+            continue
+        for k in sorted(x for x in reg["seasons"] if x.split("|", 1)[0] == t):
+            rows = reg["seasons"][k]
+            if len(rows) < 2:
+                continue
+            y = int(k.split("|", 1)[1][:4])
+            given = {nkey(c["coach"]) for c in cl if c["from"] <= y < c["to"]}
+            if len(given) != 1:
+                continue
+            for a in list(rows):
+                b = [x for x in rows if x is not a and x.get("w") is not None and (x.get("w"), x.get("l")) == (a.get("w"), a.get("l"))
+                     and nkey(x.get("name") or "") in given]
+                if len(b) != 1 or nkey(a.get("name") or "") in given or a.get("games") is not None:
+                    continue
+                mine = [c for c in cl if nkey(c["coach"]) == nkey(a.get("name") or "")]
+                if len(mine) != 1 or mine[0].get("w") is None or mine[0].get("l") is None:
+                    continue
+                m = mine[0]
+                inside = [x for kk, rs in reg["seasons"].items() if kk.split("|", 1)[0] == t and m["from"] <= int(kk.split("|", 1)[1][:4]) < m["to"]
+                          for x in rs if x["coach"] == a["coach"]]
+                if len(inside) != m["to"] - m["from"] or any(x.get("w") is None for x in inside) \
+                        or (sum(x["w"] for x in inside), sum(x["l"] for x in inside)) != (m["w"], m["l"]):
+                    continue
+                rows.remove(a)
+                gone.append(dict(season=k, coach=a["coach"], name=a.get("name"), w=a.get("w"), l=a.get("l"), kept=b[0]["coach"]))
+    left = {r["coach"] for rs in reg["seasons"].values() for r in rs}
+    removed = reg.setdefault("removed", {})
+    for cid in sorted({g["coach"] for g in gone} - left):
+        removed[cid] = dict(name=co[cid]["name"], why="a season given twice")
+        del co[cid]
+    reg["doubled_rows"] = gone
+    return gone
+
+
 def coach_list_fill(reg, progs):
     """B179: a season whose season-list cell names the school, not a man (B167: Niagara's 1979-80 to 2011-12 read
     "Niagara University Purple Eagles"), is the man the program's own coach list gives it, when that list's line for
@@ -1263,6 +1307,7 @@ def load():
     pp = os.path.join(OUT, "wiki", "programs.json")
     progs = json.load(open(pp)) if os.path.exists(pp) else {}
     other_table(reg, progs)
+    doubled_rows(reg, progs)
     coach_list_fill(reg, progs)
     return reg
 

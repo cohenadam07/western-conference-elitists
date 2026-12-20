@@ -93,6 +93,12 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   `inside_moves()`: an id whose seasons, all at one program, fall inside another id's run there, under a form of his
   name, neither with a biography and no season shared, joins it: High Point's 1963-64 "Thomas Quinn" (25-7) inside
   Tom Quinn's 1962-63 to 1965-66. The programs table loses Albany's seven doubled Hatfield rows (153 to 146).
+- **One season's record given twice** (B181, Dec 2026). `doubled_rows()`, in `load()` before `coach_list_fill()`: a
+  team-season whose record stands twice, once for its coach and once for another man, keeps only the man the
+  program's coach list gives it, when the list gives the other a tenure that misses the season and whose seasons
+  inside it add up to the list's W-L for him exactly. Ole Miss's season list gave 1976-77 (11-16) and 1977-78
+  (10-17) to Bob Weltlich and again to Cob Jarvis; the list gives Jarvis 1968 to 1976, 87-117, and his eight
+  seasons there are 87-117. A season with games on record is left to the games' own coaches.
 - **A season the coach list and the season list agree on** (B179, Dec 2026). `coach_list_fill()`, last in `load()`:
   a season whose season-list cell names the school, not a man (B167 takes those off: Niagara's 1979-80 to 2011-12
   read "Niagara University Purple Eagles"), goes to the man the program's own coach list gives it, only when the
