@@ -102,6 +102,12 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   `inside_moves()`: an id whose seasons, all at one program, fall inside another id's run there, under a form of his
   name, neither with a biography and no season shared, joins it: High Point's 1963-64 "Thomas Quinn" (25-7) inside
   Tom Quinn's 1962-63 to 1965-66. The programs table loses Albany's seven doubled Hatfield rows (153 to 146).
+- **A non-D1 team has no coaching season** (B185, Dec 2026). `non_d1()`, right after `clean()` in `load()`: a season at
+  a team the site has no name for is a non-D1 team's, from ESPN's coach list of every team that played a D1 team (the
+  Data Room's games call each "Non-D1"): its rows and its games' coach go, and a coach left with none is removed.
+  `build.drop_non_d1()` takes the same teams out of every stored bundle. Dave Bliss had stood at "3238" (Southwestern
+  Christian) 2019-20 to 2026-27, and Chris Beard at Angelo State in 2013-14; eleven non-D1 coaches had cards.
+  `carry_current` had dropped them for the season in progress only (B110).
 - **A coach at two schools in one season** (B182, Dec 2026). `two_schools()`, in `load()` after `other_table()`: where a
   man's own article gives him one school in a season and he stands on record there, a row at another school that its
   coach list alone gives him goes when that season has another coach (Fordham's list ran Nick Macarchuk to 2003 beside
