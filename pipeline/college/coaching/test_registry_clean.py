@@ -59,6 +59,20 @@ class Names(unittest.TestCase):
         self.assertIsNone(RG.joined("Bill Hodges (Purdue / Marian, (Ind.)"))   # the slash is inside his colleges
         self.assertIsNone(RG.joined("Royce Waltman"))
 
+    def test_two_men_with_and(self):
+        """B166: the registry's own cells (cbcs-bundles registry.json): Campbell 1968-69, Arkansas State 2007-08."""
+        self.assertEqual(RG.joined("Fred McCall & Danny Roberts"), ["Fred McCall", "Danny Roberts"])
+        self.assertEqual(RG.joined("Shawn Forrest and Al Grushkin"), ["Shawn Forrest", "Al Grushkin"])
+        self.assertEqual(RG.joined("Charles F. Miller AND Clyde McCoy"), ["Charles F. Miller", "Clyde McCoy"])
+        for one in ("Sandy Anderson", "Andy Landers", "Brandon Andrews", "Herbert (Fritz) Crisler", "Ron \"Fang\" Mitchell"):
+            self.assertIsNone(RG.joined(one), one)
+
+    def test_the_name_a_title_gives(self):
+        self.assertEqual(RG.linked_name(dict(wiki="Charles F. Miller (coach)")), "Charles F. Miller")
+        self.assertEqual(RG.linked_name(dict(wiki="Shawn Forrest")), "Shawn Forrest")
+        self.assertEqual(RG.linked_name(dict(wiki=None)), "")
+        self.assertEqual(RG.linked_name(None), "")
+
 
 class Clean(unittest.TestCase):
     def test_lamar_cardinals_leaves_the_coaches_and_the_season_keeps_its_record(self):
@@ -126,6 +140,62 @@ class Clean(unittest.TestCase):
         self.assertEqual(r["coaches"]["mike-boyd"]["name"], "Mike Boyd")
         self.assertEqual([x["coach"] for x in r["seasons"]["2309|1977-78"]], ["rex-hughes"])
         self.assertNotIn("mike-boyd", r["removed"])
+
+    def test_and_names_two_men_each_known_at_the_program(self):
+        """B166: Campbell's list gave 1968-69 to "Fred McCall & Danny Roberts" (McCall resigned in January 1969 and
+        Roberts finished the season): one man, 20-10. Each has his own seasons there, so each gets 1968-69 split."""
+        r = reg([coach("fred-mccall-basketball-coach", "Fred McCall", ["2097"]), coach("danny-roberts-2097", "Danny Roberts", ["2097"]),
+                 coach("fred-mccall-danny-roberts-2097", "Fred McCall & Danny Roberts", ["2097"])],
+                {"2097|1967-68": [row("fred-mccall-basketball-coach", "Fred McCall", 16, 10)],
+                 "2097|1968-69": [row("fred-mccall-danny-roberts-2097", "Fred McCall & Danny Roberts", 20, 10)],
+                 "2097|1969-70": [row("danny-roberts-2097", "Danny Roberts", 24, 7)]})
+        RG.clean(r)
+        got = r["seasons"]["2097|1968-69"]
+        self.assertEqual([(x["coach"], x["w"], x["split_unknown"]) for x in got], [("fred-mccall-basketball-coach", None, True), ("danny-roberts-2097", None, True)])
+        self.assertEqual(r["removed"]["fred-mccall-danny-roberts-2097"]["why"], "two men in one name")
+
+    def test_the_man_the_cell_links_to_keeps_his_half(self):
+        """B166: "Shawn Forrest and Al Grushkin" links Shawn Forrest's article and is his only row at Arkansas State:
+        he keeps the season, under his own name, and isn't removed. Al Grushkin has no coach there, so he's left out."""
+        c = coach("shawn-forrest", "Shawn Forrest and Al Grushkin", ["2032"])
+        c["wiki"] = "Shawn Forrest"
+        r = reg([coach("dickey-nutt", "Dickey Nutt", ["2032"]), c],
+                {"2032|2007-08": [row("dickey-nutt", "Dickey Nutt", 10, 20), row("shawn-forrest", "Shawn Forrest and Al Grushkin")]})
+        RG.clean(r)
+        self.assertEqual([(x["coach"], x["name"]) for x in r["seasons"]["2032|2007-08"]], [("dickey-nutt", "Dickey Nutt"), ("shawn-forrest", "Shawn Forrest")])
+        self.assertEqual(r["coaches"]["shawn-forrest"]["name"], "Shawn Forrest")
+        self.assertNotIn("shawn-forrest", r["removed"])
+        self.assertEqual(r["cleaned"]["left_out"], 1)
+
+    def test_a_link_to_neither_man_counts_for_nothing(self):
+        c = coach("x", "Clyde Carpenter/Ed Chinske", ["149"])
+        c["wiki"] = "Somebody Else (coach)"
+        r = reg([c], {"149|1942-43": [row("x", "Clyde Carpenter/Ed Chinske", 15, 9)]})
+        RG.clean(r)
+        self.assertEqual(r["uncoached"]["149|1942-43"][0]["why"], "two men in one name")
+        self.assertNotIn("x", r["coaches"])
+
+    def test_two_cells_for_one_season_that_name_no_one_are_one_season(self):
+        """B166: George Washington's two pages give 1917-18 as "Goesbeck & Murphy" and "Bertram Groesbeck and Murphy";
+        the season had two rows with no coach before this. With no coach known, one row; with his link, him."""
+        r = reg([coach("gm", "Goesbeck & Murphy", ["45"]), coach("no", "No coach listed", ["2026"]), coach("nc", "No Coach", ["2026"])],
+                {"45|1917-18": [row("gm", "Goesbeck & Murphy")], "2026|1919-20": [row("nc", "No Coach"), row("no", "No coach listed")]})
+        RG.clean(r)
+        self.assertEqual(len(r["uncoached"]["2026|1919-20"]), 1)
+        self.assertEqual(r["uncoached"]["2026|1919-20"][0]["src"], ["u"])
+        b = coach("bertram-groesbeck", "Bertram Groesbeck and Murphy", ["45"])
+        b["wiki"] = "Bertram Groesbeck"
+        r = reg([coach("gm", "Goesbeck & Murphy", ["45"]), b],
+                {"45|1917-18": [row("gm", "Goesbeck & Murphy"), row("bertram-groesbeck", "Bertram Groesbeck and Murphy")]})
+        RG.clean(r)
+        self.assertEqual([x["coach"] for x in r["seasons"]["45|1917-18"]], ["bertram-groesbeck"])
+        self.assertNotIn("45|1917-18", r["uncoached"])
+
+    def test_a_season_with_no_coach_keeps_the_row_with_its_record(self):
+        r = reg([coach("a", "No coach", ["103"]), coach("b", "No team", ["103"])],
+                {"103|1918-19": [row("a", "No coach"), row("b", "No team", 3, 4)]})
+        RG.clean(r)
+        self.assertEqual([(x["w"], x["l"]) for x in r["uncoached"]["103|1918-19"]], [(3, 4)])
 
     def test_an_assistant_with_no_head_seasons_is_not_removed(self):
         r = reg([coach("asst", "No Name Assistant", [])], {})

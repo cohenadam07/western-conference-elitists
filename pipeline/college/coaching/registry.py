@@ -104,11 +104,20 @@ def not_a_person(name, team=None):
     return bool(team) and base in {(team.get("name") or "").lower(), (team.get("full") or "").lower()}
 
 
+JOIN = re.compile(r"\s*/\s*|\s+(?:&|and)\s+", re.I)
+
+
 def joined(name):
     """The two men of 'Chris Holtmann/Jake Diebler' (B128): a program list that gives one cell to a season's two
-    coaches. -> [names] or None."""
-    parts = [p.strip() for p in drop_school(name).split("/")]
+    coaches. B166: 'A & B' and 'A and B' too, which stood as one man in 7 cells ("Fred McCall & Danny Roberts" with
+    Campbell's 20-10 of 1968-69, "Shawn Forrest and Al Grushkin" at Arkansas State). -> [names] or None."""
+    parts = [p.strip() for p in JOIN.split(drop_school(name))]
     return parts if len(parts) >= 2 and all(parts) else None
+
+
+def linked_name(c):
+    """The name a coach's own Wikipedia title gives ('Charles F. Miller (coach)' -> 'Charles F. Miller'), or ''."""
+    return re.sub(r"\s*\([^()]*\)$", "", (c or {}).get("wiki") or "").strip()
 
 
 def clean(reg):
@@ -148,9 +157,12 @@ def clean(reg):
                 out.append(r)
                 continue
             men = []
+            own = linked_name(co.get(r["coach"])).lower()
             for p in parts or []:
                 ids = at_team.get((p.lower(), t), set())
                 ids = {r["coach"]} if r["coach"] in ids else ids       # the man the row is already his (Greg Jackson, two ids at Delaware State)
+                if not ids and own and own == p.lower():                 # B166: the man the cell links to, with no other row there
+                    ids = {r["coach"]}                                   # ("Shawn Forrest and Al Grushkin" links Shawn Forrest)
                 if len(ids) == 1 and next(iter(ids)) not in {m for _, m in men}:
                     men.append((p, next(iter(ids))))
             if men:
@@ -174,8 +186,20 @@ def clean(reg):
                 seen[c] = r
         if seen:
             reg["seasons"][k] = list(seen.values())
+            uncoached.pop(k, None)        # B166: a cell that names no one beside a coach of the season adds no season without one
         else:
             del reg["seasons"][k]
+            if len(uncoached.get(k) or []) > 1:   # B166: two pages' cells for one season, both naming no one: one season
+                one = {}
+                for u in uncoached[k]:
+                    key = (u["w"], u["l"], json.dumps(u["games"]))
+                    if key in one:
+                        one[key]["src"] = one[key]["src"] + [x for x in u["src"] if x not in one[key]["src"]]
+                    else:
+                        one[key] = u
+                if any(u["w"] is not None for u in one.values()):
+                    one = {k_: u for k_, u in one.items() if u["w"] is not None}
+                uncoached[k] = list(one.values())
     has = defaultdict(list)
     for k, rs in reg["seasons"].items():
         for r in rs:
