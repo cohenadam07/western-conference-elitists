@@ -199,10 +199,15 @@ class OtherGames(unittest.TestCase):
     def test_minnesota_is_left_as_logged(self):
         # MIN at MIA, Oct 21 2026, 4:53 of the 3rd: "Jonathan Kuminga enters the game for Terrence Shannon Jr.", and
         # Kuminga is next brought in again, but Shannon is next seen only after Miami's substitution at 3:38: the
-        # plays don't say which, so the substitution stands (Kuminga 31.8 stint minutes of 30, Shannon 17.4 of 20)
-        g, out = fixture("401909091"), T.parse_game(fixture("401909091"))
+        # plays don't say which, so B156's rule lets the substitution stand (Kuminga 31.8 stint minutes of 30,
+        # Shannon 17.4 of 20). B158: ESPN's box says which (parse_game's "loose" repair; tests_b158).
+        g, out = fixture("401909091"), T._parse(fixture("401909091"))
         self.assertAlmostEqual(out["seconds"][KUMINGA] / 60, 31.8, delta=0.1)
         self.assertEqual(T.minutes_gaps(dict(out, g=g)), [])
+        fixed = T.parse_game(fixture("401909091"))
+        self.assertEqual([k[0] for k in fixed["repairs"]], ["loose"])
+        self.assertAlmostEqual(fixed["seconds"][KUMINGA] / 60, 29.5, delta=0.1)
+        self.assertAlmostEqual(fixed["seconds"][SHANNON] / 60, 19.7, delta=0.1)
 
     def test_earlier_fixtures_still_match(self):
         for gid in ("400975399", "251118007", "400974437", "401810469", "401070802", "401809807"):
