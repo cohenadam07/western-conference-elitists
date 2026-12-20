@@ -452,6 +452,21 @@ class OtherTable(unittest.TestCase):
         self.assertEqual([x["coach"] for x in r["seasons"]["2739|1982-83"]], ["dick-lien-2739", "an-interim"])
 
 
+class WhoFollows(unittest.TestCase):
+    def test_a_game_goes_to_its_seasons_one_coach(self):
+        # B183: Bethune-Cookman (2065) 2009-10, Clifford Reed's alone by B177, kept its games under Oregon State's
+        # 1910-11 Clifford Reed; Ohio State (194) 2023-24 has two coaches and the cut unknown; Lamar (2320) 2019-20 none.
+        # The game ids are made up.
+        reg = dict(seasons={"2065|2009-10": [dict(coach="clifford-reed")], "194|2023-24": [dict(coach="chris-holtmann"), dict(coach="jake-diebler")]},
+                   who={"2009-10": {"g1": {"2065": "clifford-reed-basketball-coach"}, "g2": {"2065": "clifford-reed"}},
+                        "2023-24": {"g3": {"194": "chris-holtmann-jake-diebler-194"}}, "2019-20": {"g4": {"2320": "lamar-cardinals-2320"}}})
+        got = RG.who_follows(reg)
+        self.assertEqual(got, {"2065|2009-10": ["clifford-reed-basketball-coach", "clifford-reed", 1]})
+        self.assertEqual(reg["who"]["2009-10"], {"g1": {"2065": "clifford-reed"}, "g2": {"2065": "clifford-reed"}})
+        self.assertEqual(reg["who"]["2023-24"]["g3"]["194"], "chris-holtmann-jake-diebler-194")
+        self.assertEqual(reg["who"]["2019-20"]["g4"]["2320"], "lamar-cardinals-2320")
+
+
 class Build(unittest.TestCase):
     def setUp(self):
         import importlib.util           # by path: rosters puts pipeline/college, with College Savant's own build.py, first
@@ -521,6 +536,40 @@ class Build(unittest.TestCase):
             self.assertEqual(c2["league"]["pools"], pools, s)
             n += 1
         self.assertGreater(n, 0)
+
+    def test_a_season_moved_by_the_season_follows_its_rows(self):
+        # B183: Bethune-Cookman (2065) 2009-10, 33 games, stored under Oregon State's 1910-11 Clifford Reed's id; the
+        # registry now gives the season to Clifford Reed (B177). Niagara (315) 2009-10 stood under the school's id (B167)
+        # and the coach list gives it to Joe Mihalich (B179). The game ids and points below are made up.
+        B = self.B
+        B.ONE_COACH.clear(); B.ONE_COACH.update({("2009-10", "2065"): "clifford-reed", ("2009-10", "315"): "joe-mihalich"})
+        B.REMOVED.update({"niagara-university-purple-eagles"})
+        b = dict(season="2009-10", league={}, cts={("2065", "clifford-reed-basketball-coach"): {"g": 33, "coach": "clifford-reed-basketball-coach", "values": {}},
+                                                    ("315", "niagara-university-purple-eagles"): {"g": 33, "coach": "niagara-university-purple-eagles", "values": {}}},
+                 tfiles={"2065": {"clifford-reed-basketball-coach": {"a": 1}}},
+                 data=dict(games=dict(cols=["season", "gid", "team", "coach", "pts"], rows=[["2009-10", "g1", "2065", "clifford-reed-basketball-coach", 70],
+                                                                                         ["2009-10", "g1", "315", "niagara-university-purple-eagles", 60]])))
+        try:
+            got = B.follow_rows(b)
+            B.drop_removed(b)
+        finally:
+            B.ONE_COACH.clear()
+        self.assertEqual(got, [("2065", "clifford-reed-basketball-coach", "clifford-reed"), ("315", "niagara-university-purple-eagles", "joe-mihalich")])
+        self.assertEqual(sorted(b["cts"]), [("2065", "clifford-reed"), ("315", "joe-mihalich")])        # Niagara's is not dropped now
+        self.assertEqual(b["cts"][("2065", "clifford-reed")]["coach"], "clifford-reed")
+        self.assertEqual(b["tfiles"]["2065"], {"clifford-reed": {"a": 1}})
+        self.assertEqual([r[3] for r in b["data"]["games"]["rows"]], ["clifford-reed", "joe-mihalich"])
+
+    def test_a_season_with_two_coaches_is_left(self):
+        # Ohio State (194) 2023-24: Chris Holtmann and Jake Diebler, the cut unknown; one stored entry under the id of
+        # both (B128) cannot be split from a bundle, so it is dropped as before
+        B = self.B
+        B.ONE_COACH.clear()
+        B.REMOVED.update({"chris-holtmann-jake-diebler-194"})
+        b = dict(season="2023-24", league={}, cts={("194", "chris-holtmann-jake-diebler-194"): {"g": 36, "values": {}}}, tfiles={}, data={})
+        self.assertEqual(B.follow_rows(b), [])
+        B.drop_removed(b)
+        self.assertEqual(b["cts"], {})
 
     def test_the_gate_stops_a_fake_coach_and_a_doubled_season(self):
         rows = [dict(id="lamar-cardinals-2320", name="Lamar Cardinals", teams=["2320"])]
