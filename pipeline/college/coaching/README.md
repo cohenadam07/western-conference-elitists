@@ -78,6 +78,10 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   team when they never share a season and its seasons sit within `PLAIN_GAP` (2) of his, or inside a head stint at the
   program in his biography. Anything else is held in `moved_held`. `registry.py` writes the same file every run: the
   name match used to pick between the two ids in set order.
+- **A record over 45 games is no one season's** (B175, Dec 2026). `clean()` sets it to unknown (`games_over` keeps
+  the count): 14 rows, Belmont's tenure lines, Florida State's and Stony Brook's seasons counted twice, Xavier's
+  "161-12" for 1952-53. The registry's real seasons top out at 45 (Oregon 1944-45) and at 41 since 1946. B170 fixes
+  the parse behind most of them; this holds until the Mac's next registry rebuild and after it.
 - **His article's birthdate is his** (B173, Dec 2026). `too_young()` first sets each linked coach's birthdate to his
   article's where it gives one: the registry took one only when it made his entry and filled an empty one from ESPN,
   so 121 coaches had none and ESPN's placeholder 1900-01-01 made Jim Shaw 123.8 at his first head job. B168's ESPN

@@ -115,6 +115,7 @@ def not_a_person(name, team=None):
     return base in {short, full} or bool(nick) and base.startswith(short + " ") and base.endswith(" " + nick)
 
 
+MAX_SEASON_GAMES = 45
 JOIN = re.compile(r"\s*/\s*|\s+(?:&|and)\s+", re.I)
 
 
@@ -174,7 +175,16 @@ def clean(reg):
                 at_team[(drop_school(n).lower(), t)].add(r["coach"])
     had = {r["coach"] for rs in reg["seasons"].values() for r in rs}
     uncoached, n_split, n_dup, n_left = {}, 0, 0, 0
+    n_long = 0
     for k in sorted(reg["seasons"]):
+        for r in reg["seasons"][k]:
+            # B175: a record over MAX_SEASON_GAMES games is no one season's. Belmont's list gives each coach's tenure on
+            # one line (Don Purdy's 1978-79 read 116-138), Florida State's 1971-72 was counted twice (54-12), and
+            # Xavier's list gives Ned Wulk's 1952-53 as 161-12. The most a team has played in the registry's real
+            # seasons is 45 (Oregon 1944-45, 30-15); in its seasons since 1946, 41.
+            if r.get("w") is not None and r.get("l") is not None and r["w"] + r["l"] > MAX_SEASON_GAMES:
+                r.update(w=None, l=None, games_over=r["w"] + r["l"])
+                n_long += 1
         t = k.split("|", 1)[0]
         out = []
         for r in reg["seasons"][k]:
@@ -250,7 +260,7 @@ def clean(reg):
             renamed += 1
     reg["uncoached"], reg["removed"] = uncoached, removed
     reg["cleaned"] = dict(uncoached_rows=sum(len(v) for v in uncoached.values()), split=n_split, left_out=n_left, duplicates=n_dup,
-                          removed=len(removed), renamed=renamed)
+                          removed=len(removed), renamed=renamed, too_many_games=n_long)
     return reg
 
 

@@ -328,7 +328,7 @@ class Clean(unittest.TestCase):
         r = reg([coach("bob", "Bob Real", ["103"])], {"103|2001-02": [row("bob", "Bob Real", 20, 10)]})
         RG.clean(r)
         self.assertEqual(r["seasons"], {"103|2001-02": [row("bob", "Bob Real", 20, 10)]})
-        self.assertEqual(r["cleaned"], dict(uncoached_rows=0, split=0, left_out=0, duplicates=0, removed=0, renamed=0))
+        self.assertEqual(r["cleaned"], dict(uncoached_rows=0, split=0, left_out=0, duplicates=0, removed=0, renamed=0, too_many_games=0))
 
 
 class CommasInNames(unittest.TestCase):
@@ -377,6 +377,23 @@ class CommasInNames(unittest.TestCase):
         out = RG.clean(r)
         self.assertEqual(out["coaches"]["mitchell-frederick-2473"]["name"], "Frederick Mitchell")
         self.assertEqual([(x["name"], x["w"], x["l"]) for x in out["seasons"]["2473|1978-79"]], [("Frederick Mitchell", 12, 15)])
+
+
+class TooManyGames(unittest.TestCase):
+    """B175: the registry's own rows (Dec 20 2026)."""
+
+    def test_a_record_no_season_could_hold_is_unknown(self):
+        NAMES.update({"2057": dict(name="Belmont", full="Belmont Bruins"), "2752": dict(name="Xavier", full="Xavier Musketeers"),
+                      "2483": dict(name="Oregon", full="Oregon Ducks")})
+        r = reg([coach("don-purdy", "Don Purdy", ["2057"]), coach("ned-wulk", "Ned Wulk", ["2752"]), coach("john-warren", "John Warren", ["2483"])],
+                {"2057|1978-79": [row("don-purdy", "Don Purdy", 116, 138)],        # his 8 seasons' total on one line
+                 "2752|1952-53": [row("ned-wulk", "Ned Wulk", 161, 12)],           # the list's own typo
+                 "2483|1944-45": [row("john-warren", "John Warren", 30, 15)]})     # 45 games, a real wartime season
+        out = RG.clean(r)
+        self.assertEqual([(x["w"], x["l"], x.get("games_over")) for x in out["seasons"]["2057|1978-79"]], [(None, None, 254)])
+        self.assertEqual([(x["w"], x["l"]) for x in out["seasons"]["2752|1952-53"]], [(None, None)])
+        self.assertEqual([(x["w"], x["l"]) for x in out["seasons"]["2483|1944-45"]], [(30, 15)])
+        self.assertEqual(out["cleaned"]["too_many_games"], 2)
 
 
 class Build(unittest.TestCase):
