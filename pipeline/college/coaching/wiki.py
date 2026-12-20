@@ -382,7 +382,7 @@ def is_interim(*texts):
     return any(re.search(r"\b(interim|acting)\b", t or "", re.I) for t in texts)
 
 
-SEASON_RX = re.compile(r"(\d{4})\s*[–\-—/]\s*(\d{2,4})")
+SEASON_RX = re.compile(r"(\d{4})\s*[–\-—/]+\s*(\d{2,4})")     # B191: "1946–-47", Temple's, is 1946-47
 
 
 def season_of(s):
@@ -432,9 +432,41 @@ def _is_team(name, team):
     return bool(nw) and len(nw & tw) >= max(1, len(nw) - 1)
 
 
+def _years(kw):
+    """A subhead's startyear..endyear as the seasons' first years, range(start, end); None when either is missing."""
+    a, b = (re.search(r"\d{4}", plain(kw.get(k, ""))) for k in ("startyear", "endyear"))
+    return range(int(a.group(0)), int(b.group(0))) if a and b and int(b.group(0)) > int(a.group(0)) else None
+
+
+# B191: Illinois State's and Kansas City's season lists put the man's year there in the name cell ("First", "Second"),
+# under the subhead that names him: 96 seasons read as coaches named "First" to "Tenth" and went (no such person)
+ORDINAL_RX = re.compile(r"^(?:(?:twenty|thirty|forty)[\s-]?)?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|"
+                        r"tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|"
+                        r"nineteenth|twentieth|thirtieth|fortieth)$|^\d+(?:st|nd|rd|th)$", re.I)
+
+
+def _totals_out(rows):
+    """B191: a line that is the season's total, not a man's: Illinois State's 2021-22 gives Dan Muller 11-15, Brian Jones
+    (interim) 2-5, then 13-20 with no name under Jones's subhead, which read as Jones's (15-25). A line whose record is
+    the sum of the season's other lines, two or more of them and of two or more men, goes."""
+    by = {}
+    for r in rows:
+        by.setdefault(r["season"], []).append(r)
+    out = []
+    for r in rows:
+        rest = [x for x in by[r["season"]] if x is not r]
+        if len(rest) >= 2 and len({x["coach"].lower() for x in rest}) >= 2 and r.get("w") is not None \
+                and all(x.get("w") is not None and x.get("l") is not None for x in rest) \
+                and (sum(x["w"] for x in rest), sum(x["l"] for x in rest)) == (r["w"], r["l"]):
+            continue
+        out.append(r)
+    return out
+
+
 def parse_yearly(wt, src, team=None):
     rows = []
-    coach, ctitle, cint = None, None, False
+    coach, ctitle, cint, span = None, None, False, None
+    last = {}          # coach -> (season, overall, conference) of his entry before
     for name, kw, pos, s, e in templates(wt):
         nl = name.lower().replace("_", " ")
         nl = re.sub(r"\s+", " ", nl)
@@ -445,14 +477,27 @@ def parse_yearly(wt, src, team=None):
             cint = is_interim(raw, kw.get("note", ""))
             if kw.get("interim", "").strip().lower() in ("yes", "y", "true", "1"):
                 cint = True
+            span = _years(kw)
         elif nl.startswith("cbb yearly record entry"):
             ss, sure = season_of(kw.get("season", ""))
             if not ss:
                 continue
+            # B191: an entry that repeats the one before it for the same man, overall and conference record alike, is the
+            # same season given again when it lands in that season (Stony Brook's 1968-69 and 1984-85 rows twice;
+            # SIU Edwardsville's "1978–80" after 1978-79) or past his subhead's years (Herb Brown's 16-9 once more as
+            # 1969-70, a season the next subhead gives Rollie Massimino). Counted once; a later season with the same
+            # record inside his years is his own.
+            # the entry's own name: the coach in many season lists, the school or the man's year in others
+            ppl = [x for x in _people(kw.get("name", "")) if not _is_team(x[0], team) and not ORDINAL_RX.match(x[0].strip())]
+            key = (ppl[0][0] if len(ppl) == 1 else coach or "").lower()
+            rec = (plain(kw.get("overall", "")), plain(kw.get("conference", "")))
+            before = last.get(key)
+            last[key] = (ss, *rec)
+            if len(ppl) <= 1 and before and before[1:] == rec and rec[0] and \
+                    (before[0] == ss or (span is not None and int(ss[:4]) not in span and key == (coach or "").lower())):
+                continue
             ov = kw.get("overall", "")
             w, l_ = wl(ov)
-            # the entry's own name: the coach in many season lists, the school in others
-            ppl = [x for x in _people(kw.get("name", "")) if not _is_team(x[0], team)]
             if len(ppl) > 1:
                 for n, t, it in ppl:
                     row = dict(season=ss, coach=n, coach_title=t, w=None, l=None, interim=it, record_text=plain(ov), split=True,
@@ -475,8 +520,8 @@ def parse_yearly(wt, src, team=None):
                 row["unconfirmed"] = True
             rows.append(row)
         elif nl.startswith("cbb yearly record start") or nl.startswith("cbb yearly record end"):
-            coach, ctitle, cint = None, None, False
-    return rows
+            coach, ctitle, cint, span = None, None, False, None
+    return _totals_out(rows)
 
 
 def parse_coachlist(wt, src):
