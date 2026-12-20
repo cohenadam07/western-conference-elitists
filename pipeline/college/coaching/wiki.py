@@ -372,6 +372,9 @@ def plain(s):
 
 def clean_name(s):
     n = plain(s)
+    # B192: Western Kentucky's list heads each man "Coach E. A. Diddle", and notes a change "(named Head Coach after 16 games)"
+    n = re.sub(r"^\s*(?i:(?:head\s+)?coach)\s+(?=[A-Z])", "", n)
+    n = re.sub(r"\([^)]*\bcoach(?:es)?\b[^)]*\)", "", n, flags=re.I)
     n = re.sub(r"\((?:interim|acting)[^)]*\)", "", n, flags=re.I)
     n = re.sub(r"\b(?:interim|acting)\b", "", n, flags=re.I)
     n = re.sub(r"\s*\[[^\]]*\]", "", n)
@@ -417,7 +420,9 @@ def label(y):
 # ---------------------------------------------------------------- the three parsers
 def _people(raw):
     """A name field that may hold two coaches ("A<br>B", "A / B")."""
-    bits = re.split(r"<br\s*/?>|\s+/\s+|\s*;\s*", raw or "")
+    # B192: a link whose text is broken by <br> (Western Kentucky's 1914-15 cell) is its text, so the pieces read whole
+    raw = re.sub(r"\[\[[^\]|]*\|([^\]]*<br[^\]]*)\]\]", r"\1", raw or "", flags=re.I)
+    bits = re.split(r"<br\s*/?>|\s+/\s+|\s*;\s*", raw)
     out = []
     for b in bits:
         n = clean_name(b)
@@ -443,6 +448,32 @@ def _years(kw):
 ORDINAL_RX = re.compile(r"^(?:(?:twenty|thirty|forty)[\s-]?)?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|"
                         r"tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|"
                         r"nineteenth|twentieth|thirtieth|fortieth)$|^\d+(?:st|nd|rd|th)$", re.I)
+
+
+# B192: a name cell that holds the school, not a man: Western Kentucky's list writes "WKU", "WKS" and "WKSC" in it, and
+# "Western Kentucky State<br />Normal School and<br />Teachers College", whose pieces read as men named "Normal School"
+
+
+def _not_a_man(n):
+    t = (n or "").strip(" ]")
+    return bool(re.fullmatch(r"[A-Z&]{2,6}", t)) or bool(re.search(r"\b(?:school|college|university|institute|academy|normal|teachers)\b", t, re.I))
+
+
+def _surname_of(n, coach):
+    """B192: an entry that names its subhead's man by his surname alone: UT Arlington's list gives "McCarter" under
+    Eddie McCarter's subhead, Holy Cross's "Julian" under Doggie Julian's, Western Michigan's "Miller" under Eldon
+    Miller's. Taken for another man, those seasons lost their coach or their record. Also the surname with two letters
+    swapped (UT Arlington's "Odgen" under Chris Ogden)."""
+    toks = [re.sub(r"[^a-z]", "", x) for x in (coach or "").lower().split()]
+    toks = [x for x in toks if x and x not in ("jr", "sr", "ii", "iii", "iv")]
+    m = re.sub(r"[^a-z]", "", (n or "").lower())
+    if not toks or not m or len(toks) < 2 or len((n or "").split()) != 1:
+        return False
+    last = toks[-1]
+    if m == last:
+        return True
+    d = [i for i, (a, b) in enumerate(zip(m, last)) if a != b]
+    return len(m) == len(last) and len(d) == 2 and d[1] == d[0] + 1 and m[d[0]] == last[d[1]] and m[d[1]] == last[d[0]]
 
 
 def _totals_out(rows):
@@ -488,7 +519,10 @@ def parse_yearly(wt, src, team=None):
             # 1969-70, a season the next subhead gives Rollie Massimino). Counted once; a later season with the same
             # record inside his years is his own.
             # the entry's own name: the coach in many season lists, the school or the man's year in others
-            ppl = [x for x in _people(kw.get("name", "")) if not _is_team(x[0], team) and not ORDINAL_RX.match(x[0].strip())]
+            ppl = [x for x in _people(kw.get("name", "")) if not _is_team(x[0], team) and not ORDINAL_RX.match(x[0].strip())
+                   and not _not_a_man(x[0])]
+            if len(ppl) == 1 and coach and _surname_of(ppl[0][0], coach):
+                ppl = [(coach, ctitle, ppl[0][2] or cint)]
             key = (ppl[0][0] if len(ppl) == 1 else coach or "").lower()
             rec = (plain(kw.get("overall", "")), plain(kw.get("conference", "")))
             before = last.get(key)

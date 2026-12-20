@@ -1587,6 +1587,38 @@ def repeated_lines(reg, progs):
     return halved, gone
 
 
+def surname_lines(reg, progs):
+    """B192: a season-list line that names its man by his surname alone. Holy Cross's list gives "Julian" 27-3 for 1946-47
+    and Western Michigan's "Miller" 25-3 for 1975-76; taken for another man, the line's record never reached Doggie
+    Julian's or Eldon Miller's season, which the registry has from the coach list with no record. 149 such seasons, at
+    Holy Cross (64), Western Michigan (62), Oakland (22) and UT Arlington (1). When a season has one man and one line,
+    and the line's one word is his surname, the season takes the line's record. Holy Cross's coach list adds them up:
+    J. Fred Powers 54-33 over 1901 to 1909, the list's own W-L for him. Game seasons keep their games' record.
+    wiki.py now reads such a line as its subhead's man where the list has subheads (B192). -> [team|season]"""
+    def letters(x):
+        return re.sub(r"[^a-z]", "", (x or "").lower())
+    done = []
+    who = reg.get("who") or {}
+    for k, rows in sorted(reg["seasons"].items()):
+        t, s = k.split("|", 1)
+        if len(rows) != 1 or rows[0].get("w") is not None or rows[0].get("games") is not None or s in who:
+            continue
+        x = rows[0]
+        nm = [p for p in (x.get("name") or "").split() if letters(p) not in ("jr", "sr", "ii", "iii", "iv")]
+        lines = [r for r in ((progs or {}).get(t) or {}).get("seasons") or [] if r["season"] == s and r.get("how") == "yearly_record"]
+        if len(lines) != 1 or len(nm) < 2:
+            continue
+        r = lines[0]
+        if r.get("w") is None or r.get("l") is None or len((r.get("coach") or "").split()) != 1 or letters(r["coach"]) != letters(nm[-1]):
+            continue
+        x.update(w=r["w"], l=r["l"], named_by=x.get("named_by") or "surname")
+        x["src"] = list(dict.fromkeys((x.get("src") or []) + [r["source_url"]]))
+        x["sources"] = sorted(set(x.get("sources") or []) | {"yearly"})
+        done.append(k)
+    reg["surname_lines"] = done
+    return done
+
+
 def load():
     reg = json.load(open(os.path.join(OUT, "registry.json")))
     bp = os.path.join(OUT, "wiki", "coaches.json")
@@ -1608,6 +1640,7 @@ def load():
     pp = os.path.join(OUT, "wiki", "programs.json")
     progs = json.load(open(pp)) if os.path.exists(pp) else {}
     repeated_lines(reg, progs)
+    surname_lines(reg, progs)
     reg = clean(too_young(reg, bio))
     non_d1(reg)
     left_d1(reg)
