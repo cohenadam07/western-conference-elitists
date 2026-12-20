@@ -102,6 +102,14 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   `inside_moves()`: an id whose seasons, all at one program, fall inside another id's run there, under a form of his
   name, neither with a biography and no season shared, joins it: High Point's 1963-64 "Thomas Quinn" (25-7) inside
   Tom Quinn's 1962-63 to 1965-66. The programs table loses Albany's seven doubled Hatfield rows (153 to 146).
+- **A coach at two schools in one season** (B182, Dec 2026). `two_schools()`, in `load()` after `other_table()`: where a
+  man's own article gives him one school in a season and he stands on record there, a row at another school that its
+  coach list alone gives him goes when that season has another coach (Fordham's list ran Nick Macarchuk to 2003 beside
+  Bob Hill; his article and Stony Brook's seasons have him at Stony Brook from 1999; Fordham's 2002-03 games go to
+  Bob Hill). A school his article never names, with no program row linking his article, whose seasons under his id
+  are one unbroken run and meet at least two of the article's seasons elsewhere, is a namesake's and moves to a plain
+  id (UC Davis's Bob Hamilton, 1967-68 to 1988-89, off Navy's Bob Hamilton, born 1941). One season where two of his
+  article's stints meet is not enough (Rudy Lavik, 1927-28).
 - **One season's record given twice** (B181, Dec 2026). `doubled_rows()`, in `load()` before `coach_list_fill()`: a
   team-season whose record stands twice, once for its coach and once for another man, keeps only the man the
   program's coach list gives it, when the list gives the other a tenure that misses the season and whose seasons

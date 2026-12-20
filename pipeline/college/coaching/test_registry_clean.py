@@ -587,6 +587,70 @@ class Build(unittest.TestCase):
         self.assertEqual([r[:5] for r in t["rows"]], [["2009-10", "2320", None, 14, 18]])
 
 
+class TwoSchools(unittest.TestCase):
+    """B182, with the registry's own rows (Dec 20 2026)."""
+    N = {"2230": dict(name="Fordham"), "2619": dict(name="Stony Brook"), "302": dict(name="UC Davis"), "2426": dict(name="Navy"),
+         "36": dict(name="Colorado State"), "2464": dict(name="Northern Arizona")}
+
+    def reg(self, coaches, seasons):
+        return dict(coaches={c["id"]: c for c in coaches}, seasons=seasons, names=self.N)
+
+    def linked(self, cid, name, title, teams):
+        return dict(coach(cid, name, teams), wiki=title)
+
+    def head(self, team, a, b):
+        return dict(team=team, role="head", **{"from": a, "to": b})
+
+    def test_a_coach_list_tenure_past_the_season_he_left(self):
+        # Fordham's coach list: Nick Macarchuk 1987 to 2003, Bob Hill 1999 to 2003; his article: Fordham 1987 to 1999,
+        # Stony Brook 1999 to 2005; Stony Brook's 2002-03 is 13-15. Fordham's 2002-03 games (26, 2-24) stood on his row.
+        r = self.reg([self.linked("nick-macarchuk", "Nick Macarchuk", "Nick Macarchuk", ["2230", "2619"]), coach("bob-hill-2230", "Bob Hill", ["2230"])],
+                     {"2230|2002-03": [row("nick-macarchuk", "Nick Macarchuk", games=["2002-11-22", "2003-03-10", 26, 2, 24]), row("bob-hill-2230", "Bob Hill")],
+                      "2619|2002-03": [row("nick-macarchuk", "Nick Macarchuk", 13, 15, sources=("program", "yearly"))]})
+        bio = {"Nick Macarchuk": dict(stints=[self.head("Fordham", 1987, 1999), self.head("Stony Brook", 1999, 2005)])}
+        got = RG.two_schools(r, bio, {})
+        self.assertEqual([x["season"] for x in got["dropped"]], ["2230|2002-03"])
+        self.assertEqual([(x["coach"], x["games"]) for x in r["seasons"]["2230|2002-03"]], [("bob-hill-2230", ["2002-11-22", "2003-03-10", 26, 2, 24])])
+        self.assertEqual(len(r["seasons"]["2619|2002-03"]), 1)
+
+    def test_a_coach_list_row_alone_in_its_season_stays(self):
+        r = self.reg([self.linked("nick-macarchuk", "Nick Macarchuk", "Nick Macarchuk", ["2230", "2619"])],
+                     {"2230|2002-03": [row("nick-macarchuk", "Nick Macarchuk")],
+                      "2619|2002-03": [row("nick-macarchuk", "Nick Macarchuk", 13, 15, sources=("program", "yearly"))]})
+        bio = {"Nick Macarchuk": dict(stints=[self.head("Fordham", 1987, 1999), self.head("Stony Brook", 1999, 2005)])}
+        self.assertEqual(RG.two_schools(r, bio, {})["dropped"], [])
+
+    def test_a_namesakes_run_moves_to_its_own_card(self):
+        # UC Davis's "Bob Hamilton" 1976-77 (14-12) and 1977-78 (19-10), no link, stood on Navy's Bob Hamilton (born 1941),
+        # whose article gives Wittenberg 1970 to 1976 and Navy 1976 to 1980
+        r = self.reg([self.linked("bob-hamilton-basketball-born-1941", "Bob Hamilton", "Bob Hamilton (basketball, born 1941)", ["2426", "302"])],
+                     {"302|1976-77": [row("bob-hamilton-basketball-born-1941", "Bob Hamilton", 14, 12, sources=("program", "yearly"))],
+                      "302|1977-78": [row("bob-hamilton-basketball-born-1941", "Bob Hamilton", 19, 10, sources=("program", "yearly"))],
+                      "2426|1976-77": [row("bob-hamilton-basketball-born-1941", "Bob Hamilton")],
+                      "2426|1977-78": [row("bob-hamilton-basketball-born-1941", "Bob Hamilton")]})
+        bio = {"Bob Hamilton (basketball, born 1941)": dict(stints=[self.head("Wittenberg", 1970, 1976), self.head("Navy", 1976, 1980)])}
+        got = RG.two_schools(r, bio, {"302": dict(seasons=[dict(season="1976-77", coach="Bob Hamilton", link=None)], coach_list=[])})
+        self.assertEqual([(x["team"], x["to"], x["seasons"]) for x in got["namesake"]], [("302", "bob-hamilton-302", 2)])
+        self.assertEqual({r["seasons"][k][0]["coach"] for k in ("302|1976-77", "302|1977-78")}, {"bob-hamilton-302"})
+        self.assertEqual(r["coaches"]["bob-hamilton-basketball-born-1941"]["teams"], ["2426"])
+        # a program row that links his article keeps the run his
+        r2 = self.reg([self.linked("bob-hamilton-basketball-born-1941", "Bob Hamilton", "Bob Hamilton (basketball, born 1941)", ["2426", "302"])],
+                      {k: [dict(x) for x in v] for k, v in r["seasons"].items()})
+        for v in r2["seasons"].values():
+            v[0]["coach"] = "bob-hamilton-basketball-born-1941"
+        got = RG.two_schools(r2, bio, {"302": dict(seasons=[dict(season="1976-77", coach="Bob Hamilton", link="Bob Hamilton (basketball, born 1941)")], coach_list=[])})
+        self.assertEqual(got["namesake"], [])
+
+    def test_one_season_where_his_stints_meet_is_not_enough(self):
+        # Rudy Lavik's article: Colorado Agricultural 1925 to 1927, Northern Arizona 1927 to 1932; Colorado State's coach
+        # list gives him 1925 to 1928, so 1927-28 stands at both
+        r = self.reg([self.linked("rudy-lavik", "Rudy Lavik", "Rudy Lavik", ["36", "2464"])],
+                     {"36|1926-27": [row("rudy-lavik", "Rudy Lavik")], "36|1927-28": [row("rudy-lavik", "Rudy Lavik")],
+                      "2464|1927-28": [row("rudy-lavik", "Rudy Lavik", sources=())]})
+        bio = {"Rudy Lavik": dict(stints=[self.head("Colorado Agricultural", 1925, 1927), self.head("Northern Arizona / Arizona State–Flagstaff", 1927, 1932)])}
+        self.assertEqual(RG.two_schools(r, bio, {}), dict(dropped=[], namesake=[]))
+
+
 class CoachListFill(unittest.TestCase):
     """B179: the registry's own rows and coach lists (Dec 20 2026)."""
     TENNESSEE = [(7, 12), (0, 12), (11, 5), (13, 4), (11, 10), (8, 7)]       # 1926-27 to 1931-32, W. H. Britton's rows

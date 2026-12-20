@@ -1192,6 +1192,85 @@ def other_table(reg, progs):
     return gone
 
 
+def two_schools(reg, bio, progs):
+    """B182: a coach on record at two schools in one season, where his own article gives him one of them. Two ways the
+    other comes about, in the registry's own rows (Dec 20 2026):
+      - a program's coach list runs his tenure on past the season he left. Fordham's list gives Nick Macarchuk 1987 to
+        2003 beside Bob Hill 1999 to 2003; his article and Stony Brook's season list (6-23, 17-11, 6-22, 13-15) have him
+        at Stony Brook from 1999. A row the coach list alone gives him (no record, no season list) goes, where his
+        article gives him another school that season, he stands there on record, and the season has another coach.
+        Its games, if the coach list's row carried them, are the other coach's (who_follows): Fordham's 2002-03, 2-24.
+      - a namesake's run filed under his id. UC Davis's 1967-68 to 1988-89 "Bob Hamilton" (no link) stood on Navy's
+        Bob Hamilton (born 1941), whose article has him at Wittenberg 1970 to 1976 and Navy 1976 to 1980 and never at
+        UC Davis: four of those seasons are on record at both. A school his article never names, where none of the
+        program's rows for him link his article, whose seasons under his id are one unbroken run and at least two of
+        them fall in seasons his article and the registry give him at another school, is a namesake's: the run moves
+        to a plain id for that school. A one-season overlap (Rudy Lavik, Colorado State and Northern Arizona, 1927-28,
+        where his article's two stints meet) is not enough. -> dict(dropped=[...], namesake=[...])"""
+    co, names, seasons = reg["coaches"], reg.get("names") or {}, reg["seasons"]
+    byname = defaultdict(set)
+    for t, n in names.items():
+        byname[_team_key(n.get("name"))].add(t)
+
+    def place(st):
+        ts = set().union(*(byname.get(_team_key(p), set()) for p in re.split(r"\s+/\s+", st.get("team") or "")))
+        return next(iter(ts)) if len(ts) == 1 else None
+
+    at = defaultdict(lambda: defaultdict(dict))         # id -> team -> season -> row
+    for k, rows in seasons.items():
+        t, s = k.split("|", 1)
+        for r in rows:
+            at[r["coach"]][t][s] = r
+    dropped, namesake = [], []
+    for cid in sorted(at):
+        teams = at[cid]
+        b = bio.get((co.get(cid, {}).get("wiki") or "").split("#")[0])
+        if len(teams) < 2 or not b:
+            continue
+        heads = [st for st in b.get("stints") or [] if st.get("role") == "head" and not st.get("level") and st.get("from") is not None]
+        named = {place(st) for st in heads}
+
+        def his_there(s):                              # the one school his article gives him in season s, if it maps
+            y = int(s[:4])
+            ps = {place(st) for st in heads if st["from"] <= y < (st.get("to") or CURRENT_END)}
+            return next(iter(ps)) if len(ps) == 1 and None not in ps else None
+
+        def on_record(r):
+            return r.get("w") is not None or "yearly" in (r.get("sources") or [])
+
+        for u in sorted(teams):
+            ss = teams[u]
+            meet = sorted(s for s in ss if (T := his_there(s)) and T != u and T in teams and s in teams[T])
+            clash = [s for s in meet if on_record(teams[his_there(s)][s])]
+            if not meet:
+                continue
+            if u not in named:
+                clash = meet                    # his article is the proof here: Navy's rows are its coach list's
+                ys = sorted(int(s[:4]) for s in ss)
+                linked = any(x.get("link") and x["link"].split("#")[0] == co[cid]["wiki"] and nkey(x.get("coach") or "") == nkey(co[cid]["name"])
+                             for x in (progs.get(u) or {}).get("seasons", []) + (progs.get(u) or {}).get("coach_list", []))
+                if len(clash) >= 2 and ys == list(range(ys[0], ys[-1] + 1)) and not linked:
+                    name = next(iter(ss.values())).get("name") or co[cid]["name"]
+                    new = slug(name) + "-" + u
+                    if new not in co:
+                        co[new] = dict(id=new, name=name, wiki=None, wiki_url=None, born=None, birthplace=None, espn=None, teams=[u])
+                    for s, r in ss.items():
+                        r["coach"] = new
+                    co[cid]["teams"] = [t for t in co[cid].get("teams") or [] if t != u]
+                    namesake.append(dict(coach=cid, team=u, to=new, seasons=len(ss), first=min(ss), last=max(ss), overlap=clash))
+                continue
+            for s in clash:
+                r, k = ss[s], f"{u}|{s}"
+                if r.get("w") is None and set(r.get("sources") or []) <= {"program"} and len(seasons[k]) > 1:
+                    rest = [x for x in seasons[k] if x is not r]
+                    if r.get("games") and len(rest) == 1 and not rest[0].get("games"):
+                        rest[0]["games"] = r["games"]
+                    seasons[k] = rest
+                    dropped.append(dict(season=k, coach=cid, at=his_there(s), kept=[x["coach"] for x in rest]))
+    reg["two_schools"] = dict(dropped=dropped, namesake=namesake)
+    return reg["two_schools"]
+
+
 def doubled_rows(reg, progs):
     """B181: one team-season's record given twice, to its coach and to the man before him. Ole Miss's season list
     gives 1976-77 (11-16) and 1977-78 (10-17) to Bob Weltlich and again to Cob Jarvis. The program's coach list
@@ -1330,6 +1409,7 @@ def load():
     pp = os.path.join(OUT, "wiki", "programs.json")
     progs = json.load(open(pp)) if os.path.exists(pp) else {}
     other_table(reg, progs)
+    two_schools(reg, bio, progs)
     doubled_rows(reg, progs)
     coach_list_fill(reg, progs)
     who_follows(reg)
