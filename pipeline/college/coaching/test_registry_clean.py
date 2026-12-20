@@ -1018,6 +1018,25 @@ class WikiYearly(unittest.TestCase):
                          [("1914-15", "J.L. Arthur", 5, 1), ("1915-16", "J.L. Arthur", 2, 1), ("1921-22", "L.T. Smith", 3, 1),
                           ("1922-23", "E. A. Diddle", 12, 2), ("1923-24", "E. A. Diddle", 9, 9)])
 
+    def test_a_coachless_season_table_and_the_coach_list(self):
+        # Minnesota's season table has no coach column; its coach list gives Carl Nordly 1942 to 1944, 17-23, and
+        # Weston Mitchell 1944 to 1945, 8-13 (the lists' own lines, cut to these three seasons)
+        table = ("{| class=\"wikitable\"\n! Season !! Overall record !! Conference record !! Post-season !! Notes\n|-\n"
+                 "| 1942–43|| 10–9|| 5–7|| none|| \n|-\n| 1943–44|| 7–14|| 2–10|| none|| \n|-\n| 1944–45|| 8–13|| 4–8|| none|| \n|}")
+        bare = self.W.bare_seasons(table, "u")
+        self.assertEqual({k: v[:2] for k, v in bare.items()}, {"1942-43": (10, 9), "1943-44": (7, 14), "1944-45": (8, 13)})
+        cl = [dict(coach="Carl Nordly", w=17, l=23), dict(coach="Weston Mitchell", w=8, l=13)]
+        exp = {s: [dict(season=s, coach=c, w=None, l=None)] for s, c in
+               (("1942-43", "Carl Nordly"), ("1943-44", "Carl Nordly"), ("1944-45", "Weston Mitchell"))}
+        filled = [dict(exp[s][0], w=bare[s][0], l=bare[s][1], coach_from="coach_list") for s in sorted(exp)]
+        got = self.W.table_records_check(filled, cl, exp)
+        self.assertEqual([(r["coach"], r["w"], r["l"]) for r in got],
+                         [("Carl Nordly", 10, 9), ("Carl Nordly", 7, 14), ("Weston Mitchell", 8, 13)])
+        cl[0] = dict(coach="Carl Nordly", w=18, l=22)          # a made-up coach-list W-L that the seasons don't add up to
+        got = self.W.table_records_check(filled, cl, exp)
+        self.assertEqual([(r["coach"], r["w"], r["l"]) for r in got],
+                         [("Carl Nordly", None, None), ("Carl Nordly", None, None), ("Weston Mitchell", 8, 13)])
+
     def test_the_same_record_a_season_later_inside_his_years_is_his(self):
         # a made-up list: one man, the same overall and conference record two seasons running, both inside his years
         made_up = ("{{CBB Yearly Record Subhead|name=A Coach|startyear=1995|endyear=2003}}\n"

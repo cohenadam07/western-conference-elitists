@@ -776,6 +776,47 @@ def divider_seasons(header, grid, cs, src):
     return out
 
 
+def bare_seasons(wt, src):
+    """B193: a season table with a Season and an Overall column and no coach (Minnesota's, Detroit Mercy's, La Salle's):
+    {season: (w, l, src)}, for the man the program's coach list gives the season. Tables a divider row splits by coach
+    are divider_seasons'."""
+    out = {}
+    for header, grid in wikitables(wt):
+        if not header:
+            continue
+        cs, cc, co = _col(header, "season"), _col(header, "coach", "head coach", "head coaches"), _col(header, "overall", "overall record")
+        if cs is None or cc is not None or co is None or any(len(set(r)) == 1 and DIVIDER.match(plain(r[0])) for r in grid):
+            continue
+        for r in grid:
+            if max(cs, co) >= len(r):
+                continue
+            ss, sure = season_of(r[cs])
+            w, l_ = wl(r[co])
+            if ss and sure and w is not None and SEASON_RX.search(plain(r[cs])):
+                out.setdefault(ss, (w, l_, src))
+    return out
+
+
+def table_records_check(seasons, cl2, exp):
+    """B193: a man's records from a coachless season table stand only when his coach list line gives a W-L and his
+    seasons here, every one on record, add up to it (Minnesota's Osborne Cowles 147-93, Detroit Mercy's Perry Watson
+    261-198). A change mid-season, a vacated record (Clem Haskins) or a stale list leaves his seasons as the coach list
+    had them, with no record. -> seasons"""
+    mine = {}
+    for c in cl2:
+        mine.setdefault(c["coach"], set()).add((c["w"], c["l"]))
+    out = list(seasons)
+    for name in sorted({r["coach"] for r in out if r.get("coach_from") == "coach_list"}):
+        his = [r for r in out if r["coach"] == name]
+        wls = mine.get(name) or set()
+        if len(wls) != 1 or None in next(iter(wls)) or any(r["w"] is None or r["l"] is None for r in his) \
+                or (sum(r["w"] for r in his), sum(r["l"] for r in his)) != next(iter(wls)):
+            for r in his:
+                if r.get("coach_from") == "coach_list":
+                    out[out.index(r)] = next(x for x in exp[r["season"]] if x["coach"] == name)
+    return out
+
+
 def parse_tables(wt, src):
     season_rows, coach_rows = [], []
     for header, grid in wikitables(wt):
@@ -947,9 +988,11 @@ def parse_programs(P=None):
         # seasons lists first, then the program article, then the head-coach lists
         pages.sort(key=lambda p: (0 if "seasons" in p[0].lower() else 2 if "head coaches" in p[0].lower() else 1))
         by_how = {"yearly_record": {}, "table": {}}
-        coach_list = []
+        coach_list, bare = [], {}
         for pt, wt in pages:
             src = page_url(pt)
+            for s_, v_ in bare_seasons(wt, src).items():
+                bare.setdefault(s_, v_)
             yr = parse_yearly(wt, src, t["full"])
             tr, cr = parse_tables(wt, src)
             cl = parse_coachlist(wt, src)
@@ -980,6 +1023,10 @@ def parse_programs(P=None):
         allseas = set(by_how["yearly_record"]) | set(by_how["table"]) | set(exp)
         for s in sorted(allseas):
             rs = by_how["yearly_record"].get(s) or by_how["table"].get(s) or exp.get(s)
+            if rs is exp.get(s) and s in bare and len(rs) == 1 and rs[0].get("w") is None:
+                # B193: the season table's record, for the one man the coach list gives the season
+                w_, l_, src_ = bare[s]
+                rs = [dict(rs[0], w=w_, l=l_, how="table", source_url=src_, coach_from="coach_list")]
             # one row per coach a season
             dd = {}
             for r in rs:
@@ -989,6 +1036,7 @@ def parse_programs(P=None):
                 else:
                     dd.setdefault(k, r)
             seasons.extend(dd.values())
+        seasons = table_records_check(seasons, cl2, exp)
         prose = [re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", strip_refs(wt)) for _, wt in pages]
         nseas = {}
         for r in seasons:
