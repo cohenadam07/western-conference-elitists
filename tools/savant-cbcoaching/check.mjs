@@ -345,6 +345,36 @@ test('search finds coaches by name and by id, and says so when it finds nobody',
   assert.ok(!r.isError && r.structuredContent.count === 0)
 })
 
+test('B184: a card is found by its article\'s name too, once', async (t) => {
+  const aka = index.coaches.filter((c) => c.aka)
+  // the pages carry `aka` from the first build after B184; one built before it has none to test
+  if (!aka.length) return t.skip('index built before B184: no card has an article name yet')
+  for (const c of aka) {
+    const r = await call('cbb_search_coaches', { query: c.aka, limit: 25 })
+    const ids = r.structuredContent.coaches.map((x) => x.id)
+    assert.equal(ids.filter((x) => x === c.id).length, 1, `${c.aka} (${c.id}): ${r.text.slice(0, 200)}`)
+  }
+  const cox = index.coaches.find((c) => c.id === 'frosty-cox')
+  if (cox) assert.equal((await call('cbb_search_coaches', { query: 'Frosty Cox' })).structuredContent.coaches[0].id, 'frosty-cox')
+})
+
+test('B188: a career before 2002-03 has no NCAA Tournament count, not a zero', async () => {
+  const old = index.coaches.filter((c) => c.last && c.last < '2002-03' && c.all_rec_seasons > 0).slice(0, 10)
+  assert.ok(old.length > 0)
+  for (const c of old) {
+    const r = await call('cbb_search_coaches', { query: c.id, limit: 25 })
+    const hit = r.structuredContent.coaches.find((x) => x.id === c.id)
+    if (hit) assert.ok(hit.ncaa_appearances === null && hit.titles === null && hit.ncaa_counted_from === '2002-03', JSON.stringify(hit))
+    const p = await call('cbb_get_coach_profile', { coach: c.id, group: 'context' })
+    assert.ok(!p.isError && p.structuredContent.all_time.ncaa === null && p.structuredContent.all_time.titles === null, c.id)
+    assert.ok(p.text.includes('NCAA Tournament not tracked before 2002-03'), p.text.slice(0, 300))
+  }
+  const now = index.coaches.find((c) => c.eligible && c.last >= '2002-03' && c.ncaa > 0)
+  const p = await call('cbb_get_coach_profile', { coach: now.id, group: 'context' })
+  assert.equal(p.structuredContent.all_time.ncaa, now.ncaa)
+  assert.ok(p.text.includes('(2002-03 on)'), p.text.slice(0, 300))
+})
+
 test('the profile quotes the page: career stats and the current season\'s, value for value and percentile for percentile', async () => {
   const sample = index.coaches.filter((c) => c.eligible).slice(0, 40).concat(index.coaches.filter((c) => c.active && !c.eligible).slice(0, 10))
   for (const c of sample) {
