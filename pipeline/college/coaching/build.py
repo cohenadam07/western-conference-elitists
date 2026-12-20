@@ -177,6 +177,10 @@ def inputs():
     REMOVED.clear(); REMOVED.update(I["reg"].get("removed") or {})
     ONE_COACH.clear(); ONE_COACH.update(one_coach(I["reg"]))
     D1_TEAMS.clear(); D1_TEAMS.update(I["reg"].get("names") or {})
+    LEFT_D1.clear()
+    for k in I["reg"].get("left_d1") or {}:
+        t, s = k.split("|", 1)
+        LEFT_D1.setdefault(s, set()).add(t)
     I["changes"] = CH.apply(I["reg"])
     I["carried"] = carry_current(I["reg"], I["changes"])
     I["R"] = RS.load()
@@ -662,6 +666,7 @@ MOVED = {}          # registry.load()'s old id -> kept id (B108), applied to eve
 REMOVED = set()     # registry.load()'s ids that name no person or two men (B128), taken out of every stored bundle
 ONE_COACH = {}      # (season, team) -> the one coach registry.load() gives that team-season (B183)
 D1_TEAMS = set()    # the teams the site has a name for (B185): a stored coach-team-season at any other is a non-D1 team's
+LEFT_D1 = {}        # {season: {team}} the seasons after a school left D1 (B190, registry.left_d1)
 
 
 def drop_non_d1(b):
@@ -671,18 +676,19 @@ def drop_non_d1(b):
     so the season is ranked again only if one was. -> [(team, coach)]"""
     if not D1_TEAMS:
         return []
-    out = sorted(k for k in b["cts"] if k[0] not in D1_TEAMS)
+    after = LEFT_D1.get(b.get("season")) or set()     # B190: and a school's seasons after it left D1
+    out = sorted(k for k in b["cts"] if k[0] not in D1_TEAMS or k[0] in after)
     ranked = any(b["cts"][k].get("ranked") for k in out)
     for k in out:
         del b["cts"][k]
-    for t in [t for t in (b.get("tfiles") or {}) if t not in D1_TEAMS]:
+    for t in [t for t in (b.get("tfiles") or {}) if t not in D1_TEAMS or t in after]:
         del b["tfiles"][t]
     for d in (b.get("data") or {}).values():
         cols = d.get("cols") or []
         if "coach" in cols and "team" in cols:
             i, j = cols.index("coach"), cols.index("team")
             for row in d["rows"]:
-                if row[j] not in D1_TEAMS:
+                if row[j] not in D1_TEAMS or row[j] in after:
                     row[i] = None
     if ranked:
         rank_season(b)
