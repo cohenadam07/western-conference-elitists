@@ -78,6 +78,14 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   team when they never share a season and its seasons sit within `PLAIN_GAP` (2) of his, or inside a head stint at the
   program in his biography. Anything else is held in `moved_held`. `registry.py` writes the same file every run: the
   name match used to pick between the two ids in set order.
+- **A season his own article gives him is his** (B177, Dec 2026). `stint_rows()`, in `load()` after the moves: a
+  season inside a head-coaching stint the coach's own article gives, at that team, under his name or another form
+  of it (B164's forms, his title's, or a given name one letter off: Navy's "John Perry" for Jon Perry), is his when
+  the id it stands under has no biography of its own. An id left with nothing, or only with seasons next to his
+  there, joins him (20 on Dec 20 2026: Don Eddy's 12 Eastern Illinois seasons, Jimmy Needles's ten as "James
+  Needles", Herb McQuillan, J. W. Stewart); otherwise only the seasons move (Bethune-Cookman's 2002-03 to 2009-10,
+  "Clifford Reed Jr.", from the id of Oregon State's 1910-11 Clifford Reed to Clifford Reed's). A stint's school is
+  matched by name ("Bethune–Cookman", "St. Ignatius (CA) / San Francisco").
 - **Another team's table on the season list** (B176, Dec 2026). `other_table()`, after `clean()` in `load()`, reads
   `wiki/programs.json`: Green Bay's men's season list holds its women's table too, so Carol Hammerle, Kevin Borseth,
   Matt Bollant and Kayla Karius stood as men's coaches beside the men's in 44 seasons and alone in 1973-74 to 1980-81.

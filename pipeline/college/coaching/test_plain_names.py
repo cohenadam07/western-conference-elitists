@@ -170,5 +170,69 @@ class OtherFormsOfHisName(unittest.TestCase):
         self.assertEqual(RG.moves(r, {"Brett Reed (basketball)": dict(stints=[]), "Brett Reed": dict(stints=[])})[0], {})   # both read: two articles
 
 
+class SeasonsInHisArticle(unittest.TestCase):
+    """B177: the registry's own seasons and the cloud's biographies (Dec 20 2026). A season his own article gives him
+    at that team, under another form of his name on an id with no biography, is his."""
+    NAMES = {"2065": {"name": "Bethune-Cookman"}, "204": {"name": "Oregon State"}, "2426": {"name": "Navy"},
+             "2539": {"name": "San Francisco"}, "2351": {"name": "Loyola Marymount"}}
+
+    def reg(self, rows, coaches):
+        r = reg(rows, coaches, self.NAMES)
+        for k, v in rows.items():
+            for x, (cid, name) in zip(r["seasons"][k], v):
+                x.update(coach=cid, name=name)
+        return r
+
+    def test_clifford_reed(self):
+        # Bethune-Cookman 2002-03 to 2009-10 "Clifford Reed Jr." on the id of Oregon State's 1910-11 Clifford Reed,
+        # whose title has no article; Clifford Reed's own article: Bethune-Cookman's head coach 2002 to 2011
+        rows = {"204|1910-11": [("clifford-reed-basketball-coach", "Clifford Reed")], "2065|2010-11": [("clifford-reed", "Clifford Reed")]}
+        rows.update({f"2065|{y}-{str(y + 1)[2:]}": [("clifford-reed-basketball-coach", "Clifford Reed Jr.")] for y in range(2002, 2010)})
+        r = self.reg(rows, [coach("clifford-reed", "Clifford Reed", "Clifford Reed", ("2065",)),
+                            coach("clifford-reed-basketball-coach", "Clifford Reed", "Clifford Reed (basketball coach)", ("204", "2065"))])
+        bio = {"Clifford Reed": dict(stints=[dict(team="Bethune\u2013Cookman (asst.)", role="assistant", **{"from": 1998, "to": 2002}),
+                                             dict(team="Bethune\u2013Cookman", role="head", **{"from": 2002, "to": 2011})])}
+        whole, part = RG.stint_rows(r, bio)
+        self.assertEqual(whole, {})                                                    # Oregon State's man keeps 1910-11
+        self.assertEqual([(k[-7:], x, y) for k, x, y in part][:1], [("2002-03", "clifford-reed-basketball-coach", "clifford-reed")])
+        self.assertEqual(len(part), 8)
+
+    def test_jon_perry(self):
+        # Navy 2026-27: ESPN's "John Perry"; Jon Perry's article: Navy's head coach 2025 to present
+        r = self.reg({"2426|2025-26": [("jon-perry", "Jon Perry")], "2426|2026-27": [("john-perry-2426", "John Perry")]},
+                     [coach("jon-perry", "Jon Perry", "Jon Perry", ("2426",)), coach("john-perry-2426", "John Perry", None, ("2426",))])
+        bio = {"Jon Perry": dict(stints=[dict(team="Navy (associate HC)", role="assistant", **{"from": 2020, "to": 2025}),
+                                         dict(team="Navy", role="head", **{"from": 2025, "to": 2027})])}
+        self.assertEqual(RG.stint_rows(r, bio), ({"john-perry-2426": "jon-perry"}, []))
+
+    def test_a_school_under_two_names(self):
+        # Jimmy Needles: "St. Ignatius (CA) / San Francisco" 1923 to 1931 and San Francisco 1942 to 1944, ten seasons
+        # as "James Needles" on an id of that title with no article
+        rows = {f"2539|{y}-{str(y + 1)[2:]}": [("james-needles", "James Needles")] for y in list(range(1923, 1931)) + [1942, 1943]}
+        rows.update({f"2351|{y}-{str(y + 1)[2:]}": [("jimmy-needles", "Jimmy Needles")] for y in range(1936, 1940)})
+        r = self.reg(rows, [coach("jimmy-needles", "Jimmy Needles", "Jimmy Needles", ("2351",)),
+                            coach("james-needles", "James Needles", "James Needles", ("2539",))])
+        bio = {"Jimmy Needles": dict(stints=[dict(team="St. Ignatius (CA) / San Francisco", role="head", **{"from": 1923, "to": 1931}),
+                                             dict(team="Loyola (CA)", role="head", **{"from": 1936, "to": 1940}),
+                                             dict(team="San Francisco", role="head", **{"from": 1942, "to": 1944})])}
+        self.assertEqual(RG.stint_rows(r, bio), ({"james-needles": "jimmy-needles"}, []))
+
+    def test_an_id_with_its_own_article_stays(self):
+        # Charles and Charlie Woollum: both titles have the article; moves() weighs those (B108)
+        r = self.reg({"2729|1995-96": [("charlie-woollum", "Charlie Woollum")], "2729|1996-97": [("charles-woollum", "Charles Woollum")]},
+                     [coach("charles-woollum", "Charles Woollum", "Charles Woollum", ("2729",)), coach("charlie-woollum", "Charlie Woollum", "Charlie Woollum", ("2729",))])
+        self.NAMES["2729"] = {"name": "William & Mary"}
+        st = dict(stints=[dict(team="William & Mary", role="head", **{"from": 1994, "to": 2000})])
+        self.assertEqual(RG.stint_rows(r, {"Charles Woollum": st, "Charlie Woollum": st}), ({}, []))
+
+    def test_a_season_outside_his_article_stays(self):
+        # Mississippi State's Kermit Davis Sr: his son's article gives no Mississippi State stint
+        r = self.reg({"344|1970-71": [("kermit-davis-sr", "Kermit Davis Sr.")], "2393|2002-03": [("kermit-davis", "Kermit Davis")]},
+                     [coach("kermit-davis", "Kermit Davis", "Kermit Davis", ("2393",)), coach("kermit-davis-sr", "Kermit Davis Sr.", None, ("344",))])
+        self.NAMES.update({"344": {"name": "Mississippi State"}, "2393": {"name": "Middle Tennessee"}})
+        bio = {"Kermit Davis": dict(stints=[dict(team="Middle Tennessee", role="head", **{"from": 2002, "to": 2018})])}
+        self.assertEqual(RG.stint_rows(r, bio), ({}, []))
+
+
 if __name__ == "__main__":
     unittest.main()

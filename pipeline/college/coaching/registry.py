@@ -52,6 +52,7 @@ OUT = RS.OUT
 CBB = RS.CBB
 SEASONS = [RS.season_label(y) for y in range(2003, 2028)]
 HIST_FROM = 1900
+CURRENT_END = int(SEASONS[-1][:4]) + 1        # a stint "to present" ends with the season in progress, as in wiki.py
 
 
 def slug(s):
@@ -1000,6 +1001,89 @@ def too_young(reg, bio=None):
     return reg
 
 
+def _team_key(name):
+    """A team's name as a biography's stint gives it and as reg["names"] does: no accents, en dash as a hyphen, no
+    parenthesis ("Bethune–Cookman", "Maryland Eastern Shore (interim HC)")."""
+    n = (name or "").replace("\u2013", "-").replace("\u2014", "-")
+    n = unicodedata.normalize("NFKD", n).encode("ascii", "ignore").decode()
+    return re.sub(r"\s+", " ", re.sub(r"\([^()]*\)", " ", n)).strip().lower()
+
+
+def _his_name(row_name, c):
+    """A list's name for a season his own article says he coached: his name in any form B164 accepts, his title's,
+    or a given name one letter from his of three letters or more ("John" for Navy's Jon Perry)."""
+    for n in (c.get("name"), linked_name(c)):
+        if not n:
+            continue
+        if nkey(row_name) == nkey(n) or same_man_name(row_name, n):
+            return True
+        ga, sa, _, xa = _name_parts(row_name)
+        gb, sb, _, xb = _name_parts(n)
+        if ga and gb and sa == sb and not (xa and xb and xa != xb) and min(len(ga[0]), len(gb[0])) >= 3 and _one_apart(ga[0], gb[0]):
+            return True
+    return False
+
+
+def stint_rows(reg, bio):
+    """B177: a season inside a head-coaching stint his own article gives, at that team, under his name or another
+    form of it, is his, when the id the season stands under has no biography of its own. -> ({id: kept id} for an id
+    left with none of its own, [(team|season, id, kept id)]). The registry's own (Dec 20 2026): Bethune-Cookman's
+    list names "Clifford Reed Jr." for 2002-03 to 2009-10, and those eight seasons stood under the id of Oregon
+    State's 1910-11 Clifford Reed (a title with no article) while Clifford Reed's own article, Bethune-Cookman's head
+    coach 2002 to 2011, had 2010-11 alone; Navy's 2026-27, ESPN's "John Perry", stood apart from Jon Perry, its head
+    coach since 2025 by his article; Eastern Illinois's Don Eddy had twelve seasons on another id."""
+    co, names = reg["coaches"], reg.get("names") or {}
+    byname = defaultdict(set)
+    for t, n in names.items():
+        byname[_team_key(n.get("name"))].add(t)
+    to = defaultdict(set)                     # (team|season, id) -> the linked men whose article gives them the season
+    for yid, y in sorted(co.items()):
+        b = bio.get((y.get("wiki") or "").split("#")[0]) or {}
+        for st in b.get("stints") or []:
+            if st.get("role") != "head" or st.get("from") is None or st.get("level"):
+                continue
+            # a school under two names is one ("St. Ignatius (CA) / San Francisco", Jimmy Needles 1923 to 1931)
+            ts = set().union(*(byname.get(_team_key(p), set()) for p in re.split(r"\s+/\s+", st.get("team") or "")))
+            if len(ts) != 1:
+                continue
+            t = next(iter(ts))
+            for yr in range(st["from"], st.get("to") or CURRENT_END):
+                k = f"{t}|{yr}-{str(yr + 1)[2:]}"
+                rows = reg["seasons"].get(k) or []
+                if any(x["coach"] == yid for x in rows):
+                    continue
+                for x in rows:
+                    xc = co.get(x["coach"]) or {}
+                    if x["coach"] != yid and not bio.get((xc.get("wiki") or "").split("#")[0]) and _his_name(x.get("name") or xc.get("name"), y):
+                        to[(k, x["coach"])].add(yid)
+    part = sorted((k, x, next(iter(ys))) for (k, x), ys in to.items() if len(ys) == 1)
+    left = defaultdict(set)
+    for k, rows in reg["seasons"].items():
+        for r in rows:
+            left[r["coach"]].add(k)
+    for k, x, y in part:
+        left[x].discard(k)
+    his = defaultdict(set)                    # kept id -> his seasons, with the ones this gives him
+    for k, rows in reg["seasons"].items():
+        for r in rows:
+            his[r["coach"]].add(k)
+    for k, x, y in part:
+        his[y].add(k)
+    whole = {}
+    for x in sorted({x for _, x, _ in part}):
+        ys = {y for _, x_, y in part if x_ == x}
+        if len(ys) != 1:
+            continue
+        y = next(iter(ys))
+        # what the id keeps is his too when it is next to his seasons there, as B125 joins a plain id (Bucknell's
+        # "Malcolm Mausser" of 1931-32, a season before the stint Malcolm Musser's article gives)
+        near = all(any(t == k.split("|", 1)[0] and abs(int(s[:4]) - int(k.split("|", 1)[1][:4])) <= PLAIN_GAP
+                       for k in his[y]) for t, s in (k_.split("|", 1) for k_ in left[x]))
+        if not left[x] or near:
+            whole[x] = y
+    return whole, [p for p in part if p[1] not in whole]
+
+
 def other_table(reg, progs):
     """B176: a program's season list can hold another team's table. Green Bay's men's list ("List of Green Bay Phoenix
     basketball seasons") gives its women's seasons below the men's, and every men's season from 1973-74 also named
@@ -1070,7 +1154,17 @@ def load():
     moved, held = moves(reg, bio) if bio else ({}, [])
     if moved:
         reg = apply_moves(reg, moved)
-    reg["moved"], reg["moved_held"] = moved, held
+    whole, part = stint_rows(reg, bio) if bio else ({}, [])
+    for k, x, y in part:
+        for r in reg["seasons"][k]:
+            if r["coach"] == x:
+                r["coach"] = y
+        reg["coaches"][y]["teams"] = sorted(set(reg["coaches"][y].get("teams") or []) | {k.split("|", 1)[0]})
+    if whole:
+        reg = apply_moves(reg, whole)
+        moved = {a: whole.get(b, b) for a, b in moved.items()}
+        moved.update(whole)
+    reg["moved"], reg["moved_held"], reg["stint_rows"] = moved, held, [dict(season=k, id=x, to=y) for k, x, y in part]
     reg = clean(too_young(reg, bio))
     pp = os.path.join(OUT, "wiki", "programs.json")
     other_table(reg, json.load(open(pp)) if os.path.exists(pp) else {})
