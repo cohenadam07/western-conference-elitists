@@ -597,7 +597,9 @@ def moves(reg, bio):
                 out[i] = keep
     plain, plain_held = plain_moves(reg, bio, out)
     out.update(plain)
-    return out, held + plain_held
+    twice, twice_held = twice_moves(reg, out, bio)
+    out.update(twice)
+    return out, held + plain_held + twice_held
 
 
 # ---------------------------------------------------------------- a name with no link, one man (B125)
@@ -668,6 +670,136 @@ def plain_moves(reg, bio, linked_moves=None):
             out[cid] = keep
         else:
             held.append(dict(article=title, ids=[cid, keep], why="seasons far from his, and not in his biography"))
+    return out, held
+
+
+# ---------------------------------------------------------------- one man listed twice in a season (B164)
+# A program's coach list and its article each give a season's coach, and when they spell him two ways the registry
+# had two coaches in one team-season: "Bob Doak" and "Robert "Bob" Doak" at Elon, "Bill Miller" and "William "Bill"
+# Miller" for twenty seasons, "Daniel Meehan" and "Daniel Meenan", "Craig Rasmuson" and "Craig Rasmusson". 31 pairs
+# of one surname shared 169 team-seasons on Dec 20 2026. A surname alone is not enough: Charlie and Jay Spoonhour,
+# father and son, both coached UNLV in 2003-04. Two ids that share a team-season are one man when (1) the surname is
+# the same or one letter apart, (2) no season of theirs has a record for each (that is a season split between two
+# men), and (3) either
+#   - one has a Wikipedia link and the other none, the given names agree (see SHORT; no two middle initials differ,
+#     no "Jr." against "Sr."), and every season of the one without is a season of the other at that program, his
+#     only one; or
+#   - both are linked, and the two titles lead to one article with one birthdate (B108 held these only because the
+#     list and the article each gave the seasons), or the name is the same and only one title has a biography
+#     ("Birch Bayh" links the article on his son the senator; "Birch Bayh (basketball)" his own), and the one that goes has no
+#     other program.
+# Anything else is held and listed in moved_held.
+NICK = re.compile(r'["\u201c\u201d]([^"\u201c\u201d]+)["\u201c\u201d]|\(([^()]+)\)')
+
+
+# a given name and its usual short form: only these, the same name, an initial, a nickname in quotes, one letter's
+# difference (Brian, Bryan) or a shortening (Erv, Ervin) count as one man's given names
+SHORT = [{a, b} for a, b in (("bill", "william"), ("will", "william"), ("bob", "robert"), ("bobby", "robert"),
+                             ("jim", "james"), ("jimmy", "james"), ("joe", "joseph"), ("dave", "david"),
+                             ("dan", "daniel"), ("danny", "daniel"), ("mike", "michael"), ("tom", "thomas"),
+                             ("tommy", "thomas"), ("dick", "richard"), ("rich", "richard"), ("rick", "richard"),
+                             ("ed", "edward"), ("eddie", "edward"), ("ted", "edward"), ("chuck", "charles"),
+                             ("charlie", "charles"), ("jack", "john"), ("johnny", "john"), ("ken", "kenneth"),
+                             ("larry", "lawrence"), ("tony", "anthony"), ("steve", "stephen"), ("steve", "steven"),
+                             ("fred", "frederick"), ("al", "albert"), ("al", "alfred"), ("gene", "eugene"),
+                             ("hank", "henry"), ("harry", "henry"), ("ben", "benjamin"), ("sam", "samuel"),
+                             ("pat", "patrick"), ("ron", "ronald"), ("don", "donald"), ("doug", "douglas"),
+                             ("greg", "gregory"), ("jerry", "gerald"), ("jerry", "jerome"), ("nick", "nicholas"))]
+
+
+def _name_parts(name):
+    n = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode()
+    nicks = {w.lower() for m in NICK.finditer(n) for w in re.findall(r"[A-Za-z]+", m.group(1) or m.group(2) or "")}
+    n = NICK.sub(" ", n).lower()
+    suffix = set(re.findall(r"\b(jr|sr|ii|iii|iv)\b", n))
+    n = re.sub(r"\b(jr|sr|ii|iii|iv)\b\.?", " ", n)
+    words = re.findall(r"[a-z][a-z'-]*", n)
+    return (words[:-1], words[-1] if words else "", nicks, suffix)
+
+
+def _one_apart(a, b):
+    if a == b:
+        return True
+    if min(len(a), len(b)) < 3 or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b)) == 1
+    a, b = sorted((a, b), key=len)
+    return any(b[:i] + b[i + 1:] == a for i in range(len(b)))
+
+
+def same_man_name(a, b):
+    """True when two spellings can be one man's (B164): see the rule above."""
+    ga, sa, na, xa = _name_parts(a)
+    gb, sb, nb, xb = _name_parts(b)
+    if not (ga and gb and sa and sb) or not _one_apart(sa, sb) or (xa and xb and xa != xb):
+        return False
+    fa, fb = ga[0], gb[0]
+    first = (fa == fb or (min(len(fa), len(fb)) == 1 and fa[0] == fb[0]) or fa in nb or fb in na
+             or {fa, fb} in SHORT or (min(len(fa), len(fb)) >= 4 and _one_apart(fa, fb))
+             or (min(len(fa), len(fb)) >= 3 and (fa.startswith(fb) or fb.startswith(fa))))
+    mids = (ga[1:2] or [""])[0][:1], (gb[1:2] or [""])[0][:1]
+    return bool(first) and not (mids[0] and mids[1] and mids[0] != mids[1])
+
+
+def twice_moves(reg, done=None, bio=None):
+    """({id: kept id}, [held]) for one man listed twice in a team-season under two spellings (B164). Two linked ids
+    are one man too when their titles lead to one article with a birthdate (B108 held "Erv Inniger" and "Ervin
+    Inniger", "J.W." and "James W. St. Clair", "Gordon B." and "Gordon C. Stauffer" only because they share
+    seasons: the list and the article each gave the season), or when the name is the same and only one title has
+    a biography ("Birch Bayh" linked the senator's article, "Birch Bayh (basketball)" the coach's)."""
+    dn = done or {}
+    bio = bio or {}
+    co = reg["coaches"]
+    at = defaultdict(lambda: defaultdict(dict))          # id -> team -> season -> the row
+    for k, rows in reg["seasons"].items():
+        t, s = k.split("|", 1)
+        for r in rows:
+            at[dn.get(r["coach"], r["coach"])][t][s] = r
+    pairs = set()
+    for k, rows in reg["seasons"].items():
+        ids = sorted({dn.get(r["coach"], r["coach"]) for r in rows})
+        pairs |= {(k.split("|", 1)[0], a, b) for n, a in enumerate(ids) for b in ids[n + 1:]}
+    out, held = {}, []
+    for t, a, b in sorted(pairs):
+        if a in out or b in out or a not in co or b not in co:
+            continue
+        na, nb = drop_school(co[a].get("name")), drop_school(co[b].get("name"))
+        if not _one_apart(_name_parts(na)[1], _name_parts(nb)[1]):
+            continue
+        wa, wb = bool(co[a].get("wiki")), bool(co[b].get("wiki"))
+        if wa and wb:
+            ta, tb = (co[x]["wiki"].split("#")[0] for x in (a, b))
+            ba, bb = bio.get(ta) or {}, bio.get(tb) or {}
+            ra, rb = ba.get("resolved_title") or ta, bb.get("resolved_title") or tb
+            if ra == rb and (ba.get("born") or bb.get("born")) and ba.get("born", bb.get("born")) == bb.get("born", ba.get("born")):
+                keep = max((a, b), key=lambda x: (len(at[x][t]), sum(len(v) for v in at[x].values()), x == b))
+            elif na.lower() == nb.lower() and bool(ba.get("born")) != bool(bb.get("born")):
+                keep = a if ba.get("born") else b
+            else:
+                held.append(dict(article=None, ids=[a, b], why="both linked, to different articles"))
+                continue
+        elif not same_man_name(na, nb):
+            held.append(dict(article=None, ids=[a, b], why="one surname, given names that don't agree"))
+            continue
+        elif not (wa or wb):
+            held.append(dict(article=None, ids=[a, b], why="neither linked"))
+            continue
+        else:
+            keep = a if wa else b
+        go = b if keep == a else a
+        theirs, mine = at[keep][t], at[go][t]
+        if wa and wb:
+            if not set(mine) & set(theirs) or len(at[go]) != 1:
+                held.append(dict(article=co[keep].get("wiki"), ids=[go, keep], why="a season of his the other doesn't have"))
+                continue
+        elif len(at[go]) != 1 or not set(mine) <= set(theirs):
+            held.append(dict(article=co[keep].get("wiki"), ids=[go, keep], why="a season of his the other doesn't have"))
+            continue
+        if any(mine[s].get("w") is not None and theirs[s].get("w") is not None for s in mine):
+            held.append(dict(article=co[keep].get("wiki"), ids=[go, keep], why="a season with a record for each"))
+            continue
+        out[go] = keep
     return out, held
 
 

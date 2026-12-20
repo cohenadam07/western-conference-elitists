@@ -78,6 +78,11 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   team when they never share a season and its seasons sit within `PLAIN_GAP` (2) of his, or inside a head stint at the
   program in his biography. Anything else is held in `moved_held`. `registry.py` writes the same file every run: the
   name match used to pick between the two ids in set order.
+- **One man listed twice in a season under two spellings is joined at `load()`** (B164, Dec 2026). A program's list
+  and its article each give the season's coach; when one says "Bob Doak" and the other 'Robert "Bob" Doak',
+  `twice_moves` joins them if the surnames are equal or one letter apart, no shared season has a record for each,
+  and the given names agree (`SHORT`, an initial, a quoted nickname) with only one of the two linked, or both titles
+  lead to one article. Charlie and Jay Spoonhour (UNLV 2003-04) stay two. The rest are held in `moved_held`.
 - **Player rates are not fully schedule-adjusted**, so the roster model carries each returning or transferring
   player's old team's net beside his rate (R² .62 to .74). For a returner that includes last season's team.
 - **No CBBD row leaves the Mac.** `public/cbcs` and the cloud bundle carry WCE's numbers only; the check scans

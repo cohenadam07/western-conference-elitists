@@ -76,11 +76,21 @@ class PlainNames(unittest.TestCase):
         self.assertEqual(held[0]["why"], "two linked coaches of the name at the team")
 
     def test_a_shared_season_is_held(self):
+        # a record for each in the shared season: two men of one name split it, so B164's join holds it too
         rows = {**tenure("pat-skerry", "119", 2012, 2014), "119|2013-14": ["pat-skerry", "pat-skerry-119"]}
         r = reg(rows, [SKERRY, coach("pat-skerry-119", "Pat Skerry")])
+        for row, (w, l) in zip(r["seasons"]["119|2013-14"], ((10, 5), (6, 9))):
+            row.update(w=w, l=l)
         moved, held = RG.moves(r, {})
         self.assertEqual(moved, {})
         self.assertEqual(held[0]["why"], "shares a season")
+
+    def test_a_shared_season_with_one_record_is_the_list_and_the_article_giving_it_twice(self):
+        # B164: the plain row only repeats a season of his, with no record of its own
+        rows = {**tenure("pat-skerry", "119", 2012, 2014), "119|2013-14": ["pat-skerry", "pat-skerry-119"]}
+        r = reg(rows, [SKERRY, coach("pat-skerry-119", "Pat Skerry")])
+        r["seasons"]["119|2013-14"][0].update(w=10, l=5)
+        self.assertEqual(RG.moves(r, {})[0], {"pat-skerry-119": "pat-skerry"})
 
     def test_same_name_at_another_team_stays_apart(self):
         rows = {**tenure("pat-skerry", "119", 2012, 2014), "2542|2011-12": ["pat-skerry-2542"]}
