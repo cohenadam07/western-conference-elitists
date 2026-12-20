@@ -54,5 +54,25 @@ class SeasonRecords(unittest.TestCase):
                          [1, 3, 2, 1, 1, None, None])
 
 
+class DashesWrittenAsEntities(unittest.TestCase):
+    """B171: William & Mary's, Army's, DePaul's, George Mason's and Loyola Maryland's lists write "&ndash;"."""
+
+    def test_the_season_and_record_are_read(self):
+        # William & Mary: "season = [[2009-10 … team|2009&ndash;2010]] | name = Tony Shaver | overall = 22&ndash;11";
+        # read as 2008-09 (the bare year 2009) with no record
+        r = yearly(entry("2009&ndash;2010", "Tony Shaver", "22&ndash;11"))
+        self.assertEqual([(x["season"], x["w"], x["l"]) for x in r], [("2009-10", 22, 11)])
+        self.assertNotIn("unconfirmed", r[0])
+
+    def test_a_two_man_season_is_two_men(self):
+        # Loyola Maryland 1992-93 read as "Tom Schneider (1&ndash" and "10)/Joe Boylan (1&ndash"
+        r = yearly(entry("1992&ndash;93", "Tom Schneider (1&ndash;10)/Joe Boylan (1&ndash;15)", "2&ndash;25"))
+        self.assertEqual(sorted(x["coach"] for x in r), ["Joe Boylan", "Tom Schneider"])
+        self.assertTrue(all(x["w"] is None and x["season"] == "1992-93" for x in r))
+
+    def test_life_years_in_a_one_man_cell_stay(self):
+        self.assertEqual(W._people('Henry "Pete" Shands (1899–1983)')[0][0], 'Henry "Pete" Shands (1899–1983)')
+
+
 if __name__ == "__main__":
     unittest.main()
