@@ -175,6 +175,12 @@ def inputs():
     I["reg"] = RG.load()
     MOVED.clear(); MOVED.update(I["reg"].get("moved") or {})
     REMOVED.clear(); REMOVED.update(I["reg"].get("removed") or {})
+    ONE_COACH.clear(); ONE_COACH.update(one_coach(I["reg"]))
+    D1_TEAMS.clear(); D1_TEAMS.update(I["reg"].get("names") or {})
+    LEFT_D1.clear()
+    for k in I["reg"].get("left_d1") or {}:
+        t, s = k.split("|", 1)
+        LEFT_D1.setdefault(s, set()).add(t)
     I["changes"] = CH.apply(I["reg"])
     I["carried"] = carry_current(I["reg"], I["changes"])
     I["R"] = RS.load()
@@ -243,6 +249,18 @@ def resources_line(I):
     x, y = np.array(xs), np.array(ys)
     b = float((x * y).sum() / (x * x).sum()) if len(x) else 0.0
     return dict(b=round(b, 3), n=len(x), r=round(float(np.corrcoef(x, y)[0, 1]), 3) if len(x) > 2 else None)
+
+
+def season_games(r):
+    """B194: the games that count for a season's record, or None when the season's own listed record stands. ESPN keeps a
+    school's games only against D1 teams, so a season it played outside D1 counts a few: UC San Diego's 2002-03 (7-21, a
+    Division II season) has 2 games there, both lost, and Florida Gulf Coast's 2006-07 (27-6) has 3. When the games are
+    under half of the season's listed record, the listed record is the season's, as it is for the seasons ESPN has none.
+    B195: so it is when the registry found ESPN short of a season that two pages give alike (registry.short_games)."""
+    g = r.get("games")
+    if g and r.get("w") is not None and r.get("l") is not None and (2 * g[2] < r["w"] + r["l"] or r.get("listed_record")):
+        return None
+    return g
 
 
 def main_coach(rows):
@@ -658,6 +676,76 @@ def save_bundle(B):
 
 MOVED = {}          # registry.load()'s old id -> kept id (B108), applied to every stored bundle
 REMOVED = set()     # registry.load()'s ids that name no person or two men (B128), taken out of every stored bundle
+ONE_COACH = {}      # (season, team) -> the one coach registry.load() gives that team-season (B183)
+D1_TEAMS = set()    # the teams the site has a name for (B185): a stored coach-team-season at any other is a non-D1 team's
+LEFT_D1 = {}        # {season: {team}} the seasons after a school left D1 (B190, registry.left_d1)
+
+
+def drop_non_d1(b):
+    """B185 (Dec 2026): a stored bundle without its non-D1 teams' coach-team-seasons (Dave Bliss's Southwestern
+    Christian, "3238"; registry.non_d1), in place, with their team files; their Data Room rows keep the games with no
+    coach on record, as drop_removed does. Each played 1 to 5 games against D1 teams a season, too few to be ranked,
+    so the season is ranked again only if one was. -> [(team, coach)]"""
+    if not D1_TEAMS:
+        return []
+    after = LEFT_D1.get(b.get("season")) or set()     # B190: and a school's seasons after it left D1
+    out = sorted(k for k in b["cts"] if k[0] not in D1_TEAMS or k[0] in after)
+    ranked = any(b["cts"][k].get("ranked") for k in out)
+    for k in out:
+        del b["cts"][k]
+    for t in [t for t in (b.get("tfiles") or {}) if t not in D1_TEAMS or t in after]:
+        del b["tfiles"][t]
+    for d in (b.get("data") or {}).values():
+        cols = d.get("cols") or []
+        if "coach" in cols and "team" in cols:
+            i, j = cols.index("coach"), cols.index("team")
+            for row in d["rows"]:
+                if row[j] not in D1_TEAMS or row[j] in after:
+                    row[i] = None
+    if ranked:
+        rank_season(b)
+    return out
+
+
+def one_coach(reg):
+    """{(season, team): coach} for every team-season registry.load() gives exactly one coach."""
+    out = {}
+    for k, rows in reg["seasons"].items():
+        if len(rows) == 1:
+            t, s = k.split("|", 1)
+            out[(s, t)] = rows[0]["coach"]
+    return out
+
+
+def follow_rows(b):
+    """B183 (Dec 2026): a stored bundle's coach-team-season whose coach no longer coaches that team-season goes to the
+    one man registry.load() now gives it, in place, with its team-file entry and its rows in the Data Room tables;
+    -> [(team, old coach, new coach)]. remap_text moves an id the registry folds into another (B108), but the moves
+    that go a season at a time (stint_rows, coach_list_fill) change the rows and leave the id: Bethune-Cookman's
+    2009-10, Clifford Reed's by his article, kept its stats under the id of Oregon State's 1910-11 Clifford Reed, and
+    Niagara's 2009-10 and 2010-11, Joe Mihalich's by the program's coach list, kept theirs under "Niagara University
+    Purple Eagles" (B167), which drop_removed then took away. Run before drop_removed. A team-season with two
+    coaches, or with one who already has an entry there, is left: its games cannot be split again from a bundle."""
+    s = b["season"]
+    re_ = {}
+    for t, c in list(b["cts"]):
+        one = ONE_COACH.get((s, t))
+        if one and c != one and (t, one) not in b["cts"] and (t, one) not in re_.values():
+            re_[(t, c)] = (t, one)
+    for k, (t, one) in re_.items():
+        v = b["cts"].pop(k)
+        b["cts"][(t, one)] = dict(v, coach=one) if "coach" in v else v
+        by = (b.get("tfiles") or {}).get(t)
+        if by and k[1] in by and one not in by:
+            by[one] = by.pop(k[1])
+    for d in (b.get("data") or {}).values():
+        cols = d.get("cols") or []
+        if "coach" in cols and "team" in cols:
+            i, j = cols.index("coach"), cols.index("team")
+            for row in d["rows"]:
+                if (row[j], row[i]) in re_:
+                    row[i] = re_[(row[j], row[i])][1]
+    return sorted((t, c, one) for (t, c), (_, one) in re_.items())
 
 
 def drop_removed(b):
@@ -690,6 +778,9 @@ def load_bundle(s):
     text = gzip.open(bundle_path(s)).read().decode()
     b = json.loads(RG.remap_text(text, MOVED) if MOVED else text)
     b["cts"] = {tuple(k.split("|", 1)): v for k, v in b["cts"].items()}
+    if ONE_COACH:
+        follow_rows(b)
+    drop_non_d1(b)
     return drop_removed(b)
 
 
@@ -728,7 +819,7 @@ def pass_two(bundles, I, public):
     for key, rows in reg["seasons"].items():
         t, s = key.split("|")
         for r in rows:
-            g = r.get("games")
+            g = season_games(r)
             nc = (I["ncaa"].get(s, {}).get("teams") or {}).get(t) if len(rows) == 1 or r["coach"] == main_coach(rows) else None
             records[r["coach"]].append(dict(season=s, team=t, w=g[3] if g else r.get("w"), l=g[4] if g else r.get("l"), g=g[2] if g else None,
                                             interim=r["interim"], confirmed=r["confirmed"], src=r["src"][:3], split=bool(r.get("split") or r.get("split_unknown")),
@@ -1305,7 +1396,7 @@ def programs_table(I, records, bundles):
             ap = I["ap"].get(s, {}).get(t) or {}
             e = I["E"].get(f"{s}|{t}") or {}
             nc = (I["ncaa"].get(s, {}).get("teams") or {}).get(t) or {}
-            g = r.get("games")
+            g = season_games(r)
             rows.append([s, t, None, g[3] if g else r["w"], g[4] if g else r["l"], bool(r.get("interim")), bool(r.get("confirmed")), nc.get("seed"), nc.get("result"),
                          ap.get("pre"), ap.get("peak"), ap.get("final"), I["spend"].get(s, {}).get(t), I["nets"].get(s, {}).get(t, {}).get("net"), e.get("exp_net"),
                          r["src"][0] if r["src"] else None])
