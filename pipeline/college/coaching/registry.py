@@ -79,6 +79,128 @@ def valid_name(name):
     return len([w for w in re.split(r"\s+", n) if w]) >= 2
 
 
+#  B128 (Dec 2026): a program list's cell that names no person. "No coach" stood as one man, 499-390 over 28 seasons
+#  at 42 programs; "No Team", "Team captains", "student coaches", "---Program Suspended---", "No varsity team due to
+#  World War I" and a division heading ("South Dakota (Division II)") the same.
+NOT_PERSON = re.compile(r"^\W*(no|none|vacant|unknown)\b|program suspended|student coach|team captain|\(division i+\)", re.I)
+
+
+def drop_school(name):
+    """'Duane Klueh (Indiana State)' -> 'Duane Klueh' (B128): Indiana State's and a few other coach lists follow each
+    name with his own college, which the registry kept as part of the name (24 coaches)."""
+    n = (name or "").strip()
+    m = re.match(r"^(.*?\S)\s*\((.*)\)$", n)      # from the first "(" to a closing one at the end: "Bill Hodges (Purdue / Marian, (Ind.)"
+    return m.group(1).strip() if m and valid_name(m.group(1)) else n
+
+
+def not_a_person(name, team=None):
+    """True for a cell that names no person: a placeholder, a heading, or the program itself ("Lamar Cardinals" stood
+    as Lamar's coach for 54 seasons, 751-741 and in the career rankings; "South Dakota" for 2010-11 and 2011-12).
+    team is the team's {name, full} from registry.json's names."""
+    n = (name or "").strip()
+    if not n or NOT_PERSON.search(n):
+        return True
+    base = re.sub(r"\s*\([^()]*\)$", "", n).strip().lower()
+    return bool(team) and base in {(team.get("name") or "").lower(), (team.get("full") or "").lower()}
+
+
+def joined(name):
+    """The two men of 'Chris Holtmann/Jake Diebler' (B128): a program list that gives one cell to a season's two
+    coaches. -> [names] or None."""
+    parts = [p.strip() for p in drop_school(name).split("/")]
+    return parts if len(parts) >= 2 and all(parts) else None
+
+
+def clean(reg):
+    """The registry with B128's rows put right, in place, for every build (the cloud's nightly one too, which does
+    not run this module's build()). -> reg, with reg["uncoached"] {team|season: [rows naming no person, W-L kept]},
+    reg["removed"] {id: {name, why}} and reg["cleaned"] (counts).
+
+    1. A row that names no person (not_a_person) leaves the coaches: its team-season keeps its record with no head
+       coach on record (the programs table).
+    2. A row that joins two men ('A/B') becomes one row each for the men it names, each a coach the registry
+       already has at that team under that name, split with the record unknown (split_unknown, as for the 43
+       team-seasons the registry already splits that way). The whole season's record had gone to one of them
+       or to a man who never existed ('Chris Holtmann/Jake Diebler', 22-14). A name with no such coach is left
+       out; when neither half has one, the season has no coach on record.
+    3. One coach twice in one team-season (75: Indiana State's list once with his college and once without,
+       Elon's "Graham "Doc" Mathis" and "Doc Mathis") is one row: the one with a record, then more sources.
+    4. A display name loses a trailing college (drop_school); one that still names no person takes the name his
+       own rows give him most.
+    5. A coach left with no row whose name names no person or two men is removed (reg["removed"])."""
+    co, names = reg["coaches"], reg.get("names") or {}
+    at_team = defaultdict(set)                     # (clean name, team) -> coach ids with a row under that name there
+    for k, rs in reg["seasons"].items():
+        t = k.split("|", 1)[0]
+        for r in rs:
+            n = r.get("name") or ""
+            if not not_a_person(n, names.get(t)) and not joined(n):
+                at_team[(drop_school(n).lower(), t)].add(r["coach"])
+    had = {r["coach"] for rs in reg["seasons"].values() for r in rs}
+    uncoached, n_split, n_dup, n_left = {}, 0, 0, 0
+    for k in sorted(reg["seasons"]):
+        t = k.split("|", 1)[0]
+        out = []
+        for r in reg["seasons"][k]:
+            n = r.get("name") or (co.get(r["coach"]) or {}).get("name") or ""
+            parts = None if not_a_person(n, names.get(t)) else joined(n)
+            if parts is None and not not_a_person(n, names.get(t)):
+                out.append(r)
+                continue
+            men = []
+            for p in parts or []:
+                ids = at_team.get((p.lower(), t), set())
+                ids = {r["coach"]} if r["coach"] in ids else ids       # the man the row is already his (Greg Jackson, two ids at Delaware State)
+                if len(ids) == 1 and next(iter(ids)) not in {m for _, m in men}:
+                    men.append((p, next(iter(ids))))
+            if men:
+                n_split += 1
+                n_left += len(parts) - len(men)
+                for p, cid in men:
+                    out.append(dict(r, name=p, coach=cid, w=None, l=None, games=None, split_unknown=True, joined=n))
+            else:
+                uncoached.setdefault(k, []).append(dict(name=n, w=r.get("w"), l=r.get("l"), games=r.get("games"), interim=r.get("interim"),
+                                                        confirmed=r.get("confirmed"), src=r.get("src") or [], why="two men in one name" if parts else "names no person"))
+        seen = {}
+        for r in out:
+            c = r["coach"]
+            if c in seen:
+                n_dup += 1
+                a = seen[c]
+                rank = lambda x: (x.get("w") is not None, x.get("games") is not None, len(x.get("sources") or []), drop_school(x.get("name")) == (x.get("name") or ""))
+                if rank(r) > rank(a):
+                    seen[c] = r
+            else:
+                seen[c] = r
+        if seen:
+            reg["seasons"][k] = list(seen.values())
+        else:
+            del reg["seasons"][k]
+    has = defaultdict(list)
+    for k, rs in reg["seasons"].items():
+        for r in rs:
+            has[r["coach"]].append(r.get("name") or "")
+    removed, renamed = {}, 0
+    for cid in sorted(co):
+        c = co[cid]
+        bad = not_a_person(c["name"]) or joined(c["name"]) or any(not_a_person(c["name"], names.get(t)) for t in c.get("teams") or [])
+        if cid in had and cid not in has and bad:
+            removed[cid] = dict(name=c["name"], why="two men in one name" if joined(c["name"]) else "names no person")
+            del co[cid]
+            continue
+        new = drop_school(c["name"])
+        if bad and has.get(cid):
+            good = [drop_school(x) for x in has[cid] if not not_a_person(x) and not joined(x)]
+            new = max(sorted(set(good)), key=good.count) if good else new
+        if new != c["name"]:
+            c["name"] = new
+            renamed += 1
+    reg["uncoached"], reg["removed"] = uncoached, removed
+    reg["cleaned"] = dict(uncoached_rows=sum(len(v) for v in uncoached.values()), split=n_split, left_out=n_left, duplicates=n_dup,
+                          removed=len(removed), renamed=renamed)
+    return reg
+
+
 def bio_heads(BIO, P):
     """{(team id, season): [(name, title, source url)]} from coach biographies' head stints whose team
     links to the program's article: the fallback for team-seasons no other source covers."""
@@ -507,7 +629,7 @@ def load():
     if moved:
         reg = apply_moves(reg, moved)
     reg["moved"], reg["moved_held"] = moved, held
-    return reg
+    return clean(reg)
 
 
 if __name__ == "__main__":
