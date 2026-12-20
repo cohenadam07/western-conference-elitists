@@ -150,6 +150,17 @@ class ArticleBirthdate(unittest.TestCase):
                          ["1980-09-25", "1982-08-22", "1970-12-13"])
         self.assertIsNone(r["coaches"]["dru-joyce-iii"]["born"])          # his article gives none: B168's rule still drops ESPN's
 
+    def test_an_article_about_a_man_who_never_coached_is_not_his(self):
+        # B174: Kansas State 1933-34 to 1938-39 link "Frank Root", which leads to Frank K. Root (born 1856, no coaching)
+        cs = [dict(coach("frank-root", "Frank Root", ["2306"]), wiki="Frank Root", born="1856-06-23", birthplace="Jersey City, New Jersey"),
+              dict(coach("dan-d-antoni", "Dan D'Antoni", ["276"]), wiki="Dan D'Antoni", born="1947-07-09")]
+        r = reg(cs, {"2306|1933-34": [row("frank-root", "Frank Root")], "276|2014-15": [row("dan-d-antoni", "Dan D'Antoni")]})
+        RG.too_young(r, {"Frank Root": dict(born="1856-06-23", stints=[]),
+                         "Dan D'Antoni": dict(born="1947-07-09", stints=[dict(team="Marshall", role="head")])})
+        self.assertEqual([r["coaches"]["frank-root"][k] for k in ("wiki", "born", "birthplace")], [None, None, None])
+        self.assertEqual(r["seasons"]["2306|1933-34"][0]["coach"], "frank-root")           # his seasons stay his
+        self.assertEqual(r["coaches"]["dan-d-antoni"]["born"], "1947-07-09")                 # 67 at Marshall, and a coach
+
     def test_an_article_with_no_birthdate_leaves_his_alone(self):
         r = reg([dict(coach("a-coach", "A Coach", ["145"]), wiki="A Coach", born="1960-01-02")],     # a made-up man
                 {"145|2018-19": [row("a-coach", "A Coach")]})

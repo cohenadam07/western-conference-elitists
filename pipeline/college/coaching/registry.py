@@ -914,7 +914,7 @@ def by_title(coaches):
 #  "Kermit Davis Sr" links his son's, born 1959; Vanderbilt's 1903-04 "J. Hamilton" links A. W. Hamilton, born 1980).
 #  ESPN's coach records cover 2013-14 on, when no D1 head coach was under 22; the articles cover 1895 on, when a
 #  student of 18 to 21 coached some teams, so their bar is lower.
-ESPN_YOUNGEST, ARTICLE_YOUNGEST = 22, 17
+ESPN_YOUNGEST, ARTICLE_YOUNGEST, ARTICLE_OLDEST = 22, 17, 70
 
 
 def birth_year(born):
@@ -928,6 +928,8 @@ def too_young(reg, bio=None):
     0. B173: his article's birthdate, where it gives one, is his. The registry took a birthdate only when it built
        his entry, and filled an empty one from ESPN: 121 coaches whose articles came later had none, and ESPN's
        placeholder 1900-01-01 made Jim Shaw 123.8 at his first head job (his article: 1980-09-25).
+       B174: an article whose man would be past ARTICLE_OLDEST at his first head season and lists no coaching is
+       another man's, and the coach loses the link, its birthdate and its birthplace (Kansas State's Frank Root).
     1. A birthdate that is not his article's (ESPN's) and makes him under ESPN_YOUNGEST at his first head season is
        not used: born is None, so the page shows no birthdate and no age at his first job. The birthplace stays.
     2. A head season that starts before his article's man was ARTICLE_YOUNGEST belongs to another man: it moves to the
@@ -945,6 +947,15 @@ def too_young(reg, bio=None):
         if own and c.get("born") != own:
             young.append(dict(coach=cid, why="his article's birthdate", born=c.get("born"), article=own))
             c["born"] = own
+    for cid, c in sorted(co.items()):
+        art = bio.get((c.get("wiki") or "").split("#")[0]) or {}
+        y = birth_year(c.get("born"))
+        if c.get("wiki") and y and first.get(cid) and int(first[cid][:4]) - y > ARTICLE_OLDEST and not art.get("stints"):
+            # B174: an article whose man would be past ARTICLE_OLDEST at this coach's first head season and lists no
+            # coaching is another man's: Kansas State's list links "Frank Root" (1933-39), a title that leads to
+            # Frank K. Root, born 1856 in Jersey City, and his card said "first head job at 77.4"
+            young.append(dict(coach=cid, why="his article is another man's", wiki=c["wiki"], born=c["born"], first=first[cid]))
+            c.update(wiki=None, wiki_url=None, born=None, birthplace=None)
     for cid, c in sorted(co.items()):
         y, own = birth_year(c.get("born")), (bio.get(c.get("wiki") or "") or {}).get("born")
         if y and first.get(cid) and c.get("born") != own and int(first[cid][:4]) - y < ESPN_YOUNGEST:

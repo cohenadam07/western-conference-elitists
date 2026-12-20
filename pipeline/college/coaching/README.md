@@ -81,7 +81,9 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
 - **His article's birthdate is his** (B173, Dec 2026). `too_young()` first sets each linked coach's birthdate to his
   article's where it gives one: the registry took one only when it made his entry and filled an empty one from ESPN,
   so 121 coaches had none and ESPN's placeholder 1900-01-01 made Jim Shaw 123.8 at his first head job. B168's ESPN
-  rule now applies only to a coach whose article gives no birthdate.
+  rule now applies only to a coach whose article gives no birthdate. B174: an article whose man would be past 70 at
+  the coach's first head season and lists no coaching is another man's (Kansas State's "Frank Root" leads to Frank K.
+  Root, born 1856), and the coach loses the link, its birthdate and its birthplace.
 - **A comma between two full names is two men** (B172, Dec 2026). `joined()` splits "Walter S. Brokaw, F. Bennett"
   (Drexel 1907-08) and "F. Bennett, G. Doughty" (1908-09) as it splits "A/B", when every part has two words, so
   "Joe Dean, Jr." stays one man; B128's rules follow (each half joins a coach the registry has at the team, or the
