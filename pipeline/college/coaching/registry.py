@@ -1121,7 +1121,10 @@ def stint_rows(reg, bio):
         # "Malcolm Mausser" of 1931-32, a season before the stint Malcolm Musser's article gives)
         near = all(any(t == k.split("|", 1)[0] and abs(int(s[:4]) - int(k.split("|", 1)[1][:4])) <= PLAIN_GAP
                        for k in his[y]) for t, s in (k_.split("|", 1) for k_ in left[x]))
-        if not left[x] or near:
+        # but not a season he already has at another school: Iowa's 1906-07 "John Griffith" (5-5) is not John G.
+        # Griffith's, whose article has him at Idaho that season (2-2) and at Iowa only from 1908
+        clash = any(s == k.split("|", 1)[1] and t != k.split("|", 1)[0] for k in his[y] for t, s in (k_.split("|", 1) for k_ in left[x]))
+        if not left[x] or (near and not clash):
             whole[x] = y
     return whole, [p for p in part if p[1] not in whole]
 
