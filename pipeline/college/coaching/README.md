@@ -69,10 +69,15 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
 - **A coach's biography can be linked only from a team-season page.** The infoboxes link some coaches by a title the
   program pages never use ("Jay Wright (coach)", "Frank Martin (basketball coach)"); until Dec 18, 2026 those 170
   articles were never fetched, so the two ids of one man could not be joined. `wiki.py coaches` reads them (after
-  `wiki_seasons.py parse`), and `cloud_cbcs.py bundle` refuses while any linked title is unfetched. Do not rerun
-  `registry.py` on the fuller biographies until B125 is looked at: it makes new namesake splits (Henry Bibby's USC
-  2004-05) and adds 217 unconfirmed biography team-seasons. Build a bundle from a CBCS_OUT whose `bundles/` are
-  cbcs-bundles' own: the Mac's `out/cbcs/bundles` are Dec 3's, from before the sec_poss fix.
+  `wiki_seasons.py parse`), and `cloud_cbcs.py bundle` refuses while any linked title is unfetched. Before rerunning
+  `registry.py` on the fuller biographies, review the 217 unconfirmed biography team-seasons they add. Build a bundle
+  from a CBCS_OUT whose `bundles/` are cbcs-bundles' own: the Mac's `out/cbcs/bundles` are Dec 3's, from before the
+  sec_poss fix.
+- **A coach a program's list names without a link is joined at `load()`** (B125, Dec 2026). The plain row gets the
+  name's own id with the team's (`pat-skerry-119`); `plain_moves` joins it to the one linked coach of that name at the
+  team when they never share a season and its seasons sit within `PLAIN_GAP` (2) of his, or inside a head stint at the
+  program in his biography. Anything else is held in `moved_held`. `registry.py` writes the same file every run: the
+  name match used to pick between the two ids in set order.
 - **Player rates are not fully schedule-adjusted**, so the roster model carries each returning or transferring
   player's old team's net beside his rate (R² .62 to .74). For a returner that includes last season's team.
 - **No CBBD row leaves the Mac.** `public/cbcs` and the cloud bundle carry WCE's numbers only; the check scans
