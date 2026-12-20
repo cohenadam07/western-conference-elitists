@@ -1447,6 +1447,56 @@ def other_initials(reg):
     return out
 
 
+def d1_lists():
+    """{season: {team id}}: the D1 teams College Savant lists each season (public/cbb/teams/<season>.json.gz, a team with
+    D1 games that season; 2009-10, 2010-11 and 2013-14 on)."""
+    d = os.path.join(RS.PUBLIC, "cbb", "teams")
+    if not os.path.isdir(d):
+        return {}
+    return {f.split(".", 1)[0]: {t["id"] for t in json.loads(gzip.open(os.path.join(d, f)).read())["teams"]}
+            for f in sorted(os.listdir(d)) if f.endswith(".json.gz")}
+
+
+def left_d1(reg, listed=None):
+    """B190 (Dec 2026): a school that left D1 is not D1 in the seasons after: Centenary (D1 to 2010-11), Savannah State
+    (to 2018-19), Hartford (to 2022-23), St. Francis Brooklyn (to 2022-23). ESPN still lists their coaches, with the odd
+    game against a D1 team, and the program articles go on season by season: Centenary's Division III coach stood as
+    a D1 coach 0-15 over 11 seasons, Hartford's 2024-25 and 2025-26 as 0-0 seasons with a record. non_d1 (B185) takes
+    the schools the site has no name for; these have one, from their D1 years. A school has left when a finished
+    season's list (any before the newest, which may be the season in progress and fills as teams play) leaves it out
+    after its last listed season; a school back in a later list (2020-21's opt-outs) has not. Its rows after that season
+    go, and their games' coach; a coach left with no season is removed. -> [team|season gone]"""
+    listed = d1_lists() if listed is None else listed
+    done = sorted(listed)[:-1]
+    last = {}
+    for s in sorted(listed):
+        for t in listed[s]:
+            last[t] = s
+    left = {t: s for t, s in last.items() if any(d > s for d in done)}
+    gone = sorted(k for k in reg["seasons"] if k.split("|", 1)[0] in left and k.split("|", 1)[1] > left[k.split("|", 1)[0]])
+    hit = set()
+    for k in gone:
+        hit |= {r["coach"] for r in reg["seasons"].pop(k)}
+    for s, gm in (reg.get("who") or {}).items():
+        for tm in gm.values():
+            for t in [t for t in tm if t in left and s > left[t]]:
+                del tm[t]
+    have = {r["coach"] for rows in reg["seasons"].values() for r in rows}
+    at = defaultdict(set)
+    for k, rows in reg["seasons"].items():
+        for r in rows:
+            at[r["coach"]].add(k.split("|", 1)[0])
+    co, removed = reg["coaches"], reg.setdefault("removed", {})
+    for cid in sorted(hit & set(co)):
+        if cid not in have:
+            removed[cid] = dict(name=co[cid]["name"], why="coached only after his school left D1")
+            del co[cid]
+        else:
+            co[cid]["teams"] = [t for t in co[cid].get("teams") or [] if t in at[cid]]
+    reg["left_d1"] = {k: left[k.split("|", 1)[0]] for k in gone}
+    return gone
+
+
 def who_follows(reg):
     """B183 (Dec 2026): each game's coach (reg["who"]) is one of its team-season's coaches. The fixes in load() move
     and drop rows; a whole id they fold into another moves in who with remap_text, but a row moved a season at a time
@@ -1505,6 +1555,7 @@ def load():
     reg["moved"], reg["moved_held"], reg["stint_rows"] = moved, held, [dict(season=k, id=x, to=y) for k, x, y in part]
     reg = clean(too_young(reg, bio))
     non_d1(reg)
+    left_d1(reg)
     other_initials(reg)
     pp = os.path.join(OUT, "wiki", "programs.json")
     progs = json.load(open(pp)) if os.path.exists(pp) else {}

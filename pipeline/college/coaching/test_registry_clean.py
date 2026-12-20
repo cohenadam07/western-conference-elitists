@@ -506,6 +506,37 @@ class NonD1(unittest.TestCase):
         self.assertEqual(r["removed"]["del-harris-185"]["why"], "a non-D1 team's coach")
 
 
+class LeftD1(unittest.TestCase):
+    def test_a_schools_seasons_after_it_left_d1_go(self):
+        # B190: Hartford (42), D1 to 2022-23: Tom Devitt's 2022-23 (5-23) stays, his 2024-25 0-0 from ESPN goes, and
+        # Aaron Toomey, with only 2023-24 (7-18 in the program article), is removed; Centenary (2113), D1 to 2010-11:
+        # Adam Walsh's 2013-14 (0-2 against D1 teams, ESPN) goes and so does he. Harvard (108) sat out 2020-21 and is
+        # back in 2021-22, so Tommy Amaker's 2020-21 stays; Saint Francis (2598) is missing only from the newest list
+        # (the season in progress), so Luke McConnell's 2025-26 stays. The lists are College Savant's own, cut down to
+        # these four teams; the game id is made up.
+        listed = {s: set(ts) for s, ts in {"2010-11": ["108", "2598", "42", "2113"], "2013-14": ["108", "2598", "42"], "2019-20": ["108", "2598", "42"],
+                                            "2020-21": ["2598", "42"], "2021-22": ["108", "2598", "42"], "2022-23": ["108", "2598", "42"],
+                                            "2023-24": ["108", "2598"], "2024-25": ["108", "2598"], "2025-26": ["108", "2598"], "2026-27": ["108"]}.items()}
+        r = dict(names={t: dict(name=n) for t, n in [("42", "Hartford"), ("2113", "Centenary (LA)"), ("108", "Harvard"), ("2598", "Saint Francis")]},
+                 coaches={c["id"]: c for c in [coach("tom-devitt", "Tom Devitt", ["42"]), coach("aaron-toomey-42", "Aaron Toomey", ["42"]),
+                                                coach("adam-walsh-2113", "Adam Walsh", ["2113"]), coach("tommy-amaker", "Tommy Amaker", ["108"]),
+                                                coach("luke-mcconnell-basketball", "Luke McConnell", ["2598"])]},
+                 seasons={"42|2022-23": [row("tom-devitt", "Tom Devitt", 5, 23, sources=("espn", "infobox", "program", "yearly"))],
+                          "42|2023-24": [row("aaron-toomey-42", "Aaron Toomey", 7, 18, sources=("program", "yearly"))],
+                          "42|2024-25": [row("tom-devitt", "Tom Devitt", 0, 0, sources=("espn",))],
+                          "2113|2013-14": [row("adam-walsh-2113", "Adam Walsh", 0, 2, sources=("espn",))],
+                          "108|2020-21": [row("tommy-amaker", "Tommy Amaker")],
+                          "2598|2025-26": [row("luke-mcconnell-basketball", "Luke McConnell", 7, 24, sources=("espn", "program", "yearly"))]},
+                 who={"2013-14": {"g1": {"2113": "adam-walsh-2113", "2348": "x"}}})
+        self.assertEqual(RG.left_d1(r, listed), ["2113|2013-14", "42|2023-24", "42|2024-25"])
+        self.assertEqual(sorted(r["seasons"]), ["108|2020-21", "2598|2025-26", "42|2022-23"])
+        self.assertEqual(r["who"]["2013-14"]["g1"], {"2348": "x"})
+        self.assertEqual(r["coaches"]["tom-devitt"]["teams"], ["42"])
+        self.assertEqual(sorted(r["removed"]), ["aaron-toomey-42", "adam-walsh-2113"])
+        self.assertEqual(r["removed"]["adam-walsh-2113"]["why"], "coached only after his school left D1")
+        self.assertEqual(r["left_d1"], {"2113|2013-14": "2010-11", "42|2023-24": "2022-23", "42|2024-25": "2022-23"})
+
+
 class WhoFollows(unittest.TestCase):
     def test_a_game_goes_to_its_seasons_one_coach(self):
         # B183: Bethune-Cookman (2065) 2009-10, Clifford Reed's alone by B177, kept its games under Oregon State's
@@ -632,6 +663,26 @@ class Build(unittest.TestCase):
         self.assertEqual([r[3] for r in b["data"]["games"]["rows"]], [None, "x"])
         self.assertEqual(b["cts"][("167", "x")]["pct"], {"winpct": 50})          # nobody ranked went: not ranked again
         self.assertEqual(b["league"]["pools"]["winpct"], 7)
+
+    def test_a_stored_season_after_the_school_left_d1_goes(self):
+        # B190: Centenary (2113) in 2025-26, Adam Walsh 0-1 against D1 teams, stored; Louisiana Tech's (2348) entry stays
+        B = self.B
+        B.D1_TEAMS.clear(); B.D1_TEAMS.update({"2113", "2348"}); B.LEFT_D1.clear(); B.LEFT_D1["2025-26"] = {"2113"}
+        unit = {"g": 1, "values": {}, "ranked": False}
+        b = dict(season="2025-26", league={"pools": {}}, cts={("2113", "adam-walsh-2113"): dict(unit), ("2348", "x"): dict(unit, g=30)},
+                 tfiles={"2113": {"adam-walsh-2113": {}}, "2348": {"x": {}}},
+                 data=dict(games=dict(cols=["season", "gid", "team", "coach"], rows=[["2025-26", "g1", "2113", "adam-walsh-2113"], ["2025-26", "g1", "2348", "x"]])))
+        try:
+            got = B.drop_non_d1(b)
+            other = dict(b, season="2024-25", cts={("2113", "y"): dict(unit)}, tfiles={}, data={})
+            kept = B.drop_non_d1(other)
+        finally:
+            B.D1_TEAMS.clear(); B.LEFT_D1.clear()
+        self.assertEqual(got, [("2113", "adam-walsh-2113")])
+        self.assertEqual(list(b["cts"]), [("2348", "x")])
+        self.assertEqual(list(b["tfiles"]), ["2348"])
+        self.assertEqual([r[3] for r in b["data"]["games"]["rows"]], [None, "x"])
+        self.assertEqual(kept, [])                                  # only the seasons the registry names go
 
     def test_a_season_with_two_coaches_is_left(self):
         # Ohio State (194) 2023-24: Chris Holtmann and Jake Diebler, the cut unknown; one stored entry under the id of
