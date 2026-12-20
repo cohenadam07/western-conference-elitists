@@ -54,6 +54,7 @@ JUMPBALL_ID = 615
 # 401810900, made him a starter of the quarter, 12 minutes he never played, and kept out Yang Hansen's 9).
 BENCH_IDS = {35, 30, 517}
 END_PERIOD_IDS = {412, 402}
+TIMEOUT_IDS = {16, 17, 581}     # full, short, official: dead balls at which a change can go unlogged (B158)
 
 
 def is_turnover(tid):
@@ -408,7 +409,7 @@ def _first_word(rest, team, team_of, to_next_sub=False):
     return first
 
 
-def _undo_contradicted(five, last, rest, team, team_of):
+def _undo_contradicted(five, last, rest, team, team_of, tight=True):
     """B156 (Dec 2026): a team's five after a batch of substitutions at one clock, with the moves the period's later
     plays contradict on both sides undone: a man the batch put on (his last word in it is "in") whose next mention
     is being brought in, so he was off, and a man the batch took off whose next mention has him on the floor (he
@@ -420,13 +421,27 @@ def _undo_contradicted(five, last, rest, team, team_of):
     substitution by either team: at that dead ball a change could have gone unlogged (IND, Mar 26 2004: "Anthony
     Johnson enters the game for Al Harrington" at 4:22 of the 4th, Harrington next seen at 1:58, after an
     Orlando substitution at 2:35, and the box gives him 37 minutes, not the 40.5 undoing it would). Counted over the Mac's ESPN cache: 422 whole substitutions
-    contradicted on both sides in 1.43 million (2002-03 to 2026-27), 13 in 2026-27's first 342 games."""
-    first, soon = _first_word(rest, team, team_of), _first_word(rest, team, team_of, to_next_sub=True)
+    contradicted on both sides in 1.43 million (2002-03 to 2026-27), 13 in 2026-27's first 342 games.
+
+    `tight=False` (B158): the man taken off may be seen on the floor any time before he is brought in again. That
+    reading is right more often than not, but not always (the Harrington case above), so parse_game takes it for a
+    batch only when ESPN's box minutes say so (see there)."""
+    first = _first_word(rest, team, team_of)
+    soon = _first_word(rest, team, team_of, to_next_sub=True) if tight else first
     cin = [a for a in sorted(five) if last.get(a) == "in" and first.get(a) == "off"]
     cout = [a for a in sorted(last) if last[a] == "out" and a not in five and soon.get(a) == "on"]
     if cin and len(cin) == len(cout):
         return (set(five) - set(cin)) | set(cout)
     return set(five)
+
+
+def _loose_five(five, last, rest, team, team_of):
+    """B158: the five the loose reading of _undo_contradicted (tight=False) gives, where the tight reading leaves the
+    batch's `five` as it is and the loose one does not; otherwise None (a tight undo stands as B156 made it)."""
+    if _undo_contradicted(five, last, rest, team, team_of) != set(five):
+        return None
+    loose = _undo_contradicted(five, last, rest, team, team_of, tight=False)
+    return loose if loose != set(five) else None
 
 
 def _complete_halves(net, last, whole, rest, team, team_of):
@@ -446,6 +461,52 @@ def _complete_halves(net, last, whole, rest, team, team_of):
         return set(net) | set(cand[:5 - len(net)]) if len(cand) >= 5 - len(net) else None
     cand = [a for a in sorted(net) if not (a in whole and last.get(a) == "in") and first.get(a) == "off"]
     return set(net) - set(cand) if len(cand) == len(net) - 5 else None
+
+
+def _entry_candidate(pplays, pi, x, team, five, team_of, orig):
+    """B158 (Dec 2026): a substitution ESPN did not log, from a man of `team` who acts (pplays[pi]) while the stints
+    have him off the floor (LAC at MIA, Dec 18 2026: Myron Gardner plays from 8:28 of the 2nd, rebounds, a three, a
+    goaltend, two steals and a block, and "Bam Adebayo enters the game for Myron Gardner" at 2:36, with no
+    substitution bringing him in; Bobby Portis, last seen at 9:51, was 24.1 stint minutes against the box's 14,
+    Gardner 5.8 against 13). Who went out: the one man of the five whom the period's later plays do not show on
+    the floor (he neither acts nor is taken out before he is brought in again). When: at the last dead ball (a
+    substitution by either team, or a timeout) since either man was last named, or, with none, at this play.
+    The man must be taken out later without being brought in, or act again before the period ends; a lone play
+    can be ESPN's mistake about who made it. -> ("entry", index in time order to insert before, period, clock,
+    team, in, out), or None when the plays do not settle it."""
+    rest = pplays[pi:]
+    acts, nxt = 0, None
+    for q in rest:
+        tid = int(q.get("tid") or 0)
+        if tid in BENCH_IDS:
+            continue
+        if tid == SUB_ID:
+            pair = sub_pair(q, [a for a in (q.get("ath") or []) if team_of.get(a) == team])
+            if pair is not None and x in pair:
+                nxt = "out" if pair[1] == x else "in"
+                break
+            continue
+        if x in (q.get("ath") or ()):
+            acts += 1
+    if nxt == "in" or (nxt is None and acts < 2):
+        return None
+    first = _first_word(rest, team, team_of)
+    gone = [m for m in sorted(five) if first.get(m) != "on"]
+    if len(gone) != 1:
+        return None
+    y = gone[0]
+    j0 = -1
+    for j in range(pi - 1, -1, -1):
+        q = pplays[j]
+        if int(q.get("tid") or 0) not in BENCH_IDS and (x in (q.get("ath") or ()) or y in (q.get("ath") or ())):
+            j0 = j
+            break
+    for j in range(pi - 1, j0, -1):
+        q = pplays[j]
+        if id(q) in orig and int(q.get("tid") or 0) in TIMEOUT_IDS | {SUB_ID}:
+            return ("entry", orig[id(q)] + 1, q["period"], q["clock"], team, x, y)
+    q = pplays[pi]
+    return ("entry", orig[id(q)], q["period"], q["clock"], team, x, y) if id(q) in orig else None
 
 
 def unsettled_halves(pg, tol=1.0):
@@ -683,8 +744,9 @@ def chronological(g):
     return sorted((p for i, p in enumerate(plays) if i not in drop), key=lambda p: (p["period"], -p["clock"]))
 
 
-def parse_game(g):
-    """Stints, per-player seconds and possessions, and shots for one normalized ESPN game.
+def _parse(g, fixes=frozenset()):
+    """Stints, per-player seconds and possessions, and shots for one normalized ESPN game, with the repairs
+    `fixes` (B158; see parse_game, which chooses them).
 
     Possessions are counted twice over, the way the NBA does:
       * once per team (`Tally["poss"]`, credited to the stint the possession ends in), which
@@ -711,6 +773,12 @@ def parse_game(g):
     # names the team making it, so both of its players are that team's. (Over the plays with each man under
     # one id: a second id for a man in the box is not a second man; see aliases.)
     plays = chronological(g)
+    orig = {id(p): i for i, p in enumerate(plays)}      # B158: a play's place in time order, the same in every parse
+    for k in sorted((k for k in fixes if k[0] == "entry"), reverse=True):
+        _, at, period_, clock_, team_, tin, tout = k    # B158: a substitution ESPN did not log, before plays[at]
+        plays.insert(at, {"tid": str(SUB_ID), "period": period_, "clock": clock_, "team": team_, "ath": [tin, tout],
+                          "text": "", "type": "Substitution", "shooting": False, "scoring": False, "pts_att": 0,
+                          "value": 0, "seq": None, "x": None, "y": None, "unlogged": True})
     for p in plays:
         if int(p.get("tid") or 0) == SUB_ID and p.get("team") in (g["home"], g["away"]):
             for a in (p.get("ath") or [])[:2]:
@@ -724,6 +792,8 @@ def parse_game(g):
 
     stints, shots = [], []
     unsettled = []                  # B155: (period, clock, team) of batches whose halves the plays don't settle
+    cands = []                      # B158: repairs the plays allow (parse_game asks the box which to make)
+    offacts = defaultdict(int)      # B158: team -> plays by its men while the stints have them off the floor
 
     def bump(eid, key, n=1):
         """His own count in the stint in progress: With/Without splits a player's box by stint."""
@@ -830,6 +900,7 @@ def parse_game(g):
 
         pplays = [x for x in plays if x["period"] == period]
         batched = set()                 # substitution plays already applied as part of a batch
+        flagged = set()                 # B158: men already offered as come in unlogged this period
         for pi, p in enumerate(pplays):
             tid = int(p["tid"] or 0)
             clock = p["clock"]
@@ -876,6 +947,12 @@ def parse_game(g):
                         five = _batch_five(on[t], subs, pplays[k:], t, team_of)
                     if five is not None:
                         new[t] = _undo_contradicted(five, last, pplays[k:], t, team_of)     # B156
+                        at = next((orig[id(q)] for q in pplays[pi:k] if id(q) in orig), None)
+                        loose = _loose_five(five, last, pplays[k:], t, team_of) if at is not None else None
+                        if loose is not None:                                            # B158
+                            cands.append(("loose", at, t))
+                            if ("loose", at, t) in fixes:
+                                new[t] = loose
                 if any(new[t] != on[t] for t in on):
                     on = new
                     cur.end = clock
@@ -883,6 +960,16 @@ def parse_game(g):
                     stints.append(cur)
                 continue
             cur.end = clock
+            if tid not in BENCH_IDS and tid not in END_PERIOD_IDS:
+                for a in p.get("ath") or ():
+                    ta = team_of.get(a)
+                    if ta in on and a not in on[ta]:        # B158: he acts, and the stints have him off
+                        offacts[ta] += 1
+                        if a not in flagged:
+                            flagged.add(a)
+                            c = _entry_candidate(pplays, pi, a, ta, on[ta], team_of, orig)
+                            if c is not None:
+                                cands.append(c)
             if tid not in END_PERIOD_IDS and team in teams:
                 touch()
             if is_heave(p):
@@ -1025,7 +1112,69 @@ def parse_game(g):
                 sec[a] += s.seconds
     return {"stints": stints, "shots": shots, "seconds": dict(sec), "team_of": team_of,
             "pcred": {k: tuple(v) for k, v in pcred.items()}, "ptal": dict(ptal),
-            "pall": {k: tuple(v) for k, v in pall.items()}, "unsettled": unsettled}
+            "pall": {k: tuple(v) for k, v in pall.items()}, "unsettled": unsettled,
+            "cands": cands, "offacts": dict(offacts)}
+
+
+REPAIR_MARGIN = 1.0     # B158: box minutes a repair must bring a team's men closer by, in all
+REPAIR_TRIES = 12       # B158: repairs tried in one game, at most
+
+
+def parse_game(g):
+    """Stints, per-player seconds and possessions, and shots for one normalized ESPN game (_parse), with the repairs
+    the plays allow and ESPN's box minutes confirm (B158, Dec 2026).
+
+    The plays allow two readings of some changes, and one reading of some changes ESPN never logged:
+      * ("loose", ...): a batch of substitutions that the later plays contradict on both sides, read as not having
+        happened even when a man it took off is next seen only after a later dead ball (_undo_contradicted with
+        tight=False). IND at WAS, Dec 10 2026, 12:00 of the 4th: "Anthony Davis enters the game for Kyshawn
+        George" and "Tre Johnson enters the game for Khris Middleton", then George plays on, Middleton is taken
+        out at 8:39, and Davis and Johnson are brought in at 8:06 and 6:59 (Davis 36.5 stint minutes against the
+        box's 33, George 30 against 36). PHX at DET, Dec 16 2026, 9:59 of the 1st: three Phoenix substitutions
+        that happen again later, the men they took off playing on (Dejounte Murray 20.2 against 25).
+      * ("entry", ...): a man who acts while the stints have him off came in for the one man of the five the
+        later plays do not show on (_entry_candidate; Myron Gardner, LAC at MIA, Dec 18 2026).
+    Each is made, one at a time in game order, only when it brings the team's men closer to ESPN's box minutes
+    by REPAIR_MARGIN minutes in all (the box rounds each man to the minute) and leaves no more of the team's
+    plays by men off the floor. "repairs": the ones made; "offacts": plays by men the stints have off, by team.
+
+    Measured Dec 2026 over the Mac's ESPN cache (31,244 games, 2002-03 to 2026-27, against #223's parser): 811
+    repairs in 720 games (787 men who came in unlogged, 24 loose readings; 616 of the games in 2002-03 to 2005-06,
+    75 in 2012-13). 1,734 player-games move: 1,703 closer to the box, 27 further (10 by more than a minute; Jarron
+    Collins, UTA, Dec 21 2003, from 7 under to 8.7 over while Greg Ostertag goes from 15.9 over to 0.2), no game
+    further in all. Minutes off the box in those games, 9,448 to 1,721; plays by men off the floor, 7,046 to 2,662;
+    player-games more than 3 minutes off, 7,769 to 6,576 (most of the rest are 2002-03 games whose plays ESPN has
+    only in part). Parsing takes 7% longer."""
+    pg = _parse(g)
+    if pg["cands"]:
+        box = [(b["eid"], b.get("team"), b.get("min")) for b in without_repeats(g).get("players") or ()]
+
+        def err(x, team):
+            mins = [(e, m) for e, t, m in box if t == team]
+            if not any(m for _, m in mins):
+                return None             # no box minutes to ask
+            return sum(abs((x["seconds"].get(e, 0) or 0) / 60 - (m or 0)) for e, m in mins)
+
+        fixes, tried = frozenset(), set()
+        while len(tried) < REPAIR_TRIES:
+            todo = [c for c in pg["cands"] if c not in tried and c not in fixes]
+            if not todo:
+                break
+            c = todo[0]
+            tried.add(c)
+            team = c[2] if c[0] == "loose" else c[4]
+            before = err(pg, team)
+            if before is None:
+                continue
+            trial = _parse(g, fixes | {c})
+            if err(trial, team) <= before - REPAIR_MARGIN and \
+                    trial["offacts"].get(team, 0) <= pg["offacts"].get(team, 0):
+                fixes, pg = fixes | {c}, trial
+        pg["repairs"] = sorted(fixes)
+    else:
+        pg["repairs"] = []
+    del pg["cands"]
+    return pg
 
 
 def _copy(t):

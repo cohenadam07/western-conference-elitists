@@ -475,6 +475,10 @@ def minutes_gate(tables, alarm):
     are wrong somewhere in his game, and his play-by-play stats, on/off and lineups with them. Published either
     way; a failure of the check itself is an alarm too."""
     try:
+        fixed = [pg for pg in tables.parsed if pg.get("repairs")]
+        if fixed:       # B158: changes the plays allow, made where ESPN's box minutes agree
+            print(f"  substitutions read again where ESPN's box agrees (B158): {sum(len(pg['repairs']) for pg in fixed)}"
+                  f" in {len(fixed)} game(s)")
         gaps = [x for pg in tables.parsed for x in T.minutes_gaps(pg)]
         if gaps:
             alarm(f"{len(gaps)} player-game(s) whose stint minutes miss ESPN's box by more than 3 minutes: " + "; ".join(
