@@ -866,14 +866,79 @@ def by_title(coaches):
     return out
 
 
+#  B168 (Dec 2026): a birthdate that makes the man too young for his seasons. Two causes, in the registry's own rows:
+#  ESPN's dateOfBirth gives seven of today's head coaches a birth in 2003 or 2004 (Mike Morrell, UNC Asheville from
+#  2018-19, showed "first head job at 14.9"; Matt McKillop, Jack Castleberry, Grant Billmeier, Dru Joyce III, Chris
+#  Acker, Clint Allard), and a program list's link can lead to a namesake's article (Mississippi State's 1970-71 cell
+#  "Kermit Davis Sr" links his son's, born 1959; Vanderbilt's 1903-04 "J. Hamilton" links A. W. Hamilton, born 1980).
+#  ESPN's coach records cover 2013-14 on, when no D1 head coach was under 22; the articles cover 1895 on, when a
+#  student of 18 to 21 coached some teams, so their bar is lower.
+ESPN_YOUNGEST, ARTICLE_YOUNGEST = 22, 17
+
+
+def birth_year(born):
+    m = re.match(r"\s*(\d{4})", str(born or ""))
+    return int(m.group(1)) if m else None
+
+
+def too_young(reg, bio=None):
+    """reg with B168's birthdates put right, in place. -> reg; reg["young"] lists what changed.
+
+    1. A birthdate that is not his article's (ESPN's) and makes him under ESPN_YOUNGEST at his first head season is
+       not used: born is None, so the page shows no birthdate and no age at his first job. The birthplace stays.
+    2. A head season that starts before his article's man was ARTICLE_YOUNGEST belongs to another man: it moves to the
+       one other coach at that team the season's name could be (same name key, not too young for it), or to the
+       name's own id with the team's, as any unlinked row of the registry has."""
+    co, bio = reg["coaches"], bio or {}
+    first = {}
+    for k, rs in reg["seasons"].items():
+        for r in rs:
+            s = k.split("|", 1)[1]
+            first[r["coach"]] = min(first.get(r["coach"], s), s)
+    young = []
+    for cid, c in sorted(co.items()):
+        y, own = birth_year(c.get("born")), (bio.get(c.get("wiki") or "") or {}).get("born")
+        if y and first.get(cid) and c.get("born") != own and int(first[cid][:4]) - y < ESPN_YOUNGEST:
+            young.append(dict(coach=cid, why="ESPN's birthdate makes him under 22 at his first head season", born=c["born"], first=first[cid]))
+            c["born"] = None
+
+    def later(cid, s):
+        b = birth_year((co.get(cid) or {}).get("born"))
+        return bool(b) and int(s[:4]) - b < ARTICLE_YOUNGEST
+
+    lost = defaultdict(set)
+    for k in sorted(reg["seasons"]):
+        t, s = k.split("|", 1)
+        for r in reg["seasons"][k]:
+            if not later(r["coach"], s):
+                continue
+            name = r.get("name") or co[r["coach"]]["name"]
+            ids = sorted(c for c, x in co.items() if c != r["coach"] and t in (x.get("teams") or []) and nkey(x["name"]) == nkey(name) and not later(c, s))
+            new = ids[0] if len(ids) == 1 else slug(name) + "-" + t
+            if new not in co:
+                co[new] = dict(id=new, name=name, wiki=None, wiki_url=None, born=None, birthplace=None, espn=None, teams=[t])
+            elif t not in co[new]["teams"]:
+                co[new]["teams"] = list(co[new]["teams"]) + [t]
+            young.append(dict(coach=r["coach"], why="a season before his article's man was 17", season=k, name=name, to=new))
+            lost[r["coach"]].add(new)
+            r["coach"] = new
+    left = {r["coach"] for rs in reg["seasons"].values() for r in rs}
+    for old, to in sorted(lost.items()):
+        if old not in left and len(to) == 1:          # every season of the id went to one man: the old address forwards
+            reg.setdefault("moved", {})[old] = next(iter(to))   # (walter-davis-basketball, the NBA player's article)
+    reg["young"] = young
+    return reg
+
+
 def load():
     reg = json.load(open(os.path.join(OUT, "registry.json")))
     bp = os.path.join(OUT, "wiki", "coaches.json")
-    moved, held = moves(reg, json.load(open(bp))) if os.path.exists(bp) else ({}, [])
+    bio = json.load(open(bp)) if os.path.exists(bp) else {}
+    moved, held = moves(reg, bio) if bio else ({}, [])
     if moved:
         reg = apply_moves(reg, moved)
     reg["moved"], reg["moved_held"] = moved, held
-    return clean(reg)
+    return clean(too_young(reg, bio))
 
 
 if __name__ == "__main__":

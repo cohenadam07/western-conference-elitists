@@ -75,6 +75,59 @@ class ASchoolIsNotAPerson(unittest.TestCase):
         self.assertIn("niagara-university-purple-eagles", r["removed"])
         self.assertEqual(r["seasons"]["315|2004-05"][0]["coach"], "joe-mihalich")
 
+class TooYoung(unittest.TestCase):
+    """B168: the registry's own rows (Dec 20 2026). ESPN gave Mike Morrell (UNC Asheville head coach from 2018-19) a
+    birth on 2003-11-24, so his card said "first head job at 14.9"; Mississippi State's list links its 1970-71 cell
+    "Kermit Davis Sr" to his son's article (born 1959)."""
+    BIO = {"Mike Morrell (basketball)": dict(born=None), "Kermit Davis": dict(born="1959-12-14"), "Kermit Davis Sr.": dict(born=None),
+           "Phelps Darby": dict(born="1881-10-17"), "Sonny Allen": dict(born="1936-03-08")}
+
+    def reg(self):
+        cs = [dict(coach("mike-morrell-basketball", "Mike Morrell", ["2427"]), wiki="Mike Morrell (basketball)", born="2003-11-24", birthplace="Elizabethton, TN, USA"),
+              dict(coach("kermit-davis", "Kermit Davis", ["344", "145"]), wiki="Kermit Davis", born="1959-12-14"),
+              dict(coach("kermit-davis-sr", "Kermit Davis Sr.", ["344"]), wiki="Kermit Davis Sr."),
+              dict(coach("phelps-darby", "Phelps Darby", ["84"]), wiki="Phelps Darby", born="1881-10-17"),
+              dict(coach("sonny-allen", "Sonny Allen", ["2674", "2309"]), wiki="Sonny Allen", born="1936-03-08")]
+        return reg(cs, {"2427|2018-19": [row("mike-morrell-basketball", "Mike Morrell", 4, 27, sources=("espn", "infobox"))],
+                        "344|1970-71": [row("kermit-davis", "Kermit Davis Sr")],
+                        "344|1971-72": [row("kermit-davis-sr", "Kermit Davis Sr.", 12, 14)],
+                        "145|2018-19": [row("kermit-davis", "Kermit Davis", 20, 13)],
+                        "84|1901-02": [row("phelps-darby", "Phelps Darby", 4, 4)],
+                        "2674|1949-50": [row("sonny-allen", "Sonny Allen", 15, 8)],
+                        "2309|1975-76": [row("sonny-allen", "Sonny Allen", 15, 11)]})
+
+    def test_espns_birthdate_that_makes_him_a_boy_is_not_used(self):
+        r = RG.too_young(self.reg(), self.BIO)
+        self.assertIsNone(r["coaches"]["mike-morrell-basketball"]["born"])
+        self.assertEqual(r["coaches"]["mike-morrell-basketball"]["birthplace"], "Elizabethton, TN, USA")
+        self.assertEqual(r["seasons"]["2427|2018-19"][0]["coach"], "mike-morrell-basketball")       # his seasons stay his
+
+    def test_his_articles_birthdate_is_kept(self):
+        r = RG.too_young(self.reg(), self.BIO)
+        self.assertEqual(r["coaches"]["kermit-davis"]["born"], "1959-12-14")
+        self.assertEqual(r["coaches"]["phelps-darby"]["born"], "1881-10-17")
+
+    def test_a_season_before_the_articles_man_was_17_goes_to_the_other_man(self):
+        r = RG.too_young(self.reg(), self.BIO)
+        self.assertEqual(r["seasons"]["344|1970-71"][0]["coach"], "kermit-davis-sr")              # the one other Kermit Davis there
+        self.assertEqual(r["seasons"]["145|2018-19"][0]["coach"], "kermit-davis")                 # the son's own seasons stay
+        self.assertEqual(r["seasons"]["2674|1949-50"][0]["coach"], "sonny-allen-2674")            # no other: the name's own id
+        self.assertEqual(r["coaches"]["sonny-allen-2674"]["teams"], ["2674"])
+        self.assertIsNone(r["coaches"]["sonny-allen-2674"]["wiki"])
+        self.assertEqual(r.get("moved", {}), {})          # Kermit Davis and Sonny Allen keep other seasons: no forward
+
+    def test_an_id_that_loses_every_season_forwards(self):
+        r = reg([dict(coach("walter-davis-basketball", "Walter Davis", ["12"]), wiki="Walter Davis (basketball)", born="1954-09-09")],
+                {"12|1924-25": [row("walter-davis-basketball", "Walter Davis", 7, 4)]})
+        RG.too_young(r, {"Walter Davis (basketball)": dict(born="1954-09-09")})
+        self.assertEqual(r["seasons"]["12|1924-25"][0]["coach"], "walter-davis-12")
+        self.assertEqual(r["moved"], {"walter-davis-basketball": "walter-davis-12"})
+
+    def test_a_student_coach_of_20_stays(self):
+        r = RG.too_young(self.reg(), self.BIO)                                                     # Indiana 1901-02, born 1881
+        self.assertEqual(r["seasons"]["84|1901-02"][0]["coach"], "phelps-darby")
+        self.assertEqual(len(r["young"]), 3)
+
 class Names(unittest.TestCase):
     def test_a_college_after_the_name_goes(self):
         self.assertEqual(RG.drop_school("Duane Klueh (Indiana State)"), "Duane Klueh")

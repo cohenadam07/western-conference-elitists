@@ -88,6 +88,12 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   Lamar's old name) or a link's leftover brackets ("Normal School ]]" at Western Kentucky). Those seasons keep their
   record with no coach on record, as B128's "Lamar Cardinals" did. The rule reads the name without a bracketed part at
   its end, so "Duane Klueh (Indiana State)" stays a man.
+- **A birthdate can't make a coach a boy** (B168, Dec 2026). ESPN's dateOfBirth gave seven of today's head coaches a
+  birth in 2003 or 2004 (Mike Morrell's card said "first head job at 14.9"), and a program list's link can lead to a
+  namesake's article (A. W. Hamilton, born 1980, had Vanderbilt's 1903-04: "first head job at -77.0"). `too_young`
+  at `load()` drops a birthdate that is not his article's when it makes him under 22 at his first head season, and
+  moves a head season that starts before his article's man was 17 to the one other coach of that name at the team,
+  else to the name's own id with the team's. An id left with no season forwards to where they went.
 - **Player rates are not fully schedule-adjusted**, so the roster model carries each returning or transferring
   player's old team's net beside his rate (R² .62 to .74). For a returner that includes last season's team.
 - **No CBBD row leaves the Mac.** `public/cbcs` and the cloud bundle carry WCE's numbers only; the check scans
