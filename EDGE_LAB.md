@@ -49,6 +49,18 @@ than 10¢ or priced outside 5–95¢ are never bet. Every bet risks one unit, fe
   about 1.5 to 1.7¢ a bet, roughly the size of every arm's pre-fee CLV, so several arms read as
   graduated that were not ahead after paying Kalshi. Each experiment now shows its standing both
   ways for the record.) Resting-order twins are scored the same way with the maker fee.
+- **Dollar score (Dec 2026).** Beside the CLV verdict: for every bet that won or lost, what the
+  contract paid (1 or 0) minus its price minus Kalshi's fee, averaged per contract. It doesn't
+  need the closing price to be fair, which CLV does, but it is far noisier. Bets in one game move
+  together, so its standard error groups bets by game. Voids are left out. It is shown with its
+  own reading (`dollarStanding`: collecting, not proven, losing at t of -2 or less, clears the
+  bar) and does **not** decide who graduates. Unlike ROI, it weighs every contract the same
+  rather than every dollar, so the two can differ.
+- **Do bigger edges do better?** The same score for bets grouped by the edge the arm claimed
+  (under 3¢, 3 to 5, 5 to 8, 8 to 12, 12 or more), plus the slope: cents earned per extra cent
+  claimed. 1 means edges are worth what they claim, 0 means their size says nothing. Games settled
+  before this existed are worked out once from their stored bets into `wce:edge:outcome`; until
+  that finishes, `status.outcomePending` is above zero and the page says the score is partial.
 - **Market move and spread paid.** CLV splits into two parts: the **spread paid** (the ask
   minus the mid when the bet was made, which every taker pays) and the **market move** (the
   mid at tip-off minus the mid when the bet was made, for the side taken). CLV = market move −
