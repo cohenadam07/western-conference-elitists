@@ -85,7 +85,9 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   there, joins him (20 on Dec 20 2026: Don Eddy's 12 Eastern Illinois seasons, Jimmy Needles's ten as "James
   Needles", Herb McQuillan, J. W. Stewart); otherwise only the seasons move (Bethune-Cookman's 2002-03 to 2009-10,
   "Clifford Reed Jr.", from the id of Oregon State's 1910-11 Clifford Reed to Clifford Reed's). A stint's school is
-  matched by name ("Bethune–Cookman", "St. Ignatius (CA) / San Francisco").
+  matched by name ("Bethune–Cookman", "St. Ignatius (CA) / San Francisco"). An id does not join him whole when what it
+  keeps falls in a season he already has at another school (Iowa's 1906-07 "John Griffith", while John G. Griffith's
+  article has him at Idaho; Iowa's 1908-09 and 1909-10 move by the season).
 - **Three more ways one man is listed twice** (B178, Dec 2026). In `twice_moves()`, a title with no biography (and no
   other title's article) reads as no link when the other title has one: Chattanooga's 1915-16 "John Spiegel" joins
   Johnny Spiegel, whose article gives that season. Two unlinked spellings at one program whose seasons there are all
