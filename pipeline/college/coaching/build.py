@@ -369,7 +369,15 @@ def pass_one(s, I):
         tn = c.get("tournament")
         if tn is not None:
             put(c["values"], "ncaa_rate", 100.0 if tn.get("seed") else 0.0, 1)
-    # percentiles
+    rank_season(B)
+    B["data"]["roster_moves"] = data_roster(s, I)
+    return B
+
+
+def rank_season(B):
+    """A season's percentiles, pools and medians over its coach-team-seasons, in place: pass one's last step, and
+    again on a stored bundle that lost some of them (drop_removed, B162)."""
+    s = B["season"]
     games = {k: c["g"] for k, c in B["cts"].items()}
     vals = {k: c["values"] for k, c in B["cts"].items()}
     pools = {}
@@ -393,8 +401,6 @@ def pass_one(s, I):
         if xs:
             med[key] = round(statistics.median(xs), 3)
     B["league"].update(pools=pools, median=med)
-    B["data"]["roster_moves"] = data_roster(s, I)
-    return B
 
 
 def put(v, key, val, n):
@@ -661,7 +667,13 @@ def drop_removed(b):
     "Chris Holtmann/Jake Diebler", Ohio State 2023-24), until its season is built again."""
     if not REMOVED:
         return b
+    n = len(b["cts"])
     b["cts"] = {k: v for k, v in b["cts"].items() if k[1] not in REMOVED}
+    if len(b["cts"]) < n:
+        # B162 (Dec 2026): the season's percentiles were ranked with them in the pool ("Lamar Cardinals" 2019-20 was
+        # one of 2019-20's coaches), so every coach's stored percentile there could be a point off the published values
+        # and the pools counted a man who never existed. Ranked again, as pass one does, without them.
+        rank_season(b)
     for by in (b.get("tfiles") or {}).values():
         for c in [c for c in by if c in REMOVED]:
             del by[c]
