@@ -452,6 +452,24 @@ class OtherTable(unittest.TestCase):
         self.assertEqual([x["coach"] for x in r["seasons"]["2739|1982-83"]], ["dick-lien-2739", "an-interim"])
 
 
+class NonD1(unittest.TestCase):
+    def test_a_non_d1_teams_seasons_go(self):
+        # B185: Dave Bliss's Southwestern Christian ("3238", no name on the site), 2019-20 0-1 in 1 game, beside his New
+        # Mexico 1988-89; Del Harris's 2025-26 at "185", 0-1, his only season. The game ids are made up.
+        r = dict(names={"167": dict(name="New Mexico")},
+                 coaches={"dave-bliss": coach("dave-bliss", "Dave Bliss", ["167", "3238"]), "del-harris-185": coach("del-harris-185", "Del Harris", ["185"])},
+                 seasons={"167|1988-89": [row("dave-bliss", "Dave Bliss", sources=("program", "yearly"))],
+                          "3238|2019-20": [row("dave-bliss", "Dave Bliss", 0, 1, sources=("espn",), games=["2019-11-05", "2019-11-05", 1, 0, 1])],
+                          "185|2025-26": [row("del-harris-185", "Del Harris", 0, 1, sources=("espn",))]},
+                 who={"2019-20": {"g1": {"3238": "dave-bliss", "167": "x"}}})
+        self.assertEqual(RG.non_d1(r), ["185|2025-26", "3238|2019-20"])
+        self.assertEqual(list(r["seasons"]), ["167|1988-89"])
+        self.assertEqual(r["who"]["2019-20"]["g1"], {"167": "x"})
+        self.assertEqual(r["coaches"]["dave-bliss"]["teams"], ["167"])
+        self.assertNotIn("del-harris-185", r["coaches"])
+        self.assertEqual(r["removed"]["del-harris-185"]["why"], "a non-D1 team's coach")
+
+
 class WhoFollows(unittest.TestCase):
     def test_a_game_goes_to_its_seasons_one_coach(self):
         # B183: Bethune-Cookman (2065) 2009-10, Clifford Reed's alone by B177, kept its games under Oregon State's
@@ -559,6 +577,25 @@ class Build(unittest.TestCase):
         self.assertEqual(b["cts"][("2065", "clifford-reed")]["coach"], "clifford-reed")
         self.assertEqual(b["tfiles"]["2065"], {"clifford-reed": {"a": 1}})
         self.assertEqual([r[3] for r in b["data"]["games"]["rows"]], ["clifford-reed", "joe-mihalich"])
+
+    def test_a_non_d1_teams_stored_season_goes(self):
+        # B185: Dave Bliss's 2025-26 at Southwestern Christian ("3238"), 3 games, unranked; New Mexico's (167) entry stays
+        B = self.B
+        B.D1_TEAMS.clear(); B.D1_TEAMS.update({"167"})
+        unit = {"g": 3, "values": {}, "ranked": False}
+        b = dict(season="2025-26", league={"pools": {"winpct": 7}}, cts={("3238", "dave-bliss"): dict(unit), ("167", "x"): dict(unit, g=30, ranked=True, pct={"winpct": 50})},
+                 tfiles={"3238": {"dave-bliss": {}}, "167": {"x": {}}},
+                 data=dict(games=dict(cols=["season", "gid", "team", "coach"], rows=[["2025-26", "g1", "3238", "dave-bliss"], ["2025-26", "g1", "167", "x"]])))
+        try:
+            got = B.drop_non_d1(b)
+        finally:
+            B.D1_TEAMS.clear()
+        self.assertEqual(got, [("3238", "dave-bliss")])
+        self.assertEqual(list(b["cts"]), [("167", "x")])
+        self.assertEqual(list(b["tfiles"]), ["167"])
+        self.assertEqual([r[3] for r in b["data"]["games"]["rows"]], [None, "x"])
+        self.assertEqual(b["cts"][("167", "x")]["pct"], {"winpct": 50})          # nobody ranked went: not ranked again
+        self.assertEqual(b["league"]["pools"]["winpct"], 7)
 
     def test_a_season_with_two_coaches_is_left(self):
         # Ohio State (194) 2023-24: Chris Holtmann and Jake Diebler, the cut unknown; one stored entry under the id of

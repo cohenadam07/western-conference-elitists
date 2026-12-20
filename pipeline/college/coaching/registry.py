@@ -1367,6 +1367,35 @@ def coach_list_fill(reg, progs):
     return done
 
 
+def non_d1(reg):
+    """B185 (Dec 2026): a season at a team the site has no name for is a non-D1 team's, from ESPN's coach list of the
+    teams that played a D1 team (the Data Room's games call each of them "Non-D1"): Dave Bliss's Southwestern Christian
+    stood on his card as "3238", 2019-20 to 2026-27, 0-1 to 0-3 a season, and Chris Beard's 2013-14 at Angelo State as
+    1-1. build.carry_current drops such a team for the season in progress only (B110). Its rows go, and its games' coach;
+    a coach left with no season is removed. -> [team|season gone]"""
+    names = reg.get("names") or {}
+    if not names:
+        return []
+    gone = sorted(k for k in reg["seasons"] if k.split("|", 1)[0] not in names)
+    hit = set()
+    for k in gone:
+        hit |= {r["coach"] for r in reg["seasons"].pop(k)}
+    for gm in reg.get("who", {}).values():
+        for tm in gm.values():
+            for t in [t for t in tm if t not in names]:
+                del tm[t]
+    have = {r["coach"] for rows in reg["seasons"].values() for r in rows}
+    co, removed = reg["coaches"], reg.setdefault("removed", {})
+    for cid in sorted(hit & set(co)):
+        if cid not in have:
+            removed[cid] = dict(name=co[cid]["name"], why="a non-D1 team's coach")
+            del co[cid]
+        else:
+            co[cid]["teams"] = [t for t in co[cid].get("teams") or [] if t in names]
+    reg["non_d1"] = gone
+    return gone
+
+
 def who_follows(reg):
     """B183 (Dec 2026): each game's coach (reg["who"]) is one of its team-season's coaches. The fixes in load() move
     and drop rows; a whole id they fold into another moves in who with remap_text, but a row moved a season at a time
@@ -1406,6 +1435,7 @@ def load():
         moved.update(whole)
     reg["moved"], reg["moved_held"], reg["stint_rows"] = moved, held, [dict(season=k, id=x, to=y) for k, x, y in part]
     reg = clean(too_young(reg, bio))
+    non_d1(reg)
     pp = os.path.join(OUT, "wiki", "programs.json")
     progs = json.load(open(pp)) if os.path.exists(pp) else {}
     other_table(reg, progs)

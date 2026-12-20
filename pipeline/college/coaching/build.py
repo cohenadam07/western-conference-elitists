@@ -176,6 +176,7 @@ def inputs():
     MOVED.clear(); MOVED.update(I["reg"].get("moved") or {})
     REMOVED.clear(); REMOVED.update(I["reg"].get("removed") or {})
     ONE_COACH.clear(); ONE_COACH.update(one_coach(I["reg"]))
+    D1_TEAMS.clear(); D1_TEAMS.update(I["reg"].get("names") or {})
     I["changes"] = CH.apply(I["reg"])
     I["carried"] = carry_current(I["reg"], I["changes"])
     I["R"] = RS.load()
@@ -660,6 +661,32 @@ def save_bundle(B):
 MOVED = {}          # registry.load()'s old id -> kept id (B108), applied to every stored bundle
 REMOVED = set()     # registry.load()'s ids that name no person or two men (B128), taken out of every stored bundle
 ONE_COACH = {}      # (season, team) -> the one coach registry.load() gives that team-season (B183)
+D1_TEAMS = set()    # the teams the site has a name for (B185): a stored coach-team-season at any other is a non-D1 team's
+
+
+def drop_non_d1(b):
+    """B185 (Dec 2026): a stored bundle without its non-D1 teams' coach-team-seasons (Dave Bliss's Southwestern
+    Christian, "3238"; registry.non_d1), in place, with their team files; their Data Room rows keep the games with no
+    coach on record, as drop_removed does. Each played 1 to 5 games against D1 teams a season, too few to be ranked,
+    so the season is ranked again only if one was. -> [(team, coach)]"""
+    if not D1_TEAMS:
+        return []
+    out = sorted(k for k in b["cts"] if k[0] not in D1_TEAMS)
+    ranked = any(b["cts"][k].get("ranked") for k in out)
+    for k in out:
+        del b["cts"][k]
+    for t in [t for t in (b.get("tfiles") or {}) if t not in D1_TEAMS]:
+        del b["tfiles"][t]
+    for d in (b.get("data") or {}).values():
+        cols = d.get("cols") or []
+        if "coach" in cols and "team" in cols:
+            i, j = cols.index("coach"), cols.index("team")
+            for row in d["rows"]:
+                if row[j] not in D1_TEAMS:
+                    row[i] = None
+    if ranked:
+        rank_season(b)
+    return out
 
 
 def one_coach(reg):
@@ -735,6 +762,7 @@ def load_bundle(s):
     b["cts"] = {tuple(k.split("|", 1)): v for k, v in b["cts"].items()}
     if ONE_COACH:
         follow_rows(b)
+    drop_non_d1(b)
     return drop_removed(b)
 
 
