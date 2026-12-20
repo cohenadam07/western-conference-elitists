@@ -122,8 +122,24 @@ def joined(name):
     """The two men of 'Chris Holtmann/Jake Diebler' (B128): a program list that gives one cell to a season's two
     coaches. B166: 'A & B' and 'A and B' too, which stood as one man in 7 cells ("Fred McCall & Danny Roberts" with
     Campbell's 20-10 of 1968-69, "Shawn Forrest and Al Grushkin" at Arkansas State). -> [names] or None."""
-    parts = [p.strip() for p in JOIN.split(drop_school(name))]
+    n = drop_school(name)
+    parts = [p.strip() for p in JOIN.split(n)]
+    if len(parts) < 2 and "," in n:
+        # B172: a comma between two full names (Drexel's 1907-08 "Walter S. Brokaw, F. Bennett" and 1908-09
+        # "F. Bennett, G. Doughty" stood as two men who never existed), not before a suffix ("Joe Dean, Jr.")
+        cp = [p.strip() for p in n.split(",")]
+        if all(len(p.split()) >= 2 for p in cp):
+            parts = cp
     return parts if len(parts) >= 2 and all(parts) else None
+
+
+SUFFIX = re.compile(r"^(jr|sr|ii|iii|iv)\.?$", re.I)
+
+
+def unreverse(name):
+    """'Mitchell, Frederick' -> 'Frederick Mitchell' (B172: Oakland's list gives its 1978-79 coach surname first)."""
+    m = re.fullmatch(r"([A-Z][A-Za-z'\-]+),\s*([A-Z][A-Za-z'\-]+\.?)", (name or "").strip())
+    return f"{m.group(2)} {m.group(1)}" if m and not SUFFIX.match(m.group(2)) else name
 
 
 def linked_name(c):
@@ -165,7 +181,7 @@ def clean(reg):
             n = r.get("name") or (co.get(r["coach"]) or {}).get("name") or ""
             parts = None if not_a_person(n, names.get(t)) else joined(n)
             if parts is None and not not_a_person(n, names.get(t)):
-                out.append(r)
+                out.append(dict(r, name=unreverse(r["name"])) if r.get("name") and unreverse(r["name"]) != r["name"] else r)
                 continue
             men = []
             own = linked_name(co.get(r["coach"])).lower()
@@ -223,7 +239,7 @@ def clean(reg):
             removed[cid] = dict(name=c["name"], why="two men in one name" if joined(c["name"]) else "names no person")
             del co[cid]
             continue
-        new = drop_school(c["name"])
+        new = unreverse(drop_school(c["name"]))
         if bad and has.get(cid):
             good = [drop_school(x) for x in has[cid] if not not_a_person(x) and not joined(x)]
             new = max(sorted(set(good)), key=good.count) if good else new

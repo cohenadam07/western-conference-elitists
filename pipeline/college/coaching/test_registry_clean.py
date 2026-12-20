@@ -292,6 +292,45 @@ class Clean(unittest.TestCase):
         self.assertEqual(r["cleaned"], dict(uncoached_rows=0, split=0, left_out=0, duplicates=0, removed=0, renamed=0))
 
 
+class CommasInNames(unittest.TestCase):
+    """B172: Drexel's list gives two seasons to two men in one cell joined by a comma, and Oakland's gives its 1978-79
+    coach surname first (the registry, Dec 20 2026)."""
+
+    def test_a_comma_between_two_full_names_is_two_men(self):
+        self.assertEqual(RG.joined("Walter S. Brokaw, F. Bennett"), ["Walter S. Brokaw", "F. Bennett"])
+        self.assertEqual(RG.joined("F. Bennett, G. Doughty"), ["F. Bennett", "G. Doughty"])
+
+    def test_a_comma_before_a_suffix_or_a_given_name_is_one_man(self):
+        for n in ("Joe Dean, Jr.", "John Thompson, Jr.", "Mitchell, Frederick"):
+            self.assertIsNone(RG.joined(n), n)
+
+    def test_surname_first_is_turned_around(self):
+        self.assertEqual(RG.unreverse("Mitchell, Frederick"), "Frederick Mitchell")
+        self.assertEqual(RG.unreverse("Joe Dean, Jr."), "Joe Dean, Jr.")
+        self.assertEqual(RG.unreverse("Smith, Jr."), "Smith, Jr.")
+
+    def test_drexel(self):
+        NAMES["2182"] = dict(name="Drexel", full="Drexel Dragons")
+        r = reg([coach("walter-s-brokaw-2182", "Walter S. Brokaw", ["2182"]),
+                 coach("walter-s-brokaw-f-bennett-2182", "Walter S. Brokaw, F. Bennett", ["2182"]),
+                 coach("f-bennett-g-doughty-2182", "F. Bennett, G. Doughty", ["2182"])],
+                {"2182|1906-07": [row("walter-s-brokaw-2182", "Walter S. Brokaw", 10, 3)],
+                 "2182|1907-08": [row("walter-s-brokaw-f-bennett-2182", "Walter S. Brokaw, F. Bennett")],
+                 "2182|1908-09": [row("f-bennett-g-doughty-2182", "F. Bennett, G. Doughty")]})
+        out = RG.clean(r)
+        self.assertEqual([(x["coach"], x.get("split_unknown")) for x in out["seasons"]["2182|1907-08"]], [("walter-s-brokaw-2182", True)])
+        self.assertFalse(out["seasons"].get("2182|1908-09"))
+        self.assertEqual(out["uncoached"]["2182|1908-09"][0]["why"], "two men in one name")
+        self.assertEqual(sorted(out["removed"]), ["f-bennett-g-doughty-2182", "walter-s-brokaw-f-bennett-2182"])
+
+    def test_oakland(self):
+        r = reg([coach("mitchell-frederick-2473", "Mitchell, Frederick", ["2473"])],
+                {"2473|1978-79": [row("mitchell-frederick-2473", "Mitchell, Frederick", 12, 15)]})
+        out = RG.clean(r)
+        self.assertEqual(out["coaches"]["mitchell-frederick-2473"]["name"], "Frederick Mitchell")
+        self.assertEqual([(x["name"], x["w"], x["l"]) for x in out["seasons"]["2473|1978-79"]], [("Frederick Mitchell", 12, 15)])
+
+
 class Build(unittest.TestCase):
     def setUp(self):
         import importlib.util           # by path: rosters puts pipeline/college, with College Savant's own build.py, first
