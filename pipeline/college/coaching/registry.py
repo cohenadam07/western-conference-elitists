@@ -1244,6 +1244,26 @@ def coach_list_fill(reg, progs):
     return done
 
 
+def who_follows(reg):
+    """B183 (Dec 2026): each game's coach (reg["who"]) is one of its team-season's coaches. The fixes in load() move
+    and drop rows; a whole id they fold into another moves in who with remap_text, but a row moved a season at a time
+    or taken away left its games with the id it had: Bethune-Cookman's 2002-03 to 2009-10, Clifford Reed's by his
+    article (B177), stood under the id of Oregon State's 1910-11 Clifford Reed. A game whose coach no longer coaches
+    its team that season goes to the season's one coach when it has one; with two or none it is left as it is (the
+    build keeps a removed id's games with no coach on record). -> {team|season: [old id, new id, games]}"""
+    fixed = {}
+    for s, gm in reg["who"].items():
+        for gid, tm in gm.items():
+            for t, c in tm.items():
+                rows = reg["seasons"].get(f"{t}|{s}") or []
+                if len(rows) == 1 and rows[0]["coach"] != c:
+                    tm[t] = rows[0]["coach"]
+                    f = fixed.setdefault(f"{t}|{s}", [c, rows[0]["coach"], 0])
+                    f[2] += 1
+    reg["who_follows"] = fixed
+    return fixed
+
+
 def load():
     reg = json.load(open(os.path.join(OUT, "registry.json")))
     bp = os.path.join(OUT, "wiki", "coaches.json")
@@ -1267,6 +1287,7 @@ def load():
     progs = json.load(open(pp)) if os.path.exists(pp) else {}
     other_table(reg, progs)
     coach_list_fill(reg, progs)
+    who_follows(reg)
     return reg
 
 

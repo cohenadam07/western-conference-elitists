@@ -78,6 +78,13 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   team when they never share a season and its seasons sit within `PLAIN_GAP` (2) of his, or inside a head stint at the
   program in his biography. Anything else is held in `moved_held`. `registry.py` writes the same file every run: the
   name match used to pick between the two ids in set order.
+- **A season's games and stats follow its rows** (B183, Dec 2026). A fix that moves a season a time (B177, B179) or
+  takes a row away leaves the id in two places it never reached: `who` (each game's coach) and the stored bundles'
+  coach-team-seasons, keyed by id. `who_follows()`, last in `load()`, gives a game whose coach no longer coaches its
+  team that season to the season's one coach; `build.follow_rows()`, in `load_bundle()` before `drop_removed()`, does
+  the same for a stored coach-team-season, its team file and its Data Room rows. Bethune-Cookman's 2009-10 stats had
+  stood on Oregon State's 1910-11 Clifford Reed. A season with two coaches or none is left (Ohio State 2023-24, Lamar
+  2019-20 to 2021-22): a bundle cannot split its games again.
 - **A season his own article gives him is his** (B177, Dec 2026). `stint_rows()`, in `load()` after the moves: a
   season inside a head-coaching stint the coach's own article gives, at that team, under his name or another form
   of it (B164's forms, his title's, or a given name one letter off: Navy's "John Perry" for Jon Perry), is his when
