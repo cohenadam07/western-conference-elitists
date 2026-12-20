@@ -83,6 +83,11 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   `twice_moves` joins them if the surnames are equal or one letter apart, no shared season has a record for each,
   and the given names agree (`SHORT`, an initial, a quoted nickname) with only one of the two linked, or both titles
   lead to one article. Charlie and Jay Spoonhour (UNLV 2003-04) stay two. The rest are held in `moved_held`.
+- **A school's name is not a coach** (B167, Dec 2026). `not_a_person` also reads a cell that names a school
+  ("Niagara University Purple Eagles" stood as Niagara's coach for 31 seasons, 439-463; "South Park Junior College",
+  Lamar's old name) or a link's leftover brackets ("Normal School ]]" at Western Kentucky). Those seasons keep their
+  record with no coach on record, as B128's "Lamar Cardinals" did. The rule reads the name without a bracketed part at
+  its end, so "Duane Klueh (Indiana State)" stays a man.
 - **Player rates are not fully schedule-adjusted**, so the roster model carries each returning or transferring
   player's old team's net beside his rate (R² .62 to .74). For a returner that includes last season's team.
 - **No CBBD row leaves the Mac.** `public/cbcs` and the cloud bundle carry WCE's numbers only; the check scans

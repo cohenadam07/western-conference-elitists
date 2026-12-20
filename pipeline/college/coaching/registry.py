@@ -83,6 +83,12 @@ def valid_name(name):
 #  at 42 programs; "No Team", "Team captains", "student coaches", "---Program Suspended---", "No varsity team due to
 #  World War I" and a division heading ("South Dakota (Division II)") the same.
 NOT_PERSON = re.compile(r"^\W*(no|none|vacant|unknown)\b|program suspended|student coach|team captain|\(division i+\)", re.I)
+#  B167 (Dec 2026): a school's own name, or a link's leftover brackets, stood as a coach: "Niagara University Purple
+#  Eagles" for 31 Niagara seasons (439-463, in the career tables), "South Park Junior College" for Lamar 1924-27, and
+#  "Normal School ]]", "College ]]" and "University ]]" at Western Kentucky, whose list names the school's old names.
+#  Read on the name without a bracketed part at its end, so a man's own college there ("Duane Klueh (Indiana State)") is
+#  not one.
+SCHOOL = re.compile(r"\b(university|college|school|institute|academy|seminary|normal)\b|\[\[|\]\]", re.I)
 
 
 def drop_school(name):
@@ -98,10 +104,15 @@ def not_a_person(name, team=None):
     as Lamar's coach for 54 seasons, 751-741 and in the career rankings; "South Dakota" for 2010-11 and 2011-12).
     team is the team's {name, full} from registry.json's names."""
     n = (name or "").strip()
-    if not n or NOT_PERSON.search(n):
+    if not n or NOT_PERSON.search(n) or SCHOOL.search(re.sub(r"\s*\(.*\)$", "", n)):
         return True
     base = re.sub(r"\s*\([^()]*\)$", "", n).strip().lower()
-    return bool(team) and base in {(team.get("name") or "").lower(), (team.get("full") or "").lower()}
+    if not team:
+        return False
+    short, full = (team.get("name") or "").lower(), (team.get("full") or "").lower()
+    nick = full[len(short):].strip() if short and full.startswith(short + " ") else ""
+    # B167: the program under a longer form of its name ("Niagara University Purple Eagles" for "Niagara Purple Eagles")
+    return base in {short, full} or bool(nick) and base.startswith(short + " ") and base.endswith(" " + nick)
 
 
 JOIN = re.compile(r"\s*/\s*|\s+(?:&|and)\s+", re.I)
