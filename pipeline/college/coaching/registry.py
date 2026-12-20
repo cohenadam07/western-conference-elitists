@@ -1367,6 +1367,35 @@ def coach_list_fill(reg, progs):
     return done
 
 
+TEAM_ARTICLE = re.compile(r"/\d{4}%E2%80%93\d{2}_[^/]*_team$")     # a one-season article, "2011–12_Missouri_Tigers_..._team"
+
+
+def short_games(reg, progs):
+    """B195: ESPN is missing games in some seasons, 2011-12 and 2012-13 most of all: Missouri's 2011-12 has 34 of its 35
+    games there, 29-5 for 30-5, and Illinois's 30 of 32, 15-15 for 17-15. A finished season's record is its listed one,
+    not ESPN's count, when two pages give it alike: the season's own team article (the row's record is its infobox's)
+    and the program's season list, one line for the same man. That record must hold every win and every loss ESPN has,
+    and more games. A season the two pages give apart keeps its games (Evansville's 2011-12: the article says 16-16,
+    the list 16-15, ESPN 16-15), and so does a season with more than one man. -> [team|season]"""
+    done = []
+    for k, rows in sorted(reg["seasons"].items()):
+        t, s = k.split("|", 1)
+        if s == SEASONS[-1] or len(rows) != 1:
+            continue
+        r = rows[0]
+        g, w, l_ = r.get("games"), r.get("w"), r.get("l")
+        if not g or w is None or l_ is None or r.get("split_unknown") or not any(TEAM_ARTICLE.search(u) for u in r.get("src") or []):
+            continue
+        if not (w >= g[3] and l_ >= g[4] and w + l_ > g[2]):
+            continue
+        lines = [x for x in ((progs or {}).get(t) or {}).get("seasons") or [] if x.get("season") == s]
+        if len(lines) == 1 and nkey(lines[0].get("coach")) == nkey(r.get("name")) and (lines[0].get("w"), lines[0].get("l")) == (w, l_):
+            r["listed_record"] = True
+            done.append(k)
+    reg["short_games"] = done
+    return done
+
+
 def non_d1(reg):
     """B185 (Dec 2026): a season at a team the site has no name for is a non-D1 team's, from ESPN's coach list of the
     teams that played a D1 team (the Data Room's games call each of them "Non-D1"): Dave Bliss's Southwestern Christian
@@ -1649,6 +1678,7 @@ def load():
     two_schools(reg, bio, progs)
     doubled_rows(reg, progs)
     coach_list_fill(reg, progs)
+    short_games(reg, progs)
     who_follows(reg)
     title_suffix(reg)
     return reg
