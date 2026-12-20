@@ -86,6 +86,13 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   Needles", Herb McQuillan, J. W. Stewart); otherwise only the seasons move (Bethune-Cookman's 2002-03 to 2009-10,
   "Clifford Reed Jr.", from the id of Oregon State's 1910-11 Clifford Reed to Clifford Reed's). A stint's school is
   matched by name ("Bethune–Cookman", "St. Ignatius (CA) / San Francisco").
+- **Three more ways one man is listed twice** (B178, Dec 2026). In `twice_moves()`, a title with no biography (and no
+  other title's article) reads as no link when the other title has one: Chattanooga's 1915-16 "John Spiegel" joins
+  Johnny Spiegel, whose article gives that season. Two unlinked spellings at one program whose seasons there are all
+  the same, two or more, are one man: Albany's "G. Elliot Hatfield" and "G. Elliott Hatfield", 1936-37 to 1942-43.
+  `inside_moves()`: an id whose seasons, all at one program, fall inside another id's run there, under a form of his
+  name, neither with a biography and no season shared, joins it: High Point's 1963-64 "Thomas Quinn" (25-7) inside
+  Tom Quinn's 1962-63 to 1965-66. The programs table loses Albany's seven doubled Hatfield rows (153 to 146).
 - **Another team's table on the season list** (B176, Dec 2026). `other_table()`, after `clean()` in `load()`, reads
   `wiki/programs.json`: Green Bay's men's season list holds its women's table too, so Carol Hammerle, Kevin Borseth,
   Matt Bollant and Kayla Karius stood as men's coaches beside the men's in 44 seasons and alone in 1973-74 to 1980-81.

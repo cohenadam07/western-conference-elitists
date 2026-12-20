@@ -639,7 +639,35 @@ def moves(reg, bio):
     out.update(plain)
     twice, twice_held = twice_moves(reg, out, bio)
     out.update(twice)
+    out.update(inside_moves(reg, out, bio))
     return out, held + plain_held + twice_held
+
+
+def inside_moves(reg, done=None, bio=None):
+    """{id: kept id} (B178): an id whose seasons, all at one program, fall inside another id's run there, under a form
+    of his name B164 accepts, neither with a biography and no season shared: High Point's 1963-64 "Thomas Quinn"
+    (25-7) stood apart from Tom Quinn's 1962-63, 1964-65 and 1965-66 there. One pair on Dec 20 2026."""
+    dn, bio, co = done or {}, bio or {}, reg["coaches"]
+    at = defaultdict(lambda: defaultdict(set))
+    for k, rows in reg["seasons"].items():
+        t, s = k.split("|", 1)
+        for r in rows:
+            at[dn.get(r["coach"], r["coach"])][t].add(int(s[:4]))
+    bysur = defaultdict(list)
+    for cid, c in co.items():
+        if cid not in dn and c.get("name") and not bio.get((c.get("wiki") or "").split("#")[0]):
+            bysur[_name_parts(drop_school(c["name"]))[1]].append(cid)
+    out = {}
+    for _, ids in sorted(bysur.items()):
+        for a in sorted(ids):
+            if a in out or len(at[a]) != 1:
+                continue
+            t, ya = next(iter(at[a].items()))
+            cands = [b for b in ids if b != a and b not in out and at[b].get(t) and not ya & at[b][t]
+                     and min(at[b][t]) < min(ya) and max(ya) < max(at[b][t]) and same_man_name(co[a]["name"], co[b]["name"])]
+            if len(cands) == 1:
+                out[a] = cands[0]
+    return out
 
 
 # ---------------------------------------------------------------- a name with no link, one man (B125)
@@ -832,6 +860,14 @@ def twice_moves(reg, done=None, bio=None):
             continue
         wa, wb = bool(co[a].get("wiki")), bool(co[b].get("wiki"))
         if wa and wb:
+            # B178: a title with no biography, and no other title's article, reads as no link (B169): Chattanooga's
+            # 1915-16 named "John Spiegel" (no article) and "Johnny Spiegel", whose article gives that season
+            ta, tb = (co[x]["wiki"].split("#")[0] for x in (a, b))
+            res = {(bio.get(x) or {}).get("resolved_title") or x for x in (ta, tb) if bio.get(x)}
+            ha, hb = (ta in bio or ta in res), (tb in bio or tb in res)
+            if ha != hb:
+                wa, wb = ha, hb
+        if wa and wb:
             ta, tb = (co[x]["wiki"].split("#")[0] for x in (a, b))
             ba, bb = bio.get(ta) or {}, bio.get(tb) or {}
             ra, rb = ba.get("resolved_title") or ta, bb.get("resolved_title") or tb
@@ -846,8 +882,14 @@ def twice_moves(reg, done=None, bio=None):
             held.append(dict(article=None, ids=[a, b], why="one surname, given names that don't agree"))
             continue
         elif not (wa or wb):
-            held.append(dict(article=None, ids=[a, b], why="neither linked"))
-            continue
+            # B178: neither linked, and every season of each at the program is the other's, two or more: Albany's
+            # coach list's "G. Elliott Hatfield" and its season list's "G. Elliot Hatfield", 1936-37 to 1942-43
+            if len(at[a]) == len(at[b]) == 1 and set(at[a][t]) == set(at[b][t]) and len(at[a][t]) >= 2:
+                keep = max((a, b), key=lambda x: (sum(r.get("w") is not None for r in at[x][t].values()),
+                                                  sum(len(r.get("sources") or []) for r in at[x][t].values()), x == b))
+            else:
+                held.append(dict(article=None, ids=[a, b], why="neither linked"))
+                continue
         else:
             keep = a if wa else b
         go = b if keep == a else a

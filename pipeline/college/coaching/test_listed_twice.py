@@ -97,5 +97,52 @@ class ListedTwice(unittest.TestCase):
         self.assertEqual(RG.moves(r, bio)[0], {"birch-bayh": "birch-bayh-basketball"})
 
 
+class B178(unittest.TestCase):
+    """B178: the registry's own pairs (Dec 20 2026)."""
+
+    def test_a_title_with_no_article_reads_as_no_link(self):
+        # Chattanooga's 1915-16: "John Spiegel" (a title with no article) and "Johnny Spiegel", whose article gives it
+        r = reg({"236|1915-16": [("john-spiegel", None, None), ("johnny-spiegel", None, None)]},
+                [coach("john-spiegel", "John Spiegel", "John Spiegel", ("236",)),
+                 coach("johnny-spiegel", "Johnny Spiegel", "Johnny Spiegel", ("236",))])
+        r["names"]["236"] = {"name": "Chattanooga"}
+        bio = {"Johnny Spiegel": dict(stints=[dict(team="Chattanooga", role="head", **{"from": 1915, "to": 1916})])}
+        self.assertEqual(RG.moves(r, bio)[0], {"john-spiegel": "johnny-spiegel"})
+        # both titles read: two articles, held as before
+        self.assertEqual(RG.moves(r, {**bio, "John Spiegel": dict(stints=[])})[0], {})
+
+    def test_two_plain_spellings_with_every_season_alike_join(self):
+        # Albany 1936-37 to 1942-43: "G. Elliot Hatfield" and "G. Elliott Hatfield", neither linked, the same seven
+        rows = {f"399|{y}-{str(y + 1)[2:]}": [("g-elliot-hatfield-399", None, None), ("g-elliott-hatfield-399", None, None)]
+                for y in range(1936, 1943)}
+        r = reg(rows, [coach("g-elliot-hatfield-399", "G. Elliot Hatfield", None, ("399",)),
+                       coach("g-elliott-hatfield-399", "G. Elliott Hatfield", None, ("399",))])
+        r["names"]["399"] = {"name": "UAlbany"}
+        self.assertEqual(len(RG.moves(r, {})[0]), 1)
+        # one season apart: still held ("neither linked")
+        del rows["399|1942-43"]
+        rows["399|1942-43"] = [("g-elliot-hatfield-399", None, None)]
+        r = reg(rows, [coach("g-elliot-hatfield-399", "G. Elliot Hatfield", None, ("399",)),
+                       coach("g-elliott-hatfield-399", "G. Elliott Hatfield", None, ("399",))])
+        r["names"]["399"] = {"name": "UAlbany"}
+        moved, held = RG.moves(r, {})
+        self.assertEqual(moved, {})
+        self.assertIn("neither linked", [h["why"] for h in held])
+
+    def test_a_season_inside_his_run_there_joins(self):
+        # High Point: "Tom Quinn" 1962-63, 1964-65, 1965-66 (22-7, 29-4, 19-7) and "Thomas Quinn" 1963-64 (25-7)
+        rows = {"2272|1962-63": [("tom-quinn-151", 22, 7)], "2272|1963-64": [("thomas-quinn-2272", 25, 7)],
+                "2272|1964-65": [("tom-quinn-151", 29, 4)], "2272|1965-66": [("tom-quinn-151", 19, 7)],
+                "151|1966-67": [("tom-quinn-151", 7, 17)]}
+        r = reg(rows, [coach("tom-quinn-151", "Tom Quinn", None, ("151", "2272")),
+                       coach("thomas-quinn-2272", "Thomas Quinn", None, ("2272",))])
+        r["names"].update({"2272": {"name": "High Point"}, "151": {"name": "East Carolina"}})
+        self.assertEqual(RG.inside_moves(r), {"thomas-quinn-2272": "tom-quinn-151"})
+        # a season outside his run there stays apart
+        rows["2272|1961-62"] = rows.pop("2272|1963-64")
+        r["seasons"] = {k: [dict(coach=c, w=w, l=l) for c, w, l in v] for k, v in rows.items()}
+        self.assertEqual(RG.inside_moves(r), {})
+
+
 if __name__ == "__main__":
     unittest.main()
