@@ -372,6 +372,9 @@ def plain(s):
 
 def clean_name(s):
     n = plain(s)
+    # B192: Western Kentucky's list heads each man "Coach E. A. Diddle", and notes a change "(named Head Coach after 16 games)"
+    n = re.sub(r"^\s*(?i:(?:head\s+)?coach)\s+(?=[A-Z])", "", n)
+    n = re.sub(r"\([^)]*\bcoach(?:es)?\b[^)]*\)", "", n, flags=re.I)
     n = re.sub(r"\((?:interim|acting)[^)]*\)", "", n, flags=re.I)
     n = re.sub(r"\b(?:interim|acting)\b", "", n, flags=re.I)
     n = re.sub(r"\s*\[[^\]]*\]", "", n)
@@ -382,7 +385,7 @@ def is_interim(*texts):
     return any(re.search(r"\b(interim|acting)\b", t or "", re.I) for t in texts)
 
 
-SEASON_RX = re.compile(r"(\d{4})\s*[–\-—/]\s*(\d{2,4})")
+SEASON_RX = re.compile(r"(\d{4})\s*[–\-—/]+\s*(\d{2,4})")     # B191: "1946–-47", Temple's, is 1946-47
 
 
 def season_of(s):
@@ -417,7 +420,9 @@ def label(y):
 # ---------------------------------------------------------------- the three parsers
 def _people(raw):
     """A name field that may hold two coaches ("A<br>B", "A / B")."""
-    bits = re.split(r"<br\s*/?>|\s+/\s+|\s*;\s*", raw or "")
+    # B192: a link whose text is broken by <br> (Western Kentucky's 1914-15 cell) is its text, so the pieces read whole
+    raw = re.sub(r"\[\[[^\]|]*\|([^\]]*<br[^\]]*)\]\]", r"\1", raw or "", flags=re.I)
+    bits = re.split(r"<br\s*/?>|\s+/\s+|\s*;\s*", raw)
     out = []
     for b in bits:
         n = clean_name(b)
@@ -432,9 +437,67 @@ def _is_team(name, team):
     return bool(nw) and len(nw & tw) >= max(1, len(nw) - 1)
 
 
+def _years(kw):
+    """A subhead's startyear..endyear as the seasons' first years, range(start, end); None when either is missing."""
+    a, b = (re.search(r"\d{4}", plain(kw.get(k, ""))) for k in ("startyear", "endyear"))
+    return range(int(a.group(0)), int(b.group(0))) if a and b and int(b.group(0)) > int(a.group(0)) else None
+
+
+# B191: Illinois State's and Kansas City's season lists put the man's year there in the name cell ("First", "Second"),
+# under the subhead that names him: 96 seasons read as coaches named "First" to "Tenth" and went (no such person)
+ORDINAL_RX = re.compile(r"^(?:(?:twenty|thirty|forty)[\s-]?)?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|"
+                        r"tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|"
+                        r"nineteenth|twentieth|thirtieth|fortieth)$|^\d+(?:st|nd|rd|th)$", re.I)
+
+
+# B192: a name cell that holds the school, not a man: Western Kentucky's list writes "WKU", "WKS" and "WKSC" in it, and
+# "Western Kentucky State<br />Normal School and<br />Teachers College", whose pieces read as men named "Normal School"
+
+
+def _not_a_man(n):
+    t = (n or "").strip(" ]")
+    return bool(re.fullmatch(r"[A-Z&]{2,6}", t)) or bool(re.search(r"\b(?:school|college|university|institute|academy|normal|teachers)\b", t, re.I))
+
+
+def _surname_of(n, coach):
+    """B192: an entry that names its subhead's man by his surname alone: UT Arlington's list gives "McCarter" under
+    Eddie McCarter's subhead, Holy Cross's "Julian" under Doggie Julian's, Western Michigan's "Miller" under Eldon
+    Miller's. Taken for another man, those seasons lost their coach or their record. Also the surname with two letters
+    swapped (UT Arlington's "Odgen" under Chris Ogden)."""
+    toks = [re.sub(r"[^a-z]", "", x) for x in (coach or "").lower().split()]
+    toks = [x for x in toks if x and x not in ("jr", "sr", "ii", "iii", "iv")]
+    m = re.sub(r"[^a-z]", "", (n or "").lower())
+    if not toks or not m or len(toks) < 2 or len((n or "").split()) != 1:
+        return False
+    last = toks[-1]
+    if m == last:
+        return True
+    d = [i for i, (a, b) in enumerate(zip(m, last)) if a != b]
+    return len(m) == len(last) and len(d) == 2 and d[1] == d[0] + 1 and m[d[0]] == last[d[1]] and m[d[1]] == last[d[0]]
+
+
+def _totals_out(rows):
+    """B191: a line that is the season's total, not a man's: Illinois State's 2021-22 gives Dan Muller 11-15, Brian Jones
+    (interim) 2-5, then 13-20 with no name under Jones's subhead, which read as Jones's (15-25). A line whose record is
+    the sum of the season's other lines, two or more of them and of two or more men, goes."""
+    by = {}
+    for r in rows:
+        by.setdefault(r["season"], []).append(r)
+    out = []
+    for r in rows:
+        rest = [x for x in by[r["season"]] if x is not r]
+        if len(rest) >= 2 and len({x["coach"].lower() for x in rest}) >= 2 and r.get("w") is not None \
+                and all(x.get("w") is not None and x.get("l") is not None for x in rest) \
+                and (sum(x["w"] for x in rest), sum(x["l"] for x in rest)) == (r["w"], r["l"]):
+            continue
+        out.append(r)
+    return out
+
+
 def parse_yearly(wt, src, team=None):
     rows = []
-    coach, ctitle, cint = None, None, False
+    coach, ctitle, cint, span = None, None, False, None
+    last = {}          # coach -> (season, overall, conference) of his entry before
     for name, kw, pos, s, e in templates(wt):
         nl = name.lower().replace("_", " ")
         nl = re.sub(r"\s+", " ", nl)
@@ -445,14 +508,30 @@ def parse_yearly(wt, src, team=None):
             cint = is_interim(raw, kw.get("note", ""))
             if kw.get("interim", "").strip().lower() in ("yes", "y", "true", "1"):
                 cint = True
+            span = _years(kw)
         elif nl.startswith("cbb yearly record entry"):
             ss, sure = season_of(kw.get("season", ""))
             if not ss:
                 continue
+            # B191: an entry that repeats the one before it for the same man, overall and conference record alike, is the
+            # same season given again when it lands in that season (Stony Brook's 1968-69 and 1984-85 rows twice;
+            # SIU Edwardsville's "1978–80" after 1978-79) or past his subhead's years (Herb Brown's 16-9 once more as
+            # 1969-70, a season the next subhead gives Rollie Massimino). Counted once; a later season with the same
+            # record inside his years is his own.
+            # the entry's own name: the coach in many season lists, the school or the man's year in others
+            ppl = [x for x in _people(kw.get("name", "")) if not _is_team(x[0], team) and not ORDINAL_RX.match(x[0].strip())
+                   and not _not_a_man(x[0])]
+            if len(ppl) == 1 and coach and _surname_of(ppl[0][0], coach):
+                ppl = [(coach, ctitle, ppl[0][2] or cint)]
+            key = (ppl[0][0] if len(ppl) == 1 else coach or "").lower()
+            rec = (plain(kw.get("overall", "")), plain(kw.get("conference", "")))
+            before = last.get(key)
+            last[key] = (ss, *rec)
+            if len(ppl) <= 1 and before and before[1:] == rec and rec[0] and \
+                    (before[0] == ss or (span is not None and int(ss[:4]) not in span and key == (coach or "").lower())):
+                continue
             ov = kw.get("overall", "")
             w, l_ = wl(ov)
-            # the entry's own name: the coach in many season lists, the school in others
-            ppl = [x for x in _people(kw.get("name", "")) if not _is_team(x[0], team)]
             if len(ppl) > 1:
                 for n, t, it in ppl:
                     row = dict(season=ss, coach=n, coach_title=t, w=None, l=None, interim=it, record_text=plain(ov), split=True,
@@ -475,8 +554,8 @@ def parse_yearly(wt, src, team=None):
                 row["unconfirmed"] = True
             rows.append(row)
         elif nl.startswith("cbb yearly record start") or nl.startswith("cbb yearly record end"):
-            coach, ctitle, cint = None, None, False
-    return rows
+            coach, ctitle, cint, span = None, None, False, None
+    return _totals_out(rows)
 
 
 def parse_coachlist(wt, src):
@@ -697,6 +776,47 @@ def divider_seasons(header, grid, cs, src):
     return out
 
 
+def bare_seasons(wt, src):
+    """B193: a season table with a Season and an Overall column and no coach (Minnesota's, Detroit Mercy's, La Salle's):
+    {season: (w, l, src)}, for the man the program's coach list gives the season. Tables a divider row splits by coach
+    are divider_seasons'."""
+    out = {}
+    for header, grid in wikitables(wt):
+        if not header:
+            continue
+        cs, cc, co = _col(header, "season"), _col(header, "coach", "head coach", "head coaches"), _col(header, "overall", "overall record")
+        if cs is None or cc is not None or co is None or any(len(set(r)) == 1 and DIVIDER.match(plain(r[0])) for r in grid):
+            continue
+        for r in grid:
+            if max(cs, co) >= len(r):
+                continue
+            ss, sure = season_of(r[cs])
+            w, l_ = wl(r[co])
+            if ss and sure and w is not None and SEASON_RX.search(plain(r[cs])):
+                out.setdefault(ss, (w, l_, src))
+    return out
+
+
+def table_records_check(seasons, cl2, exp):
+    """B193: a man's records from a coachless season table stand only when his coach list line gives a W-L and his
+    seasons here, every one on record, add up to it (Minnesota's Osborne Cowles 147-93, Detroit Mercy's Perry Watson
+    261-198). A change mid-season, a vacated record (Clem Haskins) or a stale list leaves his seasons as the coach list
+    had them, with no record. -> seasons"""
+    mine = {}
+    for c in cl2:
+        mine.setdefault(c["coach"], set()).add((c["w"], c["l"]))
+    out = list(seasons)
+    for name in sorted({r["coach"] for r in out if r.get("coach_from") == "coach_list"}):
+        his = [r for r in out if r["coach"] == name]
+        wls = mine.get(name) or set()
+        if len(wls) != 1 or None in next(iter(wls)) or any(r["w"] is None or r["l"] is None for r in his) \
+                or (sum(r["w"] for r in his), sum(r["l"] for r in his)) != next(iter(wls)):
+            for r in his:
+                if r.get("coach_from") == "coach_list":
+                    out[out.index(r)] = next(x for x in exp[r["season"]] if x["coach"] == name)
+    return out
+
+
 def parse_tables(wt, src):
     season_rows, coach_rows = [], []
     for header, grid in wikitables(wt):
@@ -868,9 +988,11 @@ def parse_programs(P=None):
         # seasons lists first, then the program article, then the head-coach lists
         pages.sort(key=lambda p: (0 if "seasons" in p[0].lower() else 2 if "head coaches" in p[0].lower() else 1))
         by_how = {"yearly_record": {}, "table": {}}
-        coach_list = []
+        coach_list, bare = [], {}
         for pt, wt in pages:
             src = page_url(pt)
+            for s_, v_ in bare_seasons(wt, src).items():
+                bare.setdefault(s_, v_)
             yr = parse_yearly(wt, src, t["full"])
             tr, cr = parse_tables(wt, src)
             cl = parse_coachlist(wt, src)
@@ -901,6 +1023,10 @@ def parse_programs(P=None):
         allseas = set(by_how["yearly_record"]) | set(by_how["table"]) | set(exp)
         for s in sorted(allseas):
             rs = by_how["yearly_record"].get(s) or by_how["table"].get(s) or exp.get(s)
+            if rs is exp.get(s) and s in bare and len(rs) == 1 and rs[0].get("w") is None:
+                # B193: the season table's record, for the one man the coach list gives the season
+                w_, l_, src_ = bare[s]
+                rs = [dict(rs[0], w=w_, l=l_, how="table", source_url=src_, coach_from="coach_list")]
             # one row per coach a season
             dd = {}
             for r in rs:
@@ -910,6 +1036,7 @@ def parse_programs(P=None):
                 else:
                     dd.setdefault(k, r)
             seasons.extend(dd.values())
+        seasons = table_records_check(seasons, cl2, exp)
         prose = [re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", strip_refs(wt)) for _, wt in pages]
         nseas = {}
         for r in seasons:
