@@ -63,6 +63,8 @@ async function openCoach(id, hash){
     try { COACH = await fetchJSON(`${BASE}/c/${encodeURIComponent(id)}.json`); }
     catch (e) { el.innerHTML = `<div class="col wide"><h2 class="col-h">No page for “${esc(id)}”</h2><p class="small">Search above for a head coach or assistant.</p></div>`; return; }
     // one man under two ids was merged (B108): an old link goes on to the kept id
+    // an id that named no person, or two men in one name (B128): the season has no coach on record
+    if (COACH.removed) { const why = COACH.removed === 'two men in one name' ? 'two coaches written as one' : 'not a person'; el.innerHTML = `<div class="col wide"><h2 class="col-h">No page for “${esc(COACH.name || id)}”</h2><p class="small">The program's coaching list had “${esc(COACH.name || id)}” where a head coach goes (${why}). Those seasons now show no coach on record. Search above for a head coach or assistant.</p></div>`; COACH = null; return; }
     if (COACH.moved_to) { const to = COACH.moved_to, rest = (hash || '').includes('&') ? hash.slice(hash.indexOf('&')) : ''; COACH = null; location.replace('#c=' + encodeURIComponent(to) + rest); return; }
     cmp = cmp.filter(c => c !== id);
   }
