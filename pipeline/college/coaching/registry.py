@@ -1404,7 +1404,7 @@ def who_follows(reg):
     its team that season goes to the season's one coach when it has one; with two or none it is left as it is (the
     build keeps a removed id's games with no coach on record). -> {team|season: [old id, new id, games]}"""
     fixed = {}
-    for s, gm in reg["who"].items():
+    for s, gm in (reg.get("who") or {}).items():
         for gid, tm in gm.items():
             for t, c in tm.items():
                 rows = reg["seasons"].get(f"{t}|{s}") or []
