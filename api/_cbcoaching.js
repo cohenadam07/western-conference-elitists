@@ -65,10 +65,20 @@ const prepared = new WeakMap()
 async function people() {
   const idx = await loadIndex()
   let rows = prepared.get(idx)
-  if (!rows) { rows = prepare(idx.coaches.map((c) => ({ ...c }))); prepared.set(idx, rows) }
+  if (!rows) {
+    const cs = idx.coaches.map((c) => ({ ...c }))
+    // B184: a card is found by its article's name too ("Frosty Cox" for the card named Forrest Cox)
+    rows = prepare(cs).concat(prepare(cs.filter((c) => c.aka), (c) => c.aka))
+    prepared.set(idx, rows)
+  }
   return rows
 }
 const longer = (a, b) => (b.all_g || 0) - (a.all_g || 0)
+// each coach once, under the better of his two names (rank() puts the best first)
+const rankPeople = (rows, query) => { const seen = new Set(); return rank(rows, query, longer).filter(({ row }) => !seen.has(row.id) && seen.add(row.id)) }
+// B188: the NCAA Tournament is counted from 2002-03 (tourney.py); a career before it is not tracked, not zero
+const NCAA_FROM = '2002-03'
+const ncaaTracked = (last) => !last || last >= NCAA_FROM
 const candidateLine = (idx, r) => `${r.name} (id ${r.id}): head coach ${r.first}–${r.last}, ${careerRecord(r.all_w, r.all_l, r.all_seasons, r.all_rec_seasons)}${r.teams?.length ? `, ${r.teams.map((t) => teamName(idx, t)).join(', ')}` : ''}`
 
 async function resolveCoach(input) {
@@ -79,7 +89,7 @@ async function resolveCoach(input) {
   const raw = (idx.moved && idx.moved[given]) || given     // an id merged into another (B108)
   const byId = rows.find((r) => r.id === raw)
   if (byId) return byId
-  const ranked = rank(rows, raw, longer)
+  const ranked = rankPeople(rows, raw)
   if (!ranked.length) throw new SavantError(`No men's D1 head coach matches "${raw}". CBB Coaching Savant covers every D1 head coach on record in Wikipedia's program histories and ESPN's season coaches. Check the spelling, or search with cbb_search_coaches.`)
   const best = topTier(ranked)
   if (best.length === 1 && ranked[0].score >= 60) return best[0]
@@ -90,16 +100,16 @@ async function resolveCoach(input) {
 export async function searchCoaches({ query, limit = 10 }) {
   const idx = await loadIndex()
   const rows = await people()
-  const ranked = rank(rows, query, longer)
+  const ranked = rankPeople(rows, query)
   const hits = ranked.slice(0, limit).map(({ row: r }) => r)
   const shown = hits.map((r) => ({
     id: r.id, name: r.name, teams: (r.teams || []).map((t) => teamName(idx, t)), first_season: r.first ?? null, last_season: r.last ?? null,
-    record_all_time: r.all_rec_seasons === 0 ? null : record(r.all_w, r.all_l), seasons: r.all_seasons ?? null, seasons_with_record: r.all_rec_seasons ?? null, ncaa_appearances: r.ncaa ?? 0, titles: r.titles ?? 0,
+    record_all_time: r.all_rec_seasons === 0 ? null : record(r.all_w, r.all_l), seasons: r.all_seasons ?? null, seasons_with_record: r.all_rec_seasons ?? null, ncaa_appearances: ncaaTracked(r.last) ? r.ncaa ?? 0 : null, titles: ncaaTracked(r.last) ? r.titles ?? 0 : null, ncaa_counted_from: NCAA_FROM,
     ranked_career: !!r.eligible, active: !!r.active, url: coachUrl(r.id),
   }))
   const structured = { query, total: ranked.length, count: shown.length, coaches: shown }
   if (!shown.length) return { structured, text: `No men's D1 head coach matches "${query}". Check the spelling or try the last name alone.` }
-  return { structured, text: `${ranked.length} coach${ranked.length === 1 ? '' : 'es'} match "${query}"${ranked.length > shown.length ? `, showing ${shown.length}` : ''}:\n${shown.map((c, i) => `${i + 1}. ${c.name} (id ${c.id}): ${c.first_season}–${c.last_season}, ${careerRecord(hits[i].all_w, hits[i].all_l, c.seasons, c.seasons_with_record)}${c.teams.length ? `, ${c.teams.join(', ')}` : ''}${c.ncaa_appearances ? `, ${plural(c.ncaa_appearances, 'NCAA appearance')}` : ''}. ${c.url}`).join('\n')}\nThe id is what cbb_get_coach_profile takes.` }
+  return { structured, text: `${ranked.length} coach${ranked.length === 1 ? '' : 'es'} match "${query}"${ranked.length > shown.length ? `, showing ${shown.length}` : ''}:\n${shown.map((c, i) => `${i + 1}. ${c.name} (id ${c.id}): ${c.first_season}–${c.last_season}, ${careerRecord(hits[i].all_w, hits[i].all_l, c.seasons, c.seasons_with_record)}${c.teams.length ? `, ${c.teams.join(', ')}` : ''}${c.ncaa_appearances ? `, ${plural(c.ncaa_appearances, 'NCAA appearance')} (${NCAA_FROM} on)` : ''}. ${c.url}`).join('\n')}\nThe id is what cbb_get_coach_profile takes.` }
 }
 
 // ---- the profile -----------------------------------------------------------------------
@@ -139,12 +149,12 @@ export async function coachProfile({ coach, group = 'all', season }) {
   const L = [`${p.name}: CBB Coaching Savant`, coachUrl(p.id)]
   const at = p.career.all_time
   const recS = new Set((p.records || []).filter((x) => x.w != null).map((x) => x.season)).size, gaps = recordGaps(idx, p.records || [])
-  L.push(`Head coach ${at.first}–${at.last}: ${careerRecord(at.w, at.l, at.seasons, p.records ? recS : null)}${gaps.length && recS ? ` (none for ${gaps.slice(0, 4).join(', ')}${gaps.length > 4 ? ` and ${gaps.length - 4} more spans` : ''})` : ''}; ${plural(at.ncaa, 'NCAA Tournament appearance')} (2002-03 on), ${at.f4} Final Four${at.f4 === 1 ? '' : 's'}, ${plural(at.titles, 'title')}.`)
+  L.push(`Head coach ${at.first}–${at.last}: ${careerRecord(at.w, at.l, at.seasons, p.records ? recS : null)}${gaps.length && recS ? ` (none for ${gaps.slice(0, 4).join(', ')}${gaps.length > 4 ? ` and ${gaps.length - 4} more spans` : ''})` : ''}; ${ncaaTracked(at.last) ? `${plural(at.ncaa, 'NCAA Tournament appearance')}, ${at.f4} Final Four${at.f4 === 1 ? '' : 's'}, ${plural(at.titles, 'title')} (${NCAA_FROM} on)` : `NCAA Tournament not tracked before ${NCAA_FROM}`}.`)
   const unconf = (p.records || []).filter((x) => !x.confirmed)
   if (unconf.length) say(notes, L, `${plural(unconf.length, 'season')} of his record ${unconf.length === 1 ? 'is' : 'are'} unconfirmed (no season-specific source names him): ${unconf.slice(0, 6).map((x) => `${x.season} ${teamName(idx, x.team)}`).join(', ')}${unconf.length > 6 ? ` and ${unconf.length - 6} more` : ''}.`)
   const interim = (p.records || []).filter((x) => x.interim)
   if (interim.length) say(notes, L, `Interim seasons: ${interim.map((x) => `${x.season} ${teamName(idx, x.team)}`).join(', ')}.`)
-  const out = { coach: { id: p.id, name: p.name, url: coachUrl(p.id) }, group, bio: p.bio, all_time: { ...at, seasons_with_record: p.records ? recS : null, seasons_without_record: gaps.length ? gaps : undefined }, stints: p.stints.map((s) => ({ ...s, team_name: teamName(idx, s.team) })), notes }
+  const out = { coach: { id: p.id, name: p.name, url: coachUrl(p.id) }, group, bio: p.bio, all_time: { ...at, ...(ncaaTracked(at.last) ? {} : { ncaa: null, ncaa_w: null, f4: null, titles: null }), ncaa_counted_from: NCAA_FROM, seasons_with_record: p.records ? recS : null, seasons_without_record: gaps.length ? gaps : undefined }, stints: p.stints.map((s) => ({ ...s, ...(ncaaTracked(s.last_season) ? {} : { ncaa: null }), team_name: teamName(idx, s.team) })), notes }
   const want = (g) => group === 'all' || group === g
   const sr = season ? p.seasons.find((s) => s.season === season) : (p.seasons.find((s) => s.season === idx.meta.current) || p.seasons[p.seasons.length - 1])
   if (season && !sr) throw new SavantError(`${p.name} has no season ${season} as a D1 head coach with game data. His seasons: ${p.seasons.map((s) => s.season).join(', ') || 'none from 2009-10'}.`)

@@ -33,6 +33,7 @@ import gzip
 import json
 import math
 import os
+import re
 import statistics
 import sys
 import time
@@ -664,6 +665,13 @@ ONE_COACH = {}      # (season, team) -> the one coach registry.load() gives that
 D1_TEAMS = set()    # the teams the site has a name for (B185): a stored coach-team-season at any other is a non-D1 team's
 
 
+def aka_of(info):
+    """B184 (Dec 2026): the name a card's article goes by when the card's own name is another (the program list's):
+    "Frosty Cox" for the card named Forrest Cox. The search finds a coach by either. -> str or None"""
+    t = re.sub(r"\s*\(.*\)$", "", info.get("wiki") or "").strip()
+    return t if t and t.lower() != (info.get("name") or "").lower() else None
+
+
 def drop_non_d1(b):
     """B185 (Dec 2026): a stored bundle without its non-D1 teams' coach-team-seasons (Dave Bliss's Southwestern
     Christian, "3238"; registry.non_d1), in place, with their team files; their Data Room rows keep the games with no
@@ -909,7 +917,8 @@ def pass_two(bundles, I, public):
         idx_rows.append(dict(id=cid, name=info["name"], g=sum(c["g"] for c in cs), w=sum(c["w"] for c in cs), l=sum(c["l"] for c in cs), seasons=len({c["season"] for c in cs}),
                              all_g=tot_w + tot_l, all_w=tot_w, all_l=tot_l, all_seasons=len({x["season"] for x in rs}), all_rec_seasons=rec_seasons, first=rs[0]["season"] if rs else None,
                              last=rs[-1]["season"] if rs else None, teams=sorted({x["team"] for x in rs}), active=any(x["season"] == CURRENT for x in rs),
-                             eligible=cid in eligible, hc=bool(rs), assistant=cid in ast, ncaa=len(ncaa_apps), titles=titles, espn=info.get("espn")))
+                             eligible=cid in eligible, hc=bool(rs), assistant=cid in ast, ncaa=len(ncaa_apps), titles=titles, espn=info.get("espn"),
+                             **({"aka": aka_of(info)} if aka_of(info) else {})))
     # an id merged into another (B108) keeps a page that sends its links to the kept one
     for old_id, kept in sorted(MOVED.items()):
         dump(os.path.join(public, "cbcs", "c", f"{old_id}.json.gz"), dict(id=old_id, moved_to=kept, name=coaches.get(kept, {}).get("name")), gz=True)
