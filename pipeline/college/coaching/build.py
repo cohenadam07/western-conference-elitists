@@ -251,9 +251,10 @@ def season_games(r):
     """B194: the games that count for a season's record, or None when the season's own listed record stands. ESPN keeps a
     school's games only against D1 teams, so a season it played outside D1 counts a few: UC San Diego's 2002-03 (7-21, a
     Division II season) has 2 games there, both lost, and Florida Gulf Coast's 2006-07 (27-6) has 3. When the games are
-    under half of the season's listed record, the listed record is the season's, as it is for the seasons ESPN has none."""
+    under half of the season's listed record, the listed record is the season's, as it is for the seasons ESPN has none.
+    B195: so it is when the registry found ESPN short of a season that two pages give alike (registry.short_games)."""
     g = r.get("games")
-    if g and r.get("w") is not None and r.get("l") is not None and 2 * g[2] < r["w"] + r["l"]:
+    if g and r.get("w") is not None and r.get("l") is not None and (2 * g[2] < r["w"] + r["l"] or r.get("listed_record")):
         return None
     return g
 
