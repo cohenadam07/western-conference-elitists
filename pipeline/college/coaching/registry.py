@@ -1320,21 +1320,41 @@ def coach_list_fill(reg, progs):
     "Niagara University Purple Eagles"), is the man the program's own coach list gives it, when that list's line for
     him and the season list agree: every season of his tenure there is on record with its record, he is the only man
     of each, and those records add up to the list's own W-L for him. Joe Mihalich, Niagara 1998 to 2013, 265-203 in
-    both; W. H. Britton, Tennessee 1926 to 1935, 80-73 in both. The man must already have rows at the team under that
-    name (no new coach is made here). The season keeps its record and its games. -> [(team|season, coach id)]"""
+    both; W. H. Britton, Tennessee 1926 to 1935, 80-73 in both. The man must be a card the registry already has, with
+    rows at the team under that name (no new coach is made here). The season keeps its record and its games.
+
+    B202: a man with no row there yet is the card whose own article the list's line links (Lamar's Mike Newell,
+    1990 to 1993, 42-44: his card is Arkansas State's), and one man's stints on one line of the list, which come as a
+    line each with that line's one W-L, are one tenure (Billy Tubbs, Lamar 1976 to 1980 and 2003 to 2006, 121-89).
+    A man is never given a season he has a row in at another school. -> [(team|season, coach id)]"""
     co, unc, done = reg["coaches"], reg.get("uncoached") or {}, []
     ids = defaultdict(lambda: defaultdict(set))
+    where = defaultdict(set)                       # coach id -> the seasons he has a row in, at any team
     for k, rs in reg["seasons"].items():
         for r in rs:
             ids[k.split("|", 1)[0]][nkey(r.get("name") or "")].add(r["coach"])
+            where[r["coach"]].add(k.split("|", 1)[1])
+    titled = defaultdict(list)
+    for i, c in co.items():
+        if c.get("wiki"):
+            titled[c["wiki"]].append(i)
     for t, p in sorted((progs or {}).items()):
-        for c in p.get("coach_list") or []:
-            a, b = c.get("from"), c.get("to")
+        lines = p.get("coach_list") or []
+        same = defaultdict(list)
+        for c in lines:
+            same[(nkey(c.get("coach") or ""), c.get("coach_title"), c.get("w"), c.get("l"), c.get("source_url"))].append(c)
+        for cs in [[c] for c in lines] + [cs for cs in same.values() if len(cs) > 1]:
+            c = cs[0]
+            if any(x.get("from") is None or x.get("to") is None or x["to"] <= x["from"] for x in cs) \
+                    or c.get("w") is None or c.get("l") is None:
+                continue
             cid = ids[t].get(nkey(c.get("coach") or "")) or set()
-            if a is None or b is None or b <= a or c.get("w") is None or c.get("l") is None or len(cid) != 1:
+            if not cid and c.get("coach_title") and len(titled.get(c["coach_title"]) or []) == 1:
+                cid = set(titled[c["coach_title"]])
+            if len(cid) != 1:
                 continue
             cid = next(iter(cid))
-            keys = [f"{t}|{y}-{str(y + 1)[2:]}" for y in range(a, b)]
+            keys = [f"{t}|{y}-{str(y + 1)[2:]}" for x in cs for y in range(x["from"], x["to"])]
             if any(len([x for x in (p.get("coach_list") or []) if x.get("from") is not None and x.get("to") is not None
                         and x["from"] <= int(k.split("|", 1)[1][:4]) < x["to"]]) != 1 for k in keys):
                 continue                                 # a season the list gives two men (a change mid-season)
@@ -1343,7 +1363,7 @@ def coach_list_fill(reg, progs):
                 rows, us = reg["seasons"].get(k) or [], unc.get(k) or []
                 if rows and not us and [r["coach"] for r in rows] == [cid]:
                     recs.append((rows[0].get("w"), rows[0].get("l")))
-                elif not rows and len(us) == 1 and us[0].get("why") == "names no person":
+                elif not rows and len(us) == 1 and us[0].get("why") == "names no person" and k.split("|", 1)[1] not in where[cid]:
                     recs.append((us[0].get("w"), us[0].get("l")))
                     fill.append(k)
                 else:
@@ -1360,6 +1380,7 @@ def coach_list_fill(reg, progs):
                                                   named_by="coach_list", cell=u["name"],
                                                   **({"games": u["games"]} if u.get("games") is not None else {}))]
                         done.append((k, cid))
+                        where[cid].add(k.split("|", 1)[1])
                     co[cid]["teams"] = sorted(set(co[cid].get("teams") or []) | {t})
     if "cleaned" in reg:
         reg["cleaned"]["uncoached_rows"] = sum(len(v) for v in unc.values())
