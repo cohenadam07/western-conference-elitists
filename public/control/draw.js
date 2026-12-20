@@ -95,29 +95,31 @@ const SRC_X = 24, SRC_W = 150, ENG_X = 268, ENG_W = 208, SITE_X = 560, SITE_W = 
 export const SOURCES = [
     node('src-nba', SRC_X, 82, SRC_W, 32, 'stats.nba.com'),
     node('src-feeds', SRC_X, 138, SRC_W, 32, 'News feeds'),
-    node('src-euroleague', SRC_X, 222, SRC_W, 32, 'EuroLeague API'),
-    node('src-espn', SRC_X, 430, SRC_W, 32, 'ESPN'),
-    node('src-nflverse', SRC_X, 542, SRC_W, 32, 'nflverse'),
-    node('src-sleeper', SRC_X, 598, SRC_W, 32, 'Sleeper'),
-    node('src-ufc', SRC_X, 654, SRC_W, 32, 'UFCStats'),
+    node('src-euroleague', SRC_X, 262, SRC_W, 32, 'EuroLeague API'),
+    node('src-espn', SRC_X, 486, SRC_W, 32, 'ESPN'),
+    node('src-nflverse', SRC_X, 598, SRC_W, 32, 'nflverse'),
+    node('src-sleeper', SRC_X, 654, SRC_W, 32, 'Sleeper'),
+    node('src-ufc', SRC_X, 710, SRC_W, 32, 'UFCStats'),
 ];
 // A box that stands for several jobs: its light is the worst of theirs, and clicking it opens a card
 // listing every one (each opens its own card). The first job is the one that moves data (its lights travel the wires).
 export const GROUPS = { 'gm-group': ['gm-savant', 'gm-mac-pull', 'gm-savant-freshness', 'gm-savant-refit'] };
-// The engines: one node per job that moves data (or per group of jobs). `from` names its sources.
+// The engines: one node per job that moves data (or per group of jobs). `from` names its sources. Each box is 46
+// high: a title and two lines of status need it (B86: International Savant was squeezed to 22 under the Mac's chips
+// until Dec 2026, and its title ran up under the Payrolls chip).
 export const ENGINES = [
     { ...node('basketball-tracking', ENG_X, 82, ENG_W, 46, 'NBA tracking upload'), from: ['src-nba'], pushes: false },
     { ...node('news', ENG_X, 138, ENG_W, 46, 'News feed'), from: ['src-feeds'], pushes: true },
-    { ...node('international-savant', ENG_X, 228, ENG_W, 22, 'International Savant'), from: ['src-euroleague'], pushes: true },
-    { ...node('basketball-savant', ENG_X, 262, ENG_W, 46, 'NBA Savant'), from: ['src-espn'], pushes: true },
-    { ...node('basketball-history', ENG_X, 318, ENG_W, 46, 'History additions'), from: [], pushes: true },
-    { ...node('gm-group', ENG_X, 374, ENG_W, 46, 'GM Savant'), from: ['src-espn'], pushes: true },
-    { ...node('college-savant', ENG_X, 430, ENG_W, 46, 'CBB Savant'), from: ['src-espn'], pushes: true },
-    { ...node('college-football-savant', ENG_X, 486, ENG_W, 46, 'CFB Savant'), from: ['src-espn'], pushes: true },
-    { ...node('football-savant', ENG_X, 542, ENG_W, 46, 'NFL Savant'), from: ['src-nflverse'], pushes: true },
-    { ...node('football-injuries', ENG_X, 598, ENG_W, 46, 'Football injuries'), from: ['src-espn', 'src-sleeper'], pushes: true },
-    { ...node('ufc-savant', ENG_X, 654, ENG_W, 46, 'UFC Savant'), from: ['src-ufc'], pushes: true },
-    { ...node('weekly-snapshot', ENG_X, 710, ENG_W, 46, 'Weekly snapshot'), from: [], pushes: true },
+    { ...node('international-savant', ENG_X, 262, ENG_W, 46, 'International Savant'), from: ['src-euroleague'], pushes: true },
+    { ...node('basketball-savant', ENG_X, 318, ENG_W, 46, 'NBA Savant'), from: ['src-espn'], pushes: true },
+    { ...node('basketball-history', ENG_X, 374, ENG_W, 46, 'History additions'), from: [], pushes: true },
+    { ...node('gm-group', ENG_X, 430, ENG_W, 46, 'GM Savant'), from: ['src-espn'], pushes: true },
+    { ...node('college-savant', ENG_X, 486, ENG_W, 46, 'CBB Savant'), from: ['src-espn'], pushes: true },
+    { ...node('college-football-savant', ENG_X, 542, ENG_W, 46, 'CFB Savant'), from: ['src-espn'], pushes: true },
+    { ...node('football-savant', ENG_X, 598, ENG_W, 46, 'NFL Savant'), from: ['src-nflverse'], pushes: true },
+    { ...node('football-injuries', ENG_X, 654, ENG_W, 46, 'Football injuries'), from: ['src-espn', 'src-sleeper'], pushes: true },
+    { ...node('ufc-savant', ENG_X, 710, ENG_W, 46, 'UFC Savant'), from: ['src-ufc'], pushes: true },
+    { ...node('weekly-snapshot', ENG_X, 766, ENG_W, 46, 'Weekly snapshot'), from: [], pushes: true },
 ];
 // The job a group's light stands in for on the wires, and the box a job's light shows on.
 export const leadJob = (id) => GROUPS[id]?.[0] ?? id;
@@ -139,7 +141,7 @@ export const MAC_CHIPS = [
 ];
 // Checks and alarms: every job that watches rather than publishes, in one band across the bottom,
 // a column per sport. A green refresh with a red check under it is the case this band exists for.
-const CHECK_Y = 772, CHECK_X = 40, CHECK_COL = 153, CHECK_W = 145, CHECK_H = 24;
+const CHECK_Y = 828, CHECK_X = 40, CHECK_COL = 153, CHECK_W = 145, CHECK_H = 24;
 export const CHECK_COLUMNS = [
     { head: 'NBA + INTL', chips: [['basketball-freshness', 'Freshness alarm'], ['connector-freshness-nba', 'Connector tables'], ['dataroom-nba', 'Data Room upload'], ['international-savant-freshness', 'Intl freshness']] },
     { head: 'COLLEGE HOOPS', chips: [['college-savant-freshness', 'Freshness alarm'], ['connector-freshness-cbb', 'Connector tables'], ['dataroom-cbb', 'Data Room upload'], ['cbb-copies', 'Mac vs cloud copies']] },
@@ -177,7 +179,8 @@ export const SOCIAL = [
     { ...node('muse-facebook', REACH_X, SOCIAL_Y + 104, REACH_W, 46, 'Facebook'), platform: 'facebook' },
 ];
 export const MAP_W = 1000;
-export const MAP_H = 1026; // 976 until Dec 2026: the checks band grew a row (five chips in SITE) and a strip for its label
+export const MAP_H = 1082; // 976, then 1026 when the checks band grew a row (five chips in SITE) and a strip for its label, then
+// 1082 when International Savant got a full box (B86, Dec 2026)
 const all = () => [...SOURCES, ...ENGINES, ...MAC_CHIPS, ...WATCHERS, ...SITE, ...REACH, ...SOCIAL];
 const byId = (id) => all().find((b) => b.id === boxOf(id));
 const right = (b) => ({ x: b.x + b.w, y: b.y + b.h / 2 });
@@ -384,7 +387,7 @@ export function drawMap(feed, reach, pulses, now, selected) {
     s += head(SRC_X, 'SOURCES') + head(ENG_X, 'ENGINES') + head(SITE_X, 'THE SITE') + head(REACH_X, 'REACH');
     // Group labels sit in the box's bottom corner, clear of the nodes.
     const groupBox = (y, h, label, labelY = h - 6) => `<rect x="${ENG_X - 14}" y="${y + TOP}" width="${ENG_W + 28}" height="${h}" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/><text x="${ENG_X + ENG_W + 8}" y="${y + TOP + labelY}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${label}</text>`;
-    s += groupBox(44, 176, 'YOUR MAC', 11) + groupBox(227, 526, 'GITHUB ACTIONS');
+    s += groupBox(44, 176, 'YOUR MAC', 11) + groupBox(227, 582, 'GITHUB ACTIONS');
     // The checks band, full width, a column per sport
     // five rows of chips (the fifth ends 178 below the band's top), then the label on a strip of its own: until Dec 2026
     // it sat level with the fourth row and a fourth chip in the right-hand column covered it ("Data Room = main")
