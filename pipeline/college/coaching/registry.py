@@ -115,15 +115,32 @@ def not_a_person(name, team=None):
     return base in {short, full} or bool(nick) and base.startswith(short + " ") and base.endswith(" " + nick)
 
 
+MAX_SEASON_GAMES = 45
 JOIN = re.compile(r"\s*/\s*|\s+(?:&|and)\s+", re.I)
 
 
-def joined(name):
+def joined(name, comma=True):
     """The two men of 'Chris Holtmann/Jake Diebler' (B128): a program list that gives one cell to a season's two
     coaches. B166: 'A & B' and 'A and B' too, which stood as one man in 7 cells ("Fred McCall & Danny Roberts" with
     Campbell's 20-10 of 1968-69, "Shawn Forrest and Al Grushkin" at Arkansas State). -> [names] or None."""
-    parts = [p.strip() for p in JOIN.split(drop_school(name))]
+    n = drop_school(name)
+    parts = [p.strip() for p in JOIN.split(n)]
+    if comma and len(parts) < 2 and "," in n:
+        # B172: a comma between two full names (Drexel's 1907-08 "Walter S. Brokaw, F. Bennett" and 1908-09
+        # "F. Bennett, G. Doughty" stood as two men who never existed), not before a suffix ("Joe Dean, Jr.")
+        cp = [p.strip() for p in n.split(",")]
+        if all(len(p.split()) >= 2 for p in cp):
+            parts = cp
     return parts if len(parts) >= 2 and all(parts) else None
+
+
+SUFFIX = re.compile(r"^(jr|sr|ii|iii|iv)\.?$", re.I)
+
+
+def unreverse(name):
+    """'Mitchell, Frederick' -> 'Frederick Mitchell' (B172: Oakland's list gives its 1978-79 coach surname first)."""
+    m = re.fullmatch(r"([A-Z][A-Za-z'\-]+),\s*([A-Z][A-Za-z'\-]+\.?)", (name or "").strip())
+    return f"{m.group(2)} {m.group(1)}" if m and not SUFFIX.match(m.group(2)) else name
 
 
 def linked_name(c):
@@ -158,14 +175,25 @@ def clean(reg):
                 at_team[(drop_school(n).lower(), t)].add(r["coach"])
     had = {r["coach"] for rs in reg["seasons"].values() for r in rs}
     uncoached, n_split, n_dup, n_left = {}, 0, 0, 0
+    n_long = 0
     for k in sorted(reg["seasons"]):
+        for r in reg["seasons"][k]:
+            # B175: a record over MAX_SEASON_GAMES games is no one season's. Belmont's list gives each coach's tenure on
+            # one line (Don Purdy's 1978-79 read 116-138), Florida State's 1971-72 was counted twice (54-12), and
+            # Xavier's list gives Ned Wulk's 1952-53 as 161-12. The most a team has played in the registry's real
+            # seasons is 45 (Oregon 1944-45, 30-15); in its seasons since 1946, 41.
+            if r.get("w") is not None and r.get("l") is not None and r["w"] + r["l"] > MAX_SEASON_GAMES:
+                r.update(w=None, l=None, games_over=r["w"] + r["l"])
+                n_long += 1
         t = k.split("|", 1)[0]
         out = []
         for r in reg["seasons"][k]:
             n = r.get("name") or (co.get(r["coach"]) or {}).get("name") or ""
-            parts = None if not_a_person(n, names.get(t)) else joined(n)
+            # B172: not a season with its games on record ("Mark Price, Houston Fancher", Charlotte 2017-18): split, its
+            # games would lose their coach, as Ohio State's 2023-24 did (B162); the games' own coaches settle those
+            parts = None if not_a_person(n, names.get(t)) else joined(n, comma=r.get("games") is None)
             if parts is None and not not_a_person(n, names.get(t)):
-                out.append(r)
+                out.append(dict(r, name=unreverse(r["name"])) if r.get("name") and unreverse(r["name"]) != r["name"] else r)
                 continue
             men = []
             own = linked_name(co.get(r["coach"])).lower()
@@ -223,7 +251,7 @@ def clean(reg):
             removed[cid] = dict(name=c["name"], why="two men in one name" if joined(c["name"]) else "names no person")
             del co[cid]
             continue
-        new = drop_school(c["name"])
+        new = unreverse(drop_school(c["name"]))
         if bad and has.get(cid):
             good = [drop_school(x) for x in has[cid] if not not_a_person(x) and not joined(x)]
             new = max(sorted(set(good)), key=good.count) if good else new
@@ -232,7 +260,7 @@ def clean(reg):
             renamed += 1
     reg["uncoached"], reg["removed"] = uncoached, removed
     reg["cleaned"] = dict(uncoached_rows=sum(len(v) for v in uncoached.values()), split=n_split, left_out=n_left, duplicates=n_dup,
-                          removed=len(removed), renamed=renamed)
+                          removed=len(removed), renamed=renamed, too_many_games=n_long)
     return reg
 
 
@@ -896,7 +924,7 @@ def by_title(coaches):
 #  "Kermit Davis Sr" links his son's, born 1959; Vanderbilt's 1903-04 "J. Hamilton" links A. W. Hamilton, born 1980).
 #  ESPN's coach records cover 2013-14 on, when no D1 head coach was under 22; the articles cover 1895 on, when a
 #  student of 18 to 21 coached some teams, so their bar is lower.
-ESPN_YOUNGEST, ARTICLE_YOUNGEST = 22, 17
+ESPN_YOUNGEST, ARTICLE_YOUNGEST, ARTICLE_OLDEST = 22, 17, 70
 
 
 def birth_year(born):
@@ -907,6 +935,11 @@ def birth_year(born):
 def too_young(reg, bio=None):
     """reg with B168's birthdates put right, in place. -> reg; reg["young"] lists what changed.
 
+    0. B173: his article's birthdate, where it gives one, is his. The registry took a birthdate only when it built
+       his entry, and filled an empty one from ESPN: 121 coaches whose articles came later had none, and ESPN's
+       placeholder 1900-01-01 made Jim Shaw 123.8 at his first head job (his article: 1980-09-25).
+       B174: an article whose man would be past ARTICLE_OLDEST at his first head season and lists no coaching is
+       another man's, and the coach loses the link, its birthdate and its birthplace (Kansas State's Frank Root).
     1. A birthdate that is not his article's (ESPN's) and makes him under ESPN_YOUNGEST at his first head season is
        not used: born is None, so the page shows no birthdate and no age at his first job. The birthplace stays.
     2. A head season that starts before his article's man was ARTICLE_YOUNGEST belongs to another man: it moves to the
@@ -919,6 +952,20 @@ def too_young(reg, bio=None):
             s = k.split("|", 1)[1]
             first[r["coach"]] = min(first.get(r["coach"], s), s)
     young = []
+    for cid, c in sorted(co.items()):
+        own = (bio.get((c.get("wiki") or "").split("#")[0]) or {}).get("born")
+        if own and c.get("born") != own:
+            young.append(dict(coach=cid, why="his article's birthdate", born=c.get("born"), article=own))
+            c["born"] = own
+    for cid, c in sorted(co.items()):
+        art = bio.get((c.get("wiki") or "").split("#")[0]) or {}
+        y = birth_year(c.get("born"))
+        if c.get("wiki") and y and first.get(cid) and int(first[cid][:4]) - y > ARTICLE_OLDEST and not art.get("stints"):
+            # B174: an article whose man would be past ARTICLE_OLDEST at this coach's first head season and lists no
+            # coaching is another man's: Kansas State's list links "Frank Root" (1933-39), a title that leads to
+            # Frank K. Root, born 1856 in Jersey City, and his card said "first head job at 77.4"
+            young.append(dict(coach=cid, why="his article is another man's", wiki=c["wiki"], born=c["born"], first=first[cid]))
+            c.update(wiki=None, wiki_url=None, born=None, birthplace=None)
     for cid, c in sorted(co.items()):
         y, own = birth_year(c.get("born")), (bio.get(c.get("wiki") or "") or {}).get("born")
         if y and first.get(cid) and c.get("born") != own and int(first[cid][:4]) - y < ESPN_YOUNGEST:
@@ -953,6 +1000,69 @@ def too_young(reg, bio=None):
     return reg
 
 
+def other_table(reg, progs):
+    """B176: a program's season list can hold another team's table. Green Bay's men's list ("List of Green Bay Phoenix
+    basketball seasons") gives its women's seasons below the men's, and every men's season from 1973-74 also named
+    the women's coach with her record: Carol Hammerle stood as Green Bay's men's coach at 456-226, and 1973-74 to
+    1980-81 were hers alone. A coach the program's own coach list never names, who in every season he stands beside a
+    man it names has a record the two of them could not share (more than MAX_SEASON_GAMES games), coached another
+    team when the list's coaches like him do so in at least three seasons: his rows at the team go, where no game is his and only the program's pages give
+    them. A season left with no coach goes to the man the coach list gives it, record unknown, as the registry gives
+    any season no season list names (Dave Buss, 1969-1982); a coach left with no season is removed. -> [rows gone]"""
+    co, gone = reg["coaches"], []
+    removed = reg.setdefault("removed", {})
+    for t, p in sorted((progs or {}).items()):
+        cl = p.get("coach_list") or []
+        named = {nkey(c["coach"]) for c in cl}
+        ys = defaultdict(list)
+        for r in p.get("seasons") or []:
+            if r.get("how") == "yearly_record" and r.get("w") is not None and r.get("l") is not None:
+                ys[r["season"]].append(r)
+        beside = defaultdict(list)
+        for rs in ys.values():
+            for a in rs:
+                if named and nkey(a["coach"]) not in named:
+                    beside[nkey(a["coach"])] += [a["w"] + a["l"] + b["w"] + b["l"] > MAX_SEASON_GAMES for b in rs if nkey(b["coach"]) in named]
+        other = {k for k, v in beside.items() if v and all(v)}
+        if sum(len(beside[k]) for k in other) < 3:
+            continue
+        ids = defaultdict(set)                     # a name the coach list gives -> the coach ids with rows under it here
+        for k, rs in reg["seasons"].items():
+            if k.split("|", 1)[0] == t:
+                for r in rs:
+                    ids[nkey(r.get("name") or "")].add(r["coach"])
+        for k in sorted(reg["seasons"]):
+            if k.split("|", 1)[0] != t:
+                continue
+            rows = reg["seasons"][k]
+            his = [r for r in rows if nkey(r.get("name") or (co.get(r["coach"]) or {}).get("name") or "") in other
+                   and r.get("games") is None and set(r.get("sources") or []) <= {"program", "yearly"}]
+            if not his:
+                continue
+            gone += [dict(team=t, season=k.split("|", 1)[1], coach=r["coach"], name=r.get("name"), w=r.get("w"), l=r.get("l")) for r in his]
+            keep = [r for r in rows if r not in his]
+            if len(keep) == 1 and keep[0].get("split"):
+                keep[0] = {f: v for f, v in keep[0].items() if f != "split"}
+            if not keep:
+                y = int(k.split("|", 1)[1][:4])
+                for c in cl:
+                    cid = ids.get(nkey(c["coach"])) or set()
+                    if c.get("from") is not None and c.get("to") is not None and c["from"] <= y < c["to"] and len(cid) == 1:
+                        keep.append(dict(name=c["coach"], title=c.get("coach_title"), w=None, l=None, interim=bool(c.get("interim")),
+                                         src=[c["source_url"]], confirmed=False, sources=["program"], coach=next(iter(cid))))
+                keep = keep[:1] if len(keep) == 1 else []
+            if keep:
+                reg["seasons"][k] = keep
+            else:
+                del reg["seasons"][k]
+    left = {r["coach"] for rs in reg["seasons"].values() for r in rs}
+    for cid in sorted({g["coach"] for g in gone} - left):
+        removed[cid] = dict(name=co[cid]["name"], why="a coach of another team on the program's season list")
+        del co[cid]
+    reg["other_table"] = gone
+    return gone
+
+
 def load():
     reg = json.load(open(os.path.join(OUT, "registry.json")))
     bp = os.path.join(OUT, "wiki", "coaches.json")
@@ -961,7 +1071,10 @@ def load():
     if moved:
         reg = apply_moves(reg, moved)
     reg["moved"], reg["moved_held"] = moved, held
-    return clean(too_young(reg, bio))
+    reg = clean(too_young(reg, bio))
+    pp = os.path.join(OUT, "wiki", "programs.json")
+    other_table(reg, json.load(open(pp)) if os.path.exists(pp) else {})
+    return reg
 
 
 if __name__ == "__main__":

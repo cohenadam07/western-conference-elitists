@@ -78,6 +78,29 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   team when they never share a season and its seasons sit within `PLAIN_GAP` (2) of his, or inside a head stint at the
   program in his biography. Anything else is held in `moved_held`. `registry.py` writes the same file every run: the
   name match used to pick between the two ids in set order.
+- **Another team's table on the season list** (B176, Dec 2026). `other_table()`, after `clean()` in `load()`, reads
+  `wiki/programs.json`: Green Bay's men's season list holds its women's table too, so Carol Hammerle, Kevin Borseth,
+  Matt Bollant and Kayla Karius stood as men's coaches beside the men's in 44 seasons and alone in 1973-74 to 1980-81.
+  A coach the program's coach list never names, whose record beside a named man's always adds to more than 45
+  games, goes from that team (only list-sourced rows, no games), when the list holds at least three such seasons;
+  an emptied season goes to the coach list's man, record unknown; a coach left with none is removed. Only Green Bay
+  matches. The parse behind it is in `wiki.py`.
+- **A record over 45 games is no one season's** (B175, Dec 2026). `clean()` sets it to unknown (`games_over` keeps
+  the count): 14 rows, Belmont's tenure lines, Florida State's and Stony Brook's seasons counted twice, Xavier's
+  "161-12" for 1952-53. The registry's real seasons top out at 45 (Oregon 1944-45) and at 41 since 1946. B170 fixes
+  the parse behind most of them; this holds until the Mac's next registry rebuild and after it.
+- **His article's birthdate is his** (B173, Dec 2026). `too_young()` first sets each linked coach's birthdate to his
+  article's where it gives one: the registry took one only when it made his entry and filled an empty one from ESPN,
+  so 121 coaches had none and ESPN's placeholder 1900-01-01 made Jim Shaw 123.8 at his first head job. B168's ESPN
+  rule now applies only to a coach whose article gives no birthdate. B174: an article whose man would be past 70 at
+  the coach's first head season and lists no coaching is another man's (Kansas State's "Frank Root" leads to Frank K.
+  Root, born 1856), and the coach loses the link, its birthdate and its birthplace.
+- **A comma between two full names is two men** (B172, Dec 2026). `joined()` splits "Walter S. Brokaw, F. Bennett"
+  (Drexel 1907-08) and "F. Bennett, G. Doughty" (1908-09) as it splits "A/B", when every part has two words, so
+  "Joe Dean, Jr." stays one man; B128's rules follow (each half joins a coach the registry has at the team, or the
+  season has no coach on record), except in a season with its games on record (Charlotte's 2017-18 "Mark Price,
+  Houston Fancher"), whose games would lose their coach (B162). `unreverse()` turns Oakland's "Mitchell, Frederick"
+  around.
 - **The plain name can be another form of his** (B169, Dec 2026). `plain_moves` also joins a plain row to the one
   linked coach at the team whose name B164's `same_man_name` reads as the same man ("Kenneth" and Kenny Blakeney,
   "Marcel" and Marc Guley) or whose own article's title gives that name (Colorado's "Frosty Cox" beside "Forrest Cox",

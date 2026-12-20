@@ -128,6 +128,45 @@ class TooYoung(unittest.TestCase):
         self.assertEqual(r["seasons"]["84|1901-02"][0]["coach"], "phelps-darby")
         self.assertEqual(len(r["young"]), 3)
 
+class ArticleBirthdate(unittest.TestCase):
+    """B173: the registry's own entries (Dec 20 2026). ESPN's placeholder 1900-01-01 stood for Jim Shaw (Texas A&M-Corpus
+    Christi, head coach from 2023-24), 123.8 at his first head job; his article gives 1980-09-25. Mike Morrell's
+    article gives 1982-08-22 beside ESPN's 2003-11-24; Patrick Chambers's article gives 1970-12-13, which the registry
+    never took, as for 121 coaches whose articles were read after their entries were made."""
+
+    def test_the_articles_birthdate_wins(self):
+        cs = [dict(coach("jim-shaw-basketball", "Jim Shaw", ["357"]), wiki="Jim Shaw (basketball)", born="1900-01-01"),
+              dict(coach("mike-morrell-basketball", "Mike Morrell", ["2427"]), wiki="Mike Morrell (basketball)", born="2003-11-24"),
+              dict(coach("patrick-chambers", "Patrick Chambers", ["104"]), wiki="Patrick Chambers"),
+              dict(coach("dru-joyce-iii", "Dru Joyce III", ["2184"]), wiki="Dru Joyce III", born="2003-10-07")]
+        r = reg(cs, {"357|2023-24": [row("jim-shaw-basketball", "Jim Shaw")],
+                     "2427|2018-19": [row("mike-morrell-basketball", "Mike Morrell")],
+                     "104|2009-10": [row("patrick-chambers", "Patrick Chambers")],
+                     "2184|2024-25": [row("dru-joyce-iii", "Dru Joyce III")]})
+        bio = {"Jim Shaw (basketball)": dict(born="1980-09-25"), "Mike Morrell (basketball)": dict(born="1982-08-22"),
+               "Patrick Chambers": dict(born="1970-12-13"), "Dru Joyce III": dict(born=None)}
+        RG.too_young(r, bio)
+        self.assertEqual([r["coaches"][c]["born"] for c in ("jim-shaw-basketball", "mike-morrell-basketball", "patrick-chambers")],
+                         ["1980-09-25", "1982-08-22", "1970-12-13"])
+        self.assertIsNone(r["coaches"]["dru-joyce-iii"]["born"])          # his article gives none: B168's rule still drops ESPN's
+
+    def test_an_article_about_a_man_who_never_coached_is_not_his(self):
+        # B174: Kansas State 1933-34 to 1938-39 link "Frank Root", which leads to Frank K. Root (born 1856, no coaching)
+        cs = [dict(coach("frank-root", "Frank Root", ["2306"]), wiki="Frank Root", born="1856-06-23", birthplace="Jersey City, New Jersey"),
+              dict(coach("dan-d-antoni", "Dan D'Antoni", ["276"]), wiki="Dan D'Antoni", born="1947-07-09")]
+        r = reg(cs, {"2306|1933-34": [row("frank-root", "Frank Root")], "276|2014-15": [row("dan-d-antoni", "Dan D'Antoni")]})
+        RG.too_young(r, {"Frank Root": dict(born="1856-06-23", stints=[]),
+                         "Dan D'Antoni": dict(born="1947-07-09", stints=[dict(team="Marshall", role="head")])})
+        self.assertEqual([r["coaches"]["frank-root"][k] for k in ("wiki", "born", "birthplace")], [None, None, None])
+        self.assertEqual(r["seasons"]["2306|1933-34"][0]["coach"], "frank-root")           # his seasons stay his
+        self.assertEqual(r["coaches"]["dan-d-antoni"]["born"], "1947-07-09")                 # 67 at Marshall, and a coach
+
+    def test_an_article_with_no_birthdate_leaves_his_alone(self):
+        r = reg([dict(coach("a-coach", "A Coach", ["145"]), wiki="A Coach", born="1960-01-02")],     # a made-up man
+                {"145|2018-19": [row("a-coach", "A Coach")]})
+        RG.too_young(r, {"A Coach": dict(born=None)})
+        self.assertEqual(r["coaches"]["a-coach"]["born"], "1960-01-02")
+
 class Names(unittest.TestCase):
     def test_a_college_after_the_name_goes(self):
         self.assertEqual(RG.drop_school("Duane Klueh (Indiana State)"), "Duane Klueh")
@@ -289,7 +328,128 @@ class Clean(unittest.TestCase):
         r = reg([coach("bob", "Bob Real", ["103"])], {"103|2001-02": [row("bob", "Bob Real", 20, 10)]})
         RG.clean(r)
         self.assertEqual(r["seasons"], {"103|2001-02": [row("bob", "Bob Real", 20, 10)]})
-        self.assertEqual(r["cleaned"], dict(uncoached_rows=0, split=0, left_out=0, duplicates=0, removed=0, renamed=0))
+        self.assertEqual(r["cleaned"], dict(uncoached_rows=0, split=0, left_out=0, duplicates=0, removed=0, renamed=0, too_many_games=0))
+
+
+class CommasInNames(unittest.TestCase):
+    """B172: Drexel's list gives two seasons to two men in one cell joined by a comma, and Oakland's gives its 1978-79
+    coach surname first (the registry, Dec 20 2026)."""
+
+    def test_a_comma_between_two_full_names_is_two_men(self):
+        self.assertEqual(RG.joined("Walter S. Brokaw, F. Bennett"), ["Walter S. Brokaw", "F. Bennett"])
+        self.assertEqual(RG.joined("F. Bennett, G. Doughty"), ["F. Bennett", "G. Doughty"])
+
+    def test_a_comma_before_a_suffix_or_a_given_name_is_one_man(self):
+        for n in ("Joe Dean, Jr.", "John Thompson, Jr.", "Mitchell, Frederick"):
+            self.assertIsNone(RG.joined(n), n)
+
+    def test_surname_first_is_turned_around(self):
+        self.assertEqual(RG.unreverse("Mitchell, Frederick"), "Frederick Mitchell")
+        self.assertEqual(RG.unreverse("Joe Dean, Jr."), "Joe Dean, Jr.")
+        self.assertEqual(RG.unreverse("Smith, Jr."), "Smith, Jr.")
+
+    def test_drexel(self):
+        NAMES["2182"] = dict(name="Drexel", full="Drexel Dragons")
+        r = reg([coach("walter-s-brokaw-2182", "Walter S. Brokaw", ["2182"]),
+                 coach("walter-s-brokaw-f-bennett-2182", "Walter S. Brokaw, F. Bennett", ["2182"]),
+                 coach("f-bennett-g-doughty-2182", "F. Bennett, G. Doughty", ["2182"])],
+                {"2182|1906-07": [row("walter-s-brokaw-2182", "Walter S. Brokaw", 10, 3)],
+                 "2182|1907-08": [row("walter-s-brokaw-f-bennett-2182", "Walter S. Brokaw, F. Bennett")],
+                 "2182|1908-09": [row("f-bennett-g-doughty-2182", "F. Bennett, G. Doughty")]})
+        out = RG.clean(r)
+        self.assertEqual([(x["coach"], x.get("split_unknown")) for x in out["seasons"]["2182|1907-08"]], [("walter-s-brokaw-2182", True)])
+        self.assertFalse(out["seasons"].get("2182|1908-09"))
+        self.assertEqual(out["uncoached"]["2182|1908-09"][0]["why"], "two men in one name")
+        self.assertEqual(sorted(out["removed"]), ["f-bennett-g-doughty-2182", "walter-s-brokaw-f-bennett-2182"])
+
+    def test_a_season_with_its_games_is_left_whole(self):
+        # Charlotte 2017-18: splitting it would leave its 29 games with no coach, as Ohio State's 2023-24 (B162)
+        NAMES["2429"] = dict(name="Charlotte", full="Charlotte 49ers")
+        r = reg([coach("houston-fancher", "Houston Fancher", ["2429"]), coach("mark-price", "Mark Price", ["2429"])],
+                {"2429|2016-17": [row("mark-price", "Mark Price")],
+                 "2429|2017-18": [row("houston-fancher", "Mark Price, Houston Fancher", games=["g1"])]})
+        out = RG.clean(r)
+        self.assertEqual([x["coach"] for x in out["seasons"]["2429|2017-18"]], ["houston-fancher"])
+
+    def test_oakland(self):
+        r = reg([coach("mitchell-frederick-2473", "Mitchell, Frederick", ["2473"])],
+                {"2473|1978-79": [row("mitchell-frederick-2473", "Mitchell, Frederick", 12, 15)]})
+        out = RG.clean(r)
+        self.assertEqual(out["coaches"]["mitchell-frederick-2473"]["name"], "Frederick Mitchell")
+        self.assertEqual([(x["name"], x["w"], x["l"]) for x in out["seasons"]["2473|1978-79"]], [("Frederick Mitchell", 12, 15)])
+
+
+class TooManyGames(unittest.TestCase):
+    """B175: the registry's own rows (Dec 20 2026)."""
+
+    def test_a_record_no_season_could_hold_is_unknown(self):
+        NAMES.update({"2057": dict(name="Belmont", full="Belmont Bruins"), "2752": dict(name="Xavier", full="Xavier Musketeers"),
+                      "2483": dict(name="Oregon", full="Oregon Ducks")})
+        r = reg([coach("don-purdy", "Don Purdy", ["2057"]), coach("ned-wulk", "Ned Wulk", ["2752"]), coach("john-warren", "John Warren", ["2483"])],
+                {"2057|1978-79": [row("don-purdy", "Don Purdy", 116, 138)],        # his 8 seasons' total on one line
+                 "2752|1952-53": [row("ned-wulk", "Ned Wulk", 161, 12)],           # the list's own typo
+                 "2483|1944-45": [row("john-warren", "John Warren", 30, 15)]})     # 45 games, a real wartime season
+        out = RG.clean(r)
+        self.assertEqual([(x["w"], x["l"], x.get("games_over")) for x in out["seasons"]["2057|1978-79"]], [(None, None, 254)])
+        self.assertEqual([(x["w"], x["l"]) for x in out["seasons"]["2752|1952-53"]], [(None, None)])
+        self.assertEqual([(x["w"], x["l"]) for x in out["seasons"]["2483|1944-45"]], [(30, 15)])
+        self.assertEqual(out["cleaned"]["too_many_games"], 2)
+
+
+class OtherTable(unittest.TestCase):
+    """B176: Green Bay's own rows (cbcs-bundles registry.json and wiki/programs.json, Dec 20 2026). Its men's season
+    list holds the women's table too: Carol Hammerle stood as a men's coach at 456-226."""
+    GB = "https://en.wikipedia.org/wiki/List_of_Green_Bay_Phoenix_basketball_seasons"
+    CL = "https://en.wikipedia.org/wiki/List_of_Green_Bay_Phoenix_men's_basketball_head_coaches"
+
+    def yr(self, season, name, w, l):
+        return dict(season=season, coach=name, coach_title=None, w=w, l=l, interim=False, source_url=self.GB, how="yearly_record")
+
+    def progs(self):
+        return {"2739": dict(team="Green Bay Phoenix", seasons=[
+            self.yr("1973-74", "Carol Hammerle", 3, 9),
+            self.yr("1981-82", "Dave Buss", 14, 13), self.yr("1981-82", "Carol Hammerle", 27, 8),
+            self.yr("1982-83", "Dick Lien", 9, 19), self.yr("1982-83", "Carol Hammerle", 23, 9),
+            self.yr("2025-26", "Doug Gottlieb", 18, 15), self.yr("2025-26", "Kayla Karius", 25, 9)],
+            coach_list=[dict(coach="Dave Buss", coach_title="Dave Buss", **{"from": 1969, "to": 1982}, w=271, l=102, interim=False, source_url=self.CL),
+                        dict(coach="Dick Lien", coach_title="Dick Lien", **{"from": 1982, "to": 1985}, w=22, l=62, interim=False, source_url=self.CL),
+                        dict(coach="Doug Gottlieb", coach_title="Doug Gottlieb", **{"from": 2024, "to": 2027}, w=22, l=43, interim=False, source_url=self.CL)])}
+
+    def reg(self):
+        cs = [coach("dave-buss", "Dave Buss", ["2739"]), coach("dick-lien-2739", "Dick Lien", ["2739"]), coach("doug-gottlieb", "Doug Gottlieb", ["2739"]),
+              coach("carol-hammerle-2739", "Carol Hammerle", ["2739"]), coach("kayla-karius", "Kayla Karius", ["2739"])]
+        y = ("program", "yearly")
+        return reg(cs, {"2739|1972-73": [row("dave-buss", "Dave Buss")],
+                        "2739|1973-74": [row("carol-hammerle-2739", "Carol Hammerle", 3, 9, y)],
+                        "2739|1981-82": [row("dave-buss", "Dave Buss", 14, 13, y), row("carol-hammerle-2739", "Carol Hammerle", 27, 8, y)],
+                        "2739|1982-83": [row("dick-lien-2739", "Dick Lien", 9, 19, y), row("carol-hammerle-2739", "Carol Hammerle", 23, 9, y)],
+                        "2739|2025-26": [dict(row("doug-gottlieb", "Doug Gottlieb", 18, 15, ("espn", "infobox") + y, ["2025-11-03", "2026-03-08", 33, 18, 15]), split=True),
+                                         dict(row("kayla-karius", "Kayla Karius", 25, 9, y), split=True)]})
+
+    def test_the_other_teams_coaches_go(self):
+        r = self.reg()
+        gone = RG.other_table(r, self.progs())
+        self.assertEqual(sorted({g["coach"] for g in gone}), ["carol-hammerle-2739", "kayla-karius"])
+        self.assertEqual([x["coach"] for x in r["seasons"]["2739|1981-82"]], ["dave-buss"])
+        self.assertEqual(r["seasons"]["2739|2025-26"][0]["w"], 18)
+        self.assertNotIn("split", r["seasons"]["2739|2025-26"][0])                    # no longer shared
+        self.assertEqual(sorted(r["removed"]), ["carol-hammerle-2739", "kayla-karius"])
+
+    def test_a_season_left_empty_is_the_coach_lists_man(self):
+        r = self.reg()
+        RG.other_table(r, self.progs())
+        x = r["seasons"]["2739|1973-74"]
+        self.assertEqual([(y["coach"], y["w"], y["l"], y["confirmed"]) for y in x], [("dave-buss", None, None, False)])
+
+    def test_a_record_the_season_could_share_stays(self):
+        # a made-up interim the coach list leaves out, 6-8 beside the man's 9-19: 42 games, one season's
+        p = self.progs()
+        p["2739"]["seasons"].append(self.yr("1982-83", "An Interim", 6, 8))
+        r = self.reg()
+        r["coaches"]["an-interim"] = coach("an-interim", "An Interim", ["2739"])
+        r["seasons"]["2739|1982-83"].append(row("an-interim", "An Interim", 6, 8, ("program", "yearly")))
+        RG.other_table(r, p)
+        self.assertEqual([x["coach"] for x in r["seasons"]["2739|1982-83"]], ["dick-lien-2739", "an-interim"])
 
 
 class Build(unittest.TestCase):
