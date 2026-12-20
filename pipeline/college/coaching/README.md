@@ -78,6 +78,30 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   team when they never share a season and its seasons sit within `PLAIN_GAP` (2) of his, or inside a head stint at the
   program in his biography. Anything else is held in `moved_held`. `registry.py` writes the same file every run: the
   name match used to pick between the two ids in set order.
+- **A season's games and stats follow its rows** (B183, Dec 2026). A fix that moves a season a time (B177, B179) or
+  takes a row away leaves the id in two places it never reached: `who` (each game's coach) and the stored bundles'
+  coach-team-seasons, keyed by id. `who_follows()`, last in `load()`, gives a game whose coach no longer coaches its
+  team that season to the season's one coach; `build.follow_rows()`, in `load_bundle()` before `drop_removed()`, does
+  the same for a stored coach-team-season, its team file and its Data Room rows. Bethune-Cookman's 2009-10 stats had
+  stood on Oregon State's 1910-11 Clifford Reed. A season with two coaches or none is left (Ohio State 2023-24, Lamar
+  2019-20 to 2021-22): a bundle cannot split its games again.
+- **A season his own article gives him is his** (B177, Dec 2026). `stint_rows()`, in `load()` after the moves: a
+  season inside a head-coaching stint the coach's own article gives, at that team, under his name or another form
+  of it (B164's forms, his title's, or a given name one letter off: Navy's "John Perry" for Jon Perry), is his when
+  the id it stands under has no biography of its own. An id left with nothing, or only with seasons next to his
+  there, joins him (20 on Dec 20 2026: Don Eddy's 12 Eastern Illinois seasons, Jimmy Needles's ten as "James
+  Needles", Herb McQuillan, J. W. Stewart); otherwise only the seasons move (Bethune-Cookman's 2002-03 to 2009-10,
+  "Clifford Reed Jr.", from the id of Oregon State's 1910-11 Clifford Reed to Clifford Reed's). A stint's school is
+  matched by name ("Bethune–Cookman", "St. Ignatius (CA) / San Francisco"). An id does not join him whole when what it
+  keeps falls in a season he already has at another school (Iowa's 1906-07 "John Griffith", while John G. Griffith's
+  article has him at Idaho; Iowa's 1908-09 and 1909-10 move by the season).
+- **Three more ways one man is listed twice** (B178, Dec 2026). In `twice_moves()`, a title with no biography (and no
+  other title's article) reads as no link when the other title has one: Chattanooga's 1915-16 "John Spiegel" joins
+  Johnny Spiegel, whose article gives that season. Two unlinked spellings at one program whose seasons there are all
+  the same, two or more, are one man: Albany's "G. Elliot Hatfield" and "G. Elliott Hatfield", 1936-37 to 1942-43.
+  `inside_moves()`: an id whose seasons, all at one program, fall inside another id's run there, under a form of his
+  name, neither with a biography and no season shared, joins it: High Point's 1963-64 "Thomas Quinn" (25-7) inside
+  Tom Quinn's 1962-63 to 1965-66. The programs table loses Albany's seven doubled Hatfield rows (153 to 146).
 - **Another team's table on the season list** (B176, Dec 2026). `other_table()`, after `clean()` in `load()`, reads
   `wiki/programs.json`: Green Bay's men's season list holds its women's table too, so Carol Hammerle, Kevin Borseth,
   Matt Bollant and Kayla Karius stood as men's coaches beside the men's in 44 seasons and alone in 1973-74 to 1980-81.

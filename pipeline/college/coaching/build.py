@@ -175,6 +175,7 @@ def inputs():
     I["reg"] = RG.load()
     MOVED.clear(); MOVED.update(I["reg"].get("moved") or {})
     REMOVED.clear(); REMOVED.update(I["reg"].get("removed") or {})
+    ONE_COACH.clear(); ONE_COACH.update(one_coach(I["reg"]))
     I["changes"] = CH.apply(I["reg"])
     I["carried"] = carry_current(I["reg"], I["changes"])
     I["R"] = RS.load()
@@ -658,6 +659,48 @@ def save_bundle(B):
 
 MOVED = {}          # registry.load()'s old id -> kept id (B108), applied to every stored bundle
 REMOVED = set()     # registry.load()'s ids that name no person or two men (B128), taken out of every stored bundle
+ONE_COACH = {}      # (season, team) -> the one coach registry.load() gives that team-season (B183)
+
+
+def one_coach(reg):
+    """{(season, team): coach} for every team-season registry.load() gives exactly one coach."""
+    out = {}
+    for k, rows in reg["seasons"].items():
+        if len(rows) == 1:
+            t, s = k.split("|", 1)
+            out[(s, t)] = rows[0]["coach"]
+    return out
+
+
+def follow_rows(b):
+    """B183 (Dec 2026): a stored bundle's coach-team-season whose coach no longer coaches that team-season goes to the
+    one man registry.load() now gives it, in place, with its team-file entry and its rows in the Data Room tables;
+    -> [(team, old coach, new coach)]. remap_text moves an id the registry folds into another (B108), but the moves
+    that go a season at a time (stint_rows, coach_list_fill) change the rows and leave the id: Bethune-Cookman's
+    2009-10, Clifford Reed's by his article, kept its stats under the id of Oregon State's 1910-11 Clifford Reed, and
+    Niagara's 2009-10 and 2010-11, Joe Mihalich's by the program's coach list, kept theirs under "Niagara University
+    Purple Eagles" (B167), which drop_removed then took away. Run before drop_removed. A team-season with two
+    coaches, or with one who already has an entry there, is left: its games cannot be split again from a bundle."""
+    s = b["season"]
+    re_ = {}
+    for t, c in list(b["cts"]):
+        one = ONE_COACH.get((s, t))
+        if one and c != one and (t, one) not in b["cts"] and (t, one) not in re_.values():
+            re_[(t, c)] = (t, one)
+    for k, (t, one) in re_.items():
+        v = b["cts"].pop(k)
+        b["cts"][(t, one)] = dict(v, coach=one) if "coach" in v else v
+        by = (b.get("tfiles") or {}).get(t)
+        if by and k[1] in by and one not in by:
+            by[one] = by.pop(k[1])
+    for d in (b.get("data") or {}).values():
+        cols = d.get("cols") or []
+        if "coach" in cols and "team" in cols:
+            i, j = cols.index("coach"), cols.index("team")
+            for row in d["rows"]:
+                if (row[j], row[i]) in re_:
+                    row[i] = re_[(row[j], row[i])][1]
+    return sorted((t, c, one) for (t, c), (_, one) in re_.items())
 
 
 def drop_removed(b):
@@ -690,6 +733,8 @@ def load_bundle(s):
     text = gzip.open(bundle_path(s)).read().decode()
     b = json.loads(RG.remap_text(text, MOVED) if MOVED else text)
     b["cts"] = {tuple(k.split("|", 1)): v for k, v in b["cts"].items()}
+    if ONE_COACH:
+        follow_rows(b)
     return drop_removed(b)
 
 
