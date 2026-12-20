@@ -1000,6 +1000,69 @@ def too_young(reg, bio=None):
     return reg
 
 
+def other_table(reg, progs):
+    """B176: a program's season list can hold another team's table. Green Bay's men's list ("List of Green Bay Phoenix
+    basketball seasons") gives its women's seasons below the men's, and every men's season from 1973-74 also named
+    the women's coach with her record: Carol Hammerle stood as Green Bay's men's coach at 456-226, and 1973-74 to
+    1980-81 were hers alone. A coach the program's own coach list never names, who in every season he stands beside a
+    man it names has a record the two of them could not share (more than MAX_SEASON_GAMES games), coached another
+    team when the list's coaches like him do so in at least three seasons: his rows at the team go, where no game is his and only the program's pages give
+    them. A season left with no coach goes to the man the coach list gives it, record unknown, as the registry gives
+    any season no season list names (Dave Buss, 1969-1982); a coach left with no season is removed. -> [rows gone]"""
+    co, gone = reg["coaches"], []
+    removed = reg.setdefault("removed", {})
+    for t, p in sorted((progs or {}).items()):
+        cl = p.get("coach_list") or []
+        named = {nkey(c["coach"]) for c in cl}
+        ys = defaultdict(list)
+        for r in p.get("seasons") or []:
+            if r.get("how") == "yearly_record" and r.get("w") is not None and r.get("l") is not None:
+                ys[r["season"]].append(r)
+        beside = defaultdict(list)
+        for rs in ys.values():
+            for a in rs:
+                if named and nkey(a["coach"]) not in named:
+                    beside[nkey(a["coach"])] += [a["w"] + a["l"] + b["w"] + b["l"] > MAX_SEASON_GAMES for b in rs if nkey(b["coach"]) in named]
+        other = {k for k, v in beside.items() if v and all(v)}
+        if sum(len(beside[k]) for k in other) < 3:
+            continue
+        ids = defaultdict(set)                     # a name the coach list gives -> the coach ids with rows under it here
+        for k, rs in reg["seasons"].items():
+            if k.split("|", 1)[0] == t:
+                for r in rs:
+                    ids[nkey(r.get("name") or "")].add(r["coach"])
+        for k in sorted(reg["seasons"]):
+            if k.split("|", 1)[0] != t:
+                continue
+            rows = reg["seasons"][k]
+            his = [r for r in rows if nkey(r.get("name") or (co.get(r["coach"]) or {}).get("name") or "") in other
+                   and r.get("games") is None and set(r.get("sources") or []) <= {"program", "yearly"}]
+            if not his:
+                continue
+            gone += [dict(team=t, season=k.split("|", 1)[1], coach=r["coach"], name=r.get("name"), w=r.get("w"), l=r.get("l")) for r in his]
+            keep = [r for r in rows if r not in his]
+            if len(keep) == 1 and keep[0].get("split"):
+                keep[0] = {f: v for f, v in keep[0].items() if f != "split"}
+            if not keep:
+                y = int(k.split("|", 1)[1][:4])
+                for c in cl:
+                    cid = ids.get(nkey(c["coach"])) or set()
+                    if c.get("from") is not None and c.get("to") is not None and c["from"] <= y < c["to"] and len(cid) == 1:
+                        keep.append(dict(name=c["coach"], title=c.get("coach_title"), w=None, l=None, interim=bool(c.get("interim")),
+                                         src=[c["source_url"]], confirmed=False, sources=["program"], coach=next(iter(cid))))
+                keep = keep[:1] if len(keep) == 1 else []
+            if keep:
+                reg["seasons"][k] = keep
+            else:
+                del reg["seasons"][k]
+    left = {r["coach"] for rs in reg["seasons"].values() for r in rs}
+    for cid in sorted({g["coach"] for g in gone} - left):
+        removed[cid] = dict(name=co[cid]["name"], why="a coach of another team on the program's season list")
+        del co[cid]
+    reg["other_table"] = gone
+    return gone
+
+
 def load():
     reg = json.load(open(os.path.join(OUT, "registry.json")))
     bp = os.path.join(OUT, "wiki", "coaches.json")
@@ -1008,7 +1071,10 @@ def load():
     if moved:
         reg = apply_moves(reg, moved)
     reg["moved"], reg["moved_held"] = moved, held
-    return clean(too_young(reg, bio))
+    reg = clean(too_young(reg, bio))
+    pp = os.path.join(OUT, "wiki", "programs.json")
+    other_table(reg, json.load(open(pp)) if os.path.exists(pp) else {})
+    return reg
 
 
 if __name__ == "__main__":

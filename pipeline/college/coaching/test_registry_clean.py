@@ -396,6 +396,62 @@ class TooManyGames(unittest.TestCase):
         self.assertEqual(out["cleaned"]["too_many_games"], 2)
 
 
+class OtherTable(unittest.TestCase):
+    """B176: Green Bay's own rows (cbcs-bundles registry.json and wiki/programs.json, Dec 20 2026). Its men's season
+    list holds the women's table too: Carol Hammerle stood as a men's coach at 456-226."""
+    GB = "https://en.wikipedia.org/wiki/List_of_Green_Bay_Phoenix_basketball_seasons"
+    CL = "https://en.wikipedia.org/wiki/List_of_Green_Bay_Phoenix_men's_basketball_head_coaches"
+
+    def yr(self, season, name, w, l):
+        return dict(season=season, coach=name, coach_title=None, w=w, l=l, interim=False, source_url=self.GB, how="yearly_record")
+
+    def progs(self):
+        return {"2739": dict(team="Green Bay Phoenix", seasons=[
+            self.yr("1973-74", "Carol Hammerle", 3, 9),
+            self.yr("1981-82", "Dave Buss", 14, 13), self.yr("1981-82", "Carol Hammerle", 27, 8),
+            self.yr("1982-83", "Dick Lien", 9, 19), self.yr("1982-83", "Carol Hammerle", 23, 9),
+            self.yr("2025-26", "Doug Gottlieb", 18, 15), self.yr("2025-26", "Kayla Karius", 25, 9)],
+            coach_list=[dict(coach="Dave Buss", coach_title="Dave Buss", **{"from": 1969, "to": 1982}, w=271, l=102, interim=False, source_url=self.CL),
+                        dict(coach="Dick Lien", coach_title="Dick Lien", **{"from": 1982, "to": 1985}, w=22, l=62, interim=False, source_url=self.CL),
+                        dict(coach="Doug Gottlieb", coach_title="Doug Gottlieb", **{"from": 2024, "to": 2027}, w=22, l=43, interim=False, source_url=self.CL)])}
+
+    def reg(self):
+        cs = [coach("dave-buss", "Dave Buss", ["2739"]), coach("dick-lien-2739", "Dick Lien", ["2739"]), coach("doug-gottlieb", "Doug Gottlieb", ["2739"]),
+              coach("carol-hammerle-2739", "Carol Hammerle", ["2739"]), coach("kayla-karius", "Kayla Karius", ["2739"])]
+        y = ("program", "yearly")
+        return reg(cs, {"2739|1972-73": [row("dave-buss", "Dave Buss")],
+                        "2739|1973-74": [row("carol-hammerle-2739", "Carol Hammerle", 3, 9, y)],
+                        "2739|1981-82": [row("dave-buss", "Dave Buss", 14, 13, y), row("carol-hammerle-2739", "Carol Hammerle", 27, 8, y)],
+                        "2739|1982-83": [row("dick-lien-2739", "Dick Lien", 9, 19, y), row("carol-hammerle-2739", "Carol Hammerle", 23, 9, y)],
+                        "2739|2025-26": [dict(row("doug-gottlieb", "Doug Gottlieb", 18, 15, ("espn", "infobox") + y, ["2025-11-03", "2026-03-08", 33, 18, 15]), split=True),
+                                         dict(row("kayla-karius", "Kayla Karius", 25, 9, y), split=True)]})
+
+    def test_the_other_teams_coaches_go(self):
+        r = self.reg()
+        gone = RG.other_table(r, self.progs())
+        self.assertEqual(sorted({g["coach"] for g in gone}), ["carol-hammerle-2739", "kayla-karius"])
+        self.assertEqual([x["coach"] for x in r["seasons"]["2739|1981-82"]], ["dave-buss"])
+        self.assertEqual(r["seasons"]["2739|2025-26"][0]["w"], 18)
+        self.assertNotIn("split", r["seasons"]["2739|2025-26"][0])                    # no longer shared
+        self.assertEqual(sorted(r["removed"]), ["carol-hammerle-2739", "kayla-karius"])
+
+    def test_a_season_left_empty_is_the_coach_lists_man(self):
+        r = self.reg()
+        RG.other_table(r, self.progs())
+        x = r["seasons"]["2739|1973-74"]
+        self.assertEqual([(y["coach"], y["w"], y["l"], y["confirmed"]) for y in x], [("dave-buss", None, None, False)])
+
+    def test_a_record_the_season_could_share_stays(self):
+        # a made-up interim the coach list leaves out, 6-8 beside the man's 9-19: 42 games, one season's
+        p = self.progs()
+        p["2739"]["seasons"].append(self.yr("1982-83", "An Interim", 6, 8))
+        r = self.reg()
+        r["coaches"]["an-interim"] = coach("an-interim", "An Interim", ["2739"])
+        r["seasons"]["2739|1982-83"].append(row("an-interim", "An Interim", 6, 8, ("program", "yearly")))
+        RG.other_table(r, p)
+        self.assertEqual([x["coach"] for x in r["seasons"]["2739|1982-83"]], ["dick-lien-2739", "an-interim"])
+
+
 class Build(unittest.TestCase):
     def setUp(self):
         import importlib.util           # by path: rosters puts pipeline/college, with College Savant's own build.py, first

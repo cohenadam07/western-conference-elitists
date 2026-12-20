@@ -78,6 +78,13 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   team when they never share a season and its seasons sit within `PLAIN_GAP` (2) of his, or inside a head stint at the
   program in his biography. Anything else is held in `moved_held`. `registry.py` writes the same file every run: the
   name match used to pick between the two ids in set order.
+- **Another team's table on the season list** (B176, Dec 2026). `other_table()`, after `clean()` in `load()`, reads
+  `wiki/programs.json`: Green Bay's men's season list holds its women's table too, so Carol Hammerle, Kevin Borseth,
+  Matt Bollant and Kayla Karius stood as men's coaches beside the men's in 44 seasons and alone in 1973-74 to 1980-81.
+  A coach the program's coach list never names, whose record beside a named man's always adds to more than 45
+  games, goes from that team (only list-sourced rows, no games), when the list holds at least three such seasons;
+  an emptied season goes to the coach list's man, record unknown; a coach left with none is removed. Only Green Bay
+  matches. The parse behind it is in `wiki.py`.
 - **A record over 45 games is no one season's** (B175, Dec 2026). `clean()` sets it to unknown (`games_over` keeps
   the count): 14 rows, Belmont's tenure lines, Florida State's and Stony Brook's seasons counted twice, Xavier's
   "161-12" for 1952-53. The registry's real seasons top out at 45 (Oregon 1944-45) and at 41 since 1946. B170 fixes
