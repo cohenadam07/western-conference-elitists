@@ -217,6 +217,20 @@ class SeasonsInHisArticle(unittest.TestCase):
                                              dict(team="San Francisco", role="head", **{"from": 1942, "to": 1944})])}
         self.assertEqual(RG.stint_rows(r, bio), ({"james-needles": "jimmy-needles"}, []))
 
+    def test_a_season_he_spent_at_another_school_stays(self):
+        # Iowa's "John Griffith": 1906-07 (5-5), 1908-09 (8-7), 1909-10 (11-3) on a title with no article; John G.
+        # Griffith's article: Idaho 1905 to 1907 (1906-07, 2-2), Iowa 1908 to 1910. Two Iowa seasons are his; 1906-07 is not
+        self.NAMES.update({"2294": {"name": "Iowa"}, "70": {"name": "Idaho"}})
+        rows = {"2294|1906-07": [("john-griffith-basketball", "John Griffith")], "2294|1908-09": [("john-griffith-basketball", "John Griffith")],
+                "2294|1909-10": [("john-griffith-basketball", "John Griffith")], "70|1906-07": [("john-g-griffith", "John G. Griffith")]}
+        r = self.reg(rows, [coach("john-g-griffith", "John G. Griffith", "John G. Griffith", ("70",)),
+                            coach("john-griffith-basketball", "John Griffith", "John Griffith (basketball)", ("2294",))])
+        bio = {"John G. Griffith": dict(stints=[dict(team="Idaho", role="head", **{"from": 1905, "to": 1907}),
+                                                dict(team="Iowa", role="head", **{"from": 1908, "to": 1910})])}
+        whole, part = RG.stint_rows(r, bio)
+        self.assertEqual(whole, {})
+        self.assertEqual([k for k, _, _ in part], ["2294|1908-09", "2294|1909-10"])
+
     def test_an_id_with_its_own_article_stays(self):
         # Charles and Charlie Woollum: both titles have the article; moves() weighs those (B108)
         r = self.reg({"2729|1995-96": [("charlie-woollum", "Charlie Woollum")], "2729|1996-97": [("charles-woollum", "Charles Woollum")]},
