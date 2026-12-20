@@ -1396,6 +1396,57 @@ def non_d1(reg):
     return gone
 
 
+SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
+
+
+def initials(name):
+    """The initials a name gives in place of a first name, or None: "C.I. Freeman" -> "CI", "J. T. C. Wright" -> "JTC";
+    "Tubby Graves" and "Charles Best" -> None."""
+    parts = (name or "").split()
+    if len(parts) > 2 and parts[-1].rstrip(".").lower() in SUFFIXES:
+        parts = parts[:-1]
+    if len(parts) < 2:
+        return None
+    toks = [x for x in re.split(r"[\s.]+", " ".join(parts[:-1])) if x]
+    return "".join(toks).upper() if toks and all(len(x) == 1 and x.isalpha() for x in toks) else None
+
+
+def other_initials(reg):
+    """B186 (Dec 2026): a card whose name is initials (its linked title's) holds rows at a school whose list names a man
+    with other initials: Purdue's 1902-03 "C.I. Freeman" (8-0) stood on O. L. Freeman, Middle Tennessee's 1945-46 coach;
+    Illinois's 1910-11 and 1911-12 "T.E. Thompson" (its coach list: Thomas E. Thompson) on H. M. Thompson, Alcorn State
+    1944-45; Utah State's 1942-43 "D. D. Young" on H.K. Young. Where both are initials and the first ones differ, the
+    lists name two men: that school's rows under the other initials move to a plain id for them there. A nickname is not
+    initials ("Tubby Graves", D. V. Graves's Texas A&M). -> [dict(coach, team, name, to, seasons)]"""
+    co, out = reg["coaches"], []
+    rows_of = defaultdict(lambda: defaultdict(list))        # id -> (team, row name) -> rows
+    for k, rows in reg["seasons"].items():
+        t = k.split("|", 1)[0]
+        for r in rows:
+            rows_of[r["coach"]][(t, r.get("name") or "")].append(r)
+    for cid in sorted(rows_of):
+        mine = initials(co.get(cid, {}).get("name"))
+        if not mine:
+            continue
+        for (t, name), rs in sorted(rows_of[cid].items()):
+            theirs = initials(name)
+            if not theirs or theirs[0] == mine[0]:
+                continue
+            ids = sorted(c for c, x in co.items() if c != cid and t in (x.get("teams") or []) and nkey(x["name"]) == nkey(name))
+            new = ids[0] if len(ids) == 1 else slug(name) + "-" + t
+            if new not in co:
+                co[new] = dict(id=new, name=name, wiki=None, wiki_url=None, born=None, birthplace=None, espn=None, teams=[t])
+            for r in rs:
+                r["coach"] = new
+            out.append(dict(coach=cid, team=t, name=name, to=new, seasons=len(rs)))
+    for x in out:
+        left = any(r["coach"] == x["coach"] and k.split("|", 1)[0] == x["team"] for k, rows in reg["seasons"].items() for r in rows)
+        if not left:
+            co[x["coach"]]["teams"] = [t for t in co[x["coach"]].get("teams") or [] if t != x["team"]]
+    reg["other_initials"] = out
+    return out
+
+
 def who_follows(reg):
     """B183 (Dec 2026): each game's coach (reg["who"]) is one of its team-season's coaches. The fixes in load() move
     and drop rows; a whole id they fold into another moves in who with remap_text, but a row moved a season at a time
@@ -1436,6 +1487,7 @@ def load():
     reg["moved"], reg["moved_held"], reg["stint_rows"] = moved, held, [dict(season=k, id=x, to=y) for k, x, y in part]
     reg = clean(too_young(reg, bio))
     non_d1(reg)
+    other_initials(reg)
     pp = os.path.join(OUT, "wiki", "programs.json")
     progs = json.load(open(pp)) if os.path.exists(pp) else {}
     other_table(reg, progs)

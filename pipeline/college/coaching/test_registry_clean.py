@@ -452,6 +452,30 @@ class OtherTable(unittest.TestCase):
         self.assertEqual([x["coach"] for x in r["seasons"]["2739|1982-83"]], ["dick-lien-2739", "an-interim"])
 
 
+class OtherInitials(unittest.TestCase):
+    def test_other_initials_are_another_man(self):
+        # B186: Purdue (2509) 1902-03 "C.I. Freeman" (8-0) on O. L. Freeman, Middle Tennessee's (2393) 1945-46 coach;
+        # Illinois (356) 1910-11 (6-6) and 1911-12 (8-8) "T.E. Thompson" on H. M. Thompson, Alcorn State (2016) 1944-45
+        r = dict(names={}, coaches={"o-l-freeman": coach("o-l-freeman", "O. L. Freeman", ["2393", "2509"]),
+                                    "h-m-thompson": coach("h-m-thompson", "H. M. Thompson", ["2016", "356"])},
+                 seasons={"2509|1902-03": [row("o-l-freeman", "C.I. Freeman", 8, 0)], "2393|1945-46": [row("o-l-freeman", "O. L. Freeman")],
+                          "356|1910-11": [row("h-m-thompson", "T.E. Thompson", 6, 6)], "356|1911-12": [row("h-m-thompson", "T.E. Thompson", 8, 8)],
+                          "2016|1944-45": [row("h-m-thompson", "H. M. Thompson")]})
+        got = RG.other_initials(r)
+        self.assertEqual([(x["coach"], x["to"], x["seasons"]) for x in got], [("h-m-thompson", "t-e-thompson-356", 2), ("o-l-freeman", "c-i-freeman-2509", 1)])
+        self.assertEqual(r["seasons"]["2509|1902-03"][0]["coach"], "c-i-freeman-2509")
+        self.assertEqual(r["coaches"]["o-l-freeman"]["teams"], ["2393"])
+        self.assertEqual(r["coaches"]["t-e-thompson-356"]["name"], "T.E. Thompson")
+
+    def test_a_nickname_or_the_same_initial_stays(self):
+        # D. V. "Tubby" Graves at Texas A&M (2626); Virginia Tech's (259) 1908-09 "R.M. Brown" on R. R. Brown
+        r = dict(names={}, coaches={"d-v-graves": coach("d-v-graves", "D. V. Graves", ["2626"]), "r-r-brown": coach("r-r-brown", "R. R. Brown", ["259"])},
+                 seasons={"2626|1920-21": [row("d-v-graves", "Tubby Graves")], "259|1908-09": [row("r-r-brown", "R.M. Brown", 4, 2)]})
+        self.assertEqual(RG.other_initials(r), [])
+        self.assertEqual(RG.initials("J. T. C. Wright"), "JTC")
+        self.assertIsNone(RG.initials("Tubby Graves"))
+
+
 class NonD1(unittest.TestCase):
     def test_a_non_d1_teams_seasons_go(self):
         # B185: Dave Bliss's Southwestern Christian ("3238", no name on the site), 2019-20 0-1 in 1 game, beside his New

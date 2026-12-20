@@ -102,6 +102,11 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   `inside_moves()`: an id whose seasons, all at one program, fall inside another id's run there, under a form of his
   name, neither with a biography and no season shared, joins it: High Point's 1963-64 "Thomas Quinn" (25-7) inside
   Tom Quinn's 1962-63 to 1965-66. The programs table loses Albany's seven doubled Hatfield rows (153 to 146).
+- **Other initials are another man** (B186, Dec 2026). `other_initials()`, after `non_d1()` in `load()`: a card named
+  by initials holds a school's rows under other initials (the first ones differ), so the school's list names a second
+  man, and those rows move to a plain id for him there. Seven: Purdue's 1902-03 "C.I. Freeman" (8-0) had stood on O. L.
+  Freeman, Middle Tennessee's coach; Illinois's "T.E. Thompson" 1910-12 on H. M. Thompson; Cal's "E. H. Wright"
+  1920-24 (60-20) on J. T. C. Wright, App State's coach in the same seasons. A nickname is not initials ("Tubby Graves").
 - **A non-D1 team has no coaching season** (B185, Dec 2026). `non_d1()`, right after `clean()` in `load()`: a season at
   a team the site has no name for is a non-D1 team's, from ESPN's coach list of every team that played a D1 team (the
   Data Room's games call each "Non-D1"): its rows and its games' coach go, and a coach left with none is removed.
