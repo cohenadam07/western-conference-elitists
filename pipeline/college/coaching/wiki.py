@@ -533,8 +533,13 @@ def parse_yearly(wt, src, team=None):
             ov = kw.get("overall", "")
             w, l_ = wl(ov)
             if len(ppl) > 1:
-                for n, t, it in ppl:
-                    row = dict(season=ss, coach=n, coach_title=t, w=None, l=None, interim=it, record_text=plain(ov), split=True,
+                # B199: a line that gives each man his part, one record a line ("9–3<br>4–15", Duke's 1994-95 for Mike
+                # Krzyzewski and Pete Gaudet): each man takes his, in order, when the men and the records are as many
+                parts = [wl(x) for x in re.split(r"<br\s*/?>", ov, flags=re.I) if plain(x).strip()]
+                if len(parts) != len(ppl) or any(a is None or b is None for a, b in parts):
+                    parts = [(None, None)] * len(ppl)
+                for (n, t, it), (pw, pl) in zip(ppl, parts):
+                    row = dict(season=ss, coach=n, coach_title=t, w=pw, l=pl, interim=it, record_text=plain(ov), split=True,
                                source_url=src, how="yearly_record")
                     rows.append(row)
                 continue
