@@ -1367,6 +1367,45 @@ def coach_list_fill(reg, progs):
     return done
 
 
+GROUP_ARTICLE = re.compile(r"basketball,_\d{4}%E2%80%93\d{4}$")     # a decade's article, "Clemson Tigers men's basketball, 2000–2009"
+
+
+def group_articles(reg, progs):
+    """B196: a decade's article ("Clemson Tigers men's basketball, 2000–2009", and The Citadel's and VMI's) stood for
+    each season's own article, so its first infobox gave every season its coach and record: Larry Shyatt read Clemson's
+    coach to 2006-07 at 10-20 a season, where Oliver Purnell coached from 2003-04, and The Citadel's and VMI's seasons
+    stayed with Pat Dennis and Bart Bellairs after Ed Conroy and Duggar Baucom took over. A row from such an article
+    takes the program's season list when that list has one line for the season: its man, when he already has a card
+    (the row becomes his), and its record. The games stay the team's. -> [(team|season, old id, new id)]"""
+    ids = defaultdict(set)
+    for rows in reg["seasons"].values():
+        for r in rows:
+            ids[nkey(r.get("name") or "")].add(r["coach"])
+    done = []
+    for k, rows in sorted(reg["seasons"].items()):
+        t, s = k.split("|", 1)
+        if len(rows) != 1 or not any(GROUP_ARTICLE.search(u) for u in rows[0].get("src") or []):
+            continue
+        r = rows[0]
+        lines = [x for x in ((progs or {}).get(t) or {}).get("seasons") or [] if x.get("season") == s]
+        if len(lines) != 1 or lines[0].get("w") is None:
+            continue
+        x = lines[0]
+        if nkey(x.get("coach")) != nkey(r.get("name")):
+            cid = ids.get(nkey(x.get("coach"))) or set()
+            at_team = {c for c in cid if any(c == y["coach"] for kk, rr in reg["seasons"].items() if kk.split("|", 1)[0] == t for y in rr)}
+            if len(at_team) != 1:
+                continue
+            new = next(iter(at_team))
+            done.append((k, r["coach"], new))
+            r.update(coach=new, name=x["coach"], title=x.get("coach_title") or reg["coaches"].get(new, {}).get("wiki"), sources=["program"] +
+                     (["yearly"] if x.get("how") == "yearly_record" else []))
+            reg["coaches"][new]["teams"] = sorted(set(reg["coaches"][new].get("teams") or []) | {t})
+        r.update(w=x["w"], l=x["l"], src=[x["source_url"]] + [u for u in r["src"] if u != x["source_url"]], named_by="season_list")
+    reg["group_articles"] = [dict(season=k, was=a, now=b) for k, a, b in done]
+    return done
+
+
 TEAM_ARTICLE = re.compile(r"/\d{4}%E2%80%93\d{2}_[^/]*_team$")     # a one-season article, "2011–12_Missouri_Tigers_..._team"
 
 
@@ -1678,6 +1717,7 @@ def load():
     two_schools(reg, bio, progs)
     doubled_rows(reg, progs)
     coach_list_fill(reg, progs)
+    group_articles(reg, progs)
     short_games(reg, progs)
     who_follows(reg)
     title_suffix(reg)

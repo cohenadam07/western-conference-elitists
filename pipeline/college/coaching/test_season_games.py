@@ -66,5 +66,46 @@ class ShortGames(unittest.TestCase):
         self.assertEqual(RG.short_games(reg, progs), [])
 
 
+
+CL_DECADE = "https://en.wikipedia.org/wiki/Clemson_Tigers_men's_basketball,_2000%E2%80%932009"
+CL_LIST = "https://en.wikipedia.org/wiki/List_of_Clemson_Tigers_men's_basketball_seasons"
+CL_0708 = "https://en.wikipedia.org/wiki/2007%E2%80%9308_Clemson_Tigers_men's_basketball_team"
+
+
+class GroupArticles(unittest.TestCase):
+    # B196: the Mac registry's real Clemson rows and the real season-list lines
+    def reg(self):
+        return {"coaches": {"larry-shyatt": dict(name="Larry Shyatt", teams=["228"]), "oliver-purnell": dict(name="Oliver Purnell", teams=["2168", "295"])},
+                "seasons": {
+                    "228|2002-03": [dict(name="Larry Shyatt", title="Larry Shyatt", w=10, l=20, src=[CL_DECADE, CL_LIST], coach="larry-shyatt",
+                                         games=["2002-11-24", "2003-03-13", 28, 15, 13])],
+                    "228|2003-04": [dict(name="Larry Shyatt", title="Larry Shyatt", w=10, l=20, src=[CL_DECADE], coach="larry-shyatt",
+                                         games=["2003-11-21", "2004-03-11", 28, 10, 18])],
+                    "228|2007-08": [dict(name="Oliver Purnell", title="Oliver Purnell", w=24, l=10, src=[CL_0708, CL_LIST], coach="oliver-purnell",
+                                         games=["2007-11-12", "2008-03-21", 34, 24, 10])]}}
+
+    def progs(self):
+        return {"228": {"seasons": [dict(season="2002-03", coach="Larry Shyatt", coach_title="Larry Shyatt", w=15, l=13, source_url=CL_LIST, how="yearly_record"),
+                                    dict(season="2003-04", coach="Oliver Purnell", coach_title="Oliver Purnell", w=10, l=18, source_url=CL_LIST, how="yearly_record"),
+                                    dict(season="2007-08", coach="Oliver Purnell", coach_title="Oliver Purnell", w=24, l=10, source_url=CL_LIST, how="yearly_record")]}}
+
+    def test_a_decade_article_gives_way_to_the_season_list(self):
+        reg = self.reg()
+        self.assertEqual(RG.group_articles(reg, self.progs()), [("228|2003-04", "larry-shyatt", "oliver-purnell")])
+        r = reg["seasons"]["228|2003-04"][0]
+        self.assertEqual((r["coach"], r["w"], r["l"], r["src"][0]), ("oliver-purnell", 10, 18, CL_LIST))
+        self.assertEqual(r["games"][2:], [28, 10, 18])                                   # the games stay the team's
+        self.assertIn("228", reg["coaches"]["oliver-purnell"]["teams"])
+        r = reg["seasons"]["228|2002-03"][0]                                             # his own season: the list's record
+        self.assertEqual((r["coach"], r["w"], r["l"]), ("larry-shyatt", 15, 13))
+        self.assertEqual(reg["seasons"]["228|2007-08"][0]["w"], 24)                       # a season's own article is left alone
+
+    def test_a_man_with_no_card_at_the_school_is_not_made(self):
+        reg = self.reg()
+        del reg["seasons"]["228|2007-08"]                                               # a made-up registry: no Purnell row at Clemson
+        self.assertEqual(RG.group_articles(reg, self.progs()), [])
+        self.assertEqual(reg["seasons"]["228|2003-04"][0]["coach"], "larry-shyatt")
+
+
 if __name__ == "__main__":
     unittest.main()
