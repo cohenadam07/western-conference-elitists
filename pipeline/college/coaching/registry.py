@@ -1367,6 +1367,65 @@ def coach_list_fill(reg, progs):
     return done
 
 
+PART_RECORD = re.compile(r"(\d+)\s*[–-]\s*(\d+)")
+
+
+def shared_lines(reg, progs):
+    """B199: a season two men coached, where the season list writes each man's part on one line: Duke's 1994-95,
+    "Mike Krzyzewski<br>Pete Gaudet", "9–3<br>4–15", or Kansas's 2022-23, Norm Roberts 4-0 while Bill Self was
+    suspended and Self 24-8. The parse (wiki.py before Dec 20 2026) read no record from such a line, so both men's
+    records went blank, and where ESPN has the games one man held all of them: Bill Self read 28-8 and Steve Alford
+    UCLA's 17-16 of 2018-19 (Murry Bartow coached 10-10 of it). Each man takes his part, in the line's order, when
+    the line's men and its records are as many, each man has a row there (or, for a man with none, a card whose
+    article is the one the line links: Roberts, Bartow), no other man has one, and the parts add up to the games
+    ESPN has, when it has them. Who coached which game is not known from a line, so the games stay where they are
+    and the record is the line's (listed_record). -> [(team|season, [(id, w, l)])]"""
+    by_title = defaultdict(list)
+    for cid, c in reg["coaches"].items():
+        if c.get("wiki"):
+            by_title[c["wiki"]].append(cid)
+    done = []
+    for t, p in sorted((progs or {}).items()):
+        lines = defaultdict(list)
+        for x in p.get("seasons") or []:
+            if x.get("how") == "yearly_record" and x.get("w") is None and x.get("season"):
+                lines[x["season"]].append(x)
+        for s, xs in sorted(lines.items()):
+            k = f"{t}|{s}"
+            if s == SEASONS[-1] or len(xs) < 2 or len({x.get("record_text") for x in xs}) != 1:
+                continue
+            parts = PART_RECORD.findall(xs[0].get("record_text") or "")
+            if len(parts) != len(xs):
+                continue
+            rows = reg["seasons"].get(k) or []
+            mine, ok = [], True
+            for x in xs:
+                r = [y for y in rows if nkey(y.get("name") or "") == nkey(x["coach"])]
+                if len(r) == 1:
+                    mine.append(r[0])
+                    continue
+                cid = by_title.get(x.get("coach_title")) if x.get("coach_title") else None
+                if r or not cid or len(cid) != 1 or any(y["coach"] == cid[0] for y in rows):
+                    ok = False
+                    break
+                mine.append(dict(coach=cid[0], name=x["coach"], title=x["coach_title"], w=None, l=None, interim=bool(x.get("interim")),
+                                 src=[x["source_url"]], confirmed=True, sources=["program", "yearly"], games=None, added_by="shared_lines"))
+            if not ok or len({id(y) for y in mine}) != len(mine) or any(all(y is not m for m in mine) for y in rows):
+                continue
+            g = [y["games"] for y in mine if y.get("games")]
+            w, l = sum(int(a) for a, b in parts), sum(int(b) for a, b in parts)
+            if g and (sum(x[3] for x in g), sum(x[4] for x in g)) != (w, l):
+                continue
+            for y, (a, b), x in zip(mine, parts, xs):
+                y.update(w=int(a), l=int(b), confirmed=True, listed_record=True, split=True)
+                if y.get("added_by"):
+                    reg["coaches"][y["coach"]]["teams"] = sorted(set(reg["coaches"][y["coach"]].get("teams") or []) | {t})
+            reg["seasons"][k] = rows + [y for y in mine if y.get("added_by")]
+            done.append((k, [(y["coach"], y["w"], y["l"]) for y in mine]))
+    reg["shared_lines"] = [dict(season=k, parts=v) for k, v in done]
+    return done
+
+
 GROUP_ARTICLE = re.compile(r"basketball,_\d{4}%E2%80%93\d{4}$")     # a decade's article, "Clemson Tigers men's basketball, 2000–2009"
 
 
@@ -1718,6 +1777,7 @@ def load():
     doubled_rows(reg, progs)
     coach_list_fill(reg, progs)
     group_articles(reg, progs)
+    shared_lines(reg, progs)
     short_games(reg, progs)
     who_follows(reg)
     title_suffix(reg)
