@@ -174,6 +174,7 @@ def inputs():
     I = {}
     I["reg"] = RG.load()
     MOVED.clear(); MOVED.update(I["reg"].get("moved") or {})
+    REMOVED.clear(); REMOVED.update(I["reg"].get("removed") or {})
     I["changes"] = CH.apply(I["reg"])
     I["carried"] = carry_current(I["reg"], I["changes"])
     I["R"] = RS.load()
@@ -650,13 +651,34 @@ def save_bundle(B):
 
 
 MOVED = {}          # registry.load()'s old id -> kept id (B108), applied to every stored bundle
+REMOVED = set()     # registry.load()'s ids that name no person or two men (B128), taken out of every stored bundle
+
+
+def drop_removed(b):
+    """A stored bundle without the coaches registry.clean removed (B128), in place: their coach-team-seasons and
+    team-file entries go, and the Data Room tables keep the games with no coach on record. A bundle built before
+    the clean-up still holds them ("Lamar Cardinals", Lamar's coach for 2003-04 to 2010-11 and 2019-20 to 2021-22;
+    "Chris Holtmann/Jake Diebler", Ohio State 2023-24), until its season is built again."""
+    if not REMOVED:
+        return b
+    b["cts"] = {k: v for k, v in b["cts"].items() if k[1] not in REMOVED}
+    for by in (b.get("tfiles") or {}).values():
+        for c in [c for c in by if c in REMOVED]:
+            del by[c]
+    for d in (b.get("data") or {}).values():
+        if "coach" in (d.get("cols") or []):
+            i = d["cols"].index("coach")
+            for row in d["rows"]:
+                if row[i] in REMOVED:
+                    row[i] = None
+    return b
 
 
 def load_bundle(s):
     text = gzip.open(bundle_path(s)).read().decode()
     b = json.loads(RG.remap_text(text, MOVED) if MOVED else text)
     b["cts"] = {tuple(k.split("|", 1)): v for k, v in b["cts"].items()}
-    return b
+    return drop_removed(b)
 
 
 # ---------------------------------------------------------------- pass two
@@ -806,6 +828,9 @@ def pass_two(bundles, I, public):
     # an id merged into another (B108) keeps a page that sends its links to the kept one
     for old_id, kept in sorted(MOVED.items()):
         dump(os.path.join(public, "cbcs", "c", f"{old_id}.json.gz"), dict(id=old_id, moved_to=kept, name=coaches.get(kept, {}).get("name")), gz=True)
+    # and an id that named no person or two men (B128) keeps a page that says so
+    for cid, x in sorted((reg.get("removed") or {}).items()):
+        dump(os.path.join(public, "cbcs", "c", f"{cid}.json.gz"), dict(id=cid, removed=x["why"], name=x["name"]), gz=True)
     # ------------------------------------------------ leaders
     leaders = leader_boards(careers, cpct, cpools, eligible, coaches, bundles, next_hc, I)
     produced = sorted(([coaches[c]["name"], c, [coaches[k]["name"] for k in kids[c] if k in coaches]] for c in kids if c in coaches), key=lambda x: (-len(x[2]), x[1]))[:40]
@@ -819,6 +844,7 @@ def pass_two(bundles, I, public):
     idx = dict(meta=meta, moved=dict(sorted(MOVED.items())), coaches=sorted(idx_rows, key=lambda r: (-r["all_g"], r["id"])), leaders=leaders, tree=dict(nodes=nodes, roots=roots[:60], note=meta["tree_note"]),
                trends=trends, league={s: {k: v for k, v in L.items()} for s, L in league.items()}, teams={t: v for t, v in names.items()},
                stats=CF.STATS, groups=CF.GROUPS, group_labels=CF.GROUP_LABELS, fingerprint=CF.FINGERPRINT, produced=produced, next_hc=next_hc[:60])
+    people_hold(idx_rows, programs_table(I, records, bundles), names)
     dump(os.path.join(public, "cbcs", "index.json.gz"), idx, gz=True)
     # team-season files
     for s, B in bundles.items():
@@ -948,6 +974,19 @@ def staff_counts_hold(doc):
         bad.append(f"mentor {L['mentor']} is not the head coach he served under most")
     if bad:
         raise SystemExit(f"{doc['id']}: " + "; ".join(bad))
+
+
+def people_hold(idx_rows, programs, names):
+    """The refresh gate for B128: every coach in the index names one person (not a placeholder such as "No coach",
+    not his own program such as "Lamar Cardinals", not two men such as "Chris Holtmann/Jake Diebler"), and no
+    team-season of the programs table credits one coach twice. Either stops the build, and the site keeps the last
+    good files."""
+    bad = [f'{r["id"]} "{r["name"]}"' for r in idx_rows
+           if RG.not_a_person(r["name"]) or RG.joined(r["name"]) or any(RG.not_a_person(r["name"], names.get(t)) for t in r.get("teams") or [])]
+    seen = Counter((r[0], r[1], r[2]) for r in programs["rows"] if r[2] is not None)
+    bad += [f"{c} twice in {t} {s}" for (s, t, c), n in sorted(seen.items()) if n > 1]
+    if bad:
+        raise SystemExit(f"coaches that name no one person, or one coach twice in a season (B128): {len(bad)}: " + "; ".join(bad[:8]))
 
 
 def mentor_role(m, coaches, I):
@@ -1247,6 +1286,17 @@ def programs_table(I, records, bundles):
             e = I["E"].get(f"{s}|{t}") or {}
             rows.append([s, t, cid, r["w"], r["l"], r["interim"], r["confirmed"], r.get("seed"), r.get("ncaa"), ap.get("pre"), ap.get("peak"), ap.get("final"),
                          I["spend"].get(s, {}).get(t), I["nets"].get(s, {}).get(t, {}).get("net"), e.get("exp_net"), r["src"][0] if r["src"] else None])
+    # B128: a season the program's list gives no person for (or two men in one name) keeps its row, with no coach
+    for key, rs in (I["reg"].get("uncoached") or {}).items():
+        t, s = key.split("|", 1)
+        for r in rs:
+            ap = I["ap"].get(s, {}).get(t) or {}
+            e = I["E"].get(f"{s}|{t}") or {}
+            nc = (I["ncaa"].get(s, {}).get("teams") or {}).get(t) or {}
+            g = r.get("games")
+            rows.append([s, t, None, g[3] if g else r["w"], g[4] if g else r["l"], bool(r.get("interim")), bool(r.get("confirmed")), nc.get("seed"), nc.get("result"),
+                         ap.get("pre"), ap.get("peak"), ap.get("final"), I["spend"].get(s, {}).get(t), I["nets"].get(s, {}).get(t, {}).get("net"), e.get("exp_net"),
+                         r["src"][0] if r["src"] else None])
     rows.sort(key=lambda r: (r[0], r[1]))
     return dict(cols=["season", "team", "coach", "w", "l", "interim", "confirmed", "ncaa_seed", "ncaa_result", "ap_pre", "ap_peak", "ap_final", "spend_pct",
                       "adj_net", "exp_net_roster", "source_url"], rows=rows)
