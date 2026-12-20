@@ -1,6 +1,6 @@
 {
  "about": "the rules seed/ext-pbp was counted under (seed_rules.py, tests_b43.py)",
- "fingerprint": "d8df140fd2739403",
+ "fingerprint": "a9e6c29394326f49",
  "made": "2026-12-20",
  "made_by": "tools/b43_from_cache.py on the Mac's ESPN cache (read-only, nothing fetched)",
  "parts": {
@@ -10,7 +10,7 @@
   "espn_source.counts_in_season": "29d9c8ee843c43f1422824e5d4a28a5b38dc23f598a8116c5a5d2436b9216391",
   "espn_source.nba_abbr": "06107944e5d42858a2e088bb59993439aa0ca15de800aac37ff6f11426627acc",
   "espn_source.without_repeats": "cd0cbc2de12314ed50faac66e74252ce1397ede796a9bde5711a071749bd68fc",
-  "espn_tables": "a84225a02b16249b0edc2ba9a3ac0640934833c4f3f74a63449cae14cea5dbf6",
+  "espn_tables": "767d4f5e9bf47c8c1d3fefc67f7f57f5ef045943748ad7232d1318c404b652b9",
   "ext_pbp": "ce5f916887eb2064fc54644cd094a03b7956d364f69f9524a2264fa101f5a4ab",
   "namematch": "f3ee12b6c80827961307a5efd439fd1b1f807d4dd482f69ba4cf08af0eba2dee",
   "seed/espn_aliases.json": "2d6a02c6be925311508677e6ddede8d22a31deb4d42a2792690632bc191229c4"
