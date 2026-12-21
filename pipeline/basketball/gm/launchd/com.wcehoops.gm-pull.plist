@@ -19,11 +19,12 @@
 <dict>
   <key>Label</key><string>com.wcehoops.gm-pull</string>
 
+  <!-- Runs through WCE Jobs.app (pipeline/mac/): the WCE SSD mount guard first, then this job's fixed
+       command, which now lives in pipeline/mac/wce-jobs/wce-jobs.c ("gm-pull"). -->
   <key>ProgramArguments</key>
   <array>
-    <string>/bin/bash</string>
-    <string>-c</string>
-    <string>S=/Users/adamcohen/western-conference-elitists/.worktrees/savant-bot/pipeline/basketball/gm/mac_pull.sh; if [ -f "$S" ]; then exec /bin/bash "$S"; else echo "$(date '+%Y-%m-%d %H:%M:%S') GM Savant is not on main in savant-bot yet: nothing to do"; fi</string>
+    <string>/Users/adamcohen/Applications/WCE Jobs.app/Contents/MacOS/wce-jobs</string>
+    <string>gm-pull</string>
   </array>
   <key>WorkingDirectory</key><string>/Users/adamcohen/western-conference-elitists/.worktrees/savant-bot</string>
 

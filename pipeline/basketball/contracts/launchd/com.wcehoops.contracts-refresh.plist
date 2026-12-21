@@ -15,11 +15,12 @@
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.wcehoops.contracts-refresh</string>
+  <!-- Runs through WCE Jobs.app (pipeline/mac/): the WCE SSD mount guard first, then this job's fixed
+       command, which now lives in pipeline/mac/wce-jobs/wce-jobs.c ("contracts-refresh"). -->
   <key>ProgramArguments</key>
   <array>
-    <string>/bin/bash</string>
-    <string>-c</string>
-    <string>R="$HOME/western-conference-elitists"; W="$R/.worktrees/contracts-bot"; grep -qx '.worktrees/' "$R/.git/info/exclude" || echo '.worktrees/' &gt;&gt; "$R/.git/info/exclude"; git -C "$R" fetch -q origin main || exit 1; [ -d "$W" ] || git -C "$R" worktree add -q --detach "$W" origin/main || exit 1; git -C "$W" checkout -q -f --detach origin/main; S="$W/pipeline/basketball/contracts/refresh.sh"; if [ -f "$S" ]; then exec /bin/bash "$S"; else echo "$(date '+%Y-%m-%d %H:%M:%S') the Contract tab is not on main yet: nothing to do"; fi</string>
+    <string>/Users/adamcohen/Applications/WCE Jobs.app/Contents/MacOS/wce-jobs</string>
+    <string>contracts-refresh</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>

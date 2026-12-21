@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- NBA tracking upload (Control Room id basketball-tracking), 4:30am and 10:30am. Runs through WCE Jobs.app
+     (pipeline/mac/): the WCE SSD mount guard, then the fixed command in wce-jobs.c. The guard enters
+     ~/Basketball-Savant and appends to its logs/tracking.log itself, after checking WCE is mounted;
+     launchd's own log is on the Mac, so a missing SSD cannot fail the job before the guard runs. -->
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>/Users/adamcohen</string>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Library/Frameworks/Python.framework/Versions/3.13/bin</string>
+	</dict>
+	<key>Label</key>
+	<string>com.wcehoops.basketball-savant-tracking</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/adamcohen/Applications/WCE Jobs.app/Contents/MacOS/wce-jobs</string>
+		<string>basketball-savant-tracking</string>
+	</array>
+	<key>StandardErrorPath</key>
+	<string>/Users/adamcohen/Library/Logs/basketball-savant-tracking.launchd.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/adamcohen/Library/Logs/basketball-savant-tracking.launchd.log</string>
+	<key>StartCalendarInterval</key>
+	<array>
+		<dict>
+			<key>Hour</key>
+			<integer>4</integer>
+			<key>Minute</key>
+			<integer>30</integer>
+		</dict>
+		<dict>
+			<key>Hour</key>
+			<integer>10</integer>
+			<key>Minute</key>
+			<integer>30</integer>
+		</dict>
+	</array>
+</dict>
+</plist>

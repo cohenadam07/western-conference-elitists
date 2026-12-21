@@ -6,8 +6,13 @@
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.wcehoops.cfb-mac-archive</string>
+  <!-- Runs through WCE Jobs.app (pipeline/mac/): the WCE SSD mount guard first, then this job's fixed
+       command, which now lives in pipeline/mac/wce-jobs/wce-jobs.c ("cfb-mac-archive"). -->
   <key>ProgramArguments</key>
-  <array><string>/bin/bash</string><string>-c</string><string>S=/Users/adamcohen/western-conference-elitists/.worktrees/savant-bot/pipeline/cfb/mac_archive.sh; if [ -f "$S" ]; then exec /bin/bash "$S"; else mkdir -p "$HOME/College-Football-Savant/logs"; echo "$(date '+%Y-%m-%d %H:%M:%S') pipeline/cfb is not on main yet: nothing to do" &gt;&gt; "$HOME/College-Football-Savant/logs/cfb-mac.log"; fi</string></array>
+  <array>
+    <string>/Users/adamcohen/Applications/WCE Jobs.app/Contents/MacOS/wce-jobs</string>
+    <string>cfb-mac-archive</string>
+  </array>
   <key>StartCalendarInterval</key>
   <dict><key>Hour</key><integer>5</integer><key>Minute</key><integer>23</integer></dict>
   <key>RunAtLoad</key><false/>
