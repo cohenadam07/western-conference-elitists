@@ -102,6 +102,8 @@ Read `OPERATIONS.md` before merging pipeline code, publishing by hand or rerunni
 
 - GitHub Actions refresh every sport. stats.nba.com blocks cloud servers, so NBA tracking, Synergy and hustle
   tables come from Adam's Mac through the `tracking-data` branch.
+- PR previews build only with `[preview]` in a commit message or `preview` in the branch name (build minutes
+  are most of the Vercel bill). Add `[preview]` when Adam needs to see visual work.
 - Bot data commits don't deploy on their own. `deploy-batch.yml` ships them about every 4 hours. A human commit,
   a merged PR, or `[deploy]` in a commit's first line ships right away.
 - Before merging publishing code: cancel running jobs for that product, merge, then start fresh runs.
