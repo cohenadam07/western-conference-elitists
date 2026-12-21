@@ -56,11 +56,15 @@ The site does not deploy on every data commit.
 - **Any other commit builds production at once** and ships every data commit waiting before it. That includes a
   person's commit, a merged PR, and a bot commit whose first line contains `[deploy]`. So a hand commit to `main`
   is also a deploy.
+- **Pull request previews build only when asked for:** the branch name contains `preview`, or the newest commit's
+  message contains `[preview]`. Each build costs about 10 CPU minutes, and unasked previews were about half of all
+  builds in December 2026. To preview a branch that has neither, push an empty commit with `[preview]` in it.
 - `.github/scripts/deploy_batch.py` ships waiting data commits in one deploy:
   - at most one batch every 4 hours (`GAP_H = 4`), counted from the last commit Vercel built of any kind: a merged
     PR or a hand commit resets the clock too;
   - none from 1 to 6 am ET (`QUIET`);
-  - except that injury news during an NFL game window ships at once, past both rules (`decide()`);
+  - except that injury news during an NFL game window ships past both rules once the last build is at least
+    30 minutes old (`INJURY_GAP_MIN = 30`, `decide()`);
   - `force=true` deploys on the run's first look only;
   - a run watches for `WATCH_MINUTES` (340), and when it ends the workflow starts its successor (`force=false`);
   - an hourly cron at :23 is the backup.

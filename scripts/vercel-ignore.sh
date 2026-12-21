@@ -12,7 +12,14 @@
 #   - code changes (Adam's commits, Claude's, merged pull requests)
 #   - the deploy batch's own commits
 #   - any commit with [deploy] in its first line
-#   - every preview deployment
+#
+# Preview deployments (pull request branches) build only when asked for, because each build
+# costs about 10 CPU minutes and PR branches get pushed again and again: on Dec 20, 2026 about
+# 60 of the day's 135 builds were previews, and build minutes were most of the month's bill.
+# A preview builds when
+#   - the branch name contains "preview" (every push to it builds), or
+#   - the newest commit's message contains [preview] (that push builds).
+# To get a preview of a branch that has neither, push an empty commit with [preview] in it.
 # A misjudged commit only changes when it goes live: a skipped one ships with the next batch.
 #
 # Branches with no package.json (tracking-data, bcs-bundles: data the cloud refresh reads, not
@@ -25,11 +32,20 @@ BOTS=" bot@wcehoops.com actions@users.noreply.github.com "
 if [ ! -f package.json ]; then
   echo "skip: no package.json (a data branch, not the site)"; exit 0
 fi
-if [ "${VERCEL_ENV:-}" != "production" ]; then
-  echo "build: ${VERCEL_ENV:-unknown} deployment"; exit 1
-fi
 author=$(git log -1 --format=%ae 2>/dev/null | tr '[:upper:]' '[:lower:]')
 subject=$(git log -1 --format=%s 2>/dev/null)
+if [ "${VERCEL_ENV:-}" != "production" ]; then
+  branch="${VERCEL_GIT_COMMIT_REF:-}"
+  message=$(git log -1 --format=%B 2>/dev/null)
+  case "$branch" in
+    *preview*) echo "build: preview asked for by the branch name ($branch)"; exit 1 ;;
+  esac
+  case "$message" in
+    *"[preview]"*) echo "build: [preview] in the commit message"; exit 1 ;;
+  esac
+  echo "skip: ${VERCEL_ENV:-unknown} deployment of ${branch:-a branch} not asked for. Put [preview] in a commit message, or \"preview\" in the branch name, to build one."
+  exit 0
+fi
 case "$subject" in
   *"[deploy]"*) echo "build: [deploy] in the commit message"; exit 1 ;;
 esac
