@@ -504,7 +504,7 @@ table.t td.tm{font-family:var(--body);font-size:12.5px}
     <div class="col wide"><div class="ph"><h2 class="col-h">Titles</h2><span class="since">title chances from 1979-80</span></div><div id="tbars"></div><div class="tiles" id="titleTiles" style="margin-top:12px"></div><p class="cap" id="titleNote"></p></div>
     <div class="col wide"><div class="ph"><h2 class="col-h">Luck, kept apart</h2><span class="since">lottery from 1985, playoffs from 1979-80</span></div><div class="tiles" id="luck"></div></div>
     <div class="col wide"><div class="ph"><h2 class="col-h">What happened, skill by skill</h2><span class="since">1979-80 on</span></div>
-      <p class="sub">No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding passes some tests but not both splits (see How it works), so these are shown as what happened, in Savant points, without percentiles. Skills overlap, so they don't add up to GM Value Added.</p>
+      <p class="sub">No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding and re-signing pass some tests but not both splits, and re-signing likely reflects having stars to re-sign (see How it works), so these are shown as what happened, in Savant points, without percentiles. Skills overlap, so they don't add up to GM Value Added.</p>
       <div id="skills"></div></div>
     <div class="col wide"><div class="ph"><h2 class="col-h">Did the portfolio grow while he ran it?</h2><button class="ib" type="button" data-x="portfolio" aria-expanded="false" aria-label="What is the portfolio?">i</button><span class="since">ten seasons ahead, 5% a year</span></div>
       <div class="chartwrap"><svg id="port" role="img" aria-label="Portfolio value over time"></svg><div class="tip" id="tip" hidden></div></div>
@@ -561,7 +561,7 @@ const EXPL = {
   "what": "Where his GM Value Added ranks among every GM spell of two or more finished seasons since 1979-80, counting a season only when he ran at least half its games (or among active GMs, on the second bar).",
   "how": "The share of spells with a lower number. 50th is the middle; 90th means he beat nine in ten.",
   "data": "Every ranked spell in NBA GM Savant; the pool is named on the bar.",
-  "limits": "A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding passes some tests but not both splits (see How it works)."
+  "limits": "A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding and re-signing pass some tests but not both splits, and re-signing likely reflects having stars to re-sign (see How it works)."
  },
  "per_season": {
   "title": "Per season",
@@ -792,7 +792,7 @@ const EXPL = {
   "what": "Whether a GM who was good at something early in his career stayed good at it later.",
   "how": "Each GM's decisions are split in half five ways (by date, alternating, big decisions only, weighted by stakes, and one team at a time), each half's average is compared across GMs, and the correlation's 95% interval is checked. 'Smallest it can detect' is the smallest real effect the test would catch four times in five.",
   "data": "Every graded decision, each against the league average for that kind of decision that season (a draft pick against picks in the same range, since bad teams keep picking high). Holding counts each young player kept once, not each window he was kept through.",
-  "limits": "No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding passes some tests but not both splits, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect."
+  "limits": "No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding and re-signing pass some tests but not both splits, and re-signing likely reflects having stars to re-sign, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect."
  },
  "tree": {
   "title": "The executive tree",
