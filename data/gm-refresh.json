@@ -1,8 +1,8 @@
 {
- "last_ok": "2026-12-21T10:40:35+00:00",
+ "last_ok": "2026-12-21T11:12:43+00:00",
  "asof": "2026-12-21",
  "through": "2026-12-13",
- "decisions": 32565,
+ "decisions": 32566,
  "sources": [
   "site.api.espn.com 200"
  ],
