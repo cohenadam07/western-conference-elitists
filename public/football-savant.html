@@ -5708,6 +5708,11 @@ var TEAM_MBY={};
 TEAM_METRICS.forEach(function(t){ TEAM_MBY[t[0]]={key:t[0],label:t[1],unit:t[2],lower:t[3],f:t[4]}; });
 var TSTAT_CACHE={};
 /* {team: {key: value}} plus, per key, the sorted league values the ranks are read from. */
+/* Seasons the source cannot support a team number in (B393). Before 2006 a hit on the quarterback is only written
+   down when it was a sack, so the rate was the sack rate. From 2003 to 2008 only a catch names its receiver, so yards
+   per target was yards per catch. */
+var TEAM_GAPS={o_hit:[1999,2005],d_hit:[1999,2005],d_wr:[2003,2008],d_te:[2003,2008],d_rbt:[2003,2008]};
+function teamUntracked(key,season){ var g=TEAM_GAPS[key]; return !!g&&+season>=g[0]&&+season<=g[1]; }
 function teamStats(season){
   if(TSTAT_CACHE[season]) return TSTAT_CACHE[season];
   var blk=(DATA.data[season]||{}).tm, out={teams:{},pool:{}};
@@ -5715,7 +5720,7 @@ function teamStats(season){
   Object.keys(blk).forEach(function(t){
     var e=blk[t], row={};
     if(!e.o||!e.d) return;
-    TEAM_METRICS.forEach(function(tm){ var v=tm[4](e); if(v!=null&&isFinite(v)) row[tm[0]]=v; });
+    TEAM_METRICS.forEach(function(tm){ var v=teamUntracked(tm[0],season)?null:tm[4](e); if(v!=null&&isFinite(v)) row[tm[0]]=v; });
     row.g=e.g; out.teams[t]=row;
   });
   TEAM_METRICS.forEach(function(tm){
@@ -5768,7 +5773,7 @@ function lbRenderTeams(){
   var t=document.getElementById('lbTable'), ts=teamStats(LB.season), tm=TEAM_MBY[LB.rank];
   var teams=Object.keys(ts.teams).filter(function(k){ return ts.teams[k][LB.rank]!=null; });
   if(!tm||!teams.length){
-    t.innerHTML='<tbody><tr><td class="lb-empty">No team totals on file for '+esc(LB.season)+' yet.</td></tr></tbody>';
+    t.innerHTML='<tbody><tr><td class="lb-empty">'+(tm&&teamUntracked(LB.rank,LB.season)?esc(tm.label)+' is not tracked in '+esc(LB.season)+'.':'No team totals on file for '+esc(LB.season)+' yet.')+'</td></tr></tbody>';
     document.getElementById('lbHint').textContent='';
     lbSyncURL(); return;
   }
@@ -5816,6 +5821,7 @@ function fillTeams(){
     +ts.map(function(t){return '<option value="'+t+'"'+(t===curTeam?' selected':'')+'>'+esc(teamName(t,season))+'</option>';}).join('');
 }
 function teamStatRow(season,t,key,label){
+  if(teamUntracked(key,season)) return '<div class="tm-stat"><span>'+esc(label)+'</span><b style="color:var(--faint)">not tracked</b></div>';
   var r=teamRank(season,t,key); if(!r) return '';
   var dk=onColorIsDark(r.pct);
   return '<div class="tm-stat"><span>'+esc(label)+'</span><b>'+esc(fmt(TEAM_MBY[key].unit,r.v))+'</b>'

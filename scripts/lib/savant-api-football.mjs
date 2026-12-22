@@ -150,7 +150,7 @@ export function readPage(html) {
       throw new Error(`AST.${side} in ${PAGE} is no longer a list of [position, slot, count]`)
     }
   }
-  return { cohortWord, panelFloor, gaps, line, lowMatch: +low[1], roleWord, roleOk, roleStarters, noCarry, ast, teamMetrics, career, seasonOnly }
+  return { cohortWord, panelFloor, gaps, line, lowMatch: +low[1], roleWord, roleOk, roleStarters, noCarry, ast, teamMetrics, teamGaps: literal(html, 'TEAM_GAPS'), career, seasonOnly }
 }
 
 // The page's roleSpot() and roleLabel(): what its depth-chart badge says about a man, or
@@ -684,6 +684,8 @@ export function buildFootballApi({ data, current = null, html, through = null, c
     const theirs = teamMeta.map((t) => t[0]).join(' ')
     if (mine !== theirs) throw new Error(`TEAM_METRICS in ${PAGE} changed (${theirs}); the slicer has ${mine}`)
   }
+  // The page's teamUntracked(): a season the source cannot support that number in (B393)
+  const teamUntracked = (k, s) => { const g = page.teamGaps[k]; return !!g && +s >= g[0] && +s <= g[1] }
   const LOWER = Object.fromEntries(teamMeta.map((t) => [t[0], t[3]]))
   const TEAM_UNITS = [['Offense', ['QB', 'RB', 'WR', 'TE', 'OT', 'OG', 'OC', 'OL']], ['Defense', ['ED', 'DI', 'LB', 'CB', 'S']], ['Specialists', ['K', 'P']]]
   const LINE_ORDER = { LT: 0, LG: 1, C: 2, RG: 3, RT: 4 }
@@ -697,7 +699,7 @@ export function buildFootballApi({ data, current = null, html, through = null, c
       const e = blk.tm[t]
       if (!e.o || !e.d) continue
       const row = {}
-      for (const [k, f] of TEAM_METRICS) { const v = f(e); if (v != null && Number.isFinite(v)) row[k] = v }
+      for (const [k, f] of TEAM_METRICS) { const v = teamUntracked(k, season) ? null : f(e); if (v != null && Number.isFinite(v)) row[k] = v }
       stats[t] = { g: e.g, row }
     }
     const pool = {}
@@ -1151,7 +1153,7 @@ export function buildFootballApi({ data, current = null, html, through = null, c
     // Every club's name, by the code the data keeps (era names are in era)
     teamNames: Object.fromEntries(Object.entries(cfg.teams || {}).filter(([t]) => !(cfg.alias && cfg.alias[t])).map(([t, v]) => [t, v[0]])),
     // The team page's and team leaderboards' stats, in the page's order
-    teamStats: page.teamMetrics.map(([key, label, unit, lower]) => ({ key, label, unit, lowerIsBetter: lower })),
+    teamStats: page.teamMetrics.map(([key, label, unit, lower]) => ({ key, label, unit, lowerIsBetter: lower, notTracked: page.teamGaps[key] })),
     // Savant value (the stat `sav`): what the All-Savant Team is picked on. For each
     // position, the parts of the job it is built from, in the order a row's `val` lists them.
     value: cfg.award ? {

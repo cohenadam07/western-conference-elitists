@@ -116,7 +116,7 @@ const FUNCTIONS = [
   'commas', 'profileScore', 'careerArc', 'liveWeek', 'mergeData', 'posWord', '_norm', 'nameAlts',
   'careerRow', 'buildCareers', 'careerPool', 'isSupplemental', 'draftBadge',
   'lbMetrics', 'lbAllMetrics', 'lbRows', 'lbPool', 'lbPct', 'lbTextColor', 'lbRender', 'lbRenderPlayers', 'lbRenderTeams', 'lbEncode', 'lbSyncURL',
-  'tdiv', 'teamStats', 'teamRank', 'teamStatRow', 'loadTeamCoaches', 'teamCoachHTML', 'openTeam',
+  'tdiv', 'teamUntracked', 'teamStats', 'teamRank', 'teamStatRow', 'loadTeamCoaches', 'teamCoachHTML', 'openTeam',
   'teamGamesOf', 'heavyUse', 'hasValue', 'rankedAt', 'teamValue', 'teamValueLine', 'teamHow',
   'spPct', 'splFmt', 'splRank', 'splLedgers', 'splLoad', 'renderSplits',
   'median', 'drawWeekly', 'wkSeasonFor', 'kpi', 'legendHtml',
@@ -188,6 +188,7 @@ function loadPage(archive, current) {
   ${grabVar('TEAM_METRICS')}
   ${grabLine('var TEAM_MBY=')}
   ${html.slice(html.indexOf('TEAM_METRICS.forEach(function(t){ TEAM_MBY'), html.indexOf('\n', html.indexOf('TEAM_METRICS.forEach(function(t){ TEAM_MBY')))}
+  ${grabLine('var TEAM_GAPS=')}
   ${grabLine('var TSTAT_CACHE=')}
   ${grabVar('TEAM_UNITS')}
   ${grabLine('var TEAM_COACHES=null')}
@@ -236,6 +237,7 @@ function loadPage(archive, current) {
     },
     fmt: function (u, v) { return fmt(u, v); },
     team: function (season, t) { curSeason = season; openTeam(t); return document.getElementById('teamPanel').innerHTML; },
+    teamUntracked: function (k, s) { return teamUntracked(k, s); },
     career: function (id) { return careerRow(id); },
     draft: function (p) { return draftBadge(p); },
     careerPct: function (v, key, pos, lower) { return pctOf(v, careerPool(key, pos), lower); },
@@ -411,7 +413,7 @@ test('"same point" ranks every stat against past seasons through the same week, 
 
 test('team boards and team pages are the page\'s: every stat, every rank, the line grade and the roster in order', async () => {
   load()
-  let teams = 0, statsCompared = 0, men = 0, valued = 0
+  let teams = 0, statsCompared = 0, men = 0, valued = 0, untracked = 0
   const fmtSgn1 = (v) => page.fmt('sgn1', v)
   for (const season of [latest, '2025', '2016', '2003']) {
     // boards: every team stat, all 32
@@ -419,6 +421,12 @@ test('team boards and team pages are the page\'s: every stat, every rank, the li
       const base = { season, pos: 'TEAM', rank: st.key, topN: 25, cols: [st.key], display: 'value' }
       const tbl = page.board(base).table
       const want = [...tbl.matchAll(/<td data-team="([A-Z]+)"[^>]*>([^<]*)<\/td><td>(\d+)<\/td><td[^>]*>([^<]*)<\/td>/g)].map((m) => [m[1], unesc(m[4])])
+      if (page.teamUntracked(st.key, season)) {       // B393: the page says so, and so does the connector
+        assert.match(tbl, / is not tracked in 2003\./, `${season} ${st.key}`)
+        await assert.rejects(lists.leaderboard({ position: 'team', stat: st.key, season, top: 32 }), / is not tracked in 2003\.$/)
+        untracked++
+        continue
+      }
       const got = await lists.leaderboard({ position: 'team', stat: st.key, season, top: 32 })
       assert.deepEqual(got.structured.teams.map((t) => [t.team, t.display]), want, `${season} ${st.key}: team board`)
       statsCompared++
@@ -431,6 +439,8 @@ test('team boards and team pages are the page\'s: every stat, every rank, the li
       const rows = [...panel.matchAll(/<div class="tm-stat"><span>([^<]*)<\/span><b>([^<]*)<\/b><span[^>]*>(\d+)\w\w of (\d+) teams<\/span><\/div>/g)].map((m) => [unesc(m[1]), unesc(m[2]), +m[3], +m[4]])
       const mine = prof.structured.units ? [...prof.structured.units.offense, ...prof.structured.units.defense, ...prof.structured.units.gives_up, ...prof.structured.units.schedule].map((x) => [x.label, x.display, x.rank, x.of]) : []
       assert.deepEqual(mine, rows, `${season} ${t}: unit ranks`)
+      assert.equal((panel.match(/not tracked<\/b>/g) || []).length, season === '2003' ? 5 : 0, `${season} ${t}: rows the page calls not tracked`)
+      assert.equal(prof.structured.notes.some((n) => /^Not tracked in 2003: .*QB-hit rate.*wide receivers/.test(n)), season === '2003')
       const roster = [...panel.matchAll(/<button type="button" class="tm-pl[^"]*" data-id="([^"]+)"/g)].map((m) => unesc(m[1]))
       assert.deepEqual(prof.structured.roster.map((p) => p.id), roster, `${season} ${t}: roster order`)
       const scores = [...panel.matchAll(/<span class="tm-ps[^"]*"[^>]*>([^<]*)<\/span>/g)].map((m) => (m[1] === '—' ? null : +m[1]))
@@ -455,6 +465,7 @@ test('team boards and team pages are the page\'s: every stat, every rank, the li
   assert.ok(valued > 1000, `only ${valued} roster values compared`)
   console.log(`      ${statsCompared} team boards, ${teams} team pages, ${commas(men)} roster places and ${commas(valued)} values compared`)
   assert.ok(teams > 120)
+  assert.equal(untracked, 5)
 })
 
 test('every career on file is the page\'s career row: every stat, every career percentile, the record and the résumé', async () => {

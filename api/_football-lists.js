@@ -280,6 +280,8 @@ async function windowRows(file, season, n) {
 
 // ---- team boards and the team page --------------------------------------------------------
 
+// A season the source cannot support a team stat in: no number, not the wrong one (B393).
+const untracked = (st, season) => !!st.notTracked && +season >= st.notTracked[0] && +season <= st.notTracked[1]
 async function teamBoard(args, meta) {
   const season = parseSeason(args.season, meta) || meta.latestSeason
   const file = await loadSeason(season)
@@ -287,7 +289,7 @@ async function teamBoard(args, meta) {
   const pick = args.stat ? parseStat(args.stat, stats) : stats.find((x) => x.key === 'o_epa')
   const tname = teamName(meta, season)
   const teams = Object.entries(file.teams || {}).filter(([, t]) => t.stats && t.stats[pick.key])
-  if (!teams.length) throw new SavantError(`No team totals on file for ${season} yet.`)
+  if (!teams.length) throw new SavantError(untracked(pick, season) ? `${pick.label} is not tracked in ${season}.` : `No team totals on file for ${season} yet.`)
   teams.sort((a, b) => (pick.lowerIsBetter ? a[1].stats[pick.key][0] - b[1].stats[pick.key][0] : b[1].stats[pick.key][0] - a[1].stats[pick.key][0]))
   const extra = (args.columns || []).map((c) => parseStat(c, stats)).filter((x) => x.key !== pick.key).slice(0, 5)
   const rows = teams.slice(0, args.top || 32).map(([code, t], i) => ({
@@ -346,6 +348,7 @@ export async function teamProfile({ team, season }) {
     const c = t.stats && t.stats[key]
     return c ? { key, label: label || words[key].label, value: c[0], display: display(words[key].unit, c[0]), rank: c[1], of: c[2], percentile: c[3] } : null
   }
+  const missing = meta.teamStats.filter((x) => untracked(x, s)).map((x) => x.label)
   const group = (keys) => keys.map(([k, l]) => stat(k, l)).filter(Boolean)
   const units = t.stats ? {
     offense: group([['o_epa', 'EPA / play'], ['o_succ', 'Success rate'], ['o_pepa', 'EPA / dropback'], ['o_repa', 'EPA / designed run'], ['o_sk', 'Sack rate allowed'], ['o_hit', 'QB-hit rate allowed'], ['o_d3', '3rd/4th-down conversion'], ['o_x20', '20+ yard plays / game'], ['o_to', 'Giveaways / game']]),
@@ -381,6 +384,7 @@ export async function teamProfile({ team, season }) {
       'Ranks are among all the teams with totals that season; 1st is best, except for the schedule rows, where 1st means the hardest slate. Opponents are measured by what they do in their other games.',
       `The profile score is the average percentile of a man's headline stats against his position${live ? ', with unsettled stats scored where they are likely to settle' : ''}; qualified players only.`,
       `Savant value is the points a player has been worth in ${s} above a replacement-level player at his position, for his whole season on every team he played for; qualified players only, and offensive linemen only from 2016. Its rank is among the qualified players at his exact position that season on all 32 teams (tackles, guards and centers apart), 1 + the number with more value. The model's view, not a verdict.`,
+      ...(missing.length ? [`Not tracked in ${s}: ${missing.join('; ')}.`] : []),
     ],
     url: `${SITE}/nfl-savant#t=${code}&s=${s}`, data_as_of: day(meta.through || file.generated || meta.generated), source: SOURCE,
   }
@@ -388,6 +392,7 @@ export async function teamProfile({ team, season }) {
   if (units) {
     const line = (x) => `- ${x.label}: ${x.display} (${ordinal(x.rank)} of ${x.of} teams)`
     L.push('', 'Offense:', ...units.offense.map(line), '', 'Defense:', ...units.defense.map(line), '', 'What this defense gives up:', ...units.gives_up.map(line), '', `${live ? 'Schedule so far' : 'Schedule'} (1st is the hardest):`, ...units.schedule.map(line))
+    if (missing.length) L.push('', `Not tracked in ${s}: ${missing.join('; ')}.`)
   } else L.push('', `No team totals on file for ${s} yet.`)
   if (t.line) L.push('', `Offensive line grade ${t.line.score} (${ordinal(t.line.rank)} of ${t.line.of} lines).`)
   for (const unit of ['Offense', 'Defense', 'Specialists']) {
