@@ -249,9 +249,14 @@ The full table is in the appendix.
 
 - **Links:** NBA 1,034, CBB 1,330, Draft 124.
 - **Near-misses held back:** NBA 104, CBB 644, Draft 15 (`out/intl/identity/match_log.json`).
-- **Manual fixes:** `pipeline/intl/manual/id_fixes.csv` has its header only; nothing needed a hand fix.
-- **People:** 12,927 (254 box-only additions). One duplicate person code (Gary Browne, 015182 vs 009911) is
-  remapped in the adapter.
+- **Manual fixes:** `pipeline/intl/manual/id_fixes.csv` has its header only; no product link needed a hand fix.
+- **People:** 12,927 codes (254 box-only additions), 12,897 people. One duplicate person code (Gary Browne,
+  015182 vs 009911) is remapped in the adapter.
+- **Thirty codes were a second code for a man already on file** (`pipeline/intl/manual/same_player.csv`, B300,
+  Dec 22). The engine gave him a new one at a new club or a new spelling, so his career was cut in two. Each
+  retired code is filed under the one his newest games carry, and an old link opens the card he keeps. The list
+  holds codes and names, never a birthdate. The gate: a new pair with one name and one birthdate stops the full
+  build (exact dates) and the nightly refresh (published ages) until it is ruled "same" or "apart" there.
 - **Impossible heights and weights are not listed** (B307, Dec 22). The feed has typing slips (2 cm, 77 cm, 10 kg,
   206 kg). Outside 150 to 240 cm or 45 to 180 kg nothing is shown, never a guess at the value meant. Ten values
   go, on nine players; the smallest and largest real ones on file are 160 and 229 cm, 50 and 143 kg.

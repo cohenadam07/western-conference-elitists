@@ -184,6 +184,37 @@ def code_reuse():
     return out
 
 
+SAME_PLAYER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "manual", "same_player.csv")
+
+
+@functools.lru_cache(maxsize=1)
+def same_player():
+    """{retired code: the code he is filed under} from manual/same_player.csv: one man the engine gave two person
+    codes. The list holds the feed's own codes and names only, never a birthdate. The kept code is the one his
+    newest games carry, so the season in progress keeps its ids."""
+    if not os.path.exists(SAME_PLAYER):
+        return {}
+    rows = [r for r in csv.DictReader(open(SAME_PLAYER, newline="")) if r["verdict"] == "same"]
+    out = {r["code"]: r["kept_code"] for r in rows}
+    chained = sorted(set(out) & set(out.values()))
+    if chained or len(out) != len(rows):
+        raise ValueError(f"same_player.csv: a code is listed twice, or both retired and kept: {chained}")
+    return out
+
+
+def _merge_codes(players, plays, gid):
+    """File each man under his kept code. Two codes for one man can never share a box score."""
+    same = same_player()
+    ids = [same.get(p["eid"], p["eid"]) for p in players]
+    twice = sorted({i for i, p in zip(ids, players) if ids.count(i) > 1 and p["eid"] in same})
+    if twice:
+        raise ValueError(f"{gid}: same_player.csv merges two men who both dressed for this game, under {twice}")
+    for p, i in zip(players, ids):
+        p["eid"] = i
+    for p in plays:
+        p["eid"] = same.get(p["eid"], p["eid"])
+
+
 def normalize(comp, code, gc, game_row, league, season_label):
     """The normalized game, or None when the box is missing. `game_row` is the games-list row."""
     b = http.read(game_path(comp, code, gc, "stats"))          # never fetches: pull.py does that
@@ -316,6 +347,7 @@ def normalize(comp, code, gc, game_row, league, season_label):
         for pl in plays:
             if pl["eid"] == i:
                 pl["eid"] = nid
+    _merge_codes(players, plays, f"{code}_{gc}")
     ph = game_row.get("phaseType") or {}
     return {"gid": f"{code}_{gc}", "id_remaps": remap, "league": league, "season": season_label, "source_season": code,
             "comp": comp, "gamecode": gc, "date": (game_row.get("utcDate") or game_row.get("date") or "")[:10],

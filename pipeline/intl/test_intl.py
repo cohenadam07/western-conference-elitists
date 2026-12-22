@@ -82,6 +82,49 @@ class HeightsAndWeights(unittest.TestCase):
         self.assertEqual(people, {"elT1": {"wt": 80}, "elT2": {"ht": 200}, "elT3": {}})
 
 
+class OneManOneId(unittest.TestCase):
+    """B300: one man the feed gave two codes is one player, and a new pair stops the build."""
+
+    def setUp(self):
+        self.keep = getattr(el, "same_player", None)
+        el.same_player = lambda: {"OLD1": "NEW1"}
+
+    def tearDown(self):
+        el.same_player = self.keep
+
+    def test_the_retired_code_is_filed_under_the_kept_one(self):
+        g = normalized([line("OLD1", 40, True)] + five("H")[1:], five("V"))
+        self.assertEqual({p["eid"] for p in g["players"]}, {"NEW1", "H1", "H2", "H3", "H4", "V0", "V1", "V2", "V3", "V4"})
+
+    def test_two_codes_in_one_box_score_are_two_men(self):
+        with self.assertRaises(ValueError):
+            normalized([line("OLD1", 40, True), line("NEW1", 40, True)] + five("H")[2:], five("V"))
+
+    def test_an_older_bundles_ids_follow_him(self):
+        self.assertEqual(ID.by_kept_id({"elOLD1": 1, "elX": 2}), {"elNEW1": 1, "elX": 2})
+        self.assertEqual(ID.by_kept_id({"elOLD1": "2024-25", "elNEW1": "2019-20"}, max), {"elNEW1": "2024-25"})
+
+    def test_the_gate_names_a_new_pair(self):
+        p = {"elA": {"name": "LUO, HANCHÉN", "bdate": "1990-05-05"}, "elB": {"name": "HANCHEN, LUO", "bdate": "1990-05-05"},
+             "elC": {"name": "LUO, HANCHEN", "bdate": "1990-05-06"}, "elD": {"name": "LUO, HANCHEN"}}
+        self.assertEqual([x[:2] for x in ID.same_man_private(p)], [("elA", "elB")])
+
+    def test_the_gate_reads_published_ages(self):
+        d = tempfile.mkdtemp()
+        for lbl, players in (("2024-25", [("elA", "Same Name", 20.0), ("elB", "Other Man", 20.0)]),
+                             ("2025-26", [("elC", "Same Name", 21.0), ("elD", "Other Man", 23.0)])):
+            os.makedirs(os.path.join(d, "eurocup", lbl))
+            with gzip.open(os.path.join(d, "eurocup", lbl, "players.json.gz"), "wt") as f:
+                json.dump({"players": [{"id": i, "name": n, "age": a} for i, n, a in players]}, f)
+        self.assertEqual([x[:2] for x in ID.same_man_public(d)], [("elA", "elC")])
+
+    def test_the_list_holds_codes_and_names_only(self):
+        with open(os.path.join(HERE, "manual", "same_player.csv")) as f:
+            text = f.read()
+        self.assertEqual(text.splitlines()[0], "code,name,kept_code,kept_name,verdict,evidence")
+        self.assertNotRegex(text, r"\d{4}-\d{2}-\d{2}|\b(19|20)\d\d(?!-\d\d\b)\b", "no date, no birth year")
+
+
 def season_files(rows, team, shots=None):
     d = os.path.join(SZ.OUT, "eurocup", "2024-25")
     os.makedirs(d, exist_ok=True)

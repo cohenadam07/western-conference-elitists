@@ -508,6 +508,27 @@ test('heights and weights are ones a person can have (B307)', { skip }, () => {
   assert.deepEqual(bad, [])
 })
 
+test('one man has one id: no two ids share a name and an age that can be one birthdate (B300)', { skip }, () => {
+  const csv = readFileSync(path.join(ROOT, 'pipeline/intl/manual/same_player.csv'), 'utf8').trim().split('\n').slice(1).map((l) => l.match(/("[^"]*"|[^,]*)(,|$)/g).map((x) => x.replace(/,$/, '').replace(/^"|"$/g, '')))
+  const ruled = new Set(csv.map((r) => [`el${r[0]}`, `el${r[2]}`].sort().join(' ')))
+  const retired = new Set(csv.filter((r) => r[4] === 'same').map((r) => `el${r[0]}`))
+  const key = (n) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ')
+  const men = new Map()                          // id -> name and the range of birth years his published ages allow
+  for (const { s, doc } of LS) for (const p of doc.players) {
+    assert.ok(!retired.has(p.id), `${p.id} ${p.name} ${s.season}: a retired id is still published`)
+    if (p.age == null) continue
+    const at = +s.season.slice(0, 4) + 1, m = men.get(p.id) || { name: p.name, lo: -Infinity, hi: Infinity }
+    m.lo = Math.max(m.lo, at - p.age - 0.055); m.hi = Math.min(m.hi, at - p.age + 0.055); men.set(p.id, m)
+  }
+  const by = new Map()
+  for (const [id, m] of men) by.set(key(m.name), [...(by.get(key(m.name)) || []), { id, ...m }])
+  const pairs = []
+  for (const g of by.values()) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (Math.max(g[i].lo, g[j].lo) <= Math.min(g[i].hi, g[j].hi) && !ruled.has([g[i].id, g[j].id].sort().join(' '))) pairs.push(`${g[i].name}: ${g[i].id}, ${g[j].id}`)
+  assert.deepEqual(pairs, [], 'rule on each pair in pipeline/intl/manual/same_player.csv')
+  const moved = read('people').moved || {}
+  for (const [o, n] of Object.entries(moved)) { assert.ok(retired.has(o)); assert.ok(read('people').people.some((r) => r[0] === n), `${o} -> ${n}`) }
+})
+
 test("the pipeline's own rules, on made-up games", () => {
   const r = spawnSync('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/intl/test_intl.py')], { encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)

@@ -56,6 +56,7 @@ Promise.all([load('index'),load('registry'),load('people')]).then(function(a){
   REG.stats.forEach(function(s){BYK[s.key]=s;});
   var C={};(a[2].cols||[]).forEach(function(k,i){C[k]=i;});
   PEOPLE=a[2].people.map(function(r){var o={id:r[C.id],name:r[C.name],iso:r[C.iso],league:r[C.league],season:r[C.season],team:r[C.team],minor:!!r[C.minor],pos:r[C.pos],_n:norm(r[C.name])};PBY[o.id]=o;return o;});
+  MOVED=a[2].moved||{};
   $('#ver').textContent='International Savant '+IDX.version+' · built '+dshort(IDX.built)+', games through '+dshort(IDX.through)+'.';
   if(IDX.credit)$('#credit').textContent=IDX.credit;
   wireSearch($('#tq'),$('#tres'));

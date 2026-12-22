@@ -48,6 +48,7 @@ from intl import season as SZ  # noqa: E402
 from intl import settle as ST  # noqa: E402
 from intl import xfg as XF  # noqa: E402
 from intl import zones as Z  # noqa: E402
+from intl.sources import euroleague as el  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PUBLIC = os.path.normpath(os.path.join(HERE, "..", "..", "public", "intl"))
@@ -628,7 +629,10 @@ def careers_and_people(pubs):
         idx.append([pid, c["name"], c["iso"], last["league"], last["season"], last["team"], int(bool(c.get("minor"))), last["pos"],
                     sorted({s["league"] for s in c["seasons"]})])
     idx.sort(key=lambda r: r[1])
-    write("people", {"cols": ["id", "name", "iso", "league", "season", "team", "minor", "pos", "leagues"], "people": idx})
+    # ids retired by manual/same_player.csv -> the id he keeps, so an old link still opens his card
+    moved = {ID.wid("euroleague", o): ID.wid("euroleague", n) for o, n in sorted(el.same_player().items())}
+    write("people", {"cols": ["id", "name", "iso", "league", "season", "team", "minor", "pos", "leagues"], "people": idx,
+                     "moved": {o: n for o, n in moved.items() if n in car}})
     return car
 
 

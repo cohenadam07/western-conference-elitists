@@ -6,7 +6,7 @@
 var $=function(s,r){return (r||document).querySelector(s);};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
 var BASE='/intl/',cache={};
-var IDX=null,REG=null,BYK={},PEOPLE=[],PBY={},LG={},CN={};
+var IDX=null,REG=null,BYK={},PEOPLE=[],PBY={},MOVED={},LG={},CN={};
 var S={};
 var MIN_POOL=20;              // spec §11 step 8: no pool under 20 (the pipeline's C.MIN_POOL)
 var STATE_KEYS=['view','league','season','p','team','country','stat','pool','per','adj','gt','lpos','lmin','sort','lsz','ww'];

@@ -148,7 +148,7 @@ function rollSVG(logs,C,per,title,W){
 
 /* ---------- the player card ---------- */
 function vPlayer(){
-  var id=S.p,pe=PBY[id];
+  var id=S.p=MOVED[S.p]||S.p,pe=PBY[id];   // a retired id (one man, two codes) opens the card he keeps
   return load(shardOf(id)).catch(function(){return {};}).then(function(sh0){
     var car=sh0[id]||null,seas=(car&&car.seasons)||[];
     var lk=S.league,sn=S.season;
