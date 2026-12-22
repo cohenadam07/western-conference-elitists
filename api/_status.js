@@ -50,7 +50,8 @@ const REPO = 'cohenadam07/western-conference-elitists'
 // Every job behind the site. `cron` is the job's own schedule (UTC for GitHub, Eastern for the
 // Mac's launchd jobs), used for "next run" and the timeline. `maxAgeH`: a job that hasn't checked
 // in for this long is late; GitHub starts scheduled runs hours late at busy times, so these are
-// generous. `lane` places it on the Control Room's map.
+// generous. `after`: the job whose runs this one follows, for one that has no schedule of its own and rests off-season.
+// `lane` places it on the Control Room's map.
 export const JOBS = [
   {
     id: 'basketball-tracking', name: 'NBA tracking upload', lane: 'mac', product: 'basketball',
@@ -220,7 +221,7 @@ export const JOBS = [
     cadence: 'After every NFL Savant refresh. Red the first time a Data Room table or its Parquet copy fails to upload (the refresh itself stays green), with the reason.',
   },
   {
-    id: 'dataroom-cfb', name: 'Data Room upload — CFB', lane: 'github', product: 'football', workflow: 'college-football-savant-refresh.yml', maxAgeH: 30, tz: 'UTC', cron: [],
+    id: 'dataroom-cfb', name: 'Data Room upload — CFB', lane: 'github', product: 'football', workflow: 'college-football-savant-refresh.yml', maxAgeH: 30, tz: 'UTC', cron: [], after: 'college-football-savant',
     cadence: 'After every CFB Savant refresh. Red the first time a Data Room table or its Parquet copy fails to upload (the refresh itself stays green), with the reason.',
   },
   {
@@ -244,6 +245,18 @@ export const JOBS = [
     id: 'dataroom-live', name: 'Data Room matches main', lane: 'github', product: 'connector',
     workflow: 'dataroom-live-check.yml', maxAgeH: 30, tz: 'UTC', cron: ['41 9 * * *'],
     cadence: 'Nightly. Red when a file main\'s Data Room index (or the live deployment\'s) names is missing from its release or holds other bytes, or a release is nearly full; names which.',
+  },
+  {
+    // 36 h, not the usual 30: its 27 scheduled runs from Nov 24 to Dec 21 2026 were up to 31.8 h apart (median 23.9),
+    // and three of the gaps were over 30, so 30 would have called a healthy job late. A skipped day still shows.
+    id: 'dataroom-health', name: 'Data Room rows add up', lane: 'github', product: 'connector',
+    workflow: 'dataroom-health.yml', maxAgeH: 36, tz: 'UTC', cron: ['23 14 * * *'],
+    cadence: 'Daily. Red when the basketball Data Room\'s rows don\'t add up (shots against box scores, a player-game twice, points against the final score), or a season filter lets another season in.',
+  },
+  {
+    id: 'sparse-checkout-check', name: 'Partial checkouts', lane: 'github', product: 'site',
+    workflow: 'sparse-checkout-check.yml', maxAgeH: null, tz: 'UTC', cron: [],
+    cadence: 'Whenever code or a workflow changes on main. Red when a job that checks out only some files is missing one it needs. (Pull requests show it on themselves.)',
   },
   {
     id: 'bug-checks', name: 'Bug checks', lane: 'github', product: 'site',
@@ -590,6 +603,22 @@ export async function readSocial(now = Date.now()) {
 
 const STALLED_H = 7 // longer than any job's timeout: a "start" this old never finished
 
+// A job is late when it has said nothing for maxAgeH. Not while its own schedule rests, a gap longer than that between
+// two runs (CFB from February to July): then the clock starts again at the first run due after the gap, so a season-only
+// job is quiet off-season and still goes late if the new season's first run never comes (B353).
+function isLate(meta, last, now) {
+  const limit = meta.maxAgeH * HOUR
+  if (now - last <= limit) return false
+  const cron = meta.cron?.length ? meta.cron : JOBS.find((j) => j.id === meta.after)?.cron
+  if (!cron?.length) return true
+  let since = last, run = last
+  for (const t of firings(cron, meta.tz, Math.max(last, now - 400 * DAY), now, 1e5)) {
+    if (t - run > limit) since = t
+    run = t
+  }
+  return now - run <= limit && now - since > limit
+}
+
 function jobView(meta, s, now) {
   const fromCron = meta.cron?.length
   const next = fromCron ? firings(meta.cron, meta.tz, now, now + 8 * DAY, 1)[0] || null : null
@@ -607,7 +636,7 @@ function jobView(meta, s, now) {
   if (!s) status = meta.maxAgeH == null ? 'manual' : 'waiting'
   else if (s.state === 'start') status = now - s.since > STALLED_H * HOUR ? 'stalled' : 'running'
   else if (s.state === 'failure') status = 'failed'
-  else if (meta.maxAgeH != null && now - (s.lastEnd || s.t) > meta.maxAgeH * HOUR) status = 'late'
+  else if (meta.maxAgeH != null && isLate(meta, s.lastEnd || s.t, now)) status = 'late'
   else status = s.state === 'cancelled' ? 'cancelled' : s.state === 'warning' ? 'warn' : 'ok'
   view.status = status
   return view

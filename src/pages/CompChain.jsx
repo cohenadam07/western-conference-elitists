@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import GRAPH from '../data/compChain.json'
 import usePageMeta from '../lib/usePageMeta.js'
 import { pickCelebration } from '../lib/celebrations.js'
+import { dayBefore, dayKey as todayKey, liveStreak } from '../lib/dailyStreak.js'
 import { useLeaderboard } from '../lib/useLeaderboard.js'
 
 // Comp Chain — standalone game page (its own dark scoreboard look). Hop from a
@@ -51,7 +52,6 @@ function hashStr(s) {
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) }
   return h >>> 0
 }
-const todayKey = () => new Date().toLocaleDateString('en-CA')
 const todayLabel = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
 // Bell-curve difficulty: par 3-4 are the common middle, 2 and 5 the rare tails.
@@ -243,6 +243,7 @@ export default function CompChain() {
     for (const v of adj[cur] || []) { const dv = bfs(adj, v)[game.target]; if (dv != null && dv < bd) { bd = dv; best = v } }
     return best
   }, [adj, cur, game, won])
+  const streak = liveStreak(stats)     // 0 once a day has been missed, not the old number
   const flawless = won && clicks <= (game?.par ?? 0) && hints === 0
   const shownMoves = useCountUp(clicks, won)
 
@@ -264,8 +265,7 @@ export default function CompChain() {
       const s = { ...prev, plays: prev.plays + 1, wins: prev.wins + 1, flawless: prev.flawless + (flawless ? 1 : 0) }
       if (mode === 'daily' && !prev.daily[todayKey()]) {
         s.daily = { ...prev.daily, [todayKey()]: { moves: clicks, par: game.par, hints } }
-        const y = new Date(); y.setDate(y.getDate() - 1)
-        s.streak = prev.lastDaily === y.toLocaleDateString('en-CA') ? prev.streak + 1 : 1
+        s.streak = prev.lastDaily === dayBefore() ? prev.streak + 1 : 1
         s.lastDaily = todayKey()
       }
       saveStats(s); return s
@@ -368,7 +368,7 @@ export default function CompChain() {
               <button key={m} type="button" onClick={() => setMode(m)} className={`rounded-md px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] transition sm:px-4 sm:text-[11px] sm:tracking-[0.14em] ${mode === m ? 'bg-[#c2a263] text-[#0b0f18]' : 'text-white/55 hover:text-white'}`}>{label}</button>
             ))}
           </div>
-          {stats.streak > 1 && <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#c2a263]">🔥 {stats.streak}-day streak</span>}
+          {streak > 1 && <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#c2a263]">🔥 {streak}-day streak</span>}
         </div>
         {mode === 'daily' && (
           <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-white/35">
@@ -516,7 +516,7 @@ export default function CompChain() {
         <div className="mt-14 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-mono text-[10px] uppercase tracking-[0.16em] text-white/35">
           <span>Solved <b className="text-white/70">{stats.wins}</b></span>
           <span>Flawless <b className="text-[#c2a263]">{stats.flawless}</b></span>
-          <span>Daily streak <b className="text-white/70">{stats.streak}</b></span>
+          <span>Daily streak <b className="text-white/70">{streak}</b></span>
         </div>
         <p className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-white/30">Similarity from 10 percentile stats · usage · shooting · 3-point shooting · playmaking · rebounding · rim protection</p>
       </div>

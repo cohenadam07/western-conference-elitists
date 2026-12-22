@@ -477,6 +477,7 @@ export async function playerProfile({ player, season, window = 'season', group =
   if (group === 'all' || group === 'context') {
     const cb = contractBlock(await contractOf(row.id), { season: seasonId })
     if (cb.structured) { structured.contract = cb.structured; L.push('', ...cb.lines) }
+    if (cb.note) { structured.notes.push(cb.note); L.push('', cb.note) }
   }
   L.push('', `Card: ${structured.url}`, `Source: ${structured.source}. Data as of ${structured.data_as_of}.`)
   return { structured, text: L.join('\n') }

@@ -94,6 +94,7 @@ export function fmt(unit, v, pct) {
     case 'num3': return (v < 0 ? '−' : '') + Math.abs(+v).toFixed(3).replace(/^0/, '')
     case 'num0': return String(Math.round(v))
     case 'sgn': return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%'
+    case 'snum': return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1)
     case 'word': return pct == null ? '—' : word(pct)
     case 'wnum': return pct == null ? (+v).toFixed(1) : word(pct) + ' (' + (+v).toFixed(1) + ')'
     case 'wsgn': { const s = (v >= 0 ? '+' : '−') + Math.abs(+v).toFixed(1); return pct == null ? s : word(pct) + ' (' + s + ')' }

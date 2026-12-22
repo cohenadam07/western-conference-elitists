@@ -84,12 +84,21 @@ function loadProj(){
     .then(function(d){ if(d&&d.players){ prepProj(d); P.data=d; } return P.data; }).catch(function(){ return null; });
   return P.loading;
 }
+// The Dynasty page's own prices (src/lib/dynastyValue.js): the curve counts from 0, so the board's
+// first man is worth 10,000, and men on the same rating share the middle of their places (B253).
+function crowdPrices(board){
+  var rows=(board||[]).filter(function(r){ return isFinite(r.rating)&&r.rating!=null; }).sort(function(a,b){ return b.rating-a.rating; }), m={};
+  for(var i=0,j;i<rows.length;i=j){
+    for(j=i+1;j<rows.length&&rows[j].rating===rows[i].rating;) j++;
+    for(var k=i,v=Math.max(1,Math.round(10000*Math.exp(-(i+j-1)/2/40)));k<j;k++) m[String(rows[k].id)]={rank:rows[k].rank,value:v};
+  }
+  return m;
+}
 function loadCrowd(){
   if(P.crowd) return Promise.resolve(P.crowd);
   if(P.crowdLoading) return P.crowdLoading;
   P.crowdLoading=fetch('/api/dynasty?action=board&limit=600').then(function(r){ return r.ok?r.json():null; })
-    .then(function(j){ var m={}; ((j&&j.board)||[]).forEach(function(r){ m[String(r.id)]={rank:r.rank,value:10000*Math.exp(-r.rank/40)}; });
-      P.crowd=m; return m; }).catch(function(){ P.crowd={}; return P.crowd; });
+    .then(function(j){ P.crowd=crowdPrices(j&&j.board); return P.crowd; }).catch(function(){ P.crowd={}; return P.crowd; });
   return P.crowdLoading;
 }
 function prepProj(d){
@@ -1025,7 +1034,7 @@ function go2fx(){ go('fx'); }
 /* ------------------------------------------------------------------ boot */
 window.svRoute=route; window.svClear=svClear; window.svCardHook=cardHook; window.svGo=go;
 window.svMobile={narrow:narrow, order:mobileOrder, wrap:wrapTables};
-window.svFantasy={catMatchup:catMatchup, prep:function(d,today){ prepProj(d); P.data=d; if(today) todayET=function(){ return today; }; _cache={}; }, valueAll:valueAll, load:loadProj, valued:valued, weights:weights, lockPlan:lockPlan, fpPerGame:fpPerGame, state:FX, P:P};
+window.svFantasy={catMatchup:catMatchup, prep:function(d,today){ prepProj(d); P.data=d; if(today) todayET=function(){ return today; }; _cache={}; }, valueAll:valueAll, load:loadProj, valued:valued, weights:weights, lockPlan:lockPlan, fpPerGame:fpPerGame, crowdPrices:crowdPrices, state:FX, P:P};
 function boot(){
   shell(); syncTabs();
   // the main page switches views by body class (home-open, lb-open): keep the tab bar in step
