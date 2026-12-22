@@ -4,6 +4,7 @@
 
 Names and numbers in the hand-made cases are made up; the cases that read public/bcs are the published seasons.
 """
+import copy
 import datetime as dt
 import glob
 import gzip
@@ -22,6 +23,7 @@ import config as CF  # noqa: E402
 import context as CX  # noqa: E402
 import cts  # noqa: E402
 import gamefile as GF  # noqa: E402
+import habits as HB  # noqa: E402
 import modules as MD  # noqa: E402
 import refresh_live as R  # noqa: E402
 
@@ -230,6 +232,62 @@ class B278Missing(unittest.TestCase):
         rows = CX.build("2025-26", logs, dict(games=games), lambda r: "c", {"x": 4.0}, {}, log=lambda *a: None)
         self.assertEqual({r["date"]: (r["missing"], r["missing_impact"]) for r in rows if r["team"] == "AAA"},
                          {"2026-01-28": ([], 0), "2026-02-01": ([], 0), "2026-02-03": (["x"], 4.0), "2026-02-08": ([], 0)})
+
+
+class B280TimeoutsNotLogged(unittest.TestCase):
+    """ESPN logged none of Sacramento's timeouts from Dec 28 2007 to 2011-12: not tracked, not a coach who calls none."""
+
+    @staticmethod
+    def games(n, without):
+        """n copies of PHX v MIN (Jan 18 2008), the first `without` of them with Phoenix's timeouts taken out."""
+        g = GF.game(espn("280118021"))
+        out = []
+        for i in range(n):
+            x = copy.deepcopy(g)
+            x.update(gid=str(i), date=f"2008-02-{i + 1:02d}", stype=2)
+            if i < without:
+                x["timeouts"] = [t for t in x["timeouts"] if t["team"] != "PHX"]
+                for r in x["runs"]:
+                    r["timeout"] = r["timeout"] and r["team"] != "PHX"
+            out.append(x)
+        return out
+
+    def test_ten_in_a_row(self):
+        gs = self.games(12, 9)
+        cts.mark_timeouts(gs)
+        self.assertTrue(all("to_logged" not in t for g in gs for t in g["team"].values()))
+        gs = self.games(12, 10)
+        cts.mark_timeouts(gs)
+        self.assertEqual([g["team"]["PHX"].get("to_logged", True) for g in gs], [False] * 10 + [True] * 2)
+        self.assertTrue(all("to_logged" not in g["team"]["MIN"] for g in gs))
+
+    def test_the_numbers(self):
+        whole = cts.game_management(self.games(2, 0), "PHX", None, 2007)
+        gs = self.games(12, 10)
+        cts.mark_timeouts(gs)
+        part = cts.game_management(gs, "PHX", None, 2007)
+        self.assertGreater(whole["to_g"], 0)
+        for k in ("to_games", "to_g", "to_run_share", "unused_close", "close_finishes", "adv_to", "runs"):
+            self.assertEqual(part[k], whole[k], k)          # the two games on file, not two of twelve
+        none = cts.game_management(gs[:10], "PHX", None, 2007)
+        self.assertEqual([none[k] for k in ("to_games", "to_g", "to_run_share", "unused_close", "adv_to", "ato_own")], [0] + [None] * 5)
+        self.assertEqual({(r["to_n"], r["no_n"]) for r in none["runs"].values()}, {(0, 0)})
+        c = dict(results=dict(g=10, pct=0.5, net=None, adj_net=None, close_w=0, close_g=0), management=none)
+        self.assertEqual({"to_g", "to_run", "unused", "adv_to", "run_stop", "ato", "ato_vs"} & set(MD.season_values(c, {})), set())
+
+    def test_a_career_weighs_the_games_on_file(self):
+        a, b = ("2007-08", "AAA", "x"), ("2012-13", "AAA", "x")
+        values = {a: dict(winpct=(50.0, 82), to_g=(4.0, 30)), b: dict(winpct=(50.0, 82), to_g=(6.0, 90))}
+        self.assertEqual(MD.career([(a, values[a]), (b, values[b])], values)["to_g"], (5.5, 120, 2))
+
+    def test_runs_answered(self):
+        rows = dict(games=[dict(gid="1", team="AAA", type="RS", coach="x", stints_ok=False), dict(gid="2", team="AAA", type="RS", coach="x", stints_ok=False)], stints=[],
+                    decisions=[dict(gid=g, team="AAA", kind="run_against", b=9, c=c) for g, c in (("1", None), ("1", None), ("2", True), ("2", False))])
+        saved, HB.table = HB.table, lambda folders, name, season: rows[name]
+        try:
+            self.assertEqual(HB.season([], "2007-08"), {("AAA", "x"): {"run_answer": (50.0, 2)}})
+        finally:
+            HB.table = saved
 
 
 if __name__ == "__main__":

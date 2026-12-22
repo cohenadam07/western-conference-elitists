@@ -361,6 +361,7 @@ def pass_one(seasons, reg, public, out, refresh=None):
                 raise SystemExit(f"{season}: no schedule and no ESPN games for the season being refreshed; nothing to publish")
             continue
         games = proc["games"] if proc else []
+        CT.mark_timeouts(games)
         arch, prev_arch = A.players(season), A.players(season_label(year - 1))
         impact = {k: v["bpm"] for k, v in arch.items() if v.get("bpm") is not None}
         names = {k: v["name"] for k, v in arch.items()}
@@ -498,7 +499,7 @@ def write_decisions(out, season, games, who_g):
                     data.append([g["gid"], g["date"], team, opp, coach, "challenge", c["per"], c["clock"], c["margin"], c["result"], c["timeout_lost"], c["text"], None, None])
             for r in g["runs"]:
                 if r["team"] == esp:
-                    data.append([g["gid"], g["date"], team, opp, coach, "run_against", r["per"], None, r["margin"], r["size"], r["final"], r["timeout"], r["to_size"], r["next_opp"]])
+                    data.append([g["gid"], g["date"], team, opp, coach, "run_against", r["per"], None, r["margin"], r["size"], r["final"], r["timeout"] if tm.get("to_logged", True) else None, r["to_size"], r["next_opp"]])
             for f in g["foul_up3"]:
                 if f["team"] == esp:
                     data.append([g["gid"], g["date"], team, opp, coach, "up3", f["per"], f["clock"], 3, f["fouled"], f["pts_allowed"], None, None, None])
@@ -514,7 +515,7 @@ def write_decisions(out, season, games, who_g):
                         data.append([g["gid"], g["date"], team, opp, coach, "foul_trouble", per, clock, None, pid, n, sat, None, None])
     dump(os.path.join(out, "data", "decisions", f"{season}.json.gz"), dict(table="decisions", season=season, through=_through(g["date"] for g in games), columns=cols, rows=data,
          legend={"timeout": "a: full/short, b: opponent run at the call, c: own/opp ball, d: points on the first possession after, e: [opp points, possessions] over the next five",
-                 "challenge": "a: result, b: timeout lost, c: text", "run_against": "a: size at detection, b: final size, c: timeout called, d: size at the timeout, e: [opp points, possessions] after the decision point",
+                 "challenge": "a: result, b: timeout lost, c: text", "run_against": "a: size at detection, b: final size, c: timeout called (null where ESPN logs none of the team's timeouts: SAC, Dec 28 2007 to 2011-12), d: size at the timeout, e: [opp points, possessions] after the decision point",
                  "up3": "a: fouled before a shot, b: points allowed", "two_for_one": "a: got another possession", "end_of_period": "clock: seconds left at the start; a: points, b: how it ended, c: another possession followed",
                  "foul_trouble": "a: player id, b: fouls, c: seconds sat after it"}), gz=True)
 

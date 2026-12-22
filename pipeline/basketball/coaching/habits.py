@@ -78,7 +78,7 @@ def season(folders, name):
                     seen[(g["team"], g["coach"])][k].append(v)
     for r in table(folders, "decisions", name):
         g = games.get((r["gid"], r["team"]))
-        if g and g["coach"] and r["kind"] == "run_against" and r["b"] >= RUN:
+        if g and g["coach"] and r["kind"] == "run_against" and r["b"] >= RUN and r["c"] is not None:      # null: his timeouts are not logged (B280)
             seen[(g["team"], g["coach"])]["run_answer"].append(100.0 if r["c"] else 0.0)
     return {who: {k: (round(sum(xs) / len(xs), 4), len(xs)) for k, xs in ks.items()} for who, ks in seen.items()}
 

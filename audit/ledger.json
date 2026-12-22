@@ -945,6 +945,27 @@
       "bugs": [
         "B278"
       ]
+    },
+    {
+      "id": "NBA Coaching Savant timeout stats (to_g, to_run, run_answer, unused, adv_to, run_stop) where ESPN logs no timeouts",
+      "definition": "A team with ten covered games in a row and none of its own timeouts in ESPN's play-by-play has them missing from the feed, and those games are left out of every number about its coach's timeouts; the season has no value when no game is left. nba.coaching_decisions run_against c is null there. to_g and adv_to are averaged over, and weighted in a career by, the games whose timeouts are logged. Until Dec 22 2026 Sacramento's coaches from Dec 28 2007 to 2011-12 read 0.0 timeouts a game, 8 left over and 0% of runs answered.",
+      "covers": "2002-03 on; only Sacramento, 366 covered games of 2007-08 to 2011-12, is affected",
+      "inputs": "ESPN play-by-play",
+      "second_calc": "count of team-games with no timeout by season: 0 to 2 a season outside Sacramento's, none in a row of three",
+      "totals": "none",
+      "cases": "pipeline/basketball/tests_b275.py B280TimeoutsNotLogged",
+      "outside": "none",
+      "gate": "npm run check:savant-bcoaching recounts run_answer from the Data Room tables",
+      "checks": [
+        "pipeline/basketball/coaching/cts.py",
+        "pipeline/basketball/coaching/build.py",
+        "pipeline/basketball/coaching/habits.py",
+        "pipeline/basketball/coaching/modules.py",
+        "tools/savant-bcoaching/check.mjs"
+      ],
+      "bugs": [
+        "B280"
+      ]
     }
   ]
 }

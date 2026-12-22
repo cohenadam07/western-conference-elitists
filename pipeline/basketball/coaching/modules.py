@@ -97,7 +97,8 @@ def season_values(c, lg):
     g_all = g
     if M:
         g = gp
-        v["to_g"] = (M["to_g"], g); v["to_run"] = (100.0 * M["to_run_share"] if M["to_run_share"] is not None else None, int(round(M["to_g"] * g)))
+        tg = M.get("to_games", g)       # the games whose timeouts ESPN logged (B280)
+        v["to_g"] = (M["to_g"], tg); v["to_run"] = (100.0 * M["to_run_share"] if M["to_run_share"] is not None else None, int(round((M["to_g"] or 0) * tg)))
         v["unused"] = (M["unused_close"], M["close_finishes"])
         v["ato"] = (M["ato_own"], M["ato_own_n"]); v["ato_vs"] = (M["ato_own"] - M["hc_ppp"] if M["ato_own"] is not None and M["hc_ppp"] is not None else None, M["ato_own_n"])
         v["ato_late"] = (M["ato_late"], M["ato_late_n"]); v["ato_d"] = (M["ato_opp"], M["ato_opp_n"])
@@ -115,7 +116,7 @@ def season_values(c, lg):
             v["ch_g"] = (M["ch_g"], g); v["ch_success"] = (100.0 * M["ch_success"] if M["ch_success"] is not None else None, ch["n"]); v["ch_q4"] = (100.0 * ch.get("q4", 0) / ch["n"], ch["n"])
         v["foul_up3"] = (100.0 * M["foul_up3"] if M["foul_up3"] is not None else None, M["foul_up3_n"])
         v["two41"] = (M["two41_g"], g); v["eoq"] = (M["eoq_ppp"], M["eoq_n"]); v["chase"] = (100.0 * M["chase"] if M["chase"] is not None else None, M["chase_n"])
-        v["adv_to"] = (M["adv_to"] / g if g else None, g); v["clutch_net"] = (M["clutch_net"], M["clutch_poss"])
+        v["adv_to"] = (M["adv_to"] / tg if tg and M["adv_to"] is not None else None, tg); v["clutch_net"] = (M["clutch_net"], M["clutch_poss"])
         g = g_all
     if I:
         g = gp
@@ -228,7 +229,8 @@ EVENT_WEIGHTED = ("w_spread", "ats", "hot_hand", "closes_best", "sit_q1", "ato",
                   "eoq", "chase", "clutch_net", "aging", "aging_young", "to_run", "unused",
                   # B275: counted over some of his games (close ones, runs, back-to-backs), and weighted by all of them, so a
                   # career close-game win % was not his close wins over his close games
-                  "close_pct", "closes_near", "run_answer", "late_swaps", "gap_top10", "gap_b2b", "gap_road", "gap_missing", "gap_trail", "gap_fav")
+                  "close_pct", "closes_near", "run_answer", "late_swaps", "gap_top10", "gap_b2b", "gap_road", "gap_missing", "gap_trail", "gap_fav",
+                  "to_g", "adv_to")        # B280: over the games whose timeouts are logged
 
 # a season's value is a total, so a career's is the seasons' sum: the words say "added up", and the average of totals
 # read JJ Redick +6.0 where his seasons add to +17.6 (B329). Percentiles rank the seasons and do not change.
