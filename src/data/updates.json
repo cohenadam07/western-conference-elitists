@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-22",
+    "product": "WCE connector",
+    "version": "3.14.0",
+    "text": "The WCE connector now thinks like a basketball analyst: for the NBA and college it picks how many seasons to use, separates skill from a hot month, explains what's driving a player's numbers, and judges who fits next to whom",
+    "href": "/#ai"
+  },
+  {
     "date": "2026-12-18",
     "product": "NBA Savant",
     "version": "2.13.0",
