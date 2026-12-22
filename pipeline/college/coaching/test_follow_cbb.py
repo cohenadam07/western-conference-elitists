@@ -87,5 +87,19 @@ class ConferenceRecord(unittest.TestCase):
             self.run_({"A": [9, 9], "B": [9, 9], "Z": [0, 0]})
 
 
+class NoBox(unittest.TestCase):
+    """B331: LIU at Fordham's kind of game: a D1 game now, with no box and no player lines for LIU (112358)."""
+
+    def test_the_missing_box_is_in_no_rate_and_nobody_is_called_out(self):
+        G = [game("1", "2017-11-20", "A", "B", 70, 60), game("2", "2017-11-24", "A", "112358", 70, 60, pbp_ok=False, no_box="112358")]
+        star = lambda t: [dict(eid=f"{t}-man", role=0.9, rate=5.0, src="returning", cls="Sr")]  # noqa: E731
+        out = season(G, rosters={"112358": star("112358")})
+        a, liu = out[("A", "coach-A")], out[("112358", "coach-112358")]
+        self.assertEqual([x[9] for x in a["games"]], [70.0, 69.5])                            # 34.8 possessions with the empty box in it
+        self.assertEqual((a["values"]["drb_pct"], a["values"]["o_efg"]), ([71.4286, 1], [45.8333, 1]))      # 25 of 35, one game; 83.3 before
+        self.assertEqual((liu["g"], liu["l"], liu["games"][0][9], liu["games"][0][16]), (1, 1, 69.5, 0.0))
+        self.assertNotIn("drb_pct", liu["values"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

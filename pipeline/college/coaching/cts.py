@@ -52,6 +52,9 @@ def game_poss(g, t):
     o = g["team"].get(g["away"] if t == g["home"] else g["home"])
     if g["pbp_ok"] and x["poss"] and o and o["poss"]:
         return (x["poss"] + o["poss"]) / 2.0
+    boxes = [y for y in (x, o) if y and y["box"]["fga"]]          # ESPN has no box for LIU in the games it filed under 6446 (B331)
+    if len(boxes) == 1:
+        return box_poss(boxes[0]["box"])
     return (box_poss(x["box"]) + box_poss(o["box"])) / 2.0 if o else box_poss(x["box"])
 
 
@@ -219,7 +222,7 @@ def season(s, C):
             # number (Nov 6 2026: counting every game put 2,900 of 4,801 team-seasons off College Savant's
             # eFG% allowed and both rebound rates, and the play-by-play denominator 4,088 off its TOV%).
             bx, ob = g["team"][t]["box"], g["team"][o]["box"] if o in g["team"] else None
-            if ob and bx["fga"] and not g["non_d1"]:
+            if ob and bx["fga"] and ob["fga"] and not g["non_d1"]:
                 op = box_poss(ob) if not g["pbp_ok"] else (g["team"][o]["poss"] or box_poss(ob))
                 for key, num, den in (("fg3r", 100 * bx["fg3a"], bx["fga"]), ("ftr", 100 * bx["fta"], bx["fga"]), ("ast_pct", 100 * bx["ast"], bx["fgm"]),
                                       ("orb_pct", 100 * bx["oreb"], bx["oreb"] + ob["dreb"]), ("drb_pct", 100 * bx["dreb"], bx["dreb"] + ob["oreb"]),
@@ -363,8 +366,11 @@ RATIO_N = {}
 
 
 def missing_value(g, t, roster):
-    """Rotation players (role 0.4+, rate 3+) who did not play: their summed rate, or 0."""
+    """Rotation players (role 0.4+, rate 3+) who did not play: their summed rate, or 0. A game with no lines for the
+    team says nothing about who was out (B331)."""
     played = {p[0] for p in g["players"] if p[1] == t and (p[3] or p[2])}
+    if not played:
+        return 0.0
     v = 0.0
     for r in roster:
         if (r.get("role") or 0) >= 0.4 and (r.get("rate") or 0) >= 3 and r["eid"] not in played:
