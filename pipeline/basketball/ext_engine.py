@@ -151,6 +151,12 @@ def _broken_columns(df, measure, season, log=print):
     return out
 
 
+def _pts(r, box, pid):
+    """His points in the games a tracking or misc row covers (track_windows.PTS), else in the same window's box score."""
+    v = _g(r, "WCE_PTS")
+    return v if v is not None else _g(_row(box, int(pid)), "pts") if box is not None else None
+
+
 def nba_pass(season, players, live=False, log=print):
     by_id = {p["id"]: p for p in players}
     done = defaultdict(int)
@@ -171,7 +177,7 @@ def nba_pass(season, players, live=False, log=print):
         t = F.track("Possessions", ln, season)
         broken = _broken_columns(t, "Possessions", season, log)
         for pid, r in t.iterrows():
-            ps = poss.get(int(pid))
+            ps = E.track_poss(r, poss.get(int(pid)))
             tch = _g(r, "TOUCHES")
             put(pid, "tch75", _per75(tch, ps), ps)
             put(pid, "fct75", _per75(_g(r, "FRONT_CT_TOUCHES"), ps), ps)
@@ -196,7 +202,7 @@ def nba_pass(season, players, live=False, log=print):
         pu = F.track("PullUpShot", ln, season)
         cs = F.track("CatchShoot", ln, season)
         for pid, r in pu.iterrows():
-            ps = poss.get(int(pid))
+            ps = E.track_poss(r, poss.get(int(pid)))
             fga, f3a = _g(r, "PULL_UP_FGA"), _g(r, "PULL_UP_FG3A")
             put(pid, "pu_fga", _per75(fga, ps), ps)
             put(pid, "pu_3pa", _per75(f3a, ps), ps)
@@ -205,7 +211,7 @@ def nba_pass(season, players, live=False, log=print):
             if f3a:
                 put(pid, "pu_3p", 100 * (_g(r, "PULL_UP_FG3_PCT") or 0), f3a)
         for pid, r in cs.iterrows():
-            ps = poss.get(int(pid))
+            ps = E.track_poss(r, poss.get(int(pid)))
             fga, f3a = _g(r, "CATCH_SHOOT_FGA"), _g(r, "CATCH_SHOOT_FG3A")
             put(pid, "cs_3pa", _per75(f3a, ps), ps)
             if f3a:
@@ -213,8 +219,8 @@ def nba_pass(season, players, live=False, log=print):
             if fga:
                 put(pid, "cs_efg", 100 * (_g(r, "CATCH_SHOOT_EFG_PCT") or 0), fga)
             pr = _row(pu, pid)
-            pfga = _g(pr, "PULL_UP_FGA") or 0.0
-            if fga is not None and (pfga + fga) > 0:
+            pfga = 0.0 if pr is None else _g(pr, "PULL_UP_FGA")      # no row = no pull-ups; a blank row = not known
+            if fga is not None and pfga is not None and (pfga + fga) > 0:
                 put(pid, "pushare", 100 * pfga / (pfga + fga), pfga + fga)
 
         # ---- drives
@@ -239,7 +245,7 @@ def nba_pass(season, players, live=False, log=print):
         pa = F.track("Passing", ln, season)
         broken = _broken_columns(pa, "Passing", season, log)
         for pid, r in pa.iterrows():
-            ps = poss.get(int(pid))
+            ps = E.track_poss(r, poss.get(int(pid)))
             passes = _g(r, "PASSES_MADE")
             pot, ast = _g(r, "POTENTIAL_AST"), _g(r, "AST")
             # same guard as the potential-assists bar: the NBA occasionally publishes impossible rows
@@ -254,8 +260,7 @@ def nba_pass(season, players, live=False, log=print):
                 put(pid, "astpass", 100 * (_g(r, "AST_TO_PASS_PCT_ADJ") or 0), passes)
             if pot and not bad:
                 put(pid, "astconv", 100 * (ast or 0) / pot, pot)
-            br = _row(box, int(pid)) if box is not None else None
-            pts = _g(br, "pts")
+            pts = _pts(r, box, pid)
             if pts is not None and apc is not None:
                 put(pid, "ptsc75", _per75(pts + apc, ps), ps)
 
@@ -272,7 +277,7 @@ def nba_pass(season, players, live=False, log=print):
         # ---- rebounding
         rb = F.track("Rebounding", ln, season)
         for pid, r in rb.iterrows():
-            ps = poss.get(int(pid))
+            ps = E.track_poss(r, poss.get(int(pid)))
             reb, ch = _g(r, "REB"), _g(r, "REB_CHANCES")
             if reb:
                 put(pid, "crebp", 100 * (_g(r, "REB_CONTEST_PCT") or 0), reb)
@@ -287,7 +292,7 @@ def nba_pass(season, players, live=False, log=print):
         # ---- rim contests
         df_ = F.track("Defense", ln, season)
         for pid, r in df_.iterrows():
-            ps = poss.get(int(pid))
+            ps = E.track_poss(r, poss.get(int(pid)))
             put(pid, "rimc75", _per75(_g(r, "DEF_RIM_FGA"), ps), ps)
 
         # ---- closest-defender threes
@@ -320,7 +325,7 @@ def nba_pass(season, players, live=False, log=print):
         # ---- misc / usage / scoring / box
         mi = F.measure("Misc", ln, season)
         for pid, r in mi.iterrows():
-            ps = poss.get(int(pid))
+            ps = E.track_poss(r, poss.get(int(pid)))
             put(pid, "fbp75", _per75(_g(r, "PTS_FB"), ps), ps)
             put(pid, "ptov75", _per75(_g(r, "PTS_OFF_TOV"), ps), ps)
             put(pid, "scp75", _per75(_g(r, "PTS_2ND_CHANCE"), ps), ps)
@@ -334,7 +339,7 @@ def nba_pass(season, players, live=False, log=print):
         for pid, r in mi.iterrows():
             # fouls drawn: the NBA's own count (Misc). The cloud's ESPN-built box score can't
             # name who drew a non-shooting foul, so this one comes from the NBA's table only.
-            ps = poss.get(int(pid))
+            ps = E.track_poss(r, poss.get(int(pid)))
             put(pid, "pfd75", _per75(_g(r, "PFD"), ps), ps)
         if box is not None:
             for pid, r in box.iterrows():
@@ -354,7 +359,7 @@ def nba_pass(season, players, live=False, log=print):
         # (the Mac's upload or the mirror) as fast-break points over points, the NBA's own formula.
         if box is not None and len(mi) and not (len(sc) and "PCT_PTS_FB" in sc.columns):
             for pid, r in mi.iterrows():
-                pts = _g(_row(box, int(pid)), "pts")
+                pts = _pts(r, box, pid)
                 fb = _g(r, "PTS_FB")
                 if pts and fb is not None:
                     put(pid, "pfb", 100 * fb / pts, pts)
@@ -382,7 +387,7 @@ def nba_pass(season, players, live=False, log=print):
     if len(hu):
         has_box = (hu["BOX_OUTS"].astype(float).sum() > 0) if "BOX_OUTS" in hu.columns else False
         for pid, r in hu.iterrows():
-            ps = season_poss.get(int(pid))
+            ps = E.track_poss(r, season_poss.get(int(pid)))
             put_s(pid, "scrast75", _per75(_g(r, "SCREEN_ASSISTS"), ps), ps)
             put_s(pid, "scrpts75", _per75(_g(r, "SCREEN_AST_PTS"), ps), ps)
             put_s(pid, "cont75", _per75(_g(r, "CONTESTED_SHOTS"), ps), ps)
@@ -604,7 +609,7 @@ def _panels_nba(season, by_id, live):
             n = _g(r, prefix + "ES")
             if not n:
                 continue
-            ps = poss.get(int(pid))
+            ps = E.track_poss(r, poss.get(int(pid)))
             fga = _g(r, prefix + "_FGA") or 0
             tp[int(pid)][kind] = [
                 _r(_per75(n, ps), 1), round((_g(r, prefix + "_PTS") or 0) / n, 2),
@@ -616,24 +621,12 @@ def _panels_nba(season, by_id, live):
             by_id[pid]["tp"] = v
 
     # ---- defensive play types and the offense panel's extra columns
-    dpt = defaultdict(dict)
+    import playtype_shares as PS
+    dpt_rows = defaultdict(list)
     for pt in F.SYN_DEF:
-        df = F.synergy(pt, "defensive", season)
-        for _, r in df.iterrows():
-            pid, poss_ = int(r["PLAYER_ID"]), _g(r, "POSS") or 0.0
-            if poss_ <= 0:
-                continue
-            prev = dpt[pid].get(pt)
-            ppp, freq = _g(r, "PPP") or 0.0, 100 * (_g(r, "POSS_PCT") or 0.0)
-            pct = _g(r, "PERCENTILE")
-            if prev:   # traded: combine, possession-weighted
-                tp_ = prev[3] + poss_
-                prev[1] = round((prev[1] * prev[3] + ppp * poss_) / tp_, 3)
-                prev[0] = round((prev[0] * prev[3] + freq * poss_) / tp_, 1)
-                prev[2] = None
-                prev[3] = round(tp_)
-            else:
-                dpt[pid][pt] = [round(freq, 1), round(ppp, 3), None if pct is None else round(100 * pct), round(poss_)]
+        for _, r in F.synergy(pt, "defensive", season).iterrows():
+            dpt_rows[int(r["PLAYER_ID"])].append((r.get("TEAM_ID"), pt, _g(r, "POSS"), _g(r, "POSS_PCT"), _g(r, "PPP"), _g(r, "PERCENTILE")))
+    dpt = {pid: v for pid, v in ((pid, PS.player_shares(rows)) for pid, rows in dpt_rows.items()) if v}   # B214, B217
     if live:
         # the NBA's percentile is ranked inside its 10-possession pool: rank ours, as the offense panel does
         import extras_engine as XE
@@ -938,7 +931,9 @@ def br_pass(season, players, rows, live=False):
         if not r:
             continue
         ps = poss.get(p["id"])
-        num = lambda k: _f(str(r.get(k, "")).replace("%", "")) or 0.0  # noqa: E731
+        # A real zero is "0" in the table; a blank is a number it does not have, and stays missing (B213: every
+        # season's blank "offensive fouls drawn" before 2005-06, 1999-00 apart, was published as 0.0)
+        num = lambda k: _f(str(r.get(k, "")).replace("%", ""))  # noqa: E731
         fga = _g(_row(box, p["id"]), "fga") if box is not None else None
         sfd = num("drawn_shooting")
         _put_all(p, "sfd75", _per75(sfd, ps), ps, wins)
@@ -956,7 +951,7 @@ def br_pass(season, players, rows, live=False):
         games = num("games")
         if games:
             _put_all(p, "startp", _pct(num("games_started"), games), games, wins)
-        pe = [num(f"pct_{i}") for i in range(1, 6)]
+        pe = [num(f"pct_{i}") or 0.0 for i in range(1, 6)]
         if any(pe):
             p["pe"] = [round(x) for x in pe]
         n += 1
@@ -1089,5 +1084,8 @@ def apply_all(season, players, live=False, shots_agg=None, pbp_counts=None, br_r
             out[name] = len(r) if isinstance(r, dict) else r
         except Exception as e:  # noqa
             out[name] = f"failed ({repr(e)[:80]})"
+    for p in players:                 # a stat is not written for a season its source does not cover (B213)
+        for k in [k for k in p["m"] if k in WIN and not XC.tracked(k, season)]:
+            del p["m"][k]
     log(f"  ext stats: {out}")
     return out

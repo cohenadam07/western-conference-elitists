@@ -276,3 +276,31 @@ it is zoomed in. The rules are Football Savant's (`pipeline/football/heads.py`),
   the NBA's newest photo on the career view and the 2016-17 photo cropped on the 2010-11 view; the
   tree has 48 faces loaded and 143 pending at 1280 wide after flying to Popovich.
 
+
+## Habits (Dec 22, 2026, version 1.2.0)
+
+Thirteen new candidates were counted from the published stints and decisions tables, 2002-03 to 2025-26. A stat is about
+the coach only if it comes back the next year and goes with him when he moves, so each was tested on three groups of
+season pairs, as correlations of season percentiles (41+ games both years):
+
+| stat | same coach, same team (433) | same coach, new team (89) | same team, new coach (170) | games (or runs) for half signal |
+|---|---|---|---|---|
+| Different fives per game | .76 | .48 | .25 | 4 |
+| Answers an 8-0 run | .55 | .36 | .15 | 63 runs |
+| Starters to open the second | .61 | .33 | .18 | 3 |
+| Starters to open the fourth | .60 | .32 | .18 | 6 |
+| Late lineup swaps | .54 | .23 | .04 | 16 |
+
+- **Dropped**: when the bench empties. Counted over every decided game it repeats at .28 with the same team and .03 at a
+  new one; counted from wins only, losses only, or as starters left on the floor with a big lead it does no better.
+  The same five after halftime, milking a lead, threes when behind and the margin at which starters are pulled were
+  noise too.
+- **A lineup change counts by when the new five comes in.** The first version compared only stints that began inside the
+  last three minutes, so it missed a change at 0:10 when the outgoing five had come in at 3:07. Counting a real game by
+  hand found it.
+- **A five on the floor for no time is not a lineup**: ESPN logs two substitutions at one stoppage one after the other,
+  about one such stint in every other game now and more before 2010.
+- **No rebuild on the Mac**: habits.py reads the published tables, so every past season gets the five from the first
+  refresh. The season in progress reads this build's own tables, written just before.
+- **Checks**: `test_habits.py` (worked cases and three real team-games counted by eye); `check.mjs` recounts every value
+  of every coach and season from the Data Room tables in different code. No outside source publishes any of the five.

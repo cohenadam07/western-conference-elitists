@@ -144,7 +144,12 @@ def synergy(season):
                 poss = _f(r.get("POSS"))
                 if not poss:
                     continue
-                out.setdefault(key, {"o": {}, "d": {}})[side][pt] = [round(100 * (_f(r.get("POSS_PCT")) or 0), 1), round(_f(r.get("PPP")) or 0, 3), int(poss)]
+                out.setdefault(key, {"o": {}, "d": {}})[side][pt] = [_f(r.get("POSS_PCT")) or 0, round(_f(r.get("PPP")) or 0, 3), int(poss)]
+    from playtype_shares import team_shares           # a share of 0 beside real possessions is a missing share (B214)
+    for sides in out.values():
+        for types in sides.values():
+            for pt, share in team_shares({pt: (v[2], v[0]) for pt, v in types.items()}).items():
+                types[pt][0] = share
     return out
 
 

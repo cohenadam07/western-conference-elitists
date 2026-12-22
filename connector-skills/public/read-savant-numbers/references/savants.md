@@ -2,7 +2,7 @@
 
 | Savant | Tools | Covers | Percentile pool |
 |---|---|---|---|
-| NBA Savant | `nba_` | players 1979-80 on | vs the league and vs their position (Guard, Wing, Big); `same_age` and `same_age_position` add an age pool (1996-97 on, finished seasons) |
+| NBA Savant | `nba_` | players 1979-80 on | vs the league and vs their position (Guard, Wing, Forward, Center); `same_age` and `same_age_position` add an age pool (1996-97 on, finished seasons) |
 | NBA Coaching Savant | `nba_` coach and coaching tools | every head coach since 1946-47 | vs coaches; rotation maps, lineups, timeouts, challenges, wins vs talent and market, coaching tree |
 | NBA GM Savant | `nba_` gm tools | every front-office head since 1979-80 | GM Value Added; decisions graded at the time and in hindsight; asset trees |
 | NBA Draft Savant | `nba_draft_` | prospects | college and pre-draft data, not NBA stats; vs the class or past classes |

@@ -191,7 +191,9 @@ test('rolling windows read the window, not the season', async () => {
         assert.equal(x.low_sample, (row.w[w].low || []).includes(x.key))
         checked++
       }
-      assert.equal(s.stats.filter((y) => !y.added).length, Object.keys(row.w[w].m).length)
+      // B215: a stat only computed for the full season is left out and named, not shown as his last ten games
+      const whole = files.meta.metrics.filter((m) => m.season_only).map((m) => m.key)
+      assert.equal(s.stats.filter((y) => !y.added).length, Object.keys(row.w[w].m).filter((k) => !whole.includes(k)).length)
       assert.ok(text.includes({ l10: 'last 10 games', l25: 'last 25 games', l75: 'last 75 games' }[w]))
       assert.equal(s.comps, undefined, 'comps are a season fact and stay out of window views')
     }
@@ -245,6 +247,8 @@ test('the additions are what the page shows: every value and both percentiles, f
           if (+season.slice(0, 4) < +m.since.slice(0, 4)) continue
           const v = page.val(p, m.key, w)
           const where = `${season} ${w} ${p.name} ${m.key}`
+          // B215: a stat with no rolling window (matchup difficulty) has the season's number in every window cell of the file
+          if (w !== 'season' && m.season_only) { assert.ok(!got.has(m.key), `${where}: a full-season stat shown as a rolling one`); continue }
           if (v == null) { assert.ok(!got.has(m.key), `${where}: the page has no value, the profile does`); continue }
           const x = got.get(m.key)
           assert.ok(x, `${where}: the page has a value, the profile does not`)
@@ -394,7 +398,12 @@ test('search and profile work through a real client, and results fit their decla
   // his most recent season: the newest he has played in (a new season may not have reached him yet)
   assert.equal(p.structuredContent.season, files.players.players.find((x) => String(x.id) === '203999').to)
   assert.equal(p.structuredContent.player.id, '203999')
-  assert.match(textOf(p), /True shooting %: \.\d{3} \(league \d+(st|nd|rd|th), vs\. centers \d+(st|nd|rd|th)\)/)
+  // B207: the two pools are named once, above the stats, and each line gives its two percentiles in that order.
+  // tools/bug-squash/b207_profile_length.mjs holds every stat of every profile to this.
+  const tsStat = p.structuredContent.stats.find((x) => x.key === 'ts')
+  assert.match(textOf(p), /^Each stat reads: value \(league percentile \/ vs\. centers percentile\)\. /m)
+  assert.match(tsStat.display, /^\.\d{3}$/)
+  assert.ok(textOf(p).includes(`\n- True shooting %: ${tsStat.display} (${tsStat.league_percentile}/${tsStat.position_percentile})`), 'the text gives both of his TS% percentiles, league first')
 
   // A profile of every kind of player fits the schema: old, unqualified, "br:" id, windowed.
   const old = files.seasons['1985-86'].players[0]
