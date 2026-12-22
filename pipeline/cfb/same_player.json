@@ -1,0 +1,1429 @@
+{
+ "note": "Read by pipeline/cfb/same_player.py. pairs: one man under two ESPN ids; every row of drop is read as keep, and each needs two facts besides the name. Kept: the id of the season in progress, else the one with an NFL id, else the one with more games. splits: two men under one id; the seasons from-to belong to the other man, under new (his own ESPN id where it is known, the shared id with a 1 on the end where it is not, null where the rows are nobody's). apart: two men of one name from one town. unproven: no proof either way, left as two. one_man: a career of eight seasons or more that is one man's.",
+ "pairs": [
+  {
+   "keep": 514618,
+   "drop": 386885,
+   "name": "A.J. Price",
+   "seasons": "Penn State 2009 (386885); Akron 2011 (514618)",
+   "evidence": [
+    "Both ids are from Reston, VA",
+    "Akron's roster says he first signed with Penn State (gozips.com/sports/football/roster/aj-price/885)",
+    "Listed at 76 in, 173 lb and 76 in, 190 lb"
+   ]
+  },
+  {
+   "keep": 385308,
+   "drop": 504616,
+   "name": "Adrian Robinson Jr.",
+   "seasons": "Temple 2009, 2011 (385308); Temple 2010 (504616)",
+   "evidence": [
+    "Both ids are from Harrisburg, PA",
+    "Both are at Temple, both number 43, 2009 to 2011, never in the same game",
+    "Listed at 73 in, 250 lb and 74 in, 250 lb"
+   ]
+  },
+  {
+   "keep": 499816,
+   "drop": 379425,
+   "name": "Alameda Ta'amu",
+   "seasons": "Washington 2009 (379425); Washington 2010, 2011 (499816)",
+   "evidence": [
+    "Both ids are from Kent, WA",
+    "Both are at Washington, both number 74, 2009 to 2011, never in the same game",
+    "Listed at 75 in, 348 lb and 75 in, 337 lb"
+   ]
+  },
+  {
+   "keep": 3929857,
+   "drop": 531064,
+   "name": "Alex De La Torre",
+   "seasons": "Texas 2014 (531064); Texas 2015 (3929857)",
+   "evidence": [
+    "Both ids are from Denton, TX",
+    "Both are at Texas, both number 36, 2014 to 2015, never in the same game",
+    "Listed at 73 in, 243 lb and 73 in, 243 lb"
+   ]
+  },
+  {
+   "keep": 503335,
+   "drop": 3125940,
+   "name": "Alex Kenney",
+   "seasons": "Penn State 2012 (503335); Massachusetts 2014 (3125940)",
+   "evidence": [
+    "Both ids are from State College, PA",
+    "He moved from Penn State to UMass for 2014 (onwardstate.com/2014/01/09/alex-kenney-transfers-to-umass-for-final-season)",
+    "Listed at 72 in, 195 lb and 73 in, 190 lb"
+   ]
+  },
+  {
+   "keep": 3122122,
+   "drop": 532059,
+   "name": "Alton Howard",
+   "seasons": "Tennessee 2012 (532059); Tennessee 2014, 2015 (3122122)",
+   "evidence": [
+    "Both ids are from Orlando, FL",
+    "Both are at Tennessee, both number 2, 2012 to 2015, never in the same game",
+    "Listed at 68 in, 186 lb and 68 in, 180 lb"
+   ]
+  },
+  {
+   "keep": 530704,
+   "drop": 512723,
+   "name": "Andre Sims",
+   "seasons": "Michigan State 2012 (530704); Michigan State 2014 (512723)",
+   "evidence": [
+    "Both ids are from Snellville, GA",
+    "Both are at Michigan State, 2012 to 2014, never in the same game",
+    "Listed at 69 in, 190 lb and 69 in, 190 lb, both WR"
+   ]
+  },
+  {
+   "keep": 3929925,
+   "drop": 4575418,
+   "name": "Andrew David",
+   "seasons": "TCU 2017, 2018 (3929925); Northwestern 2019 (4575418)",
+   "evidence": [
+    "Both ids are from Massillon, OH",
+    "Both wear number 34",
+    "Listed at 69 in, 181 lb and 68 in, 185 lb, both P"
+   ]
+  },
+  {
+   "keep": 3126462,
+   "drop": 3892696,
+   "name": "Andrew Williams",
+   "seasons": "Auburn 2015 (3892696); Auburn 2016, 2017, 2018 (3126462)",
+   "evidence": [
+    "Both ids are from Mcdonough, GA",
+    "Both are at Auburn, both number 79, 2015 to 2018, never in the same game",
+    "Listed at 76 in, 270 lb and 76 in, 294 lb, both DL"
+   ]
+  },
+  {
+   "keep": 519451,
+   "drop": 503433,
+   "name": "Andy Erickson",
+   "seasons": "Rice 2010 (503433); Texas State 2012 (519451)",
+   "evidence": [
+    "Both ids are from Austin, TX",
+    "Both wear number 13",
+    "Listed at 70 in, 175 lb and 70 in, 175 lb"
+   ]
+  },
+  {
+   "keep": 4040876,
+   "drop": 4066127,
+   "name": "Anthony Julmisse",
+   "seasons": "Colorado 2016 (4040876); Colorado 2016 (4066127)",
+   "evidence": [
+    "Both ids are from Plantation, FL",
+    "Both are at Colorado, both number 8, 2016",
+    "Listed at 73 in, 190 lb and 73 in, 185 lb, both WR"
+   ]
+  },
+  {
+   "keep": 386272,
+   "drop": 518678,
+   "name": "Anthony Wright Jr.",
+   "seasons": "Air Force 2009, 2010 (386272); Air Force 2011 (518678)",
+   "evidence": [
+    "Both ids are from Cleveland, OH",
+    "Both are at Air Force, both number 5, 2009 to 2011, never in the same game",
+    "Listed at 70 in, 190 lb and 70 in, 200 lb"
+   ]
+  },
+  {
+   "keep": 517102,
+   "drop": 491721,
+   "name": "Benson Mayowa",
+   "seasons": "Idaho 2009, 2010 (491721); Idaho 2011, 2012 (517102)",
+   "evidence": [
+    "Both ids are from Inglewood, CA",
+    "Both are at Idaho, 2009 to 2012, never in the same game",
+    "Listed at 75 in, 239 lb and 75 in, 252 lb"
+   ]
+  },
+  {
+   "keep": 4240577,
+   "drop": 4266233,
+   "name": "Brandon Smith",
+   "seasons": "Iowa 2017 (4266233); Iowa 2018, 2019, 2020 (4240577)",
+   "evidence": [
+    "Both ids are from Lake Cormorant, MS",
+    "Both are at Iowa, both number 12, 2017 to 2020, never in the same game"
+   ]
+  },
+  {
+   "keep": 532125,
+   "drop": 512841,
+   "name": "Brandon Williams",
+   "seasons": "Oklahoma 2011 (512841); Texas A&M 2014, 2015 (532125)",
+   "evidence": [
+    "Both ids are from Brookshire, TX",
+    "Oklahoma released him in December 2011 to go to Texas A&M, near his home in Brookshire (news9.com, Oklahoma Sooners Grant Release To Brandon Williams)",
+    "Listed at 72 in, 192 lb and 72 in, 200 lb"
+   ]
+  },
+  {
+   "keep": 5082336,
+   "drop": 4683015,
+   "name": "CJ Wilson",
+   "seasons": "Toledo 2021 (4683015); Toledo 2022, 2023; UL Monroe 2026 (5082336)",
+   "evidence": [
+    "Both ids are from Detroit, MI",
+    "Both are at Toledo, 2021 to 2023, never in the same game",
+    "Listed at 74 in, 250 lb and 74 in, 250 lb, both LB"
+   ]
+  },
+  {
+   "keep": 4361074,
+   "drop": 3121661,
+   "name": "CJ Worton",
+   "seasons": "Florida 2014, 2015, 2016 (3121661); Florida International 2018 (4361074)",
+   "evidence": [
+    "Both ids are from Homestead, FL",
+    "He moved from Florida to FIU for 2018 (panthernow.com/2018/09/29/panthers-wide-receiver-finds-success-new-team)",
+    "Listed at 72 in, 196 lb and 72 in, 183 lb, both WR"
+   ]
+  },
+  {
+   "keep": 4045165,
+   "drop": 4259586,
+   "name": "Cam Brown",
+   "seasons": "Penn State 2016 (4045165); Penn State 2017, 2018, 2019 (4259586)",
+   "evidence": [
+    "Both ids are from Burtonsville, MD",
+    "Both are at Penn State, 2016 to 2019, never in the same game",
+    "Listed at 77 in, 235 lb and 77 in, 233 lb, both LB"
+   ]
+  },
+  {
+   "keep": 534535,
+   "drop": 3918657,
+   "name": "Cameron Blankenship",
+   "seasons": "Western Kentucky 2014 (534535); App State 2015 (3918657)",
+   "evidence": [
+    "Both ids are from Alexander City, AL",
+    "Both wear number 71",
+    "Listed at 76 in, 305 lb and 77 in, 305 lb"
+   ]
+  },
+  {
+   "keep": 5221079,
+   "drop": 4594198,
+   "name": "Cameron Wright",
+   "seasons": "Memphis 2021, 2022 (4594198); Coastal Carolina 2024, 2025 (5221079)",
+   "evidence": [
+    "Both ids are from Batesville, MS",
+    "Memphis 2021-22, East Mississippi CC 2023, then Coastal Carolina (goccusports.com/sports/football/roster/cameron-wright/19401)",
+    "Listed at 75 in, 210 lb and 76 in, 210 lb, both WR"
+   ]
+  },
+  {
+   "keep": 188433,
+   "drop": 480643,
+   "name": "Chapelle Brown",
+   "seasons": "Colorado 2009 (188433); Colorado 2009 (480643)",
+   "evidence": [
+    "Both ids are from La Puente, CA",
+    "Both are at Colorado, both number 29, 2009, never in the same game",
+    "Listed at 67 in, 180 lb and 67 in, 170 lb"
+   ]
+  },
+  {
+   "keep": 512745,
+   "drop": 501161,
+   "name": "Chris Hawthorne",
+   "seasons": "NC State 2010 (501161); Minnesota 2011 (512745)",
+   "evidence": [
+    "Both ids are from Raleigh, NC",
+    "Minnesota signed him as a transfer kicker from NC State in January 2011 (startribune.com/n-c-state-kicker-transferring-to-minnesota/113242659)",
+    "Listed at 76 in, 180 lb and 78 in, 200 lb"
+   ]
+  },
+  {
+   "keep": 554131,
+   "drop": 3929055,
+   "name": "Chris Johnson",
+   "seasons": "UCF 2015 (3929055); UCF 2016, 2017 (554131)",
+   "evidence": [
+    "Both ids are from Jacksonville, FL",
+    "Both are at UCF, 2015 to 2017, never in the same game",
+    "Listed at 70 in, 182 lb and 70 in, 187 lb, both WR"
+   ]
+  },
+  {
+   "keep": 3918634,
+   "drop": 3129249,
+   "name": "Cody Clements",
+   "seasons": "UAB 2014 (3129249); South Alabama 2015 (3918634)",
+   "evidence": [
+    "Both ids are from Whittier, CA",
+    "UAB's quarterback moved to South Alabama when UAB dropped football (nbcsports.com, starting QB, 2nd-leading rusher continue UAB exodus to S. Alabama)",
+    "Listed at 74 in, 210 lb and 74 in, 200 lb, both QB"
+   ]
+  },
+  {
+   "keep": 118214,
+   "drop": 380632,
+   "name": "Cody Davis",
+   "seasons": "Texas Tech 2009, 2010, 2012 (118214); Texas Tech 2009, 2011 (380632)",
+   "evidence": [
+    "Both ids are from Stephenville, TX",
+    "Both are at Texas Tech, both number 16, 2009 to 2012, never in the same game",
+    "Listed at 74 in, 205 lb and 74 in, 200 lb"
+   ]
+  },
+  {
+   "keep": 3129261,
+   "drop": 3916571,
+   "name": "Collin Lisa",
+   "seasons": "UAB 2014, 2017, 2018 (3129261); Buffalo 2015 (3916571)",
+   "evidence": [
+    "Both ids are from Alpharetta, GA",
+    "Both wear number 13",
+    "Listed at 70 in, 175 lb and 70 in, 180 lb, both WR"
+   ]
+  },
+  {
+   "keep": 534284,
+   "drop": 514544,
+   "name": "Corey Brown",
+   "seasons": "Ohio State 2011 (514544); Ohio State 2012 (534284)",
+   "evidence": [
+    "Both ids are from Upper Darby, PA",
+    "Both are at Ohio State, both number 10, 2011 to 2012, never in the same game",
+    "Listed at 71 in, 182 lb and 71 in, 190 lb"
+   ]
+  },
+  {
+   "keep": 381970,
+   "drop": 514507,
+   "name": "D.L. Wilhite",
+   "seasons": "Minnesota 2009, 2010, 2012 (381970); Minnesota 2011 (514507)",
+   "evidence": [
+    "Both ids are from Lexington, KY",
+    "Both are at Minnesota, both number 95, 2009 to 2012, never in the same game",
+    "Listed at 75 in, 250 lb and 75 in, 245 lb"
+   ]
+  },
+  {
+   "keep": 377926,
+   "drop": 530818,
+   "name": "Dan Buckner",
+   "seasons": "Texas 2009; Arizona 2011 (377926); Arizona 2012 (530818)",
+   "evidence": [
+    "Both ids are from Allen, TX",
+    "The NFL's player file gives his colleges as Arizona and Texas",
+    "Both are at Arizona, 2011 to 2012, never in the same game",
+    "Listed at 76 in, 215 lb and 76 in, 214 lb"
+   ]
+  },
+  {
+   "keep": 4429628,
+   "drop": 5218985,
+   "name": "Dan Foster Jr.",
+   "seasons": "Marshall 2021, 2022; Texas State 2023 (4429628); Louisville 2024 (5218985)",
+   "evidence": [
+    "Both ids are from Riviera Beach, FL",
+    "The transfer portal has his move from Texas State to Louisville for 2024",
+    "Listed at 75 in, 225 lb and 75 in, 230 lb, both LB"
+   ]
+  },
+  {
+   "keep": 505616,
+   "drop": 3138737,
+   "name": "David Hood",
+   "seasons": "Temple 2014, 2015 (3138737); Temple 2017 (505616)",
+   "evidence": [
+    "Both ids are from Galloway, NJ",
+    "Both are at Temple, both number 24, 2014 to 2017, never in the same game",
+    "Listed at 69 in, 190 lb and 69 in, 190 lb, both RB"
+   ]
+  },
+  {
+   "keep": 517133,
+   "drop": 537184,
+   "name": "David Porter",
+   "seasons": "TCU 2011, 2014 (517133); TCU 2012 (537184)",
+   "evidence": [
+    "Both ids are from Desoto, TX",
+    "Both are at TCU, both number 14, 2011 to 2014, never in the same game",
+    "Listed at 72 in, 197 lb and 72 in, 197 lb"
+   ]
+  },
+  {
+   "keep": 483138,
+   "drop": 518350,
+   "name": "DeAntwan Williams",
+   "seasons": "Rutgers 2009, 2010 (483138); Rutgers 2011 (518350)",
+   "evidence": [
+    "Both ids are from Woodbridge, VA",
+    "Both are at Rutgers, both number 34, 2009 to 2011, never in the same game",
+    "Listed at 68 in, 195 lb and 68 in, 193 lb"
+   ]
+  },
+  {
+   "keep": 5295550,
+   "drop": 5079650,
+   "name": "DeJuan Williams",
+   "seasons": "Maryland 2024 (5079650); Maryland 2025, 2026 (5295550)",
+   "evidence": [
+    "Both ids are from Baltimore, MD",
+    "Both are at Maryland, 2024 to 2026, never in the same game",
+    "Listed at 70 in, 199 lb and 71 in, 215 lb, both RB"
+   ]
+  },
+  {
+   "keep": 482757,
+   "drop": 501066,
+   "name": "Desmond Scott",
+   "seasons": "Duke 2009, 2012 (482757); Duke 2010, 2011 (501066)",
+   "evidence": [
+    "Both ids are from Durham, NC",
+    "Both are at Duke, both number 33, 2009 to 2012, never in the same game",
+    "Listed at 69 in, 190 lb and 69 in, 190 lb"
+   ]
+  },
+  {
+   "keep": 534537,
+   "drop": 3914531,
+   "name": "Devon Brown",
+   "seasons": "UAB 2014 (534537); Old Dominion 2015 (3914531)",
+   "evidence": [
+    "Both ids are from Hoover, AL",
+    "Both wear number 19",
+    "Listed at 71 in, 182 lb and 71 in, 184 lb, both DB"
+   ]
+  },
+  {
+   "keep": 518170,
+   "drop": 238257,
+   "name": "Dey Juan Hemmings",
+   "seasons": "San Diego State 2009 (238257); San Diego State 2011 (518170)",
+   "evidence": [
+    "Both ids are from San Bernadino, CA",
+    "Both are at San Diego State, both number 5, 2009 to 2011, never in the same game",
+    "Listed at 71 in, 210 lb and 71 in, 205 lb"
+   ]
+  },
+  {
+   "keep": 5121452,
+   "drop": 5230377,
+   "name": "Djibril Abdou Rahman",
+   "seasons": "Rutgers 2024; San Diego State 2026 (5121452); Rutgers 2024, 2025 (5230377)",
+   "evidence": [
+    "Both ids are from Montreal, PQ",
+    "Both are at Rutgers, 2024 to 2025",
+    "Listed at 76 in, 253 lb and 76 in, 257 lb, both DL"
+   ]
+  },
+  {
+   "keep": 5302266,
+   "drop": 4876678,
+   "name": "Donovan Brown",
+   "seasons": "Syracuse 2022, 2023 (4876678); San Diego State 2025, 2026 (5302266)",
+   "evidence": [
+    "Both ids are from Montgomery Village, MD",
+    "Two seasons at Syracuse, one at Monroe University, then San Diego State (si.com, San Diego State signs transfer receiver)",
+    "Listed at 73 in, 178 lb and 73 in, 180 lb, both WR"
+   ]
+  },
+  {
+   "keep": 4573318,
+   "drop": 5193687,
+   "name": "Dorian Mausi Jr.",
+   "seasons": "Duke 2020, 2021, 2022, 2023 (4573318); Auburn 2024 (5193687)",
+   "evidence": [
+    "Both ids are from Detroit, MI",
+    "The NFL's player file gives his colleges as Auburn and Duke",
+    "The transfer portal has his move from Duke to Auburn for 2024",
+    "Both wear number 12",
+    "Listed at 73 in, 234 lb and 73 in, 234 lb, both LB"
+   ]
+  },
+  {
+   "keep": 4036144,
+   "drop": 4569254,
+   "name": "Emmanuel Rugamba",
+   "seasons": "Iowa 2016, 2017; Miami (OH) 2019, 2020 (4036144); Miami (OH) 2019 (4569254)",
+   "evidence": [
+    "Both ids are from Naperville, IL",
+    "Both are at Miami (OH), both number 5, 2019 to 2020, never in the same game",
+    "Listed at 71 in, 198 lb and 71 in, 190 lb, both DB"
+   ]
+  },
+  {
+   "keep": 480031,
+   "drop": 184505,
+   "name": "Eugene Fells",
+   "seasons": "Bowling Green 2009 (184505); Bowling Green 2010 (480031)",
+   "evidence": [
+    "Both ids are from Palatka, FL",
+    "Both are at Bowling Green, both number 42, 2009 to 2010, never in the same game",
+    "Listed at 73 in, 240 lb and 73 in, 209 lb"
+   ]
+  },
+  {
+   "keep": 4035339,
+   "drop": 4035311,
+   "name": "Hamp Cheevers",
+   "seasons": "Boston College 2017, 2018 (4035339); Boston College 2018 (4035311)",
+   "evidence": [
+    "Both ids are from Trenton, FL",
+    "Both are at Boston College, both number 4, 2017 to 2018",
+    "Listed at 70 in, 180 lb and 70 in, 180 lb, both DB"
+   ]
+  },
+  {
+   "keep": 500930,
+   "drop": 237417,
+   "name": "Harrison Smith",
+   "seasons": "Notre Dame 2009 (237417); Notre Dame 2010 (500930)",
+   "evidence": [
+    "Both ids are from Knoxville, TN",
+    "Both are at Notre Dame, both number 22, 2009 to 2010, never in the same game",
+    "Listed at 74 in, 207 lb and 74 in, 211 lb"
+   ]
+  },
+  {
+   "keep": 500930,
+   "drop": 517631,
+   "name": "Harrison Smith",
+   "seasons": "Notre Dame 2010 (500930); Notre Dame 2011 (517631)",
+   "evidence": [
+    "Both ids are from Knoxville, TN",
+    "Both are at Notre Dame, both number 22, 2010 to 2011, never in the same game",
+    "Listed at 74 in, 211 lb and 74 in, 214 lb"
+   ]
+  },
+  {
+   "keep": 3144999,
+   "drop": 518411,
+   "name": "Henry Krieger-Coble",
+   "seasons": "Iowa 2012 (518411); Iowa 2014, 2015 (3144999)",
+   "evidence": [
+    "Both ids are from Mount Pleasant, IA",
+    "Both are at Iowa, both number 80, 2012 to 2015, never in the same game",
+    "Listed at 76 in, 250 lb and 76 in, 246 lb, both TE"
+   ]
+  },
+  {
+   "keep": 3728245,
+   "drop": 4420758,
+   "name": "J.D. Davis",
+   "seasons": "Clemson 2016, 2017, 2018 (3728245); Clemson 2018 (4420758)",
+   "evidence": [
+    "Both ids are from Clemson, SC",
+    "Three 2018 box scores list him twice, under both ids, with the same tackles; his twin Judah has his own id",
+    "Both are at Clemson, both number 33, 2016 to 2018",
+    "Listed at 73 in, 230 lb and 73 in, 230 lb, both LB"
+   ]
+  },
+  {
+   "keep": 232380,
+   "drop": 188818,
+   "name": "J.T. Thomas",
+   "seasons": "West Virginia 2009 (188818); West Virginia 2009, 2010 (232380)",
+   "evidence": [
+    "Both ids are from Fort Lauderdale, FL",
+    "Both are at West Virginia, both number 30, 2009 to 2010, never in the same game",
+    "Listed at 73 in, 236 lb and 74 in, 225 lb"
+   ]
+  },
+  {
+   "keep": 3116187,
+   "drop": 3917993,
+   "name": "Ja'Whaun Bentley",
+   "seasons": "Purdue 2014, 2016, 2017 (3116187); Purdue 2015, 2016, 2017 (3917993)",
+   "evidence": [
+    "Both ids are from Glenarden, MD",
+    "Purdue's box score of October 2016 (400869686) lists him twice, under both ids, with the same three tackles",
+    "Both are at Purdue, both number 4, 2014 to 2017",
+    "Listed at 74 in, 250 lb and 74 in, 260 lb, both LB"
+   ]
+  },
+  {
+   "keep": 3895432,
+   "drop": 530921,
+   "name": "JaQuay Savage",
+   "seasons": "Louisville 2015 (3895432); Cincinnati 2017 (530921)",
+   "evidence": [
+    "Both ids are from Tyrone, GA",
+    "He left Louisville for Cincinnati as a graduate for 2017 (rotowire.com/cfootball/player/jaquay-savage-18590)",
+    "Listed at 75 in, 210 lb and 76 in, 204 lb, both WR"
+   ]
+  },
+  {
+   "keep": 503740,
+   "drop": 482257,
+   "name": "Jeffvon Gill",
+   "seasons": "Buffalo 2009 (482257); Buffalo 2010, 2011 (503740)",
+   "evidence": [
+    "Both ids are from Euclid, OH",
+    "Both are at Buffalo, both number 21, 2009 to 2011, never in the same game",
+    "Listed at 71 in, 195 lb and 73 in, 226 lb"
+   ]
+  },
+  {
+   "keep": 508177,
+   "drop": 537388,
+   "name": "Jereme Jones",
+   "seasons": "South Alabama 2012 (537388); South Alabama 2014 (508177)",
+   "evidence": [
+    "Both ids are from Mobile, AL",
+    "Both are at South Alabama, 2012 to 2014, never in the same game",
+    "Listed at 68 in, 165 lb and 68 in, 165 lb"
+   ]
+  },
+  {
+   "keep": 530984,
+   "drop": 511990,
+   "name": "Jerry Rice Jr.",
+   "seasons": "UCLA 2011 (511990); UCLA 2012 (530984)",
+   "evidence": [
+    "Both ids are from Atherton, CA",
+    "Both are at UCLA, both number 88, 2011 to 2012, never in the same game",
+    "Listed at 70 in, 182 lb and 71 in, 186 lb"
+   ]
+  },
+  {
+   "keep": 3125355,
+   "drop": 531268,
+   "name": "JoJo Natson",
+   "seasons": "Utah State 2012 (531268); Utah State 2014; Akron 2016 (3125355)",
+   "evidence": [
+    "Both ids are from Fort Lauderdale, FL",
+    "The NFL's player file gives his colleges as Akron and Utah State",
+    "Both are at Utah State, both number 9, 2012 to 2014, never in the same game",
+    "Listed at 67 in, 153 lb and 68 in, 151 lb, both WR"
+   ]
+  },
+  {
+   "keep": 100009,
+   "drop": 530833,
+   "name": "Johnny Jackson",
+   "seasons": "Arizona 2012 (530833); Arizona 2015 (100009)",
+   "evidence": [
+    "Both ids are from San Diego, CA",
+    "Both are at Arizona, both number 30, 2012 to 2015, never in the same game",
+    "Listed at 70 in, 180 lb and 70 in, 184 lb"
+   ]
+  },
+  {
+   "keep": 3128427,
+   "drop": 515344,
+   "name": "Jr Richardson",
+   "seasons": "SMU 2011 (515344); SMU 2014 (3128427)",
+   "evidence": [
+    "Both ids are from Baton Rouge, LA",
+    "Both are at SMU, both number 24, 2011 to 2014, never in the same game",
+    "Listed at 69 in, 180 lb and 70 in, 177 lb"
+   ]
+  },
+  {
+   "keep": 4046728,
+   "drop": 514539,
+   "name": "Kevin Williams",
+   "seasons": "Nebraska 2014 (514539); Michigan State 2016 (4046728)",
+   "evidence": [
+    "Both ids are from Holland, OH",
+    "Both wear number 92",
+    "Listed at 74 in, 275 lb and 74 in, 281 lb, both DL"
+   ]
+  },
+  {
+   "keep": 4035319,
+   "drop": 4035347,
+   "name": "Kobay White",
+   "seasons": "Boston College 2017 (4035347); Boston College 2018, 2019 (4035319)",
+   "evidence": [
+    "Both ids are from Harrisburg, PA",
+    "Both are at Boston College, 2017 to 2019, never in the same game",
+    "Listed at 71 in, 200 lb and 71 in, 198 lb, both WR"
+   ]
+  },
+  {
+   "keep": 517633,
+   "drop": 483399,
+   "name": "Manti Te'o",
+   "seasons": "Notre Dame 2009 (483399); Notre Dame 2011, 2012 (517633)",
+   "evidence": [
+    "Both ids are from Laie, HI",
+    "Both are at Notre Dame, both number 5, 2009 to 2012, never in the same game",
+    "Listed at 74 in, 244 lb and 73 in, 241 lb"
+   ]
+  },
+  {
+   "keep": 517633,
+   "drop": 500932,
+   "name": "Manti Te'o",
+   "seasons": "Notre Dame 2010 (500932); Notre Dame 2011, 2012 (517633)",
+   "evidence": [
+    "Both ids are from Laie, HI",
+    "Both are at Notre Dame, both number 5, 2010 to 2012, never in the same game",
+    "Listed at 74 in, 255 lb and 73 in, 241 lb"
+   ]
+  },
+  {
+   "keep": 490864,
+   "drop": 530384,
+   "name": "Matt Yoklic",
+   "seasons": "Pittsburgh 2011 (490864); Pittsburgh 2012 (530384)",
+   "evidence": [
+    "Both ids are from Gibsonia, PA",
+    "Both are at Pittsburgh, both number 92, 2011 to 2012, never in the same game",
+    "Listed at 76 in, 205 lb and 76 in, 220 lb"
+   ]
+  },
+  {
+   "keep": 4044114,
+   "drop": 4570133,
+   "name": "Mi'Cario Stanley",
+   "seasons": "UAB 2019, 2020, 2021 (4044114); UAB 2019 (4570133)",
+   "evidence": [
+    "Both ids are from Fort Myers, FL",
+    "Both are at UAB, both number 95, 2019 to 2021, never in the same game",
+    "Listed at 74 in, 270 lb and 74 in, 275 lb, both DL"
+   ]
+  },
+  {
+   "keep": 481337,
+   "drop": 27200,
+   "name": "Michael Johnson",
+   "seasons": "UNLV 2009, 2010 (481337); UNLV 2011 (27200)",
+   "evidence": [
+    "Both ids are from Suisun City, CA",
+    "Both are at UNLV, both number 7, 2009 to 2011, never in the same game",
+    "Listed at 68 in, 175 lb and 68 in, 185 lb"
+   ]
+  },
+  {
+   "keep": 4241065,
+   "drop": 4389979,
+   "name": "Michael Johnson",
+   "seasons": "Arkansas State 2017, 2018 (4241065); Arkansas State 2018 (4389979)",
+   "evidence": [
+    "Both ids are from Hialeah, FL",
+    "Both are at Arkansas State, both number 4, 2017 to 2018, never in the same game",
+    "Listed at 73 in, 199 lb and 73 in, 199 lb, both DB"
+   ]
+  },
+  {
+   "keep": 5151176,
+   "drop": 5235634,
+   "name": "Mike Franklin",
+   "seasons": "UTEP 2023 (5151176); Jacksonville State 2024 (5235634)",
+   "evidence": [
+    "Both ids are from Daphne, AL",
+    "He moved from UTEP to Jacksonville State after 2023 (rotowire.com/cfootball/player/mike-franklin-41628)",
+    "Listed at 74 in, 225 lb and 74 in, 225 lb, both RB"
+   ]
+  },
+  {
+   "keep": 3125323,
+   "drop": 3933305,
+   "name": "Mike Hughes Jr.",
+   "seasons": "UNLV 2014, 2016, 2017 (3125323); UNLV 2015, 2016 (3933305)",
+   "evidence": [
+    "Both ids are from Las Vegas, NV",
+    "UNLV 2016: the two ids are never in the same box score",
+    "Both are at UNLV, both number 99, 2014 to 2017, never in the same game",
+    "Listed at 74 in, 308 lb and 74 in, 315 lb, both DL"
+   ]
+  },
+  {
+   "keep": 518418,
+   "drop": 507207,
+   "name": "Mike Meyer",
+   "seasons": "Iowa 2010 (507207); Iowa 2011, 2012 (518418)",
+   "evidence": [
+    "Both ids are from Dubuque, IA",
+    "Both are at Iowa, both number 96, 2010 to 2012, never in the same game",
+    "Listed at 74 in, 190 lb and 74 in, 190 lb"
+   ]
+  },
+  {
+   "keep": 536315,
+   "drop": 381923,
+   "name": "Myles White",
+   "seasons": "Louisiana Tech 2011 (381923); Louisiana Tech 2012 (536315)",
+   "evidence": [
+    "Both ids are from Livonia, MI",
+    "Both are at Louisiana Tech, both number 7, 2011 to 2012, never in the same game",
+    "Listed at 73 in, 185 lb and 72 in, 190 lb"
+   ]
+  },
+  {
+   "keep": 480444,
+   "drop": 500837,
+   "name": "Paki O'Meara",
+   "seasons": "Iowa 2009 (480444); Iowa 2010 (500837)",
+   "evidence": [
+    "Both ids are from Cedar Rapids, IA",
+    "Both are at Iowa, both number 25, 2009 to 2010, never in the same game",
+    "Listed at 71 in, 211 lb and 71 in, 211 lb"
+   ]
+  },
+  {
+   "keep": 5082164,
+   "drop": 5220758,
+   "name": "Patrick Smith-Young",
+   "seasons": "North Texas 2022, 2023; Duke 2026 (5082164); Old Dominion 2024; North Texas 2025 (5220758)",
+   "evidence": [
+    "Both ids are from Sugar Land, TX",
+    "The transfer portal has his move from North Texas to Old Dominion for 2024",
+    "Both are at North Texas, 2022 to 2025, never in the same game",
+    "Listed at 69 in, 184 lb and 69 in, 190 lb, both DB"
+   ]
+  },
+  {
+   "keep": 136354,
+   "drop": 501522,
+   "name": "Phillip Sims",
+   "seasons": "Alabama 2011 (501522); Virginia 2012 (136354)",
+   "evidence": [
+    "Both ids are from Chesapeake, VA",
+    "Both wear number 14",
+    "Listed at 74 in, 211 lb and 74 in, 215 lb"
+   ]
+  },
+  {
+   "keep": 536149,
+   "drop": 4046720,
+   "name": "Prescott Line",
+   "seasons": "SMU 2014, 2015 (536149); Michigan State 2016 (4046720)",
+   "evidence": [
+    "Both ids are from Oxford, MI",
+    "He moved from SMU to Michigan State as a graduate for 2016 (msuspartans.com/sports/football/roster/prescott-line/1635)",
+    "Listed at 73 in, 237 lb and 73 in, 253 lb, both RB"
+   ]
+  },
+  {
+   "keep": 385686,
+   "drop": 389198,
+   "name": "R.P. Stuart",
+   "seasons": "Louisiana Tech 2009 (389198); Louisiana Tech 2012 (385686)",
+   "evidence": [
+    "Both ids are from Austin, TX",
+    "Both are at Louisiana Tech, 2009 to 2012, never in the same game",
+    "Listed at 75 in, 225 lb and 75 in, 225 lb"
+   ]
+  },
+  {
+   "keep": 515354,
+   "drop": 536170,
+   "name": "Rishaad Wimbley",
+   "seasons": "SMU 2011 (515354); SMU 2012 (536170)",
+   "evidence": [
+    "Both ids are from Forney, TX",
+    "Both are at SMU, both number 33, 2011 to 2012, never in the same game",
+    "Listed at 73 in, 290 lb and 72 in, 260 lb"
+   ]
+  },
+  {
+   "keep": 4045724,
+   "drop": 4575618,
+   "name": "Robert Washington",
+   "seasons": "Charlotte 2016, 2017 (4045724); Old Dominion 2019 (4575618)",
+   "evidence": [
+    "Both ids are from Huntersville, NC",
+    "He left Charlotte in October 2017 and joined Old Dominion in August 2019 (rotowire.com, player 19923; odusports.com 2019 roster)",
+    "Listed at 70 in, 227 lb and 71 in, 215 lb, both RB"
+   ]
+  },
+  {
+   "keep": 4040684,
+   "drop": 534417,
+   "name": "Ronnie Feist",
+   "seasons": "LSU 2015 (534417); UTSA 2016 (4040684)",
+   "evidence": [
+    "Both ids are from Edgard, LA",
+    "Both wear number 22",
+    "Listed at 73 in, 234 lb and 73 in, 230 lb, both LB"
+   ]
+  },
+  {
+   "keep": 536323,
+   "drop": 380393,
+   "name": "Ryan Bass",
+   "seasons": "Arizona State 2009; Idaho 2011 (380393); Idaho 2012 (536323)",
+   "evidence": [
+    "Both ids are from Corona, CA",
+    "Both are at Idaho, both number 5, 2011 to 2012, never in the same game",
+    "Listed at 70 in, 214 lb and 70 in, 214 lb"
+   ]
+  },
+  {
+   "keep": 169499,
+   "drop": 5193123,
+   "name": "Ryan Johnson",
+   "seasons": "Akron 2021, 2022, 2023 (169499); Southern Miss 2024 (5193123)",
+   "evidence": [
+    "Both ids are from Starkville, MS",
+    "The transfer portal has his move from Akron to Southern Miss for 2024",
+    "Listed at 74 in, 255 lb and 75 in, 255 lb"
+   ]
+  },
+  {
+   "keep": 539215,
+   "drop": 535586,
+   "name": "Steven Bench",
+   "seasons": "Penn State 2012 (535586); South Florida 2014, 2015 (539215)",
+   "evidence": [
+    "Both ids are from Bainbridge, GA",
+    "He moved from Penn State to South Florida in May 2013 (si.com/college/2013/05/23/steven-bench-transfer-penn-state-usf)",
+    "Listed at 74 in, 204 lb and 74 in, 215 lb"
+   ]
+  },
+  {
+   "keep": 180149,
+   "drop": 479844,
+   "name": "T.J. Pitts",
+   "seasons": "Memphis 2009 (180149); Memphis 2009 (479844)",
+   "evidence": [
+    "Both ids are from Gainesville, GA",
+    "Memphis 2009: one id has the first three games he played, the other the next seven, never both",
+    "Both are at Memphis, 2009, never in the same game",
+    "Listed at 70 in, 200 lb and 70 in, 203 lb"
+   ]
+  },
+  {
+   "keep": 4040736,
+   "drop": 3124922,
+   "name": "T.J. Posey",
+   "seasons": "Louisiana 2014, 2015 (3124922); Louisiana 2016, 2017 (4040736)",
+   "evidence": [
+    "Both ids are from Gadsden, AL",
+    "Both are at Louisiana, both number 30, 2014 to 2017, never in the same game",
+    "Listed at 73 in, 242 lb and 72 in, 234 lb, both LB"
+   ]
+  },
+  {
+   "keep": 515877,
+   "drop": 534844,
+   "name": "Tank Jakes",
+   "seasons": "Memphis 2012 (534844); Memphis 2014 (515877)",
+   "evidence": [
+    "Both ids are from Phenix City, AL",
+    "Both are at Memphis, both number 13, 2012 to 2014, never in the same game",
+    "Listed at 71 in, 225 lb and 71 in, 227 lb"
+   ]
+  },
+  {
+   "keep": 4038967,
+   "drop": 4568981,
+   "name": "Tay Gowan",
+   "seasons": "Miami (OH) 2017; UCF 2019 (4038967); UCF 2019 (4568981)",
+   "evidence": [
+    "Both ids are from Covington, GA",
+    "Both are at UCF, 2019",
+    "Listed at 74 in, 185 lb and 74 in, 185 lb, both DB"
+   ]
+  },
+  {
+   "keep": 532122,
+   "drop": 511442,
+   "name": "Tra Carson",
+   "seasons": "Oregon 2011 (511442); Texas A&M 2014, 2015 (532122)",
+   "evidence": [
+    "Both ids are from Texarkana, TX",
+    "The NFL's player file gives his colleges as Texas A&M and Oregon",
+    "Listed at 73 in, 227 lb and 71 in, 228 lb"
+   ]
+  },
+  {
+   "keep": 3915780,
+   "drop": 3122171,
+   "name": "Tre Tarpley III",
+   "seasons": "Vanderbilt 2014, 2017 (3122171); Vanderbilt 2015, 2016, 2017 (3915780)",
+   "evidence": [
+    "Both ids are from Pittsburgh, PA",
+    "Both are at Vanderbilt, both number 2, 2014 to 2017",
+    "Listed at 73 in, 203 lb and 73 in, 203 lb, both DB"
+   ]
+  },
+  {
+   "keep": 546545,
+   "drop": 3137665,
+   "name": "Trevor Daniel",
+   "seasons": "Tennessee 2015 (3137665); Tennessee 2016, 2017 (546545)",
+   "evidence": [
+    "Both ids are from Dickson, TN",
+    "Both are at Tennessee, both number 93, 2015 to 2017, never in the same game",
+    "Listed at 73 in, 248 lb and 73 in, 231 lb, both P"
+   ]
+  },
+  {
+   "keep": 381627,
+   "drop": 518318,
+   "name": "Tyris Jones",
+   "seasons": "Northwestern 2011 (518318); Northwestern 2012 (381627)",
+   "evidence": [
+    "Both ids are from Fort Wayne, IN",
+    "Both are at Northwestern, 2011 to 2012, never in the same game",
+    "Listed at 72 in, 220 lb and 72 in, 220 lb"
+   ]
+  },
+  {
+   "keep": 3122104,
+   "drop": 4243967,
+   "name": "Walter Brady",
+   "seasons": "Missouri 2015; Akron 2018 (3122104); Middle Tennessee 2017 (4243967)",
+   "evidence": [
+    "Both ids are from Florence, AL",
+    "Both wear number 56",
+    "Listed at 75 in, 267 lb and 75 in, 267 lb, both DL"
+   ]
+  },
+  {
+   "keep": 4373986,
+   "drop": 4580523,
+   "name": "Woo Scott",
+   "seasons": "Eastern Michigan 2018, 2019, 2020, 2021 (4373986); Eastern Michigan 2019 (4580523)",
+   "evidence": [
+    "Both ids are from Little Rock, AR",
+    "Both are at Eastern Michigan, both number 98, 2018 to 2021, never in the same game",
+    "Listed at 74 in, 330 lb and 74 in, 308 lb"
+   ]
+  }
+ ],
+ "splits": [
+  {
+   "id": 4258419,
+   "from": 2009,
+   "to": 2021,
+   "new": 42584191,
+   "name": "Hunter Smith",
+   "evidence": [
+    "Louisiana Monroe: a linebacker, freshman to senior, 2017 to 2020; then a running back, 2022 to 2026 (Temple from 2025)",
+    "His recruiting class is 2021"
+   ]
+  },
+  {
+   "id": 4040767,
+   "from": 2009,
+   "to": 2020,
+   "new": 40407671,
+   "name": "Chris Tooley III",
+   "evidence": [
+    "Florida Atlantic: a freshman in 2016 and a senior in 2019, then a freshman again in 2023",
+    "His recruiting class is 2023"
+   ]
+  },
+  {
+   "id": 4244849,
+   "from": 2009,
+   "to": 2020,
+   "new": 42448491,
+   "name": "Marcel Williams",
+   "evidence": [
+    "Marshall 2017 and 2018, then Akron from 2025",
+    "Akron's roster has him in high school until 2023 and at Marshall only in 2024 (gozips.com/sports/football/roster/marcel-williams/9737)"
+   ]
+  },
+  {
+   "id": 183335,
+   "from": 2016,
+   "to": 2016,
+   "new": 4252364,
+   "name": "Kyle Williams",
+   "evidence": [
+    "Arizona State: a senior in 2009",
+    "A second Kyle Williams, 4252364, is on Arizona State's 2016 roster and plays there to 2019"
+   ]
+  },
+  {
+   "id": 189239,
+   "from": 2004,
+   "to": 2012,
+   "new": 1892391,
+   "name": "Chris James",
+   "evidence": [
+    "Illinois: on the roster from 2006, a receiver, a senior in 2010; then a defensive back, 2014 to 2017",
+    "Twelve seasons at one school"
+   ]
+  },
+  {
+   "id": 383510,
+   "from": 2004,
+   "to": 2015,
+   "new": 3835101,
+   "name": "John Williams",
+   "evidence": [
+    "Defence at Central Michigan 2008 to 2011 and Cincinnati 2012; then an offensive lineman at Cincinnati, 2020 to 2024",
+    "ESPN gives the lineman's birth date as January 2002: he was six in 2008"
+   ]
+  },
+  {
+   "id": 545273,
+   "from": 2009,
+   "to": 2018,
+   "new": 5452731,
+   "name": "Isaiah Johnson",
+   "evidence": [
+    "Syracuse: a 287 lb defensive end in 2013 and 2014; then a defensive back in 2022 and 2023",
+    "Nine years between the first and last season"
+   ]
+  },
+  {
+   "id": 546327,
+   "from": 2018,
+   "to": 2021,
+   "new": 4381558,
+   "name": "Jordan Davis",
+   "evidence": [
+    "Georgia: a tight end, 2013 to 2017",
+    "Georgia's defensive tackle Jordan Davis, 2018 to 2021, has his own id, 4381558"
+   ]
+  },
+  {
+   "id": 553074,
+   "from": 2024,
+   "to": 2024,
+   "new": 4574732,
+   "name": "Aaron Young",
+   "evidence": [
+    "Old Dominion: a cornerback, 2014 to 2016",
+    "The running back Aaron Young, 4574732, moved to Old Dominion for 2024"
+   ]
+  },
+  {
+   "id": 548077,
+   "from": 2020,
+   "to": 2020,
+   "new": null,
+   "name": "Ryan Smith",
+   "evidence": [
+    "Duke: a receiver, 2014 to 2016, whose four years were over",
+    "One tackle in 2020 belongs to a linebacker whose own id is not known, so it is nobody's"
+   ]
+  },
+  {
+   "id": 4039307,
+   "from": 2025,
+   "to": 2026,
+   "new": null,
+   "name": "Marquez Stevenson",
+   "evidence": [
+    "Houston 2016 to 2020, drafted by Buffalo in 2021",
+    "One game each for Texas Tech in 2025 and Tulane in 2026 belong to other men whose ids are not known, so they are nobody's"
+   ]
+  }
+ ],
+ "apart": [
+  {
+   "ids": [
+    178013,
+    5079736
+   ],
+   "name": "Alex Taylor",
+   "why": "East Carolina 2009 and North Carolina 2024, 2025; Georgia Southern 2026: fifteen years apart"
+  },
+  {
+   "ids": [
+    174194,
+    4570135
+   ],
+   "name": "Brett Johnson",
+   "why": "California 2009 and California 2019, 2020, 2023: ten years apart"
+  },
+  {
+   "ids": [
+    381007,
+    4685405
+   ],
+   "name": "Cam Johnson",
+   "why": "Virginia 2009, 2010, 2011 and Virginia Tech 2022: eleven years apart, a 270 lb end and a 160 lb back"
+  },
+  {
+   "ids": [
+    238877,
+    5126537
+   ],
+   "name": "Jamar Taylor",
+   "why": "South Florida 2009 and Temple 2024: fifteen years apart"
+  },
+  {
+   "ids": [
+    189912,
+    4360305
+   ],
+   "name": "Mike Jones",
+   "why": "UAB 2009, 2010 and Clemson 2018, 2019, 2020; LSU 2021, 2022: a receiver of 2009-10 and a linebacker of 2018-22"
+  },
+  {
+   "ids": [
+    238891,
+    4381226
+   ],
+   "name": "Patrick Richardson",
+   "why": "South Florida 2009 and Troy 2019: ten years apart, a receiver and an end"
+  },
+  {
+   "ids": [
+    482654,
+    5109274
+   ],
+   "name": "Dre Kirkpatrick",
+   "why": "Alabama 2010, 2011 and Alabama 2024, 2025, 2026: father and son, thirteen years apart, both number 21"
+  },
+  {
+   "ids": [
+    481752,
+    3126297
+   ],
+   "name": "Jeremy Smith",
+   "why": "Oklahoma State 2010, 2011, 2012 and Tulsa 2014, 2015, 2016, 2017: a 208 lb running back and a 265 lb defensive end"
+  },
+  {
+   "ids": [
+    500829,
+    4242438
+   ],
+   "name": "De'Andre Johnson",
+   "why": "Iowa 2011 and Tennessee 2018, 2019, 2020; Miami 2021: seven years apart, a running back and a linebacker"
+  },
+  {
+   "ids": [
+    530325,
+    4585554
+   ],
+   "name": "Nigel Williams",
+   "why": "Virginia Tech 2014, 2015, 2016 and New Mexico 2024; Louisville 2025: a 295 lb tackle and a 200 lb back"
+  },
+  {
+   "ids": [
+    3915273,
+    4291422
+   ],
+   "name": "Anthony Johnson",
+   "why": "Kent State 2015, 2016 and Western Kentucky 2023, 2024: seven years apart, an end of 235 lb and a back of 180 lb"
+  },
+  {
+   "ids": [
+    4034956,
+    4360303
+   ],
+   "name": "David Reese",
+   "why": "Florida 2016, 2017, 2018, 2019 and Florida 2018, 2021; California 2023, 2024; Syracuse 2025: two linebackers on Florida's 2018 roster, numbers 33 and 8"
+  },
+  {
+   "ids": [
+    4242365,
+    4605851
+   ],
+   "name": "Ben Knox",
+   "why": "Nevada 2018 and South Florida 2021, 2022, 2024, 2025: a 320 lb lineman and a 205 lb cornerback"
+  },
+  {
+   "ids": [
+    5078533,
+    5179812
+   ],
+   "name": "Jabari Smith",
+   "why": "Florida Atlantic 2024, 2025; Ball State 2026 and South Florida 2025, 2026: a receiver and a safety, at two schools in the same seasons"
+  },
+  {
+   "ids": [
+    5223108,
+    5155211
+   ],
+   "name": "Josh Johnson",
+   "why": "Air Force 2024, 2025, 2026 and Southern Miss 2026: a quarterback and a 320 lb lineman, both playing in 2026"
+  },
+  {
+   "ids": [
+    5212990,
+    5095071
+   ],
+   "name": "Darius Johnson",
+   "why": "Syracuse 2025, 2026 and Georgia State 2026: a receiver and a cornerback, at two schools in 2026"
+  }
+ ],
+ "unproven": [
+  {
+   "ids": [
+    381553,
+    508208
+   ],
+   "name": "Jake Johnson",
+   "why": "Virginia Tech 2009 and South Alabama 2012: one name and one hometown, and nothing else that settles it"
+  },
+  {
+   "ids": [
+    500953,
+    522941
+   ],
+   "name": "Chris Burrell",
+   "why": "Temple 2010 and Cincinnati 2012: one name and one hometown, and nothing else that settles it"
+  },
+  {
+   "ids": [
+    489140,
+    535469
+   ],
+   "name": "Derrick Thomas",
+   "why": "Penn State 2010 and Marshall 2012: one name and one hometown, and nothing else that settles it"
+  },
+  {
+   "ids": [
+    500822,
+    547207
+   ],
+   "name": "A.J. Derby",
+   "why": "Iowa 2011 and Arkansas 2014: one name and one hometown, and nothing else that settles it"
+  },
+  {
+   "ids": [
+    515549,
+    534264
+   ],
+   "name": "Daniel Adams",
+   "why": "New Mexico 2011 and Maryland 2014, both receivers; no report of a move found"
+  },
+  {
+   "ids": [
+    3124602,
+    3918633
+   ],
+   "name": "Kalen Jackson",
+   "why": "UAB 2014 and South Alabama 2015, 2016: one name and one hometown, and nothing else that settles it"
+  },
+  {
+   "ids": [
+    3139457,
+    4362511
+   ],
+   "name": "Nigel Bethel",
+   "why": "Texas Tech 2014-15 at 69 in, Miami and Colorado 2019-22 at 72 in, recruiting classes 2014 and 2018"
+  },
+  {
+   "ids": [
+    546057,
+    4035498
+   ],
+   "name": "Paul James",
+   "why": "Illinois 2014 and Auburn 2016, 2017: one name and one hometown, and nothing else that settles it"
+  },
+  {
+   "ids": [
+    553226,
+    4048916
+   ],
+   "name": "Trent Cowan",
+   "why": "Idaho's tight end and one Washington game in 2016, the same season"
+  },
+  {
+   "ids": [
+    552940,
+    4044154
+   ],
+   "name": "Zay Jones",
+   "why": "East Carolina's receiver and one NC State game in 2016, the same season"
+  },
+  {
+   "ids": [
+    3128697,
+    4259375
+   ],
+   "name": "JoJo Robinson",
+   "why": "Arkansas 2015 and Texas Tech 2017, both receivers; no weight at Texas Tech and no report of a move found"
+  },
+  {
+   "ids": [
+    4035330,
+    4035358
+   ],
+   "name": "Elijah Johnson",
+   "why": "Boston College 2016, both linemen of the 2016 class, numbers 53 and 76, one game each and the same game"
+  },
+  {
+   "ids": [
+    3728276,
+    4361466
+   ],
+   "name": "Ray Buford",
+   "why": "Minnesota 2016 and New Mexico State 2018, 2019: one name and one hometown, and nothing else that settles it"
+  },
+  {
+   "ids": [
+    4044087,
+    4613178
+   ],
+   "name": "Tahj Herring-Wilson",
+   "why": "UConn 2017, 2018, 2019 and Arkansas State 2020: one name and one hometown, and nothing else that settles it"
+  },
+  {
+   "ids": [
+    4259369,
+    4569370
+   ],
+   "name": "Tony Wallace",
+   "why": "Arizona 2017 and TCU 2020; UTSA 2022: one name and one hometown, and nothing else that settles it"
+  },
+  {
+   "ids": [
+    19014,
+    4362889
+   ],
+   "name": "Matt Harmon",
+   "why": "Kent State, both number 7: 2018 to 2022 and 2021 to 2024, and they share three games of 2021"
+  },
+  {
+   "ids": [
+    4692166,
+    4893835
+   ],
+   "name": "Lamumba Howard Jr.",
+   "why": "Temple 2020 and Temple 2021: one name and one hometown, and nothing else that settles it"
+  },
+  {
+   "ids": [
+    4686905,
+    5220664
+   ],
+   "name": "Isaiah Bruce",
+   "why": "Iowa 2021 and Utah State 2024: one name and one hometown, and nothing else that settles it"
+  },
+  {
+   "ids": [
+    4710636,
+    5220214
+   ],
+   "name": "Tristan Shorter",
+   "why": "Arkansas State 2022 and UL Monroe 2024: one name and one hometown, and nothing else that settles it"
+  },
+  {
+   "ids": [
+    4910842,
+    5299485
+   ],
+   "name": "Brady Braun",
+   "why": "UL Monroe 2023 and UTEP 2026: one name and one hometown, and nothing else that settles it"
+  }
+ ],
+ "one_man": [
+  {
+   "id": 4038961,
+   "name": "Cam McCormick",
+   "why": "Oregon 2016-22, Miami 2023-24: on a roster every year"
+  },
+  {
+   "id": 4430604,
+   "name": "Mohamed Toure",
+   "why": "Rutgers 2019-24, Miami 2025-26: one class, one hometown, the same number"
+  },
+  {
+   "id": 4430782,
+   "name": "Stephon Wright",
+   "why": "Arizona State, SMU, Texas Southern, UConn, Colorado State: 2019 class, on a roster every year"
+  },
+  {
+   "id": 4360303,
+   "name": "David Reese",
+   "why": "Florida 2018-22, California 2023-24, Syracuse 2025: on a roster every year, the same number"
+  }
+ ]
+}

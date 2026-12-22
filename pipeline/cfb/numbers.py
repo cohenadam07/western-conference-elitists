@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 from .paths import RAW, WORK, OUT
 from . import config as C
-from . import teamgame
+from . import teamgame, same_player
 from .player_study import defender_frame, opp_effects
 from .value import shrink_value, ol_units, QUAL as VQUAL, BASE, SHAPE
 
@@ -300,6 +300,7 @@ def build(y, state):
     pl = pl.merge(ppl.drop_duplicates("pid"), on="pid", how="left").merge(pos[["pid", "inferred", "p_first"]], on="pid", how="left")
     # a man with plays and no roster row: his name as the box score prints it; no name anywhere, no card
     box = pd.read_parquet(RAW / "espn_cfb_player_box" / f"player_box_{y}.parquet", columns=["athlete_id", "athlete_name"])
+    box = same_player.box(box, y)
     box = box.assign(pid=pd.to_numeric(box.athlete_id, errors="coerce")).dropna(subset=["pid", "athlete_name"])
     bn = box.astype({"pid": "int64"}).drop_duplicates("pid").set_index("pid").athlete_name.astype(str)
     pl["name"] = pl["name"].where(pl["name"].notna(), pl.pid.map(bn))

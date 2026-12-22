@@ -18,6 +18,10 @@ import pandas as pd  # noqa: E402
 
 from pipeline.cfb import plays as P  # noqa: E402
 from pipeline.cfb import teamgame as T  # noqa: E402
+try:
+    from pipeline.cfb import same_player as M  # noqa: E402
+except ImportError:
+    M = None
 
 FLAGS = ["f_rush", "f_pass", "f_comp", "f_att", "f_sack", "f_int", "f_fum", "f_fum_lost", "f_kneel", "f_pen_noplay"]
 
@@ -145,6 +149,64 @@ class Repeats(unittest.TestCase):
         with self.assertRaises(SystemExit):
             P.check_counts(d, pd.concat([box(16, 9, g) for g in range(1, 9)]), 2026)
         self.assertEqual(len(P.check_counts(d, box(0, 0), 2026)), 0)       # an empty box score is no evidence
+
+
+def lines(*rows):
+    """Box rows as ESPN gives them: (game, id, category, tackles)."""
+    return pd.DataFrame([dict(game_id=g, season=2018, team_id=10, category=c, athlete_id=str(a), athlete_name="A Man", jersey="33", totalTackles=str(n))
+                         for g, a, c, n in rows])
+
+
+class OneManOneId(unittest.TestCase):
+    """J.D. Davis (Clemson 2018) is 3728245 and 4420758 in the same box scores; 4258419 is a linebacker of 2017-20 and the
+    running back Hunter Smith of 2022-26."""
+
+    def test_every_reader_of_plays_sees_one_id(self):
+        rows = [dict(RUN, season=2018, tk1=4420758.0, rusher=4258419.0), dict(RUN, season=2018, tk1=3728245.0, rusher=1.0)]
+        d = finished(rows)
+        self.assertEqual(d.tk1.tolist(), [3728245.0] * 2)
+        self.assertEqual(d.rusher.tolist(), [42584191.0, 1.0])
+        self.assertEqual(finished([dict(RUN, season=2025, rusher=4258419.0)]).rusher.tolist(), [4258419.0])
+
+    def test_a_line_listed_twice_is_counted_once(self):
+        b = M.box(lines((1, 3728245, "defensive", 3), (1, 4420758, "defensive", 3), (2, 4420758, "defensive", 4), (2, 5, "defensive", 4)), 2018)
+        self.assertEqual(list(zip(b.game_id, b.athlete_id, b.totalTackles)), [(1, 3728245, "3"), (2, 3728245, "4"), (2, 5, "4")])
+
+    def test_the_other_mans_photo_and_town_do_not_follow_a_split(self):
+        r = pd.DataFrame([dict(team_id=2433, athlete_id=4258419, position_abbreviation="LB", height=71.0, headshot_href="x.png", birth_place_city="Little Rock"),
+                          dict(team_id=2433, athlete_id=7, position_abbreviation="LB", height=70.0, headshot_href="y.png", birth_place_city="Monroe")])
+        a, b = M.roster(r, 2018).to_dict("records")
+        self.assertEqual((a["athlete_id"], a["position_abbreviation"]), (42584191, "LB"))
+        self.assertTrue(all(pd.isna(a[c]) for c in ("height", "headshot_href", "birth_place_city")))
+        self.assertEqual((b["athlete_id"], b["headshot_href"]), (7, "y.png"))
+        self.assertEqual(M.roster(r, 2025).headshot_href.tolist(), ["x.png", "y.png"])
+
+    def test_one_roster_row_a_man(self):
+        r = pd.DataFrame([dict(team_id=228, athlete_id=4420758, jersey="33"), dict(team_id=228, athlete_id=3728245, jersey="33")])
+        self.assertEqual(M.roster(r, 2018).athlete_id.tolist(), [3728245])
+
+    def test_the_gate_names_a_new_pair_and_a_nine_season_career(self):
+        from pipeline.cfb.identity import norm
+        man = dict(fbs=True, stat_games=5, name="New Man", birth_place_city="Reno", birth_place_state="NV")
+        ok = pd.DataFrame([dict(man, pid=1, season=2024), dict(man, pid=2, season=2025, birth_place_city="Elko")])
+        M.gate(ok, norm)
+        with self.assertRaisesRegex(SystemExit, "New Man of Reno, NV: 1 and 2"):
+            M.gate(ok.assign(birth_place_city="Reno"), norm)
+        with self.assertRaisesRegex(SystemExit, "id 1 has stats from 2016 to 2024"):
+            M.gate(pd.DataFrame([dict(man, pid=1, season=y) for y in (2016, 2024)]), norm)
+        with self.assertRaisesRegex(SystemExit, "should be read as 3728245"):
+            M.gate(ok.assign(pid=[4420758, 2]), norm)
+
+    def test_no_pair_without_two_facts(self):
+        import json
+        import tempfile
+        x = json.load(open(M.LIST))
+        x["pairs"][0]["evidence"] = x["pairs"][0]["evidence"][:1]
+        with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+            json.dump(x, f)
+            f.flush()
+            with self.assertRaises(SystemExit):
+                M.load(f.name)
 
 
 if __name__ == "__main__":

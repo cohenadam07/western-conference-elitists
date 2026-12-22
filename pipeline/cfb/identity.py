@@ -33,6 +33,7 @@ import unicodedata
 import numpy as np
 import pandas as pd
 from .paths import RAW, WORK, OUT, REPO
+from . import same_player
 
 FIRST, LAST = 2009, 2026
 MANUAL = REPO / "pipeline" / "cfb" / "manual" / "id_fixes.csv"
@@ -72,7 +73,7 @@ def spine():
     for f in sorted(glob.glob(str(RAW / "espn_cfb_rosters" / "cfb_rosters_*.parquet"))):
         y = int(re.search(r"(\d{4})\.parquet", f).group(1))
         r = pd.read_parquet(f, columns=["athlete_id"])
-        first.append(pd.DataFrame({"pid": pd.to_numeric(r.athlete_id, errors="coerce"), "season": y}).dropna())
+        first.append(pd.DataFrame({"pid": same_player.canon(r.athlete_id, y), "season": y}).dropna())
     first = pd.concat(first).astype({"pid": "int64"}).groupby("pid").season.min().rename("first_roster")
     st, st_all = stat_teams()
     fbs = pd.read_parquet(WORK / "fbs_teams.parquet")[["season", "team_id", "school", "conference"]].rename(columns={"team_id": "team"})
@@ -102,7 +103,7 @@ def recruits():
         rows += json.load(open(f))
     r = pd.DataFrame(rows)
     r["rid"] = r["id"].astype(str)
-    r["aid"] = pd.to_numeric(r.athleteId, errors="coerce")
+    r["aid"] = same_player.canon(r.athleteId)
     r["key"] = r.name.map(norm)
     r = r[r.rating.notna()].copy()
     # national rank in the class by composite rating (CFBD's own `ranking` is missing on a sixth of rows)
@@ -218,7 +219,7 @@ def join_nfl(pl):
         for p in blk["players"]:
             on_fs[p["id"]] = max(int(y), on_fs.get(p["id"], 0))
     nf = nf[nf.gsis_id.isin(on_fs)].copy()
-    nf["pid"] = pd.to_numeric(nf.espn_id, errors="coerce")
+    nf["pid"] = same_player.canon(nf.espn_id)
     a = nf[nf.pid.notna()].astype({"pid": "int64"}).merge(pl[["pid", "name", "last"]], on="pid")
     a = a[np.array([last_name(x) == last_name(y) for x, y in zip(a.display_name, a.name)], dtype=bool)].assign(how="espn id")
     done_g, done_p = set(a.gsis_id), set(a.pid)
@@ -302,6 +303,7 @@ def apply_fixes(ident):
 
 def main():
     ps, moved, added = spine()
+    same_player.gate(ps, norm)
     rec = recruits()
     rec_m, rejected = join_recruits(ps, rec)
     ps, agree = classes(ps, rec_m)

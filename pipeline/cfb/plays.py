@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 from .paths import RAW, WORK
+from . import same_player
 
 SEASONS = list(range(2004, 2027))
 
@@ -375,6 +376,8 @@ def finish(d, tb=None):
     cat[scrim & d.f_pass.to_numpy()] = "pass"          # dropbacks: attempts + sacks
     cat[(t == "Penalty").to_numpy() & scrim] = "penalty"
     d["cat"] = cat
+    if len(d):
+        same_player.plays(d, int(d.season.iloc[0]))
     d = drop_repeats(gains(d), tb)
     t = d.ptype
     txt = d.text.fillna("").str.lower()

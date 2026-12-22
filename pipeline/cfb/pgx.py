@@ -24,6 +24,7 @@ import re
 import numpy as np
 import pandas as pd
 from .paths import RAW, WORK
+from . import same_player
 
 KEYS = ["game_id", "team", "pid"]
 
@@ -203,6 +204,7 @@ def extend(d, k, out, y, filt):
     dfn["has_box"] = dfn.has_box.fillna(False).astype(bool)
     # box: interception return yards (every season) and solo tackles (from 2024)
     pb = pd.read_parquet(RAW / "espn_cfb_player_box" / f"player_box_{y}.parquet")
+    pb = same_player.box(pb, y)
     pb = pb[pb.game_id.isin(set(d.game_id))].copy()
     pb["pid"] = pd.to_numeric(pb.athlete_id, errors="coerce")
     pb = pb[pb.pid.notna()]
@@ -236,6 +238,7 @@ def extend(d, k, out, y, filt):
     # his team in that game: the box score's, else the roster's
     tb = pb.drop_duplicates(["game_id", "pid"]).set_index(["game_id", "pid"]).team
     ros = pd.read_parquet(RAW / "espn_cfb_rosters" / f"cfb_rosters_{y}.parquet", columns=["team_id", "athlete_id"])
+    ros = same_player.roster(ros, y)
     ros = ros.assign(pid=pd.to_numeric(ros.athlete_id, errors="coerce"), team=pd.to_numeric(ros.team_id, errors="coerce")).dropna(subset=["pid", "team"])
     rteam = ros.drop_duplicates("pid").set_index(ros.drop_duplicates("pid").pid.astype("int64")).team.astype("int64")
     pen["team"] = tb.reindex(pd.MultiIndex.from_frame(pen[["game_id", "pid"]])).to_numpy()
