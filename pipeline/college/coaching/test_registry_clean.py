@@ -1045,5 +1045,45 @@ class WikiYearly(unittest.TestCase):
         self.assertEqual(self.rows(made_up), [("2001-02", "A Coach", 7, 21), ("2002-03", "A Coach", 7, 21)])
 
 
+class EndYearList(unittest.TestCase):
+    """B338: Mississippi State's real coach list lines (from, to as wiki.py reads them) and the men's own stints."""
+    LINES = [("Babe McCarthy", 1956, 1966, 1955, 1965), ("Joe Dan Gold", 1966, 1971, 1965, 1970), ("Kermit Davis Sr.", 1971, 1978, 1970, 1977),
+             ("Ron Greene", 1978, 1979, 1977, 1978), ("Jim Hatfield", 1979, 1982, 1978, 1981), ("Rick Ray", 2012, 2015, 2012, 2015)]
+
+    def data(self, lines=None):
+        lines = lines or self.LINES
+        sl = lambda n: n.lower().replace(".", "").replace(" ", "-")
+        P = {"344": dict(article="Mississippi State Bulldogs men's basketball", seasons=[], coach_list=[
+            {"coach": n, "coach_title": n, "from": a, "to": b, "w": None, "l": None, "source_url": "List_of_x_head_coaches"} for n, a, b, _, _ in lines])}
+        bio = {n: dict(name=n, resolved_title=n, source_url="own", stints=[{"team": "Mississippi State", "team_title": "Mississippi State Bulldogs men's basketball",
+                                                                           "role": "head", "from": a, "to": b}]) for n, _, _, a, b in lines}
+        seasons = {}
+        for n, a, b, _, _ in lines:
+            for y in range(a, b):
+                seasons[f"344|{y}-{str(y + 1)[2:]}"] = [row(sl(n), n)]
+        r = dict(coaches={sl(n): dict(coach(sl(n), n, ["344"]), wiki=n) for n, *_ in lines}, seasons=seasons, names={"344": dict(name="Mississippi State", full="Mississippi State Bulldogs")})
+        return r, bio, P
+
+    def test_the_seasons_move_back_a_year(self):
+        r, bio, P = self.data()
+        RG.end_year_lists(r, bio, P)
+        who = lambda s: [x["coach"] for x in r["seasons"].get("344|" + s, [])]
+        self.assertEqual([who(s) for s in ("1955-56", "1965-66", "1970-71", "1976-77", "1977-78", "1978-79", "1980-81")],
+                         [["babe-mccarthy"], ["joe-dan-gold"], ["kermit-davis-sr"], ["kermit-davis-sr"], ["ron-greene"], ["jim-hatfield"], ["jim-hatfield"]])
+        self.assertEqual((who("2012-13"), who("2014-15")), (["rick-ray"], ["rick-ray"]))        # by then the list counts by the first year
+
+    def test_a_season_with_a_record_is_left(self):
+        r, bio, P = self.data()
+        r["seasons"]["344|1978-79"] = [row("ron-greene", "Ron Greene", 19, 8, ("program", "yearly"))]      # a made-up season-list row
+        RG.end_year_lists(r, bio, P)
+        self.assertEqual(r["seasons"]["344|1978-79"][0]["coach"], "ron-greene")
+
+    def test_a_list_by_first_years_is_left(self):
+        r, bio, P = self.data([(n, a, b, a, b) for n, a, b, _, _ in self.LINES])                 # made up: the articles start with the list
+        was = {k: [x["coach"] for x in v] for k, v in r["seasons"].items()}
+        self.assertEqual(RG.end_year_lists(r, bio, P), [])
+        self.assertEqual({k: [x["coach"] for x in v] for k, v in r["seasons"].items()}, was)
+
+
 if __name__ == "__main__":
     unittest.main()

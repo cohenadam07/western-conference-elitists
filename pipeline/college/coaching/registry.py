@@ -1685,6 +1685,55 @@ def shared_lines(reg, progs):
 GROUP_ARTICLE = re.compile(r"basketball,_\d{4}%E2%80%93\d{4}$")     # a decade's article, "Clemson Tigers men's basketball, 2000–2009"
 
 
+def end_year_lists(reg, bio, progs):
+    """B198, B338: a coach list that counts seasons by the year they end. Mississippi State's gives "First Year" and "Last
+    Year": Kermit Davis Sr. 1971 to 1977 is 1970-71 to 1976-77, and wiki.expand() read 1971-72 to 1977-78
+    (seventeen seasons stood under the man before or two men). A list is one when
+    five or more of its men's own articles start them at the school exactly a year before it does, and none of the men
+    down to the last of those starts in the list's own year. Those men's seasons move back a year, first to last year,
+    both in; the men after them (Rick Ray, 2012 to 2015) stay. Only seasons whose rows are the list's alone, with no
+    record and no games, are touched, and a season never gets a man without a card. -> [(team|season, was, now)]"""
+    heads, done = bio_heads(bio, progs, reg.get("names")), []
+    start = {}
+    for (t, s), xs in heads.items():
+        for n, page, src in xs:
+            start[(t, page)] = min(start.get((t, page), 9999), int(s[:4]))
+    ids = {}
+    for i, c in reg["coaches"].items():
+        if c.get("wiki"):
+            ids.setdefault(c["wiki"].split("#")[0], i)
+    for t, p in sorted((progs or {}).items()):
+        cl = [c for c in p.get("coach_list") or [] if c.get("from") is not None and c.get("to") is not None and "head_coaches" in c["source_url"]]
+        off = []
+        for n, c in enumerate(cl):
+            ti = c.get("coach_title")
+            a = start.get((t, (bio.get(ti) or {}).get("resolved_title") or ti)) if ti else None
+            if a is not None and a - c["from"] in (0, -1):
+                off.append((n, a - c["from"]))
+        early = [n for n, d in off if d == -1]
+        if len(early) < 5 or any(d == 0 and n < early[-1] for n, d in off):
+            continue
+        want = {}
+        for c in cl[:early[-1] + 1]:
+            for y in range(c["from"] - 1, c["to"] - 1):
+                want.setdefault(y, c)
+        rows = reg["seasons"]
+        lo, hi = min(want), max(want)
+        for y in range(lo, hi + 2):
+            k = f"{t}|{y}-{str(y + 1)[2:]}"
+            c, had = want.get(y), rows.get(k) or []
+            if any(r.get("w") is not None or r.get("games") or set(r.get("sources") or []) - {"program"} for r in had):
+                continue
+            cid = None
+            if c:
+                cid = ids.get(c.get("coach_title") or "") or next((r["coach"] for q, rs in rows.items() if q.startswith(t + "|") for r in rs if nkey(r["name"]) == nkey(c["coach"])), None)
+            if c and cid and [r["coach"] for r in had] != [cid]:
+                rows[k] = [dict(name=c["coach"], title=c.get("coach_title"), w=None, l=None, interim=False, src=[c["source_url"]], unconfirmed=True, confirmed=False, sources=["program"], coach=cid)]
+                done.append((k, [r["coach"] for r in had], cid))
+    reg["end_year_lists"] = [list(x) for x in done]
+    return done
+
+
 def group_articles(reg, progs):
     """B196: a decade's article ("Clemson Tigers men's basketball, 2000–2009", and The Citadel's and VMI's) stood for
     each season's own article, so its first infobox gave every season its coach and record: Larry Shyatt read Clemson's
@@ -2063,6 +2112,7 @@ def load():
     two_schools(reg, bio, progs)
     doubled_rows(reg, progs)
     coach_list_fill(reg, progs)
+    end_year_lists(reg, bio, progs)
     group_articles(reg, progs)
     shared_lines(reg, progs)
     short_games(reg, progs)
