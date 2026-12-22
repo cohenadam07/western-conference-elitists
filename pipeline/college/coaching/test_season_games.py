@@ -51,6 +51,27 @@ class ShortGames(unittest.TestCase):
         self.assertIsNone(B.season_games(mo))                        # Missouri reads 30-5, not ESPN's 29-5
         self.assertEqual(B.season_games(ev), ev["games"])             # the article and the list give Evansville apart
 
+    # B333: Saint Joseph's 2012-13 has 31 of its 32 games on file, 17-14, and its program's page gives no record a season
+    SJ = "https://en.wikipedia.org/wiki/2012%E2%80%9313_Saint_Joseph%27s_Hawks_men%27s_basketball_team"
+
+    def joes(self):
+        return ({"coaches": {"phil-martelli": dict(name="Phil Martelli", wiki="Phil Martelli")},
+                 "seasons": {"2603|2012-13": [dict(name="Phil Martelli", coach="phil-martelli", w=18, l=14, games=["2012-11-16", "2013-03-19", 31, 17, 14], src=[self.SJ])]}},
+                {"Phil Martelli": dict(records=[["2012-13", "Saint Joseph's", 18, 14]])})
+
+    def test_the_coachs_article_is_the_second_page_when_the_list_has_no_record(self):
+        for lines in ([], [dict(season="2012-13", coach="Phil Martelli", w=None, l=None)]):
+            reg, bio = self.joes()
+            self.assertEqual(RG.short_games(reg, {"2603": {"seasons": lines}}, bio), ["2603|2012-13"])
+            self.assertIsNone(B.season_games(reg["seasons"]["2603|2012-13"][0]))
+
+    def test_the_coachs_article_never_overrules_a_list_or_a_different_record(self):
+        reg, bio = self.joes()                                         # a made-up list line that disagrees
+        self.assertEqual(RG.short_games(reg, {"2603": {"seasons": [dict(season="2012-13", coach="Phil Martelli", w=17, l=14)]}}, bio), [])
+        bio["Phil Martelli"]["records"] = [["2012-13", "Saint Joseph's", 18, 13]]      # made up: his article disagrees
+        self.assertEqual(RG.short_games(reg, {"2603": {"seasons": []}}, bio), [])
+        self.assertEqual(RG.short_games(reg, {"2603": {"seasons": []}}, {}), [])
+
     def test_only_with_the_season_list_alike(self):
         reg, progs = self.reg(), self.progs()
         progs["142"]["seasons"][0]["w"] = 31                          # a made-up list line that disagrees
