@@ -207,7 +207,9 @@ export function poolMembers(doc, P, pool) {
   return widened(doc, P.pos) ? q : q.filter((x) => x.pos === P.pos)
 }
 // The pool's name, worded as the page words it (05c-player.js poolLabel).
-export function poolLabel(doc, P, m) {
+// A stat with no adjusted version is ranked raw whatever the mode, and says so (B306).
+const hasAdjusted = (doc, i) => doc.players.some((x) => x.adj[i] != null)
+export function poolLabel(doc, P, m, adjusted = true) {
   const pools = doc.pools || {}
   let lb
   if (m.pool === 'all' || (m.pool === 'pos' && !P.pos)) lb = (pools.all || {}).label
@@ -215,7 +217,7 @@ export function poolLabel(doc, P, m) {
   else if (widened(doc, P.pos)) lb = (pools.pos || {}).widened_label
   else lb = (pools[m.adj ? 'pos' : 'raw'] || {}).label
   lb = String(lb || '').replace(/\{pos\}/g, String(P.pos || 'player').toLowerCase())
-  if (!m.adj) lb = lb.replace('schedule-adjusted', 'raw')
+  if (!m.adj || !adjusted) lb = lb.replace('schedule-adjusted', 'raw')
   if (m.gt) lb = lb.replace(', raw', ', raw with garbage time')
   return lb
 }
@@ -251,6 +253,7 @@ export function statRow(ctx, st) {
   }
   const v = valueOf(P, i, mode)
   const n = num(P.n[i])
+  const adjusted = hasAdjusted(doc, i)
   const kSettle = doc.settle ? (doc.settle[st.settle] ?? doc.settle[st.key] ?? (ZONE_SETTLE[L.key] || {})[st.key] ?? null) : null
   const low = kSettle != null && n != null && n < kSettle
   // On/off's settle point is beyond the measuring grid and beyond any season: said as "beyond", not "at".
@@ -271,13 +274,13 @@ export function statRow(ctx, st) {
     else if (k === 'all') poolN = ((doc.pools.all || {}).n || {}).all ?? null
   } else {
     const members = poolMembers(doc, P, m.pool)
-    if (!members) return { ...out, percentile: null, pool: poolLabel(doc, P, m), note: 'fewer than 20 qualified players his age (±0.5) this season' }
+    if (!members) return { ...out, percentile: null, pool: poolLabel(doc, P, m, adjusted), note: 'fewer than 20 qualified players his age (±0.5) this season' }
     const dist = members.map((x) => valueOf(x, i, mode)).filter((x) => x != null)
     pc = percentile(dist, v, st.lower); poolN = dist.length; computed = true
   }
-  if (typeof pc !== 'number') return { ...out, percentile: null, pool: poolLabel(doc, P, m), note: m.pool === 'age' ? 'the same-age pool is not built for this stat yet' : 'no percentile in the file' }
+  if (typeof pc !== 'number') return { ...out, percentile: null, pool: poolLabel(doc, P, m, adjusted), note: m.pool === 'age' ? 'the same-age pool is not built for this stat yet' : 'no percentile in the file' }
   const before = m.pool === 'pos' && m.adj && P.pos && P.adj[i] != null && typeof P.pc.raw[i] === 'number' ? P.pc.raw[i] : null
-  return { ...out, percentile: pc, pool: poolLabel(doc, P, m), pool_players: poolN, ...(before != null ? { before_adjustment: before } : {}), ...(computed ? { worked_out_as_the_page_does: true } : {}) }
+  return { ...out, percentile: pc, pool: poolLabel(doc, P, m, adjusted), pool_players: poolN, ...(before != null ? { before_adjustment: before } : {}), ...(computed ? { worked_out_as_the_page_does: true } : {}) }
 }
 
 function statText(r) {
@@ -354,8 +357,8 @@ async function profile({ player, league, season, pool, values, per, group }) {
   const labels = [...new Set(stats.map((s) => s.pool).filter(Boolean))]
   const settleKnown = Object.values(doc.settle || {}).some((k) => k != null)
   const url = pageUrl({ league: L.key, season: row.season, p: P.id, pool: pool === 'position' ? null : pool, per: per === 75 ? null : per, adj: values === 'raw' ? 0 : null, gt: values === 'with_garbage_time' ? 1 : null })
-  const head = `${P.name}, ${team}, ${L.name} ${row.season}. ${P.pos || 'no position bucket'}${P.listed ? ` (listed ${P.listed})` : ''}; ${P.nat_name || P.nat || 'nationality unknown'}; ${P.age == null ? 'age not available' : `age ${ageTenths(P.age).toFixed(1)} on Feb 1 of the season`}; ${P.ht ? `${P.ht} cm (${ftIn(P.ht)})` : 'height unknown'}${P.wt ? `, ${P.wt} kg` : ''}. ${P.gp} game${P.gp === 1 ? '' : 's'} (${P.gs} start${P.gs === 1 ? '' : 's'}), ${P.min} minutes, ${P.poss} possessions${P.q ? '' : '; NOT QUALIFIED for the pools (needs 25% of team minutes and enough games), so his percentiles say where he would sit'}.`
-  const lines = [head, `Percentiles ${labels.length === 1 ? labels[0] : `by pool: ${labels.join(' | ')}`}. ${withinOne(L, row.season)} Rates ${perWord(per)}; values ${modeWord[values]}.`]
+  const head = `${P.name}, ${team}, ${L.name} ${row.season}. ${P.pos || 'no position bucket'}${P.listed ? ` (listed ${P.listed})` : ''}; ${P.nat_name || P.nat || 'nationality unknown'}; ${P.age == null ? 'age not available' : `age ${ageTenths(P.age).toFixed(1)} on Feb 1 of the season`}; ${P.ht ? `${P.ht} cm (${ftIn(P.ht)})` : 'height unknown'}${P.wt ? `, ${P.wt} kg` : ''}. ${P.gp} game${P.gp === 1 ? '' : 's'} (${P.gs} start${P.gs === 1 ? '' : 's'}), ${minutes(P)} minutes, ${P.poss} possessions${P.min_all != null ? ' outside garbage time' : ''}${P.q ? '' : '; NOT QUALIFIED for the pools (needs 25% of team minutes and enough games), so his percentiles say where he would sit'}.`
+  const lines = [head, `Percentiles ${labels.length === 1 ? labels[0] : `by pool: ${labels.join(' | ')}`}. ${withinOne(L, row.season)} Rates ${perWord(per)}; values ${modeWord[values]}${values === 'adjusted' ? ' where the stat has it' : ''}.`]
   const notes = [withinOne(L, row.season)]
   if (!P.q) notes.push('NOT QUALIFIED for the pools (needs 25% of team minutes and enough games), so his percentiles say where he would sit.')
   if (!settleKnown) { notes.push(`Settle points for ${L.name} ${row.season} are not in the files yet, so no stat is marked low-sample: read each n with care.`); lines.push(notes[notes.length - 1]) }
@@ -473,7 +476,7 @@ async function leaderboard({ stat, league, season, position, values = 'adjusted'
     return { rank: offset + k + 1, id: P.id, name: P.name, team: tn.get(P.team) || P.team, position: P.pos, under_18: !!P.minor, value: r.value, shown: r.shown, sample: r.sample, low_sample: r.low_sample, percentile: r.percentile, pool: r.pool, qualified: !!P.q, url: pageUrl({ league: L.key, season: row.season, p: P.id }) }
   })
   const pools = [...new Set(rows.map((r) => r.pool).filter(Boolean))]
-  const head = `${label} leaders, ${L.name} ${row.season}, ${position === 'all' ? 'all positions' : `${position}s`}, ${modeWord[values]}${st.unit === 'per' ? `, ${perWord(per)}` : ''}; ${min_sample == null ? 'qualified players only' : `every player with a sample of ${min_sample} or more (qualified or not)`} (${list.length} players). Percentiles ${pools.length === 1 ? pools[0] : `by pool: ${pools.join(' | ')}`}. ${withinOne(L, row.season)}`
+  const head = `${label} leaders, ${L.name} ${row.season}, ${position === 'all' ? 'all positions' : `${position}s`}, ${values === 'adjusted' && !hasAdjusted(doc, i) ? 'raw (no schedule-adjusted version of this stat)' : modeWord[values]}${st.unit === 'per' ? `, ${perWord(per)}` : ''}; ${min_sample == null ? 'qualified players only' : `every player with a sample of ${min_sample} or more (qualified or not)`} (${list.length} players). Percentiles ${pools.length === 1 ? pools[0] : `by pool: ${pools.join(' | ')}`}. ${withinOne(L, row.season)}`
   return { text: [head, ...rows.map((r) => `${r.rank}. ${r.name}, ${r.team}${r.position ? ` (${r.position})` : ''}: ${r.shown}${r.sample != null ? ` on n ${r.sample}` : ''}${r.low_sample ? ' (low sample)' : ''}${r.percentile != null ? `, ${ordinal(r.percentile)} percentile` : ''}`), `Data through ${through(row)}. ${pageUrl({ view: 'leaders', league: L.key, season: row.season, stat: st.key })}`].join('\n'), structured: { stat: st.key, label, league: L.key, season: row.season, position, values, per, players: list.length, notes: [min_sample == null ? 'Qualified players only.' : `Every player with a sample of ${min_sample} or more (qualified or not).`, withinOne(L, row.season)], offset, ...(offset + rows.length < list.length ? { next_offset: offset + rows.length } : {}), rows, data_through: through(row) } }
 }
 

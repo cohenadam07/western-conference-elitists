@@ -86,7 +86,7 @@ function expected(L, doc, p, st, { pool, mode, per }) {
   else if (widened(doc, b)) lb = doc.pools.pos.widened_label
   else lb = doc.pools[adj ? 'pos' : 'raw'].label
   lb = lb.replace(/\{pos\}/g, String(b || 'player').toLowerCase())
-  if (!adj) lb = lb.replace('schedule-adjusted', 'raw')
+  if (!adj || !doc.players.some((x) => x.adj[i] != null)) lb = lb.replace('schedule-adjusted', 'raw')      // B306: a stat with no adjusted version is raw
   if (gt) lb = lb.replace(', raw', ', raw with garbage time')
   out.pool = lb
   // the file's number where it has one (no bucket: the all-positions pool, which the contract says it is)
@@ -291,6 +291,31 @@ test('every profile value, percentile, pool and flag is the file\'s, or the cont
   }
   console.log(`      ${checked} profile values held to the files across ${LS.length} league-seasons; ${worked} percentiles worked out as the page does`)
   assert.ok(checked > 100)
+})
+
+test('a zone percentage on a few attempts is flagged, and a stat with no adjusted version is not called adjusted (B305, B306)', { skip }, async () => {
+  for (const { L, s, doc } of LS.filter((x) => x.doc.tracked.c3_fg)) {
+    const { s: out, text } = await call('intl_leaderboard', { stat: 'c3_fg', league: L.key, season: s.season, limit: 100 })
+    for (const r of out.rows) { assert.equal(r.low_sample, r.sample < ZONE_SETTLE[L.key].c3_fg, `${r.name}, ${r.sample} corner threes`); assert.doesNotMatch(r.pool || '', /schedule-adjusted/) }
+    assert.match(text.split('\n')[0], /raw \(no schedule-adjusted version of this stat\)/)
+    assert.doesNotMatch(text, /, schedule-adjusted,/)
+  }
+  const { L, s } = LS[0]
+  for (const [stat, word] of [['pir', /raw \(no schedule/], ['pts', /positions, schedule-adjusted, per 75/]]) assert.match((await call('intl_leaderboard', { stat, league: L.key, season: s.season })).text, word)
+})
+
+test('minutes are the minutes played, draws show, a retired id opens the man it became', { skip }, async () => {
+  for (const { L, s, doc } of LS.filter((_, i) => i % 9 === 0)) {
+    const p = doc.players.find((x) => x.q)
+    const { s: out, text } = await call('intl_get_player_profile', { player: p.id, league: L.key, season: s.season })
+    assert.equal(out.player.minutes, p.min_all ?? p.min)
+    assert.ok(text.includes(`${p.min_all ?? p.min} minutes`))
+  }
+  for (const { L, s } of LS) for (const t of read(`${L.key}/${s.season}/teams`).teams.filter((x) => x.d)) {
+    const { s: out, text } = await call('intl_team_profile', { team: t.team, league: L.key, season: s.season })
+    assert.equal(out.team.d, t.d); assert.ok(text.includes(`: ${t.w}-${t.l}-${t.d}.`), text.slice(0, 120))
+  }
+  for (const [old, id] of Object.entries(read('people').moved || {}).slice(0, 5)) assert.equal((await call('intl_player_career', { player: old })).s.player.id, id)
 })
 
 test('a stat a season did not track is "not tracked", never zero', { skip }, async () => {
