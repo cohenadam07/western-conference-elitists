@@ -39,6 +39,7 @@ import namematch as NM
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PATH = os.path.join(HERE, "seed", "espn_aliases.json")
+PLAYOFF_PATH = os.path.join(HERE, "seed", "espn_playoff_only.json")
 
 
 def aliases(path=PATH):
@@ -46,6 +47,24 @@ def aliases(path=PATH):
     if not os.path.exists(path):
         return {}
     return {str(k): int(v["nba"]) for k, v in json.load(open(path)).items() if not str(k).startswith("_")}
+
+
+def playoff_only(season, idmap, unmapped, path=PLAYOFF_PATH):
+    """(idmap, unmapped) with the men who played only in that season's playoffs under their NBA ids (B409).
+
+    The cards are the regular season's, so such a man has none and no rule above can reach him: Ty Lawson's 96
+    minutes for Washington in the 2018 playoffs were "e4000", and nba.player_game_onoff gave them no player id.
+    Each is listed by hand in seed/espn_playoff_only.json with why the NBA id is his. An entry is used only where
+    the season has the ESPN id unmatched and no other ESPN id has the NBA id. A missing file is no entries."""
+    if not os.path.exists(path):
+        return idmap, unmapped
+    idmap, unmapped = dict(idmap), dict(unmapped)
+    taken = {str(n) for n in idmap.values()}
+    for e, v in json.load(open(path)).get(season, {}).items():
+        if e in unmapped and str(v["nba"]) not in taken:
+            idmap[e] = int(v["nba"])
+            del unmapped[e]
+    return idmap, unmapped
 
 
 def find_across_teams(matcher, pairs, taken=frozenset()):

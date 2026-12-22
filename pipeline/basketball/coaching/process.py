@@ -331,6 +331,7 @@ def process(season, workers=6, force=False, log=print):
     # ids
     year = int(season[:4])
     idmap, unmapped = map_ids(games, year, archive_players(season), espn_ids(), EA.aliases())
+    idmap, unmapped = EA.playoff_only(season, idmap, unmapped)       # B409: no card, his id is on file
     names = {}
     for x in games:
         for e, pl in x["players"].items():
