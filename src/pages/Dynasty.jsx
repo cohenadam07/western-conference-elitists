@@ -138,6 +138,15 @@ function bestLineup(players, slots) {
   return { lineup, total: lineup.reduce((a, l) => a + (l.player ? l.player.value : 0), 0) }
 }
 
+/* The line under a name: position, team, age, and the season it is from when that is not the one
+ * being played. The build lays this season's team, age and averages over the opening list
+ * (freshBoard in scripts/lib/dynasty-cards.mjs); a player it has no games for keeps his old line,
+ * and has to say so. A list the build never touched has no live season, so every line is labelled. */
+const assetLine = (p, live, sep = ' ') => {
+  const from = p.season ? (p.season !== live ? p.season : null) : p.rookie && live ? 'NO NBA GAMES YET' : null
+  return [p.pos, p.team, p.age ? `${p.age}Y` : null, from].filter(Boolean).join(sep)
+}
+
 const pctOf = (delta, rating) => (!rating || !delta ? 0 : (delta / (rating - delta)) * 100)
 
 function Chg({ delta, pct }) {
@@ -186,7 +195,7 @@ function Stat({ label, value, tone }) {
   )
 }
 
-function TicketCard({ p, slot, onPick, disabled }) {
+function TicketCard({ p, live, slot, onPick, disabled }) {
   const stat = (v, l) =>
     v == null ? null : (
       <span className="whitespace-nowrap">
@@ -224,12 +233,12 @@ function TicketCard({ p, slot, onPick, disabled }) {
       <div>
         <div className="text-[15px] leading-tight text-[var(--dyn-text)]">{p.name}</div>
         <div className="dyn-mono mt-1 text-[10px] tracking-wider text-[var(--dyn-dim)]">
-          {[p.pos, p.team, p.age ? `${p.age}Y` : null].filter(Boolean).join(' · ')}
+          {assetLine(p, live, ' · ')}
         </div>
       </div>
 
       <div className="dyn-mono flex flex-wrap justify-center gap-x-3 text-[11px] text-[var(--dyn-dim)]">
-        {stat(p.ppg, 'PTS')}{stat(p.rpg, 'REB')}{stat(p.apg, 'AST')}
+        {stat(p.ppg, 'PTS')}{stat(p.rpg, 'REB')}{stat(p.apg, 'AST')}{stat(p.gp, 'GP')}
       </div>
     </button>
   )
@@ -881,7 +890,7 @@ export default function Dynasty() {
                       </div>
                       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                         {lob.group.map((id) => (
-                          <TicketCard key={id} p={byId[String(id)] || { id, name: `#${id}` }}
+                          <TicketCard key={id} p={byId[String(id)] || { id, name: `#${id}` }} live={seed?.live_season}
                             slot={lobOrder.indexOf(String(id)) + 1}
                             disabled={lobBusy || meIn} onPick={() => lobPick(String(id))} />
                         ))}
@@ -1276,7 +1285,7 @@ export default function Dynasty() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] text-[var(--dyn-text)]">{pl.name}</span>
                       <span className="dyn-mono block text-[10px] tracking-wider text-[var(--dyn-faint)]">
-                        {symbolOf(pl.name)} · {[pl.pos, pl.team, pl.age ? `${pl.age}Y` : null].filter(Boolean).join(' ')}
+                        {symbolOf(pl.name)} · {assetLine(pl, seed?.live_season)}
                       </span>
                     </span>
                     <span className="dyn-mono text-[13px] text-[var(--dyn-text)]">{val(r.rating).toLocaleString()}</span>
@@ -1400,7 +1409,7 @@ export default function Dynasty() {
               <>
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                   {group.ids.map((id) => (
-                    <TicketCard key={id} p={byId[id] || { id, name: `#${id}` }}
+                    <TicketCard key={id} p={byId[id] || { id, name: `#${id}` }} live={seed?.live_season}
                       slot={order.indexOf(id) + 1} disabled={busy} onPick={() => pick(id)} />
                   ))}
                 </div>
@@ -1543,7 +1552,7 @@ export default function Dynasty() {
                           )}
                         </span>
                         <span className="dyn-mono block text-[10px] tracking-wider text-[var(--dyn-faint)]">
-                          {symbolOf(p.name || '')} · {[p.pos, p.team, p.age ? `${p.age}Y` : null].filter(Boolean).join(' ')}
+                          {symbolOf(p.name || '')} · {assetLine(p, seed?.live_season)}
                         </span>
                       </span>
                     </span>
@@ -1561,7 +1570,8 @@ export default function Dynasty() {
               The order is exactly how the market voted; only the spacing is curved. 24h compares
               against a snapshot taken once a day, so a fresh board reads flat until the market has
               a day behind it. Vol is how many books an asset has appeared in — a thin value is a
-              provisional one.
+              provisional one. Team, age and averages come from NBA Savant. A season beside a name means
+              he has not played in the current one, so that line is his last.
             </footer>
           </section>
 
