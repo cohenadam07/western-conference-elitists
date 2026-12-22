@@ -1,6 +1,8 @@
 """The coaching pages follow CBB Savant's own rules (B350, Dec 2026): D1 games only where a stat says so (B311),
 conference records from ESPN's standings (B319), LIU's two ESPN ids (B331) and the finals ESPN's day list leaves out
 (B332). Made-up games run through the real functions; each case that is a real game says so."""
+import gzip
+import importlib
 import json
 import os
 import sys
@@ -8,11 +10,14 @@ import tempfile
 import unittest
 from unittest import mock
 
+import pandas as pd
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..")]
 import cts as CT  # noqa: E402
 import espn_cbb as E  # noqa: E402
 import games as GM  # noqa: E402
+import tourney as TY  # noqa: E402
 
 BOX = dict(pts=70.0, fgm=25.0, fga=60.0, fg3m=5.0, fg3a=15.0, ftm=15.0, fta=20.0, oreb=10.0, dreb=25.0, ast=12.0, tov=10.0, stl=5.0, blk=2.0, pf=15.0)
 
@@ -131,6 +136,39 @@ class MissedFinals(unittest.TestCase):
     def test_a_season_short_of_its_tournaments_stops(self):
         with self.assertRaises(SystemExit):
             self.run_(1)
+
+
+class Tournaments(unittest.TestCase):
+    """tourney.py reads CBB Savant's own season tables: LIU's First Four of 2018 (B331) and the NIT games of March 14, 2017
+    (B332). The two games and their scores are real; the tables hold nothing else."""
+
+    def table(self, home, rows, teams):
+        d = os.path.join(home, "rebuilt", "2017-18")
+        os.makedirs(d)
+        pd.DataFrame(rows, columns=["gid", "date", "home", "away", "hs", "as_", "stype", "note", "confgame"]).to_pickle(os.path.join(d, "games.pkl"))
+        with open(os.path.join(d, "ids.json"), "w") as fh:
+            json.dump(dict(teams={t: dict(name=n, conf="19") for t, n in teams.items()}), fh)
+
+    def test_liu_is_one_school_in_the_bracket(self):
+        raw = dict(header=dict(competitions=[dict(competitors=[
+            dict(id=i, rank=16, team=dict(id=i, displayName=n)) for i, n in (("2515", "Radford Highlanders"), ("6446", "LIU Brooklyn Liu Brooklyn"))])]))
+        link = lambda n, s: (n, n, 16, s)  # noqa: E731
+        bracket = [dict(round="FF", region="East", ctx="", a=link("Radford Highlanders", 71), b=link("LIU Brooklyn", 61))]
+        with tempfile.TemporaryDirectory() as d:
+            self.table(d, [["401025856", "2018-03-13", "2515", "112358", 71, 61, 3, "MEN'S BASKETBALL CHAMPIONSHIP - EAST REGION - FIRST FOUR", False]],
+                       {"2515": "Radford Highlanders", "112358": "Long Island University Sharks"})
+            os.makedirs(os.path.join(d, "2017-18", "raw"))
+            with gzip.open(os.path.join(d, "2017-18", "raw", "401025856.json.gz"), "wt") as fh:
+                json.dump(raw, fh)
+            with mock.patch.object(TY, "REBUILT", os.path.join(d, "rebuilt")), mock.patch.object(TY, "RAW", d), mock.patch.object(TY, "bracket", lambda y: (bracket, "")):
+                got = TY.season_table(2018)[0]["teams"]
+        self.assertEqual({t: (v["seed"], v["result"], v["games"]) for t, v in got.items()},
+                         {"2515": (16, "FF", ["401025856"]), "112358": (16, "FF", ["401025856"])})
+
+    def test_it_reads_the_tables_the_build_was_given(self):
+        with mock.patch.dict(os.environ, {"COLLEGE_HOME": "/given"}):
+            self.assertEqual(importlib.reload(TY).REBUILT, os.path.join("/given", "rebuilt"))
+        importlib.reload(TY)
 
 
 if __name__ == "__main__":
