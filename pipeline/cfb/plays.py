@@ -215,8 +215,11 @@ def build_plays(y):
         d["has_part"] = d.play_id.isin(set(p.play_id))
     else:
         d["has_part"] = False
-    d = finish(d)
+    bf = RAW / "espn_cfb_team_box" / f"team_box_{y}.parquet"
+    tb = pd.read_parquet(bf) if bf.exists() else None
+    d = finish(d, tb)
     check_gains(d, y)
+    check_counts(d, tb, y)
     d.to_parquet(WORK / f"plays_{y}.parquet", index=False)
     return d
 
@@ -280,9 +283,86 @@ def check_gains(d, season):
     return past
 
 
-def finish(d):
+# ---------------------------------------------------------------- plays ESPN lists twice (B383)
+SAME_PLAY = ["game_id", "period", "secs_half", "off", "down", "dist", "ytg", "ptype", "yards", "text"]
+SAME_SNAP = ["game_id", "period", "off", "down", "dist", "ytg", "cat"]
+TWICE_SECS = 60                 # the second listing of a snap carries a clock within a minute of the first
+OVER_BOX = 5                    # a team is "over its box score" from 5 plays up
+OVER_BOX_SHARE = 0.03           # the most team-games of a season that may still be (2021 is the worst: 2.0%)
+
+
+def box_plays(tb):
+    """(game, team) -> rushing attempts plus throws in the team box score (college counts a sack as a rush)."""
+    if tb is None or not len(tb) or "rushingAttempts" not in tb.columns or "completionAttempts" not in tb.columns:
+        return pd.Series(dtype=float)
+    t = pd.DataFrame({"game_id": pd.to_numeric(tb.game_id), "off": pd.to_numeric(tb.team_id).astype(float),
+                      "n": pd.to_numeric(tb.rushingAttempts, errors="coerce")
+                      + pd.to_numeric(tb.completionAttempts.astype(str).str.extract(r"[-/](\d+)")[0], errors="coerce")})
+    s = t.drop_duplicates(["game_id", "off"]).set_index(["game_id", "off"]).n
+    return s[s >= 25]           # a box with nothing in it (Army-Navy 2025) says nothing
+
+
+def over_box(d, box):
+    """(game, team) -> how many more snaps the plays hold than the box score."""
+    s = d[d.cat.isin(["rush", "pass"]) & ~d.f_pen_noplay]
+    n = s.groupby(["game_id", "off"]).size()
+    return (n - box.reindex(n.index)).dropna()
+
+
+def drop_repeats(d, tb=None):
+    """Each play once. ESPN re-issues plays under new ids, sometimes a whole drive or game.
+    1. The same play word for word (SAME_PLAY) is one play, wherever it sits in the game.
+    2. Some games were logged by two crews: the same snap again, worded another way, the clock a few seconds off.
+       One fact is not enough there (a down is sometimes replayed), so it also takes a team at least OVER_BOX plays
+       over its box score, and no more go than it is over.
+    The copy that names the most men is kept."""
+    named = d[[c for c in ("passer", "rusher", "receiver", "sack1", "int_by", "tk1", "tk2", "pdef1", "kicker", "punter") if c in d.columns]]
+    order = pd.DataFrame({"i": np.arange(len(d)), "who": -named.notna().sum(axis=1).to_numpy(), "long": -d.text.fillna("").str.len().to_numpy()}, index=d.index)
+    real = (d.cat != "skip") & (d.text.fillna("") != "")
+    best = order[real].sort_values(["who", "i"]).index
+    gone = set(best[d.loc[best].duplicated(SAME_PLAY, keep="first")])
+    box = box_plays(tb)
+    if len(box):
+        k = d.drop(index=list(gone))
+        over = over_box(k, box)
+        over = over[over >= OVER_BOX]
+        kick = k.cat.isin(["punt", "fg", "kickoff"]) & k.game_id.isin(set(over.index.get_level_values(0)))
+        snap = k.cat.isin(["rush", "pass"]) & ~k.f_pen_noplay & pd.Series(pd.MultiIndex.from_frame(k[["game_id", "off"]]).isin(over.index), index=k.index)
+        s = k[(kick | snap) & (k.down >= 1) & k.ytg.notna() & k.secs_half.notna()]
+        s = s.assign(gain=s.yards.where(s.cat.isin(["rush", "pass"]), 0.0).fillna(-999.0)).join(order).sort_values(["who", "long", "i"])
+        left = over.to_dict()
+        for _, x in s.groupby(SAME_SNAP + ["gain"], sort=True):
+            kept = []
+            for r in x.itertuples():
+                key = (r.game_id, r.off)
+                if any(abs(r.secs_half - c) <= TWICE_SECS for c in kept) and (r.cat not in ("rush", "pass") or left.get(key, 0) > 0):
+                    gone.add(r.Index)
+                    if r.cat in ("rush", "pass"):
+                        left[key] -= 1
+                else:
+                    kept.append(r.secs_half)
+    return d.drop(index=list(gone)).reset_index(drop=True) if gone else d
+
+
+def check_counts(d, tb, season):
+    """The gate on repeats: names every team still over its box score, and stops the build when they are many."""
+    box = box_plays(tb)
+    if not len(box):
+        return []
+    over = over_box(d, box)
+    bad = over[over >= OVER_BOX].sort_values(ascending=False)
+    if len(bad):
+        print(f"{season}: {len(bad)} of {len(over)} team-games hold {OVER_BOX}+ plays more than the box score: "
+              + ", ".join(f"{int(g)}/{int(t)} +{int(v)}" for (g, t), v in bad.items()), flush=True)
+    if len(bad) > max(4, OVER_BOX_SHARE * len(over)):
+        raise SystemExit(f"{season}: {len(bad)} of {len(over)} team-games run past their box score: plays are listed twice")
+    return bad
+
+
+def finish(d, tb=None):
     """Category, text flags, points and next score. Shared by the release route (build_plays)
-    and the ESPN route (espn_feed), so the two cannot drift apart."""
+    and the ESPN route (espn_feed), so the two cannot drift apart. tb: the season's team box scores."""
+    d = d.reset_index(drop=True)
     # ---- play category ------------------------------------------------------
     t = d.ptype
     cat = np.full(len(d), "other", dtype=object)
@@ -295,7 +375,8 @@ def finish(d):
     cat[scrim & d.f_pass.to_numpy()] = "pass"          # dropbacks: attempts + sacks
     cat[(t == "Penalty").to_numpy() & scrim] = "penalty"
     d["cat"] = cat
-    d = gains(d)
+    d = drop_repeats(gains(d), tb)
+    t = d.ptype
     txt = d.text.fillna("").str.lower()
     d["f_spike"] = txt.str.contains("spike", regex=False) & (d.cat == "pass")
     d["f_kneel"] = d.f_kneel | (txt.str.contains("kneel", regex=False) & (d.cat == "rush"))

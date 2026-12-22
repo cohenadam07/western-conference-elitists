@@ -27,7 +27,7 @@ def frame(rows):
     out = []
     for i, r in enumerate(dict(r) for r in rows):
         x = dict(game_id=1, play_id=i + 1, season=2026, week=1, season_type=2, period=1, half=1, off=10.0, deff=20.0,
-                 down=3.0, dist=8.0, ytg=50.0, ptype="Rush", text="", yards=0)
+                 down=3.0, dist=8.0, ytg=50.0, secs_half=float(1800 - i), ptype="Rush", text="", yards=0)
         x.update({f: False for f in FLAGS})
         for f in r.pop("flags", ()):
             x["f_" + f] = True
@@ -105,6 +105,46 @@ class Gains(unittest.TestCase):
             P.check_gains(d.assign(yards=d.stat_yards), 2026)
         with self.assertRaises(SystemExit):
             P.check_gains(d.assign(ytg=5.0), 2026)                         # most plays longer than the field
+
+
+def drive(n, start=900, **over):
+    """n different snaps, 25 seconds apart."""
+    return [dict(RUN, down=float(1 + i % 3), dist=float(10 - i % 3), ytg=float(80 - i), yards=i % 7, secs_half=float(start - 25 * i),
+                 text=f"D Four run for {i % 7} yds to the HOM {20 + i}", rusher=4.0, **over) for i in range(n)]
+
+
+def box(rushes, throws, game=1, team=10):
+    return pd.DataFrame([dict(game_id=game, team_id=team, rushingAttempts=str(rushes), completionAttempts=f"9-{throws}")])
+
+
+class Repeats(unittest.TestCase):
+    def test_the_same_play_under_two_ids_is_one_play(self):
+        rows = drive(30)
+        d = finished(rows + rows[4:12] + rows[4:12])                       # a drive ESPN lists three times, out of order
+        self.assertEqual(len(d), 30)
+        self.assertEqual(d.yards.sum(), sum(r["yards"] for r in rows))
+
+    def test_the_copy_that_names_the_men_is_kept(self):
+        rows = drive(3)
+        d = finished([dict(rows[0], rusher=np.nan)] + rows)
+        self.assertEqual((len(d), d.rusher.tolist()), (3, [4.0] * 3))
+
+    def test_a_game_two_crews_logged_is_brought_back_to_its_box_score(self):
+        rows = drive(30)
+        again = [dict(r, secs_half=r["secs_half"] - 4, text=r["text"] + " tackled by E Five", play_id=500 + i) for i, r in enumerate(rows[:8])]
+        self.assertEqual(len(P.finish(frame(rows + again), box(21, 9))), 30)
+        # a down played twice is no repeat while the team is not over its box score
+        self.assertEqual(len(P.finish(frame(rows + again[:2]), box(23, 9))), 32)
+        self.assertEqual(len(P.finish(frame(rows + again))), 38)           # and without a box nothing says which it is
+
+    def test_the_gate_stops_a_season_with_games_listed_twice(self):
+        rows = [dict(r, game_id=g) for g in range(1, 9) for r in drive(30)]
+        d = P.finish(frame(rows))
+        right = pd.concat([box(21, 9, g) for g in range(1, 9)])
+        self.assertEqual(len(P.check_counts(d, right, 2026)), 0)
+        with self.assertRaises(SystemExit):
+            P.check_counts(d, pd.concat([box(16, 9, g) for g in range(1, 9)]), 2026)
+        self.assertEqual(len(P.check_counts(d, box(0, 0), 2026)), 0)       # an empty box score is no evidence
 
 
 if __name__ == "__main__":
