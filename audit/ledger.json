@@ -853,6 +853,24 @@
    "bugs": [
     "B375"
    ]
+  },
+  {
+   "id": "Contract tab and connector: league rank and rank at his position by salary",
+   "definition": "One more than the number of men paid more this season, so equal salaries share the best rank. Pool: every 2026-27 salary on file that is not dead money or a two-way, and the same at his position on NBA Savant.",
+   "covers": "2026-27, 439 salaries on Dec 21 2026",
+   "inputs": "contracts_current.json",
+   "second_calc": "test_deals.py counts the men paid more, one by one, for every player",
+   "totals": "125 league ranks and 68 position ranks move, all up, the pools stay the same size",
+   "cases": "pipeline/basketball/contracts/test_deals.py; Devin Booker 9th to 7th",
+   "outside": "none",
+   "gate": "test_deals.py in npm run check:bug-squash",
+   "checks": [
+    "pipeline/basketball/contracts/test_deals.py",
+    "pipeline/basketball/contracts/deals.py"
+   ],
+   "bugs": [
+    "B378"
+   ]
   }
   ]
 }

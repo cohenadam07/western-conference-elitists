@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from cba_engine import Engine  # noqa: E402
 from cba_rules import RULES  # noqa: E402
+import deals  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 OUT = os.path.join(REPO, 'public', 'contracts')
@@ -219,11 +220,11 @@ def ranks():
     for i, v in rows:
         tot[i] += v
     order = sorted(tot.items(), key=lambda x: -x[1])
-    league = {i: k + 1 for k, (i, _) in enumerate(order)}
+    league = deals.ranks(order)                 # equal salaries share the best rank (B378)
     pos = defaultdict(list)
     for i, v in order:
-        pos[(SAV.get(i) or {}).get('pos')].append(i)
-    at_pos = {i: (lst.index(i) + 1, len(lst), p) for p, lst in pos.items() if p for i in lst}
+        pos[(SAV.get(i) or {}).get('pos')].append((i, v))
+    at_pos = {i: (k, len(lst), p) for p, lst in pos.items() if p for i, k in deals.ranks(lst).items()}
     return tot, league, len(order), at_pos
 
 
