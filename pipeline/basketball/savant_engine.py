@@ -847,8 +847,11 @@ def build_one_season(season, current=None, qualify=None):
                 mpg=round((r.get("min", 0) or 0) / gp, 1),
             )
 
-    # defl: deflections / 75 — LeagueHustleStatsPlayer has no LastNGames support, season only
+    # defl: deflections / 75 — LeagueHustleStatsPlayer has no LastNGames support, season only. The NBA's 2015-16 table is
+    # a stub (223 deflections for the league, 30,000 to 43,000 in a full season), so it starts in 2016-17 (B405).
     try:
+        if season < C.since_of(next(m for m in C.METRICS if m["key"] == "defl")):
+            raise LookupError("not tracked this season")
         fh_ = C.FIELD_MAP["hustle"]
         hu = load_hustle(season)
         for pid, r in hu.iterrows():

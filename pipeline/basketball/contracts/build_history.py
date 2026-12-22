@@ -31,6 +31,7 @@ from diskguard import guard  # noqa: E402
 import bender  # noqa: E402
 import test40  # noqa: E402
 import br_crosswalk  # noqa: E402
+import player_ids  # noqa: E402
 import season_end  # noqa: E402
 from cba_engine import Engine  # noqa: E402
 
@@ -321,7 +322,8 @@ def main():
             report_c[(s, tag)] += 1
     dead_money_labels(out, played)
     reasons(out)
-    nba_ids(out, cur)
+    nba_ids(out, cur, played_seasons())
+    ids_gate(out)
     json.dump({'built': 'build_history.py', 'rows': out,
                'espn_unplaced': [dict(v, br_id=b, season=s) for (b, s), v in sorted(UNPLACED.items())]},
               open(os.path.join(DATA, 'salaries_history.json'), 'w'))
@@ -594,15 +596,51 @@ def one_id(rows):
     return moved
 
 
-def nba_ids(rows, cur):
+def played_seasons():
+    """Basketball-Reference id -> {(season, franchise)} he played for, 1979-80 on (GM Savant's copy of the season totals)."""
+    out = defaultdict(set)
+    for y in range(1980, 2027):
+        for brid, tm, *_ in json.load(gzip.open(f'{GM}/facts/totals_{y}.json.gz')):
+            if tm not in ('TOT', '2TM', '3TM', '4TM', '5TM'):
+                out[brid].add((season_label(y), franchise_br(tm)))
+    return out
+
+
+def totals_names():
+    """Basketball-Reference id -> name, from the same season totals."""
+    return {b: n for y in range(1980, 2027) for b, _, _, n, *_ in json.load(gzip.open(f'{GM}/facts/totals_{y}.json.gz'))}
+
+
+def nba_ids(rows, cur, played, names=None):
+    """Each row's NBA id (player_ids.py: names propose, his seasons and teams decide). -> {br_id: how it was found}"""
+    for m in json.load(open(os.path.join(DATA, 'unlinked_salaries.json')))['moved_rows']:       # another man's row (B375)
+        for r in rows:
+            if (r['br_id'], r['season'], r['team']) == (m['from'], m['season'], m['team']):
+                r['br_id'] = m['to']
+    names = totals_names() if names is None else names
+    for r, b in player_ids.namesakes_rows(rows, played, names):                                  # and every namesake's (B375)
+        r['br_id'], r['player'] = b, names[b]
     moved = one_id(rows)
-    idx = dict(moved)
+    exact = lambda b, n: (lambda c: c if isinstance(c, int) else None)(br_crosswalk.canonical_id(b, n))
+    M = player_ids.Matcher(player_ids.nba_names(), player_ids.season_teams(franchise_br), moved,
+                           {c['br_id']: c['nba_id'] for c in cur if c.get('br_id') and c.get('nba_id')}, exact)
+    idx, how = {}, {}
     for r in rows:
         b = r['br_id']
         if b not in idx:
-            c = br_crosswalk.canonical_id(b, r['player'] or '')
-            idx[b] = c if isinstance(c, int) else None
-        r['nba_id'] = idx[b]
+            mine = defaultdict(set)
+            for s, f in played.get(b, ()):
+                mine[s].add(f)
+            idx[b], how[b] = M.find(b, r['player'] or '', mine)
+    # salary rows kept under a name alone ("name:michael sweetney") join the player who has that id when he played for that
+    # team that season and has no row there: one man, one record
+    holder = {i: b for b, i in idx.items() if i is not None and not str(b).startswith('name:')}
+    have = {(r['br_id'], r['season'], r['team']) for r in rows}
+    for r in rows:
+        b = holder.get(idx[r['br_id']]) if str(r['br_id']).startswith('name:') else None
+        if b and (r['season'], r['team']) in played.get(b, ()) and (b, r['season'], r['team']) not in have:
+            r['br_id'] = b
+            have.add((b, r['season'], r['team']))
     # one NBA id, one player: where two keys find the same id by name (a salary never matched to a Basketball-Reference
     # id, or a namesake: the two Marcus Thorntons), the Basketball-Reference id with the most seasons keeps it and the
     # other stays unlinked (its salary still counts in its team's payroll)
@@ -617,9 +655,25 @@ def nba_ids(rows, cur):
             keep = max(bs, key=lambda b: (not str(b).startswith('name:'), n[b], b))
             for b in bs:
                 if b != keep:
-                    idx[b] = None
+                    idx[b], how[b] = None, f'{keep} has that id'
     for r in rows:
         r['nba_id'] = idx[r['br_id']]
+    return how
+
+
+def smallest_minimum(season):
+    """The 0-years minimum of a season, or None where no scale is on file."""
+    return ((TH.get(season, {}).get('minimum_scale') or {}).get('yos') or {}).get('0')
+
+
+def ids_gate(rows):
+    """B375: a salary over the minimum with no NBA id is a man missing wherever an id is used (Jimmy Butler, 15 seasons).
+    Stops the build unless data/unlinked_salaries.json lists it, with why."""
+    known = json.load(open(os.path.join(DATA, 'unlinked_salaries.json')))['keys']
+    new = player_ids.new_unlinked(rows, smallest_minimum, known)
+    if new:
+        sys.exit(f'STOPPED: {len(new)} salaries over the minimum with no NBA id (B375), not in data/unlinked_salaries.json: '
+                 + '; '.join(f'{k} {s}' for k, s in new[:20]))
 
 
 def coverage_report(rows, played):
@@ -663,13 +717,28 @@ def two_way_set():
 from tax_bills import ESTIMATE, tax_bill  # noqa: E402,F401  (B40's one rule; fill_tax_bills.py uses it too)
 
 
+def salaried(rows):
+    """{(br id, season)} with a salary on some team's list."""
+    return {(r['br_id'], r['season']) for r in rows if r['cap_hit']}
+
+
+def coverage_fields(s, rs, rost, any_sal):
+    """A team-season's counts of players with a salary. rs: its salary rows; rost: who played for it.
+    complete = every player who played for the team has a salary on file that season (on this team's list or, traded
+    mid-season, on another's); two-way players with no figure are left out (not in Team Salary)."""
+    two = {b for b in rost if (b, s) in two_way_set() and (b, s) not in any_sal}
+    counted = rost - two
+    share = len({b for b in counted if (b, s) in any_sal}) / len(counted) if counted else 0
+    return {'players_with_salary': len({r['br_id'] for r in rs if r['cap_hit']}), 'roster': len(rost),
+            'two_way_players_no_figure': len(two), 'roster_share_with_salary': round(share, 3),
+            'coverage': 'complete' if share >= 0.999 else 'partial',
+            'dead_money_rows': sum(1 for r in rs if r['br_id'] not in rost)}
+
+
 def team_seasons(rows, roster):
-    by = defaultdict(list)
-    any_sal = set()
+    by, any_sal = defaultdict(list), salaried(rows)
     for r in rows:
         by[(r['season'], r['team'])].append(r)
-        if r['cap_hit']:
-            any_sal.add((r['br_id'], r['season']))
     out = {}
     over_tax = defaultdict(dict)
     rep_lists = json.load(open(os.path.join(DATA, 'reported_taxpayers.json')))['seasons']
@@ -687,15 +756,8 @@ def team_seasons(rows, roster):
         listed_ts = sum(r['cap_hit'] or 0 for r in rs if not r.get('amnesty') and not r.get('excluded'))
         se = end.get((s, f))
         ts = se['team_salary'] if se else listed_ts
-        listed = {r['br_id'] for r in rs if r['cap_hit']}
-        rost = roster.get((s, f), set())
+        cov = coverage_fields(s, rs, roster.get((s, f), set()), any_sal)
         ver = sum(1 for r in rs if r['verification'] in ('two_source', 'rule_confirmed'))
-        # complete = every player who played for the team has a salary on file that season (on this team's list or,
-        # traded mid-season, on another's); two-way players with no figure are left out (not in Team Salary)
-        two = {b for b in rost if (b, s) in two_way_set() and (b, s) not in any_sal}
-        counted = rost - two
-        share = len({b for b in counted if (b, s) in any_sal}) / len(counted) if counted else 0
-        status = 'complete' if share >= 0.999 else 'partial'
         line = E.team_line(s, ts) if TH[s]['salary_cap']['value'] else None
         pp = [paid_tax(f, f'{int(s[:4]) - k}-{str(int(s[:4]) - k + 1)[2:]}') for k in range(4, 0, -1)]
         prior = [x for x, _ in pp]
@@ -718,10 +780,8 @@ def team_seasons(rows, roster):
                            'two_way_converted': se['two_way_converted'] if se else [],
                            'tax_adjustments': se['tax_adjustments'] if se else [],
                            'moved_in': se['moved_in'] if se else [], 'moved_out': se['moved_out'] if se else [],
-                           'players_with_salary': len(listed),
-                           'roster': len(rost), 'two_way_players_no_figure': len(two),
-                           'roster_share_with_salary': round(share, 3), 'verified_rows': ver,
-                           'coverage': status, 'line': line.value if line else None,
+                           **{k: cov[k] for k in ('players_with_salary', 'roster', 'two_way_players_no_figure', 'roster_share_with_salary')},
+                           'verified_rows': ver, 'coverage': cov['coverage'], 'line': line.value if line else None,
                            'tax_owed': tax.value if tax else None, 'tax_rules': tax.rules if tax else None,
                            'repeater': (tax.detail or {}).get('repeater') if tax else None,
                            'repeater_basis': rep_basis if tax and (tax.detail or {}).get('repeater') is not None else None,
@@ -729,7 +789,7 @@ def team_seasons(rows, roster):
                            'reported_bill': (rl.get('bills') or {}).get(f) if rl else None,
                            'reported_source': (rl.get('bills_source') if f in (rl.get('bills') or {}) and rl.get('bills_source') else rl.get('source')) if rl else None,
                            'tax_bill': bill, 'tax_bill_basis': bill_basis,
-                           'dead_money_rows': sum(1 for r in rs if r['br_id'] not in rost),
+                           'dead_money_rows': cov['dead_money_rows'],
                            'timing_rules': ['tax_last_game_1999' if s < '2005-06' else 'tax_last_game_2005' if s < '2011-12' else 'tax_last_game_2011' if s < '2017-18' else 'tax_last_game_2017' if s < '2023-24' else 'tax_team_salary'],
                            'note': 'Team Salary at the start of the team\'s last regular-season game: salaries on file (cap hits where ESPN has them) placed with the team holding each contract then, by GM Savant\'s transaction ledger; waived players stay as dead money. Partial seasons understate it.'}
     json.dump({'teams': out}, open(os.path.join(DATA, 'team_payroll_history.json'), 'w'))
