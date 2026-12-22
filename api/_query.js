@@ -35,7 +35,7 @@ import { READ_ONLY, SavantError, day, miss, norm, ordinal } from './_core.js'
 import * as nbaMod from './_basketball.js'
 import * as nflMod from './_football.js'
 import { parsePosition as nflPosition } from './_football-lists.js'
-import { extCells, loadExtSeason, wholeAge } from './_basketball-ext.js'
+import { RANGE_NOTE, extCells, loadExtSeason, rangeOf, rangeText, wholeAge } from './_basketball-ext.js'
 import { salariesOf } from './_contract.js'
 
 export const MAX_SEASONS = 10
@@ -81,7 +81,7 @@ const nba = {
   parseSeason: (input, meta) => nbaMod.parseSeason(input, meta),
   year: nbaYear,
   metrics(meta) {
-    return meta.metrics.map((m) => ({ key: m.key, label: m.label, group: m.group, unit: m.unit, lower: !!m.lowerIsBetter, neutral: !!m.neutral, since: nbaYear(m.ext ? (m.first || m.since) : m.since), sinceText: m.ext ? (m.first || m.since) : m.since, ext: !!m.ext, lowSampleBelow: m.lowSampleBelow || null, positions: null }))
+    return meta.metrics.map((m) => ({ key: m.key, label: m.label, group: m.group, unit: m.unit, lower: !!m.lowerIsBetter, neutral: !!m.neutral, since: nbaYear(m.ext ? (m.first || m.since) : m.since), sinceText: m.ext ? (m.first || m.since) : m.since, ext: !!m.ext, lowSampleBelow: m.lowSampleBelow || null, band: m.band || null, positions: null }))
   },
   position(input) {
     const q = norm(input)
@@ -110,7 +110,7 @@ const nba = {
       const c = s.ext && s.ext.get(String(r.id))
       const x = c && c[m.key]
       if (!x || miss(x[0])) return null
-      return [x[0], x[1] ?? null, x[2] ?? null, x[3] != null && !!m.lowSampleBelow && x[3] < m.lowSampleBelow]
+      return [x[0], x[1] ?? null, x[2] ?? null, x[3] != null && !!m.lowSampleBelow && x[3] < m.lowSampleBelow, ...(m.band ? [x[5]] : [])]   // [4]: half its 90% range (RAPM)
     }
     const x = r.m && r.m[m.key]
     if (!x || miss(x[0])) return null
@@ -453,6 +453,7 @@ export async function query(args = {}) {
     if (!c) return { value: null, display: ds.year(row.season) < m.since ? 'not tracked' : '—' }
     const out = { value: c[0], display: ds.display(m, c[0], c), low_sample: !!c[3] }
     for (const pool of Object.keys(ds.pools)) out[`pct_${pool}`] = c[ds.slot(pool)]
+    if (m.band && rangeOf(c[0], c[4])) out.range_90 = rangeOf(c[0], c[4])
     return out
   }
   const scopeWords = [
@@ -575,10 +576,11 @@ export async function query(args = {}) {
     where.length ? `Filters: ${whereWords.join('; ')}.` : 'No filters.',
     `${rows.length} player-seasons match; sorted by ${sortSpec.label}${sortSpec.on === 'percentile' ? ` percentile ${ds.pools[sortSpec.pool]}` : ''} (${sortSpec.order})${top.length < rows.length ? `, top ${top.length} shown` : ''}.`,
     '',
-    ...shaped.slice(0, TEXT_ROWS).map((x) => `${x.rank}. ${x.name} (${[x.team, x.position, seasons.length > 1 ? x.season : null, x.age != null ? `age ${x.age}` : null].filter(Boolean).join(', ')}${x.qualified ? '' : ', not qualified'}): ${fieldCols.filter((f) => f !== 'age').map((f) => `${f} ${x[f]}`).concat(cols.map((m) => { const c = x.stats[m.key]; return `${m.label} ${c.display}${c.value != null ? pctWords(c) : ''}${c.low_sample ? '*' : ''}` })).join('; ')}`),
+    ...shaped.slice(0, TEXT_ROWS).map((x) => `${x.rank}. ${x.name} (${[x.team, x.position, seasons.length > 1 ? x.season : null, x.age != null ? `age ${x.age}` : null].filter(Boolean).join(', ')}${x.qualified ? '' : ', not qualified'}): ${fieldCols.filter((f) => f !== 'age').map((f) => `${f} ${x[f]}`).concat(cols.map((m) => { const c = x.stats[m.key]; return `${m.label} ${c.display}${rangeText(c.range_90)}${c.value != null ? pctWords(c) : ''}${c.low_sample ? '*' : ''}` })).join('; ')}`),
     ...(shaped.length > TEXT_ROWS ? [`… ${shaped.length - TEXT_ROWS} more rows in the structured result.`] : []),
     '',
     `Percentiles shown are ${ds.pools[shownPool]}${poolExample ? ` (the first row's pool: ${poolExample})` : ''}; each row's structured stats carry ${Object.keys(ds.pools).map((p) => `pct_${p}`).join(' and ')}. * = below the stat's stabilization threshold (low sample).`,
+    ...(shaped.some((x) => Object.values(x.stats).some((c) => c.range_90)) ? [RANGE_NOTE] : []),
     ...notes,
     ...(urlNote ? [urlNote] : []),
     `Pages: ${meta.page}`,

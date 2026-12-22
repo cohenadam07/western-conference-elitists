@@ -53,8 +53,8 @@ SKIP = {"mpg", "minshare", "avail", "tp3a", "fta", "asttov", "syn", "tech", "wpa
         "minsd", "gssd", "floor", "ceil", "per", "ws48", "bpm", "obpm", "dbpm", "vorp",
         # RAPM is already pulled toward average and its 3-year seasons overlap: its thresholds come from the fit
         # (research/rapm/settle.py)
-        "rapm", "orapm", "drapm", "rapm3", "orapm3", "drapm3",
-        "rapm_moe", "orapm_moe", "drapm_moe", "rapm3_moe", "orapm3_moe", "drapm3_moe"}
+        "rapm1", "orapm1", "drapm1", "rapm3", "orapm3", "drapm3",
+        "rapm1_moe", "orapm1_moe", "drapm1_moe", "rapm3_moe", "orapm3_moe", "drapm3_moe"}
 K_GRID = SP.K_GRID
 
 

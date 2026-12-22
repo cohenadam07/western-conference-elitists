@@ -1039,7 +1039,7 @@ def logs_pass(season, players, live=False):
 
 
 # ===================================================================== RAPM (rapm.py)
-RAPM_KEYS = {"season_fit": ("rapm", "orapm", "drapm"), "rapm3": ("rapm3", "orapm3", "drapm3")}
+RAPM_KEYS = {"season_fit": ("rapm1", "orapm1", "drapm1"), "rapm3": ("rapm3", "orapm3", "drapm3")}
 
 
 def rapm_pass(season, players, doc):

@@ -432,13 +432,13 @@ EXT_METRICS = [
       RAPM_SRC + " 2005-06 on (three seasons back to 2003-04).",
       RAPM_RANGE + " Hatched under 4,000 possessions across the three seasons, where less than half of the spread between players is settled. " + RAPM_TEAM,
       "output", beside="vorp", band="rapm3_moe"),
-    M("rapm", "Season RAPM", "val", "Adjusted plus-minus", "snum", 3000, False, "rapm", False, "2003-04",
+    M("rapm1", "Season RAPM", "val", "Adjusted plus-minus", "snum", 3000, False, "rapm", False, "2003-04",
       "How much he moves his team's score per 100 possessions once every teammate and opponent he shared the floor with is accounted "
       "for, from this season alone. On/off compares his team with him and without him; this also asks who else was out there. One "
       "season is a short look: the range is wide, and 3-year RAPM is the steadier number.",
       "Season RAPM = offense + defense. " + RAPM_HOW, RAPM_SRC + " 2003-04 on (2002-03's play-by-play is too thin: 69% of its games pass).",
       RAPM_RANGE + " Hatched under 3,000 possessions, where less than half of the spread between players is settled. " + RAPM_TEAM,
-      "output", beside="vorp", band="rapm_moe"),
+      "output", beside="vorp", band="rapm1_moe"),
     M("orapm3", "3-year RAPM: offense", "val", "Adjusted plus-minus", "snum", 3000, False, "rapm", False, "2005-06",
       "The offensive half of 3-year RAPM: how many more points per 100 possessions his team scores because he is on the floor.",
       "The offense part of the same regression. Offense + defense = 3-year RAPM.", RAPM_SRC + " 2005-06 on.",
@@ -448,15 +448,15 @@ EXT_METRICS = [
       "Positive is good.", "The defense part of the same regression, with the sign turned so a positive number means fewer points allowed.",
       RAPM_SRC + " 2005-06 on.", RAPM_RANGE + " Hatched under 7,000 defensive possessions across the three seasons: defense is "
       "harder to pin on one player than offense.", band="drapm3_moe"),
-    M("orapm", "Season RAPM: offense", "val", "Adjusted plus-minus", "snum", 2100, False, "rapm", False, "2003-04",
+    M("orapm1", "Season RAPM: offense", "val", "Adjusted plus-minus", "snum", 2100, False, "rapm", False, "2003-04",
       "The offensive half of this season's RAPM: how many more points per 100 possessions his team scores because he is on the floor.",
       "The offense part of the same regression. Offense + defense = Season RAPM.", RAPM_SRC + " 2003-04 on.",
-      RAPM_RANGE + " Hatched under 2,100 offensive possessions.", band="orapm_moe"),
-    M("drapm", "Season RAPM: defense", "val", "Adjusted plus-minus", "snum", 7000, False, "rapm", False, "2003-04",
+      RAPM_RANGE + " Hatched under 2,100 offensive possessions.", band="orapm1_moe"),
+    M("drapm1", "Season RAPM: defense", "val", "Adjusted plus-minus", "snum", 7000, False, "rapm", False, "2003-04",
       "The defensive half of this season's RAPM: how many fewer points per 100 possessions opponents score because he is on the floor. "
       "Positive is good.", "The defense part of the same regression, with the sign turned so a positive number means fewer points allowed.",
       RAPM_SRC + " 2003-04 on.", RAPM_RANGE + " Always hatched: it needs about 7,000 defensive possessions to settle and nobody plays "
-      "that many in one season. Read the 3-year number.", band="drapm_moe"),
+      "that many in one season. Read the 3-year number.", band="drapm1_moe"),
     M("rapm3_moe", "3-year RAPM: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2005-06",
       "Half the width of the 90% range around 3-year RAPM: the range is the value plus or minus this.",
       "1.645 × the model's standard error for his number.", RAPM_SRC, RAPM_RANGE, scope="data"),
@@ -466,13 +466,13 @@ EXT_METRICS = [
     M("drapm3_moe", "3-year RAPM defense: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2005-06",
       "Half the width of the 90% range around 3-year RAPM: defense: the range is the value plus or minus this.",
       "1.645 × the model's standard error for his number.", RAPM_SRC, RAPM_RANGE, scope="data"),
-    M("rapm_moe", "Season RAPM: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2003-04",
+    M("rapm1_moe", "Season RAPM: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2003-04",
       "Half the width of the 90% range around Season RAPM: the range is the value plus or minus this.",
       "1.645 × the model's standard error for his number.", RAPM_SRC, RAPM_RANGE, scope="data"),
-    M("orapm_moe", "Season RAPM offense: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2003-04",
+    M("orapm1_moe", "Season RAPM offense: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2003-04",
       "Half the width of the 90% range around Season RAPM: offense: the range is the value plus or minus this.",
       "1.645 × the model's standard error for his number.", RAPM_SRC, RAPM_RANGE, scope="data"),
-    M("drapm_moe", "Season RAPM defense: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2003-04",
+    M("drapm1_moe", "Season RAPM defense: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2003-04",
       "Half the width of the 90% range around Season RAPM: defense: the range is the value plus or minus this.",
       "1.645 × the model's standard error for his number.", RAPM_SRC, RAPM_RANGE, scope="data"),
     M("wpa", "Win probability added", "val", "Win probability & leverage", "snum", 0, False, "pbp", False, "2017-18",
@@ -822,7 +822,7 @@ for _m in EXT_METRICS:
 WITHHELD_WHY = {"swr": "The NBA published switches as zero in every game this season, so there is nothing to show."}
 # The season in progress, when a check on the nightly fit fails and no published number is there to keep (rapm_live.py).
 RAPM_WHY = "RAPM is not shown this season yet: it is held back until its nightly fit passes every check."
-WITHHELD_WHY.update({k: RAPM_WHY for k in ("rapm", "orapm", "drapm", "rapm3", "orapm3", "drapm3", "rapm_moe", "orapm_moe", "drapm_moe",
+WITHHELD_WHY.update({k: RAPM_WHY for k in ("rapm1", "orapm1", "drapm1", "rapm3", "orapm3", "drapm3", "rapm1_moe", "orapm1_moe", "drapm1_moe",
                                            "rapm3_moe", "orapm3_moe", "drapm3_moe")})
 WITHHELD_DEFAULT = "The NBA published no values for this stat this season."
 WITHHELD_LIVE = "The NBA has published no values for this stat yet this season."

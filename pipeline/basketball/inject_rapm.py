@@ -70,7 +70,7 @@ def main():
             pdoc = json.load(open(pp))
             n = inject(season, doc, pdoc, players, seed)
             XFL.write(pp, pdoc)
-            have = sum(1 for p in players if p.get("qualified") and (((doc["players"].get(str(p["id"])) or {}).get("season") or [None] * len(XFL.KEYS))[XFL.KEYS.index("rapm")]))
+            have = sum(1 for p in players if p.get("qualified") and (((doc["players"].get(str(p["id"])) or {}).get("season") or [None] * len(XFL.KEYS))[XFL.KEYS.index("rapm1")]))
             print(f"  {season}: RAPM on {n} players; {have} of {sum(1 for p in players if p.get('qualified'))} qualified")
         XFL.write(XFL.season_path(public, season), doc)
     print(f"  withheld.json: {XFL.write_withheld(public, live)} seasons")

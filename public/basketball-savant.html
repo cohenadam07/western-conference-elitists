@@ -5252,23 +5252,6 @@ const CFG  = {
       "band": "rapm3_moe"
     },
     {
-      "key": "rapm",
-      "label": "Season RAPM",
-      "group": "val",
-      "sub": "Adjusted plus-minus",
-      "layer": "output",
-      "unit": "snum",
-      "thr": 3000,
-      "lower": false,
-      "tier": 2,
-      "since": "1996-97",
-      "first": "2003-04",
-      "win": false,
-      "ext": true,
-      "beside": "vorp",
-      "band": "rapm_moe"
-    },
-    {
       "key": "orapm3",
       "label": "3-year RAPM: offense",
       "group": "val",
@@ -5301,7 +5284,24 @@ const CFG  = {
       "band": "drapm3_moe"
     },
     {
-      "key": "orapm",
+      "key": "rapm1",
+      "label": "Season RAPM",
+      "group": "val",
+      "sub": "Adjusted plus-minus",
+      "layer": "output",
+      "unit": "snum",
+      "thr": 3000,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "2003-04",
+      "win": false,
+      "ext": true,
+      "beside": "vorp",
+      "band": "rapm1_moe"
+    },
+    {
+      "key": "orapm1",
       "label": "Season RAPM: offense",
       "group": "val",
       "sub": "Adjusted plus-minus",
@@ -5314,10 +5314,10 @@ const CFG  = {
       "first": "2003-04",
       "win": false,
       "ext": true,
-      "band": "orapm_moe"
+      "band": "orapm1_moe"
     },
     {
-      "key": "drapm",
+      "key": "drapm1",
       "label": "Season RAPM: defense",
       "group": "val",
       "sub": "Adjusted plus-minus",
@@ -5330,7 +5330,7 @@ const CFG  = {
       "first": "2003-04",
       "win": false,
       "ext": true,
-      "band": "drapm_moe"
+      "band": "drapm1_moe"
     },
     {
       "key": "wpa",
@@ -5995,11 +5995,11 @@ const EXPL={
  onoffo:{"what": "How many more points per 100 possessions his team scores with him on the floor than with him off. The offensive half of on/off.", "formula": "On/off ORtg = team ORtg with him on − team ORtg with him off; traded players minutes-weighted", "source": "NBA.com stats (stats.nba.com) team on/off splits, 2007-08 on (the NBA's splits are empty before that). Refreshed in the cloud after every slate.", "sample": "Settles around 2,800 minutes: at that point his own record and the prior count equally (measured season to season on 19 seasons of our data, calibrated against the within-season method). Hatched under 1,000 minutes, where more of the number is noise than him. That is more than a typical player's full season: treat a single season of it as a lean, not a fact."},
  onoffd:{"what": "How many fewer points per 100 possessions his team allows with him on the floor. Lower (more negative) is better.", "formula": "On/off DRtg = team DRtg with him on − team DRtg with him off; traded players minutes-weighted", "source": "NBA.com stats (stats.nba.com) team on/off splits, 2007-08 on (the NBA's splits are empty before that). Refreshed in the cloud after every slate.", "sample": "Settles around 5,600 minutes: at that point his own record and the prior count equally (measured season to season on 19 seasons of our data, calibrated against the within-season method). Hatched under 2,000 minutes, where more of the number is noise than him. That is more than a typical player's full season: treat a single season of it as a lean, not a fact."},
  rapm3:{"what": "How much he moves his team's score per 100 possessions once every teammate and opponent he shared the floor with is accounted for, from this season and the two before it. +5 means a league-average lineup would be about 5 points per 100 better with him in it. Three seasons make it far steadier than one, so this is the RAPM to quote.", "formula": "3-year RAPM = offense + defense. Every stretch with the same ten players on the floor gives two results, one for each team's offense. One regression solves for every player at once: points per 100 possessions = league average + home court + the five attackers' offense − the five defenders' defense. Each player is pulled toward the average player by 1,500 possessions on offense and 3,000 on defense, so a small sample stays near the middle. 0 is the league's average possession. Threes and free throws count at the shooter's own rate that season (pulled toward the league's on few attempts), not at whether they went in. This season counts in full, last season by half, the one before by a quarter.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2005-06 on (three seasons back to 2003-04).", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Hatched under 4,000 possessions across the three seasons, where less than half of the spread between players is settled. Players who almost always share the floor are hard to tell apart, however much they play."},
- rapm:{"what": "How much he moves his team's score per 100 possessions once every teammate and opponent he shared the floor with is accounted for, from this season alone. On/off compares his team with him and without him; this also asks who else was out there. One season is a short look: the range is wide, and 3-year RAPM is the steadier number.", "formula": "Season RAPM = offense + defense. Every stretch with the same ten players on the floor gives two results, one for each team's offense. One regression solves for every player at once: points per 100 possessions = league average + home court + the five attackers' offense − the five defenders' defense. Each player is pulled toward the average player by 1,500 possessions on offense and 3,000 on defense, so a small sample stays near the middle. 0 is the league's average possession. Threes and free throws count at the shooter's own rate that season (pulled toward the league's on few attempts), not at whether they went in.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2003-04 on (2002-03's play-by-play is too thin: 69% of its games pass).", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Hatched under 3,000 possessions, where less than half of the spread between players is settled. Players who almost always share the floor are hard to tell apart, however much they play."},
+ rapm1:{"what": "How much he moves his team's score per 100 possessions once every teammate and opponent he shared the floor with is accounted for, from this season alone. On/off compares his team with him and without him; this also asks who else was out there. One season is a short look: the range is wide, and 3-year RAPM is the steadier number.", "formula": "Season RAPM = offense + defense. Every stretch with the same ten players on the floor gives two results, one for each team's offense. One regression solves for every player at once: points per 100 possessions = league average + home court + the five attackers' offense − the five defenders' defense. Each player is pulled toward the average player by 1,500 possessions on offense and 3,000 on defense, so a small sample stays near the middle. 0 is the league's average possession. Threes and free throws count at the shooter's own rate that season (pulled toward the league's on few attempts), not at whether they went in.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2003-04 on (2002-03's play-by-play is too thin: 69% of its games pass).", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Hatched under 3,000 possessions, where less than half of the spread between players is settled. Players who almost always share the floor are hard to tell apart, however much they play."},
  orapm3:{"what": "The offensive half of 3-year RAPM: how many more points per 100 possessions his team scores because he is on the floor.", "formula": "The offense part of the same regression. Offense + defense = 3-year RAPM.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2005-06 on.", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Hatched under 3,000 offensive possessions across the three seasons."},
  drapm3:{"what": "The defensive half of 3-year RAPM: how many fewer points per 100 possessions opponents score because he is on the floor. Positive is good.", "formula": "The defense part of the same regression, with the sign turned so a positive number means fewer points allowed.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2005-06 on.", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Hatched under 7,000 defensive possessions across the three seasons: defense is harder to pin on one player than offense."},
- orapm:{"what": "The offensive half of this season's RAPM: how many more points per 100 possessions his team scores because he is on the floor.", "formula": "The offense part of the same regression. Offense + defense = Season RAPM.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2003-04 on.", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Hatched under 2,100 offensive possessions."},
- drapm:{"what": "The defensive half of this season's RAPM: how many fewer points per 100 possessions opponents score because he is on the floor. Positive is good.", "formula": "The defense part of the same regression, with the sign turned so a positive number means fewer points allowed.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2003-04 on.", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Always hatched: it needs about 7,000 defensive possessions to settle and nobody plays that many in one season. Read the 3-year number."},
+ orapm1:{"what": "The offensive half of this season's RAPM: how many more points per 100 possessions his team scores because he is on the floor.", "formula": "The offense part of the same regression. Offense + defense = Season RAPM.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2003-04 on.", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Hatched under 2,100 offensive possessions."},
+ drapm1:{"what": "The defensive half of this season's RAPM: how many fewer points per 100 possessions opponents score because he is on the floor. Positive is good.", "formula": "The defense part of the same regression, with the sign turned so a positive number means fewer points allowed.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2003-04 on.", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Always hatched: it needs about 7,000 defensive possessions to settle and nobody plays that many in one season. Read the 3-year number."},
  wpa:{"what": "How far his team's chance of winning moved while he was on the floor, summed over the season, in wins. A run in a tie game late counts far more than the same run in a blowout. ESPN's chance starts each game from the pregame odds, so a heavy favourite has less to gain: this measures beating expectations, not raw winning.", "formula": "WPA = Σ over his stints (the same ten players on the floor) of the change in his team's win probability from the stint's start to its end. All five on a side share each change; 1.0 = one win.", "source": "ESPN play-by-play with ESPN's in-game win probability (published 2017-18 on). Refreshed in the cloud after every slate.", "sample": "None: a running total. Like plus-minus it credits everyone on the floor, so a reserve on a strong second unit can outscore a star."},
  lev:{"what": "The NBA's Leverage: a machine-learning win-probability model scores every event against what would have happened instead, and sums his share per game.", "formula": "Leverage per game (FULL) = offense + defense leverage", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Leverage, 2025-26 on. Season totals only: the NBA doesn't split this table by last N games.", "sample": "Players the NBA publishes (~230 a season)."},
  levo:{"what": "Offensive Leverage per game: shooting, creation, rebounds and turnovers on offense.", "formula": "OFFENSE", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Leverage, 2025-26 on. Season totals only: the NBA doesn't split this table by last N games.", "sample": "Players the NBA publishes."},
