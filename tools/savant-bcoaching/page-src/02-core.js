@@ -115,10 +115,22 @@ const goldbox = p => miss(p) ? '<span class="pbox" style="background:#C2C0B6">â€
 
 // ---------------------------------------------------------------- the tooltip
 // One box for everything on the page. An element says what to show with data-tip (HTML); a
-// canvas feeds it by hand. It opens where the pointer entered and stays put, so a link inside
-// it can be reached; it closes a beat after the pointer has left both the anchor and the box.
+// canvas answers for the spot under the pointer through its own _tipAt(x, y).
+// Nothing opens just because the pointer passed over it: a mouse has to come to rest on the
+// thing for TIP_REST, as a browser's own tooltips do on the NBA Savant team pages. On a phone a
+// tap opens it, or a hold where a tap already does something else; scrolling never does. Once
+// open it stays put, so a link inside it can be reached, and it closes a beat after the
+// pointer has left both the thing and the box.
 const TIP = document.getElementById('tip');
+const TIP_REST = 600, TIP_SLOP = 6;
 let tipAnchor = null, tipTimer = null, tipKey = null;
+let tipRest = null;            // what the pointer is resting on, with its running timer
+let tipSeen = {x: -1, y: -1};  // where the pointer was last seen
+let tipWait = null;           // after a click or a scroll: wait for a real move from here
+const tipFar = (a, x, y) => Math.hypot(a.x - x, a.y - y) > TIP_SLOP;
+const tipEl = t => t && t.closest ? t.closest('[data-tip],[data-tipmap]') : null;
+// things where a tap already does something; their note needs a hold on a phone
+const tapActs = (t, el) => { const b = t && t.closest ? t.closest('a,button,select,input,label,[data-pick],[data-g],.leaf,.rl,td.c') : null; return !!b && (el.contains(b) || b.contains(el)); };
 function placeTip(x, y, opts){
   opts = opts || {};
   TIP.style.left = '0px'; TIP.style.top = '0px';
@@ -131,25 +143,70 @@ function placeTip(x, y, opts){
   if (top < 8) top = 8;
   TIP.style.left = left + 'px'; TIP.style.top = top + 'px';
 }
-function showTip(html, x, y, opts){ clearTimeout(tipTimer); TIP.innerHTML = html; TIP.style.display = 'block'; placeTip(x, y, opts); }
-function hideTip(){ TIP.style.display = 'none'; tipAnchor = null; tipKey = null; }
-function armHide(ms){ clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, ms || 180); }
-document.addEventListener('pointerover', e => {
-  const el = e.target.closest ? e.target.closest('[data-tip]') : null;
-  if (!el) return;
-  if (el === tipAnchor) { clearTimeout(tipTimer); return; }
-  tipAnchor = el; tipKey = null;
-  showTip(el.dataset.tip, e.clientX, e.clientY);
+// closing the box leaves a rest that has begun on the next thing running
+function closeTip(){
+  clearTimeout(tipTimer); TIP.style.display = 'none';
+  const el = tipAnchor; tipAnchor = null; tipKey = null;
+  if (el) el.dispatchEvent(new Event('tipclose'));
+}
+function hideTip(){ cancelRest(); closeTip(); }
+function armHide(ms){ clearTimeout(tipTimer); tipTimer = setTimeout(closeTip, ms || 180); }
+function cancelRest(){ if (tipRest) clearTimeout(tipRest.timer); tipRest = null; }
+function openTip(el, x, y){
+  cancelRest();
+  if (el.isConnected === false) return;
+  const at = el._tipAt ? el._tipAt(x, y) : {html: el.dataset.tip};
+  if (!at || !at.html) return;
+  if (tipAnchor !== el) { if (tipAnchor) hideTip(); tipAnchor = el; el.dispatchEvent(new Event('tipopen')); }
+  clearTimeout(tipTimer); tipKey = at.key || null;
+  TIP.innerHTML = at.html; TIP.style.display = 'block'; placeTip(x, y, at);
+}
+function restOn(el, x, y){ cancelRest(); tipRest = {el, x, y, timer: setTimeout(() => openTip(el, x, y), TIP_REST)}; }
+document.addEventListener('pointermove', e => {
+  const x = e.clientX, y = e.clientY; tipSeen = {x, y};
+  if (e.pointerType === 'touch') { if (tipRest && tipFar(tipRest, x, y)) cancelRest(); return; }
+  if (e.buttons) { cancelRest(); return; }
+  if (tipWait) { if (!tipFar(tipWait, x, y)) return; tipWait = null; }
+  if (TIP.contains(e.target)) { cancelRest(); return; }
+  const el = tipEl(e.target);
+  if (!el) { cancelRest(); return; }
+  if (el === tipAnchor) {
+    // back on it, or moving along an open map: the box follows from square to square
+    cancelRest(); clearTimeout(tipTimer);
+    if (el._tipAt && el._tipAt(x, y)?.key !== tipKey) openTip(el, x, y);
+    return;
+  }
+  if (tipRest && tipRest.el === el && !tipFar(tipRest, x, y)) return;
+  restOn(el, x, y);
 });
 document.addEventListener('pointerout', e => {
-  if (!tipAnchor) return;
+  if (e.pointerType === 'touch') return;
   const to = e.relatedTarget;
-  if (to && (TIP.contains(to) || (to.closest && to.closest('[data-tip]') === tipAnchor))) return;
+  if (tipRest && !(to && tipRest.el.contains(to))) cancelRest();
+  if (!tipAnchor || (to && (TIP.contains(to) || tipAnchor.contains(to)))) return;
   armHide(180);
 });
+document.addEventListener('pointerdown', e => {
+  tipSeen = tipWait = {x: e.clientX, y: e.clientY}; cancelRest();
+  if (TIP.contains(e.target)) return;
+  const el = tipEl(e.target);
+  if (tipAnchor && el !== tipAnchor) hideTip();
+  if (e.pointerType === 'touch' && el && el !== tipAnchor) restOn(el, e.clientX, e.clientY);
+});
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, cancelRest);
+document.addEventListener('click', e => {
+  if (TIP.contains(e.target)) return;
+  const el = tipEl(e.target); if (!el) return;
+  if (tapActs(e.target, el)) { if (el === tipAnchor) hideTip(); return; }
+  openTip(el, tipSeen.x, tipSeen.y);
+}, true);
 TIP.addEventListener('pointerenter', () => clearTimeout(tipTimer));
-TIP.addEventListener('pointerleave', () => armHide(150));
-window.addEventListener('scroll', () => { if (TIP.style.display === 'block' && !TIP.matches(':hover')) hideTip(); }, {passive:true});
+TIP.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') armHide(150); });
+document.addEventListener('scroll', e => {
+  if (TIP.contains(e.target) && e.target !== document) return;
+  tipWait = tipSeen; cancelRest();
+  if (tipAnchor && !TIP.matches(':hover')) hideTip();
+}, {passive: true, capture: true});
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
 
 // A stat's explainer, from config.STATS: value, percentile and pool, sample, definition.

@@ -133,8 +133,8 @@ function renderTree(st){
   fitTree(st);
   svg.querySelectorAll('.leaf').forEach(g => {
     g.addEventListener('click', () => { if (S.moved > 8) return; location.hash = 'c=' + g.dataset.n; });
-    g.addEventListener('pointerenter', () => highlight(st, g.dataset.n));
-    g.addEventListener('pointerleave', () => highlight(st, S.focus));
+    g.addEventListener('tipopen', () => highlight(st, g.dataset.n));
+    g.addEventListener('tipclose', () => highlight(st, S.focus));
   });
   if (S.focus) setTimeout(() => flyTo(st, S.focus, 1.1), 30);
 }
