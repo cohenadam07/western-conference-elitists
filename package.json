@@ -25,7 +25,7 @@
     "check:ops": "node --test tools/ops/check.mjs && python3 -W ignore tools/ops/job_starter_test.py",
     "check:savant-contracts": "node --test tools/savant-contracts/check.mjs",
     "test:gm-pipeline": "python3 pipeline/basketball/gm/test_gm.py",
-    "check:savant-draft": "node --test tools/savant-draft/check.mjs",
+    "check:savant-draft": "node --test tools/savant-draft/check.mjs && python3 -W ignore pipeline/basketball/tests_draft_sources.py",
     "check:savant-site": "node --test tools/savant-site/check.mjs",
     "check:savant-value": "node --test tools/savant-value/check.mjs tools/savant-value/allsavant.mjs",
     "check:savant-cleanup": "node --test tools/savant-cleanup/check.mjs",

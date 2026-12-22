@@ -1329,6 +1329,78 @@
    "bugs": [
     "B410"
    ]
+  },
+  {
+   "id": "draft.college numbers (NBA Draft Savant): the gates against our own games",
+   "definition": "Every college number on a card must be the man's own season at the school the card names, Division I opponents only. Points and games must match his game logs, or his whole college line is refilled from College Basketball Savant. eFG, 3-point %, 3-point rate and 2-point % must agree with each other. Assists over turnovers, assist %, steal %, block % and rim FG% must match College Basketball Savant's raw rates. A value outside its gate is replaced with ours and printed with its old value and source.",
+   "covers": "402 of 540 prospects: the first rounds of 2010 to 2025 and all of 2026, wherever College Basketball Savant holds the season (not 2011-12 or 2012-13) and the man",
+   "inputs": "public/cbb/teams, t and s files: game logs, team ratings and the all-minutes rates (rg)",
+   "second_calc": "tools/savant-draft/check.mjs reads the same game logs with its own code: points per game, games, assists over turnovers, and 2-point % worked back from eFG",
+   "totals": "3 men carried a namesake's season; 10 two-point percentages, 17 assist-to-turnover ratios, 9 assist, steal or block rates and 1 rim FG% were replaced",
+   "cases": "Dybantsa 56.8 (259 of 456 twos) and Peterson 48.7 (93 of 191) on 2-point %; Boozer 1.64 (157 assists, 96 turnovers); Tristan Thompson 13.1 points in 36 games at Texas; Peterson 59.4 at the rim",
+   "outside": "The typed numbers came from DraftBallr and Barttorvik. Where they were right they agree with ours: the median gap is 0.0 on shooting and under 0.05 on steal and block rates",
+   "gate": "draft_data.build_players runs the gates on every build; npm run check:savant-draft. Bryce Hopkins (3 games on the card, 37 in our logs) is flagged and not rewritten",
+   "checks": [
+    "tools/savant-draft/check.mjs",
+    "pipeline/basketball/tests_draft_sources.py"
+   ],
+   "bugs": [
+    "B354",
+    "B356",
+    "B357"
+   ]
+  },
+  {
+   "id": "draft.sos (NBA Draft Savant): schedule strength",
+   "definition": "Where the prospect's school ranks in Division I by schedule, 1 being the hardest: the average adjusted rating of the Division I teams it played, College Basketball Savant's own rating. One value per school. Context only.",
+   "covers": "the 54 college men of the 2026 class, season 2025-26; blank for men who played elsewhere and for earlier classes",
+   "inputs": "public/cbb/teams/2025-26.json.gz (sos)",
+   "second_calc": "tools/savant-draft/check.mjs ranks the same team file with its own code and allows ten places, because a College Basketball Savant rebuild can move a rank",
+   "totals": "54 men, one value per school",
+   "cases": "Michigan 1, Purdue 4, Illinois 8, Duke 18",
+   "outside": "Not compared: the values it replaces were typed as KenPom's and gave teammates different ranks. KenPom is a paid source",
+   "gate": "npm run check:savant-draft",
+   "checks": [
+    "tools/savant-draft/check.mjs"
+   ],
+   "bugs": [
+    "B355"
+   ]
+  },
+  {
+   "id": "draft.tov (NBA Draft Savant): not ranked across a change of definition",
+   "definition": "Turnover % comes from Barttorvik for the classes through 2020 and from DraftBallr since. Against our own games the first runs about 2.3 points high and the second about 2.2 low, so no percentile is given in a pool that holds both.",
+   "covers": "every prospect in the three 'past drafts' pools; 'this class' pools are unchanged",
+   "inputs": "public/data.json; the first year on the new source is SOURCE_BREAKS in public/draft-savant.html",
+   "second_calc": "tools/savant-draft/check.mjs runs the page's own functions and compares every bar with the API files",
+   "totals": "no percentile for turnover % in any 'past drafts' pool",
+   "cases": "Dybantsa: value 15.0 shown, no percentile against past drafts, percentile within his class",
+   "outside": "None: which single source to use is an open decision",
+   "gate": "npm run check:savant-draft",
+   "checks": [
+    "tools/savant-draft/check.mjs"
+   ],
+   "bugs": [
+    "B358"
+   ]
+  },
+  {
+   "id": "draft.pos (NBA Draft Savant): men with no college season",
+   "definition": "Guard, Wing or Big from the listed position in the man's first NBA season (PG and SG are Guard, SF is Wing, PF and C are Big), or from his International Savant page if he has not played in the NBA. A man nobody lists has no position and no position pool.",
+   "covers": "the 50 first-rounders of 2010 to 2020 with no college season on the card",
+   "inputs": "pipeline/basketball/draft_listed_positions.json: Basketball-Reference (48), public/intl/people.json (2)",
+   "second_calc": "tools/savant-draft/check.mjs compares every one with the list; 42 of 50 changed, all from a default of Wing",
+   "totals": "50 men, none without a position",
+   "cases": "Rudy Gobert Big, LaMelo Ball Guard, Giannis Antetokounmpo Wing",
+   "outside": "Basketball-Reference is the source",
+   "gate": "npm run check:savant-draft",
+   "checks": [
+    "tools/savant-draft/check.mjs",
+    "pipeline/basketball/tests_draft_sources.py"
+   ],
+   "bugs": [
+    "B360"
+   ]
   }
   ]
 }
