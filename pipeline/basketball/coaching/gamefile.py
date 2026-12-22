@@ -175,31 +175,51 @@ def running_score(plays, home, away):
     plays sit under the wrong period altogether ("Orlando full timeout", 291210026: 10:02 of the 1st at 75-69). Read as
     they came, the score jumped up and back and both jumps landed on whoever had the ball: possessions worth -71 to +70.
 
-    So the score is the points of the plays themselves plus what the stamps say beyond them, and a gap between the two
-    counts only if it stays: one that a later play closes again was a stamp out of place. A gap that stays is a basket
-    ESPN left out of the plays (or one it took back). The last play's score is always the stamp's own."""
-    own, gap, last = [0, 0], [], None
+    So the score is the points of the plays themselves plus what the stamps say beyond them, the gap. A gap that stays is
+    a basket ESPN left out of the plays (or one it took back); one that comes and goes is a stamp out of place. Which is
+    which: the path of gaps with the fewest stamps off it, a change of gap costing GAP_CHANGE stamps (gap_path). The last
+    play's score is always the stamp's own."""
+    own, after, gaps = [0, 0], [], ([], [])
     for p in plays:
-        for k, t in enumerate((home, away)):
+        stamped = p.get("score_home") is not None and p.get("score_away") is not None
+        for k, (t, key) in enumerate(((home, "score_home"), (away, "score_away"))):
             if p["team"] == t:
                 own[k] += own_points(p)
-        if p.get("score_home") is not None and p.get("score_away") is not None:
-            last = (int(p["score_home"]) - own[0], int(p["score_away"]) - own[1])
-        gap.append(((own[0], own[1]), last))
-    seen_last = [{}, {}]                    # the last play at which each gap is still on file
-    for i, (_, d) in enumerate(gap):
-        for k in (0, 1):
-            if d is not None:
-                seen_last[k][d[k]] = i
-    out, unlogged, now = [], [], [0, 0]
-    for i, (o, d) in enumerate(gap):
-        step = [0, 0]
-        for k in (0, 1):
-            if d is not None and d[k] != now[k] and seen_last[k].get(now[k], -1) < i:
-                step[k], now[k] = d[k] - now[k], d[k]
-        out.append((o[0] + now[0], o[1] + now[1]))
-        unlogged.append(tuple(step))
+            gaps[k].append(int(p[key]) - own[k] if stamped else None)
+        after.append(tuple(own))
+    paths = [gap_path(g) for g in gaps]
+    out, unlogged, now = [], [], (0, 0)
+    for o, gap in zip(after, zip(*paths)):
+        out.append((o[0] + gap[0], o[1] + gap[1]))
+        unlogged.append((gap[0] - now[0], gap[1] - now[1]))
+        now = gap
     return out, unlogged
+
+
+# Checked against the quarter scores ESPN prints for 227 games whose quarters depend on it (454 team lines): the stamps as
+# they came give 277 right, a change costing 8 stamps 369, 20 to 60 between 396 and 403.
+GAP_CHANGE = 30
+
+
+def gap_path(gaps):
+    """The gap that holds at each play: gaps[i] is the one its stamp shows (None: no stamp). It starts at 0 and ends on the
+    last stamp's; in between, the path that leaves the fewest stamps off it, a change counting as GAP_CHANGE of them."""
+    shown = [i for i, d in enumerate(gaps) if d is not None]
+    values = sorted({0, *(gaps[i] for i in shown)})
+    if len(values) == 1:
+        return [0] * len(gaps)
+    cost, came_from = {v: GAP_CHANGE * (v != 0) for v in values}, []
+    for i, d in enumerate(gaps):
+        best = min(values, key=lambda v: (cost[v], abs(v)))
+        step = {v: best if i and cost[best] + GAP_CHANGE < cost[v] else v for v in values}
+        cost = {v: min(cost[v], cost[best] + GAP_CHANGE if i else cost[v]) + (d is not None and d != v) * (len(gaps) * 99 if i == shown[-1] else 1)
+                for v in values}
+        came_from.append(step)
+    v, path = min(values, key=lambda v: (cost[v], abs(v))), []
+    for step in reversed(came_from):
+        path.append(v)
+        v = step[v]
+    return path[::-1]
 
 
 def game(g, cfg=CFG):

@@ -187,6 +187,17 @@ class B279RunningScore(unittest.TestCase):
             for t in g["team"].values():
                 self.assertEqual(sum(t["q_pts"]), t["pts"], gid)
 
+    def test_a_long_gap_that_a_stray_stamp_closes_is_still_a_basket(self):
+        P = self.play       # made up: a basket ESPN left out, on the stamps for 40 plays, then one play carrying the score without it
+        plays = [P("H", 92, True, 2, 2, 0)] + [P("A", 155, False, 0, 2, 2)] * 40 + [P("H", 16, False, 0, 2, 0)] + [P("A", 155, False, 0, 2, 2)] * 3
+        score, unlogged = GF.running_score(plays, "H", "A")
+        self.assertEqual(score, [(2, 0)] + [(2, 2)] * 44)
+        self.assertEqual([i for i, x in enumerate(unlogged) if any(x)], [1])
+
+    def test_the_quarters_are_the_ones_espn_prints(self):
+        q = {k: t["q_pts"] for k, t in GF.game(espn("400828544"))["team"].items()}       # MIL at NOP, Jan 23 2016
+        self.assertEqual(q, {"NOP": [22, 30, 32, 32], "MIL": [23, 28, 23, 25]})
+
     def test_the_gate(self):
         g = dict(gid="1", date="d", poss=[["AAA", 1, 0, 9, -71], ["AAA", 1, 9, 20, 5], ["BBB", 2, 0, 9, 9]])
         self.assertEqual(R.points_check({"games": [g]}), ["game 1 (d): a AAA possession worth -71 points, period 1", "game 1 (d): a BBB possession worth 9 points, period 2"])

@@ -1030,7 +1030,7 @@ def repeats_check(proc):
     return out
 
 
-POSS_MAX = 8        # an and-one missed, rebounded and scored on again is 5 or 6; the most in 25 seasons is POSS_SEEN
+POSS_MAX = 8        # an and-one missed, rebounded and scored on again is 5 or 6; the most in 25 seasons is 8 (POR v GSW, Dec 29 2018: five free throws on three technicals and a flagrant, then a three)
 
 
 def points_check(proc):
