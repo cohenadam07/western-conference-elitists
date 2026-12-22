@@ -39,6 +39,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seasons import seasons as season_list, current_season
 from coach_tree import TREE, TREE_NOTE, ROOTS
 from play_callers import fix_head_coaches, FIRST_SEASON as CALLER_FIRST
+from teams import canon
 
 RAW = os.environ.get('NFL_RAW', 'raw')
 OUT = os.environ.get('COACH_OUT', 'coaching-savant-data.json')
@@ -170,7 +171,10 @@ def build_style(year, g):
     gy = g[g.season == year]
     hc = dict(zip(gy.game_id, gy.home_coach))
     ac = dict(zip(gy.game_id, gy.away_coach))
-    ht = dict(zip(gy.game_id, gy.home_team))
+    # The schedule writes a club as it was (OAK, SD, STL) and the play-by-play as it is now
+    # (LV, LAC, LA). Compared as written, no club that later moved was ever the home team, so
+    # every home play it ran was credited to the visiting coach (B266).
+    ht = {gid: canon(t) for gid, t in zip(gy.game_id, gy.home_team)}
     off_coach = [hc.get(gid) if pt == ht.get(gid) else ac.get(gid)
                  for gid, pt in zip(pb.game_id, pb.posteam)]
     def_coach = [ac.get(gid) if pt == ht.get(gid) else hc.get(gid)
@@ -376,7 +380,7 @@ def main():
             for s in c['seasons']:
                 if s['season'] in built:
                     continue
-                key = (name, s['season'], s['team'].split('/')[0])
+                key = (name, s['season'], canon(s['team'].split('/')[0]))
                 st = {k: s[k] for k in STYLE_KEYS if s.get(k) is not None}
                 if st:
                     style.setdefault(key, st)
@@ -409,15 +413,15 @@ def main():
             row['mov_oe'] = rnd(e['mov_oe'] / e['games'], 2)
             row['waa'] = rnd((e['w'] + 0.5 * e['t'] + e['pw']) - e['exp_w'], 2)
         for t in teams:
-            for k, v in style.get((coach, yr, t), {}).items():
+            for k, v in style.get((coach, yr, canon(t)), {}).items():     # rows are keyed by the play-by-play's code
                 row[k] = rnd(v, 3) if isinstance(v, float) else v
-            for k, v in dec.get((coach, yr, t), {}).items():
+            for k, v in dec.get((coach, yr, canon(t)), {}).items():
                 row[k] = v
         # the units his team fielded while he was the head coach, whoever called them
         if yr >= CALLER_FIRST and 'wk' in row:
             a, b = row['wk']
             row['units'] = sorted(uid for uid, u in units.items()
-                                  if u['season'] == yr and u['team'] in teams
+                                  if u['season'] == yr and u['team'] in {canon(t) for t in teams}
                                   and u['wk'][0] <= b and u['wk'][1] >= a)
         coaches[coach]['seasons'].append(row)
 

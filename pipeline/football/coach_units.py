@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 from play_callers import caller as caller_of, FIRST_SEASON as CALLER_FIRST
+from teams import canon
 
 RAW = os.environ.get('NFL_RAW', 'raw')
 
@@ -162,7 +163,7 @@ def load_season(year, g):
     gy = g[g.season == year]
     hc = dict(zip(gy.game_id, gy.home_coach))
     ac = dict(zip(gy.game_id, gy.away_coach))
-    ht = dict(zip(gy.game_id, gy.home_team))
+    ht = {gid: canon(t) for gid, t in zip(gy.game_id, gy.home_team)}     # OAK in the schedule is LV in the plays (B266)
     home = pb.posteam.values == np.array([ht.get(x) for x in pb.game_id])
     pb['off_hc'] = np.where(home, pb.game_id.map(hc), pb.game_id.map(ac))
     pb['def_hc'] = np.where(home, pb.game_id.map(ac), pb.game_id.map(hc))

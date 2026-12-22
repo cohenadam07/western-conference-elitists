@@ -133,6 +133,32 @@ class FinishingCoach(unittest.TestCase):
             shutil.rmtree(d)
 
 
+class MovedClubs(unittest.TestCase):
+    """B266: OAK, SD and STL in the schedule are LV, LAC and LA in the play-by-play."""
+
+    def test_home_plays_go_to_the_home_coach(self):
+        import coaches as C
+        d = tempfile.mkdtemp()
+        try:
+            os.makedirs(os.path.join(d, 'pbp'))
+            rows = []
+            for t, o, epa in (('LV', 'KC', 0.5), ('KC', 'LV', -0.5)):
+                for i in range(30):
+                    rows.append(dict(game_id='2015_01_KC_OAK', posteam=t, defteam=o, play_type='pass', epa=epa, down=1, ydstogo=10,
+                                     yardline_100=60, wp=0.5, qtr=1, half_seconds_remaining=1500 - i, shotgun=1, no_huddle=0,
+                                     qb_dropback=1, pass_oe=1.0, special=0, two_point_attempt=0, season_type='REG',
+                                     game_seconds_remaining=3600 - 30 * i, penalty=0, aborted_play=0))
+            pd.DataFrame(rows).to_parquet(os.path.join(d, 'pbp', 'pbp_2015.parquet'))
+            g = pd.DataFrame([dict(season=2015, game_id='2015_01_KC_OAK', home_team='OAK', away_team='KC', home_coach='Home Man',
+                                   away_coach='Away Man')])
+            with mock.patch.object(C, 'RAW', d):
+                st = C.build_style(2015, g)
+            self.assertEqual(set(st), {('Home Man', 'LV'), ('Away Man', 'KC')})
+            self.assertAlmostEqual(st[('Home Man', 'LV')]['off_epa'], 0.5)
+        finally:
+            shutil.rmtree(d)
+
+
 class DataRoom(unittest.TestCase):
     """The nfl tables: B265, B269, B271, B273."""
 
