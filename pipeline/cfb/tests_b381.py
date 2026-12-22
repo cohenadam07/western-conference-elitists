@@ -4,6 +4,7 @@
 
 Every play below is made up, written the way ESPN writes them, unless a line says it is real.
 """
+import json
 import os
 import re
 import sys
@@ -203,6 +204,13 @@ class OneManOneId(unittest.TestCase):
         for p in M.DOC["pairs"]:
             e = " ".join(p["evidence"])
             self.assertTrue(re.search(r"Both are at|\.(com|org|edu)|transfer portal has his move|NFL's player file", e), p["name"])
+
+    def test_a_rebuild_keeps_a_published_accent(self):
+        from pipeline.cfb.build import spelled
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / "cfb" / "s").mkdir(parents=True)
+            (Path(t) / "cfb" / "s" / "2026.json").write_text(json.dumps(dict(season=2026, cols=["id", "name"], players=[[1, "Ch\u00e9 Ojarikre"], [2, "Al Moe"]])))
+            self.assertEqual(spelled({1: "Che Ojarikre", 2: "Al Moe Jr."}, t), {1: "Ch\u00e9 Ojarikre", 2: "Al Moe Jr."})
 
     def test_an_old_link_still_finds_the_man(self):
         """build.write_static puts the ids that were joined in search.json, and the page reads them before it looks him up."""

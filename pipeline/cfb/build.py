@@ -77,6 +77,14 @@ def career_rows(X):
     return out
 
 
+def spelled(names, public=REPO / "public"):
+    """{id: name} with a name the season files publish with accents kept that way (pipeline/accents.py), as numbers.build does."""
+    sys.path.insert(0, str(REPO / "pipeline"))
+    import accents
+    known = accents.college_known(str(public), "cfb")
+    return {p: accents.keep_accents(n, known.get(str(p), ())) for p, n in names.items()}
+
+
 def write_static(careers, honours):
     """registry, search, honours and the career shards (through last season) with every player's bio."""
     sz = {}
@@ -92,6 +100,7 @@ def write_static(careers, honours):
     origin = {(int(a), int(b)): c for a, b, c in zip(tr.pid, tr.season, tr.origin) if isinstance(c, str)}
     last = ps.drop_duplicates("pid", keep="last").set_index("pid")
     names = ps[ps.name.map(lambda v: isinstance(v, str))].drop_duplicates("pid", keep="last").set_index("pid").name
+    names = spelled(names.to_dict())
     hist = {}
     for p, x in ps.groupby("pid"):
         h, prev = [], None
