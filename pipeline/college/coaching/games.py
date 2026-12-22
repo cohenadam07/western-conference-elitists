@@ -189,7 +189,11 @@ def _one(a):
 def run(season, workers=6, log=print):
     t0 = time.time()
     seen = json.load(open(os.path.join(E.ROOT, season, "days.json")))
+    E.add_missed(season, seen, log, ask=False)          # the finals ESPN's day list leaves out: March 14, 2017 (B332)
     fin = [e for e in E.finals(seen) if os.path.exists(E.raw_path(season, e["id"]))]
+    short = E.short_of(season, fin)
+    if short:
+        raise SystemExit(f"{season}: only {short} on file; nothing written (espn_cbb.py missed {season})")
     recs, errs = [], []
     with cf.ProcessPoolExecutor(workers) as ex:
         for rec, err in ex.map(_one, [(season, e) for e in fin], chunksize=40):
@@ -246,6 +250,25 @@ def census(season, recs):
                 challenge_unread=sum(1 for c in ch if c[3] is None),
                 live_tov_share=round(sum(t[4] for g in pbp for t in g.get("tov") or []) / max(1, sum(len(g.get("tov") or []) for g in pbp)), 4),
                 lines=round(sum(1 for g in d1 if (g.get("line") or {}).get("spread") is not None) / max(1, len(d1)), 4))
+
+
+def conference(season, G, live=False, log=print):
+    """Each game's "conf" by ESPN's standings, in place: 0 no, 1 a conference game, 2 a conference tournament game (B319,
+    confrec.py, as CBB Savant counts them). ESPN flags the conference tournament and two members meeting in November
+    too. -> {team id: [conference wins, losses]} as the standings have them, {} when there are none to read. Stops when
+    our games and the standings disagree for more teams than CBB Savant's own build allows."""
+    import confrec as CR
+    import pandas as pd
+    F = pd.DataFrame([dict(gid=g["gid"], date=g["date"], home=g["home"], away=g["away"], hs=g["hs"], as_=g["as_"], neutral=bool(g["neutral"]), confgame=bool(g["conf"]),
+                           stype=g["stype"], note=g["note"], non_d1=len(g["non_d1"])) for g in G])
+    rec = CR.records(season, log)
+    kind = CR.kinds(F, rec)
+    off = CR.disagree(F, kind, rec, live)
+    if len(off) > CR.MAX_SHARE * len(rec):
+        raise SystemExit(f"{season}: our conference games and ESPN's standings disagree for {len(off)} of {len(rec)} teams (team, ours, ESPN's): {off[:6]} (B319)")
+    for g in G:
+        g["conf"] = kind[g["gid"]]
+    return rec
 
 
 def load(season):
