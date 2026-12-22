@@ -573,7 +573,7 @@ test('1.3.0: every bracket tile reads against the navy page, and its text agains
   assert.deepEqual(M.tileColor('061440', 'ffffff'), { bg: '#ffffff', fg: '#061440', swapped: true, base: '#061440' })
 })
 
-// ---- B297: December, once the title games are played ------------------------------------------
+// ---- B297, B298: December, once the title games are played ------------------------------------------
 test('B297: the playoff page says leaders and odds before the title games, champions and no odds after', async () => {
   const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
   const src = html.slice(html.indexOf('var BKT_RULES='), html.indexOf('/* ---------- All-Savant ---------- */'))
@@ -595,4 +595,13 @@ test('B297: the playoff page says leaders and odds before the title games, champ
   assert.match(after, /won the title game/)
   assert.equal(M.titlesPlayed(P), Object.values(P.leaders).every((L) => L.champion != null))
   assert.equal(M.titlesPlayed(read('playoff/2019.json')), false, 'a past season has champions, not leaders: its page is unchanged')
+})
+
+test('B298: a bowl or playoff game that has not been played is not called "week 1"', () => {
+  const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
+  const cell = html.match(/\(g\[SC\.final\]\?'<strong>'.*?'<\/span>'\)/)[0]
+  const show = new Function('g', 'SC', 'won', `return ${cell}`)
+  const game = (stype, week) => { const g = []; g[M.SCOL.stype] = stype; g[M.SCOL.week] = week; g[M.SCOL.final] = 0; return show(g, M.SCOL, false).replace(/<[^>]+>/g, '') }
+  assert.equal(game(3, 1), 'bowl or playoff')
+  assert.equal(game(2, 1), 'week 1')
 })
