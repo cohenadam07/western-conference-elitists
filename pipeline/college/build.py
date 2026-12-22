@@ -960,7 +960,7 @@ def registry(public, gen):
     for s in C.STATS:
         k = settle.get(s.settle) or ({"k": C.ONOFF_SETTLE[s.key], "unit": "possessions on the thinner side"} if s.key in C.ONOFF_SETTLE else {})
         stats.append(dict(key=s.key, label=s.label, group=s.group, kind=s.kind, unit=s.unit, lower=s.lower, sample=s.n, start=s.start, family=s.family,
-                          k=k.get("k"), sample_unit=k.get("unit"), gt_side=C.GT_SIDE.get(s.key), floor=C.FLOORS.get(s.key), what=s.what, formula=s.formula, source=s.source, note=s.sample))
+                          k=k.get("k"), sample_unit=k.get("unit"), gt_side=C.GT_SIDE.get(s.key), floor=C.FLOORS.get(s.key), floor_unit=C.FLOOR_UNIT.get(s.key), settle_sample=C.SETTLE_SAMPLE.get(s.key), what=s.what, formula=s.formula, source=s.source, note=s.sample))
     adj = load_json(os.path.join(HOME, "adjust-test.json")) or {}
     return jdump(os.path.join(public, "cbb", "registry.json"), dict(version=C.VERSION, generated=gen, groups=C.GROUPS, stats=stats, adjusted=adj.get("adjust", []), three_prior=settle.get("_three_prior"),
                                                                      rapm_early=C.RAPM_EARLY, rapm_final=C.RAPM_FINAL, rapm_pool=C.RAPM_POOL, min_pool=C.MIN_POOL, qual_min_share=C.QUAL_MIN_SHARE, per=[70, 100], high_major=sorted(AJ.HIGH_MAJOR), rapm_min=500))

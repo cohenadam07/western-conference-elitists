@@ -74,11 +74,19 @@
     return out
   }
 
+  /* A stat's sample, garbage time in when the toggle is on and the value moves with it. A stat that always leaves
+     garbage time out (gt_side) keeps its own sample. */
+  function samples(doc, stat, key, gt) {
+    const moves = gt && !(stat.gt_side === 'out' && !(doc.values[stat.key] || {}).rg)
+    return (moves && doc.samples[key + '_g']) || doc.samples[key]
+  }
+
   /* The settle estimate: (n x + k prior) / (n + k). The prior is the position's mean, or for 3P%
      the fit on FT% and three-point rate (settle.py). */
   function likely(doc, reg, stat, i, ids, o) {
     if (!stat.k || !stat.sample) return null
-    const c = column(doc, stat.key, o), s = (o && o.gt && doc.samples[stat.sample + '_g']) || doc.samples[stat.sample]
+    /* 1.7.0: an on/off split settles by the thinner side (settle_sample), whatever its low-sample floor counts */
+    const c = column(doc, stat.key, o), s = samples(doc, stat, stat.settle_sample || stat.sample, o && o.gt)
     if (!c || !s || !ok(c[i]) || !ok(s[i])) return null
     const n = +s[i]
     if (n >= stat.k) return null
@@ -119,10 +127,12 @@
     const c0 = doc.values[stat.key] || {}
     const fixed = { gt: c0.rg ? null : (stat.gt_side || 'out'), adj: adj && !c0.a ? 'raw' : null }
     const started = doc.season >= stat.start
-    if (!started || !ok(v)) return { key: stat.key, tracked: false, reason: started ? 'no value' : `not tracked before ${stat.start}`, pool: pl }
+    /* 1.7.0: an on/off split with a side too thin to compare says so, and by how much */
+    const offN = stat.settle_sample === 'oo_n' && doc.samples.off_poss ? doc.samples.off_poss[i] : null
+    if (!started || !ok(v)) return { key: stat.key, tracked: false, reason: !started ? `not tracked before ${stat.start}` : ok(offN) ? `too little play without him (${offN} possessions)` : 'no value', pool: pl }
     /* B113/B114: a sample with garbage time in has its own column (on/off's "_g"), so the toggle
        moves the sample with the value; on/off also carries both sides, on the floor and off it. */
-    const nArr = stat.sample ? ((gt && doc.samples[stat.sample + '_g']) || doc.samples[stat.sample]) : null
+    const nArr = stat.sample ? samples(doc, stat, stat.sample, gt) : null
     const n = nArr ? nArr[i] : null
     const onA = doc.samples[gt && doc.samples.on_poss_g ? 'on_poss_g' : 'on_poss'], offA = doc.samples[gt && doc.samples.off_poss_g ? 'off_poss_g' : 'off_poss']
     const sides = stat.sample === 'oo_n' && onA && offA ? { on: onA[i], off: offA[i] } : null

@@ -66,8 +66,11 @@ test('shot bins agree with the shot-clock counts, and players with their team', 
   for (const s of FULL) {
     for (const t of teamsOf(s).filter((_, i) => i % 9 === 0)) {
       const d = read(`ctx/${s}/${t}.json`)
-      const bins = sum(d.shots.own.map((b) => b[2])), fga = sum(Object.values(d.clock.own).map((v) => v[0]))
+      const bins = sum(d.shots.own.map((b) => b[2])), clocked = sum(Object.values(d.clock.own).map((v) => v[0]))
+      const fga = Math.max(clocked, sum(Object.values(d.players).map((p) => p.fga || 0)))   // ESPN names no shooter on a shot or two
       assert.ok(bins <= fga && bins >= 0.9 * fga, `${s} ${t}: ${bins} located of ${fga}`)
+      // a shot whose possession has no logged start gets no clock (1.7.0), never a 0: a few in a thousand, no more
+      assert.ok(clocked <= fga && clocked >= 0.98 * fga, `${s} ${t}: ${clocked} of ${fga} shots have a clock`)
       const pb = sum(Object.values(d.players).map((p) => sum((p.shots || []).map((b) => b[2]))))
       assert.ok(Math.abs(pb - bins) <= 0.02 * bins + 2, `${s} ${t}: players ${pb} vs team ${bins}`)
       for (const b of d.shots.own) assert.ok(b[3] <= b[2] && b[0] >= 0 && b[0] < 25 && b[1] >= 0 && b[1] < 21)
@@ -148,7 +151,9 @@ test('the connector says what the files say', async () => {
   assert.equal(pos.structured.total_matching, d.poss[0], 'the Data Room rows are the possessions counted')
   const pl = Object.entries(d.players).sort((a, b) => b[1].fga - a[1].fga)[0]
   const sp = await run('cbb_player_splits', { player: pl[0], season: s })
-  assert.equal(sum(Object.values(sp.structured.context.shot_clock).map((v) => v.fga)), pl[1].fga)
+  assert.deepEqual(Object.values(sp.structured.context.shot_clock).map((v) => v.fga), Object.values(pl[1].clock).map((v) => v[0]))
+  const clocked = sum(Object.values(pl[1].clock).map((v) => v[0]))
+  assert.ok(clocked <= pl[1].fga && clocked >= 0.97 * pl[1].fga, `${clocked} of his ${pl[1].fga} shots have a clock`)
 })
 
 test('rotation-only seasons answer rotation, and say play context starts later', async () => {

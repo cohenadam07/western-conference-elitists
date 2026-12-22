@@ -465,6 +465,32 @@ test('B113: on/off is judged by its thinner side against a measured settle point
     assert.ok(n > 1000, `${s}: ${n} settling`)
   }
 })
+test('1.7.0: the on/off four factors and rim protection settle by the thinner side, and a missing side is named', () => {
+  const keys = ['oc_efg', 'oc_tov', 'oc_orb', 'oc_ftr', 'oc_oefg', 'oc_otov', 'oc_drb', 'oc_oftr', 'rimp_fg', 'rimp_rate']
+  const measured = JSON.parse(readFileSync(path.join(ROOT, 'pipeline/college/audit/court-settle.json'), 'utf8'))
+  for (const k of keys) {
+    assert.equal(byKey[k].settle_sample, 'oo_n', k)
+    assert.equal(byKey[k].k, measured[k.replace('rimp_fg', 'rim_fg').replace('rimp_rate', 'rim_rate')].k, `${k}: the settle point is the measured one`)
+    for (const s of COURT_FINISHED.filter((x) => x >= byKey[k].start)) {
+      const d = read(`s/${s}.json`)
+      let shown = 0, thin = 0, settling = 0
+      for (let i = 0; i < d.players.length; i++) {
+        for (const gt of [false, true]) {
+          const r = M.row(d, reg, byKey[k], i, { gt })
+          if (!r.tracked) { if (d.samples.off_poss[i] !== null && d.samples.off_poss[i] !== undefined) { assert.match(r.reason, /^too little play without him \(\d+ possessions\)$/); thin++ } continue }
+          assert.equal(r.value, d.values[k].r[i])
+          if (r.low) { assert.ok(r.n < byKey[k].floor); continue }
+          assert.equal(r.n, d.samples[byKey[k].sample][i], `${s} ${k}: the sample stays with a value the toggle cannot move`)
+          const side = d.samples.oo_n[i]
+          assert.equal(r.settling, side < byKey[k].k, `${s} ${d.players[i][1]} ${k}: ${side} possessions on the thinner side`)
+          if (r.settling) { assert.ok(r.likelyShown); settling++ }
+          shown++
+        }
+      }
+      assert.ok(shown > 2000 && thin > 100 && settling > 0.85 * shown, `${s} ${k}: ${shown} shown, ${settling} settling, ${thin} too thin`)
+    }
+  }
+})
 test('B102: the attempts under a rate move with the garbage-time toggle', () => {
   const d = read('s/2025-26.json')
   let moved = 0

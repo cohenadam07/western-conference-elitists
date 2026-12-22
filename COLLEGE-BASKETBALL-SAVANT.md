@@ -21,6 +21,9 @@ Also a "vs AP Top 25" split (the poll of the week the game was played) and, on t
 - **On-court splits** need play with him off the floor to compare against: 150 possessions, or 100 opponent rim tries.
   Most starters get there in midwinter, so in November and December many cards show no value. That is right.
 
+- **On/off splits and rim protection settle slowly** (`audit/court_settle.py`): two halves of a season agree at 0.04 to 0.19,
+  so nearly every one of these bars is marked as settling, read on the thinner side, as on/off has been since Dec 18.
+
 **Checks, all in the refresh gate**
 
 - `audit_shotstats.py`: every new count again by plain loops, and every published value against it, blanks included.

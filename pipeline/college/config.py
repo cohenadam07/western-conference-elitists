@@ -68,9 +68,16 @@ PER = "per possession, shown per 70 or per 100"
 # minute and possession he played. value: college_value reads each stat's garbage-in adjusted column.
 GT_SIDE = {"rapm": "out", "rapm_o": "out", "rapm_d": "out", "bi": "in", "value": "in", "min_share": "in", "pace": "in", "sos": "in", "def_faced": "in",
            **{k: "out" for k in ("rimp_fg", "rimp_rate", "late_share", "late_efg", "oc_efg", "oc_tov", "oc_orb", "oc_ftr", "oc_oefg", "oc_otov", "oc_drb", "oc_oftr")}}
-ONOFF_SETTLE = {"onoff": 3500, "onoff_luck": 2310}
+# 1.7.0's on/off splits, measured the same way (audit/court_settle.py, audit/court-settle.json: 7,362 player pairs, 3,760
+# for the rim): the halves agree at 0.04 to 0.19, so nearly all of these are marked as settling too. Read on the thinner side
+# (SETTLE_SAMPLE), whatever sample their own low-sample floor counts.
+ONOFF_SETTLE = {"onoff": 3500, "onoff_luck": 2310,
+                "oc_efg": 5870, "oc_tov": 1670, "oc_orb": 1400, "oc_ftr": 1010, "oc_oefg": 5430, "oc_otov": 1660, "oc_drb": 3890, "oc_oftr": 930,
+                "rimp_fg": 5410, "rimp_rate": 970}
+SETTLE_SAMPLE = {k: "oo_n" for k in ONOFF_SETTLE if k not in ("onoff", "onoff_luck")}
 ONOFF_NOTE = ("Clean-lineup games only. It settles slowly: on the thinner side, on the floor or off it, the two halves of a season "
               "agree at about 0.1, so it is always marked as settling and its likely value is shown.")
+COURT_NOTE = "Clean-lineup games only. It settles slowly, as on/off does: the two halves of a season agree at 0.2 or less, so nearly every bar is marked as settling."
 STATS = [
     # ---------------------------------------------------------------- Impact
     R("rapm", "RAPM", "Impact", "skill", "sgn1", "Points per 100 possessions the player adds, on both ends, once the nine others on the floor are accounted for. The model's view, not a verdict.",
@@ -88,21 +95,21 @@ STATS = [
     R("onoff_luck", "Luck-adjusted on/off", "Impact", "skill", "sgn1", "On/off with opponents' threes and free throws set to what they normally make: a cold shooting night by the other team does not count for the player.",
       "On/off (each possession credited as on/off credits it), with opponent 3P% and FT% replaced by league averages", LIN, ONOFF_NOTE, family="court", start="2024-25", n="oo_n"),
     R("oc_efg", "On/off: team eFG%", "Impact", "skill", "sgn1", "How the team's effective FG% changes with him on the floor, in percentage points. On/off, raw: the team with him on the floor minus without him, in the same clean-lineup games as on/off. It does not know who else was out there.",
-      "(team FGM + 0.5 3PM) ÷ FGA with him on, minus the same off. Possessions credited as on/off credits them", LIN, "Clean-lineup games only.", lower=False, family="court", start="2024-25", settle=None, n="on_poss"),
+      "(team FGM + 0.5 3PM) ÷ FGA with him on, minus the same off. Possessions credited as on/off credits them", LIN, COURT_NOTE, lower=False, family="court", start="2024-25", settle=None, n="on_poss"),
     R("oc_tov", "On/off: team turnover %", "Impact", "skill", "sgn1", "How the team's turnover rate changes with him on the floor, in percentage points. Lower is better; the percentile is flipped. On/off, raw: the team with him on the floor minus without him, in the same clean-lineup games as on/off. It does not know who else was out there.",
-      "team TOV ÷ (FGA + 0.475 FTA + TOV) on, minus off. Possessions credited as on/off credits them", LIN, "Clean-lineup games only.", lower=True, family="court", start="2024-25", settle=None, n="on_poss"),
+      "team TOV ÷ (FGA + 0.475 FTA + TOV) on, minus off. Possessions credited as on/off credits them", LIN, COURT_NOTE, lower=True, family="court", start="2024-25", settle=None, n="on_poss"),
     R("oc_orb", "On/off: offensive rebound %", "Impact", "skill", "sgn1", "How the share of the team's misses it gets back changes with him on the floor, in percentage points. On/off, raw: the team with him on the floor minus without him, in the same clean-lineup games as on/off. It does not know who else was out there.",
-      "team OREB ÷ (team OREB + opponent DREB) on, minus off. Possessions credited as on/off credits them", LIN, "Clean-lineup games only.", lower=False, family="court", start="2024-25", settle=None, n="on_poss"),
+      "team OREB ÷ (team OREB + opponent DREB) on, minus off. Possessions credited as on/off credits them", LIN, COURT_NOTE, lower=False, family="court", start="2024-25", settle=None, n="on_poss"),
     R("oc_ftr", "On/off: team free-throw rate", "Impact", "skill", "sgn1", "How the team's free throws per 100 shots changes with him on the floor, in percentage points. On/off, raw: the team with him on the floor minus without him, in the same clean-lineup games as on/off. It does not know who else was out there.",
-      "team FTA ÷ FGA on, minus off. Possessions credited as on/off credits them", LIN, "Clean-lineup games only.", lower=False, family="court", start="2024-25", settle=None, n="on_poss"),
+      "team FTA ÷ FGA on, minus off. Possessions credited as on/off credits them", LIN, COURT_NOTE, lower=False, family="court", start="2024-25", settle=None, n="on_poss"),
     R("oc_oefg", "On/off: opponent eFG%", "Impact", "skill", "sgn1", "How the opponent's effective FG% changes with him on the floor, in percentage points. Lower is better; the percentile is flipped. On/off, raw: the team with him on the floor minus without him, in the same clean-lineup games as on/off. It does not know who else was out there.",
-      "opponent (FGM + 0.5 3PM) ÷ FGA with him on, minus off. Possessions credited as on/off credits them", LIN, "Clean-lineup games only.", lower=True, family="court", start="2024-25", settle=None, n="on_poss"),
+      "opponent (FGM + 0.5 3PM) ÷ FGA with him on, minus off. Possessions credited as on/off credits them", LIN, COURT_NOTE, lower=True, family="court", start="2024-25", settle=None, n="on_poss"),
     R("oc_otov", "On/off: turnovers forced", "Impact", "skill", "sgn1", "How the opponent's turnover rate changes with him on the floor, in percentage points. On/off, raw: the team with him on the floor minus without him, in the same clean-lineup games as on/off. It does not know who else was out there.",
-      "opponent TOV ÷ (FGA + 0.475 FTA + TOV) on, minus off. Possessions credited as on/off credits them", LIN, "Clean-lineup games only.", lower=False, family="court", start="2024-25", settle=None, n="on_poss"),
+      "opponent TOV ÷ (FGA + 0.475 FTA + TOV) on, minus off. Possessions credited as on/off credits them", LIN, COURT_NOTE, lower=False, family="court", start="2024-25", settle=None, n="on_poss"),
     R("oc_drb", "On/off: defensive rebound %", "Impact", "skill", "sgn1", "How the share of the opponent's misses the team gets changes with him on the floor, in percentage points. On/off, raw: the team with him on the floor minus without him, in the same clean-lineup games as on/off. It does not know who else was out there.",
-      "team DREB ÷ (team DREB + opponent OREB) on, minus off. Possessions credited as on/off credits them", LIN, "Clean-lineup games only.", lower=False, family="court", start="2024-25", settle=None, n="on_poss"),
+      "team DREB ÷ (team DREB + opponent OREB) on, minus off. Possessions credited as on/off credits them", LIN, COURT_NOTE, lower=False, family="court", start="2024-25", settle=None, n="on_poss"),
     R("oc_oftr", "On/off: opponent free-throw rate", "Impact", "skill", "sgn1", "How the opponent's free throws per 100 shots changes with him on the floor, in percentage points. Lower is better; the percentile is flipped. On/off, raw: the team with him on the floor minus without him, in the same clean-lineup games as on/off. It does not know who else was out there.",
-      "opponent FTA ÷ FGA on, minus off. Possessions credited as on/off credits them", LIN, "Clean-lineup games only.", lower=True, family="court", start="2024-25", settle=None, n="on_poss"),
+      "opponent FTA ÷ FGA on, minus off. Possessions credited as on/off credits them", LIN, COURT_NOTE, lower=True, family="court", start="2024-25", settle=None, n="on_poss"),
     # ---------------------------------------------------------------- Scoring
     R("pts", "Points", "Scoring", "skill", "per", "Points scored, per 70 possessions (about one college game) or per 100.", "Points ÷ the player's possessions", ESPN, PER, n="poss"),
     R("ts", "True shooting %", "Scoring", "skill", "pct1", "Scoring efficiency with threes and free throws counted at their worth.", "Points ÷ 2(FGA + 0.475 FTA). College's free-throw factor is 0.475", ESPN, "Settles over shooting chances.", n="n_tsa"),
@@ -148,9 +155,9 @@ STATS = [
     R("stl_pct", "Steal %", "Defense", "skill", "pct1", "Steals per 100 defensive possessions.", "STL ÷ defensive possessions", ESPN, "", n="dposs"),
     R("blk_pct", "Block %", "Defense", "skill", "pct1", "Share of opponents' two-point tries blocked.", "BLK ÷ opponent 2PA in the player's minutes", ESPN, "", n="n_blkd"),
     R("rimp_fg", "Rim protection: opponent FG%", "Defense", "skill", "sgn1", "Opponents' FG% at the rim with him on the floor minus off, in percentage points. Lower is better; the percentile is flipped. Raw on/off: it does not know who else was out there, but it is the closest thing college data has to rim protection.",
-      "Opponent rim FGM ÷ rim FGA on, minus off. Each shot goes to the defensive five on/off credits its possession to", f"{LIN}. {LOC}", "Clean-lineup games only; low sample under 150 opponent rim tries with him on.", lower=True, family="court", start="2025-26", n="n_rimd"),
+      "Opponent rim FGM ÷ rim FGA on, minus off. Each shot goes to the defensive five on/off credits its possession to", f"{LIN}. {LOC}", "Low sample under 150 opponent rim tries with him on. " + COURT_NOTE, lower=True, family="court", start="2025-26", n="n_rimd"),
     R("rimp_rate", "Rim protection: opponent rim share", "Defense", "skill", "sgn1", "How much of the opponent's shooting happens at the rim with him on the floor minus off, in percentage points. Lower is better; the percentile is flipped.",
-      "Opponent rim FGA ÷ FGA on, minus off", f"{LIN}. {LOC}", "Clean-lineup games only.", lower=True, family="court", start="2025-26", n="n_rimd"),
+      "Opponent rim FGA ÷ FGA on, minus off", f"{LIN}. {LOC}", COURT_NOTE, lower=True, family="court", start="2025-26", n="n_rimd"),
     R("pf", "Fouls", "Defense", "skill", "per", "Fouls per 70 or per 100. Lower is better; the percentile is flipped.", "PF ÷ defensive possessions", ESPN, PER, lower=True, n="dposs"),
     # ---------------------------------------------------------------- Context
     R("usg", "Usage %", "Context", "context", "pct1", "Share of the team's plays finished while on the floor.", "(FGA + 0.475 FTA + TOV) ÷ the team's in the player's minutes", ESPN, "How much, not how good.", n="poss"),
@@ -179,4 +186,6 @@ BY_KEY = {s.key: s for s in STATS}
 COURT_FLOOR = 300
 FLOORS = {**{k: COURT_FLOOR for k in ("oc_efg", "oc_tov", "oc_orb", "oc_ftr", "oc_oefg", "oc_otov", "oc_drb", "oc_oftr")},
           "rimp_fg": 150, "rimp_rate": 150, "xefg": 50}
+FLOOR_UNIT = {**{k: "possessions on the floor" for k in FLOORS}, "rimp_fg": "opponent rim tries with him on the floor",
+              "rimp_rate": "opponent rim tries with him on the floor", "xefg": "located shots"}
 GROUPS = ["Impact", "Scoring", "Shooting", "Playmaking", "Rebounding", "Defense", "Context"]
