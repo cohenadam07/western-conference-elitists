@@ -132,5 +132,27 @@ class WhatKindOfDeal(unittest.TestCase):
                          [('extension', 5), ('rookie_scale', 4)])
 
 
+# --- B380
+class OptionTurnedDown(unittest.TestCase):
+    def test_a_rookie_deal_that_stops_early(self):
+        import deals
+        topic = deal('rookie_scale', '2024-07-06', ('2026-27', '2026-27'))
+        self.assertEqual(deals.rookie_end(topic, TODAY), 'declined')
+        self.assertEqual(deals.rookie_end(topic, '2026-11-02'), 'open')              # the deadline day itself
+
+    def test_he_is_unrestricted_under_art_xi_4b(self):
+        from cba_engine import Engine
+        E = Engine()
+        self.assertEqual(E.free_agent_type(3, False, False, True, option_declined=True).value, 'unrestricted')
+        self.assertEqual(E.free_agent_type(3, False, False, True).value, 'restricted')
+
+    @unittest.skipUnless(HAVE_GM, NEEDS_GM)
+    def test_topic_on_the_tab(self):
+        import build_tab as T
+        c = deal('rookie_scale', '2024-07-06', ('2026-27', '2026-27'), 'OKC')
+        self.assertEqual(T.free_agent(c, 'topicni01')['type'], 'unrestricted')
+        self.assertEqual(T.extension(c, 'topicni01', None, None)['status'], 'not eligible')
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -286,7 +286,7 @@ def free_agent(c, br_id):
     fa_summer = int(last[:4]) + 1
     y = yos(br_id) + (int(last[:4]) - int(SEASON[:4]) + 1)
     end = deals.rookie_end(c, AS_OF)
-    r = E.free_agent_type(y, end == 'fourth', c['type'] == 'two-way', qo_made=True)
+    r = E.free_agent_type(y, end == 'fourth', c['type'] == 'two-way', qo_made=True, option_declined=end == 'declined')
     kind = r.value if not r.detail.get('rfa_eligible') else 'restricted, if his team makes a qualifying offer (otherwise unrestricted)'
     def pending(x):
         try:
@@ -578,6 +578,9 @@ def extension(c, br_id, nba_id, salary):
                         'window': {'opens': f'{int(fourth[:4])}-07-06T12:00', 'closes': f'the day before the {fourth} season starts (date not set yet)'}})
         else:
             out.update({'status': 'not eligible', 'reason': 'past his rookie-scale window'})
+        if deals.rookie_end(c, AS_OF) == 'declined':     # B380: Art. VII s.7(b)(1), p.278, needs the second option exercised
+            return {'status': 'not eligible', 'reason': f"his team did not pick up its option for {nxt(last_contract_season)}, and a rookie-scale deal can be extended only when both options are picked up",
+                    'rules': cite(['rookie_extension'])}
         out['rules'] = cite(['rookie_extension', 'extension_length'])
         out['max_seasons_from_signing'] = 6
     else:

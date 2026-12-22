@@ -907,6 +907,25 @@
    "bugs": [
     "B376"
    ]
+  },
+  {
+   "id": "Contract tab: a rookie deal whose option was turned down",
+   "definition": "A first-round pick whose rookie deal stops before its fourth season, once the option deadline has passed, is an unrestricted free agent (left out of the three-years rule by Art. XI s.4(b), p.343) and cannot sign a rookie-scale extension (Art. VII s.7(b)(1), p.278: both options must be exercised).",
+   "covers": "every current rookie-scale contract; one on Dec 21 2026 (Nikola Topic)",
+   "inputs": "contracts_current.json, the 2023 CBA",
+   "second_calc": "Hoops Rumors' recap of 2027-28 rookie options (Nov 2026) lists Topic's as declined and says such players are on track for unrestricted free agency in 2027",
+   "totals": "1 man moves",
+   "cases": "pipeline/basketball/contracts/test_deals.py",
+   "outside": "Hoops Rumors, as above",
+   "gate": "test_deals.py in npm run check:bug-squash",
+   "checks": [
+    "pipeline/basketball/contracts/test_deals.py",
+    "pipeline/basketball/contracts/deals.py",
+    "pipeline/basketball/contracts/cba_engine.py"
+   ],
+   "bugs": [
+    "B380"
+   ]
   }
   ]
 }
