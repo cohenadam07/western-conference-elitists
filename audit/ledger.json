@@ -1769,7 +1769,8 @@
         "B454: a trade or signing waited for the nightly refresh. moves.py starts one within hours. Fixed Dec 22, 2026",
         "B451: 13 waived-player charges or ended contracts were missing or wrong. Fixed Dec 22, 2026",
         "B452: Drew Peterson (CHI) was entered under Darryn Peterson's id (UTA), which kept Chicago's payroll marked incomplete. Fixed Dec 22, 2026",
-        "B453: after GM Savant 2.0.0's first refresh two of its checks could not find the season's game tables, so the light went red with the numbers right. Fixed Dec 22, 2026"
+        "B453: after GM Savant 2.0.0's first refresh two of its checks could not find the season's game tables, so the light went red with the numbers right. Fixed Dec 22, 2026",
+        "B455: the GM Savant page loaded the site menu's script and never placed the menu, so it had no header. Fixed Dec 22, 2026"
       ]
     },
   {
