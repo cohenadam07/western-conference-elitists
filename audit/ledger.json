@@ -1030,6 +1030,75 @@
     "gate": "contract_value/gate.py, after the tab's own gate: rebuilt from tonight's stats, worked out again, and range-checked. A failure writes a hold into forecast.json (that card says so, the rest of the tab stands), adds an alarm, and the job and /control turn red. The full suite also runs in bug-checks.yml",
     "checks": ["tools/savant-paid/check.mjs", "tools/savant-paid/page.mjs", "tools/savant-paid/deal.mjs", "pipeline/basketball/contract_value/gate.py"],
     "bugs": ["none"]
+  },
+  {
+   "id": "nba-time-of-possession-clock",
+   "definition": "Time of possession / 75 and seconds per touch (NBA Savant) are shown only for seasons whose league-wide time of possession fits a basketball game: the ten men's possession minutes over their playing minutes, times 480, is the minutes of a 48-minute game in which somebody held the ball. More than 45 fails, because the rest of a game is passes, shots in the air and loose balls.",
+   "covers": "NBA regular seasons 2013-14 on, every player in the NBA's Possessions table. Left out: 2024-25 (69.7 of 48) and 2025-26 (47.9 of 48).",
+   "inputs": "NBA.com player tracking, Possessions: TIME_OF_POSS, MIN, TOUCHES (season totals, regular season).",
+   "second_calc": "The older check in the same table: seconds per touch league-wide (3.0 to 3.1 in 2013-14 to 2023-24, 5.6 in 2024-25, 3.9 in 2025-26).",
+   "totals": "2013-14 to 2023-24: 41.1 to 41.9 minutes of 48, every season.",
+   "cases": "tests_b401.py: the thirteen seasons' real ratios through the engine's own pass; only 2024-25 and 2025-26 lose the two stats.",
+   "outside": "None found: the NBA does not explain the recount of its 2024-25 and 2025-26 tables.",
+   "gate": "ext_engine.SANITY leaves the column out of any build that fails; ext_config.LEFT_OUT keeps the two finished seasons out of the published files, with the reason.",
+   "checks": [
+    "pipeline/basketball/tests_b401.py"
+   ],
+   "bugs": [
+    "B404"
+   ]
+  },
+  {
+   "id": "nba-free-throw-assists-2024-25",
+   "definition": "Free-throw assists / 75, Assist-to-pass %, Assist points created / 75 and Points created / 75 (NBA Savant) all count free-throw assists. They are shown only for seasons whose passing table has them: at least 2 for every 100 assists, league-wide. Deflections / 75 is shown from 2016-17, the first season with a full hustle table.",
+   "covers": "NBA regular seasons 2013-14 on (passing), 2016-17 on (deflections). Left out: the four passing stats in 2024-25 (166 free-throw assists, 65,311 assists); deflections in 2015-16 (223 for the league, 147 players).",
+   "inputs": "NBA.com player tracking, Passing: FT_AST, AST, AST_PTS_CREATED, AST_TO_PASS_PCT_ADJ, PASSES_MADE. NBA.com hustle stats: DEFLECTIONS.",
+   "second_calc": "Points created for each assist: 2.43 in 2024-25 against 2.56 the seasons before and after, the gap the missing free throws leave.",
+   "totals": "Free-throw assists for each assist: .046 to .118 in every other season 2013-14 to 2025-26. Deflections: 30,859 to 42,794 a season from 2016-17.",
+   "cases": "tests_b401.py runs the engine's pass on six seasons' real shares and its deflection lines on 2015-16 and 2016-17; b405_compare.mjs runs the page's compare row.",
+   "outside": "None found.",
+   "gate": "ext_engine.SANITY leaves the stats out of any build whose table lacks free-throw assists; ext_config.LEFT_OUT keeps 2024-25 out of the published files, with the reason.",
+   "checks": [
+    "pipeline/basketball/tests_b401.py",
+    "tools/bug-squash/b405_compare.mjs"
+   ],
+   "bugs": [
+    "B405"
+   ]
+  },
+  {
+   "id": "nba-drive-endings-count",
+   "definition": "Points, FG%, fouls drawn, passes, assists and turnovers on drives (NBA Savant) are rates over the drives in the NBA's tracking table. They are shown only for a season whose table holds the same drives as the card's Drives / 75, within 5% league-wide.",
+   "covers": "NBA regular seasons 2013-14 on. Left out: 2024-25 and 2025-26, whose tables were re-counted after the card's drive rate was pulled in July 2026.",
+   "inputs": "NBA.com player tracking, Drives (cached October 2026); the archive's Drives / 75 and possessions (public/savant-data.json).",
+   "second_calc": "League drives, table against card: 157,755 v 115,708 in 2024-25 (1.363), 163,285 v 118,022 in 2025-26 (1.384); 0.9995 to 1.0003 in the 11 seasons 2013-14 to 2023-24.",
+   "totals": "Drives a team game: 33.5 in 2013-14 to 48.4 in 2023-24 in the tables; 47 and 48 by the card's count in 2024-25 and 2025-26; 63.8 and 66.0 by the new tables; 53.6 so far in 2026-27.",
+   "cases": "tests_b401.py builds a season from Gilgeous-Alexander's real rows: 2023-24 (1,748 drives, kept), 2024-25 (1,983 v 1,566) and 2025-26 (1,752 v 1,279), left out.",
+   "outside": "Sports Illustrated, during 2025-26: Gilgeous-Alexander at 17.9 drives a game, near the card's 18.8 and not the new table's 25.8.",
+   "gate": "build_ext.py compares the two counts on every finished-season build (ext_engine.drives_ratio) and leaves the six out past 5%; ext_config.LEFT_OUT holds the two known seasons.",
+   "checks": [
+    "pipeline/basketball/tests_b401.py"
+   ],
+   "bugs": [
+    "B401"
+   ]
+  },
+  {
+   "id": "nba-self-creation-tables",
+   "definition": "Self-creation (NBA Savant): shots with the closest defender 0 to 4 feet away as a share of his shots that have a defender distance, from the same closest-defender tables as the shot split on the card.",
+   "covers": "NBA regular seasons 2013-14 on. 2024-25 and 2025-26 stay on the July 2026 tables until rebuild_selfcr.py is run; the shot split has used the October ones since they were pulled.",
+   "inputs": "NBA.com closest-defender shooting (0-2, 2-4, 4-6, 6+ feet): FGA.",
+   "second_calc": "defender_check.py works the share out again from the published shot split (public/savant-ext/panels) and compares value and shot count for every player.",
+   "totals": "Shots with a defender within 4 feet, league-wide, card against the October tables: 98,361 v 102,479 in 2025-26, 99,351 v 100,638 in 2024-25; equal in every season before.",
+   "cases": "Durant 2025-26: 817 tight shots on the card, 974 in the shot split (92 + 882 of 1,362). tests_b403.py runs the rebuild on made-up tables: every window, a man with no row, a missing table, a disagreement.",
+   "outside": "None found.",
+   "gate": "rebuild_selfcr.py writes nothing if the shot split still disagrees or a season table is not in the cache; cloud_refresh.defender_gate runs the same check nightly on the season in progress.",
+   "checks": [
+    "pipeline/basketball/tests_b403.py"
+   ],
+   "bugs": [
+    "B403"
+   ]
   }
   ]
 }

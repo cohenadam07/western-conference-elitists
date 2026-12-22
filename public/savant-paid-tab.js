@@ -181,7 +181,7 @@
       var x = p.s[i], m = byKey(LOOKS[k]), c = me && me.m[LOOKS[k]] && me.m[LOOKS[k]].season;
       return m && x[2] != null ? '<tr><th scope="row">' + esc(m.label) + '</th><td>' + (c && c.v != null && x[2] ? esc(show(m, c.v, null)) : '–') + '</td><td><b>' + esc(show(m, x[0], null)) + '</b></td><td>' + x[2] + '%</td></tr>' : '';
     }).join('');
-    return (rows ? '<details class="pv-sub"><summary><span>How far back each stat looks</span></summary><p class="pv-pool">Each stat goes back as far as it needs to before it predicts the next season. Three-point shooting takes a whole career. How often he shoots settles in weeks. “Expected” also leans toward the average at his position until there is enough evidence.</p>'
+    return (rows ? '<details class="pv-sub"><summary><span>How far back each stat looks</span></summary><p class="pv-pool">Each stat goes back as far as it needs to before it predicts the next season. Three-point shooting takes a whole career. How often he shoots rests mostly on this season and last. “Expected” also leans toward the average at his position until there is enough evidence.</p>'
       + '<table class="pv-look"><thead><tr><th scope="col">Stat</th><th scope="col">This season</th><th scope="col">Expected</th><th scope="col">Evidence from this season</th></tr></thead><tbody>' + rows + '</tbody></table></details>' : '')
       + '<details class="pv-sub"><summary><span>What a new deal is priced on</span></summary><ul class="pv-notes pv-priced">'
       + ['<b>How good he will be.</b> His settled stats, how many threes, shots and free throws he takes, his results on the floor, and how much his coaches play him.',
@@ -529,7 +529,7 @@
     {key: 'worthnow', label: 'Worth, this season alone', unit: 'usd', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'surplus', label: 'Worth minus pay', unit: 'usds', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'deal1', label: 'Worth next season', unit: 'usd', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true},
-    {key: 'deal3', label: 'Worth a year, new 3-year deal', unit: 'usd', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true}].forEach(function (m) { if (!byKey(m.key)) METRICS.push(m); });
+    {key: 'deal3', label: 'New 3-year deal, a year', unit: 'usd', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true}].forEach(function (m) { if (!byKey(m.key)) METRICS.push(m); });
   if (typeof LB_PRESETS !== 'undefined') {
     LB_PRESETS.push({name: 'Most for the money', rankKey: 'surplus', cols: ['worth', 'salary', 'mpg', 'pts', 'bpm'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Worth on a new deal', rankKey: 'deal3', cols: ['deal1', 'salary', 'bpm', 'mpg', 'pts'], pos: 'All', display: 'value', window: 'season'});
