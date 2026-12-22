@@ -1,6 +1,161 @@
 {
- "note": "Reported NBA taxpayers by season: who paid, the bill where published, and (where stated) who paid the repeater rate. Facts and links only. Seasons not listed (2020-21, before 2011-12) are computed.",
+ "note": "Reported NBA taxpayers by season: who paid, the bill where published, and (where stated) who paid the repeater rate. Facts and links only. Every season from 2005-06 has a complete list and a bill for each team on it. estimates: the teams whose bill is an estimate, in a season whose other bills are not; a season whose basis says estimate is all estimates. before_cut: the bill before the league cut that season's for a revenue shortfall. published_tax_totals.json has the published season and franchise totals they are checked against.",
  "seasons": {
+  "2005-06": {
+   "source": "https://www.shamsports.com/2009/11/a-brief-history-of-luxury-tax.html",
+   "basis": "the season's complete list, rounded to $0.1M but New York's",
+   "bills": {
+    "NYK": 37248752,
+    "DAL": 17300000,
+    "ORL": 7800000,
+    "IND": 4700000,
+    "MEM": 3700000,
+    "SAS": 900000
+   },
+   "teams": [
+    "DAL",
+    "IND",
+    "MEM",
+    "NYK",
+    "ORL",
+    "SAS"
+   ],
+   "complete_list": true
+  },
+  "2006-07": {
+   "source": "https://www.shamsports.com/2009/11/a-brief-history-of-luxury-tax.html",
+   "basis": "the season's complete list",
+   "bills": {
+    "NYK": 45142002,
+    "DAL": 7204968,
+    "DEN": 2022418,
+    "MIN": 998536,
+    "SAS": 196082
+   },
+   "teams": [
+    "DAL",
+    "DEN",
+    "MIN",
+    "NYK",
+    "SAS"
+   ],
+   "complete_list": true
+  },
+  "2007-08": {
+   "source": "https://www.shamsports.com/2009/11/a-brief-history-of-luxury-tax.html",
+   "basis": "the season's complete list",
+   "bills": {
+    "NYK": 19723946,
+    "DAL": 19613295,
+    "CLE": 14008561,
+    "DEN": 13572079,
+    "MIA": 8318879,
+    "BOS": 8218368,
+    "LAL": 5131757,
+    "PHX": 3867313
+   },
+   "teams": [
+    "BOS",
+    "CLE",
+    "DAL",
+    "DEN",
+    "LAL",
+    "MIA",
+    "NYK",
+    "PHX"
+   ],
+   "complete_list": true
+  },
+  "2008-09": {
+   "source": "https://www.shamsports.com/2009/11/a-brief-history-of-luxury-tax.html",
+   "basis": "the season's complete list",
+   "bills": {
+    "NYK": 23736207,
+    "DAL": 23611661,
+    "CLE": 13707010,
+    "BOS": 8294664,
+    "LAL": 7185631,
+    "POR": 5899356,
+    "PHX": 4918136
+   },
+   "teams": [
+    "BOS",
+    "CLE",
+    "DAL",
+    "LAL",
+    "NYK",
+    "PHX",
+    "POR"
+   ],
+   "complete_list": true
+  },
+  "2009-10": {
+   "source": "https://www.forbes.com/sites/markdeeks/2022/07/01/a-complete-history-of-nba-luxury-tax-payments-20012022/",
+   "basis": "Lakers published; New York and Denver worked out to the dollar from published franchise totals; Cleveland, Orlando and San Antonio the same way, good to about $0.1M; the other five estimated (February 2010 list for Dallas, Phoenix, Miami and Utah, checked against the season's published total, which leaves Boston)",
+   "bills": {
+    "LAL": 21430778,
+    "DAL": 17790000,
+    "BOS": 16100000,
+    "CLE": 15400000,
+    "ORL": 11000000,
+    "SAS": 8800000,
+    "DEN": 5562942,
+    "NYK": 5199024,
+    "PHX": 5010000,
+    "MIA": 2830000,
+    "UTA": 1990000
+   },
+   "bills_source": "https://sportspundit.com/basketball/articles/4704-11-teams-cough-up-over-100-million-as-luxury-tax/",
+   "estimates": [
+    "BOS",
+    "DAL",
+    "MIA",
+    "PHX",
+    "UTA"
+   ],
+   "teams": [
+    "BOS",
+    "CLE",
+    "DAL",
+    "DEN",
+    "LAL",
+    "MIA",
+    "NYK",
+    "ORL",
+    "PHX",
+    "SAS",
+    "UTA"
+   ],
+   "complete_list": true
+  },
+  "2010-11": {
+   "source": "https://www.forbes.com/sites/markdeeks/2022/07/01/a-complete-history-of-nba-luxury-tax-payments-20012022/",
+   "basis": "Orlando, the Lakers and Dallas published; Portland worked out to the dollar from published franchise totals; Houston published as about $750,000; Boston and Utah estimated from published franchise totals",
+   "bills": {
+    "ORL": 20147413,
+    "LAL": 19923772,
+    "DAL": 18917836,
+    "UTA": 6100000,
+    "BOS": 4500000,
+    "POR": 2335682,
+    "HOU": 750000
+   },
+   "bills_source": "https://www.forbes.com/sites/markdeeks/2022/07/01/a-complete-history-of-nba-luxury-tax-payments-20012022/",
+   "estimates": [
+    "BOS",
+    "UTA"
+   ],
+   "teams": [
+    "BOS",
+    "DAL",
+    "HOU",
+    "LAL",
+    "ORL",
+    "POR",
+    "UTA"
+   ],
+   "complete_list": true
+  },
   "2011-12": {
    "source": "https://www.hoopsrumors.com/2012/07/201112-taxpaying-teams.html",
    "basis": "official list (via ShamSports)",
@@ -85,7 +240,7 @@
    "source": "https://www.hoopsrumors.com/2019/04/recent-history-of-nba-taxpaying-teams.html",
    "basis": "reported, rounded to $0.1M",
    "bills": {
-    "CLE": 54000000,
+    "CLE": 54009724,
     "LAC": 19900000,
     "GSW": 14800000,
     "OKC": 14500000,
@@ -108,8 +263,8 @@
    "source": "https://www.hoopsrumors.com/2019/04/recent-history-of-nba-taxpaying-teams.html",
    "basis": "reported, rounded to $0.1M",
    "bills": {
-    "CLE": 24800000,
-    "LAC": 3600000
+    "CLE": 24773953,
+    "LAC": 3632580
    },
    "teams": [
     "CLE",
@@ -121,10 +276,10 @@
    "source": "https://www.hoopsrumors.com/2019/04/recent-history-of-nba-taxpaying-teams.html",
    "basis": "reported, rounded to $0.1M",
    "bills": {
-    "CLE": 50700000,
-    "GSW": 32299999,
+    "CLE": 50749202,
+    "GSW": 32263299,
     "OKC": 25400000,
-    "WAS": 7000000
+    "WAS": 6990177
    },
    "teams": [
     "CLE",
@@ -135,14 +290,14 @@
    "complete_list": true
   },
   "2018-19": {
-   "source": "https://www.hoopsrumors.com/2019/04/recent-history-of-nba-taxpaying-teams.html",
-   "basis": "end-of-season estimate (subject to playoff incentives), rounded to $0.1M",
+   "source": "https://www.forbes.com/sites/markdeeks/2022/07/01/a-complete-history-of-nba-luxury-tax-payments-20012022/",
+   "basis": "final payments: Oklahoma City, Golden State and Toronto published; Portland and Boston worked out to the dollar from published franchise totals",
    "bills": {
-    "OKC": 61600000,
-    "GSW": 51500000,
-    "TOR": 21400000,
-    "POR": 15100000,
-    "BOS": 3900000
+    "OKC": 61617183,
+    "GSW": 51487864,
+    "TOR": 25190963,
+    "POR": 15013744,
+    "BOS": 3356852
    },
    "teams": [
     "BOS",
@@ -168,6 +323,39 @@
     "MIN",
     "OKC",
     "POR"
+   ],
+   "complete_list": true
+  },
+  "2020-21": {
+   "source": "https://hoopshype.com/lists/nba-2021-22-season-largest-luxury-tax-payments-ever/",
+   "basis": "as charged, after the league cut every bill for the revenue shortfall; Golden State and Milwaukee to the dollar, the rest rounded to $0.1M",
+   "bills": {
+    "GSW": 68942909,
+    "BKN": 61600000,
+    "PHI": 15600000,
+    "LAC": 5100000,
+    "LAL": 4000000,
+    "UTA": 3900000,
+    "MIL": 794721
+   },
+   "bills_source": "https://www.forbes.com/sites/markdeeks/2022/07/01/a-complete-history-of-nba-luxury-tax-payments-20012022/",
+   "before_cut": {
+    "GSW": 118700000,
+    "BKN": 105800000,
+    "PHI": 25100000,
+    "LAC": 7200000,
+    "LAL": 5700000,
+    "UTA": 5500000,
+    "MIL": 1200000
+   },
+   "teams": [
+    "BKN",
+    "GSW",
+    "LAC",
+    "LAL",
+    "MIL",
+    "PHI",
+    "UTA"
    ],
    "complete_list": true
   },
@@ -199,7 +387,7 @@
   },
   "2022-23": {
    "source": "https://www.hoopsrumors.com/2024/11/nba-repeater-taxpayer-tracker.html",
-   "basis": "taxpayer list (no amounts)",
+   "basis": "taxpayer list; bills as of June 14, 2023, checked against published franchise totals",
    "teams": [
     "BOS",
     "BKN",
@@ -214,11 +402,23 @@
    "repeaters": [
     "GSW"
    ],
-   "complete_list": true
+   "complete_list": true,
+   "bills": {
+    "GSW": 163153075,
+    "LAC": 140302811,
+    "MIL": 83893840,
+    "BOS": 69978184,
+    "DAL": 56695268,
+    "PHX": 53436904,
+    "LAL": 35935217,
+    "DEN": 17302510,
+    "BKN": 12930350
+   },
+   "bills_source": "https://sportsbusinessclassroom.com/nba-2022-23-luxury-tax-tracker/"
   },
   "2023-24": {
    "source": "https://www.hoopsrumors.com/2024/11/nba-repeater-taxpayer-tracker.html",
-   "basis": "taxpayer list; three bills from ESPN estimates",
+   "basis": "taxpayer list; bills from ESPN estimates after the Finals (June 18, 2024), rounded to $0.1M",
    "teams": [
     "BOS",
     "DEN",
@@ -238,14 +438,19 @@
    "bills": {
     "GSW": 176900000,
     "LAC": 142400000,
-    "PHX": 68200000
+    "PHX": 68200000,
+    "MIL": 52500000,
+    "BOS": 43800000,
+    "DEN": 20200000,
+    "MIA": 15700000,
+    "LAL": 6900000
    },
    "bills_source": "https://www.hoopsrumors.com/2024/06/warriors-top-list-of-nbas-2023-24-taxpayers.html",
    "complete_list": true
   },
   "2024-25": {
    "source": "https://www.hoopsrumors.com/2024/11/nba-repeater-taxpayer-tracker.html",
-   "basis": "taxpayer list (no amounts)",
+   "basis": "taxpayer list; bills from an estimate updated June 30, 2025",
    "teams": [
     "BOS",
     "DAL",
@@ -263,11 +468,24 @@
     "LAL",
     "MIL"
    ],
-   "complete_list": true
+   "complete_list": true,
+   "bills": {
+    "PHX": 152262705,
+    "MIN": 90407672,
+    "LAL": 53477202,
+    "BOS": 52558669,
+    "NYK": 38034863,
+    "MIL": 29378941,
+    "DEN": 20356788,
+    "GSW": 15409941,
+    "DAL": 5144586,
+    "MIA": 4178051
+   },
+   "bills_source": "https://sportsbusinessclassroom.com/nba-2024-25-luxury-tax-tracker/"
   },
   "2025-26": {
    "source": "https://www.hoopsrumors.com/2024/11/nba-repeater-taxpayer-tracker.html",
-   "basis": "taxpayer list (no amounts)",
+   "basis": "taxpayer list; bills from ESPN's estimate on the last day of the regular season (April 12, 2026), rounded to $0.1M",
    "teams": [
     "CLE",
     "GSW",
@@ -282,7 +500,17 @@
     "LAC",
     "LAL"
    ],
-   "complete_list": true
+   "complete_list": true,
+   "bills": {
+    "CLE": 68700000,
+    "GSW": 67900000,
+    "NYK": 44400000,
+    "LAL": 22200000,
+    "HOU": 7200000,
+    "LAC": 6700000,
+    "MIN": 6000000
+   },
+   "bills_source": "https://www.hoopsrumors.com/2026/04/projected-nba-taxpayers-for-2025-26-2.html"
   }
  }
 }

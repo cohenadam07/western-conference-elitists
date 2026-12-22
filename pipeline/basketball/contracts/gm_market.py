@@ -156,7 +156,7 @@ SIGN_KINDS = ('free agent', 'multi-year', 'contract')
 
 def max_amounts(s):
     c = cap(s)
-    out = {int(round(c * q)) for q in (0.25, 0.30, 0.35)} if c else set()
+    out = {int(round(c * q)) for q in (0.25, 0.30, 0.35)} if c and s >= '2017-18' else set()     # before, on another cap (B427)
     ms = ((TH.get(s) or {}).get('max_salary') or {}).get('value') or {}
     out |= {v for v in ms.values() if isinstance(v, (int, float))}
     return out

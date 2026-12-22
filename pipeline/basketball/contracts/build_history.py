@@ -31,6 +31,7 @@ from diskguard import guard  # noqa: E402
 import bender  # noqa: E402
 import test40  # noqa: E402
 import br_crosswalk  # noqa: E402
+import find_ids  # noqa: E402
 import season_end  # noqa: E402
 from cba_engine import Engine  # noqa: E402
 
@@ -569,6 +570,9 @@ def rule_values(s, brid, seen):
     return out
 
 
+FOUND = json.load(open(os.path.join(HERE, 'player_ids.json')))
+
+
 def one_id(rows):
     """NBA Savant's one-id map (moved_player_ids.json, Nov 26 2026): a Basketball-Reference id whose player holds an NBA
     id joins it, and salary rows kept under his name alone (never matched: "name:dan schayes") go to his
@@ -576,6 +580,7 @@ def one_id(rows):
     p = os.path.join(HERE, '..', 'moved_player_ids.json')
     moved = {k[3:]: v['to'] for k, v in json.load(open(p))['moved'].items()} if os.path.exists(p) else {}
     br_of = {v: k for k, v in moved.items()}
+    find_ids.rename(rows, FOUND['names'])        # names filed misspelled (find_ids.py)
     have = {(r['br_id'], r['season'], r['team']) for r in rows}
     for r in rows:
         if not str(r['br_id']).startswith('name:'):
@@ -596,7 +601,7 @@ def one_id(rows):
 
 def nba_ids(rows, cur):
     moved = one_id(rows)
-    idx = dict(moved)
+    idx = {**FOUND['ids'], **moved}               # find_ids.py: names the NBA's list spells another way, or has twice
     for r in rows:
         b = r['br_id']
         if b not in idx:

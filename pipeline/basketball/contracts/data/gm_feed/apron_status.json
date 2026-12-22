@@ -1941,10 +1941,10 @@
 "coverage": "complete"
 },
 "1996-97|DAL": {
-"apron_status": "under the cap",
-"label": "under the cap",
+"apron_status": "over the cap",
+"label": "over the cap",
 "note": null,
-"line": "under the cap",
+"line": "over the cap",
 "coverage": "partial"
 },
 "1996-97|DEN": {
@@ -2004,10 +2004,10 @@
 "coverage": "partial"
 },
 "1996-97|MIA": {
-"apron_status": "over the cap",
-"label": "over the cap",
+"apron_status": "under the cap",
+"label": "under the cap",
 "note": null,
-"line": "over the cap",
+"line": "under the cap",
 "coverage": "partial"
 },
 "1996-97|MIL": {
@@ -5903,10 +5903,10 @@
 "coverage": "complete"
 },
 "2015-16|HOU": {
-"apron_status": "over the tax",
-"label": "over the tax",
-"note": null,
-"line": "taxpayer",
+"apron_status": "over the first apron",
+"label": "over the apron",
+"note": "the CBA then had one apron; it is kept as the first-apron status",
+"line": "apron",
 "coverage": "complete"
 },
 "2015-16|IND": {

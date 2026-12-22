@@ -420,7 +420,28 @@ def bae(s, y, cap, caps, prior):
     return val(None, 'not_found', None)
 
 
+# The maximums themselves. From 2005-06 to 2016-17 they were worked out on a smaller cap than the one the league
+# published (48.04% of projected basketball income, not 49.5 to 51%; the 2011 agreement kept a separate figure), so 25/30/35%
+# of the published cap overstates them by 3 to 12 percent (B427). 2000-01 also differs from the published cap's percentages.
+MAX_PUBLISHED = {
+    '2000-01': (9_658_000, 11_589_000, 14_000_000), '2005-06': (12_000_000, 14_400_000, 16_800_000),
+    '2006-07': (12_455_000, 14_946_000, 17_437_000), '2007-08': (13_041_250, 15_649_500, 18_257_750),
+    '2008-09': (13_758_000, 16_509_600, 19_261_200), '2009-10': (13_520_500, 16_224_600, 18_928_700),
+    '2010-11': (13_603_750, 16_324_500, 19_045_250), '2011-12': (12_922_194, 15_506_632, 18_091_071),
+    '2012-13': (13_668_750, 16_402_500, 19_136_250), '2013-14': (13_701_250, 16_441_500, 19_181_750),
+    '2014-15': (14_746_000, 17_695_200, 20_644_400), '2015-16': (16_407_500, 19_689_000, 22_970_500),
+    '2016-17': (22_116_750, 26_540_100, 30_963_450)}
+MAX_URL = 'https://basketball.realgm.com/nba/info/salary_cap'
+
+
 def max_salary(s, y, cba, cap):
+    if s in MAX_PUBLISHED:
+        a, b, c = MAX_PUBLISHED[s]
+        also = '; the same figures in the Salary Cap FAQ (cbafaq.com/salarycap05.htm)' if '2005-06' <= s <= '2010-11' else ''
+        return val({'0-6': a, '7-9': b, '10+': c}, 'reported', {'url': MAX_URL, 'kind': 'RealGM salary cap history' + also},
+                   higher_tiers={'5th_year_30pct': b} if cba == '2011' else None,
+                   note='worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of '
+                        'his prior salary (player-specific; in cba_engine)')
     if y < 1998:
         return val(None, 'did_not_exist' if y >= 1995 else 'not_found',
                    cite('1999', 'Art. II s.7: maximum salary first provided for in the 1999 CBA') if y >= 1995 else None,
