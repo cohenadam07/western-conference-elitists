@@ -69,9 +69,32 @@ button{cursor:pointer}
 .ends{font-family:var(--font);letter-spacing:0;text-transform:none;font-size:11px}
 .legbar{background:linear-gradient(90deg,var(--lo),var(--mid),var(--hi))}
 
+/* the front page's board: the frame's pills, selects and cards */
+.qs a,.ctabs a,.pickstat,.flip{border-color:var(--control);border-radius:var(--r-ctl);color:var(--text);font-size:13px;min-height:36px;padding-top:0;padding-bottom:0}
+.qs a:hover,.ctabs a:hover,.pickstat:hover,.flip:hover{border-color:var(--text);color:var(--text);text-decoration:none}
+.qs a.on,.ctabs a.on,.pickstat.on{background-color:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.qctl .seg button{height:34px;min-height:34px}
+.qdef{color:var(--muted);font-size:13px}.qdef b{color:var(--text)}
+.five{gap:12px;margin-bottom:var(--gap)}
+.fc{border-color:var(--border);border-radius:var(--r-card)}
+.fc:hover{text-decoration:none;transform:none;box-shadow:none;border-color:var(--text)}
+.fc-first,.fc small{font-family:var(--font);color:var(--muted)}
+.fc-last{font-family:var(--font);font-size:17px}
+.fc-v{font-family:var(--font);font-size:26px;font-variant-numeric:tabular-nums;color:var(--text)}
+.fc-v::before{content:none}
+.fc-v small.u{display:inline;font-size:12px;font-weight:400;margin:0 0 0 5px}
+.fc-no{color:var(--muted)}
+.brow{border-top-color:var(--rule)}
+.brow:hover{text-decoration:none}
+.brow:hover .who b{color:var(--text);text-decoration-color:currentColor}
+.brow .pnum{font-size:12px}
+.dots i.on{background:var(--hue)}
+.keybtn,.idmore{color:var(--sel)}
+.sm3 .ends{font-family:var(--font);font-size:12px}
+
 /* percentile rows: the frame's bars. The label column grows and wraps, so no stat name is cut short. */
 .group-h{font-family:var(--font);font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text);margin:20px 0 4px;padding-bottom:6px;border-bottom:1px solid var(--border)}
-.row{grid-template-columns:minmax(150px,1.1fr) minmax(160px,3fr) 92px 22px;column-gap:20px;min-height:calc(var(--barh) + 16px);padding:4px 0}
+.row{grid-template-columns:minmax(150px,1.1fr) minmax(160px,3fr) 92px 26px 22px;column-gap:20px;min-height:calc(var(--barh) + 16px);padding:4px 0}
 .row.nochart{grid-template-columns:minmax(150px,1.1fr) minmax(160px,3fr) 92px}
 .rl .name{white-space:normal;overflow:visible;text-overflow:clip;font-size:var(--fs);line-height:1.3}
 .rl .tag{font-size:12px;color:var(--muted);margin-top:1px}
@@ -107,8 +130,8 @@ table.t th:first-child,table.t td:first-child{font-family:var(--font);background
 table.t tr.link:hover td{color:var(--text);background:var(--raised)}
 table.t tr.on td{background:var(--raised)}
 
-/* tiles: the frame's KPI blocks */
-.tile{background:var(--surface);border-color:var(--border);border-radius:var(--r-card);padding:14px 16px}
+/* tiles: the frame's KPI figures */
+.tile{border-left-color:var(--border)}
 .tile .tl{font-size:var(--fs-s);color:var(--muted)}
 .tile .tv{font-family:var(--font);font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
 .tile .ts{font-family:var(--font);font-size:var(--fs-s)}
@@ -129,7 +152,8 @@ table.t tr.on td{background:var(--raised)}
 @media (max-width:760px){
   .chips{margin-bottom:14px}
   .id,.col{padding:16px}
-  .row{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"lab val btn" "bar bar bar";row-gap:6px;padding:7px 0}
+  .fc-last{font-size:20px}
+  .row{grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"lab val dots btn" "bar bar bar bar";row-gap:6px;padding:7px 0}
   .row.nochart{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab val" "bar bar"}
   .rv small.u{display:inline;margin-left:4px}
   .id-name{font-size:24px}

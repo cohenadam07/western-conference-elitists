@@ -21,12 +21,19 @@
 // Not a function itself: Vercel skips api files that start with an underscore.
 
 import { z } from 'zod'
-import { READ_ONLY, SITE, SavantError, day, makeLoader, miss, ordinal, prepare, rank, signed, thousands, tidy, topTier } from './_core.js'
+import { READ_ONLY, SITE, SavantError, ageTenths, day, makeLoader, miss, ordinal, prepare, rank, signed, thousands, topTier } from './_core.js'
 import { AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, agePercentile, agePoolInfo, extFor, loadAgeIndex, loadAgePool, wholeAge } from './_basketball-ext.js'
 import { contractBlock, contractOf } from './_contract.js'
 
-// the card's ageToday(): exact years, days / 365.25
-const ageToday = (b) => tidy((Date.now() - Date.parse(`${b}T00:00:00Z`)) / 864e5 / 365.25)
+// B221 (Dec 2026): a man is 29 until his birthday. Ages were rounded to a tenth, so 29.95 read "30". His age on a date by
+// the calendar: whole years completed, and tenths that are cut, not rounded.
+export function ageOn(birthdate, date) {
+  const [y, m, d] = String(birthdate).split('-').map(Number), at = new Date(date)
+  const turned = (n) => Date.UTC(y + n, m - 1, d)
+  let whole = at.getUTCFullYear() - y
+  if (turned(whole) > at.getTime()) whole--
+  return { whole, tenths: ageTenths(whole + (at.getTime() - turned(whole)) / (turned(whole + 1) - turned(whole))) }
+}
 
 const files = makeLoader('savant-api/basketball/v1', { what: 'NBA Savant' })
 
@@ -228,12 +235,16 @@ export async function playerProfile({ player, season, window = 'season', group =
   const stats = []
   const notTracked = []
   const withheld = []
+  const seasonOnly = []
   // The October 2026 additions (meta.metrics[].ext): from savant-ext/, ranked as the page ranks them.
   const wantExt = meta.metrics.some((m) => m.ext && (!groupKey || m.group === groupKey))
   const ext = wantExt ? await extFor(file, row.id, window, meta.metrics.filter((m) => m.ext)) : null
   for (const m of meta.metrics) {
     if (groupKey && m.group !== groupKey) continue
     if (startYear(seasonId) < startYear(m.since)) { notTracked.push({ key: m.key, label: m.label, since: m.since }); continue }
+    // B215 (Dec 2026): a stat with no rolling window is left out of a last-10/25/75 answer and named in the notes. Its window
+    // cell, where it has one, holds the season's number, and was shown as his last ten games.
+    if (window !== 'season' && m.season_only) { if (m.ext || row.m[m.key]) seasonOnly.push(m); continue }
     const xc = m.ext ? (ext && ext.cells[m.key]) : null
     const cell = m.ext ? xc : src.m[m.key]
     if (!cell && m.ext && ext && ext.withheld && ext.withheld[m.key]) withheld.push({ key: m.key, label: m.label, reason: ext.withheld[m.key] })
@@ -263,15 +274,19 @@ export async function playerProfile({ player, season, window = 'season', group =
   }
 
   const pool = file.qualified || {}
+  const ageThen = wholeAge(row, seasonId)
+  const ageFeb = row.birthdate ? ageOn(row.birthdate, `${+seasonId.slice(0, 4) + 1}-02-01`) : null
+  const ageNow = file.in_progress && row.birthdate ? ageOn(row.birthdate, Date.now()) : null
   const structured = {
     player: {
       id: String(row.id),
       name: row.name,
       team: row.team,
       position: row.pos,
-      age: tidy(row.age),
+      age: ageThen,
+      ...(ageFeb ? { age_exact: ageFeb.tenths } : {}),
       age_as_of: row.birthdate ? `February 1, ${+seasonId.slice(0, 4) + 1}` : null,
-      ...(file.in_progress && row.birthdate ? { age_today: ageToday(row.birthdate) } : {}),
+      ...(file.in_progress && row.birthdate ? { age_today: ageNow.tenths } : {}),
       experience: row.exp ?? null,
       qualified: row.qualified,
       games: row.gp,
@@ -298,13 +313,16 @@ export async function playerProfile({ player, season, window = 'season', group =
 
   // Savant value and the All-Savant Team (full season only; savant-value.js on the page).
   const sv = window === 'season' && row.sv && meta.savant_value ? savantValueOf(row, file, meta) : null
-  if (sv) structured.savant_value = sv
+  if (sv) {
+    structured.savant_value = sv
+    structured.notes.push(`Savant value counts only the possessions he played, so missed games cost him.${sv.all_savant_team && !sv.all_savant_final ? ' His All-Savant place is so far; it becomes an honour when the season ends.' : ''}`)
+  }
 
   // ---- the same thing in words ----
   const L = []
   L.push(`${row.name} (${row.team}, ${row.pos}), ${seasonId}, ${WINDOW_TEXT[window]}`)
   const facts = []
-  if (row.age != null) facts.push(file.in_progress && row.birthdate ? `age ${ageToday(row.birthdate)} today, ${tidy(row.age)} on February 1` : `age ${tidy(row.age)}`)
+  if (ageThen != null) facts.push(ageNow ? `age ${ageNow.whole} today (${ageNow.tenths.toFixed(1)}), ${ageThen} on February 1` : ageFeb ? `age ${ageThen} (${ageFeb.tenths.toFixed(1)} on February 1)` : `age ${ageThen}`)
   if (row.gp != null) facts.push(`${row.gp} games`)
   if (row.min != null) facts.push(`${thousands(row.min)} minutes`)
   if (facts.length) L.push(`${facts.join(', ').replace(/^a/, 'A')} in ${seasonId}.`)
@@ -315,8 +333,11 @@ export async function playerProfile({ player, season, window = 'season', group =
   }
   L.push('')
   // The caveats. They go into the text and, as notes, into the structured result, so a
-  // client that only passes one of the two along still carries them.
+  // client that only passes one of the two along still carries them. Where the text writes a stat
+  // in its own shorthand (B207), its caveat is worded for that shorthand; the notes name the fields.
   const notes = structured.notes
+  const threeWay = !!(ageInfo && ageDoc)
+  L.push(`Each stat reads: value (league percentile / vs. ${peers} percentile${threeWay ? ' / same-age percentile' : ''}). The pools are the ${pool.league ?? ''} qualified players in ${seasonId} and the ${pool[row.pos] ?? ''} qualified ${peers}.${window === 'season' ? '' : ` Both compare his ${WINDOW_TEXT[window]} with everyone else's.`} Higher is always the better mark: stats tagged "lower is better" are flipped already.`)
   notes.push(`Each stat shows two percentiles. "league" is against all ${pool.league ?? ''} qualified players in ${seasonId}; "vs. ${peers}" is against the ${pool[row.pos] ?? ''} qualified ${peers}.${window === 'season' ? '' : ` Both compare his ${WINDOW_TEXT[window]} with everyone else's.`} A higher percentile is always the better mark: stats tagged "lower is better" are already flipped.`)
   if (ageMode) {
     const minimums = `The minimums are ${ageIndex ? ageIndex.min_age : 30} for same age and ${ageIndex ? ageIndex.min_age_pos : 50} for same age and position.`
@@ -325,44 +346,54 @@ export async function playerProfile({ player, season, window = 'season', group =
       age_unknown: `No same-age percentile: his age on February 1, ${parseInt(seasonId, 10) + 1} is not on record.`,
       too_few: `No same-age percentile: too few qualified player-seasons at his age${age == null ? '' : ` (${age})`} to rank him. ${minimums}`,
     }[ageWhy] || `pool_percentile is ${ageInfo.label}: qualified player-seasons at his whole-year age on February 1, finished seasons only. A stat with under ${ageIndex.min_stat} values in that pool has no percentile.`)
+    L.push(ageWhy ? notes[notes.length - 1] : `Same age is ${ageInfo.label}: qualified player-seasons at his whole-year age on February 1, finished seasons only; no percentile under ${ageIndex.min_stat} values.`)
+  }
+  if (seasonOnly.length) {
+    const core = seasonOnly.filter((m) => !m.ext).map((m) => m.label), more = seasonOnly.length - core.length
+    const left = `Full-season numbers only, so left out of the ${WINDOW_TEXT[window]}: ${[...core, ...(more ? [`${more} of the added stats`] : [])].join(', ')}. Ask for the full season to see them.`
+    notes.push(left)
+    L.push(left)
   }
   if (file.in_progress) {
     notes.push(`${seasonId} is still being played${file.through ? ` (data through ${file.through})` : ''}. Early-season rates rest on small samples and move a lot; the "low sample" tags mark the ones not to lean on yet.`)
+    L.push(`${seasonId} is still being played${file.through ? ` (data through ${file.through})` : ''}: early rates move a lot, so do not lean on the ones tagged "low sample" yet.`)
     if ((pool.league ?? 0) < 30) {
       notes.push(`Only ${pool.league ?? 0} players have played enough to qualify so far, too few for percentiles to mean anything. For a percentile view, ask for the previous season.`)
+      L.push(notes[notes.length - 1])
     }
   }
   if (!row.qualified) {
     const q = file.qualify || meta.qualify || {}
     notes.push(`He did not qualify for those pools${q.min_mpg && q.min_gp ? ` (${q.min_mpg}+ minutes per game and ${q.min_gp}+ games${file.qualify ? ', pro-rated to the games played so far' : ''})` : ''}, so his percentiles rank a small sample against qualified players. Treat them with caution.`)
+    L.push(`He did not qualify for those pools${q.min_mpg && q.min_gp ? ` (${q.min_mpg}+ minutes per game and ${q.min_gp}+ games${file.qualify ? ', pro-rated to games so far' : ''})` : ''}: his percentiles rank a small sample against qualified players, so treat them with caution.`)
   }
-  L.push(...notes)
 
   let heading = null
   for (const key of GROUP_ORDER) {
     for (const s of stats.filter((x) => x.group === (meta.groups[key] || key) && !x.added)) {
       const h = s.subgroup && s.subgroup !== s.group ? `${s.group}: ${s.subgroup}` : s.group
       if (h !== heading) { L.push('', h); heading = h }
-      const pct = (p) => (p == null ? 'n/a' : ordinal(p))
+      // The pools are named once, above: naming them on every line cost a third of the card's stats (B207).
+      const pcts = (x, third) => `(${[x.league_percentile, x.position_percentile, ...(third ? [x.pool_percentile] : [])].map((p) => p ?? 'n/a').join('/')})`
       const tags = [s.lower_is_better ? 'lower is better' : null, s.low_sample ? (s.settles_around ? `low sample: settles around ${s.settles_around.sample.toLocaleString('en-US')} ${s.settles_around.unit}` : 'low sample') : null].filter(Boolean)
       const st = s.likely_to_settle
-      const toward = st ? `; likely to settle near ${st.display} (league ${pct(st.league_percentile)}, vs. ${peers} ${pct(st.position_percentile)})` : ''
-      const aged = ageInfo ? `, same age ${pct(s.pool_percentile)}` : ''
-      L.push(`- ${s.label}: ${s.display} (league ${pct(s.league_percentile)}, vs. ${peers} ${pct(s.position_percentile)}${aged})${toward}${tags.length ? ` [${tags.join(', ')}]` : ''}`)
+      const toward = st ? `; likely ${st.display} ${pcts(st)}` : ''
+      L.push(`- ${s.label}: ${s.display} ${pcts(s, threeWay)}${toward}${tags.length ? ` [${tags.join(', ')}]` : ''}`)
     }
   }
-  // The additions, one line per section so a full profile stays readable:
-  // "Label value (league pct/position pct)", * for a low sample.
+  // The additions, one line per section under its group's name, so a full profile stays readable:
+  // "Label value (league pct/position pct)", * for a low sample, ^ for a context stat.
   const added = stats.filter((x) => x.added)
   if (added.length) {
     const pp = (p) => (p == null ? '–' : String(p))
-    L.push('', `More stats (value, then league / vs. ${peers} percentile; * = low sample):`)
+    L.push('', `More stats (value, then league / vs. ${peers} percentile; * = low sample${added.some((x) => x.neutral) ? '; ^ = context, no better direction' : ''}):`)
     for (const key of GROUP_ORDER) {
       const g = meta.groups[key] || key
+      if (added.some((x) => x.group === g)) L.push(g)
       const subs = [...new Set(added.filter((x) => x.group === g).map((x) => x.subgroup))]
       for (const sub of subs) {
         const xs = added.filter((x) => x.group === g && x.subgroup === sub)
-        L.push(`- ${g}, ${String(sub).toLowerCase()}: ${xs.map((x) => `${x.label} ${x.at_most ? 'at most ' : ''}${x.display} (${x.at_most ? '≤' : ''}${pp(x.league_percentile)}/${x.at_most ? '≤' : ''}${pp(x.position_percentile)})${x.low_sample ? '*' : ''}${x.neutral ? ' [context, no better direction]' : ''}`).join('; ')}`)
+        L.push(`- ${sub}: ${xs.map((x) => `${x.label} ${x.at_most ? 'at most ' : ''}${x.display} (${x.at_most ? '≤' : ''}${pp(x.league_percentile)}/${x.at_most ? '≤' : ''}${pp(x.position_percentile)})${x.low_sample ? '*' : ''}${x.neutral ? '^' : ''}`).join('; ')}`)
       }
     }
   }
@@ -378,11 +409,11 @@ export async function playerProfile({ player, season, window = 'season', group =
   }
   if (stats.some((s) => s.low_sample)) {
     notes.push('"low sample" means the stat sits below its settle point: with this little sample, more of the number is noise than him. settles_around gives the sample each stat needs, measured on our own seasons (within seasons where the history allows it, otherwise season to season, calibrated against the within-season method).')
-    L.push('', notes[notes.length - 1])
+    L.push('', '"low sample" (or *): below the stat\'s settle point, so more of the number is noise than him. "settles around" is the sample it needs, measured on our own seasons (within seasons where the history allows, else season to season).')
   }
   if (stats.some((s) => s.likely_to_settle)) {
     notes.push('"likely to settle near" is where a number on a small sample is headed: his number so far blended with his position\'s average, moved toward his own last season, weighted by how much sample the stat needs (measured on 16 seasons). Quote his actual number as what he has done, and this as the better guess at what it will be.')
-    L.push('', notes[notes.length - 1])
+    L.push('', '"likely": where a small-sample number is likely to settle. It blends his number so far with his position\'s average, moved toward his own last season, weighted by the sample the stat needs (measured on 16 seasons). Quote his actual number as what he has done, "likely" as the better guess at what it will be.')
   }
   if (notTracked.length) L.push('', `Not tracked in ${seasonId}: ${notTracked.map((m) => `${m.label} (since ${m.since})`).join(', ')}.`)
   if (withheld.length) {
@@ -404,11 +435,11 @@ export async function playerProfile({ player, season, window = 'season', group =
     const dims = (meta.weakness && meta.weakness.dims) || {}
     const lowMatch = meta.weakness && meta.weakness.low_match
     const floor = (meta.weakness && meta.weakness.min_minutes) || 500
-    const names = (list) => list.map((c) => `${c.name} (${c.team}, ${c.score}% match)`).join(', ')
+    const names = (list) => list.map((c) => `${c.name} (${c.team}, ${c.score}%)`).join(', ')
     const extra = []
     if (row.comps) {
       structured.comps = row.comps.map((c) => ({ id: String(c.id), name: c.name, team: c.team, match: c.score }))
-      extra.push(`Statistical comps, the closest profiles by usage, shooting, playmaking, rebounding and rim protection among players with ${floor}+ minutes: ${names(row.comps)}.`)
+      extra.push(`Statistical comps, the closest profiles by usage, shooting, playmaking, rebounding and rim protection among players with ${floor}+ minutes (% match): ${names(row.comps)}.`)
     }
     if (row.wflaws) {
       structured.weakest = row.wflaws.map((f) => ({ key: f.k, label: dims[f.k] || f.k, percentile: f.pct }))
@@ -416,13 +447,13 @@ export async function playerProfile({ player, season, window = 'season', group =
       // number here can sit a point or two off the same stat's "vs." percentile above.
       const pool500 = `${peers} with ${floor}+ minutes`
       notes.push(`"Where he ranks worst" is ranked among ${pool500}, a slightly different pool from the stat percentiles, so the two can differ by a few points.`)
-      extra.push(`Where he ranks worst among ${pool500}: ${row.wflaws.map((f) => `${dims[f.k] || f.k} (${ordinal(f.pct)} percentile)`).join(', ')}. That pool differs slightly from the one behind the stat percentiles above, so the two can differ by a few points.`)
+      extra.push(`Where he ranks worst (percentile among ${pool500}): ${row.wflaws.map((f) => `${dims[f.k] || f.k} (${ordinal(f.pct)})`).join(', ')}. That pool differs slightly from the one above, so the two can differ by a few points.`)
     }
     if (row.wcomps) {
       structured.weakness_comps = row.wcomps.map((c) => ({ id: String(c.id), name: c.name, team: c.team, match: c.score }))
       const best = Math.max(...row.wcomps.map((c) => c.score))
       const thin = lowMatch != null && best <= lowMatch
-      extra.push(`Weakness comps, the players who share his flaws: ${names(row.wcomps)}.${thin ? ` That is a low match: nobody in ${seasonId} really shares this weakness profile.` : ''}`)
+      extra.push(`Weakness comps, the players who share his flaws (% match): ${names(row.wcomps)}.${thin ? ` That is a low match: nobody in ${seasonId} really shares this weakness profile.` : ''}`)
     }
     if (row.guard) {
       const g = row.guard
@@ -616,9 +647,10 @@ export const tools = [
           name: z.string(),
           team: z.string(),
           position: z.string().describe('Guard, Wing, Forward or Center that season.'),
-          age: z.number().nullable(),
+          age: z.number().nullable().describe('Whole years completed.'),
+          age_exact: z.number().optional().describe('The same age in tenths, cut and never rounded up.'),
           age_as_of: z.string().nullable().describe('The date age is measured on: February 1 of the season, the Basketball-Reference convention. Null where only a whole age is on record (before 1996-97).'),
-          age_today: z.number().optional().describe('His exact age today. Only while the season is in progress.'),
+          age_today: z.number().optional().describe('His age today in tenths, cut and never rounded up. Only while the season is in progress.'),
           experience: z.number().nullable().describe('Years of NBA experience.'),
           qualified: z.boolean().describe('Whether he is in the percentile pools that season.'),
           games: z.number().nullable(),
@@ -689,7 +721,7 @@ export const tools = [
           rim_fg_allowed_vs_expected: z.number().nullable(),
           possessions: z.number().nullable(),
           shots_defended: z.number().nullable(),
-        }).optional().describe('Bigs only. Reflects role, not ability.'),
+        }).optional().describe('Forwards and centers only (bigs before the four groups). Reflects role, not ability.'),
         league_honours: z.array(z.object({ code: z.string(), award: z.string() })).optional().describe('The league\'s honours that season: MVP, All-NBA, All-Defensive, All-Star, All-Rookie, Champion and the rest.'),
         savant_value: z.object({
           points_over_replacement: z.number().describe('Points he added that season above a replacement-level player at his position.'),

@@ -345,6 +345,10 @@
       "destination": "/bcs/index.json.gz"
     },
     {
+      "source": "/bcs/board.json",
+      "destination": "/bcs/board.json.gz"
+    },
+    {
       "source": "/bcs/c/:f([a-z0-9]+\\.json)",
       "destination": "/bcs/c/:f.gz"
     },
@@ -1254,6 +1258,40 @@
     },
     {
       "source": "/bcs/index.json.gz",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/bcs/board.json",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/bcs/board.json.gz",
       "headers": [
         {
           "key": "Content-Encoding",

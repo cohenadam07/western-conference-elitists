@@ -12,6 +12,8 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills'
 import { createMcpHandler } from '@modelcontextprotocol/server'
@@ -22,6 +24,7 @@ import { StreamableHTTPClientTransport as LegacyTransport } from '@modelcontextp
 import { TIERS, readTier, skillNames, skillWarnings } from '../../api/_skills.js'
 import { buildServer } from '../../api/mcp.js'
 import { SETTLE_K } from '../../api/_analyze.js'
+import { cbbGroups, nbaGroups, positionLists } from '../bug-squash/positions.mjs'
 import defaultHandler from '../../api/mcp.js'
 
 const MODERN = { versionNegotiation: { mode: { pin: '2026-07-28' } } }
@@ -104,6 +107,31 @@ test('the settle points in the analyst skill are the site\'s own', () => {
     assert.ok(line, `${label} is missing`)
     assert.deepEqual(line.split('|').slice(2, 4).map((c) => Number(c.replace(/,/g, ''))), SETTLE_K[key], label)
   }
+})
+
+// B205 (Dec 2026): NBA Savant 2.12.0 went from Guard, Wing, Big to four groups and two skills kept the old list. The
+// groups are read from each product's newest season, so the next change fails here until the skills say it.
+test('every list of position groups in the skills is the one that product ranks in', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+  const nba = nbaGroups(root), cbb = cbbGroups(root)
+  assert.notDeepEqual(nba, cbb)   // while they differ, a list has to say whose it is
+  let seenNba = 0, seenCbb = 0
+  for (const tier of TIERS) {
+    for (const [p, bytes] of Object.entries(readTier(tier))) {
+      for (const line of bytes.toString('utf8').split('\n')) {
+        for (const x of positionLists(line)) {
+          // whose list: what its own sentence names, then its line, then its file; an unnamed one is the NBA's
+          const from = Math.max(line.lastIndexOf('. ', x.index), 0), to = line.indexOf('. ', x.index)
+          const sentence = line.slice(from, to < 0 ? undefined : to)
+          const isCbb = (t) => /\bcollege\b|\bcbb\b|`cbb[._]/i.test(t)
+          const college = /\bnba\b|`nba[._]/i.test(sentence) ? false : isCbb(sentence) || isCbb(line) || isCbb(p.replace(/[/.]/g, ' '))
+          college ? seenCbb++ : seenNba++
+          assert.deepEqual(x.groups, college ? cbb : nba, `${p} says "${x.text}" of ${college ? 'CBB' : 'NBA'} Savant`)
+        }
+      }
+    }
+  }
+  assert.ok(seenNba >= 3 && seenCbb >= 3, `only ${seenNba} NBA and ${seenCbb} CBB lists found`)
 })
 
 test('a 2026-07-28 app sees the public skills on the real endpoint, and each one reads back verified', async () => {

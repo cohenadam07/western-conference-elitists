@@ -5,7 +5,7 @@
 // (scripts/lib/player-pages.mjs) and the weekly snapshot (scripts/savant-snapshot.mjs) need the
 // same numbers at build time, so this file mirrors the page's rules exactly:
 //
-//   pool      qualified players in that season; "position" narrows it to the same Guard/Wing/Big
+//   pool      qualified players in that season; "position" narrows it to the same Guard/Wing/Forward/Center
 //   rank      midrank percentile (ties count half), flipped for lower-is-better stats
 //   display   rounded, clamped to 1..99
 //   hidden    a stat the era didn't track (tier) or the player has no value for
