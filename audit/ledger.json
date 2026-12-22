@@ -1165,13 +1165,13 @@
       ]
     },
     {
-      "id": "NBA Coaching Savant fouls: Fouls per 100 (pf100), foul trouble (sit_q1, the foul_trouble rows of nba.coaching_decisions), fouled out and ejected (B413)",
+      "id": "NBA Coaching Savant fouls: Fouls per 100 (pf100), foul trouble (sit_q1, the foul_trouble rows of nba.coaching_decisions), fouled out and ejected (B418)",
       "definition": "A personal foul is a play the box score charges to a man: shooting, personal, offensive, loose ball, take, clear path, away from the play, inbound, punching, elbow, flagrant 1 and flagrant 2, and a double personal for both men named. Hanging on the rim and the other technicals are not. A man is sent off by a flagrant 2 or two technicals, his half of a double technical included. What follows a flagrant 2 is not counted as time his coach sat him.",
       "covers": "2002-03 on, from ESPN's play-by-play",
       "inputs": "ESPN play types 21-24, 31, 32, 36-45, 257 (personals), 35 and 30 (technicals)",
       "second_calc": "box score fouls of every man with exactly one play of a type in doubt, 2002-03 to 2026-27: flagrant 2 charged 306 of 323, second man of a double personal 734 of 774, inbound 647 of 687, hanging on the rim 0 of 333",
       "totals": "men whose fouls equal the box, 2003-04, 2010-11, 2018-19 and 2025-26: 118,895 of 119,932 before, 119,189 after (300 mended, 6 lost); possessions and scores unchanged",
-      "cases": "pipeline/basketball/tests_b275.py B413Fouls: Bell 5 and Jones 6 (MIA at UTA, Jan 15 2004), Shumpert 3 (Oct 17 2017), Jackson Jr. 6 (Jan 30 2019)",
+      "cases": "pipeline/basketball/tests_b275.py B418Fouls: Bell 5 and Jones 6 (MIA at UTA, Jan 15 2004), Shumpert 3 (Oct 17 2017), Jackson Jr. 6 (Jan 30 2019)",
       "outside": "ESPN's box scores; 22 of the 27 men newly read as sent off in those four seasons have an ejection play of their own",
       "gate": "none of its own: the standing check and the pages check run on every refresh",
       "checks": [
@@ -1179,7 +1179,7 @@
         "pipeline/basketball/tests_b275.py"
       ],
       "bugs": [
-        "B413"
+        "B418"
       ]
     }
   ]

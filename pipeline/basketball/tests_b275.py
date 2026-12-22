@@ -234,7 +234,7 @@ class B408TheEndOfTheLog(unittest.TestCase):
         self.assertIn("hold_to_final(games, nba_finals(season))", inspect.getsource(P.process))
 
 
-class B413Fouls(unittest.TestCase):
+class B418Fouls(unittest.TestCase):
     """A personal foul is what the box score charges, and a play for two men counts for both."""
 
     def test_every_man_has_his_box_score_fouls(self):

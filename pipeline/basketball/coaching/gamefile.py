@@ -84,7 +84,7 @@ FT_LAST = {97: True, 99: True, 102: True}
 FT_KEEP = T.FT_KEEP_BALL
 FT_TECH = {103}
 SHOOTING_FOULS = {44, 21}
-# Charged to a man as a personal foul, by what his box score counts (ESPN boxes, 2002-03 to 2026-27, B413, Dec 2026: men with one
+# Charged to a man as a personal foul, by what his box score counts (ESPN boxes, 2002-03 to 2026-27, B418, Dec 2026: men with one
 # such play and nothing else in doubt). Flagrant 2 (31) 306 of 323, inbound (41) 647 of 687, punching (38) and elbow (39)
 # 9 of 12; away from the play (40) and clear path (37) as before. Hanging on the rim (33) is a technical: 0 of 333.
 PERSONAL_FOULS = {21, 22, 23, 24, 31, 32, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 257}
