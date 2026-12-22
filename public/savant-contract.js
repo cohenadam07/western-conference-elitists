@@ -104,6 +104,11 @@
       + esc(pct(p.share)) + ' <span class="ct-lab">projected</span></span><div class="ct-faint">at the 10% ceiling (' + esc($short(p.ceiling)) + '): '
       + esc(pct(p.share_at_ceiling)) + ' · ' + (safeUrl(p.source) ? '<a href="' + esc(p.source) + '" target="_blank" rel="noopener">source</a>' : '') + ', ' + esc(niceDate(p.reported)) + '</div>';
   }
+  // a league ruling that changed his contract (Gary Trent Jr., Dec 19 2026)
+  function ruling(d) {
+    var r = d.ruling;
+    return r ? '<ul class="ct-sent"><li>' + esc(r.short) + '.' + (safeUrl(r.url) ? ' <a href="' + esc(r.url) + '" target="_blank" rel="noopener">source</a>' : '') + '</li></ul>' : '';
+  }
   function years(d) {
     if (!d.years.length) return '';
     var rows = d.years.map(function (y, i) {
@@ -176,8 +181,9 @@
   function dead(d) {
     var pend = d.dead_money_pending || [];
     if (!d.dead_money_elsewhere.length && !pend.length) return '';
-    return head('Dead money', 'still paid after a waiver') + '<ul class="ct-sent">' + d.dead_money_elsewhere.map(function (x) {
-      return '<li>' + esc(x.team_name || x.team) + ': ' + x.years.map(function (y) { return esc(y.season) + ' ' + esc($m(y.salary)); }).join(', ') + ' ' + tag(x.years[0]) + srcBody(x.years[0]) + '</li>';
+    var ruled = d.dead_money_elsewhere.some(function (x) { return x.why; });
+    return head('Dead money', ruled ? 'counts on the cap after he is gone' : 'still paid after a waiver') + '<ul class="ct-sent">' + d.dead_money_elsewhere.map(function (x) {
+      return '<li>' + esc(x.team_name || x.team) + ': ' + x.years.map(function (y) { return esc(y.season) + ' ' + esc($m(y.salary)); }).join(', ') + ' ' + tag(x.years[0]) + srcBody(x.years[0]) + (x.why ? ' <span class="ct-faint">(' + esc(x.why) + ')</span>' : '') + '</li>';
     }).join('') + pend.map(function (x) {
       return '<li>' + esc(x.team_name || x.team) + ': ' + esc(d.season) + ' ' + waiting('not yet reported', '<div>' + esc(x.short.charAt(0).toUpperCase() + x.short.slice(1)) + '.</div>') + '</li>';
     }).join('') + '</ul>';
@@ -233,7 +239,7 @@
   function draw(d) {
     var el = panel();
     if (!el) return;
-    el.innerHTML = NOTE + head('Contract', cardName(d)) + headline(d) + years(d) + apron(d) + extension(d) + dead(d) + contracts(d) + history(d) + credit();
+    el.innerHTML = NOTE + head('Contract', cardName(d)) + headline(d) + ruling(d) + years(d) + apron(d) + extension(d) + dead(d) + contracts(d) + history(d) + credit();
   }
   function noCardNote(asked, shown) {
     NOTE = '';
