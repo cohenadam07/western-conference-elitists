@@ -203,7 +203,7 @@ export function Swarm({ pts, stat, width = 860, height = 260, highlight = new Se
 // ---- dumbbell: then vs now --------------------------------------------------------------
 
 export function Dumbbell({ rows, stat, fromLabel, toLabel, width = 860, onPick, svgRef }) {
-  if (!rows.length) return <Empty text="Nobody has a value in both seasons." />
+  if (!rows.length) return <Empty text="Nobody in this view has a value in both seasons." />
   const rowH = 26, m = { l: width < 600 ? 130 : 190, r: 56, t: 30, b: 10 }
   const height = m.t + m.b + rows.length * rowH
   const W = width - m.l - m.r

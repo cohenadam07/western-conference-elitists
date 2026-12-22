@@ -49,8 +49,43 @@ async function columnsNow(key, entry, seasons) {
   return { ...entry, columns: [...entry.columns, ...Object.keys(kinds).filter((c) => !has.has(c) && !(c === 'season' && !entry.own_season)).map((c) => [c, kinds[c]])] }
 }
 const cat = JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'public/dataroom/catalog.json.gz'))))
-const plan = (sport, file, env = {}) => spawnSync('bash', ['pipeline/dataroom/parquet_publish.sh', sport], { cwd: ROOT, encoding: 'utf8', timeout: 600000,
-  env: { ...process.env, PARQUET_DRY_RUN: '1', PARQUET_PLAN_MANIFEST: file, ...env } })
+// The plan is minutes at most, so a run past PLAN_MINUTES is stopped, and says it timed out: spawnSync answers a stopped run
+// with a null exit code, which read on GitHub as "null !== 0" and named nothing (B412).
+// DR_START_MAIN: push.sh, which the script sources, asks origin for main when it is not told where the run started. In a pull
+// request's one-commit checkout that download is main's whole history, several GB: 4 to 6 minutes of every check, and past 10
+// on Dec 22 2026 the first plan was stopped and the next began it again. Only a real publish compares that commit; a dry run
+// stops long before, so the plan and everything held here are the same without it.
+const PLAN_MINUTES = 10
+const HEAD = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim()
+const finished = (r, what, ms) => {
+  if (r.error && r.error.code === 'ETIMEDOUT') assert.fail(`${what} timed out: stopped after ${ms / 60000} minutes, so nothing was checked. What it had said:\n${r.stdout}${r.stderr}`)
+  assert.ifError(r.error)
+  return r
+}
+const plan = (sport, file, env = {}) => finished(spawnSync('bash', ['pipeline/dataroom/parquet_publish.sh', sport], { cwd: ROOT, encoding: 'utf8', timeout: PLAN_MINUTES * 60000,
+  env: { ...process.env, DR_START_MAIN: HEAD, PARQUET_DRY_RUN: '1', PARQUET_PLAN_MANIFEST: file, ...env } }), `the ${sport} plan`, PLAN_MINUTES * 60000)
+
+test('a plan that is stopped for time says it timed out', () => {
+  const r = spawnSync('bash', ['-c', 'echo started; sleep 20'], { encoding: 'utf8', timeout: 300 })
+  assert.equal(r.status, null)
+  assert.throws(() => finished(r, 'the made-up plan', 300), /the made-up plan timed out: stopped after 0\.005 minutes[^]*started/)
+})
+
+test('on a pull request, a plan downloads nothing from main', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'b412-'))
+  try {
+    // a git that writes down what it is asked, and answers nothing a fetch would
+    const said = path.join(dir, 'git.log'), file = path.join(dir, 'parquet.json.gz')
+    writeFileSync(path.join(dir, 'git'), `#!/bin/bash\necho "$*" >> "${said}"\nexit 1\n`, { mode: 0o755 })
+    writeFileSync(said, '')
+    writeFileSync(file, 'not a manifest')
+    const env = { GITHUB_ACTIONS: 'true', GITHUB_REF: 'refs/pull/1/merge', GITHUB_ENV: '', PATH: `${dir}:${process.env.PATH}` }
+    assert.match(plan('ufc', file, env).stdout, /the ufc plan failed/)   // it went as far as the plan
+    assert.doesNotMatch(readFileSync(said, 'utf8'), /fetch|pull|clone/)
+    plan('ufc', file, { ...env, DR_START_MAIN: '' })                      // without it, push.sh does ask: the stand-in would show it
+    assert.match(readFileSync(said, 'utf8'), /^fetch -q origin main$/m)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
 
 test('sourceChanged: a season holding its source is unchanged; another value or row count is not', async () => {
   const man = P.readManifest(), key = 'nba.player_seasons', s = '1999-00'

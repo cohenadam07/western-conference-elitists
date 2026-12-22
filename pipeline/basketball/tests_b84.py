@@ -142,7 +142,10 @@ class BuildSeason(unittest.TestCase):
             info = B.build_season(S, arch['data'][S]['players'], None, pub, log=lambda *_: None)
             after = json.load(open(os.path.join(pub, 'savant-ext', 's', f'{S}.json')))
             import ext_guard as G
-            self.assertEqual(G.valued(planted) - G.valued(after), set())
+            import ext_config as XC
+            # nothing goes, except what ext_config leaves out of this season on purpose, each with its reason (B401, B404)
+            left_out = {k for (k, s) in XC.LEFT_OUT if s == S}
+            self.assertEqual(G.valued(planted) - G.valued(after), left_out & G.valued(planted))
             self.assertEqual(after['players'][pid]['season'][after['keys'].index('mtchc')], [0.123, 456])
             self.assertIn('mtchc', info['kept'])
             panels = json.load(open(os.path.join(pub, 'savant-ext', 'panels', f'{S}.json')))['players']

@@ -130,7 +130,9 @@ def _box_map(ln, season):
 SANITY = {
     "Drives": [("DRIVE_FTA", "DRIVES", 0.05, None)],                 # ~0.13 FTA a drive
     "Passing": [("FT_AST", "AST", 0.02, None)],                       # ~0.09 FT assists an assist
-    "Possessions": [("TIME_OF_POSS", "TOUCHES", None, 4.2 / 60)],     # ~3 seconds a touch, league-wide
+    # ~3 seconds a touch, league-wide; and, over the ten men's minutes, 41.1 to 41.9 of a game's 48 in 2013-14 to 2023-24
+    # (48 = someone holding the ball every second). 2025-26 came out at 47.9, 3.9 seconds a touch (B404): over 45 fails.
+    "Possessions": [("TIME_OF_POSS", "TOUCHES", None, 4.2 / 60), ("TIME_OF_POSS", "MIN", None, 45 / 480)],
 }
 
 
@@ -150,6 +152,20 @@ def _broken_columns(df, measure, season, log=print):
             out.add(col)
             log(f"  ext: the NBA's {measure} {col} for {season} fails its sanity check ({r:.4f} per {base}); left out")
     return out
+
+
+def drives_ratio(table, rows):
+    """Drives in the NBA's table for each one behind the card's drive rate (`rows`: the season's archive rows), over the
+    players in both; None without either. 1 when they are the same count: the table a finished season's extra stats are
+    built from is pulled later than the card's, and the NBA re-counted 2024-25 and 2025-26 in between (B401)."""
+    mine = theirs = 0.0
+    for p in rows:
+        c = (p.get("m", {}).get("drv") or {}).get("season") or {}
+        if c.get("v") is None or not c.get("n") or table is None or p["id"] not in table.index:
+            continue
+        mine += c["v"] * c["n"] / 75
+        theirs += _g(table.loc[p["id"]], "DRIVES") or 0
+    return theirs / mine if mine else None
 
 
 def _pts(r, box, pid):
@@ -255,9 +271,10 @@ def nba_pass(season, players, live=False, log=print):
             put(pid, "secast75", _per75(_g(r, "SECONDARY_AST"), ps), ps, 2)
             if "FT_AST" not in broken:
                 put(pid, "ftast75", _per75(_g(r, "FT_AST"), ps), ps, 2)
-            apc = _g(r, "AST_PTS_CREATED")
+            # without the free-throw assists, the points his assists made and the adjusted assist-to-pass % are short too
+            apc = _g(r, "AST_PTS_CREATED") if "FT_AST" not in broken else None
             put(pid, "astpts75", _per75(apc, ps), ps)
-            if passes:
+            if passes and "FT_AST" not in broken:
                 put(pid, "astpass", 100 * (_g(r, "AST_TO_PASS_PCT_ADJ") or 0), passes)
             if pot and not bad:
                 put(pid, "astconv", 100 * (ast or 0) / pot, pot)

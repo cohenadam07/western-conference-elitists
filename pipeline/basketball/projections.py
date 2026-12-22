@@ -26,7 +26,7 @@ out/projections_report.txt. The model ships only if it beats the baselines.
     python projections.py backtest
     python projections.py build [season]    # -> out/savant-proj.json (season defaults to current)
 """
-import datetime as dt, json, math, os, sys
+import datetime as dt, json, math, os, re, sys, unicodedata
 from collections import defaultdict
 import numpy as np
 import pandas as pd
@@ -114,13 +114,17 @@ WW_INV = {}
 
 
 # ---------------------------------------------------------------- positions, ages
-def position_age_index(seasons):
-    """pid -> {season: (pos, age)} from the published Savant data (archive + current)."""
-    # The site's published data: the bot's worktree of main when it exists (that is what is live),
-    # else the main checkout. SAVANT_PUBLIC overrides.
-    pub = os.environ.get("SAVANT_PUBLIC") or next(
+def public_dir():
+    """The site's published data: the bot's worktree of main when it exists (that is what is live), else the main
+    checkout. SAVANT_PUBLIC overrides."""
+    return os.environ.get("SAVANT_PUBLIC") or next(
         (p for p in (os.path.expanduser("~/western-conference-elitists/.worktrees/savant-bot/public"),
                      os.path.expanduser("~/western-conference-elitists/public")) if os.path.exists(os.path.join(p, "savant-data.json"))))
+
+
+def position_age_index(seasons):
+    """pid -> {season: (pos, age)} from the published Savant data (archive + current)."""
+    pub = public_dir()
     path = os.path.join(pub, "savant-data.json")
     d = json.load(open(path))
     cur = os.path.join(pub, "savant-current.json")
@@ -220,7 +224,57 @@ def pos_means(by_season, pos_idx, season, positions=("Guard", "Wing", "Forward",
     return {p: {k: (s / n if n else None) for k, (s, n) in d.items()} for p, d in acc.items()}
 
 
-def preseason(pid, season, by_season, pos_idx, curves, means_cache):
+# ---------------------------------------------------------------- availability
+def name_key(name):
+    s = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
+    return " ".join(re.sub(r"[^a-z ]", "", re.sub(r"\b(jr|sr|ii|iii|iv|v)\b", "", s.replace("-", " "))).split())
+
+
+def paid_men(seasons, names):
+    """({season: ids of the men an NBA team paid that season}, [seasons with no salary file]), from the Contract tab's
+    salaries. Dead money is not being paid here: a waived man was off every roster. Some rows carry no NBA id (Jimmy Butler's): those are matched by name, and only when one man in `names`
+    ({id: name}, the players being projected) has it."""
+    who = defaultdict(list)
+    for pid, nm in names.items():
+        who[name_key(nm)].append(pid)
+    paid, missing = {}, []
+    for s in seasons:
+        try:
+            with open(os.path.join(public_dir(), "contracts", "data", "salaries", f"{s}.json")) as f:
+                d = json.load(f)
+            rows = [r for r in (dict(zip(d["columns"], r)) for r in d["rows"]) if not r["dead_money"]]
+            ids = {int(r["player_id"]) for r in rows if r["player_id"] is not None}
+            for r in rows:
+                same = who.get(name_key(r["player"]), []) if r["player_id"] is None else []
+                if len(same) == 1:
+                    ids.add(same[0])
+            if not ids:
+                raise ValueError("no paid players in the file")
+            paid[s] = ids
+        except Exception as e:  # noqa
+            print(f"  availability: no salaries for {s} ({repr(e)[:80]})")
+            missing.append(s)
+    return paid, missing
+
+
+def availability(pid, season, by_season, paid):
+    """Games he played over his team's games in the last three seasons, 82 a season. Counted: every season he played, and
+    every season after his debut that he missed while an NBA team paid him (Haliburton's 2025-26: 0 of 82, B372). A
+    season nobody paid him, or only dead money after he was waived, he was out of the league: left out. No game in the three seasons: 0.75."""
+    y = int(season[:4])
+    gp, n = 0, 0
+    for i in (1, 2, 3):
+        s = season_label(y - i)
+        t = (by_season.get(s) or {}).get(pid)
+        debuted = any(pid in v for q, v in by_season.items() if q < s)
+        if t is not None:
+            gp, n = gp + t["GP"], n + 1
+        elif debuted and pid in paid.get(s, ()):
+            n += 1
+    return gp / (82 * n) if gp else 0.75
+
+
+def preseason(pid, season, by_season, pos_idx, curves, means_cache, paid=None):
     """Projected rates and MPG for `season` from the three seasons before it."""
     y = int(season[:4])
     hist = [(by_season.get(season_label(y - i)) or {}).get(pid) for i in (1, 2, 3)]
@@ -270,9 +324,8 @@ def preseason(pid, season, by_season, pos_idx, curves, means_cache):
     games_hist = den / MARCEL[0] if den else 0.0
     base = 18.0 if mpg_hist is None else (games_hist * mpg_hist + MPG_K_GAMES * 18.0) / (games_hist + MPG_K_GAMES)
     mpg = max(4.0, min(38.0, base + aging_delta(curves, "mpg", age)))
-    gp_hist = [t["GP"] for t in hist if t is not None]
     return dict(rates=out, mpg=mpg, pos=pos, age=age, history=bool(den), n_hist=n_hist,
-                gp_rate=(sum(gp_hist) / (82 * len(gp_hist))) if gp_hist else 0.75)
+                gp_rate=availability(pid, season, by_season, paid or {}))
 
 
 def in_season(pre, games_df):
@@ -413,6 +466,20 @@ def team_windows(sched, today, days=7):
     return out
 
 
+def team_games(sched, today):
+    """tricode -> [[date, opponent, home?], ...], the one table the Fantasy tab and the connector build next-7, this
+    fantasy week, back-to-backs and Lock-In from. It starts on the Monday of last week, not today (B373): the readers
+    take the file's first game as opening night, so a file that began today made the week start today and lost the
+    week's games already played. Every reader counts a game as still to come only from its own today on."""
+    since = today - dt.timedelta(days=today.weekday() + 7)
+    out = defaultdict(list)
+    for gid, d, h, a in sorted(sched, key=lambda g: g[1]):
+        if d >= since:
+            out[h].append([d.isoformat(), a, 1])
+            out[a].append([d.isoformat(), h, 0])
+    return dict(out)
+
+
 # ---------------------------------------------------------------- injuries
 def sleeper_injuries():
     """{(normalized name, team): status} from Sleeper's player file (fetched once per run;
@@ -454,6 +521,20 @@ STATUS_PLAY = {"Out": 0.0, "Doubtful": 0.15, "Questionable": 0.55, "Probable": 0
 LOG_COLS = ["MIN", "PTS", "REB", "AST", "STL", "BLK", "FG3M", "TOV", "FGM", "FGA", "FTM", "FTA", "OREB", "DREB", "DD2", "TD3"]
 
 
+def card_positions(pos_idx, season):
+    """{pid: the position on his card}: this season's, from the file this refresh just wrote when there is one, else
+    his newest season's. Guard, Wing, Forward or Center."""
+    four = {"Big": "Center"}
+    out = {pid: four.get(by[max(by)][0], by[max(by)][0]) for pid, by in pos_idx.items() if by}
+    fresh = os.path.join("out", "current.json")
+    if os.path.exists(fresh):
+        with open(fresh) as fh:
+            for p in (json.load(fh).get("data", {}).get(season) or {}).get("players", []):
+                if p.get("pos"):
+                    out[p["id"]] = four.get(p["pos"], p["pos"])
+    return out
+
+
 def build(season=None):
     season = season or C.SEASON
     E.FRESH_SEASON = season          # this season's game logs, roster and schedule: always fresh
@@ -461,6 +542,7 @@ def build(season=None):
     last = season_label(y - 1)
     by_season, games = load_history(season)
     pos_idx = position_age_index(list(by_season) + [season])
+    card_pos = card_positions(pos_idx, season)
     ages = ages_map(pos_idx)
     curves = fit_aging(by_season, ages, season)
     means_cache = {}
@@ -514,23 +596,29 @@ def build(season=None):
     rookie_mpg = {b_: (v / n if n else 8.0) for b_, (v, n) in rmin.items()}
     print("  rookie minutes by draft slot:", {k: round(v, 1) for k, v in sorted(rookie_mpg.items())})
 
+    full = lambda r: E._ascii(f"{E._s(r.get(fi['first']))} {E._s(r.get(fi['last']))}".strip())
+    paid, no_salaries = paid_men([season_label(y - i) for i in (1, 2, 3)], {int(r[fi["id"]]): full(r) for _, r in roster.iterrows()})
     players = {}
     for _, r in roster.iterrows():
         pid = int(r[fi["id"]])
-        name = E._ascii(f"{E._s(r.get(fi['first']))} {E._s(r.get(fi['last']))}".strip())
+        name = full(r)
         team = E._s(r.get(fi["team"]))
-        pre = preseason(pid, season, by_season, pos_idx, curves, means_cache)
+        pre = preseason(pid, season, by_season, pos_idx, curves, means_cache, paid)
         listed = C.position_bucket(r.get(fi["pos"], ""))      # three labels from the career string
-        pos = {"Big": "Center"}.get(listed, listed) or pre["pos"]
+        listed = {"Big": "Center"}.get(listed, listed)
+        # B261: the position a reader sees is his card's. `listed` has no Forward (they are Wings), so the Fantasy tab's
+        # Forward filter was empty and 162 men differed from their card. It is for a man with no card yet, and still
+        # picks a newcomer's starting rates, which this change leaves as they were.
+        pos = card_pos.get(pid) or listed
         if not pre["history"]:
-            rr = dict(rookie_rates.get(pos) or rookie_rates.get("Wing") or {})
+            rr = dict(rookie_rates.get(listed) or rookie_rates.get("Wing") or {})
             if not rr:
                 continue
             first_year = str(r.get("FROM_YEAR")) == str(y)
             # a true rookie gets his draft slot's minutes; a veteran back after 3+ years away
             # (Europe, injury) gets a bench role until he plays
             mpg0 = rookie_mpg.get(bucket(r.get("DRAFT_NUMBER")), 8.0) if first_year else 10.0
-            pre = dict(pre, rates={k: rr.get(k, 0.0) for k in K}, mpg=mpg0, pos=pos)
+            pre = dict(pre, rates={k: rr.get(k, 0.0) for k in K}, mpg=mpg0, pos=listed)
         g = cur_split.get(pid)
         if g is not None and len(g):
             ros_rates, mpg = in_season(pre, g)
@@ -569,13 +657,6 @@ def build(season=None):
             games_left=team_w["left"], next7=team_w["next7"], b2b=team_w["b2b"],
             status=status, play=play, y3=y3, log=recent, slp=slp,
         )
-    # every team's remaining games, [date, opponent, home?]: the page builds next-7, this
-    # fantasy week, back-to-backs and Lock-In game sequences from this one table
-    team_sched = defaultdict(list)
-    for gid, d, h, a in sorted(sched, key=lambda g: g[1]):
-        if d >= today:
-            team_sched[h].append([d.isoformat(), a, 1])
-            team_sched[a].append([d.isoformat(), h, 0])
     # the newest game the projections were built on (the connector's "data as of"; `generated` is
     # when this ran), read off the season file the same refresh just wrote
     through = None
@@ -585,7 +666,8 @@ def build(season=None):
         pass
     payload = dict(season=season, generated=dt.datetime.now(dt.timezone.utc).isoformat(), today=today.isoformat(),
                    **({"through": through} if through else {}),
-                   log_cols=[c.lower() for c in LOG_COLS], players=players, sched=dict(team_sched), ww_inv=WW_INV,
+                   **({"no_salaries": no_salaries} if no_salaries else {}),       # the refresh's alarm (fantasy_gate)
+                   log_cols=[c.lower() for c in LOG_COLS], players=players, sched=team_games(sched, today), ww_inv=WW_INV,
                    method="projections.py: Marcel 5/4/3 history, regressed to position with settle-point k, aged; in season blended with this season at the same k. Backtest: out/projections_report.txt")
     s = json.dumps(payload, separators=(",", ":"))
     import safe_io

@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from cba_engine import Engine  # noqa: E402
 from cba_rules import RULES  # noqa: E402
+import deals  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 OUT = os.path.join(REPO, 'public', 'contracts')
@@ -219,11 +220,11 @@ def ranks():
     for i, v in rows:
         tot[i] += v
     order = sorted(tot.items(), key=lambda x: -x[1])
-    league = {i: k + 1 for k, (i, _) in enumerate(order)}
+    league = deals.ranks(order)                 # equal salaries share the best rank (B378)
     pos = defaultdict(list)
     for i, v in order:
-        pos[(SAV.get(i) or {}).get('pos')].append(i)
-    at_pos = {i: (lst.index(i) + 1, len(lst), p) for p, lst in pos.items() if p for i in lst}
+        pos[(SAV.get(i) or {}).get('pos')].append((i, v))
+    at_pos = {i: (k, len(lst), p) for p, lst in pos.items() if p for i, k in deals.ranks(lst).items()}
     return tot, league, len(order), at_pos
 
 
@@ -284,8 +285,8 @@ def free_agent(c, br_id):
     last = c['seasons'][-1]['season']
     fa_summer = int(last[:4]) + 1
     y = yos(br_id) + (int(last[:4]) - int(SEASON[:4]) + 1)
-    rookie4 = c['type'] == 'rookie_scale' and len(c['seasons']) >= 1
-    r = E.free_agent_type(y, rookie4, c['type'] == 'two-way', qo_made=True)
+    end = deals.rookie_end(c, AS_OF)
+    r = E.free_agent_type(y, end == 'fourth', c['type'] == 'two-way', qo_made=True, option_declined=end == 'declined')
     kind = r.value if not r.detail.get('rfa_eligible') else 'restricted, if his team makes a qualifying offer (otherwise unrestricted)'
     def pending(x):
         try:
@@ -577,6 +578,9 @@ def extension(c, br_id, nba_id, salary):
                         'window': {'opens': f'{int(fourth[:4])}-07-06T12:00', 'closes': f'the day before the {fourth} season starts (date not set yet)'}})
         else:
             out.update({'status': 'not eligible', 'reason': 'past his rookie-scale window'})
+        if deals.rookie_end(c, AS_OF) == 'declined':     # B380: Art. VII s.7(b)(1), p.278, needs the second option exercised
+            return {'status': 'not eligible', 'reason': f"his team did not pick up its option for {nxt(last_contract_season)}, and a rookie-scale deal can be extended only when both options are picked up",
+                    'rules': cite(['rookie_extension'])}
         out['rules'] = cite(['rookie_extension', 'extension_length'])
         out['max_seasons_from_signing'] = 6
     else:
@@ -664,13 +668,18 @@ def contracts_list(nba_id, br_id, cur):
     cur = [c for c in cur if c['type'] != 'dead money']
     for c in cur:
         ev = next((e for e in c.get('events') or [] if e['kind'] in ('contract', 'extension', 'minimum', 'rest_of_season')), None)
-        out.append({'start': (first_season(c['date_signed']) if c.get('date_signed') else c['seasons'][0]['season'] if c['seasons'] else None), 'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'signed': c.get('date_signed') or (c.get('signed_on') or {}).get('date'),
+        s0 = first_season(c['date_signed']) if c.get('date_signed') else c['seasons'][0]['season'] if c['seasons'] else None
+        by = deals.signing_team(c, LEDGER.get(br_id, []), stints(br_id), PLAYED.get(br_id, []))      # who signed him (B377)
+        out.append({'start': s0, 'team': by, 'team_name': by and ((TEAM_AT.get(f'{s0}|{by}') or {}).get('name') or LATEST_NAME.get(by)) or 'not on file', 'signed': c.get('date_signed') or (c.get('signed_on') or {}).get('date'),
                     'type': ((c.get('signed_on') or {}).get('contract') or c['type']).replace('-', ' ') if c['type'] == 'not stated' else c['type'],
                     'years': c.get('years'), 'total': (ev or {}).get('total_reported') or c.get('total_value_reported'),
                     'total_basis': 'as reported (Basketball-Reference notes)', 'current': True})
     hist = sorted({(r['season'], r['team']): r for r in HIST if r['br_id'] == br_id and r['cap_hit'] and not r.get('dead_money')}.values(),
                   key=lambda r: r['season'])
     rk = rookie_deal(br_id, hist)
+    # a season already under his current extension is that extension's, not an earlier deal's (B376: Alperen Sengun 2025-26)
+    under = min((x for x in map(deals.extension_starts, cur) if x), default='9999')
+    hist = [r for r in hist if r['season'] < under]
     rk_seasons = {x[0] for x in rk['seasons']} if rk and 'seasons' in rk else set()
     current_rookie = any(c['type'] == 'rookie_scale' for c in cur)
     signs = [e for e in LEDGER.get(br_id, []) if e['kind'] in ('sign', 're-sign') and e['date'] < '2026-07-01']
@@ -850,10 +859,10 @@ def dataroom():
     dict_ = {'version': 1, 'notes': [['salaries', 'Nothing is estimated: a salary not on file is null and its season says not available.'],
                                      ['tags', tags], ['years of service', "counted from seasons he played or was under contract on a roster (waived pay and two-way contracts without games don't count)"]],
              'tables': {
-                 'salaries': {'row': 'player-season-team salary (traded players have a row per team; dead money is its own row)', 'columns': {
+                 'salaries': {'row': "player-season-team salary: one row for most players, traded ones included, on the team whose list the source had him on (in some seasons, 2005-06 and 2011-12 most of all, the team that traded him away); a row per team only where a source splits his salary; dead money is its own row. For what a team paid, use team_payroll, which moves each contract with its trades", 'columns': {
                      'season': C('season', 'season', '', '1984-85'), 'player_id': C('id', 'NBA person id (null where not matched)', 'NBA.com'),
                      'br_id': C('id', 'Basketball-Reference player id', 'Basketball-Reference'), 'player': C('text', 'name as listed'),
-                     'team': C('code', 'franchise code (today\'s, for joins)'), 'team_code': C('code', 'the team\'s code that season (NJN, SEA ...)', 'Basketball-Reference'),
+                     'team': C('code', 'franchise code (today\'s, for joins)'), 'team_code': C('code', 'the team\'s code that season (NJN, SEA ...): Basketball-Reference\'s through 2025-26 (BRK, CHO, PHO), the same as team in 2026-27; join on team', 'Basketball-Reference'),
                      'team_name': C('text', 'the team\'s name that season'), 'salary': C('$', 'the cap hit that counts in Team Salary (the figure the Contract tab shows)', 'see figure_basis'),
                      'cash': C('$', 'what he was paid, where it differs (one-year minimums, lockout pay, amnesty)'), 'share_of_cap': C('share', 'salary / that season\'s salary cap', 'cap_thresholds'),
                      'tag': C('code', 'how the salary was verified: ' + tags), 'marker': C('code', 'for disputed: quiet (gap under 15%) or flag (15% or more)'),
@@ -930,6 +939,9 @@ def main():
         open(os.path.join(OUT, 'p', f'{i}.json'), 'w').write(b)
         n += 1
         size += len(b)
+    for f in os.listdir(os.path.join(OUT, 'p')):      # an id no salary holds any more keeps no page (B375: 78299)
+        if f.endswith('.json') and f[:-5].isdigit() and int(f[:-5]) not in names:
+            os.remove(os.path.join(OUT, 'p', f))
     # Leaderboard Builder: each season's salary and share of the cap by player (his cap hits that season, dead money
     # left out), one small file per season, fetched when the builder ranks or filters by salary
     os.makedirs(os.path.join(OUT, 's'), exist_ok=True)

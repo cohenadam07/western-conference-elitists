@@ -324,8 +324,10 @@ class Engine:
             return Result(d.isoformat(), ['option_deadlines'], {'time': '5:00 p.m. ET' if not would_be_rfa else 'before June 25'})
         raise ValueError(kind)
 
-    def free_agent_type(self, yos_at_june30, after_rookie_scale_4th_year, finishing_two_way, qo_made):
-        rfa_eligible = after_rookie_scale_4th_year or yos_at_june30 <= 3 or finishing_two_way
+    def free_agent_type(self, yos_at_june30, after_rookie_scale_4th_year, finishing_two_way, qo_made, option_declined=False):
+        """option_declined: a first-round pick whose first or second rookie-scale option was not exercised, left out of the
+        three-years rule by Art. XI s.4(b) (p.343): he is unrestricted."""
+        rfa_eligible = not option_declined and (after_rookie_scale_4th_year or yos_at_june30 <= 3 or finishing_two_way)
         return Result('restricted' if (rfa_eligible and qo_made) else 'unrestricted', ['restricted_fa'],
                       {'rfa_eligible': rfa_eligible})
 

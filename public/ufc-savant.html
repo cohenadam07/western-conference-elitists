@@ -844,18 +844,19 @@ function beltsHTML(e){
   if(!belts.length) return '';
   var maxd=Math.max(1500, belts[0].days||0);
   var undisputed=belts.filter(function(b){return !b.interim;});
-  var total=undisputed.reduce(function(s,b){return s+(b.days||0);},0), defs=undisputed.reduce(function(s,b){return s+(b.defenses||0);},0);
+  /* beltdays counts a day with two belts once, and leaves out a reign whose end no fight shows. */
+  var total=((e.w.career||{}).m||{}).beltdays, dated=undisputed.reduce(function(s,b){return s+(b.days||0);},0), open=undisputed.filter(function(b){return b.how==='undated';}).length, defs=undisputed.reduce(function(s,b){return s+(b.defenses||0);},0);
   var rows=belts.map(function(b){
     var lab=esc(DIVLAB[b.div]||b.div)+(b.interim?' interim':'')+' champion';
-    var when=fmtDate(b.start)+' – '+(b.how==='current'?'present':fmtDate(b.end));
-    var how={current:'reigning',lost:'lost the belt',vacated:'vacated',unified:'unified'}[b.how]||b.how;
+    var when=fmtDate(b.start)+' – '+(b.how==='current'?'present':b.how==='undated'?'end unknown':fmtDate(b.end));
+    var how={current:'reigning',lost:'lost the belt',vacated:'vacated',unified:'unified',undated:'the date it ended is not in the fight record'}[b.how]||b.how;
     return '<div class="belt'+(b.interim?' interim':'')+(b.how==='current'?' now':'')+'">'
       +'<span class="belt-ic" aria-hidden="true">'+(b.interim?'◇':'◆')+'</span>'
       +'<span class="belt-lab">'+lab+(b.how==='current'&&b.defenses?'<span class="defs" title="'+b.defenses+' title defenses">'+Array(Math.min(b.defenses,14)+1).join('◆')+(b.defenses>14?'+':'')+'</span>':'')+'<small>'+esc(when)+' · '+esc(how)+(b.defenses?' · '+b.defenses+' defense'+(b.defenses>1?'s':''):'')+'</small></span>'
-      +'<span class="belt-bar"><i style="width:'+Math.max(2,Math.min(100,(b.days||0)/maxd*100)).toFixed(1)+'%"></i></span>'
+      +'<span class="belt-bar"><i style="width:'+(miss(b.days)?0:Math.max(2,Math.min(100,b.days/maxd*100))).toFixed(1)+'%"></i></span>'
       +'<span class="belt-len">'+spanTxt(b.days)+'</span></div>';
   }).join('');
-  return '<div class="belts"><div class="belts-h"><b>Belts</b><span>'+(undisputed.length?spanTxt(total)+' as champion · '+defs+' defense'+(defs===1?'':'s'):'interim only')+'</span></div>'+rows+'</div>';
+  return '<div class="belts"><div class="belts-h"><b>Belts</b><span>'+(undisputed.length?(miss(total)?'length not in the fight record':spanTxt(total)+' as champion'+(dated>total?', two belts at once counted once':'')+(open?', not counting the reign with no end date':''))+' · '+defs+' defense'+(defs===1?'':'s'):'interim only')+'</span></div>'+rows+'</div>';
 }
 function winLabel(w){ for(var i=0;i<CFG.windows.length;i++) if(CFG.windows[i][0]===w) return CFG.windows[i][1]; return w; }
 function sampleOf(r,m){
