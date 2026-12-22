@@ -368,20 +368,10 @@ def check_data_room(public, season):
     return 0
 
 
-# Challenge faults the published files still carry, until their season is rebuilt with gamefile's fixes (the Mac's full
-# build rewrites past seasons): B92, one announcement ESPN logged twice; B94, an announcement under the wrong team's
-# name on the instant of the other team's result. (season, gid, team, period, clock) -> bug
-KNOWN_CHALLENGE_FAULTS = {
-    ("2020-21", "401307471", "GSW", 4, 149.0): "B92",
-    ("2019-20", "401161325", "MIN", 4, 34.7): "B94",
-    ("2019-20", "401161578", "NOP", 2, 110.0): "B94",
-    ("2019-20", "401242802", "LAL", 3, 53.9): "B94",     # the other way round: the result is LAL's (gamefile)
-    ("2020-21", "401267697", "LAC", 4, 28.2): "B94",
-    ("2023-24", "401585326", "PHI", 4, 518.0): "B94",
-    ("2024-25", "401705381", "ORL", 2, 199.0): "B94",
-    ("2024-25", "401705574", "POR", 3, 163.0): "B94",
-    ("2025-26", "401810609", "PHX", 1, 123.0): "B94",
-}
+# Challenge faults a published season may still carry until it is rebuilt: (season, gid, team, period, clock) -> bug.
+# The nine of B92 (one announcement ESPN logged twice) and B94 (an announcement under the wrong team's name) went with
+# the Dec 22 2026 rebuild of every past season, so any such fault is a problem again.
+KNOWN_CHALLENGE_FAULTS = {}
 LIVE_TAIL_DAYS = 14     # how long the season in progress may run past the registry's last coached date (see B26 below)
 # What the files held on Dec 10 2026, less a margin: fewer means a column, kind or folder was renamed and a check went
 # quiet (review of Dec 10). Held every night with the check, and by tests_standing.Published.
@@ -389,9 +379,9 @@ STANDING_MINIMUMS = {"game seasons": 31, "season averages": 24, "challenge seaso
                      "coach pages": 400, "ranked tempo control": 90, "pre-1996-97 head coaches": 215,
                      "files matched to the games": 75}
 
-# B157 (Dec 2026): the one game the coaching files held that the season's games file does not, on Dec 19 2026: the
-# 2023 In-Season Tournament final, which the NBA does not count, until 2023-24 is processed again (espn_games.counts).
-KNOWN_EXTRA_GAMES = {("2023-24", "401607495"): "B157"}
+# Games the coaching files hold that the season's games file does not: (season, gid) -> bug. The one there was, the 2023
+# In-Season Tournament final (B157), went with the same rebuild.
+KNOWN_EXTRA_GAMES = {}
 
 
 def standing_check(public, live=None, known=KNOWN_CHALLENGE_FAULTS, in_progress=None, minimums=None, known_games=KNOWN_EXTRA_GAMES):
