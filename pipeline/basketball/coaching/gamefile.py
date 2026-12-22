@@ -167,7 +167,7 @@ def own_points(p):
     return 1 if int(p["tid"] or 0) in FT_IDS else int(p["value"] or (3 if (p["pts_att"] or 0) == 3 else 2))
 
 
-def running_score(plays, home, away):
+def running_score(plays, home, away, box=None):
     """[(home, away)] after each play, and [(home, away)] of it that no play accounts for (B279).
 
     ESPN stamps every play with a running score, and in time order the stamps do not always run: a timeout carries the
@@ -177,7 +177,12 @@ def running_score(plays, home, away):
 
     So the score is the points of the plays themselves plus what the stamps say beyond them, the gap. A gap that opens and
     stays is a basket ESPN left out of the plays; one that comes and goes is a stamp out of place (gap_path tells them
-    apart). The last play's score is always the stamp's own."""
+    apart), and the last play's score is the stamp's own.
+
+    Unless the plays add up to the team's box score (`box`: {team: points}): then nothing is missing and the score is the
+    plays' own to the end. Some logs end on stamps from long before (MIA at UTA, Jan 15 2004: 64-64 in a 97-85 game,
+    B408). In 55,736 covered team-games of 2002-03 to 2025-26 the plays add up to the box, and in every one the box is the
+    NBA's final score; the last stamp is not in 266."""
     own, after, gaps = [0, 0], [], ([], [])
     for p in plays:
         stamped = p.get("score_home") is not None and p.get("score_away") is not None
@@ -186,7 +191,7 @@ def running_score(plays, home, away):
                 own[k] += own_points(p)
             gaps[k].append(int(p[key]) - own[k] if stamped else None)
         after.append(tuple(own))
-    paths = [gap_path(g) for g in gaps]
+    paths = [gap_path(g, whole=bool(box) and box.get(t) == n) for t, n, g in zip((home, away), own, gaps)]
     out, unlogged, now = [], [], (0, 0)
     for o, gap in zip(after, zip(*paths)):
         out.append((o[0] + gap[0], o[1] + gap[1]))
@@ -204,19 +209,20 @@ def gap_step(u, v):
     return 0 if u == v else 1 if 0 < v - u <= 3 else GAP_BACK
 
 
-def gap_path(gaps):
+def gap_path(gaps, whole=False):
     """The gap that holds at each play: gaps[i] is the one its stamp shows (None: no stamp). It starts from 0 and ends on
-    the last stamp's; in between, the path with the lowest sum of stamps off it and steps (gap_step)."""
+    the last stamp's; in between, the path with the lowest sum of stamps off it and steps (gap_step). `whole`: the plays add
+    up to the box, so it ends on 0 and is never below it (a basket filed late can open one, a stale stamp cannot)."""
     shown = [i for i, d in enumerate(gaps) if d is not None]
-    values = sorted({0, *(gaps[i] for i in shown)})
+    values = sorted({0, *(gaps[i] for i in shown if not whole or gaps[i] > 0)})
     if len(values) == 1:
         return [0] * len(gaps)
     cost, came_from = {v: GAP_BACK * 99 * (v != 0) for v in values}, []
     for i, d in enumerate(gaps):
         step = {v: min(values, key=lambda u: (cost[u] + gap_step(u, v), u != v, abs(u))) for v in values}
-        cost = {v: cost[u] + gap_step(u, v) + (d is not None and d != v) * (len(gaps) * 99 if i == shown[-1] else 1) for v, u in step.items()}
+        cost = {v: cost[u] + gap_step(u, v) + (d is not None and d != v) * (len(gaps) * 99 if i == shown[-1] and not whole else 1) for v, u in step.items()}
         came_from.append(step)
-    v, path = min(values, key=lambda v: (cost[v], abs(v))), []
+    v, path = 0 if whole else min(values, key=lambda v: (cost[v], abs(v))), []
     for step in reversed(came_from):
         path.append(v)
         v = step[v]
@@ -354,7 +360,10 @@ def game(g, cfg=CFG):
 
     last_ended = None
     flips = 0
-    stamped, unlogged = running_score(plays, home_e, away_e)
+    box_pts = defaultdict(float)
+    for b in g["players"]:
+        box_pts[b["team"]] += b.get("pts") or 0
+    stamped, unlogged = running_score(plays, home_e, away_e, box_pts)
     for i, p in enumerate(plays):
         tid = int(p["tid"] or 0)
         per, clock, team = p["period"], p["clock"], p["team"]
@@ -853,10 +862,10 @@ def game(g, cfg=CFG):
     # (LAL-GSW, Oct 21 2026: 130 against 127). When ESPN drops a basket the stints come up short: 35
     # team-games of 2016-17 and 244 of 2004-05 are covered without adding up (measured Dec 2026); none of
     # 2025-26 or 2026-27 after B12, B13 and the twice-logged plays. The refresh and the Data Room's health
-    # check hold every stints_ok game to its final score.
-    box_pts, box_fgm = defaultdict(float), defaultdict(float)
+    # check hold every stints_ok game to its final score. ESPN's box is empty in about 1,000 games, and holds nothing:
+    # process.hold_to_final then asks the NBA's final score (B408).
+    box_fgm = defaultdict(float)
     for b in g["players"]:
-        box_pts[b["team"]] += b.get("pts") or 0
         box_fgm[b["team"]] += b.get("fgm") or 0
     covered = sum(s.seconds for s in stints_out)
     # the plays' own points (the stints'), not ESPN's running score, which ends a basket off the plays, the box

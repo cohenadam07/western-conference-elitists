@@ -135,6 +135,33 @@ def join_nba_ids(games, nba):
     return joined
 
 
+def nba_finals(season):
+    """{(nba game id, franchise): points}, the NBA's final scores, from the same logs as nba_game_index."""
+    import registry as RG
+    import savant_engine as E
+    out = {}
+    for st in ("Regular Season", "Playoffs", "PlayIn"):
+        df = RG._log_table(E._key("LeagueGameLog", dict(season=season, season_type_all_star=st, player_or_team_abbreviation="T"), 0))
+        for r in df.itertuples(index=False) if df is not None and len(df) else ():
+            if r.PTS == r.PTS and r.PTS:            # not NaN, not a game still to come
+                out[(str(r.GAME_ID).zfill(10), TM.FRANCHISES.get(int(r.TEAM_ID)) or TM.franchise(r.TEAM_ABBREVIATION))] = int(r.PTS)
+    return out
+
+
+def hold_to_final(games, finals):
+    """A game whose plays come up more than 2 points short of the NBA's final score is not covered (B408). gamefile holds
+    the plays to ESPN's box, but in about 1,000 games ESPN's box is empty and held them to nothing: 83 games of 2012-13 to
+    2017-18 with 3 to 22 points missing passed as whole (GSW at NOP, Oct 20 2017: 109-98 in a 128-120 game). Such a game
+    keeps its result and gives nothing counted from the plays. Returns their ESPN ids."""
+    short = []
+    for x in games:
+        ends = [(t["stint_pts"], finals.get((x.get("nba_gid"), fr))) for fr, t in x["team"].items()]
+        if x["pbp_ok"] and any(f is not None and p < f - 2 for p, f in ends):
+            x["pbp_ok"] = x["stints_ok"] = False
+            short.append(x["gid"])
+    return short
+
+
 def shared_nba_ids(games):
     """NBA ids carried by two or more ESPN games (each is reported; one real game ESPN lists twice,
     DAL-PHI Jan 4, 2003, is expected)."""
@@ -190,7 +217,7 @@ def parser_version():
     import espn_source as ES
     # and the box's repeated rows (B148), which live in espn_source with the fetch, not in the files above,
     # and compare names with namematch: all of it, since norm reads its tables (_SUFFIX, _EXTRA)
-    for fn in (nba_game_index, join_nba_ids, ES.box_repeats, ES.without_repeats):
+    for fn in (nba_game_index, join_nba_ids, nba_finals, hold_to_final, ES.box_repeats, ES.without_repeats):
         h.update(inspect.getsource(fn).encode())
     h.update(repr(ES._LINE).encode())
     with open(os.path.join(here, "..", "namematch.py"), "rb") as fh:
@@ -311,6 +338,9 @@ def process(season, workers=6, force=False, log=print):
         _remap(x, idmap)
     # NBA game ids
     joined = join_nba_ids(games, nba_game_index(season))
+    short = hold_to_final(games, nba_finals(season))
+    if short:
+        log(f"{season}: {len(short)} games whose plays stop short of the final score, not counted as covered ({', '.join(short[:12])}{' ...' if len(short) > 12 else ''})")
     for k, v in sorted(shared_nba_ids(games).items()):
         log(f"{season}: NBA game {k} is on {len(v)} ESPN games ({', '.join(v)})")
     out = {"season": season, "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),

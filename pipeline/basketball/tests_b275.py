@@ -211,6 +211,29 @@ class B279RunningScore(unittest.TestCase):
         self.assertEqual(R.points_check({"games": [dict(g, pbp_ok=False)]}), [])
 
 
+class B408TheEndOfTheLog(unittest.TestCase):
+    """The last stamp is not always the final score, and a log that stops short is not a covered game."""
+
+    def test_plays_that_add_up_to_the_box_are_the_score(self):
+        g = GF.game(espn("240115026"))      # MIA at UTA, Jan 15 2004: the closing stamps say 64-64
+        self.assertEqual({k: (t["pts"], t["q_pts"]) for k, t in g["team"].items()}, {"UTA": (97, [22, 22, 20, 33]), "MIA": (85, [24, 16, 24, 21])})
+        self.assertTrue(g["pbp_ok"])
+
+    def test_a_log_short_of_the_nba_s_final_score_is_not_covered(self):
+        import process as P
+        def game(gid, a, b):                # made up
+            return dict(gid=gid, nba_gid="n" + gid, pbp_ok=True, stints_ok=True, team=dict(AAA=dict(stint_pts=a), BBB=dict(stint_pts=b)))
+        games = [game("1", 109, 98), game("2", 126, 120), game("3", 128, 117), game("4", 50, 50)]
+        finals = {("n" + k, t): v for k in "123" for t, v in (("AAA", 128), ("BBB", 120))}       # no final for the fourth yet
+        self.assertEqual(P.hold_to_final(games, finals), ["1", "3"])
+        self.assertEqual([(x["pbp_ok"], x["stints_ok"]) for x in games], [(False, False), (True, True), (False, False), (True, True)])
+
+    def test_the_season_reader_asks(self):
+        import inspect
+        import process as P
+        self.assertIn("hold_to_final(games, nba_finals(season))", inspect.getsource(P.process))
+
+
 class B281Starters(unittest.TestCase):
     """ESPN's box flags no starters in many games of 2004-05 and 2005-06 (here MIA at MEM, Nov 2 2005): the five at
     the tip started."""
