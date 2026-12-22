@@ -94,6 +94,16 @@ def pbp_rows(P):
     return P
 
 
+def pbp_shots(S, G):
+    """The shots of those same games. B318 (Dec 22 2026): shots.pkl holds every game's, and the charts, shot-clock,
+    clutch and after-timeout shooting took them all while every other play-by-play number leaves a failed game out.
+    ESPN logged Little Rock v Northwestern State (401925079, Nov 14 2026) twice over: Jah'Likai King's 15 shots were
+    29, and his chart showed 144 attempts where his box scores hold 134."""
+    if S is None or G is None:
+        return S
+    return S[S.gid.astype(str).isin(set(G.gid[G.pbp_ok.astype(bool)].astype(str)))]
+
+
 def load(season):
     d = os.path.join(REB, season)
     S = pd.read_pickle(os.path.join(d, "shots.pkl")) if os.path.exists(os.path.join(d, "shots.pkl")) else None
@@ -223,6 +233,7 @@ def starts_table(P):
 def build(season, public=PUBLIC, log=print):
     S, P, stints, G = load(season)
     P = pbp_rows(P)
+    S = pbp_shots(S, G)
     rot, games, used = rotation(stints) if stints else ({}, {}, {})
     teams = set(rot)
     has_pbp = S is not None and P is not None and len(P) > 0
