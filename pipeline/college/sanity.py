@@ -66,6 +66,7 @@ HARD = {"ts": (0, 150), "efg": (0, 150), "late_efg": (0, 150), "ftr": (0, 1000),
 # sample -> the rate that divides by it (AST/TO is counted assists over counted turnovers; it only borrows n_astd
 # to say when it settles)
 ESTIMATED = {"n_astd": "ast_pct", "n_orbd": "orb_pct", "n_drbd": "drb_pct", "n_blkd": "blk_pct"}
+NO_SETTLE = {"rapm", "rapm_o", "rapm_d", "bi"}          # RAPM shrinks inside its own fit, box impact is its prior
 EMPTY_BOX_MAX = 3       # players whose every box line is empty while the plays show them shooting; more is a broken feed
 PLAUSIBLE_N = 100       # BOUNDS (what the game allows in practice) apply once the stat's own sample reaches this
 # rule changes the drift test would flag, rightly: the season and the stats they moved
@@ -261,6 +262,14 @@ def check_teams(season, public):
     return probs
 
 
+def check_settle(reg):
+    """Every stat but the RAPM trio and box impact says how much sample it needs. A settle.json from before a stat existed
+    (the cloud's comes with the cbb-bundles branch) would write the registry without, and the page would call a thin
+    sample settled."""
+    gone = [st["key"] for st in reg["stats"] if not st.get("k") and st["key"] not in NO_SETTLE]
+    return [f"registry: no settle point for {', '.join(gone)} (is settle.json, from the cbb-bundles branch, up to date?)"] if gone else []
+
+
 def selftest(public):
     """Break a real season file nine ways in memory; each must be caught, and the untouched file must pass."""
     import copy
@@ -320,6 +329,10 @@ def selftest(public):
     p, _ = check_season(C.CURRENT, d, ref, reg, rows[s])
     if any("rimp_fg has a value" in x for x in p):
         fails.append("rim protection blank for two players in three must pass while the season is in progress")
+    old = copy.deepcopy(reg)
+    next(st for st in old["stats"] if st["key"] == "dunk70")["k"] = None
+    if check_settle(reg) or not check_settle(old):
+        fails.append("a registry without a stat's settle point must be refused, and the published one pass")
     print("FAIL selftest" if fails else "OK selftest: nine breaks caught, the clean file passes")
     for f in fails:
         print("  " + f)
@@ -341,7 +354,7 @@ def main(argv):
     rows = {x["season"]: x for x in idx["seasons"]}
     seasons = a.seasons or list(rows)
     order = sorted(rows)
-    probs = []
+    probs = check_settle(reg)
     for s in seasons:
         doc = load(a.public, f"s/{s}.json")
         if doc is None:
