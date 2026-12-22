@@ -606,8 +606,9 @@ def fair_minutes_line(archive_now):
 def overplay(rot_rows, impact, fair, games):
     """Minutes per game above the fair line, summed over the men above it (rotation.py rows). games: the games the
     Rotation Map covers. Until Dec 2026 it was the busiest man's games, so a team nobody played every night for read too
-    high: Chauncey Billups 2021-22, 82 games and nobody over 64, 55.2 for 43.1 (B283)."""
-    if not fair:
+    high: Chauncey Billups 2021-22, 82 games and nobody over 64, 55.2 for 43.1 (B283). A coach of a game or three has no
+    man with enough games for a row: not tracked, not zero."""
+    if not fair or not rot_rows:
         return None
     tot = 0.0
     for r in rot_rows:

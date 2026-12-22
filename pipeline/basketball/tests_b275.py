@@ -365,6 +365,7 @@ class B283Overplay(unittest.TestCase):
         rows = [dict(id=1, mpg=24.0, gp=40), dict(id=2, mpg=26.0, gp=30), dict(id=3, mpg=10.0, gp=50), dict(id=4, mpg=40.0, gp=20)]
         self.assertEqual(MD.overplay(rows, {1: 0.0, 2: 1.0, 3: -2.0}, lambda b: 20.0 if b is not None else None, 50), round((4 * 40 + 6 * 30) / 50, 2))
         self.assertIsNone(MD.overplay(rows, {}, lambda b: None, 0))
+        self.assertIsNone(MD.overplay([], {1: 0.0}, lambda b: 20.0, 2))       # two games: nobody has a row, not a zero
 
     def test_the_build_gives_it_the_teams_games(self):
         with open(os.path.join(HERE, "coaching", "build.py")) as fh:
