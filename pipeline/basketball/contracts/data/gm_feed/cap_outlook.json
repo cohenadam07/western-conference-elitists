@@ -1,5 +1,5 @@
 {
-"as_of": "2026-12-20",
+"as_of": "2026-12-21",
 "teams": {
 "ATL": [
 {
@@ -896,8 +896,8 @@
 "missing": [
 {
 "player": "Blake Wesley",
-"short": "waived Sep 27, what he is still owed not yet reported",
-"reason": "now with LAC 2026-09-27, and no source says what IND still owes him",
+"short": "new deal, salary not yet reported",
+"reason": "signed for the rest of the season on 2026-12-20; no source gives its salary, and a rest-of-season deal need not be the minimum",
 "since": "2026-12-20"
 }
 ],
@@ -905,7 +905,7 @@
 "dead_money": 0,
 "at_least": 206299932,
 "partial": [
-"dead_money"
+"committed"
 ],
 "player_options": 0,
 "team_options": 0,
@@ -1321,8 +1321,8 @@
 },
 {
 "season": "2027-28",
-"committed": 86818374,
-"dead_money": 23183270,
+"committed": 70418374,
+"dead_money": 39583270,
 "player_options": 4000000,
 "team_options": 0,
 "total": 110001644,
@@ -1360,8 +1360,8 @@
 },
 {
 "season": "2028-29",
-"committed": 30746149,
-"dead_money": 22516603,
+"committed": 14346149,
+"dead_money": 38916603,
 "player_options": 29115990,
 "team_options": 25066407,
 "total": 53262752,

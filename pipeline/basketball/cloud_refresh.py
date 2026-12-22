@@ -437,6 +437,48 @@ def defender_gate(doc, season, out_dir, alarm):
         alarm(f"closest-defender check failed ({repr(e)[:160]})")
 
 
+def windows_gate(doc, season, out_dir, alarm, win=None):
+    """track_windows.py (B212): a player's last 10, 25 and 75 are his own last games in every tracking stat, counts and
+    possessions alike. `win`: the shim's track_windows.Windows, whose rows are checked too. Published either way; a
+    failure of the check itself is an alarm too, never a failed refresh."""
+    try:
+        import track_windows as TW
+        if win is not None:
+            if win.summary():
+                print(f"  {win.summary()}")
+            if win.used and not win.bundle:
+                print(f"::warning::tracking windows: {win.note}; a player whose last games aren't an NBA row has no value there")
+            if win.off:
+                alarm(f"tracking windows: {len(win.off)} row(s) that don't cover the player's window, e.g. {'; '.join(win.off[:3])}")
+        import ext_files as XFL
+        p = XFL.season_path(out_dir, season)
+        for msg in TW.check(doc, json.load(open(p)) if os.path.exists(p) else None, season):
+            alarm(f"tracking windows: {msg}")
+    except Exception as e:  # noqa
+        alarm(f"tracking windows: the check failed ({repr(e)[:160]})")
+
+
+def shares_gate(alarm, season, players=None, out_dir=None, teams=None):
+    """playtype_shares.py (B214, B217): a team's play-type shares add to about 100, nobody's to more, and a share is
+    never 0 beside real possessions. `players`: the season's list, with the panels under `out_dir`; `teams`: the
+    path of the team file. Published either way."""
+    try:
+        import ext_files as XFL
+        import playtype_shares as PS
+        panels = XFL.panels_path(out_dir, season) if out_dir else None
+        msgs = PS.check_players([(p["name"], p.get("pt")) for p in players or []], "offense")
+        if panels and os.path.exists(panels):
+            who = {str(p["id"]): p["name"] for p in players or []}
+            msgs += PS.check_players([(who.get(i, i), (v or {}).get("dpt"))
+                                      for i, v in json.load(open(panels))["players"].items()], "defense")
+        if teams:
+            msgs += PS.check_teams(json.load(open(teams))["data"][season]["teams"])
+        if msgs:
+            alarm(f"play-type shares: {len(msgs)} problem(s): " + "; ".join(msgs[:6]))
+    except Exception as e:  # noqa
+        alarm(f"play-type shares: the check failed ({repr(e)[:160]})")
+
+
 def floor_gate(tables, alarm):
     """B154: a man ESPN's box gives 2 minutes or more, whom the plays name, with under 30 seconds in the stints
     (espn_tables.floor_gaps): the stints dropped him, and his play-by-play stats, on/off and lineups are short.
@@ -619,6 +661,8 @@ def main():
         safe_io.write_text(R.OUT, R.strict_json(d))
         blank_gate(d, season, "out", alarm)
         defender_gate(d, season, "out", alarm)
+        windows_gate(d, season, "out", alarm, shim._win)
+        shares_gate(alarm, season, d["data"][season]["players"], "out")
     if SH.LOG:
         un = sorted({x for x in SH.LOG if x.startswith("unavailable")})
         if un:
@@ -665,7 +709,9 @@ def main():
             os.makedirs(os.path.join("out", "site"), exist_ok=True)
             TE.build_current(os.path.join("out", "site"), season)
         except Exception as e:  # noqa
-            print(f"  teams failed: {repr(e)[:120]}")
+            alarm(f"teams or lineups failed; a table that failed keeps its last published copy: {repr(e)[:200]}")
+        else:
+            shares_gate(alarm, season, teams=os.path.join("out", "site", "savant-teams-current.json"))
     return rc
 
 

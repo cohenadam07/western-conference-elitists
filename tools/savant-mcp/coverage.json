@@ -781,10 +781,24 @@
         "nba_coaching_tree"
       ]
     },
-    "page:basketball-coaching-savant.html#renderChips": {
+    "page:basketball-coaching-savant.html#renderBoard": {
       "tools": [
-        "nba_search_coaches"
-      ]
+        "nba_coaching_leaders",
+        "savant_dictionary"
+      ],
+      "note": "The front page ranks this season's coaches on one stat. nba_coaching_leaders returns the page's Leaders boards, nba_get_coach_profile one coach's stats; a full this-season ranking on any stat is not in the connector yet."
+    },
+    "page:basketball-coaching-savant.html#renderApart": {
+      "tools": [
+        "nba_get_coach_profile"
+      ],
+      "note": "The eight tendencies on the profile furthest from the 50th percentile."
+    },
+    "page:basketball-coaching-savant.html#renderDrift": {
+      "tools": [
+        "nba_get_coach_profile"
+      ],
+      "note": "The season percentiles of six habits, which the profile gives season by season."
     },
     "page:basketball-coaching-savant.html#renderControls": {
       "excluded": "The season picker, the pool label and the colour legend on a card: every tool takes a season and names its pool."
@@ -928,10 +942,23 @@
         "cbb_coaching_leaders"
       ]
     },
-    "page:college-basketball-coaching-savant.html#renderChips": {
+    "page:college-basketball-coaching-savant.html#renderBoard": {
       "tools": [
-        "cbb_search_coaches"
-      ]
+        "cbb_coaching_leaders"
+      ],
+      "note": "The front page ranks this season's coaches on one stat. cbb_coaching_leaders returns the page's Leaders boards, cbb_get_coach_profile one coach's stats; a full this-season ranking on any stat, or by conference, is not in the connector yet."
+    },
+    "page:college-basketball-coaching-savant.html#renderApart": {
+      "tools": [
+        "cbb_get_coach_profile"
+      ],
+      "note": "The eight tendencies on the profile furthest from the 50th percentile."
+    },
+    "page:college-basketball-coaching-savant.html#renderDrift": {
+      "tools": [
+        "cbb_get_coach_profile"
+      ],
+      "note": "The season percentiles of six habits, which the profile gives season by season."
     },
     "page:college-basketball-coaching-savant.html#renderTrends": {
       "tools": [

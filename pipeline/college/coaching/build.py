@@ -12,6 +12,7 @@ system-fit tables, and writes the site's files:
 
   (every file is gzipped on disk as .json.gz; vercel.json serves /cbcs/<path>.json from it, College Savant's rule)
   public/cbcs/index.json                       coaches, leaders, tree, league, stats registry, meta
+  public/cbcs/board.json                       the front page's board and which stats follow a coach (board.py)
   public/cbcs/c/<coach>.json                   one coach's page
   public/cbcs/t/<team>-<season>.json.gz        a team-season's Rotation Map, pairs, units, minutes vs rate
   public/cbcs/data/<table>/<season>.json.gz    the Data Room: games, stints, units, rotation, decisions, roster_moves
@@ -51,12 +52,14 @@ import fit as FT  # noqa: E402
 import games as GM  # noqa: E402
 import modules as MD  # noqa: E402
 import registry as RG  # noqa: E402
+import board as BD  # noqa: E402
+import habits as HB  # noqa: E402
 import changes as CH  # noqa: E402
 import rosters as RS  # noqa: E402
 import rotation as RT  # noqa: E402
 import units as UN  # noqa: E402
 
-VERSION = "1.0.2"
+VERSION = "1.2.0"
 OUT = RS.OUT
 PUBLIC = os.path.join(HERE, "..", "..", "..", "public")
 CURRENT = "2026-27"
@@ -382,14 +385,25 @@ def pass_one(s, I):
         apx = I["ap"].get(s, {}).get(t)
         if apx and "exp" not in c:
             c["exp"] = dict(ap_pre=apx.get("pre"), ap_peak=apx.get("peak"), ap_final=apx.get("final"))
-    # ncaa appearances count
-    for k, c in B["cts"].items():
-        tn = c.get("tournament")
-        if tn is not None:
-            put(c["values"], "ncaa_rate", 100.0 if tn.get("seed") else 0.0, 1)
+    ncaa_rate(B)
+    HB.add(B)
     rank_season(B)
     B["data"]["roster_moves"] = data_roster(s, I)
     return B
+
+
+def ncaa_rate(B):
+    """Whether each coach's season reached the NCAA Tournament, in place: 100 or 0 once that season has a field, and no
+    value in a season without one. Until Dec 2026 every coach read 0% from November to Selection Sunday, and 2019-20,
+    whose tournament was cancelled, counted as a miss in every career. True if a value came off."""
+    field = any((c.get("tournament") or {}).get("seed") for c in B["cts"].values())
+    dropped = False
+    for c in B["cts"].values():
+        if field and c.get("tournament") is not None:
+            put(c["values"], "ncaa_rate", 100.0 if c["tournament"].get("seed") else 0.0, 1)
+        elif not field:
+            dropped = c["values"].pop("ncaa_rate", None) is not None or dropped
+    return dropped
 
 
 def rank_season(B):
@@ -791,7 +805,11 @@ def load_bundle(s):
     if ONE_COACH:
         follow_rows(b)
     drop_non_d1(b)
-    return drop_removed(b)
+    b = drop_removed(b)
+    stale = [ncaa_rate(b), HB.add(b)]    # built before a season without a field had no rate, or before the habits of 1.2.0
+    if any(stale):
+        rank_season(b)
+    return b
 
 
 # ---------------------------------------------------------------- pass two
@@ -835,7 +853,7 @@ def pass_two(bundles, I, public):
             nc = (I["ncaa"].get(s, {}).get("teams") or {}).get(t) if len(rows) == 1 or r["coach"] == main_coach(rows) else None
             records[r["coach"]].append(dict(season=s, team=t, w=g[3] if g else r.get("w"), l=g[4] if g else r.get("l"), g=g[2] if g else None,
                                             interim=r["interim"], confirmed=r["confirmed"], src=r["src"][:3], split=bool(r.get("split") or r.get("split_unknown")),
-                                            vacated=bool(r.get("vacated")), seed=(nc or {}).get("seed"), ncaa=(nc or {}).get("result"), ncaa_w=(nc or {}).get("wins")))
+                                            vacated=bool(r.get("vacated")) and s != CURRENT, seed=(nc or {}).get("seed"), ncaa=(nc or {}).get("result"), ncaa_w=(nc or {}).get("wins")))
             head_ts[(s, t)].append(r["coach"])
     first_hc = {cid: min(x["season"] for x in rs) for cid, rs in records.items()}
     ast = assistant_stints(I, coaches)
@@ -988,6 +1006,7 @@ def pass_two(bundles, I, public):
             if r["season"] >= "2009-10":
                 ts_links[f"{r['team']}|{r['season']}"].append([cid, coaches[cid]["name"], bool(r["interim"])])
     dump(os.path.join(public, "cbcs", "links.json.gz"), dict(ts=ts_links, note="CBB Coaching Savant's head coach of record per team-season"), gz=True)
+    BD.write(public)
     log(f"wrote {len(idx_rows)} coach files, {sum(len(B['tfiles']) for B in bundles.values())} team-season files")
     return idx
 

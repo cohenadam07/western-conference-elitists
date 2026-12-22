@@ -8,7 +8,7 @@ function renderComps(sr){
   const fpBlock = fp && Object.keys(fp).length >= 6 ? `<div id="fpplate"><h3 class="sub">What his teams look like</h3><p class="since">tendencies only, as season percentiles${sr ? ` in ${sr.season}` : ' averaged over his career'} · overlay: <span id="fpwho"></span> · hover a row</p>
     <div class="tabs">${mentor ? `<button class="tab" data-fp="${mentor}">mentor: ${esc(COACH.lineage.mentor_name)}</button>` : ''}${cs.slice(0, 3).map((c) => `<button class="tab" data-fp="${c[0]}">${esc(c[3])}</button>`).join('')}</div>
     <div class="fp" id="fpbody"></div><div class="legend2"><span><span class="sw" style="background:#22395A;border-radius:50%"></span>${esc(COACH.name)}</span><span><span class="sw" style="background:#BC3A2C;border-radius:50%"></span>overlay (career)</span><span>left: less of it · right: more of it</span></div></div>` : '';
-  return `<div class="col wide"><h2 class="col-h">Who coaches like him</h2><p class="since">nearest on the fingerprint, among the career pool · "closer than X% of pairs"</p><div class="grid2"><div>${list}</div><div>${fpBlock}</div></div></div>`;
+  return `<div class="col wide"><h2 class="col-h">Who coaches like him</h2><p class="since">nearest on the fingerprint, among the career pool · "closer than X% of pairs"</p><div class="grid2 likes"><div>${list}</div><div>${fpBlock}</div></div></div>`;
 }
 async function drawFingerprint(otherId, sr){
   const body = document.getElementById('fpbody'); if (!body) return;
@@ -133,8 +133,8 @@ function renderTree(st){
   fitTree(st);
   svg.querySelectorAll('.leaf').forEach(g => {
     g.addEventListener('click', () => { if (S.moved > 8) return; location.hash = 'c=' + g.dataset.n; });
-    g.addEventListener('pointerenter', () => highlight(st, g.dataset.n));
-    g.addEventListener('pointerleave', () => highlight(st, S.focus));
+    g.addEventListener('tipopen', () => highlight(st, g.dataset.n));
+    g.addEventListener('tipclose', () => highlight(st, S.focus));
   });
   if (S.focus) setTimeout(() => flyTo(st, S.focus, 1.1), 30);
 }
@@ -251,9 +251,9 @@ function openTree(focus){
   const el = document.getElementById('treeview'), N = IDX.tree.nodes, roots = IDX.tree.roots;
   if (!document.getElementById('treestage')) {
     const sprouts = Object.keys(N).filter(k => !N[k].mentor && N[k].size === 1 && isHC(k)).length;
-    el.innerHTML = `<div class="col wide" style="padding-bottom:12px"><h2 class="col-h">The coaching tree</h2><p class="since">${roots.length} trees with more than one coach · ${sprouts} head coaches with no recorded lineage · drag to pan, scroll or pinch to zoom, hover a coach to light his line, click to open his page</p><div class="small">${esc(IDX.tree.note)}</div></div>
+    el.innerHTML = `<div class="col wide" style="padding-bottom:12px"><h2 class="col-h">The coaching tree</h2><p class="since">${roots.length} trees with more than one coach · ${sprouts} head coaches with no recorded lineage · drag to pan, scroll or pinch to zoom, hover a coach to light his line, click to open his page</p></div>
       <div class="treestage" id="treestage"></div>
-      <div class="legend2" style="margin-top:10px"><span>branch colour: the root of the tree</span><span><span class="sw" style="background:#1C4E86;border-radius:50%"></span> to <span class="sw" style="background:#BC3A2C;border-radius:50%"></span> node colour: career win %, .300 to .700</span><span><span class="sw" style="background:#E9E8E4;border-radius:50%"></span>no head-coaching record</span><span>dotted node: an assistant who never became a head coach (toggle +asst)</span><span>names show as you zoom in; a coach who forked the tree is named at any zoom</span></div>`;
+      <div class="legend2" style="margin-top:10px"><span>branch colour: the root of the tree</span><span><span class="sw" style="background:#1C4E86;border-radius:50%"></span> to <span class="sw" style="background:#BC3A2C;border-radius:50%"></span> node colour: career win %, .300 to .700</span><span><span class="sw" style="background:#E9E8E4;border-radius:50%"></span>no head-coaching record</span><span>dotted node: an assistant who never became a head coach (toggle +asst)</span><span>names show as you zoom in; a coach who forked the tree is named at any zoom</span></div><div class="col wide" style="margin-top:14px"><p class="small" style="margin:0">${esc(IDX.tree.note)}</p></div>`;
     mountTree(document.getElementById('treestage'), focus);
   } else {
     const st = document.getElementById('treestage'); stageState(st).focus = focus || null; fitTree(st); if (focus && N[focus]) setTimeout(() => flyTo(st, focus, 1.1), 50);

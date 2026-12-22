@@ -59,6 +59,12 @@ export const POSITIONS = ['Guard', 'Wing', 'Forward', 'Center']
 const GROUPS = { ctx: 'Context', off: 'Offense', reb: 'Rebounding', def: 'Defense', val: 'Overall value' }
 const WINDOW_LABELS = { season: 'Full season', l10: 'Last 10', l25: 'Last 25', l75: 'Last 75' }
 
+// B215 (Dec 2026): the card's core stats that have no last-10/25/75 version: savant_config.METRICS with windowed=False,
+// body measurements aside (a height is the same in any window). Some carry the season's number in every window cell, so a
+// last-10 answer read Jaylen Brown's season expected eFG% as his last ten games. meta.metrics[].season_only marks them, as
+// it does the additions. tools/bug-squash/b215_connector.mjs holds this list to the config.
+export const SEASON_ONLY = new Set(['minshare', 'avail', 'xefg', 'shotmk', 'grav', 'syn', 'ddiff', 'onoff', 'onoffadj', 'mtch', 'oppfg', 'per', 'ws48', 'bpm', 'obpm', 'dbpm', 'vorp'])
+
 // How the page prints each unit (its fmt()), in words, so a reader of the raw value knows
 // what it is holding.
 const UNITS = {
@@ -408,8 +414,8 @@ export function buildSavantApi({ data, html, valueModel = null, allSavantSlots =
       explain: explain[m.key] || null,
       // The October 2026 additions: values in savant-ext/ (files.ext_season), ranked by the
       // connector with the page's midrank; `first` is the first season the data exists,
-      // `season_only` marks a stat the NBA publishes for the full season only.
-      ...(m.ext ? { ext: true, first: m.first || m.since, season_only: !m.win } : {}),
+      // `season_only` marks a stat with a full-season number and no rolling window (SEASON_ONLY above for the core).
+      ...(m.ext ? { ext: true, first: m.first || m.since, season_only: !m.win } : SEASON_ONLY.has(m.key) ? { season_only: true } : {}),
       // a context stat with no good or bad end (mhunt): reported without a better direction
       ...(m.neutral ? { neutral: true } : {}),
       // the key of this stat's 90% range half-width in the same files (RAPM)

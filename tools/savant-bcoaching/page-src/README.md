@@ -1,7 +1,7 @@
 # Basketball Coaching Savant: page source
 
 `01-head.html` (the head, the CSS and the body's shell), then the script in six parts: `02-core.js` (formatting, the
-tooltip, routing, home, leaders, search), `03-coach.js` (the coach page and card rows), `03b-career.js` (the career
+tooltip, routing, the front page's board, leaders, search), `03-coach.js` (the coach page, its tabs and card rows), `03b-career.js` (the career
 chart), `04-season.js` (the Rotation Map, pairs, quadrant, minutes vs impact), `05-sections.js` (management, splits,
 shot diet, play types, arrival, development, staff, seasons), `06-tree.js` (comps, fingerprint, the tree, and the
 closing `init()` and tags).
@@ -12,6 +12,11 @@ was edited into the published page only, so concatenating these files dropped it
 
 College Basketball Coaching Savant's page (`tools/savant-cbcoaching/page-src`) began as a copy of these files on
 Nov 6, 2026, before that fix; it is a separate copy, and a change here does not reach it.
+
+**Version 1.1 (Dec 22, 2026).** The front page is a board (`renderBoard`, from `bcs/board.json`): one question, the five
+who lead it, everyone else on bars. A coach's page has seven tabs. `TABS` names them, `TAB_BODY` says what each draws,
+`ROWS` says which stats each card holds, and "Every number" draws all of them by group, so a new stat shows up there
+without a page change. Addresses: `#q=<stat>[&now][&flip]`, `#leaders`, `#c=<id>[&season=][&tab=]`, `#tree[=<id>]`.
 
 ## The rule
 

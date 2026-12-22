@@ -324,7 +324,9 @@ export async function searchPlayers({ query, limit = 10 }) {
   // Say so when a name is listed twice, so the caller does not read it as one man.
   const names = shown.map((p) => p.name)
   const twice = names.some((n, i) => names.indexOf(n) !== i)
-  const note = twice ? '\nPlayers listed under the same name are different men. Tell them apart by position, years and team, and ask for a profile by id.' : ''
+  const same = 'Players listed under the same name are different men. Tell them apart by position, years and team, and ask for a profile by id.'
+  const note = twice ? `\n${same}` : ''
+  structured.notes = ["Position and team are from each player's last season.", ...(twice ? [same] : [])]
   return { structured, text: `${head}\n${lines.join('\n')}\nPosition and team are from each player's last season.${note}` }
 }
 
@@ -829,6 +831,7 @@ export const tools = [
         limit: z.number().int().min(1).max(25).default(10).describe('Most matches to return.'),
       },
       outputSchema: {
+        notes: z.array(z.string()).optional(),
         query: z.string(),
         total: z.number().int().describe('How many players matched in all.'),
         count: z.number().int().describe('How many are returned here.'),

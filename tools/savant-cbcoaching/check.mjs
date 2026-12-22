@@ -31,7 +31,8 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const CB = path.join(ROOT, 'public', 'cbcs')
+// CBCS_CHECK_PUBLIC checks files built somewhere else, before they are published
+const CB = path.join(process.env.CBCS_CHECK_PUBLIC || path.join(ROOT, 'public'), 'cbcs')
 const readGz = (p) => JSON.parse(gunzipSync(readFileSync(p)).toString('utf8'))
 const J = (rel) => readGz(path.join(CB, rel + '.gz'))
 
@@ -91,6 +92,131 @@ test('every stat is in the registry, every percentile sits in 1..99 and names a 
 
 // B108: one man, one id. An id merged into another keeps only a forwarding page, to a coach the index lists;
 // no two listed coaches with the same name carry the same Wikipedia article.
+// the front page's file, recounted from the pages alone (pipeline/college/coaching/board.py)
+test('the front page board says what the coach pages say, and its follows-the-coach dots recount', () => {
+  const board = J('board.json')
+  assert.equal(board.season, index.meta.current)
+  assert.equal(board.through, index.meta.through, 'the board is older than the pages: run coaching/board.py')
+  const now = Object.values(pages).filter((p) => p.seasons.some((s) => s.season === board.season))
+  assert.deepEqual(board.coaches.map((c) => c.id), now.map((p) => p.id).sort())
+  const want = { career: 0, now: 0 }, got = { career: 0, now: 0 }
+  board.coaches.forEach((c, i) => {
+    const p = pages[c.id], s = p.seasons.filter((x) => x.season === board.season).at(-1), pct = (s.ranked ? s.pct : s.live_pct) ?? {}
+    assert.deepEqual([c.name, c.team, c.w, c.l], [p.name, s.team, s.w, s.l], c.id)
+    for (const key of stats.keys()) {
+      const life = p.career.stats[key], mine = { career: life?.v != null && [life.v, life.pct ?? null, life.pct == null ? life.early ?? null : null],
+        now: s.values[key]?.[0] != null && [s.values[key][0], pct[key] ?? null, pct[key] == null ? s.early?.[key] ?? null : null] }
+      for (const span of ['career', 'now']) {
+        const col = board.stats[key]?.[span], cell = col && col.v[i] != null && [col.v[i], col.p[i], col.e?.[i] ?? null]
+        assert.deepEqual(cell || null, mine[span] || null, `${c.id} ${span} ${key}`)
+        want[span] += !!mine[span]; got[span] += !!cell
+      }
+    }
+  })
+  assert.deepEqual(got, want)
+  assert.ok(got.now > 15000, `only ${got.now} numbers for this season`)
+  for (const [key, n] of Object.entries(board.pools)) assert.ok(Object.values(pages).every((p) => !p.career.stats[key]?.pool || p.career.stats[key].pool === n), `${key}: the career pool`)
+
+  // the dots: does a season's percentile repeat when he stays, and when he changes schools
+  const rows = Object.values(pages).flatMap((p) => p.seasons.filter((s) => s.ranked && s.season !== board.season).map((s) => ({ y: +s.season.slice(0, 4), team: s.team, id: p.id, pct: s.pct })))
+  const seat = Map.groupBy(rows, (r) => `${r.y} ${r.team}`), byCoach = Map.groupBy(rows, (r) => r.id)
+  const corr = (ps) => {
+    const m = (i) => ps.reduce((a, q) => a + q[i], 0) / ps.length, mx = m(0), my = m(1)
+    const sum = (f) => ps.reduce((a, q) => a + f(q[0] - mx, q[1] - my), 0)
+    return sum((x, y) => x * y) / Math.sqrt(sum((x) => x * x) * sum((_, y) => y * y))
+  }
+  let dotted = 0
+  for (const key of stats.keys()) {
+    const t = board.travels[key], stay = [], move = []
+    for (const r of rows) {
+      const next = seat.get(`${r.y + 1} ${r.team}`) || []
+      if (seat.get(`${r.y} ${r.team}`).length === 1 && next.length === 1 && next[0].id === r.id && r.pct[key] != null && next[0].pct[key] != null) stay.push([r.pct[key], next[0].pct[key]])
+    }
+    for (const all of byCoach.values()) {
+      const mine = all.toSorted((a, b) => a.y - b.y)
+      for (let i = 1; i < mine.length; i++) if (mine[i].team !== mine[i - 1].team && mine[i].pct[key] != null && mine[i - 1].pct[key] != null) move.push([mine[i - 1].pct[key], mine[i].pct[key]])
+    }
+    assert.deepEqual([t.stay_n, t.move_n], [stay.length, move.length], `${key}: pairs`)
+    if (stay.length < board.min_pairs || move.length < board.min_pairs) { assert.equal(t.level, null, `${key}: a level on too few pairs`); continue }
+    assert.ok(Math.abs(t.stay - corr(stay)) < 0.0051 && Math.abs(t.move - corr(move)) < 0.0051, `${key}: ${t.stay} ${t.move} against ${corr(stay)} ${corr(move)}`)
+    const low = Math.min(t.stay, t.move)
+    assert.equal(t.level, low >= 0.3 ? 3 : low >= 0.15 ? 2 : 1, `${key}: level`)
+    dotted++
+  }
+  assert.ok(dotted > 70, `only ${dotted} stats with a level`)
+})
+
+test('the conferences on the board are CBB Savant\'s, by its own names', () => {
+  const cbb = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
+  const names = Object.fromEntries([...cbb.match(/var CONF=\{([^}]*)\}/)[1].matchAll(/(\d+): ?(["'])(.*?)\2/g)].map((m) => [m[1], m[3]]))
+  assert.ok(Object.keys(names).length > 25)
+  const board = J('board.json')
+  const teams = new Map(readGz(path.join(ROOT, 'public', 'cbb', 'teams', `${board.season}.json.gz`)).teams.map((t) => [String(t.id), t]))
+  for (const c of board.coaches) assert.equal(c.conf, names[teams.get(c.team)?.conf] ?? null, c.name)
+})
+
+test('every stat is on a card of its own subject, or on Every number', () => {
+  const page = readFileSync(path.join(ROOT, 'public', 'college-basketball-coaching-savant.html'), 'utf8')
+  const at = page.indexOf('const ROWS = {'), listed = page.slice(at, page.indexOf('};', at)).match(/'[a-z0-9_]+'/g).map((k) => k.slice(1, -1))
+  assert.equal(new Set(listed).size, listed.length, 'a stat is on two cards')
+  // the page may be a refresh ahead of the data: until 1.2.0's data is published its three habits, and nothing else, may be missing
+  for (const k of listed) assert.ok(stats.get(k) || (!since(10200) && HABITS.includes(k)), `${k} is not in the registry`)
+})
+
+// 1.2.0's rotation habits, counted again from the published stints with none of habits.py's code
+const HABITS = ['fives_g', 'h2_starters', 'late_swaps']
+const since = (v) => index.meta.version.split('.').reduce((s, n) => s * 100 + +n, 0) >= v
+test('the rotation habits recount from the Data Room stints, every coach and season', { skip: !since(10200) && `data is ${index.meta.version}` }, () => {
+  let n = 0
+  for (const season of seasons) {
+    const d = table('stints', season)
+    const tally = new Map()
+    if (d) {
+      const at = Object.fromEntries(d.cols.map((c, i) => [c, i])), games = new Map()
+      for (const r of d.rows) if (r[at.coach]) { const k = `${r[at.gid]} ${r[at.team]} ${r[at.coach]}`; games.has(k) ? games.get(k).push(r) : games.set(k, [r]) }
+      const add = (who, key, v) => { const k = `${who} ${key}`, t = tally.get(k) || [0, 0]; tally.set(k, [t[0] + v, t[1] + 1]) }
+      for (const [k, rows] of games) {
+        const who = k.slice(k.indexOf(' ') + 1), fives = new Set()
+        let us = 0, them = 0, first = null, before = null, half = null, close = false, swaps = 0
+        for (const r of rows) {
+          const lead = us - them, five = r[at.five]
+          us += r[at.pts]; them += r[at.opp_pts]
+          if (r[at.start] <= r[at.end] || new Set(five).size !== 5) continue          // on the floor for some time
+          first ??= five
+          fives.add([...five].sort().join())
+          if (r[at.period] === 2) {
+            half ??= five.filter((p) => first.includes(p)).length
+            if (Math.abs(lead) <= 8) {
+              if (r[at.end] < 180) close = true
+              if (r[at.start] <= 180 && before && five.some((p) => !before.includes(p))) swaps++
+            }
+            before = five
+          }
+        }
+        if (first) add(who, 'fives_g', fives.size)
+        if (half != null) add(who, 'h2_starters', half)
+        if (close) add(who, 'late_swaps', swaps)
+      }
+    }
+    for (const [id, p] of Object.entries(pages)) for (const s of p.seasons) if (s.season === season) for (const key of HABITS) {
+      const t = tally.get(`${s.team} ${id} ${key}`), got = s.values?.[key]
+      if (!t) { assert.equal(got, undefined, `${id} ${season} ${key}: a value with no games`); continue }
+      assert.ok(got && got[1] === t[1] && Math.abs(got[0] - t[0] / t[1]) < 0.0002, `${id} ${season} ${s.team} ${key}: page ${got}, stints ${t[0] / t[1]} over ${t[1]}`)
+      n++
+    }
+  }
+  assert.ok(n > 3000, `only ${n} values recounted`)
+})
+
+test('a season with no NCAA Tournament field gives nobody a tournament rate', { skip: index.meta.version === '1.0.2' && 'files built before 1.1.0' }, () => {
+  const field = new Set(), rated = new Set()
+  for (const p of Object.values(pages)) for (const s of p.seasons) {
+    if (s.tournament?.seed) field.add(s.season)
+    if (s.values.ncaa_rate) rated.add(s.season)
+  }
+  assert.deepEqual([...rated].filter((s) => !field.has(s)), [])
+})
+
 test('merged ids forward to a listed coach, and no article is listed twice', () => {
   const listed = new Set(index.coaches.map((c) => c.id))
   for (const [old, kept] of Object.entries(index.moved || {})) {

@@ -124,7 +124,8 @@ def shot_diet(season):
 
 def team_playtypes(season):
     from nba_api.stats.endpoints import synergyplaytypes as SP
-    out = defaultdict(lambda: {"o": {}, "d": {}})
+    import playtype_shares as PS
+    out, raw = defaultdict(lambda: {"o": {}, "d": {}}), defaultdict(dict)
     if int(season[:4]) < 2015:
         return out
     for side, grp in (("o", "offensive"), ("d", "defensive")):
@@ -138,8 +139,13 @@ def team_playtypes(season):
                 poss = _f(r.get("POSS"))
                 if not poss:
                     continue
-                out[int(r["TEAM_ID"])][side][pt] = [round(100 * (_f(r.get("POSS_PCT")) or 0), 1), round(_f(r.get("PPP")) or 0, 3),
-                                                    round(100 * (_f(r.get("PERCENTILE")) or 0)), int(poss)]
+                tid = int(r["TEAM_ID"])
+                raw[(tid, side)][pt] = (poss, _f(r.get("POSS_PCT")))
+                out[tid][side][pt] = [None, round(_f(r.get("PPP")) or 0, 3), round(100 * (_f(r.get("PERCENTILE")) or 0)), int(poss)]
+    # the NBA sends POSS_PCT 0 beside real possessions for some teams (GSW and MIL, 2026-27; B214)
+    for (tid, side), rows in raw.items():
+        for pt, share in PS.team_shares(rows).items():
+            out[tid][side][pt][0] = share
     return out
 
 
@@ -447,6 +453,9 @@ def build_current(out_dir, season=None):
     safe_io.dump_json(os.path.join(out_dir, "savant-teams-current.json"),
                       dict(generated=dt.datetime.now(dt.timezone.utc).isoformat(), seasons=[season], data={season: tb}, k=load_k(),
                            **_through()))
+    if lu and lu.get("missing"):
+        # a team whose lineups could not be counted would read as a team with none: keep the last good table
+        raise RuntimeError(f"lineups not written, {len(lu['missing'])} missing: {', '.join(lu['missing'][:6])}")
     write_lineups(out_dir, season, lu)
     return 0
 

@@ -10,14 +10,20 @@ Coaches, Leaders and The tree; the footer credits College Basketball Savant).
 |---|---|
 | `01a-head.html` | doctype to the font link |
 | `01b-style.html` | the opening `<style>` and the note on how the CSS is layered |
-| `01c-coaching.css` | the coach-page components: Basketball Coaching Savant's CSS as copied on Nov 6, 2026, less its own tokens, tab bar, brand row and search box (the frame has those) |
+| `01c-coaching.css` | the coach-page components: NBA Coaching Savant's CSS, less its own tokens, masthead and search box (the frame has those), then what only the college page has |
 | `01d-body.html` | the ribbon, the frame (brand, sidebar, top bar with search), the views' mount points, the footer, and the script's first lines (`$`, which `shared/sidebar.js` needs) |
-| `02-core.js` to `06-tree.js` | Basketball Coaching Savant's page script as copied on Nov 6, 2026, with small in-place edits (the 40-minute clock and halves, College Savant player links, the college headline rows, the sidebar's current section, a unit after every value) |
-| `07-college.js` | redefines the functions that differ in college (in one script the last declaration of a name wins) and adds the college-only sections (roster building, the NCAA Tournament, resources, similar players) |
+| `02-core.js` | the formats, `TABS`, `ROWS` (which stats each card holds), `QUESTIONS` (the front page's pills), addresses, the school logo that stands for the coach |
+| `03-coach.js` | the coach page: `TAB_BODY` says what each of the nine tabs draws |
+| `04-season.js`, `06-tree.js` | the Rotation Map and its cards; the coaching tree |
+| `07-college.js` | the front page's board (`renderBoard`, from `cbcs/board.json`), the coach's identity card, Leaders, and the college-only sections (roster building, the NCAA Tournament, resources, similar players) |
 | `09-tail.html` | starts the page |
 
 Every value prints with its unit: `fmt(stat, v)` and `valHTML(stat, v)` (02-core.js, 03-coach.js) read the stat's
 `u` from the registry (`pipeline/college/coaching/config.py`, `U`).
+
+**Version 1.1 (Dec 2026).** The page follows NBA Coaching Savant 1.1: a front page that ranks this season's coaches on one
+question, and a coach page in tabs. "Every number" draws every stat by group, so a new stat shows up there without a page
+change. Addresses: `#q=<stat>[&now][&flip][&conf=<conference>]`, `#leaders`, `#c=<id>[&season=][&tab=]`, `#tree[=<id>]`.
 
 ## The rule
 
