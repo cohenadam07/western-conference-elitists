@@ -372,6 +372,10 @@ test('1.1.0: charted rows, the returner pool, profile score, weakness comps, NFL
   // NFL comps: five comps, labelled a comparison, outcome averages only when the test passed
   const nfl = read('x/nfl.json'), shard = read(`x/comps/${String(Math.abs(cur.players[qi][C.id]) % 100).padStart(2, '0')}.json`)
   const c = await call('cfb_nfl_comps', { player: String(cur.players[qi][C.id]) })
+  // B389: the season compared is his last qualified one, not always his last (Cameron Heyward: 2009, and he played 2010)
+  assert.match(c._text, /each the last qualified season of a player who reached the NFL/)
+  assert.ok(!/final college season/i.test(c._text + JSON.stringify(c)))
+  assert.ok(c.comps.every((x) => Number.isInteger(x.college_season_compared)))
   assert.equal(c.label, 'comparison, not a projection')
   assert.deepEqual(c.comps.map((x) => x.id), shard[String(cur.players[qi][C.id])].comps.map((x) => x[0]))
   const slotShow = nfl.show_outcomes && !(nfl.show_by_slot && nfl.show_by_slot[shard[String(cur.players[qi][C.id])].slot] === false)
