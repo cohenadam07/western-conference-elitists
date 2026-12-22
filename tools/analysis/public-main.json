@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "origin/main b5381b53e53 (Dec 19 2026: retaken for #160's four positions and #195's lineup coverage sentence, both intended)",
+ "commit": "NBA Savant 2.14.0 (Dec 21 2026: retaken for rapm_breakdown in nba_player_splits, the only difference from main tool by tool; main matches once this merges)",
  "public": {
   "tools": 97,
-  "tools_sha256": "2e1eaf7857275952cb07bc8424e5419909cf6b9af0294ac59fc8e73a24b06ab4",
+  "tools_sha256": "7e96294b4bbbf803453f43d9e4d604bb1b5877135b007ea90bec06219e804cbe",
   "instructions_sha256": "36bafde482d0700d6b76c4623b310b62672412e002c31ec39cfbc519dff60534",
-  "upfront": 84182
+  "upfront": 84241
  },
  "key": {
   "tools": 98,
-  "tools_sha256": "53be276f5045676cac694b479ad4e45450ae7f58b6d6f4c19a2db26c31f75fda",
+  "tools_sha256": "9403f93c7d2be0d92e93d3fd0100dcc945f73a8babec46aa138b1802cd070b01",
   "instructions_sha256": "c5a6f142d66a1a75714d84f749b849dbe9c1ec66e407c2b055e53af911f143bb",
-  "upfront": 88128
+  "upfront": 88187
  },
  "unknown": {
   "tools": 97,
-  "tools_sha256": "2e1eaf7857275952cb07bc8424e5419909cf6b9af0294ac59fc8e73a24b06ab4",
+  "tools_sha256": "7e96294b4bbbf803453f43d9e4d604bb1b5877135b007ea90bec06219e804cbe",
   "instructions_sha256": "43edc8cb96ee37d592c1f0bc9a6d63c36dff4c060a7adaa95dd3c69c7eb9b8b9",
-  "upfront": 84182
+  "upfront": 84241
  },
  "unchecked": {
   "tools": 97,
-  "tools_sha256": "2e1eaf7857275952cb07bc8424e5419909cf6b9af0294ac59fc8e73a24b06ab4",
+  "tools_sha256": "7e96294b4bbbf803453f43d9e4d604bb1b5877135b007ea90bec06219e804cbe",
   "instructions_sha256": "e77c1440e87d37ed12a44f022e6c0aeb12651dda60918d3afd5656759de2f9bd",
-  "upfront": 84182
+  "upfront": 84241
  }
 }
