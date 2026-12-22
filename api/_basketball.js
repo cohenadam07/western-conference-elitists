@@ -24,6 +24,7 @@ import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, ageTenths, day, makeLoader, miss, ordinal, prepare, rank, signed, thousands, topTier } from './_core.js'
 import { RANGE_SHORT, rangeOf, rangeText, AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, agePercentile, agePoolInfo, extFor, loadAgeIndex, loadAgePool, wholeAge } from './_basketball-ext.js'
 import { contractBlock, contractOf } from './_contract.js'
+import { valueLine } from './_value.js'
 
 // B221 (Dec 2026): a man is 29 until his birthday. Ages were rounded to a tenth, so 29.95 read "30". His age on a date by
 // the calendar: whole years completed, and tenths that are cut, not rounded.
@@ -480,6 +481,9 @@ export async function playerProfile({ player, season, window = 'season', group =
     const cb = contractBlock(await contractOf(row.id), { season: seasonId })
     if (cb.structured) { structured.contract = cb.structured; L.push('', ...cb.lines) }
     if (cb.note) { structured.notes.push(cb.note); L.push('', cb.note) }
+    // what his play and a new deal are worth, in one line, with where the meanings are (api/_value.js)
+    const worth = await valueLine(row.id, seasonId)
+    if (worth) { structured.contract_value = worth.structured; L.push(worth.text) }
   }
   L.push('', `Card: ${structured.url}`, `Source: ${structured.source}. Data as of ${structured.data_as_of}.`)
   return { structured, text: L.join('\n') }
@@ -661,6 +665,7 @@ export const tools = [
         }),
         season: z.string(),
         contract: z.record(z.string(), z.any()).optional().describe('His contract now (salary, share of the cap, years left, options, free agency), his team\'s apron line and what it means for him, extension eligibility, and that season\'s salary, each tagged by how it was verified.'),
+        contract_value: z.record(z.string(), z.any()).optional(),
         window: z.string().describe('season, l10, l25 or l75.'),
         per_game: z.object({
           points: z.number().nullable(),

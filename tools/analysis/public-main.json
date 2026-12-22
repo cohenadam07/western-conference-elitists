@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "NBA RAPM on 478f8441947 (rapm_breakdown in nba_player_splits, the 90% range on nba_get_player_profile)",
+ "commit": "PR 289 (nba_contract_value, connector 3.15.0)",
  "public": {
-  "tools": 97,
-  "tools_sha256": "040ad424d7acf14195a64f98bc45e57f20d8a202348b03cf8ee1c85f52997fc9",
-  "instructions_sha256": "36bafde482d0700d6b76c4623b310b62672412e002c31ec39cfbc519dff60534",
-  "upfront": 84231
+  "tools": 98,
+  "tools_sha256": "bbc6028d68d4ebdc1ab98336d29880158e6db9716965145ea3675dd9125e5acd",
+  "instructions_sha256": "e3ca067a63b2ce51759389e2df272ac8da62abb701fa262c304fc1581a34a079",
+  "upfront": 85438
  },
  "key": {
-  "tools": 98,
-  "tools_sha256": "b5b01881e7be7d9d23c5411fbf3322c66d5e4c30ffead065bd03bc801be32690",
-  "instructions_sha256": "c5a6f142d66a1a75714d84f749b849dbe9c1ec66e407c2b055e53af911f143bb",
-  "upfront": 88195
+  "tools": 99,
+  "tools_sha256": "9a10fceef60206aab788ba40442771e72bdaf4d727b5f63c0615974c1a27c5c5",
+  "instructions_sha256": "419d15f0d304d1b160b264384111e34b5841ff714b1190e2d29f67a32dc7eddf",
+  "upfront": 89402
  },
  "unknown": {
-  "tools": 97,
-  "tools_sha256": "040ad424d7acf14195a64f98bc45e57f20d8a202348b03cf8ee1c85f52997fc9",
-  "instructions_sha256": "43edc8cb96ee37d592c1f0bc9a6d63c36dff4c060a7adaa95dd3c69c7eb9b8b9",
-  "upfront": 84231
+  "tools": 98,
+  "tools_sha256": "bbc6028d68d4ebdc1ab98336d29880158e6db9716965145ea3675dd9125e5acd",
+  "instructions_sha256": "02bfde15c3ab34265e92b4dff7c7054695229f60fbe3c8e15aaafaed308bb2d6",
+  "upfront": 85438
  },
  "unchecked": {
-  "tools": 97,
-  "tools_sha256": "040ad424d7acf14195a64f98bc45e57f20d8a202348b03cf8ee1c85f52997fc9",
-  "instructions_sha256": "e77c1440e87d37ed12a44f022e6c0aeb12651dda60918d3afd5656759de2f9bd",
-  "upfront": 84231
+  "tools": 98,
+  "tools_sha256": "bbc6028d68d4ebdc1ab98336d29880158e6db9716965145ea3675dd9125e5acd",
+  "instructions_sha256": "c039feb6520749703f0df4e73fea41b81fd8de135e3b388366f0f55ea3b085db",
+  "upfront": 85438
  }
 }

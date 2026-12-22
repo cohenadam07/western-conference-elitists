@@ -151,6 +151,7 @@ read-only: nothing in it can vote, write or change anything.
 |---|---|---|
 | `nba_search_players`, `nba_get_player_profile` | Basketball Savant | Every stat with its league and position percentile, 1979-80 on; last 10 / 25 / 75 games for the latest season; league honours |
 | `nba_leaderboard` | Basketball Savant | The Leaderboard Builder: the top players by any stat, with its filters, ranked against the filtered group or the league |
+| `nba_contract_value` | Basketball Savant | The Value tab: pay, what his play is worth, a new deal of 1 to 5 years with its range, and any count per $1M of pay, for a player or as a leaderboard. Every number comes with what it means, how to use it and what it can't say (`public/savant-paid-guide.js`) |
 | `nba_all_savant_team` | Basketball Savant | The All-Savant 1st and 2nd teams for any season |
 | `nba_player_career`, `nba_player_splits` | Basketball Savant | A career arc (Box Plus/Minus against his position, peak, honours, any stat season by season); play types, with and without teammates, month by month, shot chart attempts |
 | `nba_team_rankings`, `nba_team_profile`, `nba_lineups` | Basketball Savant | The Teams table and depth charts; a team's ratings with luck and sample adjustments; 5-man units |

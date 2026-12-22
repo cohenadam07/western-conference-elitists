@@ -1,0 +1,127 @@
+// The contract numbers for the AI connector (api/_value.js): what NBA Savant's Value tab shows, one small file a season.
+//
+//   dist/savant-api/contract/v1/meta.json              the seasons, the stats, and what every number means
+//   dist/savant-api/contract/v1/seasons/<season>.json  each paid player: pay, worth, and every per-$1M stat: his total (t), its
+//                                                     percentile against the ~40 closest salaries (p) and all of them (l), and
+//                                                     the share of his season its table covers where that is not all (cover), and
+//                                                     whose total is close, not exact, because the card's rate is rounded (rough)
+//   dist/savant-api/contract/v1/worth/<season>.json    one line a player: worth and a 3-year deal, for his card and savant_query
+//   dist/savant-api/contract/v1/deals.json             what a new deal of 1 to 5 years is worth, for the season under way
+//
+// Nothing is worked out in a new way. The numbers are the page's own public/savant-paid.js, run at build time on the files
+// the tab reads (lab-contracts.mjs openMoney), and the words are public/savant-paid-guide.js, which the tab and WCE Lab show
+// too. So an assistant, the card and the Lab give the same number and the same meaning.
+//
+//   - A season held back by the nightly gate (contract_value/gate.py) has salaries and a reason, and no worth or per $1M.
+//   - A salary under a full season's minimum has no worth and no per-$1M number.
+//   - A man who was paid and never played counts in the pools; he has no row, because he has no card that season.
+//
+// tools/savant-paid/connector.mjs holds the files, and what the connector says from them, to the Python second calculation.
+
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { gzipSync } from 'node:zlib'
+import '../../public/savant-paid.js'
+import '../../public/savant-paid-guide.js'
+import { openMoney } from './lab-contracts.mjs'
+import { readPageConfig } from './savant-api.mjs'
+
+const SP = globalThis.SavantPaid, GUIDE = globalThis.SavantPaidGuide
+export const CONTRACT_BASE = 'savant-api/contract/v1'
+export const YEARS = [1, 2, 3, 4, 5]
+const HELD = 'These numbers failed a check overnight, so they are held back until they pass. Salaries are not affected.'
+const sig = (x) => (x == null ? null : x === 0 ? 0 : +x.toPrecision(5))
+const below = (a, v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m } return lo }
+const upTo = (a, v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= v) lo = m + 1; else hi = m } return lo }
+// SavantPaid.pctOf against everyone but him, from one sorted list: the same answer without reading the league again for every player
+const amongRest = (v, sorted) => {
+  const n = sorted.length - 1, lo = below(sorted, v), eq = upTo(sorted, v) - lo - 1
+  return n < 10 ? null : Math.max(1, Math.min(99, Math.round((100 * (lo + eq / 2)) / n)))
+}
+
+/* `only`: these seasons and no others (tests). */
+export function buildContractApi({ publicDir, html, only = null }) {
+  const config = readPageConfig(html), M = openMoney({ publicDir, config }), { model, fore, now } = M
+  const metrics = config.cfg.metrics, labelOf = (k) => metrics.find((m) => m.key === k)?.label || k
+  const stats = M.paidStats.map((m) => ({ key: m.key, card: m.label, group: m.group, ...GUIDE.per(m.key, { label: m.label, what: config.explain[m.key]?.what, first: m.first || m.since }) }))
+  const seasons = {}, oldest = new Map()
+  for (const s of [...M.DATA.seasons].sort()) for (const p of M.rowsOf(s)) if (!oldest.has(String(p.id))) oldest.set(String(p.id), s)
+  for (const s of only || M.DATA.seasons) {
+    const sal = M.salaries(s)
+    if (!sal || !Object.keys(sal.players).length) continue
+    const live = s === now, held = M.held(s), S = held ? null : M.seasonOf(s), rows = M.rowsOf(s).filter((p) => sal.players[p.id]?.[0] > 0)
+    const doc = { schema: 1, season: s, cap: sal.cap, in_progress: S ? S.live : live, through: live ? M.DATA.current.through || null : null, team_games: S && S.live ? S.through : null, floor: Math.round(model.floor * sal.cap), held: held ? HELD : null,
+      ranked: !!(S && S.ranks), salaries: S ? S.pool.length : null, priced: !!(S && S.ranks && S.price && S.pool.some((r) => r.worth != null)), too_early: !!(S && S.early), past: (S && S.past) || null, players: [], per: {} }
+    const dollars = (share) => (share == null ? null : Math.round(share * sal.cap))
+    const contractOf = (id) => { const f = path.join(publicDir, 'contracts', 'p', id + '.json'), c = live && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; return c && c.season === s ? c.current : null }
+    for (const p of rows) {
+      const con = contractOf(p.id), kind = SP.kindOf(model, s, p.id, con && con.type, oldest.get(String(p.id)))
+      const r = S?.rows[p.id], ok = r && r.pay >= model.floor, w = ok && r.worth != null
+      const both = w && r.mix && r.mix[0] < 1
+      doc.players.push({ id: String(p.id), name: p.name, team: p.team, pos: M.posOf(p), salary: sal.players[p.id][0], games: r ? r.gp : null, of: r ? r.g : null, ...(r && S.live ? { paid: Math.round(r.paid) } : {}), ...(con && con.salary ? { left: [con.years_left, con.dollars_left] } : {}),
+        ...(kind ? { deal: kind } : {}),
+        ...(w ? { worth: dollars(r.worth), worthvorp: dollars(r.worthVorp), worthnow: dollars((r.alone || r).worth), surplus: dollars(r.worth - r.pay), rank: r.rank, reading: SP.reading(r, model, S.live), miss: dollars(SP.usualMiss(r.worth, model, S.live)) } : {}),
+        ...(both ? { mix: r.mix.map((x) => Math.round(100 * x)) } : {}) })
+    }
+    const at = new Map(S ? S.pool.map((r, i) => [r.id, i]) : []), near = S && S.ranks ? doc.players.map((q) => SP.peers(S, q.id).map((z) => at.get(z.id))) : []
+    if (S && S.ranks) for (const { key } of stats) {
+      const T = SP.perMillion(S, key)
+      if (!T.any) continue
+      const c = { t: [], p: [], l: [] }, cover = {}, rough = [], each = S.pool.map((r) => T.by[r.id].order), all = Float64Array.from(each.filter((x) => x != null)).sort()
+      doc.players.forEach((q, i) => {
+        const r = S.rows[q.id], x = r.pay >= model.floor && r.gp && T.by[q.id].total != null ? T.by[q.id] : null
+        c.t.push(x ? sig(x.total) : null)
+        c.p.push(x ? SP.pctOf(x.order, near[i].map((j) => each[j])) : null)
+        c.l.push(x ? amongRest(x.order, all) : null)
+        if (x && SP.rough(S, key, r.p, x.total)) rough.push(i)
+        if (x && x.cover < 1) cover[i] = +x.cover.toFixed(5)
+      })
+      if (Object.keys(cover).length) c.cover = cover
+      if (rough.length) c.rough = rough
+      doc.per[key] = c
+    }
+    seasons[s] = doc
+  }
+  // a new deal: the season under way only, once the forecast is in and not held back
+  let deals = null
+  if (fore && fore.players && !fore.hold && !fore.wait && fore.season === now) {
+    const C = fore.cap.cap, d = (x) => Math.round(x * C)
+    deals = { season: fore.season, from: fore.from, cap: C, cap_season: fore.cap.season, cap_set: fore.cap.set, players: {} }
+    for (const id of Object.keys(fore.players)) {
+      const p = fore.players[id]
+      deals.players[id] = { years: YEARS.map((n) => { const q = SP.newDeal(fore, id, n); return [d(q.worth), d(q.lo), d(q.hi)] }), seasons: p.w.map((w, i) => [d(w), p.m[i], p.l[i]]), age: p.age, pick: p.pick,
+        moves: YEARS.map((n) => { const by = SP.newDeal(fore, id, n).by; return Object.fromEntries(Object.keys(GUIDE.MOVES).filter((k) => by[k] != null).map((k) => [k, d(by[k])])) }) }
+    }
+  }
+  const T = model.tested, F = fore?.tested
+  const meta = { schema: 1, product: 'NBA Savant, Value tab', url: 'https://wcehoops.com/nba-savant', generated: M.DATA.generated, through: M.DATA.current?.through || null, current: now, seasons: Object.keys(seasons), priced_from: model.priced_from, peers: SP.PEERS,
+    rules: GUIDE.RULES.map(([name, text]) => ({ name, text })), money: GUIDE.MONEY, moves: GUIDE.MOVES, stats,
+    not_per_1m: metrics.filter((m) => SP.STATS[m.key] && !SP.counts(m.key)).map((m) => ({ key: m.key, card: m.label, why: GUIDE.why(m.key, labelOf), ...(SP.STATS[m.key][0] === 'same' ? { same_as: SP.STATS[m.key][1] } : {}) })),
+    tested: { worth: `On ${T.deals.toLocaleString('en-US')} negotiated contracts since 2006, the season before’s worth was within 2.5% of the cap of the new salary ${Math.round(100 * T.within)}% of the time.`,
+      ...(F ? { new_deal: `On ${F.deals[0].toLocaleString('en-US')} negotiated contracts, half its first-year prices were within ${(100 * F.deals[1]).toFixed(1)}% of the cap of what the player signed for.` } : {}) } }
+  return { meta, seasons, deals }
+}
+
+export function writeContractApi({ publicDir, dist, only = null }) {
+  const out = buildContractApi({ publicDir, html: readFileSync(path.join(publicDir, 'basketball-savant.html'), 'utf8'), only })
+  const files = [['meta.json', Buffer.from(JSON.stringify(out.meta))]]
+  let raw = 0
+  const add = (name, body) => { const b = Buffer.from(JSON.stringify(body)); raw += b.length; files.push([name + '.gz', gzipSync(b, { level: 9 })]) }
+  for (const [s, body] of Object.entries(out.seasons)) add(`seasons/${s}.json`, body)
+  // one line a player, for his card and savant_query: worth, by VORP, less pay, the usual miss, how to read it, a new 3-year deal and its range
+  const tail = (a) => { while (a.length && a.at(-1) == null) a.pop(); return a }
+  for (const [s, doc] of Object.entries(out.seasons)) {
+    const deals = out.deals && out.deals.season === s ? out.deals : null, by = Object.fromEntries(doc.players.filter((q) => q.worth != null).map((q) => [q.id, [q.worth, q.worthvorp, q.surplus, q.miss, q.reading]]))
+    if (deals) for (const [id, d] of Object.entries(deals.players)) by[id] = [...(by[id] || Array(5).fill(null)), ...d.years[2]]
+    if (!Object.keys(by).length) continue
+    const b = Buffer.from(JSON.stringify({ schema: 1, season: s, ...(deals ? { minimum: Math.round((doc.floor / doc.cap) * deals.cap) } : {}), players: Object.fromEntries(Object.entries(by).map(([id, a]) => [id, tail(a)])) }))
+    raw += b.length; files.push([`worth/${s}.json`, b])
+  }
+  if (out.deals) { const b = Buffer.from(JSON.stringify({ schema: 1, ...out.deals })); raw += b.length; files.push(['deals.json', b]) }
+  const root = path.join(dist, CONTRACT_BASE)
+  if (existsSync(root)) rmSync(root, { recursive: true, force: true })
+  for (const d of ['seasons', 'worth']) mkdirSync(path.join(root, d), { recursive: true })
+  let bytes = 0
+  for (const [name, buf] of files) { writeFileSync(path.join(root, name), buf); bytes += buf.length }
+  return { files: files.length, raw, bytes, summary: `${Object.keys(out.seasons).length} seasons of pay and worth${out.deals ? '' : ', no new deals'}` }
+}

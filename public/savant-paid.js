@@ -109,7 +109,7 @@
     levsh: ['pg', 'leverage points from shooting', null], levcr: ['pg', 'leverage points from creation', null], levrb: ['pg', 'leverage points from rebounds', null], levto: ['pg', 'leverage points from turnovers', null]
   };
   var WHY = {
-    body: 'A body measure', score: 'A score, not a count', average: 'An average', share: 'A share of the chances on the floor', spread: 'A spread from game to game', level: 'The level of one kind of game, not a count', test: 'A workout test', years: 'Three seasons in one number, not a count for this one'
+    body: 'A body measure', score: 'A score, not a count', average: 'An average', share: 'A share of the chances on the floor', spread: 'A spread from game to game', level: 'The level of one kind of game, not a count', test: 'A workout test', years: 'Three seasons in one number, not a count of this season’s'
   };
   // the counts that can fall below zero: under average is a loss, not a purchase
   var SIGNED = {ts: 1, efg: 1, shotmk: 1, asttov: 1, rim: 1, oppfg: 1, bpm: 1, obpm: 1, dbpm: 1, vorp: 1, ws48: 1, onoff: 1, onoffadj: 1, rapm1: 1, orapm1: 1, drapm1: 1, nfgx: 1, n3px: 1, onoffo: 1, onoffd: 1, dfgall: 1, dfg3: 1, dfg2: 1, dfg10: 1, dfg15: 1, mhunt: 1, wpa: 1, gmsc: 1, lev: 1, levo: 1, levd: 1, levob: 1, levsh: 1, levcr: 1, levrb: 1, levto: 1};
@@ -500,6 +500,20 @@
     return Math.abs(r.worth - v) > 0.05 || across ? 'apart' : side(r.worth) ? 'gap' : 'even';
   }
 
+  /* 'rookie', 'minimum' or '': the deals whose pay the league sets. A finished season is on file (contract_value/build.py).
+     In the season under way it is read from his contract's `type` and the first season he played. */
+  function kindOf(model, s, id, type, oldest) {
+    var k = model.kinds[s], n = +id;
+    if (k) return k.r.indexOf(n) >= 0 ? 'rookie' : k.m.indexOf(n) >= 0 ? 'minimum' : '';
+    if (type === 'minimum') return 'minimum';
+    if (type !== 'rookie_scale' && type !== 'extension') return '';
+    /* A rookie deal runs four years: he is on one if he was last season and this is not the fifth (an extension can be
+       signed a year before it starts, and the contract file names it early), or if this is his first. */
+    var on = Object.keys(model.kinds).filter(function (q) { return model.kinds[q].r.indexOf(n) >= 0; });
+    if (on.length) return on.length <= 3 && on.indexOf(model.last_finished) >= 0 ? 'rookie' : '';
+    return type === 'rookie_scale' && oldest >= model.last_finished ? 'rookie' : '';
+  }
+
   /* A new deal of `years` seasons, from next season on: what he would be worth a year, as a share of the cap, and how far
      such forecasts have missed: 1 in 10 landed under `lo`, 1 in 10 over `hi` (contract_value/forecast.py works out the
      seasons, forecast_fit.py the misses). null when he has no forecast. */
@@ -519,7 +533,7 @@
   }
 
   var api = {STATS: STATS, newDeal: newDeal, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
-    statPer: statPer, statFor: statFor, reading: reading, usualMiss: usualMiss, withPast: withPast, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
+    statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, withPast: withPast, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

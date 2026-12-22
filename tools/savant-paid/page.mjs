@@ -32,6 +32,13 @@ async function visit(query, swap = () => undefined) {
       w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {} })
       w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {}
       w.IntersectionObserver = w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
+      // jsdom loads no scripts of its own: the guide's words are the one script the tab adds later
+      const add = w.Node.prototype.appendChild
+      w.Node.prototype.appendChild = function (e) {
+        const r = add.call(this, e), f = e.tagName === 'SCRIPT' && e.src ? new URL(e.src).pathname.slice(1) : ''
+        if (f) setTimeout(() => { if (swap(f) === undefined) { w.eval(file(f)); e.onload() } else e.onerror() })
+        return r
+      }
       w.fetch = async (url) => {
         const f = decodeURIComponent(new URL(url, 'http://localhost/').pathname).slice(1)
         let got = await swap(f)

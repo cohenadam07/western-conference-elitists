@@ -1518,6 +1518,8 @@ function StatGuide({ stat, season, E }) {
       {stat.what && <p>{stat.what}</p>}
       <dl>
         {stat.formula && <><dt>Formula</dt><dd>{stat.formula}</dd></>}
+        {stat.use && <><dt>Use it for</dt><dd>{stat.use}</dd></>}
+        {stat.not && <><dt>What it can’t say</dt><dd>{stat.not}</dd></>}
         {stat.source && <><dt>Source</dt><dd>{stat.source}</dd></>}
         {stat.sample && <><dt>Sample</dt><dd>{stat.sample}</dd></>}
         <dt>Tracked</dt><dd>From {stat.since}{!trackedIn(stat, season) ? `, so not in ${season}` : ''}.{stat.lower ? ' Lower is better, so its percentile is flipped.' : ''}{stat.ctx ? ' A context stat: how much, not good or bad, so its bar is grey.' : ''}</dd>

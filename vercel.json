@@ -277,6 +277,10 @@
       "destination": "/savant-api/basketball/v1/seasons/:season.gz"
     },
     {
+      "source": "/savant-api/contract/v1/seasons/:season(\\d{4}-\\d{2}\\.json)",
+      "destination": "/savant-api/contract/v1/seasons/:season.gz"
+    },
+    {
       "source": "/savant-api/football/v1/seasons/:season(\\d{4}\\.json)",
       "destination": "/savant-api/football/v1/seasons/:season.gz"
     },
@@ -930,7 +934,33 @@
       ]
     },
     {
+      "source": "/savant-api/contract/v1/seasons/:season(\\d{4}-\\d{2}\\.json)",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        }
+      ]
+    },
+    {
       "source": "/savant-api/basketball/v1/seasons/:season(\\d{4}-\\d{2}\\.json\\.gz)",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/savant-api/contract/v1/seasons/:season(\\d{4}-\\d{2}\\.json\\.gz)",
       "headers": [
         {
           "key": "Content-Encoding",

@@ -1446,7 +1446,7 @@ export function buildNbaTeams({ publicDir, warn = console.warn }) {
   let money = {}
   try {
     money = teamMoney({ publicDir, seasons, records: Object.fromEntries(seasons.map((s) => [s, Object.fromEntries(bySeason[s].teams.map((t) => [t.abbr, t]))])) })
-    for (const [key, label, unit, since, what, formula] of TEAM_MONEY) stats.push({ key, label, group: MONEY_GROUP, sub: '', unit, lower: key === 'payperwin', since: since === 'live' ? live[0] || '' : '', thr: 0, ctx: true, what, formula, source: TEAM_SOURCE, sample: '' })
+    for (const { since, ...m } of TEAM_MONEY) stats.push({ ...m, group: MONEY_GROUP, sub: '', lower: m.key === 'payperwin', since: since === 'live' ? live[0] || '' : '', thr: 0, ctx: true, source: TEAM_SOURCE, sample: '' })
   } catch (e) { warn(`  lab-data/nba/team: payrolls SKIPPED, ${e.message}`) }
   for (const s of seasons) {
     const T = bySeason[s].teams.slice().sort((a, b) => a.abbr.localeCompare(b.abbr))

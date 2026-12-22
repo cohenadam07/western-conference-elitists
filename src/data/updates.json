@@ -10,8 +10,15 @@
   "date": "2026-12-22",
   "product": "WCE Lab",
   "version": "1.3.0",
-  "text": "Contracts are in the Lab. Rank, chart, filter by position or age, or build your own stat from any NBA player's salary, years left, what his play was worth, the price of a new deal from one to five years, and 164 stats for each $1M he is paid. Teams get payroll, luxury tax and payroll per win",
+  "text": "Contracts are in the Lab. Rank, chart, filter by position or age, or build your own stat from any NBA player's salary, years left, what his play was worth, the price of a new deal from one to five years, and 165 stats for each $1M he is paid. Teams get payroll, luxury tax and payroll per win",
   "href": "/lab?r=surplus&c=salary,worth,yrsleft"
+ },
+ {
+  "date": "2026-12-22",
+  "product": "WCE connector",
+  "version": "3.15.0",
+  "text": "The WCE connector now answers contract questions: what an NBA player is paid, what his play is worth, what a new deal of one to five years would be worth and any stat for each $1M he is paid, for one player or as a leaderboard. Every number comes with what it means, how to use it and what it can't tell you, so Claude explains it the way the site does",
+  "href": "/#ai"
  },
  {
   "date": "2026-12-22",
