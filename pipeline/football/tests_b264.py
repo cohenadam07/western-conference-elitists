@@ -237,6 +237,31 @@ class NotTracked(unittest.TestCase):
         self.assertTrue(C.tracked('shotgun', 1999))
 
 
+class CoachingOnFile(unittest.TestCase):
+    """B266, B325, B326, B327 on the file the site ships."""
+
+    def test_every_coach(self):
+        with open(os.path.join(PUBLIC, 'coaching-savant-data.json')) as f:
+            coaches = json.load(f)['coaches']
+        moved = 0
+        for name, c in coaches.items():
+            car, ss = c['career'], c['seasons']
+            self.assertIn(len(ss) - car['po_n'], (0, 1), name)
+            self.assertLessEqual(car['po'], car['po_n'], name)
+            if car['po_n']:
+                self.assertAlmostEqual(car['porate'], 100 * car['po'] / car['po_n'], delta=0.051, msg=name)
+            else:
+                self.assertIsNone(car['porate'], name)
+            for r in ss:
+                who = '%s %d' % (name, r['season'])
+                self.assertTrue(r['season'] >= 2001 or r.get('sec_play') is None, who)
+                self.assertTrue(r['season'] >= 2003 or r.get('nohuddle') is None, who)
+                if set(r['team'].split('/')) & {'OAK', 'SD', 'STL'}:
+                    self.assertIsNotNone(r.get('off_epa'), who)
+                    moved += 1
+        self.assertEqual(moved, 60)
+
+
 class NoTargets(unittest.TestCase):
     """B390, B392: from 2003 to 2008 an incompletion does not name the man it was thrown to."""
     GONE = ('epatot', 'wpa', 'xfp', 'fpoe', 'tdoe', 'sospr', 'tgt', 'catch')
