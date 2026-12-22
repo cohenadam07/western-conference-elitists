@@ -418,9 +418,11 @@ function homeCard() {
 // ---- the tab
 function webTab(h) {
   if (!WEB) {
-    $('webCard').innerHTML = '<p class="cap">Loading every trade since 1979.</p>';
-    return load('web.json').then((D) => { WEB = webData(D); const r = $('webYear'); r.min = 1979; r.max = WEB.end; r.step = 'any'; r.value = WEB.end; if (!$('web').hidden) webTab(location.hash.slice(4)); })
-      .catch((e) => { $('webCard').innerHTML = `<p class="cap">The trade web could not be loaded (${esc(e.message)}). Try again in a minute.</p>`; });
+    // The meter sits in the empty web itself: on a phone the card below it is off the screen.
+    if (!$('webWait')) $('webBox').insertAdjacentHTML('beforeend', '<div id="webWait"><wce-loading size="sm" label="Loading every trade since 1979">Loading…</wce-loading></div>');
+    const up = () => $('webWait')?.remove();
+    return load('web.json').then((D) => { up(); WEB = webData(D); const r = $('webYear'); r.min = 1979; r.max = WEB.end; r.step = 'any'; r.value = WEB.end; if (!$('web').hidden) webTab(location.hash.slice(4)); })
+      .catch((e) => { up(); $('webCard').innerHTML = `<p class="cap">The trade web could not be loaded (${esc(e.message)}). Try again in a minute.</p>`; });
   }
   const q = Object.fromEntries(h.replace(/^=/, 'team=').split('&').filter(Boolean).map((x) => x.split('=').map(decodeURIComponent))), was = SEL.team;
   SEL = {};

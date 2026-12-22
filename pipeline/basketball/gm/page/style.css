@@ -58,6 +58,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .hero .search{width:100%;max-width:544px;z-index:20}
 .hero .search input{width:100%;font-size:18px;padding:15px 20px 15px 52px;border-radius:16px;box-shadow:0 14px 36px -16px rgba(34,57,90,.3)}
 .hero .search svg{position:absolute;left:19px;top:50%;width:21px;height:21px;margin-top:-10px;color:var(--faint);pointer-events:none}
+.hero-load{margin-top:30px}
 .teams{display:grid;grid-template-columns:repeat(15,44px);gap:6px;justify-content:center;margin-top:28px}
 .teams a{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;transition:background .15s,transform .15s}
 .teams a:hover{background:var(--surface);transform:translateY(-2px)}
@@ -399,7 +400,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 /* the trade web */
 .webgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 32px}
 .webbar{display:flex;gap:10px;align-items:center;margin:0 0 10px}.webbar .search{flex:1;max-width:340px}.webbar .search input{width:100%}.webbar .chip,.webtime .chip{min-height:42px}
-.webbox{position:relative;width:100%}
+.webbox{position:relative;width:100%}#webWait{position:absolute;inset:0;display:grid;align-content:center;padding:0 14px}
 #webCanvas{display:block;width:100%}
 .wt{position:absolute;left:0;top:0;padding:0;border:0;background:none;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:opacity .2s}
 .wt .logo{width:24px;height:24px}.wt .shield{font-size:12px;letter-spacing:-.03em;border-radius:50%}.wt:hover{background:rgba(34,57,90,.08)}.wt.off{opacity:.28}

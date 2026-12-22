@@ -30,6 +30,11 @@ PER_DISPLAY = 75               # NBA Savant's unit, so later cross-league compar
 RAPM_SHOW_POSS = 250           # pool possessions before RAPM shows. Measured (rapm.py split-half, EuroLeague
                                # 2026-27): reliability -0.23 at 125-250, a flat ~0.45 from 250 on; none at 500 reaches 0.5
 
+# Seasons whose lineups pass the gates only since their clock was repaired (Dec 22 2026, B394). RAPM has not been fitted
+# on them, so nothing from the floor is published for them yet: take a season out when its RAPM is built and checked.
+COURT_HELD = {"eurocup": ("2011-12", "2012-13", "2013-14", "2014-15"),
+              "nextgen": ("2013-14", "2014-15")}
+
 BOX = "Official box scores (the league's data engine)"
 PBP = "Play-by-play, rebuilt by WCE"
 LIN = "Lineups rebuilt by WCE from the play-by-play's substitutions"
@@ -137,7 +142,7 @@ STATS = [
     R("three_ast", "Assisted threes", "Context", "context", "pct1", "Share of his made threes that someone assisted.",
       "Assisted 3PM ÷ 3PM", PBP, HOW, family="pbp", settle="fg3", n="n_fg3a"),
     R("tr_freq", "Transition share", "Context", "context", "pct1", "Share of his shots taken within 6 seconds of the ball changing hands.",
-      "Transition FGA ÷ located FGA. The 6 seconds were measured against the league's own fast-break flag (92% agreement)", PBP, HOW, family="shots", settle="tpar", n="n_loc"),
+      "Transition FGA ÷ located FGA. The 6 seconds were measured against the league's own fast-break flag (92% agreement). Not tracked before 2011-12, when the feed's clock has whole minutes only", PBP, HOW, family="shots", settle="tpar", n="n_loc"),
     R("sdist", "Shot distance", "Context", "context", "num1", "Average distance of his shots, in metres.",
       "Total metres ÷ located FGA", LOC, HOW, family="shots", settle="tpar", n="n_loc"),
     R("pir", "League PIR", "Context", "context", "num1",
