@@ -195,7 +195,7 @@
     var e = PIDX[id], me = e && (rowsOf(FORE.season).filter(function (x) { return String(x.id) === id; })[0] || e.ref), pick = p.pick, by = q.by, rows = [];
     var add = function (k, name, note, only) { var v = by[k] * C; if (Math.abs(v) >= 1e6 && (!only || v < 0)) rows.push([v, name, note]); };
     add('age', 'Age', Math.floor(p.age) + ' now, against the same player at 27');
-    add('floor', 'Beyond his box score', 'how his team does with him on the floor, teammates and opponents held equal (RAPM), against players with stats like his');
+    add('floor', 'Beyond his box score', 'How his team does with him on the floor, teammates and opponents held equal (RAPM), against players with stats like his');
     add('health', 'Missed games', outs(p), true);
     add('height', 'Height', (me && me.m && me.m.height ? esc(show(byKey('height'), me.m.height.season.v, null)) : 'his') + ', against the average ' + esc(me && me.pos ? me.pos.toLowerCase() : 'player at his position'));
     add('draft', 'Draft slot', (pick ? 'No. ' + pick : 'undrafted') + ', against a No. 30 pick. It stops counting after his third season');
