@@ -177,12 +177,17 @@ function renderControls(sr){
 }
 
 // ---------------------------------------------------------------- the career arc and the verdict strip
+// his own games against the roster model. The exp block is the whole team's, and in season it stops at the last bundle push, behind the record
+function ownRoster(s){
+  const v = s?.values?.w_roster;
+  return v ? {over: v[0], exp_w: s.w - v[0], g: v[1]} : null;
+}
 function careerRows(){
   const rows = [];
   for (const r of COACH.records) {
     const s = COACH.seasons.find(x => x.season === r.season && x.team === r.team);
     const tier = r.seed ? (ROUND_TIER[r.ncaa] || 1) : 0;
-    rows.push({season: r.season, team: r.team, g: (r.w || 0) + (r.l || 0), w: r.w || 0, l: r.l || 0, net: s?.net, pct: s?.pct || {}, exp: s?.exp || {}, tier, title: r.ncaa === 'CH', seed: r.seed, ncaa: r.ncaa, has: !!s, interim: r.interim, confirmed: r.confirmed});
+    rows.push({season: r.season, team: r.team, g: (r.w || 0) + (r.l || 0), w: r.w || 0, l: r.l || 0, net: s?.net, pct: s?.pct || {}, exp: s?.exp || {}, own: ownRoster(s), tier, title: r.ncaa === 'CH', seed: r.seed, ncaa: r.ncaa, has: !!s, interim: r.interim, confirmed: r.confirmed});
   }
   rows.sort((a, b) => a.season.localeCompare(b.season) || a.team.localeCompare(b.team));
   return rows;
@@ -216,11 +221,10 @@ function renderArcRail(){
   return `<div class="arcrail" id="arcrail" style="max-width:${pts.length * 48 + 96}px"><div class="arc-h">Career arc<span>win %, against his own range · school colours · grey: record only</span></div><div class="arc-ticks">${bars}</div><div class="arc-foot"><span>${pts[0].s}</span>${peak ? `<span class="arc-pklab">★ peak ${peak}</span>` : ''}<span>${pts[pts.length - 1].s}</span></div></div>`;
 }
 function seasonTipHTML(r){
-  const e = r.exp || {}, p = r.pct || {};
-  const ex = !miss(e.exp_w) && r.g ? 100 * e.exp_w / r.g : null;
+  const e = r.exp || {}, p = r.pct || {}, o = r.own;
   const lines = [`<b>${r.season} ${esc(teamName(r.team))}</b>${r.interim ? ' <span class="k">interim</span>' : ''}${r.confirmed === false ? ' <span class="k">unconfirmed</span>' : ''}`, `${r.w}–${r.l} (${r.g ? (100 * r.w / r.g).toFixed(1) : '—'}%) · ${r.seed ? `NCAA ${r.seed} seed, ${ROUND_L[r.ncaa] || r.ncaa}` : 'no NCAA Tournament'}`];
   if (!miss(r.net)) lines.push(`adjusted net ${signed(r.net)} ${miss(p.net) ? '' : pbox(p.net) + '<span class="k">among that season\'s coaches</span>'}`);
-  if (!miss(ex)) lines.push(`the roster model expected ${e.exp_w.toFixed(1)} wins (${ex.toFixed(1)}%) → <b>${signed(e.w_roster)}</b> above the roster${miss(p.w_roster) ? '' : ' ' + pbox(p.w_roster)}`);
+  if (o) lines.push(`the roster model expected ${o.exp_w.toFixed(1)} wins (${(100 * o.exp_w / o.g).toFixed(1)}%) → <b>${signed(o.over)}</b> above the roster${miss(p.w_roster) ? '' : ' ' + pbox(p.w_roster)}`);
   if (e.ap_pre || e.ap_final) lines.push(`<span class="k">AP: preseason ${e.ap_pre ? '#' + e.ap_pre : 'unranked'}, peak ${e.ap_peak ? '#' + e.ap_peak : '—'}, final ${e.ap_final ? '#' + e.ap_final : '—'} (context, never the baseline)</span>`);
   lines.push(r.has ? '<span class="k">click to open the season</span>' : '<span class="k">record only: the game-level data begins in 2009-10</span>');
   return lines.join('<br>');
@@ -232,8 +236,8 @@ function renderCareerChart(){
   const peak = peakOf(rows);
   const n = rows.length, W = CW(), narrow = W < 600, left = narrow ? 34 : 44, right = 12, bw = (W - left - right) / n, barw = Math.max(2, Math.min(30, bw * .72));
   const TOP = 34, HW = 140, GAP = 10, SUB = 30;
-  const hasNet = rows.some(r => !miss(r.net)), hasR = rows.some(r => !miss(r.exp?.w_roster));
-  const subs = [hasNet && ['net', 'adjusted net', r => r.net], hasR && ['w_roster', 'wins above the roster', r => r.exp?.w_roster]].filter(Boolean);
+  const hasNet = rows.some(r => !miss(r.net)), hasR = rows.some(r => r.own);
+  const subs = [hasNet && ['net', 'adjusted net', r => r.net], hasR && ['w_roster', 'wins above the roster', r => r.own?.over]].filter(Boolean);
   const H = TOP + HW + subs.length * (SUB + GAP) + 26;
   const x = i => left + i * bw + (bw - barw) / 2;
   const yw = v => TOP + HW * (1 - Math.max(0, Math.min(1, v)));
@@ -245,7 +249,7 @@ function renderCareerChart(){
     svg += `<g${r.has ? ` data-pick="${r.season}" class="hit"` : ''}${tipAttr(seasonTipHTML(r))}>`;
     svg += `<rect x="${X - (bw - barw) / 2}" y="${TOP - 18}" width="${bw}" height="${H - TOP + 18}" fill="${on ? '#F1EBDD' : 'transparent'}"/>`;
     svg += `<rect x="${X}" y="${yw(wp)}" width="${barw}" height="${yw(0) - yw(wp)}" fill="${teamColor(r.team)}" opacity="${r.has ? .92 : .5}" rx="1.5"${isPeak ? ' stroke="#C2A263" stroke-width="2.5"' : ''}/>`;
-    if (!miss(r.exp?.exp_w) && r.g) svg += `<line x1="${X - 2}" x2="${X + barw + 2}" y1="${yw(r.exp.exp_w / r.g)}" y2="${yw(r.exp.exp_w / r.g)}" stroke="#1A2332" stroke-width="1.8"/>`;
+    if (r.own) svg += `<line x1="${X - 2}" x2="${X + barw + 2}" y1="${yw(r.own.exp_w / r.own.g)}" y2="${yw(r.own.exp_w / r.own.g)}" stroke="#1A2332" stroke-width="1.8"/>`;
     if (r.exp?.ap_pre) svg += `<circle cx="${X + barw / 2}" cy="${yw(1 - (r.exp.ap_pre - 1) / 50)}" r="2.6" fill="#BC3A2C"/>`;
     const cx = X + barw / 2;
     if (r.title) svg += `<text x="${cx}" y="${TOP - 6}" font-size="14" text-anchor="middle" fill="#C2A263">★</text>`;

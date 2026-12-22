@@ -607,6 +607,30 @@ test('B129: a career record says how many of his seasons it adds up, and a coach
   assert.ok(!/\$\{c\.all_w\}–\$\{c\.all_l\}, \$\{c\.all_seasons\} seasons/.test(page) && !/\$\{r\.all_w\}–\$\{r\.all_l\}, \$\{r\.all_seasons\} season/.test(page), 'no W–L over every season left on the page')
 })
 
+// The season chart's hover, tick and bar read the exp block, which is the whole team's: McNeese under Will Wade read
+// +8.4 beside the table's +6.1, and in season the block stops at the last bundle push, behind the record.
+test('the season chart sets his wins against the roster over his own games, and a missing conference record is not 0-0', () => {
+  const page = readFileSync(path.join(ROOT, 'public', 'college-basketball-coaching-savant.html'), 'utf8')
+  const fn = (name) => { const m = page.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n\\}`)); assert.ok(m, `${name} is on the page`); return m[0] }
+  const line = page.match(/function confRec\(s\)\{.*\}/)
+  assert.ok(line, 'confRec is on the page')
+  const { ownRoster, seasonTipHTML, confRec } = new Function(`const miss = v => v == null, signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1), esc = x => x, teamName = x => x, pbox = x => 'p' + x, ROUND_L = {};
+    ${fn('ownRoster')}; ${fn('seasonTipHTML')}; ${line[0]}; return { ownRoster, seasonTipHTML, confRec }`)()
+  const s = { w: 20, l: 4, values: { w_roster: [6, 24] }, exp: { exp_w: 22, w_roster: 8 } }                    // made up: his 24 games of the team's 34
+  const own = ownRoster(s)
+  assert.deepEqual(own, { over: 6, exp_w: 14, g: 24 })
+  const tip = seasonTipHTML({ season: '2023-24', team: 'T', w: 20, l: 4, g: 24, exp: s.exp, own })
+  assert.match(tip, /expected 14\.0 wins \(58\.3%\) → <b>\+6\.0<\/b> above the roster/)
+  assert.doesNotMatch(tip, /22\.0|8\.0/)
+  assert.equal(ownRoster({ w: 3, values: {} }), null)
+  assert.doesNotMatch(seasonTipHTML({ season: '2023-24', team: 'T', w: 3, l: 1, g: 4, exp: s.exp, own: null }), /roster model/)
+  const chart = fn('renderCareerChart')
+  assert.ok(!/exp\?*\.(exp_w|w_roster)/.test(chart) && /r\.own\.exp_w \/ r\.own\.g/.test(chart), 'the tick and the bar use his own games too')
+  assert.equal(confRec({ cw: 12, cl: 4 }), '12–4')
+  assert.equal(confRec({ cw: 0, cl: 0 }), '0–0')                                                               // before league play
+  assert.match(confRec({ cw: null, cl: null }), />not tracked</)
+})
+
 // Adam, Dec 21 2026: a coach's bars fill from his first season, an early read against the ranked coaches. The
 // files carry it from the first refresh after this shipped; until then there is nothing to hold.
 test('an early read never sits beside a percentile, is 1 to 99, and leaves no active coach a blank career bar', () => {
