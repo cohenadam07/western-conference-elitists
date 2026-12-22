@@ -384,7 +384,8 @@ def scale_of(key):
 
 
 def player_season(season, gen, public, teams_cache, log):
-    pg = A.frame(season)
+    every = A.frame(season, untimed=True)       # the game log's rows; the rates are from the ones with time in them (B314)
+    pg = every[every.timed]
     d = pg[pg.non_d1 == 0]
     ids = load_json(os.path.join(SZ.OUT, season, "ids.json"))
     ident = load_json(os.path.join(HOME, "identity", f"{season}.json")) or {}
@@ -516,7 +517,7 @@ def player_season(season, gen, public, teams_cache, log):
         CV.apply_doc(doc, season)
     size = jdump(os.path.join(public, "cbb", "s", f"{season}.json"), doc)
     log(f"{season}: s/ {len(P)} players, {len(q)} qualified, {size / 1e6:.2f} MB")
-    return dict(pg=pg, d=d, tot_all=tot_all, tb_all=tb_all, tb_nog=tb_nog, main=main, ident=ident, pos=pos, conf=conf, ids=ids, idx=idx, V=V, N=N, P=P, lg3=lg3, lgft=lgft, heads=heads)
+    return dict(pg=every, d=d, tot_all=tot_all, tb_all=tb_all, tb_nog=tb_nog, main=main, ident=ident, pos=pos, conf=conf, ids=ids, idx=idx, V=V, N=N, P=P, lg3=lg3, lgft=lgft, heads=heads)
 
 
 # ---------------------------------------------------------------- team-season files
@@ -570,6 +571,7 @@ def team_files(season, gen, ctx, public, log):
             continue
         gd = g.sort_values(["date", "gid"])
         men = gd.groupby("eid")["min"].sum().sort_values(ascending=False)
+        no_min = set(men.index) - set(gd[gd.min_ok].eid)      # every game of his is one without minutes: not tracked
         roster = list(men.index)
         ix = {e: i for i, e in enumerate(roster)}
         log_rows = {}
@@ -578,7 +580,7 @@ def team_files(season, gen, ctx, public, log):
             for r in x.itertuples():
                 gm = G.loc[r.gid]
                 opp = r.tm_opp
-                rows.append([r.gid, r.date[5:], opp, 1 if r.tm_home else 0, int(gm.neutral), int(r.tm_pts), int(r.tm_opp_pts), rnd(r.min, 0), int(r.b_pts), int(r.b_fgm), int(r.b_fga), int(r.b_fg3m), int(r.b_fg3a),
+                rows.append([r.gid, r.date[5:], opp, 1 if r.tm_home else 0, int(gm.neutral), int(r.tm_pts), int(r.tm_opp_pts), rnd(r.min, 0) if r.min_ok else None, int(r.b_pts), int(r.b_fgm), int(r.b_fga), int(r.b_fg3m), int(r.b_fg3a),
                              int(r.b_ftm), int(r.b_fta), int(r.b_oreb + r.b_dreb), int(r.b_ast), int(r.b_tov), int(r.b_stl), int(r.b_blk), int(r.b_pf), int(r.starter), int(gm.non_d1 > 0), int(gm.stype == 3)])
             log_rows[str(ix[e])] = rows
         # splits
@@ -635,7 +637,7 @@ def team_files(season, gen, ctx, public, log):
         for n, rows in (L.get("units") or {}).items():
             units[n] = [dict(r, ids=map_ids(r["ids"])) for r in rows]
         fives = [[map_ids(f[0])] + f[1:] for f in (L.get("fives") or [])]
-        doc = dict(season=season, team=team, name=names.get(team, {}).get("loc"), generated=gen, roster=[[e, (ident.get(e) or {}).get("name") or ids["names"].get(e), (pos.get(e) or [None, None])[1], (ident.get(e) or {}).get("cls"), rnd(men[e], 0)] for e in roster],
+        doc = dict(season=season, team=team, name=names.get(team, {}).get("loc"), generated=gen, roster=[[e, (ident.get(e) or {}).get("name") or ids["names"].get(e), (pos.get(e) or [None, None])[1], (ident.get(e) or {}).get("cls"), None if e in no_min else rnd(men[e], 0)] for e in roster],
                    results=res, log=log_rows, splits=splits, units=units, fives=fives, team_adj=L.get("team_adj"))
         size += jdump(os.path.join(public, "cbb", "t", season, f"{team}.json"), doc)
     log(f"{season}: t/ {len(teams)} teams, {size / 1e6:.1f} MB")

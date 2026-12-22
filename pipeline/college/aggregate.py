@@ -46,7 +46,23 @@ PBPK = ("rim_a", "rim_m", "pnt_a", "pnt_m", "mid_a", "mid_m", "c3_a", "c3_m", "a
 ONK = ("poss", "pts", "fg3a", "fg3m", "fta", "ftm", "oreb", "dreb", "tov", "fga", "fgm")
 
 
-def frame(season):
+def played(pg, untimed=False):
+    """The player-games of men who played: listed minutes, or seconds on the floor.
+
+    untimed=True also keeps a line ESPN lists with 0 minutes that has something in it, for the game log and the
+    Results, and marks every row: `timed`, and `min_ok` (False where the whole team has no minutes, so his are not
+    tracked rather than 0). A line without time is in no rate: there is nothing to divide by. B314 (Dec 22 2026):
+    KJ Vasser's 2 points for App State (401920238) were on no page, and in 21 finished-season games one team's
+    whole game was gone, Michigan's Sweet 16 win over Florida State among them."""
+    timed = pg["min"].gt(0) | pg.sec.gt(0)
+    if not untimed:
+        return pg[timed].copy()
+    did = pg[["b_" + k for k in BOX]].fillna(0).gt(0).any(axis=1)
+    pg = pg.assign(timed=timed, min_ok=pg["min"].fillna(0).groupby([pg.gid, pg.team]).transform("sum").gt(0))
+    return pg[timed | did].copy()
+
+
+def frame(season, untimed=False):
     d = os.path.join(SZ.OUT, season)
     pg = pd.read_pickle(os.path.join(d, "pg.pkl"))
     G = pd.read_pickle(os.path.join(d, "games.pkl")).set_index("gid")
@@ -60,7 +76,7 @@ def frame(season):
     pg = pg.join(op, on=["gid", "tm_opp"])
     for c in ("date", "neutral", "confgame", "stype", "note", "pbp_ok", "lineup_ok", "non_d1"):
         pg[c] = pg.gid.map(G[c])
-    pg = pg[pg["min"].gt(0) | pg.sec.gt(0)].copy()
+    pg = played(pg, untimed)
     pg["box_ok"] = pg.gid.map(G.box_ok).fillna(False).astype(bool)
     if season in BOX_TIER:                 # box scores only, and only the ones that add up
         pg = pg[pg.box_ok].copy()

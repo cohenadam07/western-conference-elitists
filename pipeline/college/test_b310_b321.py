@@ -21,6 +21,8 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import aggregate as A  # noqa: E402
+import build as B  # noqa: E402
 import confrec as CR  # noqa: E402
 import context as CX  # noqa: E402
 
@@ -170,7 +172,6 @@ class B319(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(d, "2099-00", "standings.json")))
 
     def test_the_team_table_prints_it(self):
-        import build as B
         T = pd.DataFrame([dict(gid=r.gid, team=t, opp=o, home=t == r.home, pts=p, opp_pts=q, ot=0, **{"b_" + k: 10.0 for k in ("fga", "oreb", "tov", "fta", "fgm", "fg3m", "dreb")})
                           for r in self.G.itertuples() for t, o, p, q in ((r.home, r.away, r.hs, r.as_), (r.away, r.home, r.as_, r.hs))])
         v = dict(adjo=100.0, adjd=100.0, net=0.0, tempo=68.0)
@@ -179,6 +180,76 @@ class B319(unittest.TestCase):
             rows = {r["id"]: r for r in B.team_rows("test", self.G, T, ids, rat, None, {}, {}, {"A": [1, 1]})}
         self.assertEqual((rows["A"]["cw"], rows["A"]["cl"], rows["A"]["w"], rows["A"]["l"]), (1, 1, 4, 1))      # 4-1 in conference before
         self.assertEqual((rows["B"]["cw"], rows["B"]["cl"]), (None, None))                                      # not in the standings: not tracked
+
+
+
+# ---------------------------------------------------------------- a made-up season on disk, through frame() and team_files()
+def line(gid, team, eid, mins, pts=0, sec=0.0):
+    d = dict(gid=gid, eid=eid, team=team, sec=sec, min=float(mins), starter=True, pos_o=0, pos_d=0, pos_og=0, pos_dg=0)
+    d.update({"b_" + k: 0.0 for k in A.BOX})
+    d.update({x + k: 0.0 for x in ("c_", "g_") for k in A.PBPK})
+    d.update({"g_" + k: 0.0 for k in A.BOX})
+    d["b_pts"], d["b_fgm"], d["b_fga"] = float(pts), pts / 2.0, float(pts)
+    return d
+
+
+@contextlib.contextmanager
+def season_on_disk(sched, lines, box_tier=()):
+    """sched: (gid, date, home, away, home points, away points, box_ok). Teams are D1; the first two are in the team table."""
+    tmp = tempfile.mkdtemp()
+    d = os.path.join(tmp, "rebuilt", "test")
+    os.makedirs(d)
+    G = pd.DataFrame([dict(gid=g, date=dt, home=h, away=a, hs=hs, as_=as_, neutral=False, confgame=False, stype=2, note="", pbp_ok=False, lineup_ok=False,
+                           non_d1=0, box_ok=ok, ot=0) for g, dt, h, a, hs, as_, ok in sched])
+    T = pd.DataFrame([dict(gid=g, team=t, opp=o, home=t == h, pts=p, opp_pts=q, poss=0.0, poss_g=0.0, ot=0, **{"b_" + k: 20.0 for k in A.BOX})
+                      for g, dt, h, a, hs, as_, ok in sched for t, o, p, q in ((h, a, hs, as_), (a, h, as_, hs))])
+    G.to_pickle(os.path.join(d, "games.pkl"))
+    T.to_pickle(os.path.join(d, "tg.pkl"))
+    pd.DataFrame(lines).to_pickle(os.path.join(d, "pg.pkl"))
+    os.makedirs(os.path.join(tmp, "tmp-teams"))
+    with open(os.path.join(tmp, "tmp-teams", "test.json"), "w") as fh:
+        json.dump({t: {"rank": i + 1} for i, t in enumerate(sorted(set(G.home) | set(G.away)))}, fh)
+    with mock.patch.object(B.SZ, "OUT", os.path.join(tmp, "rebuilt")), mock.patch.object(B, "HOME", tmp), mock.patch.object(A, "BOX_TIER", list(box_tier)), mock.patch.object(B.C, "BOX_TIER", list(box_tier)):
+        yield tmp
+
+
+def team_file(tmp, team):
+    f = A.frame("test", untimed=True)
+    ctx = dict(pg=f, d=f[f.timed & (f.non_d1 == 0)], ids={"teams": {}, "names": {}}, ident={}, pos={}, lg3=None, lgft=None, conf_kind=pd.Series(0, index=f.gid.unique()))
+    B.team_files("test", "now", ctx, os.path.join(tmp, "public"), lambda m: None)
+    return gz(os.path.join(tmp, "public", "cbb", "t", "test", f"{team}.json"))
+
+
+class B314(unittest.TestCase):
+    """A line ESPN lists with 0 minutes is in the game log, and in no rate."""
+
+    SCHED = [("g1", "2021-03-10", "A", "B", 12, 6, True), ("g2", "2021-03-28", "A", "B", 10, 4, True)]
+    # g1: a man with 2 points in 0 listed minutes beside a timed teammate. g2: ESPN lists 0 minutes for all of A
+    LINES = [line("g1", "A", "star", 40, 10), line("g1", "A", "brief", 0, 2), line("g1", "A", "bench", 0, 0), line("g1", "B", "foe", 40, 6),
+             line("g2", "A", "star", 0, 8), line("g2", "A", "brief", 0, 2), line("g2", "B", "foe", 40, 4)]
+
+    def file(self):
+        with season_on_disk(self.SCHED, self.LINES, ["test"]) as tmp:
+            return team_file(tmp, "A")
+
+    def test_every_point_is_in_the_log(self):
+        d = self.file()
+        ids = [r[0] for r in d["roster"]]
+        pts = {ids[int(i)]: [(g[0], g[7], g[8]) for g in rows] for i, rows in d["log"].items()}
+        # minutes: as ESPN lists them, and none (not tracked, never 0) where it lists none for the team
+        self.assertEqual(pts, {"star": [("g1", 40, 10), ("g2", None, 8)], "brief": [("g1", 0, 2), ("g2", None, 2)]})
+        self.assertEqual({r[0]: r[4] for r in d["roster"]}, {"star": 40, "brief": 0})
+
+    def test_nobody_s_minutes_are_made_up_where_the_team_has_none(self):
+        with season_on_disk(self.SCHED[1:], self.LINES[4:], ["test"]) as tmp:
+            self.assertEqual({r[4] for r in team_file(tmp, "A")["roster"]}, {None})
+
+    def test_the_rates_take_only_lines_with_time(self):
+        with season_on_disk(self.SCHED, self.LINES, ["test"]):
+            f = A.frame("test")
+            self.assertEqual(sorted(zip(f.gid, f.eid)), [("g1", "foe"), ("g1", "star"), ("g2", "foe")])
+            e = A.frame("test", untimed=True)
+            self.assertEqual(sorted(zip(e.gid[~e.timed], e.eid[~e.timed])), [("g1", "brief"), ("g2", "brief"), ("g2", "star")])
 
 
 if __name__ == "__main__":
