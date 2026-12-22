@@ -258,7 +258,8 @@ test('filters keep exactly the rows they should, on values, percentiles of eithe
   const file = nbaSeason(FULL)
   const wings = file.players.filter((p) => p.qualified && p.pos === 'Wing')
   const ts = (p) => p.m.ts
-  const want = wings.filter((p) => ts(p) && ts(p)[2] >= 60 && ext.wholeAge(p, FULL) <= 25).map((p) => String(p.id)).sort()
+  // B221: a range reads the exact age, as nba_leaderboard and the page do (25.4 is not "at most 25")
+  const want = wings.filter((p) => ts(p) && ts(p)[2] >= 60 && p.age <= 25).map((p) => String(p.id)).sort()
   const out = await ask({ dataset: 'nba_players', season: FULL, position: 'Wing', where: [{ stat: 'ts', op: 'gte', value: 60, on: 'percentile' }, { stat: 'age', op: 'lte', value: 25 }], limit: 100 })
   assert.equal(out.matching, want.length)
   assert.deepEqual(out.rows.map((r) => r.id).sort(), want)

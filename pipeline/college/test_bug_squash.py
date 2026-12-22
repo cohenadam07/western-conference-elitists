@@ -274,7 +274,8 @@ class B60(unittest.TestCase):
 
     def test_the_two_pairs_and_their_evidence(self):
         import same_player as SP
-        self.assertEqual(SP.MAP, {"5314439": "5175366", "5254160": "5311913"})
+        for drop, keep in (("5314439", "5175366"), ("5254160", "5311913")):      # B227 added more pairs (test_b224_b228.py)
+            self.assertEqual(SP.MAP[drop], keep)
         self.assertEqual(SP.left(["5254160", "5311913", "1"]), ["5254160"])   # the season gate's question
         self.assertEqual(SP.also("5311913"), ["5254160"])
 

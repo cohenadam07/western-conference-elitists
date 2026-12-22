@@ -68,7 +68,7 @@ class DashesWrittenAsEntities(unittest.TestCase):
         # Loyola Maryland 1992-93 read as "Tom Schneider (1&ndash" and "10)/Joe Boylan (1&ndash"
         r = yearly(entry("1992&ndash;93", "Tom Schneider (1&ndash;10)/Joe Boylan (1&ndash;15)", "2&ndash;25"))
         self.assertEqual(sorted(x["coach"] for x in r), ["Joe Boylan", "Tom Schneider"])
-        self.assertTrue(all(x["w"] is None and x["season"] == "1992-93" for x in r))
+        self.assertEqual([(x["season"], x["w"], x["l"]) for x in r], [("1992-93", 1, 10), ("1992-93", 1, 15)])     # each man's own part, 2-25 in all
 
     def test_life_years_in_a_one_man_cell_stay(self):
         self.assertEqual(W._people('Henry "Pete" Shands (1899–1983)')[0][0], 'Henry "Pete" Shands (1899–1983)')

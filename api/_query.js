@@ -32,10 +32,11 @@
 
 import { z } from 'zod'
 import { READ_ONLY, SavantError, day, miss, norm, ordinal } from './_core.js'
+import { nbaTeam } from './_ambiguous.js'
 import * as nbaMod from './_basketball.js'
 import * as nflMod from './_football.js'
 import { parsePosition as nflPosition } from './_football-lists.js'
-import { extCells, loadExtSeason, wholeAge } from './_basketball-ext.js'
+import { AGE_RULE, extCells, loadExtSeason, wholeAge } from './_basketball-ext.js'
 import { salariesOf } from './_contract.js'
 
 export const MAX_SEASONS = 10
@@ -64,7 +65,13 @@ const nba = {
   defaultPool: 'position',
   maxSeasons: MAX_SEASONS,
   fields: dict({
-    age: { label: 'Age (whole years on February 1 of the season)', get: (r, season) => wholeAge(r, season) },
+    // Shown, grouped and summarized as the whole years he has completed. A range filter reads the exact age, as the page's
+    // Leaderboard Builder and nba_leaderboard do (B221), so "at most 25" ends at the 25th birthday in both.
+    age: {
+      label: 'Age (whole years on February 1 of the season)', get: (r, season) => wholeAge(r, season),
+      filter: (r, season, op) => { const a = parseFloat(r.age); return op === 'eq' || op === 'ne' || !Number.isFinite(a) ? wholeAge(r, season) : a },
+      rule: `${AGE_RULE} "Below 26" keeps him. eq and ne read whole years, and the age shown is the whole years he has completed.`,
+    },
     exp: { label: 'Years in the league', get: (r) => (miss(r.exp) ? null : +r.exp) },
     gp: { label: 'Games played', get: (r) => (miss(r.gp) ? null : +r.gp) },
     min: { label: 'Minutes played', get: (r) => (miss(r.min) ? null : +r.min) },
@@ -123,6 +130,8 @@ const nba = {
     if (pool === 'league') return `vs. qualified players, ${season} (${q.league ?? '?'})`
     return `vs. qualified ${String(pos).toLowerCase()}s, ${season} (${q[pos] ?? '?'})`
   },
+  // The team as it was called that season (B220): NOP finds New Orleans' NOH years, a nickname finds its team.
+  team: (q, season) => nbaTeam(q, season),
   onTeam: (r, code) => String(r.team || '').toUpperCase() === code,
   teamOf: (r) => r.team || '—',
   teamNote: 'Team is the one NBA Savant lists for him that season (a player traded during it is listed with his latest team, and his whole season counts there).',
@@ -329,6 +338,13 @@ export async function query(args = {}) {
   const seasons = seasonsFor(args, ds, meta) || [await ds.defaultSeason(meta)]
   const pos = args.position ? ds.position(args.position, meta) : null
   const team = args.team ? String(args.team).trim().toUpperCase() : null
+  // NBA: the code for each season asked, since a franchise changes its code; an error only when no season has the team
+  const teamIn = new Map()
+  let teamError = null
+  if (team && ds.team) {
+    for (const s of seasons) { try { teamIn.set(s, ds.team(args.team, s)) } catch (e) { teamError = teamError || e } }
+    if (!teamIn.size) throw teamError
+  }
   const qualifiedOnly = args.qualified_only !== false
   const group = args.group_by || null
   const notes = []
@@ -430,22 +446,29 @@ export async function query(args = {}) {
     for (const r of s.rows) {
       if (qualifiedOnly && !r.qualified) continue
       if (pos && !pos.match.has(r.pos)) continue
-      if (team) { if (!ds.onTeam(r, team, meta, season)) continue; teamSeen = true }
+      if (team) { const code = ds.team ? (teamIn.get(season) || {}).code : team; if (!code || !ds.onTeam(r, code, meta, season)) continue; teamSeen = true }
       const valueOf = (x) => {
         if (x.field) return ds.fields[x.field].get(r, season)
         const c = ds.cell(s, r, x.metric)
         if (!c) return null
         return x.on === 'percentile' ? c[ds.slot(x.pool)] : c[0]
       }
-      if (!where.every((c) => check(valueOf(c), c))) continue
+      const tested = (c) => (c.field && ds.fields[c.field].filter ? ds.fields[c.field].filter(r, season, c.op) : valueOf(c))
+      if (!where.every((c) => check(tested(c), c))) continue
       // The Leaderboard Builders' default: a number below its stat's stabilization threshold is
       // left out. Here only on request, and only for the stats the query filters or sorts on.
       if (args.exclude_low_sample && thinStats.some((m) => { const c = ds.cell(s, r, m); return c && c[3] })) continue
       rows.push({ season, r, s, valueOf })
     }
   }
-  if (team && !teamSeen) notes.push(`No ${qualifiedOnly ? 'qualified ' : ''}player was on ${team} in ${seasons.length > 1 ? 'those seasons' : seasons[0]}${pos ? ` at ${pos.code}` : ''}. Check the abbreviation.`)
+  if (team && !teamSeen) notes.push(`No ${qualifiedOnly ? 'qualified ' : ''}player was on ${teamIn.size ? [...new Set([...teamIn.values()].map((t) => t.code))].join('/') : team} in ${seasons.length > 1 ? 'those seasons' : seasons[0]}${pos ? ` at ${pos.code}` : ''}. Check the abbreviation.`)
+  // one line for a franchise that changed its name across the seasons asked
+  const renamed = [...teamIn].filter(([, t]) => t.note)
+  if (renamed.length === 1) notes.push(renamed[0][1].note)
+  else if (renamed.length) notes.push(`"${args.team}" went by another name in ${[...new Set(renamed.map(([, t]) => t.code))].map((c) => { const at = renamed.filter(([, t]) => t.code === c); return `${at.map(([s]) => s).sort().join(', ')} (${at[0][1].name}, ${c})` }).join('; ')}: the same franchise.`)
+  if (teamIn.size && teamError) notes.push(teamError.message)
   if (team || group === 'team') notes.push(ds.teamNote)
+  for (const f of new Set(where.filter((c) => c.field && ds.fields[c.field].rule).map((c) => ds.fields[c.field].rule))) notes.push(f)
   if (pos && pos.code === 'OL') notes.push('OL covers the whole line: OT, OG and OC, and OL where the data has no spot. Each lineman is ranked against his own spot.')
 
   const cellOut = (row, m) => {
@@ -458,7 +481,7 @@ export async function query(args = {}) {
   const scopeWords = [
     `${ds.name}, ${seasons.length > 1 ? `${seasons[seasons.length - 1]} through ${seasons[0]}` : seasons[0]}`,
     pos ? pos.words : null,
-    team ? `team ${team}` : null,
+    team ? `team ${teamIn.size ? [...new Set([...teamIn.values()].map((t) => t.code))].join('/') : team}` : null,
     qualifiedOnly ? ds.qualifyWords(meta, loaded) : 'qualified or not (a player who did not qualify is still ranked against the qualified pool)',
   ].filter(Boolean).join('; ')
   const whereWords = where.map((c) => `${c.label}${c.on === 'percentile' ? ` percentile ${ds.pools[c.pool]}` : ''} ${c.op === 'between' ? `between ${c.lo} and ${c.hi}` : `${OP_WORDS[c.op]} ${c.value}`}`)
@@ -570,6 +593,7 @@ export async function query(args = {}) {
   const pctWords = (c) => (c[`pct_${shownPool}`] == null ? '' : ` (${ordinal(c[`pct_${shownPool}`])} ${ds.pools[shownPool]})`)
   const poolExample = shaped.length ? ds.poolWords(meta, shaped[0].season, shaped[0].position, shownPool) : null
   const urlNote = ds.urlNote(meta, seasons)
+  const poolNote = `Percentiles shown are ${ds.pools[shownPool]}${poolExample ? ` (the first row's pool: ${poolExample})` : ''}; each row's structured stats carry ${Object.keys(ds.pools).map((p) => `pct_${p}`).join(' and ')}. * = below the stat's stabilization threshold (low sample).`
   const L = [
     `savant_query (WCE Pro beta). ${scopeWords}.`,
     where.length ? `Filters: ${whereWords.join('; ')}.` : 'No filters.',
@@ -578,7 +602,7 @@ export async function query(args = {}) {
     ...shaped.slice(0, TEXT_ROWS).map((x) => `${x.rank}. ${x.name} (${[x.team, x.position, seasons.length > 1 ? x.season : null, x.age != null ? `age ${x.age}` : null].filter(Boolean).join(', ')}${x.qualified ? '' : ', not qualified'}): ${fieldCols.filter((f) => f !== 'age').map((f) => `${f} ${x[f]}`).concat(cols.map((m) => { const c = x.stats[m.key]; return `${m.label} ${c.display}${c.value != null ? pctWords(c) : ''}${c.low_sample ? '*' : ''}` })).join('; ')}`),
     ...(shaped.length > TEXT_ROWS ? [`… ${shaped.length - TEXT_ROWS} more rows in the structured result.`] : []),
     '',
-    `Percentiles shown are ${ds.pools[shownPool]}${poolExample ? ` (the first row's pool: ${poolExample})` : ''}; each row's structured stats carry ${Object.keys(ds.pools).map((p) => `pct_${p}`).join(' and ')}. * = below the stat's stabilization threshold (low sample).`,
+    poolNote,
     ...notes,
     ...(urlNote ? [urlNote] : []),
     `Pages: ${meta.page}`,
@@ -586,7 +610,7 @@ export async function query(args = {}) {
   ]
   return {
     text: L.join('\n'),
-    structured: { dataset: args.dataset, mode: 'rows', seasons, scope: scopeWords, filters: whereWords, matching: rows.length, sort: { by: sortSpec.metric ? sortSpec.metric.key : sortSpec.field, on: sortSpec.on, ...(sortSpec.pool ? { pool: sortSpec.pool } : {}), order: sortSpec.order }, pools: Object.keys(ds.pools).map((p) => `pct_${p}`), rows: shaped, notes: urlNote ? [...notes, urlNote] : notes, url: meta.page, data_as_of: asOf, source },
+    structured: { dataset: args.dataset, mode: 'rows', seasons, scope: scopeWords, filters: whereWords, matching: rows.length, sort: { by: sortSpec.metric ? sortSpec.metric.key : sortSpec.field, on: sortSpec.on, ...(sortSpec.pool ? { pool: sortSpec.pool } : {}), order: sortSpec.order }, pools: Object.keys(ds.pools).map((p) => `pct_${p}`), rows: shaped, notes: [poolNote, ...notes, ...(urlNote ? [urlNote] : [])], url: meta.page, data_as_of: asOf, source },
   }
 }
 
@@ -621,7 +645,7 @@ export const tools = [
         season: z.string().max(12).optional().describe('NBA "2025-26"; NFL "2025". Default: the newest season.'),
         through: z.string().max(12).optional().describe('Last season of a range (inclusive).'),
         position: z.string().max(24).optional().describe('NBA Guard, Wing, Forward or Center; NFL QB, RB, WR, TE, OL (or OT, OG, OC), ED, DI, LB, CB, S, K, P.'),
-        team: z.string().max(4).optional().describe('Team abbreviation.'),
+        team: z.string().max(40).optional().describe('Team abbreviation; NBA also a name.'),
         qualified_only: z.boolean().optional().describe('Default true.'),
         exclude_low_sample: z.boolean().optional().describe('Leave out player-seasons below the stabilization threshold on the stats filtered or sorted on (the Leaderboard Builders\' default). Default false: kept, flagged.'),
         where: z.array(condition).max(8).optional().describe('Conditions, all must hold.'),

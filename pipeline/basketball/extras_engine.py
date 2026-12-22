@@ -179,14 +179,17 @@ def playtype_meta(players):
 
 def apply_playtypes(season, players, live=False):
     """Per play type: share of his possessions, points per possession, percentile,
-    possessions. Stored as p["pt"] = {type: [freq %, ppp, percentile, poss]}.
+    possessions. Stored as p["pt"] = {type: [freq %, ppp, percentile, poss]}. A share is of all his possessions, both
+    teams' when he was traded, and None when it can't be known (playtype_shares.py, B214 and B217).
 
     The percentile is the NBA's for a finished season, and ours when `live` (the season in
     progress) — see SAMPLE_FLAG above. A live percentile can be None, which the page and the
     connector show as no percentile rather than as a zero."""
     from nba_api.stats.endpoints import synergyplaytypes as S
+    import synergy_ids
+    from playtype_shares import player_shares
     by_id = {p["id"]: p for p in players}
-    got = defaultdict(dict)
+    rows = defaultdict(list)            # a traded player has one row per team and type
     for t in PLAY_TYPES:
         try:
             df = E.call(S.SynergyPlayTypes, dict(season=season, season_type_all_star=C.SEASON_TYPE,
@@ -194,22 +197,12 @@ def apply_playtypes(season, players, live=False):
                     type_grouping_nullable="offensive"))
         except Exception:
             continue
-        import synergy_ids
         df = synergy_ids.fix(df, season)     # rows filed under an id the NBA's tables don't know
         for _, r in df.iterrows():
-            pid = int(r["PLAYER_ID"])
-            poss = float(r.get("POSS", 0) or 0)
-            if poss <= 0:
-                continue
-            prev = got[pid].get(t)
-            if prev:   # traded: the rows come per team; combine
-                tp = prev[3] + poss
-                prev[1] = round((prev[1] * prev[3] + float(r["PPP"] or 0) * poss) / tp, 3)
-                prev[0] = round(prev[0] + 100 * float(r["POSS_PCT"] or 0) * poss / tp, 1)
-                prev[3] = round(tp)
-            else:
-                got[pid][t] = [round(100 * float(r["POSS_PCT"] or 0), 1), round(float(r["PPP"] or 0), 3),
-                               round(100 * float(r["PERCENTILE"] or 0)), round(poss)]
+            rows[int(r["PLAYER_ID"])].append((r.get("TEAM_ID"), t, r.get("POSS"), r.get("POSS_PCT"), r.get("PPP"), r.get("PERCENTILE")))
+    # n_types only when every table came: with one missing, its possessions are not an unlisted type's (B217)
+    n_types = len(PLAY_TYPES) if len({x[1] for v in rows.values() for x in v}) == len(PLAY_TYPES) else None
+    got = {pid: player_shares(v, n_types) for pid, v in rows.items()}
     n = 0
     for pid, types in got.items():
         p = by_id.get(pid)

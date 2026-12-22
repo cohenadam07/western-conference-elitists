@@ -199,7 +199,7 @@ def check_season(season, doc, ref, reg, idx_row):
         c = (src.get(key) or {}).get("r") if src is V else src.get(key)
         return c[i] if c is not None and i < len(c) else None
     pairs = [("n_fg3a", "n_fga", "3PA above FGA"), ("n_rim", "n_fg", "rim tries above located-zone FGA"), ("n_tr", "n_fga", "transition FGA above FGA"),
-             ("n_late", "n_clk", "late-clock FGA above clocked FGA"), ("n_pposs", "poss", "play-by-play possessions above possessions")]
+             ("n_late", "n_clk", "late-clock FGA above clocked FGA"), ("poss_pbp", "poss", "play-by-play possessions above possessions")]
     for a, b, what in pairs:
         if a in N and b in N:
             off = [i for i in range(n) if ok(N[a][i]) and ok(N[b][i]) and N[a][i] > N[b][i] + 1]

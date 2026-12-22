@@ -272,7 +272,7 @@ def check_published(season, public):
         if k not in V:
             probs.append(f"{season}: published file has no {k}")
             continue
-        vals, pp = V[k]["r"], N.get("n_pposs") or [None] * len(ids)
+        vals, pp = V[k]["r"], N.get("poss_pbp") or [None] * len(ids)
         for i, e in enumerate(ids):
             v, pn = vals[i], pp[i]
             want = float(tot[src].get(e, 0.0)) if e in tot.index else 0.0
@@ -283,9 +283,9 @@ def check_published(season, public):
             n += 1
             if abs(v * pn - want) > 0.5 * abs(v) + 5e-5 * pn + 0.01:
                 miss(f"{season}: published {k} for {e} is {v} on {pn} possessions = {v * pn:.2f}, the shots give {want:g}")
-    if "astpts70" in V and "n_pposs" in N:
+    if "astpts70" in V and "poss_pbp" in N:
         for i, e in enumerate(ids):
-            v, pn = V["astpts70"]["r"][i], N["n_pposs"][i]
+            v, pn = V["astpts70"]["r"][i], N["poss_pbp"][i]
             if v is None or not pn or e not in tot.index:
                 continue
             want = 2 * float(tot.ast_all.get(e, 0)) + float(tot.ast_three.get(e, 0))

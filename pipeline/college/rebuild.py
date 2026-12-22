@@ -571,6 +571,35 @@ class Row:
         self.poss_o = self.poss_d = self.poss_og = self.poss_dg = 0.0
 
 
+def overtimes(players, home, away, periods=None, complete=False):
+    """The overtimes a game had, from its play-by-play periods and both teams' box minutes (200, and 25 more an
+    overtime).
+
+    B228 (Dec 2026): the count was the last period in the log less two, and ESPN's log can stop before the overtime
+    (Towson at UNC Wilmington and Grambling at Southern, 2024-25: 225 minutes a side, 0 overtimes), hold one that was
+    never played, or run a half as two quarters (the 2018 NIT). Every man's share of his team's minutes is over
+    40 + 5 an overtime, so a missed one read 12% high. Now: where both teams' minutes say the same number, within 3
+    minutes, that number stands, but for one case. A complete log (final score, box lines matched) that already
+    logs an overtime keeps its count over a larger one from the minutes (Harvard-Columbia, Jan 31 2020: two
+    overtimes played, 300 minutes listed). Where the two boxes disagree or fit nothing, the log's count stands;
+    with no log, the home team's minutes, as before."""
+    said = []
+    for t in (home, away):
+        m = sum((p["min"] or 0) for p in players if p["team"] == t and not p["dnp"])
+        k = max(0, round((m - 200) / 25))
+        said.append(k if abs(m - 200 - 25 * k) <= 3 else None)
+    box = said[0] if said[0] is not None and said[0] == said[1] else None
+    if periods is None:
+        if box is not None:
+            return box
+        m = sum((p["min"] or 0) for p in players if p["team"] == home and not p["dnp"])
+        return max(0, round((m - 200) / 25))
+    log = max(0, periods - 2)
+    if box is None or (box > log > 0 and complete):
+        return log
+    return box
+
+
 def box_only(g, team_of):
     """A game with a box score and no play-by-play: it counts for box stats and nothing else."""
     home, away = g["home"], g["away"]
@@ -586,8 +615,7 @@ def box_only(g, team_of):
         if b["team"] not in g["non_d1"]:
             rows.append({"eid": b["eid"], "team": b["team"], "sec": 0.0, "min": b["min"], "starter": b["starter"], "box": {k: b[k] for k in keys},
                          "c": None, "cg": None, "t": None, "o": None, "tg": None, "og": None, "poss": [0, 0, 0, 0]})
-    m = sum(b["min"] for b in g["players"] if b["team"] == home and not b["dnp"])
-    ot = max(0, round((m - 200) / 25))
+    ot = overtimes(g["players"], home, away)
     team = [{"team": t, "opp": opp[t], "home": t == home, "pts": g["teams"][t]["score"], "opp_pts": g["teams"][opp[t]]["score"], "poss": 0.0, "opp_poss": 0.0, "poss_g": 0.0,
              "box": tb[t], "pbp": _zero(ON), "pbp_g": _zero(ON), "ot": ot} for t in (home, away)]
     return {"rows": rows, "team": team, "stints": [], "shots": [], "poss": [], "gate": {"gid": g["gid"], "plays": 0, "lineups": "none", "five": {}, "ot": ot, "score_ok": False, "box_players": 0, "box_match": 0, "pts_match": 0, "players": 0, "minutes_off": 0, "fga": 0, "loc": 0, "fixes": 0, "audit": None, "ft_open": 0, "ft_nofoul": 0, "mid_trip": 0, "tech_out": 0, "tech_over": 0, "poss_logged": 0, "other_starts": 0, "log_gap": 0}}
@@ -1256,7 +1284,7 @@ def _rebuild_game(g, need=None, reseed=True):
         team_rows.append({"team": t, "opp": o, "home": t == home, "pts": g["teams"][t]["score"], "opp_pts": g["teams"][o]["score"],
                           "poss": team_t[t]["poss"] + team_tg[t]["poss"], "opp_poss": team_t[o]["poss"] + team_tg[o]["poss"],
                           "poss_g": team_tg[t]["poss"], "box": tb[t], "pbp": {k: team_t[t][k] + team_tg[t][k] for k in ON},
-                          "pbp_g": team_tg[t], "ot": max(0, max(p["period"] for p in plays) - 2)})
+                          "pbp_g": team_tg[t], "ot": 0})     # the overtimes are set below, once the log is graded
 
     # stints for lineups and RAPM, one row per (h5, a5, garbage flag) stretch
     st_rows = []
@@ -1272,8 +1300,6 @@ def _rebuild_game(g, need=None, reseed=True):
         st_rows.append([s["period"], s["start"], s["end"], list(h5), list(a5), int(gf)] + [ts[home][k] for k in ON] + [ts[away][k] for k in ON])
 
     # -------- the game's own checks
-    ot = max(0, max(p["period"] for p in plays) - 2)
-    expect = (2400.0 + 300.0 * ot)
     minutes_off, players_ck = 0, 0
     for r in out:
         if r["min"] or r["sec"]:
@@ -1290,6 +1316,14 @@ def _rebuild_game(g, need=None, reseed=True):
         got = {k: r["c"][k] + r["cg"][k] for k in r["box"]}
         box_match += all(got[k] == r["box"][k] for k in ("pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta"))
         pts_match += got["pts"] == r["box"]["pts"]
+    score_ok = bool(plays and ((plays[-1].get("score_home") == g["teams"][home]["score"]) and (plays[-1].get("score_away") == g["teams"][away]["score"])))
+    final = score_ok or all(team_t[t]["pts"] + team_tg[t]["pts"] == g["teams"][t]["score"] for t in teams)
+    # a complete log: what season.flags asks of pbp_ok
+    whole = bool(final and box_total and box_match >= 0.85 * box_total and len(plays) >= 150)
+    ot = overtimes(g["players"], home, away, max(p["period"] for p in plays), complete=whole)
+    for r in team_rows:
+        r["ot"] = ot
+    expect = (2400.0 + 300.0 * ot)
     formula = {}
     for t in teams:
         b = tb[t]
@@ -1306,7 +1340,7 @@ def _rebuild_game(g, need=None, reseed=True):
             # the play-by-play's points that no possession of the scorer's carries, past technical free throws taken
             # without the ball: none, in every game (B58; a possession dropped unlogged left its points out)
             "log_gap": int(sum(abs(team_t[t]["pts"] + team_tg[t]["pts"] - sum(x[6] for x in plog if x[0] == t) - tech_out[t]) for t in teams)),
-            "score_ok": bool(plays and ((plays[-1].get("score_home") == g["teams"][home]["score"]) and (plays[-1].get("score_away") == g["teams"][away]["score"])))}
+            "score_ok": score_ok}
     # whether ESPN logged this game's media timeouts on their own: where it did not (0.1-2.6% of games a
     # season), the TV breaks come through as team timeouts, so after-timeout numbers leave the game out
     tv = int(any(p["tid"] in TV_TIMEOUTS for p in plays))

@@ -334,9 +334,9 @@ EXT_METRICS = [
       "AVG_SPEED_OFF", f"{TRK} (speed and distance), 2013-14 on. {NBA_NOTE}", "Hatched under 300 minutes."),
 
     # ===================================================== OFFENSE: fouls & free throws
-    M("pfd75", "Fouls drawn / 75", "off", "Fouls & free throws", "num1", 300, False, "box", True, "1996-97",
+    M("pfd75", "Fouls drawn / 75", "off", "Fouls & free throws", "num1", 300, False, "box", True, "2005-06",
       "Personal fouls drawn per 75, every kind (not just on shots). FT rate misses the non-shooting ones that put a team in the penalty.",
-      P75("Fouls drawn (PFD)"), f"{NBA} box score, 1996-97 on. {CLOUD_NOTE}", "Hatched under 300 possessions."),
+      P75("Fouls drawn (PFD)"), f"{NBA} box score, 2005-06 on (the NBA's column is all but empty before that). {CLOUD_NOTE}", "Hatched under 300 possessions."),
     M("sfd75", "Shooting fouls drawn / 75", "off", "Fouls & free throws", "num1", 300, False, "br", False, "1996-97",
       "Shooting fouls drawn per 75 possessions: contact on his shots.", P75("Shooting fouls drawn"),
       f"{BRF} play-by-play table, 1996-97 on. {CLOUD_NOTE}", "Hatched under 300 possessions."),
@@ -346,9 +346,9 @@ EXT_METRICS = [
     M("and1r", "And-one rate", "off", "Fouls & free throws", "pct1", 40, False, "br", False, "1996-97",
       "Share of his shooting fouls drawn that came on a made shot.", "And-one rate = 100 × and-ones ÷ shooting fouls drawn",
       f"{BRF} play-by-play table, 1996-97 on. {CLOUD_NOTE}", "Hatched under 40 shooting fouls drawn.", "output"),
-    M("offd75", "Offensive fouls drawn / 75", "def", "Hustle", "num2", 300, False, "br", False, "1996-97",
-      "Offensive fouls he draws per 75 (charges taken, illegal screens): defensive positioning, back to 1996-97.",
-      P75("Offensive fouls drawn"), f"{BRF} play-by-play table, 1996-97 on. {CLOUD_NOTE}", "Hatched under 300 possessions."),
+    M("offd75", "Offensive fouls drawn / 75", "def", "Hustle", "num2", 300, False, "br", False, "1999-00",
+      "Offensive fouls he draws per 75 (charges taken, illegal screens): defensive positioning, back to 2005-06, and 1999-00.",
+      P75("Offensive fouls drawn"), f"{BRF} play-by-play table, 1999-00 and 2005-06 on (it lists none for the seasons between). {CLOUD_NOTE}", "Hatched under 300 possessions."),
     M("blka", "Shots blocked %", "off", "Shot profile", "pct1", 150, True, "br", False, "1996-97",
       "Share of his field-goal attempts that got blocked. Lower is better: a finishing-through-length flaw.",
       "Shots blocked % = 100 × his blocked attempts ÷ FGA", f"{BRF} play-by-play table, 1996-97 on. {CLOUD_NOTE}", "Hatched under 150 attempts."),
@@ -742,6 +742,19 @@ for _m in EXT_METRICS:
         _m["source"] += (f" The NBA's {BROKEN_SEASONS[_m['key']]} table carries this column broken (it fails a"
                          " league-wide sanity check), so that season is left blank.")
 
+# Seasons after a stat's first that its source does not cover (B213, Dec 2026). Basketball Reference's play-by-play table
+# has offensive fouls drawn for 1999-00 (5,610 of them, a full season's worth) and then a blank for every player until
+# 2005-06; the blanks were read as 0 and ranked (Iverson 2000-01: 0.0, 48th percentile).
+NOT_COVERED = {"offd75": {f"{y}-{str(y + 1)[2:]}" for y in range(2000, 2005)}}
+
+
+def tracked(key, season):
+    """Does the stat exist for the season at all? False before its first season and in a gap. ext_engine writes no
+    value where this is False and ext_files keeps none, so a source's empty column can't be published as zeros."""
+    m = BY_KEY.get(key)
+    return m is None or (season >= m["first"] and season not in NOT_COVERED.get(key, ()))
+
+
 # Why a stat has no value for anyone in a season it should exist (season >= its first). Every
 # season file carries {key: reason} for these as "withheld" (ext_files.withheld, stamped on every
 # write), and the card, the Leaderboard Builder and the connector say the reason instead of
@@ -758,6 +771,8 @@ SEASON_WHY = {(k, "2023-24"): ("The NBA's 2023-24 isolation-defense table is mis
 def withheld_reason(key, season, live=False):
     if (key, season) in SEASON_WHY:
         return SEASON_WHY[(key, season)]
+    if season in NOT_COVERED.get(key, ()):
+        return "Not tracked this season: Basketball Reference's table lists no offensive fouls drawn from 2000-01 to 2004-05."
     if BROKEN_SEASONS.get(key) == season:
         return (f"The NBA's {season} table carries this column broken (it fails a league-wide sanity check), "
                 "so the season is left blank.")

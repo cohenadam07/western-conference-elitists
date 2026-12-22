@@ -112,6 +112,9 @@ export function clearCache() { for (const l of loaders) l.clear() }
 
 // "Day'Ron Sharpe" -> "dayron sharpe", "P.J. Washington" -> "pj washington",
 // "Karl-Anthony Towns" -> "karl anthony towns", "Nikola Jokić" -> "nikola jokic"
+// B221 (Dec 2026): an age in tenths, cut and never rounded, so no one turns 30 before his birthday (29.96 read "30.0").
+export const ageTenths = (v) => (miss(v) ? null : Math.floor(v * 10 + 1e-6) / 10)
+
 export function norm(s) {
   return String(s || '')
     .toLowerCase()

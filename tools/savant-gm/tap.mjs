@@ -15,7 +15,10 @@ const W = +process.env.TAP_WIDTH || 375;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const html = fs.readFileSync(path.join(PUB, 'gm-savant.html'), 'utf8').replace(/<script src="\/wce-nav\.js"[^>]*><\/script>/, '');
+const served = new Map();     // a path -> the file to serve in its place
 const readJson = (url) => {
+  const made = served.get(decodeURIComponent(new URL(url, 'http://x').pathname));
+  if (made) return made();
   const p = path.join(PUB, decodeURIComponent(new URL(url, 'http://x').pathname));
   const f = fs.existsSync(p) ? p : p + '.gz';
   if (!fs.existsSync(f)) return null;
@@ -130,12 +133,26 @@ const won = boards.flatMap((t) => col(t, /^Titles won/)), exp = boards.flatMap((
 ok(won.length >= 20 && won.every((v) => /^\d+$|^\d+\.\d\*$/.test(v)), `titles won are whole, or one decimal with the shared marker (${[...new Set(won)].slice(0, 8).join(' ')})`);
 ok([...exp, ...xt, ...luck].every((v) => /^[+−]?\d+\.\d{2}$/.test(v)) && exp.length >= 20, `expected titles added, expected titles and playoff luck are always two decimals (${exp.slice(0, 4).join(' ')})`);
 ok(pts.every((v) => /^[+−]?[\d,]+$/.test(v)), 'points are whole');
+// Jerry West: 4.01 titles, shared, until Dec 9 2026, when his two undated handovers were dated (B31); four of his own
+// since. Nobody has a shared title now, so the marker is checked on his file as it was (commit 400ea204131's values).
 const westFile = file('Jerry West');
-w.location.hash = 'g=' + westFile;
-for (let i = 0; i < 60 && !(d.querySelector('#titleTiles .tile')); i++) await wait(50);
-await wait(300);
-const sh = d.querySelector('#titleTiles .tipb.sh');
-ok(sh && /^4\.0\*$/.test(sh.textContent.trim()), `Jerry West's titles won read 4.0 with the marker (${sh ? sh.textContent.trim() : 'none'})`);
+const wonTile = async (f) => {
+  w.location.hash = ''; await wait(100);
+  w.location.hash = 'g=' + f;
+  for (let i = 0; i < 60 && !(d.querySelector('#titleTiles .tile')); i++) await wait(50);
+  await wait(300);
+  return [...d.querySelectorAll('#titleTiles .tile')].find((t) => /Titles won/.test(t.textContent));
+};
+const west = readJson(`/gms/g/${westFile}.json`).spells[0];
+const tile = await wonTile(westFile);
+if (Number.isInteger(west.titles_won)) ok(tile && !tile.querySelector('.tipb.sh') && new RegExp(`Titles won\\D*${west.titles_won}(?!\\.)`).test(tile.textContent.replace(/\s+/g, ' ')), `Jerry West's titles won read ${west.titles_won}, whole and unmarked (${tile ? tile.textContent.trim().replace(/\s+/g, ' ') : 'none'})`);
+served.set(`/gms/g/${westFile}-shared.json`, () => {
+  const j = readJson(`/gms/g/${westFile}.json`), half = (from, to, other) => ({ from, to, people: [[other, 0.5], ['Jerry West', 0.5]], why: 'undated handover', source: null });
+  Object.assign(j.spells[0], { titles_won: 4.0061, splits: [half('1982-04-18', '1982-10-29', 'Bill Sharman'), half('2000-04-19', '2000-10-31', 'Mitch Kupchak')] });
+  return j;
+});
+const sh = (await wonTile(westFile + '-shared'))?.querySelector('.tipb.sh');
+ok(sh && /^4\.0\*$/.test(sh.textContent.trim()), `a shared title reads 4.0 with the marker (${sh ? sh.textContent.trim() : 'none'})`);
 if (sh) { tap(sh); ok(!pop().hidden && /Shared credit: 4\.01 titles/.test(pop().textContent), 'its tap explains shared credit'); tap(d.body); }
 
 // salaries (1.1.0): no banner and no "coming" badge; the cost rows, cap management, the log's salary columns, the dated

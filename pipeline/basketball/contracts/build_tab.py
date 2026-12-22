@@ -275,7 +275,7 @@ def year_rows(c):
                     'dead_money': s['dead_money'], 'two_way': s['two_way'], 'tag': s['verification'], 'marker': s.get('marker'),
                     'figure_basis': s.get('figure_basis'), 'sources': s['sources'], 'checked': s.get('as_of') or AS_OF,
                     'note': carried_note(s) or (s['detail'].get('rule_supported') or {}).get('evidence') or (s['detail'].get('hand_checked') or {}).get('fact')
-                    or (s['detail']['note'] if s['detail'].get('espn_dead_money') else None),
+                    or (s['detail']['note'] if s['detail'].get('espn_dead_money') or s['detail'].get('ruling') else None),
                     **({'last_seen': s['detail']['carried_forward']['last_seen']} if s['detail'].get('carried_forward') else {})})
     return out
 
@@ -744,7 +744,8 @@ def player(nba_id, br_id, name, cur):
     first = next((r['season'] for r in h if r['salary'] and r['tag'] not in ('not_available',)), None)
     doc = {'id': nba_id, 'br_id': br_id, 'name': name, 'season': SEASON, 'as_of': AS_OF, 'current': None,
            'years': [], 'team_line': None, 'apron': [], 'extension': None, 'free_agency': None,
-           'dead_money_elsewhere': [{'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'years': year_rows(c)} for c in dead],
+           'dead_money_elsewhere': [{'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'years': year_rows(c),
+                                    **({'why': c['seasons'][0]['detail']['note']} if c['seasons'][0]['detail'].get('ruling') else {})} for c in dead],
            'contracts': contracts_list(nba_id, br_id, cur), 'history': h, 'first_verified_season': first,
            'played': PLAYED.get(br_id, []),
            'dead_money_pending': [{'team': t, 'team_name': LATEST_NAME.get(t), 'short': e['short'], 'reason': e['reason'], 'since': e['since']}
@@ -773,10 +774,18 @@ def player(nba_id, br_id, name, cur):
              'rules': cite(['two_way_excluded'])}]
         doc['extension'] = None if main['type'] == '10-day' else extension(main, br_id, nba_id, sal) if main['type'] not in ('two-way',) else {
             'status': 'not eligible', 'reason': 'a two-way contract cannot be extended'}
+        rl = main.get('ruling')
+        if rl:                                        # B243: a league ruling's own terms, over what the CBA alone would allow
+            doc['ruling'] = {k: rl[k] for k in ('ruled', 'short', 'url', 'sources')}
+            if rl.get('no_trade'):
+                doc['apron'] = [{'text': "He can't be traded, by the NBA's ruling on his contract.", 'rules': [], 'source': rl['url']}] + \
+                    [x for x in doc['apron'] if x['text'].startswith('His team is')]
+            if rl.get('no_return'):
+                doc['extension'] = {'status': 'not eligible', 'reason': "his team can't bring him back, by the NBA's ruling on his contract", 'rules': []}
         if main['seasons'][-1]['season'] == SEASON:
             # the ledger's last signing can be older than this deal (Porter signed with ORL two days after it ends): no rights
             # are stated for a deal whose signing it does not have
-            doc['free_agency'] = {**free_agent(main, br_id), 'team_rights': bird(br_id, main['team']) if known and main['type'] != '10-day' else None}
+            doc['free_agency'] = {**free_agent(main, br_id), 'team_rights': bird(br_id, main['team']) if known and main['type'] != '10-day' and not (rl or {}).get('no_return') else None}
     return doc
 
 

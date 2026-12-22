@@ -85,7 +85,7 @@ def run(pw, width, tag):
         if not bb:
             hov[label] = 'no box'; return
         x = bb['x'] + (pos['x'] if pos else bb['width'] / 2); y = bb['y'] + (pos['y'] if pos else bb['height'] / 2)
-        p.mouse.move(x, y); p.wait_for_timeout(120); p.mouse.move(x + 1, y); p.wait_for_timeout(300)
+        p.mouse.move(x, y); p.wait_for_timeout(120); p.mouse.move(x + 1, y); p.wait_for_timeout(900)
         tip = p.query_selector('#tip')
         vis = tip.is_visible() if tip else False
         txt = (tip.inner_text() if vis else '')[:140].replace('\n', ' | ')
