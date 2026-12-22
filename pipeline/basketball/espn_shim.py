@@ -648,11 +648,14 @@ class Shim:
                 continue
             o = g["away"] if team == g["home"] else g["home"]
             gid = str(g["gid"])
-            for s in x["stints"]:
+
+            def combos(s):
                 five = [self.t.idmap.get(str(a)) for a in s.on.get(team, ())]
                 if None in five or len(five) != 5:
-                    continue
-                for combo in (combinations(sorted(five), n) if n < 5 else [tuple(sorted(five))]):
+                    return ()
+                return combinations(sorted(five), n) if n < 5 else (tuple(sorted(five)),)
+            for s in x["stints"]:
+                for combo in combos(s):
                     u = units.get(combo)
                     if u is None:
                         u = units[combo] = {"sec": 0.0, "team": T.Tally(), "opp": T.Tally(), "g": set()}
@@ -661,6 +664,10 @@ class Shim:
                     u["opp"].add(s.t[o])
                     if s.seconds > 0:
                         u["g"].add(gid)
+            # B204: a possession over a substitution is one possession for a unit that stayed on
+            for combo, (own, opps) in T.unit_repeats(x, team, combos).items():
+                units[combo]["team"]["poss_any"] -= own
+                units[combo]["opp"]["poss_any"] -= opps
         self.memo[key] = units
         return units
 

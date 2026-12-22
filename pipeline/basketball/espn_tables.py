@@ -808,6 +808,9 @@ def _parse(g, fixes=frozenset(), sat=frozenset()):
         that was on the floor for any part of it (`pcred`, `Tally["poss_any"]`). A substitution
         in the middle of a possession credits both sides of it, which is why the NBA's player
         possessions add up to a little more than five times the team's.
+      * `crossed` (B204): the possessions that ran over a substitution, as (offense, stints). `poss_any`
+        is right for one stint; a pair or a five that stayed on through the change is in each of those
+        stints, so adding its stints up counts that possession again (unit_repeats takes it back).
     """
     g = without_repeats(g)                  # B148: a man ESPN's box lists twice is one man
     home, away = g["home"], g["away"]
@@ -857,6 +860,7 @@ def _parse(g, fixes=frozenset(), sat=frozenset()):
     pcred = defaultdict(lambda: [0.0, 0.0])      # espn id -> [offensive poss, defensive poss]
     ptal = defaultdict(lambda: {"team": Tally(), "opp": Tally()})   # by possession (see _flush)
     pall = defaultdict(lambda: [0.0, 0.0])       # possessions he was on the floor for throughout
+    crossed = []                                 # B204: (offense, stints) of a possession over a substitution
     prev_end = {t: set(box_starters.get(t, [])) for t in teams}
     for period in periods:
         on = {t: set(v) for t, v in _starters_for_period(plays, period, team_of, prev_end, box_starters).items()}
@@ -896,6 +900,8 @@ def _parse(g, fixes=frozenset(), sat=frozenset()):
                 pall[a][1] += 1
             for s_ in rec["stints"]:
                 s_.t[team]["poss_any"] += 1
+            if len(rec["stints"]) > 1:
+                crossed.append((team, rec["stints"]))
             _flush(st, rec["players"])
             st["undo"] = rec
             st["last_end"] = clock
@@ -922,6 +928,8 @@ def _parse(g, fixes=frozenset(), sat=frozenset()):
                 pall[a][1] -= 1
             for s_ in rec["stints"]:
                 s_.t[team]["poss_any"] -= 1
+            if len(rec["stints"]) > 1:
+                crossed.remove((team, rec["stints"]))
             for t in teams:
                 st["in_poss"][t] |= rec["players"][t]
                 st["in_all"][t] = rec["all"][t] if st["in_all"][t] is None else (st["in_all"][t] & rec["all"][t])
@@ -1166,7 +1174,7 @@ def _parse(g, fixes=frozenset(), sat=frozenset()):
     return {"stints": stints, "shots": shots, "seconds": dict(sec), "team_of": team_of,
             "pcred": {k: tuple(v) for k, v in pcred.items()}, "ptal": dict(ptal),
             "pall": {k: tuple(v) for k, v in pall.items()}, "unsettled": unsettled,
-            "cands": cands, "offacts": dict(offacts), "sat_teams": sat_teams}
+            "cands": cands, "offacts": dict(offacts), "sat_teams": sat_teams, "crossed": crossed}
 
 
 REPAIR_MARGIN = 1.0     # B158: box minutes a repair must bring a team's men closer by, in all
@@ -1239,6 +1247,27 @@ def parse_game(g):
     pg["sat_out"] = sorted(sat)     # B159: the teams whose substitutions naming a man who did not play read as halves
     del pg["cands"], pg["sat_teams"]
     return pg
+
+
+def unit_repeats(pg, team, combos):
+    """B204 (Dec 2026): the possessions each of a team's units is counted for more than once when its stints'
+    `poss_any` are added up: {unit: [its own offense, the opponent's]}. A possession that runs over a
+    substitution credits every stint it touched; a unit on the floor in k of those stints was on for one
+    possession, not k. `combos(stint)` gives the units on the floor in a stint.
+
+    Found Dec 21 2026: pairs of 2026-27 ran at a pace near 107 where the league's was 98 (Castle and Wembanyama
+    1,331 possessions in 599 minutes, 1,221 by the possessions that ended with them on), so every offensive and
+    defensive rating on the Lineups tab read about 8% low."""
+    out = {}
+    for offense, stints in pg["crossed"]:
+        seen = defaultdict(int)
+        for s in stints:
+            for c in combos(s):
+                seen[c] += 1
+        for c, k in seen.items():
+            if k > 1:
+                out.setdefault(c, [0, 0])[0 if offense == team else 1] += k - 1
+    return out
 
 
 def _copy(t):
