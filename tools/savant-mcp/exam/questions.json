@@ -4765,7 +4765,7 @@
     "ci_low": "tests.0.analytic.ci_low",
     "ci_high": "tests.0.analytic.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "difference": -0.005516,
     "ci_low": -0.007325,
@@ -4813,7 +4813,7 @@
     "ci_low": "slope.ci_low",
     "ci_high": "slope.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "per_period": 0.003897,
     "ci_low": 0.003751,
@@ -4848,7 +4848,7 @@
     }
    },
    "read": "rows",
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": [
     [
      "2004-05",
@@ -4902,7 +4902,7 @@
     "ci_low": "coefficients.1.ci_low",
     "ci_high": "coefficients.1.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "estimate": 0.375909,
     "ci_low": 0.250237,
@@ -4956,7 +4956,7 @@
     "ci_low": "tests.0.analytic.ci_low",
     "ci_high": "tests.0.analytic.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "difference": 0.007127,
     "ci_low": 0.002682,
@@ -5009,7 +5009,7 @@
     "ci_low": "coefficients.1.ci_low",
     "ci_high": "coefficients.1.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "estimate": -0.045301,
     "ci_low": -0.046131,
@@ -5115,7 +5115,7 @@
     "ci_low": "tests.0.analytic.ci_low",
     "ci_high": "tests.0.analytic.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "difference": -0.482197,
     "ci_low": -0.516219,
@@ -5163,7 +5163,7 @@
     "ci_low": "slope.ci_low",
     "ci_high": "slope.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "per_period": 0.013863,
     "ci_low": 0.012858,
@@ -5215,7 +5215,7 @@
     "ci_low": "coefficients.1.ci_low",
     "ci_high": "coefficients.1.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "estimate": 0.015442,
     "ci_low": -0.015502,
@@ -5274,7 +5274,7 @@
     "ci_low": "coefficients.2.ci_low",
     "ci_high": "coefficients.2.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "estimate": -0.079664,
     "ci_low": -0.087023,
@@ -5329,7 +5329,7 @@
     "ci_low": "tests.0.analytic.ci_low",
     "ci_high": "tests.0.analytic.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "difference": 0.113311,
     "ci_low": 0.081866,
@@ -5383,7 +5383,7 @@
     "ci_low": "coefficients.1.ci_low",
     "ci_high": "coefficients.1.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "estimate": -0.000555,
     "ci_low": -0.003365,
@@ -5437,7 +5437,7 @@
     "ci_low": "tests.0.analytic.ci_low",
     "ci_high": "tests.0.analytic.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "difference": -0.00561,
     "ci_low": -0.040097,
@@ -5485,7 +5485,7 @@
     "ci_low": "slope.ci_low",
     "ci_high": "slope.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "per_period": 0.0021,
     "ci_low": 0.001615,
@@ -5535,7 +5535,7 @@
     "ci_low": "coefficients.1.ci_low",
     "ci_high": "coefficients.1.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "estimate": 0.013192,
     "ci_low": -0.005357,
@@ -5588,7 +5588,7 @@
     "ci_low": "tests.0.analytic.ci_low",
     "ci_high": "tests.0.analytic.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "difference": 0.110276,
     "ci_low": -0.185611,
@@ -5642,7 +5642,7 @@
     "ci_low": "coefficients.2.ci_low",
     "ci_high": "coefficients.2.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "estimate": 0.349327,
     "ci_low": 0.306562,
@@ -5696,7 +5696,7 @@
     "ci_low": "tests.0.analytic.ci_low",
     "ci_high": "tests.0.analytic.ci_high"
    },
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": {
     "difference": 5.708657,
     "ci_low": 5.296752,
@@ -5743,7 +5743,7 @@
     }
    },
    "read": "percentile",
-   "tolerance": 1e-06,
+   "tolerance": 0.000001,
    "gold": 99.143836,
    "calls": [
     {
