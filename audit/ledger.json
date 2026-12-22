@@ -1746,25 +1746,6 @@
       ]
     },
     {
-      "id": "NBA GM Savant draft grades (nba.gm_decisions draft rows: turned_out, consensus_rank, at_time_note)",
-      "definition": "A draft class is graded as it turned out only once its first season is over (July 1 after it); before that turned_out is null with turned_out_note 'too early'. A pick past a consensus board is unranked: consensus_rank null, the math keeps the first rank past the board (consensus_rank_math), the row is flagged 'unranked (board lists N)', and its note says so (frozen notes reworded, grades kept).",
-      "covers": "Every draft graded against a consensus board (2008 on); the 2026 class (60 picks)",
-      "inputs": "boards.json (consensus boards), draft rows, projections",
-      "second_calc": "checks_bug_squash_4.py reads each draft's board size from out/boards.json and the ranks in every note: 0 past the board (68 before)",
-      "totals": "2026 class: 0 of 60 with a turned-out grade (60 before, 36 of them exactly 0); 56 picks unranked across all boards, all flagged",
-      "cases": "Darryn Peterson No. 2: at the time +70.7, turned out -371.1 -> too early; Caleb Wilson No. 4 and Kingston Flemings No. 7, both +109.3 at the time (both took the consensus best available: the pick-range average, wave4-questions.md item 7)",
-      "outside": "The 2026 consensus board lists 44 players (boards.json, two sources)",
-      "gate": "None at publish; checks_bug_squash_4.py on a built output",
-      "checks": [
-        "pipeline/basketball/gm/checks_bug_squash_4.py",
-        "pipeline/basketball/gm/grade.py",
-        "pipeline/basketball/gm/consensus.py"
-      ],
-      "bugs": [
-        "B36"
-      ]
-    },
-    {
       "id": "Edge Lab: dollar score (t), score by edge claimed, and cents earned per extra cent claimed",
       "definition": "Dollar score = the mean over bets that won or lost of (1 if the side taken won, else 0) minus the price paid minus Kalshi's taker fee 0.07 x P x (1 - P), in dollars per contract. Its t divides by a standard error grouped by game: sqrt(G/(G-1) x the sum over games of (game total - game bets x mean) squared) / bets. Edge claimed = the arm's probability for the side minus price minus fee when the bet was made, grouped under 3c, 3-5c, 5-8c, 8-12c and 12c+. Cents earned per extra cent claimed = the least-squares slope of the net result on the edge claimed, with a t grouped by game.",
       "covers": "Paper bets on Kalshi NBA player props from Oct 21 2026, per arm; a headline arm over its own run, an experiment from its first game. Voids and unsettled bets are out. Shown on the private /edge page and in the edge-review read; it does not decide graduation.",
