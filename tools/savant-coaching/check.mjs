@@ -109,6 +109,10 @@ const pctText = (p) => (p == null ? '·' : String(p))
 const spanOf = (a, b) => (a === b ? String(a) : `${a}–${b}`)
 const ordered = (groups, metrics) => groups.flatMap((g) => metrics.filter((m) => m.group === g))
 
+// "5/6" on the page: playoff seasons over the seasons they are counted across, which leaves out
+// a season whose playoff field has not all played (B327). Files older than the count have none.
+const playoffYears = (name) => { const c = page.ctx.COACHES[name].career; const n = c.po_n ?? c.seasons; return n ? `${c.po}/${n}` : '—' }
+
 let compared = 0
 const same = (a, b, msg) => { compared++; assert.equal(a, b, msg) }
 const sameDeep = (a, b, msg) => { compared++; assert.deepEqual(a, b, msg) }
@@ -305,6 +309,19 @@ function checkStyleMatch(drawn, name, calls) {
   }
 }
 
+test('B327: the season being played is not a missed playoffs, on the card or the board', () => {
+  const cur = structuredClone(current)
+  const name = Object.keys(cur.coaches).find((n) => cur.coaches[n].career.seasons >= 4)
+  const car = cur.coaches[name].career
+  Object.assign(car, { po: car.seasons - 1, po_n: car.seasons - 1, porate: 100 })
+  const drawn = openPage(data, cur).coach(name)
+  assert.equal(strip(drawn).get('PLAYOFF YEARS'), `${car.po}/${car.seasons - 1}`)
+  // his first season, still being played: no rate to show, and no 0/0
+  Object.assign(car, { po: 0, po_n: 0, porate: null })
+  assert.equal(strip(openPage(data, cur).coach(name)).get('PLAYOFF YEARS'), '—')
+  assert.ok(html.includes("c.porate.toFixed(0)+'% ('+poOf(c)+')'"), 'the Playoff rate board prints the same count')
+})
+
 test('every head coach: what the page draws is what the files hold', () => {
   const rules = meta.rules
   const names = Object.keys(plain(page.ctx.COACHES))
@@ -323,7 +340,7 @@ test('every head coach: what the page draws is what the files hold', () => {
     same(st.get('RECORD'), `${h.w}–${h.l}${h.t ? `–${h.t}` : ''}`, `${name}: record`)
     same(st.get('WIN %'), h.winpct == null ? '—' : `${h.winpct.toFixed(1)}%`, `${name}: win %`)
     same(st.get('PLAYOFFS'), `${h.pw}–${h.pl}`, `${name}: playoff record`)
-    same(st.get('PLAYOFF YEARS'), `${h.po}/${h.seasons}`, `${name}: playoff years`)
+    same(st.get('PLAYOFF YEARS'), playoffYears(name), `${name}: playoff years`)
     same(st.get('WINS VS EXPECTED'), h.waa == null ? undefined : fmt('sgn1', h.waa), `${name}: wins vs expected`)
 
     // The badges.
@@ -601,7 +618,7 @@ test('every Leaders board is the page\'s: its ten as drawn, and the rest in the 
       const v = b.kind === 'unit' ? units[r.unit].m[b.key] : coaches[r.name].career[b.key]
       same(r.value, v, `${where} ${r.name}: value`)
       const c = b.kind === 'unit' ? null : coaches[r.name].career
-      const printed = { w: () => `${c.w}–${c.l}`, porate: () => `${c.porate.toFixed(0)}% (${c.po}/${c.seasons})`, sec_play: () => `${c.sec_play.toFixed(1)}s`, d4_lost_g: () => `${c.d4_lost_g.toFixed(2)} WP/g` }[b.key]
+      const printed = { w: () => `${c.w}–${c.l}`, porate: () => `${c.porate.toFixed(0)}% (${playoffYears(r.name)})`, sec_play: () => `${c.sec_play.toFixed(1)}s`, d4_lost_g: () => `${c.d4_lost_g.toFixed(2)} WP/g` }[b.key]
       same(r.display, printed ? printed() : fmt(b.kind === 'unit' ? 'pct1' : 'sgn1', v), `${where} ${r.name}: as printed`)
       if (b.kind === 'unit') same(r.sure, units[r.unit].sure !== false, `${where} ${r.name}: confirmed`)
       rows++

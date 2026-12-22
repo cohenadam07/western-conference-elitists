@@ -451,6 +451,15 @@ def _people(raw):
     return out
 
 
+def name_parts(raw, men, overall):
+    """Each man's part of the season when the name cell gives it after his name and the parts add up to the season's
+    record: Purdue Fort Wayne's 2004-05, "Doug Noll (3–13)<br>[[Joe Pechota]] (4–9)", overall 7–22. Else None."""
+    parts = [(int(a), int(b)) for a, b in re.findall(r"\(\s*(\d{1,3})\s*[–\-]\s*(\d{1,3})\s*\)", (raw or "").replace("&ndash;", "–"))]
+    if len(parts) != men or men < 2 or overall != (sum(a for a, _ in parts), sum(b for _, b in parts)):
+        return None
+    return parts
+
+
 def _is_team(name, team):
     tw = {w.lower() for w in re.findall(r"[A-Za-z]+", team or "")}
     nw = {w.lower() for w in re.findall(r"[A-Za-z]+", name or "")}
@@ -569,7 +578,7 @@ def parse_yearly(wt, src, team=None):
                 # Krzyzewski and Pete Gaudet): each man takes his, in order, when the men and the records are as many
                 parts = [wl(x) for x in re.split(r"<br\s*/?>", ov, flags=re.I) if plain(x).strip()]
                 if many or len(parts) != len(ppl) or any(a is None or b is None for a, b in parts):
-                    parts = [(None, None)] * len(ppl)
+                    parts = (None if many else name_parts(kw.get("name", ""), len(ppl), (w, l_))) or [(None, None)] * len(ppl)
                 for (n, t, it), (pw, pl) in zip(ppl, parts):
                     row = dict(season=ss, coach=n, coach_title=t, w=pw, l=pl, interim=it, record_text=plain(ov), split=True,
                                source_url=src, how="yearly_record")
@@ -907,6 +916,27 @@ def table_records_check(seasons, cl2, exp):
     return out
 
 
+LINKED_SEASON = re.compile(r"[\s']*\[\[\s*(\d{4}\s*[–\-—]\s*\d{2,4})\b[^\]|]*\|")
+
+
+def linked_season(raw):
+    """The season a table's season cell links to, "1907-08" for "[[1907–08 Oklahoma Sooners men's basketball team|1908–09]]"."""
+    m = LINKED_SEASON.match(raw or "")
+    return season_of(m.group(1))[0] if m else None
+
+
+def by_the_link(rows):
+    """A season label typed twice in one table: the row whose link names another season, one no row of the table has,
+    is that season's. Oklahoma's list labels its first two seasons 1908–09; the first links the 1907–08 team's
+    article and is David Hall's 4-3, the second is Bennie Owen's 3-3. Takes each row's "link" away."""
+    links = [r.pop("link", None) for r in rows]
+    have = [r["season"] for r in rows]
+    for r, to in zip(rows, links):
+        if to and to != r["season"] and have.count(r["season"]) > 1 and to not in have and links.count(to) == 1:
+            r["season"] = to
+    return rows
+
+
 def parse_tables(wt, src):
     season_rows, coach_rows = [], []
     for header, grid in wikitables(wt):
@@ -932,6 +962,7 @@ def parse_tables(wt, src):
         ct = _col(header, "tenure", "years active", "term")
         cy = _col(header, "years", "seasons", "yrs")
         hdr_season = cs is not None and plain(header[cs]).lower().startswith("season")
+        first = len(season_rows)
         for r in grid:
             if len(r) <= cc:
                 continue
@@ -951,7 +982,7 @@ def parse_tables(wt, src):
                 if ss and SEASON_RX.search(plain(r[cs])):
                     if (seasons_spanned(r[cs]) or 1) > 1:
                         w = l_ = None               # B170: as in parse_yearly
-                    row = dict(season=ss, coach=nm, coach_title=first_link(raw), w=w, l=l_, interim=is_interim(raw), source_url=src, how="table")
+                    row = dict(season=ss, coach=nm, coach_title=first_link(raw), w=w, l=l_, interim=is_interim(raw), source_url=src, how="table", link=linked_season(r[cs]))
                     if not sure:
                         row["unconfirmed"] = True
                     season_rows.append(row)
@@ -994,6 +1025,7 @@ def parse_tables(wt, src):
                     yy = plain(r[cn_])
                     n = int(yy) if yy.isdigit() else None
                 coach_rows.append(dict(coach=nm, coach_title=first_link(raw), frm=a, to=b, w=w, l=l_, seasons=n, interim=is_interim(raw), source_url=src))
+        by_the_link(season_rows[first:])
     return season_rows, coach_rows
 
 

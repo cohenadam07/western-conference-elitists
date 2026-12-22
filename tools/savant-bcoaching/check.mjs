@@ -131,6 +131,13 @@ test('the rotation and timeout habits recount from the Data Room tables, every c
   for (const season of [...new Set(Object.values(pages).flatMap((p) => p.seasons.map((s) => s.season)))].filter((s) => s >= '2002-03').sort()) {
     const stints = group(rowsOf('stints', season), (s) => s.gid)
     const runs = group(rowsOf('decisions', season).filter((d) => d.kind === 'run_against' && +d.b > 7), (d) => `${d.gid} ${d.team}`)
+    // On a game night the stints file goes up once the slate is all in (cloud_run.sh), so until then
+    // tonight's games are on the page and not in the table. A team with one waits for that file; a
+    // game missing from any night the table already covers is still a failure.
+    const slate = rowsOf('games', season).filter((g) => g.type === 'RS' && g.stints_ok)
+    const newest = slate.filter((g) => stints.has(g.gid)).reduce((d, g) => (g.date > d ? g.date : d), '')
+    const waiting = new Set(slate.filter((g) => !stints.has(g.gid) && g.date > newest).map((g) => g.team))
+    assert.ok(!waiting.size || season === index.meta.current, `${season}: a finished season is missing stints`)
     const tally = new Map()
     const add = (who, key, v) => { const k = `${who} ${key}`, t = tally.get(k) || [0, 0]; tally.set(k, [t[0] + v, t[1] + 1]) }
     for (const g of rowsOf('games', season)) {
@@ -152,6 +159,7 @@ test('the rotation and timeout habits recount from the Data Room tables, every c
       if (close) add(who, 'late_swaps', swaps)
     }
     for (const [id, p] of Object.entries(pages)) for (const s of p.seasons) if (s.season === season) for (const key of HABITS) {
+      if (waiting.has(s.team) && key !== 'run_answer') continue
       const t = tally.get(`${s.team} ${id} ${key}`), got = s.values[key]
       if (!t) { assert.equal(got, undefined, `${id} ${season} ${key}: a value with no games`); continue }
       assert.ok(got && got[1] === t[1] && Math.abs(got[0] - t[0] / t[1]) < 0.0002, `${id} ${season} ${s.team} ${key}: page ${got}, tables ${t[0] / t[1]} over ${t[1]}`)
@@ -246,6 +254,49 @@ test('the page script parses and still ends by starting itself', async () => {
   assert.ok(/\binit\(\);\s*$/.test(src))
   assert.doesNotThrow(() => new Function(src))
   for (const f of ['renderRotation', 'renderPairs', 'renderQuadrant', 'renderMVI', 'renderManagement', 'renderSplits', 'renderDevelopment', 'renderStaff', 'openTree']) assert.ok(src.includes(`function ${f}(`), f)
+})
+
+// B287: Bernie Bickerstaff left Denver 13 games into 1996-97 and finished it in Washington. The picker found a season by its
+// year alone, so Washington's row opened Denver. Every season row of every coach has to open itself.
+test('every season in the picker opens its own row, two teams in one season too', async () => {
+  const html = readFileSync(path.join(PUB, 'basketball-coaching-savant.html'), 'utf8')
+  const cut = (a, b) => { const i = html.indexOf(a); assert.ok(i >= 0, a); return html.slice(i, html.indexOf(b, i)) }
+  const src = cut('async function openCoach', 'const liveMode') + cut('function careerRows', 'function peakOf') + (html.includes('const keyOf') ? cut('const keyOf', 'async function openCoach') : '')
+  const run = new Function('page', `const state = {}, TABS = [['overview']], cmp = [], BASE = ''; let COACH = page
+    const el = { style: {} }, document = { body: { dataset: {} }, getElementById: () => el }, window = { scrollTo() {}, scrollY: 0 }
+    const location = { hash: '' }, history = { replaceState: (a, b, h) => { location.hash = h } }, syncTabs = () => {}, renderCoach = () => {}
+    ${src}
+    return { open: async (h) => { await openCoach(COACH.id, h); return modeRow() }, pick: (k) => { pickSeason(k); return [location.hash.slice(1), modeRow()] }, rows: careerRows }`)
+  let two = 0
+  for (const p of Object.values(pages)) {
+    const page = run(p), season = (s) => [s.season, s.team, s.w, s.l]
+    for (const r of page.rows()) {
+      if (!r.has) continue
+      const s = p.seasons.find((x) => x.season === r.season && x.team === r.team)
+      const [hash, picked] = page.pick(r.key ?? r.season)
+      assert.deepEqual(season(picked), season(s), `${p.name} ${r.season} ${r.team}: the chart and the picker`)
+      assert.deepEqual(season(await page.open(hash)), season(s), `${p.name} ${r.season} ${r.team}: its link`)
+    }
+    if (new Set(p.seasons.map((s) => s.season)).size < p.seasons.length) two++
+    // a link from before, with the season alone, still opens the season it did
+    for (const s of p.seasons) assert.equal((await page.open(`c=${p.id}&season=${s.season}`)).season, s.season)
+  }
+  assert.ok(two >= 1, 'no coach with two teams in a season to try')
+})
+
+// B288 and B330: what a row says when its number is not only his, and when a man's games are short of what he played
+test('a shared season and a season with games missing say so', () => {
+  const html = readFileSync(path.join(PUB, 'basketball-coaching-savant.html'), 'utf8')
+  const cut = (a, b) => { const i = html.indexOf(a); assert.ok(i >= 0, a); return html.slice(i, html.indexOf(b, i)) }
+  const s = { key: 'defl', label: 'Deflections', kind: 'much', thr: 41 }, v = { v: 14.14, n: 43, pct: 60 }
+  const row = new Function('esc', 'miss', 'gradeColor', 'muchColor', 'tipAttr', 'statTip', 'fmt', 'pnumAt', 'dotsHTML', 'statBtn', 'liveMode', 'COACH',
+    cut('const rowTag', '// compare: the way') + 'return rowHTML')((x) => x, ...Array(11).fill(() => ''))
+  assert.match(row(s, v, { whole_team: ['defl'] }), /the team's whole season/)
+  assert.doesNotMatch(row(s, v, { whole_team: [] }), /whole season/)
+  assert.doesNotMatch(row(s, v, null), /whole season/)
+  const games = new Function(cut('const gamesRead', 'const clockAt') + 'return gamesRead')()
+  assert.equal(games(68, { g: 82, rotation: { games: 69 } }), '68 of the 69 games we can read (82 played)')
+  assert.equal(games(68, { g: 82, rotation: { games: 82 } }), '68 games')
 })
 
 // Adam, Dec 21 2026: a pop-up opens once the pointer has stayed a little, never on the way past.

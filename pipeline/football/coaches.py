@@ -259,23 +259,38 @@ def load_base():
         return json.load(f)
 
 
-def career_of(ss):
+def unsettled_season(g):
+    """The season whose playoff field is not all in the results yet, or None. `g` is the whole
+    schedule, played or not.
+
+    A coach reads as a playoff coach once his team has played a playoff game, and the last of
+    the field to play one are the clubs with a week off, in the divisional round. Until those
+    four games are in, a season without a playoff game is not a season that missed (B327)."""
+    yr = int(g.season.max())
+    div = g[(g.season == yr) & (g.game_type == 'DIV')]
+    done = len(div) == 4 and div.home_score.notna().all() and div.away_score.notna().all()
+    return None if done else yr
+
+
+def career_of(ss, unsettled=None):
     tot = dict(g=0, w=0, l=0, t=0, pw=0, pl=0, sb=0, po=0, exp_w=0.0, waa=0.0,
                cover=0.0, atsn=0, mov=0.0)
     for s in ss:
         tot['g'] += s['g']; tot['w'] += s['w']; tot['l'] += s['l']; tot['t'] += s['t']
         tot['pw'] += s['pw']; tot['pl'] += s['pl']; tot['sb'] += s['sb']
-        if s['best'] > 0:
+        if s['best'] > 0 and s['season'] != unsettled:
             tot['po'] += 1
         if 'waa' in s:
             tot['waa'] += s['waa']; tot['exp_w'] += s['exp_w']
             tot['mov'] += s['mov_oe'] * s['g']; tot['atsn'] += s['g']
     wl = tot['w'] + tot['l'] + tot['t']
+    po_n = sum(1 for s in ss if s['season'] != unsettled)
     career = dict(
         seasons=len(ss), g=tot['g'], w=tot['w'], l=tot['l'], t=tot['t'],
         winpct=rnd(100.0 * (tot['w'] + 0.5 * tot['t']) / wl, 1) if wl else None,
         pw=tot['pw'], pl=tot['pl'], sb=tot['sb'], po=tot['po'],
-        porate=rnd(100.0 * tot['po'] / len(ss), 1),
+        # the seasons the playoff rate is taken over: every one whose field is settled
+        po_n=po_n, porate=rnd(100.0 * tot['po'] / po_n, 1) if po_n else None,
         waa=rnd(tot['waa'], 2),
         mov_oe=rnd(tot['mov'] / tot['atsn'], 2) if tot['atsn'] else None,
         first=ss[0]['season'], last=ss[-1]['season'],
@@ -328,6 +343,7 @@ def main():
     g = pd.read_csv(os.path.join(RAW, 'schedules.csv'), low_memory=False)
     g = fix_head_coaches(g)
     last = max(max(SEASONS), current_season())
+    unsettled = unsettled_season(g[g.season <= last])
     g = g[g.home_score.notna() & g.away_score.notna() & (g.season <= last)]
     pwin = spread_win_curve(g[g.spread_line.notna()])
     recs = build_records(g, pwin)
@@ -408,7 +424,7 @@ def main():
     out_coaches = {}
     for coach, d in coaches.items():
         out_coaches[coach] = dict(name=coach, seasons=d['seasons'],
-                                  career=career_of(d['seasons']), tree=TREE.get(coach))
+                                  career=career_of(d['seasons'], unsettled), tree=TREE.get(coach))
 
     callers = build_identity(units, TREE)
     for c in callers.values():

@@ -10,6 +10,9 @@ B77: nba.games.nba_gid was empty for 322 of 2026-27's 410 games. The ids come fr
 B76: nba.player_game_onoff had a null game_id for the neutral-site games (five a season in 2024-25 and 2025-26). The
      NBA logs them with both teams as visitors, so process.nba_game_index found no home row and the ESPN game, its
      stints and its on/off rows never got the NBA's id.
+B152: none of the 37 play-in games of 2019-20 to 2025-26 had nba_gid in nba.games, though every playoff game did:
+     process.nba_game_index read the regular-season and playoff logs only. On the Mac's processed seasons the new
+     index gives all 37 the play-in log's game (same date, same two teams) and changes no other game's id.
 """
 import gzip
 import json
@@ -216,6 +219,150 @@ class Gate(unittest.TestCase):
                 self.assertEqual((df, req), (None, required), where)
             os.remove(m)
             self.assertEqual(RL.game_log(SEASON)[0::2], (None, True))
+
+
+# B152's hand-checked cases: the NBA's play-in log (engine cache, Dec 19 2026) and the ESPN game the Mac processed.
+# The scores are the published results: Portland 126-122 Memphis (Aug 15 2020, the bubble), Golden State 121-116
+# Memphis (Apr 15 2025), Miami 123-114 at Atlanta (Apr 18 2025), Charlotte 127-126 Miami (Apr 14 2026).
+PLAYIN = {"2019-20": [("0051900111", "2020-08-15", 1610612757, "POR", "POR vs. MEM", "W", 126, 4),
+                      ("0051900111", "2020-08-15", 1610612763, "MEM", "MEM @ POR", "L", 122, -4)],
+          "2024-25": [("0052400121", "2025-04-15", 1610612763, "MEM", "MEM @ GSW", "L", 116, -5),
+                      ("0052400121", "2025-04-15", 1610612744, "GSW", "GSW vs. MEM", "W", 121, 5),
+                      ("0052400201", "2025-04-18", 1610612737, "ATL", "ATL vs. MIA", "L", 114, -9),
+                      ("0052400201", "2025-04-18", 1610612748, "MIA", "MIA @ ATL", "W", 123, 9)],
+          "2025-26": [("0052500111", "2026-04-14", 1610612748, "MIA", "MIA @ CHA", "L", 126, -1),
+                      ("0052500111", "2026-04-14", 1610612766, "CHA", "CHA vs. MIA", "W", 127, 1)]}
+ESPN = [("2019-20", "401236333", "2020-08-15", "POR", "MEM", "0051900111"), ("2024-25", "401766459", "2025-04-15", "GSW", "MEM", "0052400121"),
+        ("2024-25", "401766462", "2025-04-18", "ATL", "MIA", "0052400201"), ("2025-26", "401866755", "2026-04-14", "CHA", "MIA", "0052500111")]
+
+
+def real_frame(rows):
+    return pd.DataFrame([dict(TEAM_ID=t, TEAM_ABBREVIATION=a, GAME_ID=g, GAME_DATE=d, MATCHUP=m, WL=wl, PTS=pts, PLUS_MINUS=pm)
+                         for g, d, t, a, m, wl, pts, pm in rows])
+
+
+class Cache:
+    """An engine cache holding only the play-in logs above (the Mac, no upload)."""
+
+    def __enter__(self):
+        import savant_engine as E
+        import process as P
+        import registry as RG
+        self.savant = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.savant, "cache"))
+        for season, rows in PLAYIN.items():
+            key = E._key("LeagueGameLog", dict(season=season, season_type_all_star="PlayIn", player_or_team_abbreviation="T"), 0)
+            real_frame(rows).to_json(os.path.join(self.savant, "cache", key + ".json"))
+        self.up = os.environ.pop("BCS_NBA_TABLES", None)
+        self.mods, self.was = (RG, P), (RG.SAVANT, P.SAVANT)
+        RG.SAVANT = P.SAVANT = self.savant
+        return self
+
+    def __exit__(self, *exc):
+        (RG, P), (RG.SAVANT, P.SAVANT) = self.mods, self.was
+        if self.up is not None:
+            os.environ["BCS_NBA_TABLES"] = self.up
+
+
+class B152(unittest.TestCase):
+    def test_the_play_in_log_is_indexed(self):
+        with Env() as env:
+            _, P = env.mods
+            ix = P.nba_game_index(SEASON)
+        self.assertEqual(ix[("2027-04-14", "BOS")], ("0052600101", "PlayIn", "NYK"))
+
+    def test_four_real_play_in_games_get_the_nbas_id(self):
+        with Cache() as c:
+            _, P = c.mods
+            for season, gid, date, home, away, want in ESPN:
+                for h, a in ((home, away), (away, home)):
+                    g = [dict(gid=gid, date=date, home=h, away=a, stype=5)]
+                    self.assertEqual(P.join_nba_ids(g, P.nba_game_index(season)), 1, (season, gid))
+                    self.assertEqual(g[0]["nba_gid"], want, (season, gid))
+
+    def test_a_regular_season_game_between_the_same_teams_keeps_its_own(self):
+        with Env() as env:
+            _, P = env.mods
+            ix = P.nba_game_index(SEASON)
+            g = [dict(gid="401", date="2026-10-20", home="NYK", away="BOS"), dict(gid="499", date="2027-04-14", home="BOS", away="NYK")]
+            self.assertEqual(P.join_nba_ids(g, ix), 2)
+        self.assertEqual([x["nba_gid"] for x in g], ["0022600001", "0052600101"])
+
+    def test_the_processing_fingerprint_moves(self):
+        import inspect
+        import process as P
+        self.assertIn('"PlayIn"', inspect.getsource(P.nba_game_index))
+        self.assertIn("nba_game_index", inspect.getsource(P.parser_version))     # every season is processed again
+
+    def test_the_data_room_note_says_play_in_games_carry_the_id(self):
+        src = open(os.path.join(HERE, "..", "..", "dataroom", "analysis_tables.mjs")).read()
+        self.assertNotIn("Play-in games have no nba_gid", src)
+        self.assertIn("Play-in games carry nba_gid from 2019-20", src)
+
+
+PI_LOG = [("0052600101", "2027-04-14", "BOS", "BOS vs. NYK", "W", 101, 3), ("0052600101", "2027-04-14", "NYK", "NYK @ BOS", "L", 98, -3)]
+PI_ROWS = [["404", "0052600101", "2027-04-14", "PI", "BOS", True], ["404", "0052600101", "2027-04-14", "PI", "NYK", False]]
+
+
+class GateB152(Gate):
+    """The gate holds play-in (and playoff) games to their own logs where the refresh found them (other_logs)."""
+
+    def check(self, games=GOOD + PI_ROWS, stints=SGOOD + [["404", "0052600101", 1]], log=True, required=True, others=True):
+        return __import__("refresh_live").nba_gids_check(table(games, GCOLS), table(stints, SCOLS), log_frame(ROWS) if log else None,
+                                                    required, {"PI": log_frame(PI_LOG)} if others else {})
+
+    def test_a_play_in_game_without_its_id_fails(self):
+        g = self.edit(self.edit(GOOD + PI_ROWS, 6, "nba_gid", None), 7, "nba_gid", None)
+        p = self.check(g, stints=SGOOD + [["404", None, 1]])[0]
+        self.assertIn("1 play-in game(s) through 2027-04-14 without the NBA's id: 2027-04-14 404", " ".join(p))
+        self.assertEqual(self.check(g, stints=SGOOD + [["404", None, 1]], others=False)[0], [], "no play-in log yet: not required")
+
+    def test_another_games_id_on_a_play_in_game_fails(self):
+        g = self.edit(self.edit(GOOD + PI_ROWS, 6, "nba_gid", "0052600102"), 7, "nba_gid", "0052600102")
+        p = " ".join(self.check(g, stints=SGOOD + [["404", "0052600102", 1]])[0])
+        self.assertIn("play-in id(s) that are another game in the NBA's log: 0052600102 on 2027-04-14 BOS/NYK is not in the NBA's log", p)
+
+    def test_the_same_days_other_play_in_game_fails(self):
+        log = PI_LOG + [("0052600102", "2027-04-14", "DEN", "DEN vs. IND", "W", 110, 6), ("0052600102", "2027-04-14", "IND", "IND @ DEN", "L", 104, -6)]
+        g = self.edit(self.edit(GOOD + PI_ROWS, 6, "nba_gid", "0052600102"), 7, "nba_gid", "0052600102")
+        p = __import__("refresh_live").nba_gids_check(table(g, GCOLS), table(SGOOD + [["404", "0052600102", 1]], SCOLS), log_frame(ROWS), True,
+                                                      {"PI": log_frame(log)})[0]
+        self.assertIn("0052600102 on 2027-04-14 BOS/NYK is 2027-04-14 DEN/IND in the NBA's log", " ".join(p))
+
+    def test_a_play_in_game_after_the_log_is_not_held_to_it(self):
+        g = GOOD + PI_ROWS + [["405", None, "2027-04-16", "PI", "NYK", True], ["405", None, "2027-04-16", "PI", "DEN", False]]
+        self.assertEqual(self.check(g, stints=SGOOD + [["404", "0052600101", 1], ["405", None, 1]]), ([], []))
+
+    def test_a_playoff_log_holds_playoff_games(self):
+        po = [("0042600101", "2027-04-20", "BOS", "BOS vs. NYK", "W", 99, 1), ("0042600101", "2027-04-20", "NYK", "NYK @ BOS", "L", 98, -1)]
+        g = GOOD + [["406", None, "2027-04-20", "PO", "BOS", True], ["406", None, "2027-04-20", "PO", "NYK", False]]
+        p = __import__("refresh_live").nba_gids_check(table(g, GCOLS), table(SGOOD + [["406", None, 1]], SCOLS), log_frame(ROWS), True,
+                                                      {"PO": log_frame(po)})[0]
+        self.assertIn("1 playoff game(s) through 2027-04-20 without the NBA's id: 2027-04-20 406", " ".join(p))
+
+    def test_other_logs_reads_the_upload_and_the_cache(self):
+        import refresh_live as RL
+        import savant_engine as E
+        with Env() as env:
+            m = os.path.join(env.upload, "manifest.json")
+            self.assertEqual(RL.other_logs(SEASON), {}, "the manifest names no play-in log")
+            pkey = E._key("LeagueGameLog", dict(season=SEASON, season_type_all_star="PlayIn", player_or_team_abbreviation="T"), 0)
+            man = json.load(open(m))
+            man["game_log"]["PlayIn"] = {"key": pkey, "games": 1, "through": "2027-04-14"}
+            json.dump(man, open(m, "w"))
+            got = RL.other_logs(SEASON)
+            self.assertEqual((sorted(got), len(got["PI"])), (["PI"], 2))
+            self.assertEqual(RL.other_logs("2025-26"), {}, "an upload of another season")
+        with Cache():
+            got = RL.other_logs("2024-25")
+            self.assertEqual((sorted(got), len(got["PI"])), (["PI"], 4))
+
+    def test_the_refresh_passes_them_to_the_gate(self):
+        import inspect
+        import refresh_live as RL
+        src = inspect.getsource(RL.check_data_room)
+        self.assertIn("others = other_logs(season)", src)
+        self.assertIn('f"{season}.json.gz"), log_df, required, others)', src)
 
 
 if __name__ == "__main__":
