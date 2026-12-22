@@ -13,7 +13,8 @@ Writes raw/rankings.json:
              "P4P_M": {"champion": null, "ranked": [...]}, ...}}
 
 Names, not ids — build.py matches them to ufcstats fighters. If the fetch or parse fails,
-the previous file is kept.
+the previous file is kept. A division whose table is missing, or has a row we can't read, keeps its
+previous list: a champion we can't read is not a vacant title.
 """
 import json, os, re
 from datetime import datetime
@@ -41,8 +42,22 @@ def clean_name(s):
     return s.replace("'''", '').strip()
 
 
+RANK = re.compile(r'(?:\{\{Tooltip\|(IC|C)\|[^}]*\}\}|(IC|C)|(\d+))')
+
+
+def rank_of(cell):
+    """A rank cell's text -> 'C', 'IC' or the number; None when it can't be read. Written several ways on the page:
+    {{Tooltip|C|Champion}}, a plain C or 7."""
+    cell = re.sub(r"^(?:\s*[\w-]+\s*=\s*(?:\"[^\"]*\"|[^\s|\"]+))+\s*\|(?!\|)", '', cell)     # style="..." |
+    m = RANK.fullmatch(cell.replace("'''", '').strip())
+    if not m:
+        return None
+    return m.group(1) or m.group(2) or int(m.group(3))
+
+
 def parse(wikitext):
-    lists = {}
+    """(release date, {division: its list}, {division: why its table can't be trusted})."""
+    lists, unread = {}, {}
     released = None
     m = re.search(r'Rankings released on ([A-Z][a-z]+ \d{1,2}, \d{4})', wikitext)
     if m:
@@ -66,9 +81,14 @@ def parse(wikitext):
             continue
         body = body[tbl:body.find('|}', tbl)]
         champion, interim, ranked = None, None, []
+        unread.pop(key, None)                    # the page can carry two sets of lists: the last one is the one kept
         for row in body.split('|-'):
-            m = re.search(r'^\s*!\s*(?:style="[^"]*"\s*\|\s*)?(\{\{Tooltip\|(C|IC)\|[^}]*\}\}|\d+)\s*$', row, flags=re.M)
-            if not m:
+            heads = [ln.strip()[1:] for ln in row.splitlines() if ln.strip().startswith('!')]
+            if len(heads) != 1:                  # a column header row has many; the tail of a split row has none
+                continue
+            tag = rank_of(heads[0])
+            if tag is None:
+                unread[key] = f'rank cell not read: {heads[0].strip()!r}'
                 continue
             # the name is the first cell after the flag cell; linked or plain text
             name = None
@@ -78,17 +98,31 @@ def parse(wikitext):
                     name = clean_name(line.lstrip('|').strip())
                     break
             if not name:
+                unread[key] = f'no name beside rank {tag}'
                 continue
-            tag = m.group(2) or m.group(1)
             if tag == 'C':
-                champion = name
+                champion = None if 'vacant' in name.lower() else name
             elif tag == 'IC':
                 interim = name
             else:
-                ranked.append((int(tag), name))
+                ranked.append((tag, name))
         ranked.sort()
         lists[key] = {'champion': champion, 'interim': interim, 'ranked': [n for _, n in ranked]}
-    return released, lists
+    return released, lists, unread
+
+
+def hold(lists, unread, was):
+    """A division whose table had a row we couldn't read, or that is on file and not on the page this time, keeps
+    the list on file. Only a table we read in full can say a title is vacant."""
+    unread = {**{k: 'its table is not on the page' for k in (was.get('lists') or {}) if k not in lists}, **unread}
+    for key, why in unread.items():
+        old = (was.get('lists') or {}).get(key)
+        if old:
+            lists[key] = old
+        else:
+            lists.pop(key, None)
+        print(f'rankings: {key} {"keeps its previous list" if old else "left out"}: {why}')
+    return lists
 
 
 def main():
@@ -100,7 +134,9 @@ def main():
                 time.sleep(20 * (attempt + 1)); continue
             break
         r.raise_for_status()
-        released, lists = parse(r.json()['parse']['wikitext'])
+        released, lists, unread = parse(r.json()['parse']['wikitext'])
+        was = json.load(open(PATH)) if os.path.exists(PATH) else {}
+        hold(lists, unread, was)
     except Exception as e:  # noqa
         print('rankings: fetch/parse failed, keeping previous file:', e)
         return
