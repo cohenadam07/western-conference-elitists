@@ -31,6 +31,7 @@ sys.path.insert(0, HERE)
 
 import savant_engine as E  # noqa: E402
 import espn_shim as SH  # noqa: E402
+import ext_config as XC  # noqa: E402
 import ext_engine as XE  # noqa: E402
 import ext_fetch as XF  # noqa: E402
 import ext_files as XFL  # noqa: E402
@@ -86,8 +87,16 @@ def build_season(season, archive_players, seed, public, log=print):
     del XF.MISSES[:]
     got = XE.apply_all(season, players, live=False, shots_agg=shots, pbp_counts=pbp, br_rows=br,
                        log=lambda *_: None)
+    why = dict(BSC.WHY.get(season) or {})            # a failed ball-screen check says so
+    ratio = XE.drives_ratio(XF.track("Drives", None, season), rows)
+    if ratio and abs(ratio - 1) > 0.05:              # B401: another count of his drives than the card's drive rate
+        log(f"  {season}: the drives table holds {ratio:.2f} for each drive on the card; what came of them is left out")
+        why.update({k: XC.drives_why(season, ratio) for k in XC.DRIVE_ENDS if (k, season) not in XC.LEFT_OUT})
+        for p in players:
+            for k in XC.DRIVE_ENDS:
+                p["m"].pop(k, None)
     vals, panels = XFL.split(players)
-    doc = XFL.season_doc(season, vals, ["season"], why=BSC.WHY.get(season))   # a failed ball-screen check says so
+    doc = XFL.season_doc(season, vals, ["season"], why=why)
     # stats only the Mac makes (mtchc, mhunt) keep their published values; B84
     drop = XFL.allowed_drops(season)                 # EXT_GUARD_ALLOW: blanked on purpose
     roster = [p["id"] for p in players]

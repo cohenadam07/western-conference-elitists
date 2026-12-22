@@ -18,7 +18,7 @@
 # No schedule: code changes only when someone pushes it. A pull request shows the result on itself; a push to main
 # checks in with the Control Room (red the first time a test fails). A run by hand on another branch does not: the
 # Control Room takes check-ins from main only, and a refused one would page the phone as if the site were down.
-#     Same check locally: npm run check:bug-squash
+#     Same check locally: npm run check:bug-squash, then check:control-room, check:seo and the steps under them, one at a time
 name: Bug checks
 
 on:
@@ -31,8 +31,12 @@ on:
       - 'pipeline/**/*.py'
       - 'pipeline/**/*.js'
       - 'pipeline/**/*.mjs'
+      - 'pipeline/**/*.sh'            # the Data Room's publish script, which two suites run dry (B411)
+      - 'audit/**'                    # the Stat Ledger (B411)
       - 'pipeline/basketball/coaching/fixtures/**'
       - 'public/*.html'
+      - 'index.html'
+      - 'vercel.json'                 # the site's addresses (B407: check:seo reads them)
       - 'public/*.js'                 # B47's public/savant-ww.js
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
@@ -52,8 +56,12 @@ on:
       - 'pipeline/**/*.py'
       - 'pipeline/**/*.js'
       - 'pipeline/**/*.mjs'
+      - 'pipeline/**/*.sh'            # the Data Room's publish script, which two suites run dry (B411)
+      - 'audit/**'                    # the Stat Ledger (B411)
       - 'pipeline/basketball/coaching/fixtures/**'
       - 'public/*.html'
+      - 'index.html'
+      - 'vercel.json'                 # the site's addresses (B407: check:seo reads them)
       - 'public/*.js'                 # B47's public/savant-ww.js
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
@@ -76,10 +84,8 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    # 35, not 20 (B153, Dec 19 2026): dataroom_stale.mjs runs the real NBA and UFC plans, which fetch published
-    # files from the releases. In three runs on Dec 19 those two tests took 33 s, 5 min and 14 min, and the third run
-    # was stopped at 20 minutes with every test passed so far. The suite itself is
-    # unchanged; this only stops a slow download from reading as a failure.
+    # 35, not 20 (B153, Dec 19 2026): a run was stopped at 20 minutes with every test passed so far. The slow part was
+    # dataroom_stale.mjs downloading main's whole history on a pull request, 5 to 14 minutes; it no longer does (B412).
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -117,6 +123,54 @@ jobs:
       - name: The Control Room
         if: always()
         run: npm run check:control-room
+
+      # What search engines read, and which address serves what. Two of its tests were red from Nov 2 and Nov 11 to Dec 22 2026
+      # because only a run by hand would have shown it (B407). No network; a few seconds.
+      - name: Search listings and addresses
+        if: always()
+        run: npm run check:seo
+
+      # The suites only a run by hand ever ran (B411, Dec 22 2026): four had gone red on main with nobody told. Each step
+      # runs whatever the ones before it did, and node --test runs every file it is given, so one failure hides no other.
+      # About 4 minutes in all, one file at a time. No network, no secrets, nothing that is not in this checkout.
+      # Not here, and why: check:savant-ufc, -football, -intl, -query, check:lab and the connector's checknumbers.mjs (1 to
+      # 12 minutes each); check:dataroom's two publish scripts (minutes, release files); check:dataroom-reconcile,
+      # check:audit-cbb-onoff and test:gm-pipeline (the Mac's or a pipeline run's own working files).
+      - name: The site's own pages, forms and menus
+        if: always()
+        run: >-
+          node --test --test-concurrency=1 tools/forms/check.mjs tools/whats-new/check.mjs tools/search/check.mjs
+          tools/page-assembly/check.mjs tools/themes/check.mjs tools/tiles/check.mjs tools/dynasty-swipe/check.mjs
+          tools/savant-site/check.mjs tools/players/check.mjs tools/edge/check.mjs tools/ops/check.mjs
+      - name: NBA and NFL coaching, GM, contract and draft pages
+        if: always()
+        run: >-
+          node --test --test-concurrency=1 tools/savant-contracts/check.mjs tools/savant-gm/check.mjs tools/savant-draft/check.mjs
+          tools/savant-coaching/check.mjs tools/savant-bcoaching/check.mjs tools/savant-value/check.mjs tools/savant-value/allsavant.mjs
+          tools/savant-ballscreens/check.mjs tools/savant-mtchc/check.mjs
+      - name: College pages
+        if: always()
+        run: >-
+          node --test --test-concurrency=1 tools/savant-cfb/check.mjs tools/savant-cbb/check.mjs tools/savant-cbb/value.mjs
+          tools/savant-cbb/questions.mjs tools/savant-cbb/context.mjs tools/savant-cbcoaching/check.mjs tools/savant-cbcoaching/shared.mjs
+      - name: The site's API and the connector
+        if: always()
+        run: >-
+          node --test --test-concurrency=1 tools/savant-api/check.mjs tools/savant-api/more.mjs tools/savant-mcp/ambiguity.mjs
+          tools/savant-mcp/skills.mjs tools/savant-mcp/listen.mjs
+      - name: The Data Room
+        if: always()
+        run: node --test --test-concurrency=1 tools/dataroom/check.mjs tools/dataroom/analysis_tables.mjs
+      - name: The Stat Ledger and the Python checks
+        if: always()
+        run: |
+          bad=0
+          npm run check:ledger || bad=1
+          npm run check:positions || bad=1
+          npm run check:cbb-copies || bad=1
+          python3 -W ignore tools/ops/job_starter_test.py || bad=1
+          python3 -W ignore pipeline/dataroom/test_tracking_games.py || bad=1
+          exit $bad
 
       - name: Control Room check-in
         if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
