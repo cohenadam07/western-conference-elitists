@@ -195,3 +195,5 @@ img.mini{background:var(--raised)}
 .mxl small{font-family:var(--fig);font-size:12px;color:var(--muted);min-width:64px;text-align:right}
 @media (max-width:640px){.mxw{display:none}.mxl{display:block}}
 .sel::placeholder{color:var(--faint)}
+/* the "What is International Savant?" panel the site build adds */
+.wce-about{--ink:var(--text);--line:var(--border);--mono:var(--fig);--disp:var(--brand);--body:var(--font)}

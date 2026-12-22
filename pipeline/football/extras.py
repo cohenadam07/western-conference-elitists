@@ -117,6 +117,7 @@ class Season(object):
         ftn = _json(os.path.join(self.agg, 'ftn_%d.json' % y)) or {}
         fl = {(int(r['week']), r['tm']): r for r in ftn.get('line', [])}
         self.charted_weeks = {int(r['week']) for r in ftn.get('line', [])}
+        self.charted = set(fl)               # (week, team) of every game FTN has charted
         tp = pfr_week.team_pressures(y, self.raw)            # what each offense's passers faced
         dp = pfr_week.team_pressures_credited(y, self.raw)   # what each defense's players were credited with
         self.pfr_weeks = set()

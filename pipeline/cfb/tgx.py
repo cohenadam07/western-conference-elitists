@@ -40,8 +40,8 @@ def prepare(d, y, games):
     gap = (d.secs_half - nxt).clip(lower=0, upper=60)
     d["pace_s"] = np.where(d.sc & ~d.twomin & gap.notna(), gap, 0.0)
     d["pace_n"] = d.sc & ~d.twomin & gap.notna()
-    d["expl_pass"] = d.is_pass & (d.yards >= 16)
-    d["expl_rush"] = d.is_rush & (d.yards >= 12)
+    d["expl_pass"] = d.is_pass & d.expl              # teamgame.outcomes, split by kind
+    d["expl_rush"] = d.is_rush & d.expl
     d["tm_epa"] = np.where(d.twomin, d.epa0, 0.0)
     d["m8_epa"] = np.where(d.mid8, d.epa0, 0.0)
     d["early_db"] = d.early & d.is_pass

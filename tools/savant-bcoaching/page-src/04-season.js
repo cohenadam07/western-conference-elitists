@@ -4,7 +4,7 @@ async function loadSeason(season){
   const rb = document.getElementById('rotbody'), pb = document.getElementById('pairbody'), qb = document.getElementById('quadbody'), mb = document.getElementById('mvibody');
   if (!rb) return;
   const srow = COACH.seasons.find(s => s.season === season && s.rotation);
-  const why = state.mode !== 'career' && !COACH.seasons.find(s => s.season === state.mode && s.rotation) ? `no play-by-play for ${state.mode} (the rotation data begins in 2002-03)${srow ? `; showing ${srow.season} instead` : ''}` : null;
+  const why = state.mode !== 'career' && !modeRow().rotation ? `no play-by-play for ${modeRow().season} (the rotation data begins in 2002-03)${srow ? `; showing ${srow.season} instead` : ''}` : null;
   if (!srow) { for (const el of [rb, pb, qb, mb]) el.innerHTML = `<div class="empty">${why || 'no play-by-play seasons for him (the rotation data begins in 2002-03)'}</div>`; return; }
   const key = `${srow.team}-${season}`;
   rb.innerHTML = '<div class="empty">loading the season…</div>';
@@ -27,6 +27,9 @@ function seasonTabs(extra){
 function wireSeasonTabs(root){
   root.querySelectorAll('[data-season]').forEach(x => x.addEventListener('click', () => { state.season = x.dataset.season; state.game = null; loadSeason(state.season); }));
 }
+// a man's games on the map and under "Who he trusts" are the ones whose play-by-play is whole; where some are not, say so
+// (B330: Durant's 2012-13 read "68 games" and he played 81)
+const gamesRead = (n, srow) => { const read = srow.rotation?.games; return read && read < srow.g ? `${n} of the ${read} games we can read (${srow.g} played)` : `${n} games`; };
 const clockAt = m => `${12 - (m % 12)}:00 of the ${QN[Math.floor(m / 12)]}`;
 const axisHTML = () => `<div class="rotaxis"><span>Q1</span><span>Q2</span><span>Q3</span><span>Q4</span></div>`;
 
@@ -81,7 +84,7 @@ function renderRotation(srow){
       ${tile('first_sub', 'First substitution', miss(rot.shape?.first_sub) ? '—' : (rot.shape.first_sub / 60).toFixed(1), 'minutes into the game')}
       ${tile('close_gap', 'Closing five gap', miss(view.closing?.gap) ? '—' : view.closing.gap.toFixed(1), `Σ BPM below the best five available, ${view.closing?.gap_n ?? 0} close games`)}
     </div>
-    <div class="rot"><div class="rotnames">${rows.map(r => `<div class="rotname"${tipAttr(`<b>${playerLink(r.id, r.name)}</b> <span class="k">${r.mpg} mpg, ${r.gp} games${r.starts ? `, ${r.starts} starts` : ''}${r.bpm != null ? `, BPM ${r.bpm}` : ''}</span><br>${esc(r.text)}<br><span class="k">off his script ${pc1(r.off)} of his minutes, ${pc1(r.off_choice)} by choice</span>`)}>${playerLink(r.id, r.name)} <small>${r.mpg}</small></div>`).join('')}</div>
+    <div class="rot"><div class="rotnames">${rows.map(r => `<div class="rotname"${tipAttr(`<b>${playerLink(r.id, r.name)}</b> <span class="k">${r.mpg} mpg, ${state.kind === 'PO' ? `${r.gp} games` : gamesRead(r.gp, srow)}${r.starts ? `, ${r.starts} starts` : ''}${r.bpm != null ? `, BPM ${r.bpm}` : ''}</span><br>${esc(r.text)}<br><span class="k">off his script ${pc1(r.off)} of his minutes, ${pc1(r.off_choice)} by choice</span>`)}>${playerLink(r.id, r.name)} <small>${r.mpg}</small></div>`).join('')}</div>
       <div class="rotwrap">${axisHTML()}<canvas class="map" id="rotmap"></canvas><div class="rotmin"><span>tip-off</span><span>12</span><span>24</span><span>36</span><span>48 min</span></div></div></div>
     <div class="legend2"><span><span class="sw" style="background:#22395A"></span>never on</span><span><span class="sw" style="background:#C2A263"></span>always on</span><span>white outline: his usual windows (60%+ of the games he played, minutes still in the balance)</span><span>red marks: the selected game's actual minutes</span><span>${rows.length} men with 100+ minutes · ${view.games} games</span></div>
     <h3 class="sub">Game by game: how far he went off script, and why</h3>
@@ -245,7 +248,7 @@ function renderMVI(srow){
   svg += `<line x1="${x(0)}" x2="${x(0)}" y1="20" y2="${H-40}" stroke="#ECEBE8"/>`;
   for (const p of pl) {
     const young = p.wa != null && p.wa <= 23; const r = 3 + Math.sqrt(p.gp) / 2;
-    const tip = `<b>${playerLink(p.id, p.name)}</b><br>${p.mpg} minutes a game over ${p.gp} games · BPM ${p.bpm}${p.age ? ` · age ${p.age.toFixed(1)}` : ''}${p.exp != null ? ` · year ${p.exp + 1}` : ''}${p.arch ? `<br><span class="k">${esc(p.arch)}</span>` : ''}`;
+    const tip = `<b>${playerLink(p.id, p.name)}</b><br>${p.mpg} minutes a game over ${gamesRead(p.gp, srow)} · BPM ${p.bpm}${p.age ? ` · age ${p.age.toFixed(1)}` : ''}${p.exp != null ? ` · year ${p.exp + 1}` : ''}${p.arch ? `<br><span class="k">${esc(p.arch)}</span>` : ''}`;
     svg += `<circle class="hit" cx="${x(p.bpm)}" cy="${y(p.mpg)}" r="${r}" fill="${young ? '#BC3A2C' : '#22395A'}" opacity=".75"${tipAttr(tip)}></circle>`;
     if (p.mpg >= 20 || young) svg += svgPlayer(p.id, x(p.bpm) + (x(p.bpm) > W - 90 ? -r - 3 : r + 2), y(p.mpg) + 3, last(p.name), (x(p.bpm) > W - 90 ? 'text-anchor="end" ' : '') + 'font-size="9.5" fill="#5B6878" font-family="IBM Plex Sans"');
   }
