@@ -1029,6 +1029,9 @@ export function buildFootballApi({ data, current = null, html, through = null, c
       // a returner's two counts, for the men short of the returns panel's floor
       if ((card[pos] || []).some(([g]) => g === 'ret')) { core.add('kr'); core.add('pr') }
       row.d = Object.fromEntries(Object.keys(cfg.denoms).filter((k) => core.has(k) && d[k] != null).map((k) => [k, d[k]]))
+      // What a mean over players weighs these by, where that is not the stat's own denominator (B417)
+      const w = Object.fromEntries(metrics.filter((x) => x.wden && p.m && !miss(p.m[x.key]) && d[x.wden] != null).map((x) => [x.key, d[x.wden]]))
+      if (Object.keys(w).length) row.w = w
       row.m = m
       if (low.length) row.low = low
       if (off.length) row.off = off
@@ -1136,6 +1139,8 @@ export function buildFootballApi({ data, current = null, html, through = null, c
       lowerIsBetter: !!m.lower,
       since: m.since,
       den: m.den || null,
+      // where a career or a mean weighs the stat by part of `den`: a red-zone rate by red-zone plays
+      weighedBy: m.wden || null,
       lowSampleBelow: m.thr || null,
       // where the line differs by position: { RB: 75, TE: 115 }
       lowSampleBelowByPosition: m.thrp || null,
@@ -1178,6 +1183,7 @@ export function buildFootballApi({ data, current = null, html, through = null, c
       team: 'The team he finished the season with. tms lists every team he appeared for that season, in order, when there was more than one.',
       qualified: 'Whether he is in the percentile pools that season.',
       d: 'What his rates are built on, by denominator (denoms has the words): games, dropbacks, carries, targets, snaps and so on (denomCore), plus the sample behind any stat listed in low.',
+      w: 'By stat key, for the stats with a weighedBy: how many tries of that kind he had. Weigh these by it, not by den.',
       m: 'The bars on his card, by stat key: [value, percentile among his position that season, percentile among his position all-time]. A stat that is absent was not tracked that season, has no value for him, or belongs to a panel the page drops for too small a sample. It is not zero.',
       off: 'Panels the page leaves off his card because their whole sample is under the floor in panelFloor (a receiver\'s three carries).',
       low: 'Keys of stats whose denominator is under the stabilization threshold (metrics[].lowSampleBelow of metrics[].den, or his position\'s line in lowSampleBelowByPosition). Quote them with that caveat.',
