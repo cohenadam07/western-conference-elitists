@@ -117,6 +117,8 @@ function openPage(page, players) {
     ${grabLine('const val=')}
     ${grabFunction('miss')}
     ${grabLine('const AGE_BAND=')}
+    ${grabLine('const SOURCE_BREAKS=')}
+    ${grabFunction('mixedPool')}
     ${grabFunction('populationOf')}
     ${grabFunction('poolFor')}
     ${grabFunction('poolVals')}
@@ -236,7 +238,9 @@ function compareWithPage(page, built) {
           if (bar.key === 'age') assert.ok(Math.abs(cell[0] - raw) <= 0.05 + 1e-9, `${where}: age is the page's figure to one decimal`)
           else assert.equal(cell[0], raw, `${where} ${bar.key}: value`)
           assert.equal(bar.sub, m.sub, `${where} ${bar.key}: the heading it sits under`)
-          assert.equal(bar.tag, `${m.layer.toUpperCase()}${fallback ? ' · source unconfirmed' : ''}`, `${where} ${bar.key}: tag`)
+          const mixed = field === 'past5' && m.sourceChanges != null
+          if (mixed) assert.deepEqual([cell[1 + i], cell[1 + N + i]], [null, 0], `${where} ${bar.key}: ranked across a change of definition`)
+          assert.equal(bar.tag, `${m.layer.toUpperCase()}${fallback ? ' · source unconfirmed' : ''}${mixed ? ' · not ranked: past drafts mix two definitions' : ''}`, `${where} ${bar.key}: tag`)
           assert.equal(fallback, (row.unconfirmed || []).includes(bar.key), `${where} ${bar.key}: unconfirmed flag`)
           assert.equal(bar.alt, bar.key === 'bpm' && row.torvik != null ? `Torvik ${row.torvik.toFixed(1)}` : null, `${where} ${bar.key}: second figure`)
           if (bar.pct == null) noPercentile++
@@ -314,6 +318,7 @@ test('the rules that live inline in the page are still written the way the slice
 
   // What the slicer read out of the page.
   assert.equal(cfg.currentClass, 2026)
+  assert.deepEqual(cfg.sourceBreaks, { tov: 2021 })
   assert.equal(cfg.ageBand, 1)
   assert.equal(cfg.thinBelow, 30)
   assert.equal(cfg.firstRound, 30)
@@ -446,6 +451,7 @@ test('a page or data file that has changed shape is refused, by name', () => {
   bad(html.replace('const AGE_BAND=', 'const AGEBAND='), /AGE_BAND not found/)
   bad(html.replace('y=>y!==2026', 'y=>y<2026'), /"past drafts" rule not found/)
   bad(html.replace("p.draft_year===2026?'Projected '", "p.draft_year===2027?'Projected '"), /disagrees with itself/)
+  bad(html.replace('const SOURCE_BREAKS=', 'const BREAKS='), /SOURCE_BREAKS not found/)
   bad(html.replace('p.gp<30', 'p.gp<=30'), /reduced-sample rule not found/)
   bad(html.replace('const r1=rows(1,30)', 'const r1=rows(first)'), /draft board's (first|second) round not found/)
   bad(html.replace('r2=rows(31,60)', 'r2=rows(31)'), /draft board's second round not found/)
@@ -651,6 +657,21 @@ test('no rate on a card is his per-game figure, and Peterson finishes like himse
     }
   }
   assert.ok(checked > 450, `only ${checked} checked`)
+})
+
+test('a pool that mixes two definitions of turnover % ranks nobody on it', () => {
+  const past = [0, 1, 2].map((k) => 1 + FIELDS.indexOf('past5') * COHORTS.length + k)
+  let hidden = 0
+  let ranked = 0
+  for (const cls of Object.values(out.classes)) for (const r of cls.players) {
+    if (!r.m.tov) continue
+    for (const at of past) { assert.equal(r.m.tov[at], null, `${r.name}: turnover % ranked against past drafts`); hidden++ }
+    if (r.m.tov[1] != null) ranked++
+  }
+  assert.ok(hidden > 1200 && ranked > 400, 'his own class still ranks him')
+  const card = readCard(page.draw('dybantsa', 'all', 'past5')).rows
+  assert.match(card.find((r) => r.key === 'tov').tag, /not ranked: past drafts mix two definitions/)
+  assert.ok(card.find((r) => r.key === 'ts').pct != null, 'the other bars are ranked as before')
 })
 
 // ---- the tools -----------------------------------------------------------------------

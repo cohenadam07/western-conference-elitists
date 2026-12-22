@@ -116,6 +116,14 @@ function pageNumber(html, re, what) {
   return +m[1]
 }
 
+// A one-line `const NAME={...};` the page writes as JSON.
+function pageObject(html, name) {
+  const at = html.search(new RegExp(`const\\s+${name}\\s*=\\s*\\{`))
+  if (at < 0) throw new Error(`${name} not found in ${PAGE}`)
+  const start = html.indexOf('{', at)
+  return JSON.parse(html.slice(start, jsonEnd(html, start) + 1))
+}
+
 // The buttons of one of the page's two controls: { value: label }.
 function control(html, id, expected) {
   const at = html.indexOf(`id="${id}"`)
@@ -161,6 +169,9 @@ export function readPageConfig(html) {
   return {
     cfg,
     currentClass,
+    // Stats whose definition changes partway through the classes: { key: first draft year of the
+    // new one }. The page ranks nobody on one of these in a pool that spans the change.
+    sourceBreaks: pageObject(html, 'SOURCE_BREAKS'),
     ageBand: pageNumber(html, /const\s+AGE_BAND\s*=\s*([\d.]+)\s*;/, 'AGE_BAND'),
     thinBelow: pageNumber(html, /const\s+thin\s*=\s*\(p\.gp!=null\s*&&\s*p\.gp<(\d+)\)/, 'the reduced-sample rule'),
     // The page's draft board files picks 1 to this number under the first round.
@@ -264,6 +275,12 @@ export function buildDraftApi({ data, html }) {
     return pool
   }
 
+  // The page's mixedPool(): a pool that spans a stat's change of source ranks nobody on it.
+  const mixed = (key, field) => {
+    const y = page.sourceBreaks[key]
+    return y != null && field === 'past5' && pastYears.some((d) => d < y) && pastYears.some((d) => d >= y)
+  }
+
   function row(p) {
     const pools = POOLS.map(({ field, cohort }) => poolFor(p, field, cohort))
     const m = {}
@@ -274,10 +291,10 @@ export function buildDraftApi({ data, html }) {
       if (miss(cell.v)) continue
       const pcts = []
       const counts = []
-      for (const pool of pools) {
+      for (const [i, pool] of pools.entries()) {
         // The page's poolVals(): the pool's labelled values for this stat.
         const values = []
-        for (const q of pool) { const v = val(q, mt.key); if (!miss(v)) values.push(v) }
+        if (!mixed(mt.key, POOLS[i].field)) for (const q of pool) { const v = val(q, mt.key); if (!miss(v)) values.push(v) }
         pcts.push(percentile(cell.v, values, mt.lower))
         counts.push(values.length)
       }
@@ -380,6 +397,7 @@ export function buildDraftApi({ data, html }) {
       lowerIsBetter: !!m.lower,
       validFrom: m.valid_from ?? null,
       validTo: m.valid_to ?? null,
+      sourceChanges: page.sourceBreaks[m.key] ?? null,
     })),
     row: {
       id: 'The page\'s own id for the prospect.',

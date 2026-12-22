@@ -871,6 +871,23 @@
    "bugs": [
     "B355"
    ]
+  },
+  {
+   "id": "draft.tov (NBA Draft Savant): not ranked across a change of definition",
+   "definition": "Turnover % comes from Barttorvik for the classes through 2020 and from DraftBallr since. Against our own games the first runs about 2.3 points high and the second about 2.2 low, so no percentile is given in a pool that holds both.",
+   "covers": "every prospect in the three 'past drafts' pools; 'this class' pools are unchanged",
+   "inputs": "public/data.json; the first year on the new source is SOURCE_BREAKS in public/draft-savant.html",
+   "second_calc": "tools/savant-draft/check.mjs runs the page's own functions and compares every bar with the API files",
+   "totals": "no percentile for turnover % in any 'past drafts' pool",
+   "cases": "Dybantsa: value 15.0 shown, no percentile against past drafts, percentile within his class",
+   "outside": "None: which single source to use is an open decision",
+   "gate": "npm run check:savant-draft",
+   "checks": [
+    "tools/savant-draft/check.mjs"
+   ],
+   "bugs": [
+    "B358"
+   ]
   }
   ]
 }

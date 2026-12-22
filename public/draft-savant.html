@@ -805,7 +805,17 @@ function poolFor(ref){
   }
   return pool;
 }
+// A stat whose source, and so its definition, changes partway through the classes. The number is the
+// first draft year on the new source. Turnover %: 2010-2020 are Barttorvik's and run about 2 points
+// high against our own games, 2021 on are DraftBallr's and run about 2 low. A pool that spans the
+// change cannot rank anybody, so it has no values and the bar says why.
+const SOURCE_BREAKS={"tov":2021};
+function mixedPool(key){
+  const y=SOURCE_BREAKS[key];
+  return y!=null && poolPop==='past5' && PAST_YEARS.some(d=>d<y) && PAST_YEARS.some(d=>d>=y);
+}
 function poolVals(key,ref){
+  if(mixedPool(key)) return [];
   const pool=poolFor(ref);
   const out=[];
   for(const p of pool){ const v=val(p,key); if(!miss(v)) out.push(v); }
@@ -848,7 +858,7 @@ const EXPL={
  tp3r:"3-point rate: share of field-goal attempts taken from 3. Volume context for the percentage above.",
  ftr:"Free-throw rate: free throw attempts relative to field-goal attempts — a proxy for downhill pressure and drawing contact.",
  ast:"Assist %: share of teammates' baskets he assisted while on the floor. Underrated for wings and bigs, where passing is unexpected.",
- tov:"Turnover %: how often his possessions end in a giveaway. This bar is flipped so a long red bar still means good — fewer turnovers.",
+ tov:"Turnover %: how often his possessions end in a giveaway. This bar is flipped so a long red bar still means good — fewer turnovers. It is not ranked against past drafts: the classes through 2020 and the classes since come from two sources that count it differently, about 4 to 5 points apart for the same player.",
  ator:"Assist-to-turnover ratio: clean decision-making. A strong ratio travels to the NBA, especially for non-guards.",
  oreb:"Offensive rebound %: share of available offensive boards grabbed. A rate stat, not a per-game count, so it's fair across pace and role.",
  stl:"Steal %: repeatedly one of the most predictive stats of NBA success at every position — read as a proxy for anticipation, IQ, and reaction time.",
@@ -908,12 +918,13 @@ function barRow(m,ref){
   if(m.key==='bpm' && miss(v) && ref.bpm_torvik!=null){ v=ref.bpm_torvik; torvikFallback=true; }
   if(miss(v)) return '';   // no data for this metric — hide the bar entirely (no blank "—" / n/a row)
   const pct=pctOf(v,poolVals(m.key,ref),m.lower);
-  const shown=pct==null?50:pct;
+  const mixed=mixedPool(m.key);
+  const shown=mixed?0:pct==null?50:pct;
   // Sample size is a player-level fact (every stat shares the same games-played count), so it's
   // surfaced once in the ID-card header — see the "reduced sample" note in render() — rather than
   // hatching every bar. Bars stay crisp here.
   const col=colorAt(shown);
-  const tagTxt=m.layer.toUpperCase()+(torvikFallback?' · source unconfirmed':'');
+  const tagTxt=m.layer.toUpperCase()+(torvikFallback?' · source unconfirmed':'')+(mixed?' · not ranked: past drafts mix two definitions':'');
   const numLeft=shown>88?'calc('+shown+'% - 22px)':shown+'%';
   const numTf=shown>88?'transform:translateY(-50%)':'transform:translate(6px,-50%)';
   const title=torvikFallback?'Found via search without a confirmed source system (Sports-Reference vs Barttorvik) — treat as approximate.':'';
@@ -966,9 +977,9 @@ function scRow(m,ref,cls){
   let v=val(ref,m.key);
   if(m.key==='bpm' && miss(v) && ref.bpm_torvik!=null) v=ref.bpm_torvik;
   if(miss(v)) return '';
-  const pct=pctOf(v,poolVals(m.key,ref),m.lower), shown=(pct==null?50:pct);
-  return '<div class="'+(cls||'sc-row')+'"><div class="sc-lab">'+shortLabel(m)+'</div>'
-    +'<div class="sc-track"><div class="sc-fill" style="width:'+Math.max(shown,2)+'%;background:'+colorAt(shown)+'"></div></div>'
+  const pct=pctOf(v,poolVals(m.key,ref),m.lower), mixed=mixedPool(m.key), shown=mixed?0:(pct==null?50:pct);
+  return '<div class="'+(cls||'sc-row')+'"><div class="sc-lab">'+shortLabel(m)+(mixed?' (not ranked)':'')+'</div>'
+    +'<div class="sc-track"><div class="sc-fill" style="width:'+(mixed?0:Math.max(shown,2))+'%;background:'+colorAt(shown)+'"></div></div>'
     +'<div class="sc-pct">'+(pct==null?'·':pct)+'</div>'
     +'<div class="sc-val">'+fmt(m.unit,v)+'</div></div>';
 }
