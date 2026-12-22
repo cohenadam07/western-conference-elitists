@@ -35,6 +35,7 @@ import ext_engine as XE  # noqa: E402
 import ext_fetch as XF  # noqa: E402
 import ext_files as XFL  # noqa: E402
 import ext_shots as XS  # noqa: E402
+import ball_screens as BSC  # noqa: E402
 
 REPO_SEED = os.path.join(HERE, "seed")
 
@@ -86,7 +87,7 @@ def build_season(season, archive_players, seed, public, log=print):
     got = XE.apply_all(season, players, live=False, shots_agg=shots, pbp_counts=pbp, br_rows=br,
                        log=lambda *_: None)
     vals, panels = XFL.split(players)
-    doc = XFL.season_doc(season, vals, ["season"])
+    doc = XFL.season_doc(season, vals, ["season"], why=BSC.WHY.get(season))   # a failed ball-screen check says so
     # stats only the Mac makes (mtchc, mhunt) keep their published values; B84
     drop = XFL.allowed_drops(season)                 # EXT_GUARD_ALLOW: blanked on purpose
     roster = [p["id"] for p in players]

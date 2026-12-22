@@ -11,6 +11,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 PY="${GM_PYTHON:-python3}"
 set -a; source "${WCE_CONTROL_ROOM_ENV:-$HOME/.config/wce/control-room.env}" 2>/dev/null; set +a   # exported, so control-room.sh sees WCE_STATUS_KEY
+. ./state_release.sh                # state_download, state_upload: never a release with no state (B95)
 # never beside the Contract tab's refresh (both read Basketball-Reference): wait for it up to 45 minutes
 . ./mac_lock.sh; mac_lock gm-mac-pull 45 || { bash ../../../.github/scripts/control-room.sh gm-mac-pull failure "the contracts refresh was still running" 2>/dev/null; exit 1; }
 bash ../../../.github/scripts/control-room.sh gm-mac-pull start 2>/dev/null || true
@@ -19,7 +20,7 @@ rc=0
 # starts from the cloud's latest bundle (GM_SYNC_STATE=1, set in the plist). A seed never syncs: the Mac is the source.
 if [ "${GM_SYNC_STATE:-}" = "1" ] && [ "${1:-}" != "--seed" ]; then
   T0=$(mktemp -d)
-  if gh release download gm-state -p gm-state.enc -D "$T0" --clobber; then "$PY" state_bundle.py unpack "$T0/gm-state.enc" || rc=1; else echo "no gm-state.enc to start from"; rc=1; fi
+  if state_download gm-state.enc "$T0"; then "$PY" state_bundle.py unpack "$T0/gm-state.enc" || rc=1; else echo "could not get gm-state.enc or its spare to start from (see above)"; rc=1; fi
   rm -rf "$T0"
 fi
 # while ~/.config/wce/gm-br-hold or the Contract tab's contracts-br-hold exists, Basketball-Reference is read from the
@@ -68,9 +69,13 @@ T=$(mktemp -d)
 "$PY" state_bundle.py pack "$T/gm-mac.enc" --mac || rc=1
 gh release view gm-state > /dev/null 2>&1 || gh release create gm-state --prerelease --title "GM Savant state (encrypted)" \
   --notes "Encrypted with the GM_STATE_KEY repo secret: parsed pipeline state only, never a fetched page (state_bundle.py)." || rc=1
-[ $rc -eq 0 ] && { gh release upload gm-state "$T/gm-mac.enc" --clobber || rc=1; }
+[ $rc -eq 0 ] && { state_upload "$T/gm-mac.enc" gm-mac.enc || rc=1; }
 if [ "${1:-}" = "--seed" ] && [ $rc -eq 0 ]; then
-  "$PY" state_bundle.py pack "$T/gm-state.enc" && gh release upload gm-state "$T/gm-state.enc" --clobber || rc=1
+  if state_cloud_idle; then          # never two writers of gm-state.enc at once: the cloud run would lose the state (B95)
+    "$PY" state_bundle.py pack "$T/gm-state.enc" && state_upload "$T/gm-state.enc" gm-state.enc || rc=1
+  else
+    echo "--seed refused: a gm-savant-cloud run is queued or running (or gh could not tell). Run it again when it ends."; rc=1
+  fi
 fi
 rm -rf "$T"
 [ $rc -eq 0 ] && gh workflow run gm-savant-cloud.yml >/dev/null 2>&1

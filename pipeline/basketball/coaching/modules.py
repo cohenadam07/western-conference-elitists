@@ -321,7 +321,9 @@ def season_placements(values, games_of, cur=None):
         by_season[k[0]].append(k)
     out = defaultdict(dict)
     for season, keys in by_season.items():
-        live = season == cur and not any(games_of[k] >= CF.MIN_SEASON_GAMES for k in keys)
+        # B109's rule, as build.py ranks the season: provisional to its end. Until Dec 2026 this one turned to the
+        # 41-game pool as soon as a single coach got there, a pool of a few coaches in mid-January.
+        live = season == cur
         need_g = CF.MIN_LIVE_GAMES if live else CF.MIN_SEASON_GAMES
         pools = defaultdict(list)
         for k in keys:
@@ -410,6 +412,28 @@ def career_season_ranks(by_coach, values, placements, games_of, first_of, qualif
             pct[slug][key] = p
     avg = {slug: {key: a for key, a in d.items() if key in pct.get(slug, {})} for slug, d in avg.items()}
     return pct, avg, pools
+
+
+def early_reads(by_coach, values, placements, games_of, first_of, ranked):
+    """{slug: {key: pct}}: where a coach who is not ranked on a career stat would land among the coaches who
+    are. The same average season placement career_season_ranks ranks (career_season_mean), placed in the
+    ranked coaches' averages with the page's midrank rule. He is not added to the pool, so nobody else's
+    percentile, no board and no pool size moves. `ranked` is career_season_ranks' {slug: {key: pct}}.
+
+    The page fills his bar with it, hatched and called an early read, from his first season on (Adam, Dec 21
+    2026: the bars should fill as he goes, not wait for three seasons)."""
+    means = {slug: career_season_mean(keys, values, placements, games_of, first_of) for slug, keys in by_coach.items()}
+    pools = defaultdict(list)
+    for slug, d in ranked.items():
+        for key in d:
+            pools[key].append(means[slug][key][0])
+    pools = {key: sorted(xs) for key, xs in pools.items()}
+    out = defaultdict(dict)
+    for slug, m in means.items():
+        for key, (avg, _) in m.items():
+            if key in pools and key not in ranked.get(slug, {}):
+                out[slug][key] = place(pools[key], avg)
+    return out
 
 
 def window_sample(coach_keys, games_of, first):
@@ -736,6 +760,7 @@ def scouting_season(values, pct, pools, season, g):
                 cands.append((abs(p - 50), s, p, val, n))
         cands.sort(key=lambda x: -x[0])
         for _, s, p, val, n in cands[:2]:
+            key = s["key"]          # the row's own stat: the first loop's variable named the last stat it read (Dec 18 2026)
             how = ("among the most" if p >= 85 else "among the least") if s["kind"] == "much" else ("among the best" if p >= 85 else "among the worst")
             unit = {"pct1": "%"}.get(s["unit"], "")
             shown = f"{val:+.1f}" if s["unit"].startswith("sgn") else (f"{val:.1f}{unit}" if isinstance(val, float) else f"{val}{unit}")

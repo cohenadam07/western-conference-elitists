@@ -40,6 +40,10 @@ HUS = f"{NBA} hustle stats"
 SYN = f"{NBA} Synergy play types"
 MAT = f"{NBA} matchup data"
 AWS = f"{NBA} Inside the Game (NBA x AWS)"
+BSA = (f"{AWS} Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. "
+       "Summed over his pairs; a double screen counts once for each screener. Season totals only.")
+BSP = ("A possession with screens from two teammates sits in both pairs and counts in both, so this is the "
+       "pairs' possession-weighted points per possession, not a count of distinct possessions.")
 BRF = "Basketball Reference"
 ESP = "ESPN play-by-play"
 POSS = "POSS = possessions he was on the floor for."
@@ -74,7 +78,14 @@ def M(key, label, group, sub, unit, thr, lower, fam, win, first, what, formula, 
 REB_NOTE = ("The NBA changed how it counts rebound chances twice: deferred chances nearly doubled in 2024-25 "
             "(13,904 to 24,914 league-wide), and in 2025-26 chances fell by a sixth (182,682 to 154,901) with rebounds level. "
             "The percentiles compare players within one season and hold; the raw percentage does not compare across "
-            "those seasons (B44, checked against stats.nba.com Dec 2026).")
+            "those seasons (checked against stats.nba.com, Dec 2026).")
+
+# B78 (Dec 2026): Danny Wolf's 2025-26 adjusted rebound chance read 100.7%. It is the NBA's own figure, and the NBA's
+# own counts give it: its rebounds ÷ (chances − deferred) matches REB_CHANCE_PCT_ADJ to 0.0005 for every 2025-26 player,
+# rebounds never pass chances, yet for 6 of 578 a few chances count both as his rebound and as deferred to a teammate
+# (Kadary Richmond: 10 rebounds on 10 chances, 2 of them deferred). It stays as the NBA gives it, and the explainer says so.
+REBADJ_NOTE = ("It can pass 100%: the NBA's tracking counts a few chances both as his rebound and as deferred to a teammate "
+               "(Danny Wolf, 2025-26: 281 rebounds on 322 chances, 43 deferred, 100.7%). It is shown as the NBA gives it.")
 
 EXT_METRICS = [
     # ===================================================== OFFENSE: shot profile (shot charts)
@@ -283,6 +294,38 @@ EXT_METRICS = [
     M("gravoffi", "Off-ball interior gravity", "off", "Gravity", "num1", 2000, False, "aws", False, "2025-26",
       "Attention he draws without the ball within 20 feet: lob threats and rollers pulling help.",
       "Average off-ball interior gravity (AVGOFFBALLINTERIORGRAVITYSCORE)", f"{AWS} Gravity, 2025-26 on. {SEASON_ONLY}", "Hatched under 2,000 frames."),
+    M("bsh75", "Ball screens used / 75", "off", "Ball screens", "num1", 300, False, "aws", False, "2025-26",
+      "Ball screens and dribble handoffs he got as the ball handler, per 75 possessions. How much of the offense runs through his pick-and-roll.",
+      "Screens as handler / 75 = 75 × screens where he was the ball handler (BALL_SCREENS, summed over his pairs) ÷ his possessions",
+      BSA, "Hatched under 300 possessions."),
+    M("bshppp", "Points / poss off his ball screens", "off", "Ball screens", "num2", 150, False, "aws", False, "2025-26",
+      "Points his team scored per possession when he came off a ball screen or handoff as the handler. The pick-and-roll's whole result, his pass or his shot or a teammate's.",
+      "PTS ÷ POSS over the pairs where he was the ball handler. " + BSP, BSA, "Hatched under 150 possessions.", "output"),
+    M("bshrej", "Screens rejected %", "off", "Ball screens", "pct1", 150, False, "aws", False, "2025-26",
+      "Of the screens set for him, the share he refused, going away from the screen. Style, not a grade.",
+      "Rejected % = 100 × SCREENS_REJECTED ÷ BALL_SCREENS over his pairs as the handler", BSA, "Hatched under 150 screens.", neutral=True),
+    M("bshrs", "Re-screens %", "off", "Ball screens", "pct1", 150, False, "aws", False, "2025-26",
+      "Of the screens set for him, the share where he called the screener back for another one.",
+      "Re-screen % = 100 × BH_RESCREEN ÷ BALL_SCREENS over his pairs as the handler", BSA, "Hatched under 150 screens.", neutral=True),
+    M("bss75", "Ball screens set / 75", "off", "Ball screens", "num1", 300, False, "aws", False, "2025-26",
+      "Ball screens and handoffs he set for a teammate, per 75 possessions.",
+      "Screens set / 75 = 75 × screens he set (BALL_SCREENS over his pairs as the screener) ÷ his possessions",
+      BSA, "Hatched under 300 possessions."),
+    M("bssppp", "Points / poss off screens he set", "off", "Ball screens", "num2", 150, False, "aws", False, "2025-26",
+      "Points his team scored per possession when he set the ball screen or handoff.",
+      "PTS ÷ POSS over the pairs where he was the screener. " + BSP, BSA, "Hatched under 150 possessions.", "output"),
+    M("bssroll", "Roll %", "off", "Ball screens", "pct1", 150, False, "aws", False, "2025-26",
+      "After his screens, the share he rolled to the rim (short rolls included).",
+      "Roll % = 100 × SC_ROLL ÷ BALL_SCREENS over his pairs as the screener", BSA, "Hatched under 150 screens set.", neutral=True),
+    M("bsspop", "Pop %", "off", "Ball screens", "pct1", 150, False, "aws", False, "2025-26",
+      "After his screens, the share he popped out to the perimeter.",
+      "Pop % = 100 × SC_POP ÷ BALL_SCREENS over his pairs as the screener", BSA, "Hatched under 150 screens set.", neutral=True),
+    M("bssslip", "Slip %", "off", "Ball screens", "pct1", 150, False, "aws", False, "2025-26",
+      "The share of his screens he slipped: cut to the rim before making contact.",
+      "Slip % = 100 × SC_SLIP ÷ BALL_SCREENS over his pairs as the screener", BSA, "Hatched under 150 screens set.", neutral=True),
+    M("bssghost", "Ghost %", "off", "Ball screens", "pct1", 150, False, "aws", False, "2025-26",
+      "The share of his screens he ghosted: faked the screen and flared out without contact.",
+      "Ghost % = 100 × SC_GHOST ÷ BALL_SCREENS over his pairs as the screener", BSA, "Hatched under 150 screens set.", neutral=True),
     M("mi48", "Miles / 48", "ctx", "Movement", "num2", 300, False, "track", True, "2013-14",
       "Distance he covers per 48 minutes, offense and defense together. Motor, and constant off-ball movement.",
       "Miles per 48 = miles ÷ minutes × 48", f"{TRK} (speed and distance), 2013-14 on. {NBA_NOTE}", "Hatched under 300 minutes."),
@@ -403,7 +446,7 @@ EXT_METRICS = [
       f"{TRK} (rebounding), 2013-14 on. {REB_NOTE} {NBA_NOTE}", "Hatched under 150 chances.", "output"),
     M("rebadj", "Adjusted rebound chance %", "reb", "Tracking", "pct1", 150, False, "track", True, "2013-14",
       "The same, after taking out the chances he deferred to a teammate. Credits the big who boxes out and lets the guard grab it.",
-      "Adjusted % = 100 × rebounds ÷ (chances − deferred chances) (REB_CHANCE_PCT_ADJ)", f"{TRK} (rebounding), 2013-14 on. {REB_NOTE} {NBA_NOTE}",
+      f"Adjusted % = 100 × rebounds ÷ (chances − deferred chances) (REB_CHANCE_PCT_ADJ). {REBADJ_NOTE}", f"{TRK} (rebounding), 2013-14 on. {REB_NOTE} {NBA_NOTE}",
       "Hatched under 150 chances.", "output"),
     M("rebdef75", "Deferred rebound chances / 75", "reb", "Tracking", "num2", 300, False, "track", True, "2013-14",
       "Rebound chances he left for a teammate per 75: the selfless side of rebounding.", P75("Deferred rebound chances"),
@@ -520,6 +563,30 @@ EXT_METRICS = [
       f"{NBA} defensive box scores, 2017-18 on. {NBA_NOTE} {SEASON_ONLY} Not shown while the NBA publishes switches as zero: "
       "every game from 2017-18 through 2026-27 so far carries switchesOn = 0 (checked November 2026). It comes back by itself "
       "the first season the NBA publishes real values.", "Hatched under 300 matchup possessions."),
+    M("bsdhppp", "Points / poss allowed guarding the ball handler", "def", "Ball-screen defense", "num2", 150, True, "aws", False, "2025-26",
+      "When he guarded the man coming off a ball screen or handoff, the points the other team scored per possession. Lower is better; it is the whole possession, his teammates' help included.",
+      "PTS ÷ POSS over the pairs where he guarded the ball handler. " + BSP, BSA, "Hatched under 150 possessions.", "output"),
+    M("bsdhov", "Over the screen %", "def", "Ball-screen defense", "pct1", 150, False, "aws", False, "2025-26",
+      "Guarding the ball handler, the share of screens he fought over the top of.",
+      "Over % = 100 × BH_DEF_OVER ÷ BALL_SCREENS over his pairs as the handler's defender", BSA, "Hatched under 150 screens.", neutral=True),
+    M("bsdhun", "Under the screen %", "def", "Ball-screen defense", "pct1", 150, False, "aws", False, "2025-26",
+      "Guarding the ball handler, the share of screens he went under.",
+      "Under % = 100 × BH_DEF_UNDER ÷ BALL_SCREENS over his pairs as the handler's defender", BSA, "Hatched under 150 screens.", neutral=True),
+    M("bsdhsw", "Switches on the ball %", "def", "Ball-screen defense", "pct1", 150, False, "aws", False, "2025-26",
+      "Guarding the ball handler, the share of screens he switched off him onto the screener.",
+      "Switch % = 100 × BH_DEF_SWITCH ÷ BALL_SCREENS over his pairs as the handler's defender", BSA, "Hatched under 150 screens.", neutral=True),
+    M("bsdsppp", "Points / poss allowed guarding the screener", "def", "Ball-screen defense", "num2", 150, True, "aws", False, "2025-26",
+      "When he guarded the screener, the points the other team scored per possession. Lower is better; the whole possession counts.",
+      "PTS ÷ POSS over the pairs where he guarded the screener. " + BSP, BSA, "Hatched under 150 possessions.", "output"),
+    M("bsdsdrop", "Drop coverage %", "def", "Ball-screen defense", "pct1", 150, False, "aws", False, "2025-26",
+      "Guarding the screener, the share of screens he dropped back toward the rim.",
+      "Drop % = 100 × SC_DEF_DROP ÷ BALL_SCREENS over his pairs as the screener's defender", BSA, "Hatched under 150 screens.", neutral=True),
+    M("bsdssw", "Switches off the screener %", "def", "Ball-screen defense", "pct1", 150, False, "aws", False, "2025-26",
+      "Guarding the screener, the share of screens he switched onto the ball handler.",
+      "Switch % = 100 × SC_DEF_SWITCH ÷ BALL_SCREENS over his pairs as the screener's defender", BSA, "Hatched under 150 screens.", neutral=True),
+    M("bsdsbl", "Blitz %", "def", "Ball-screen defense", "pct1", 150, False, "aws", False, "2025-26",
+      "Guarding the screener, the share of screens he jumped out to trap the ball handler with his teammate.",
+      "Blitz % = 100 × SC_DEF_BLITZ ÷ BALL_SCREENS over his pairs as the screener's defender", BSA, "Hatched under 150 screens.", neutral=True),
 
     # ===================================================== DEFENSE: hustle
     M("chg75", "Charges drawn / 75", "def", "Hustle", "num2", 300, False, "hustle", False, "2016-17",
@@ -617,7 +684,7 @@ EXT_PANELS = {
                source=f"{NBA} shot charts (ACTION_TYPE), 1996-97 on; the season in progress from {ESP}.", sample="Families under 20 attempts are greyed."),
     "ss": dict(title="Shot splits",
                what="How his shooting holds up by dribbles before the shot, how long he held the ball, the shot clock, and how close the nearest defender was.",
-               formula="For each split: share of his attempts and eFG% in it.", source=f"{TRK}, 2013-14 on. {SEASON_ONLY}",
+               formula="For each split: share of his attempts and eFG% in it. Closest defender, from 2026-27: share of the attempts that have a defender distance (the NBA's tracking gives some none, from 2024-25).", source=f"{TRK}, 2013-14 on. {SEASON_ONLY}",
                sample="Splits under 25 attempts are greyed."),
     "tp": dict(title="Touches",
                what="What happens when he touches the ball at the elbow, in the post and in the paint: how often, and whether he shoots, passes, turns it over or gets fouled.",
@@ -657,6 +724,10 @@ EXT_PANELS = {
                what="The NBA's Dunk Score for his dunks: how many, his average and best, and the measurements (vertical, hang time).",
                formula="From each scored dunk: dunk score with its jump, power, style and contest subscores; his vertical and hang time on it.",
                source=f"{AWS} Dunk Score, 2024-25 on.", sample="Players with no scored dunk have no panel."),
+    "bs": dict(title="Ball screens",
+               what="His pick-and-roll partners: the teammates whose screens he used most and the ones he screened for most, what happened on those screens, and how defenses covered his screens.",
+               formula="For each pair: screens (ball screens and dribble handoffs), possessions, points per possession, and the share of screens he rejected, and that the screener rolled, popped, slipped or ghosted. Coverage: the screener's defender's coverage on his screens as the handler, with its share and points per possession.",
+               source=BSA, sample="Pairs under 10 screens are left out; up to six partners each way."),
     "pe": dict(title="Position estimate",
                what="How his minutes split across the five positions, estimated from who he played with.",
                formula="Basketball Reference's position estimate: % of his minutes at PG, SG, SF, PF and C.",

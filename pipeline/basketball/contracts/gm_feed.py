@@ -486,7 +486,8 @@ def cap_outlook(T):
 
 
 def main():
-    free = shutil.disk_usage(os.path.expanduser('~')).free / 1e9
+    from diskguard import free_gb        # the disks it writes to (this checkout, GM_CACHE), not the home folder's (Dec 18 2026)
+    free = free_gb()
     if free < 5:
         sys.exit(f'STOPPED: {free:.1f} GB free')
     import contextlib

@@ -58,6 +58,7 @@ def _zone(s):
 
 def game_rows(g):
     """One game -> {team: [unit rows]}, plus how much had to be moved to reconcile it."""
+    g = T.without_repeats(g)    # B148: the box below must be parse_game's, a man ESPN lists twice once
     parsed = T.parse_game(g)
     shots = parsed["shots"]
     team_of = parsed["team_of"]
@@ -122,11 +123,14 @@ def game_rows(g):
             u["box"][sh["eid"]][key + "_a"] += 1
             u["box"][sh["eid"]][key + "_m"] += bool(sh["made"])
 
-    # the box score has the last word
+    # the box score has the last word, where it adds up to the final score
     fixed = 0
     box = {p["eid"]: p for p in g["players"]}
-    final = next(((p["score_home"] or 0) + (p["score_away"] or 0) for p in reversed(g["plays"]) if p.get("score_home") is not None), 0)
-    trust = final > 0 and abs(sum(p.get("pts") or 0 for p in box.values()) - final) <= 2
+    box_pts = sum(p.get("pts") or 0 for p in box.values())
+    own_by_team = tuple(sum(s.t[t]["pts"] for s in parsed["stints"] if t in s.t) for t in (home, away))   # every stint's, as gamefile counts
+    own = sum(own_by_team)
+    by_team = tuple(sum(p.get("pts") or 0 for p in box.values() if p.get("team") == t) for t in (home, away))
+    trust = adds_up(g, box_pts, own, by_team, own_by_team)     # team by team (B151)
     for eid, p in box.items():
         if not trust or (not p.get("min") and not any(p.get(k) for k in BOX)):
             continue
@@ -143,7 +147,58 @@ def game_rows(g):
                 longest["box"][eid][k] += d
                 fixed += abs(d)
     total = sum(sum(v.values()) for s in sts for v in s.box.values())
-    return rows, dict(moved=moved, fixed=fixed, unplaced=unplaced, total=total, games=1, blank_box=int(not trust))
+    # B149's gate, a reading the plays have no part in: ESPN's scoreboard final, on the games fetched since it is
+    # kept (espn_source "final"; 254 of the 342 of 2026-27 cached, none before), team by team. A box that adds up
+    # to it and was not trusted was left unreconciled for a reason the box does not give; a box that was trusted
+    # and does not add up to it (a basket the plays took back, one team's points given to the other) set every
+    # man's counts wrong. Either way build_season stops before writing.
+    final = g.get("final") or {}
+    missed = wrong = 0
+    if box_pts > 0 and all(final.get(t) for t in (home, away)):
+        by_team = {t: sum(p.get("pts") or 0 for p in box.values() if p.get("team") == t) for t in (home, away)}
+        matches = all(abs(by_team[t] - final[t]) <= 2 for t in (home, away))
+        missed, wrong = int(matches and not trust), int(trust and not matches)
+    return rows, dict(moved=moved, fixed=fixed, unplaced=unplaced, total=total, games=1, blank_box=int(not trust),
+                      final_missed=missed, final_wrong=wrong)
+
+
+def adds_up(g, box_pts, own, by_team=None, own_by_team=None):
+    """Whether ESPN's box score adds up to the game's final score (blank boxes, all zeros, never do), the final
+    read three ways, any within 2 of the box (B149, Dec 2026). Until then it was the last play ESPN lists, which
+    is not always the final:
+      * the highest score the plays reach: ESPN appends late corrections after "End of Game" (a block and a
+        rebound at 8:52 of the 4th, 94-91, after the 113-117 final, OKC-LAL Dec 6 2026, 401937101), in 1,666 of
+        the 31,305 games cached on the Mac, and 1,416 were taken for blank boxes (55 of the 342 of 2026-27 there);
+      * the last listed score, for a basket taken back: 400489234 (2013-14) reaches 206 and ends at 203;
+      * the plays' own points (`own`, every stint's), for a running score that ends off the plays, the box and
+        the NBA (LAL-GSW Oct 21 2026, 401909092: 130 for 127), as gamefile.game reads it: 24 more games.
+    29,574 games of 31,305: the 28,134 the last listed score alone took, and 1,440 more; none it took is lost.
+    Measured and set aside: time order (espn_tables.chronological) alone loses 10 that the list took, old games
+    with a play filed at the end by mistake (a score of 151 at 0:00 of the 4th after a 181 final, 230412017),
+    and the highest score alone loses the 3 baskets taken back.
+    B151 (Dec 2026): with by_team, the box's (home, away) points, the same reading must also be within 2 of each team's
+    (own_by_team: the plays' own points per team). A box that gives one team's points to the other, or that has one
+    team 4 up and the other 2 down, added up to the final and was trusted: 10 games of the 31,305 cached (2002-03 to
+    2005-06; ORL-TOR Nov 12 2002, 221112019, box 109-115 against plays that end 111-111). Nothing is trusted that was not."""
+    rows = [((p["score_home"] or 0), (p["score_away"] or 0)) for p in g["plays"] if p.get("score_home") is not None]
+    top = max((h + a for h, a in rows), default=None)
+    finals = (([rows[-1]] + [r for r in rows if sum(r) == top]) if rows else []) + [own_by_team or (own,)]
+
+    def near(f):
+        if sum(f) <= 0 or abs(box_pts - sum(f)) > 2:
+            return False
+        return by_team is None or len(f) != 2 or all(abs(b - x) <= 2 for b, x in zip(by_team, f))
+    return box_pts > 0 and any(near(f) for f in finals)
+
+
+def alarm(msg, log=print):
+    """A failed check: an ::error:: in the log and a line in $SAVANT_ALARMS, which turns the cloud run (and its
+    Control Room light) red (basketball-savant-cloud.yml, step "Alarms"; the file cloud_refresh.alarm writes)."""
+    log(f"::error::{msg}")
+    path = os.environ.get("SAVANT_ALARMS")
+    if path:
+        with open(path, "a") as fh:
+            fh.write(msg + "\n")
 
 
 def _vec(d, keys):
@@ -153,7 +208,7 @@ def _vec(d, keys):
 def _work(args):
     season, gid, date = args
     with gzip.open(os.path.join(G.CACHE_ROOT, season, "games", f"{gid}.json.gz"), "rt") as fh:
-        g = json.load(fh)
+        g = T.without_repeats(json.load(fh))        # B148
     rows, rec = game_rows(g)
     out = defaultdict(list)
     names = {p["eid"]: p["name"] for p in g["players"]}
@@ -177,10 +232,15 @@ def build_season(season, public=PUBLIC, workers=6, log=print):
     teams = defaultdict(lambda: {"units": {}, "games": []})
     names = {}
     rec = defaultdict(int)
+    missed, wrong = [], []
     with cf.ProcessPoolExecutor(workers) as ex:
         for gid, date, home, away, out, nm, r in ex.map(_work, jobs, chunksize=20):
             for k, v in r.items():
                 rec[k] += v
+            if r.get("final_missed"):
+                missed.append(f"{date} {gid}")
+            if r.get("final_wrong"):
+                wrong.append(f"{date} {gid}")
             for e, n in nm.items():
                 names[str(m(e))] = n
             for team, units in out.items():
@@ -205,6 +265,19 @@ def build_season(season, public=PUBLIC, workers=6, log=print):
                         g["o"] = [a + b for a, b in zip(g["o"], ov)]
                         g["b"] = [a + b for a, b in zip(g["b"], v)]
                 T_["games"].append(game)
+    if missed or wrong:
+        # B149 gate: before any file is written, so the panel keeps its last good files (until the game is
+        # fixed at ESPN or here: the gate stops every night's build while it fails)
+        parts = []
+        if missed:
+            parts.append(f"{len(missed)} game(s) whose box score matches ESPN's scoreboard final were left "
+                         f"unreconciled, as if it did not add up to it: {', '.join(sorted(missed)[:8])}")
+        if wrong:
+            parts.append(f"{len(wrong)} game(s) whose box score does not match ESPN's scoreboard final, team by team, "
+                         f"set every man's counts: {', '.join(sorted(wrong)[:8])}")
+        msg = f"NBA Coaching Savant with/without {season} (B149): " + "; ".join(parts)
+        alarm(msg, log)
+        raise RuntimeError(msg)
     out_dir = os.path.join(public, "bcs", "ww")
     os.makedirs(out_dir, exist_ok=True)
     size = 0

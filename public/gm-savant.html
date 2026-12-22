@@ -504,7 +504,7 @@ table.t td.tm{font-family:var(--body);font-size:12.5px}
     <div class="col wide"><div class="ph"><h2 class="col-h">Titles</h2><span class="since">title chances from 1979-80</span></div><div id="tbars"></div><div class="tiles" id="titleTiles" style="margin-top:12px"></div><p class="cap" id="titleNote"></p></div>
     <div class="col wide"><div class="ph"><h2 class="col-h">Luck, kept apart</h2><span class="since">lottery from 1985, playoffs from 1979-80</span></div><div class="tiles" id="luck"></div></div>
     <div class="col wide"><div class="ph"><h2 class="col-h">What happened, skill by skill</h2><span class="since">1979-80 on</span></div>
-      <p class="sub">No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding passes some tests but not both splits (see How it works), so these are shown as what happened, in Savant points, without percentiles. Skills overlap, so they don't add up to GM Value Added.</p>
+      <p class="sub">No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding and re-signing pass some tests but not both splits, and re-signing likely reflects having stars to re-sign (see How it works), so these are shown as what happened, in Savant points, without percentiles. Skills overlap, so they don't add up to GM Value Added.</p>
       <div id="skills"></div></div>
     <div class="col wide"><div class="ph"><h2 class="col-h">Did the portfolio grow while he ran it?</h2><button class="ib" type="button" data-x="portfolio" aria-expanded="false" aria-label="What is the portfolio?">i</button><span class="since">ten seasons ahead, 5% a year</span></div>
       <div class="chartwrap"><svg id="port" role="img" aria-label="Portfolio value over time"></svg><div class="tip" id="tip" hidden></div></div>
@@ -561,7 +561,7 @@ const EXPL = {
   "what": "Where his GM Value Added ranks among every GM spell of two or more finished seasons since 1979-80, counting a season only when he ran at least half its games (or among active GMs, on the second bar).",
   "how": "The share of spells with a lower number. 50th is the middle; 90th means he beat nine in ten.",
   "data": "Every ranked spell in NBA GM Savant; the pool is named on the bar.",
-  "limits": "A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding passes some tests but not both splits (see How it works)."
+  "limits": "A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding and re-signing pass some tests but not both splits, and re-signing likely reflects having stars to re-sign (see How it works)."
  },
  "per_season": {
   "title": "Per season",
@@ -573,8 +573,8 @@ const EXPL = {
  "produced": {
   "title": "Produced",
   "what": "How much better than an average team his teams played while he ran them.",
-  "how": "How much his teams outscored their opponents per game, turned into Savant points. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). Each point of margin is worth 57.5 Savant points, times the share of the season's games he ran.",
-  "data": "Every game's final score; opponents' three-point and free-throw totals from Basketball-Reference's league pages. The 57.5 is measured: how much Savant value a point of margin is worth across every team-season.",
+  "how": "How much his teams outscored their opponents per game, turned into Savant points. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). Each point of margin is worth 59.6 Savant points, times the share of the season's games he ran.",
+  "data": "Every game's final score; opponents' three-point and free-throw totals from Basketball-Reference's league pages. The 59.6 is measured: how much Savant value a point of margin is worth across every team-season.",
   "limits": "Margin includes coaching, health and schedule. The season in progress counts as far as it has gone, and early-season luck adjustments are noisy."
  },
  "left": {
@@ -792,7 +792,7 @@ const EXPL = {
   "what": "Whether a GM who was good at something early in his career stayed good at it later.",
   "how": "Each GM's decisions are split in half five ways (by date, alternating, big decisions only, weighted by stakes, and one team at a time), each half's average is compared across GMs, and the correlation's 95% interval is checked. 'Smallest it can detect' is the smallest real effect the test would catch four times in five.",
   "data": "Every graded decision, each against the league average for that kind of decision that season (a draft pick against picks in the same range, since bad teams keep picking high). Holding counts each young player kept once, not each window he was kept through.",
-  "limits": "No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding passes some tests but not both splits, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect."
+  "limits": "No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding and re-signing pass some tests but not both splits, and re-signing likely reflects having stars to re-sign, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect."
  },
  "tree": {
   "title": "The executive tree",
@@ -853,14 +853,14 @@ const EXPL = {
  "blended": {
   "title": "Blended",
   "what": "One number for a GM that counts both the good teams he built and the titles those teams were in position to win.",
-  "how": "GM Value Added in points, plus expected titles added times 4,777 points. At that rate the two halves spread GMs out equally across every GM spell since 1979-80, so neither drowns out the other. The slider changes the rate, from wins only to titles only.",
+  "how": "GM Value Added in points, plus expected titles added times 4,971 points. At that rate the two halves spread GMs out equally across every GM spell since 1979-80, so neither drowns out the other. The slider changes the rate, from wins only to titles only.",
   "data": "GM Value Added and expected titles added, both from the same luck-adjusted team strength.",
   "limits": "The rate is a choice, not a measurement: it says how much a title is worth against regular-season strength, and reasonable people differ. Move the slider to see how much the order depends on it."
  },
  "lambda": {
   "title": "The blend, and the slider",
   "what": "How many points one expected title is worth in the blend.",
-  "how": "The default, 4,777 points a title (about 151 wins), is set so that points and titles each account for half of the spread across every GM spell. The slider runs from wins only (points alone) through the default in the middle to titles only (expected titles added alone). Each position in between is a different rate, shown beside it.",
+  "how": "The default, 4,971 points a title (about 157 wins), is set so that points and titles each account for half of the spread across every GM spell. The slider runs from wins only (points alone) through the default in the middle to titles only (expected titles added alone). Each position in between is a different rate, shown beside it.",
   "data": "Every GM spell in NBA GM Savant, finished and active.",
   "limits": "Percentiles on the board follow the slider: they rank the number you are looking at, against the pool named above the table."
  },
@@ -903,8 +903,8 @@ const EXPL = {
   "title": "Expected titles",
   "what": "How many titles his teams should have won, given how good they were, in the seasons he ran them.",
   "how": "Each season's title chance from the model, times his share of that season, added up. Played seasons only, the same seasons as titles won.",
-  "data": "The title model, checked out of sample: predicted and actual titles agree by bucket, and it beats \"the best record wins\" by 37% on Brier score.",
-  "limits": "The model rates a team by its regular season and, in the playoffs, a little of its preseason projection, so a team that got healthy, or added a star at the deadline, can be better in the playoffs than it shows. Teams the model gave a 15-30% chance won 11 titles against 13.2 expected (58 teams since 1983-84)."
+  "data": "The title model, checked out of sample: predicted and actual titles agree by bucket, and it beats \"the best record wins\" by 38% on Brier score.",
+  "limits": "The model rates a team by its regular season and, in the playoffs, a little of its preseason projection, so a team that got healthy, or added a star at the deadline, can be better in the playoffs than it shows. Teams the model gave a 15-30% chance won 13 titles against 13.5 expected (60 teams since 1983-84)."
  },
  "playoff_luck": {
   "title": "Playoff luck",
@@ -923,7 +923,7 @@ const EXPL = {
  "dec_blended": {
   "title": "A decision, blended",
   "what": "The decision's points plus its expected titles at the default rate.",
-  "how": "How it turned out, in points, plus expected titles as it turned out times 4,777.",
+  "how": "How it turned out, in points, plus expected titles as it turned out times 4,971.",
   "data": "The two grades beside it.",
   "limits": "The rate is the GM-level default; a single decision is not ranked on it."
  },

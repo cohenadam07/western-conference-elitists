@@ -3,7 +3,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import http from 'node:http'
+import os from 'node:os'
 import { gunzipSync } from 'node:zlib'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,7 +27,16 @@ const groups = (pe) => {
 test('positions: Bona and Diabate are bigs in every season the estimate covers', () => {
   for (const [s, b] of seasons()) {
     if (s < '1996-97') continue
-    for (const p of b.players) if (p.name === 'Adem Bona' || p.name === 'Moussa Diabate') assert.equal(p.pos, 'Big', `${p.name} ${s}`)
+    const panels = existsSync(path.join(ROOT, 'public', `savant-ext/panels/${s}.json`)) ? pub(`savant-ext/panels/${s}.json`).players : {}
+    for (const p of b.players) {
+      if (p.name !== 'Adem Bona' && p.name !== 'Moussa Diabate') continue
+      // Four labels: a big is a Forward or a Center, never a Guard or a Wing, and a Center wherever the
+      // estimate the card shows has him at C half the time or more. (Diabate 2026-27 has played 74% at PF,
+      // 26% at C: a Forward. The old three-label rule called that Wing, which is why this test failed then.)
+      assert.ok(['Forward', 'Center'].includes(p.pos), `${p.name} ${s}: ${p.pos}`)
+      const pe = (p.posx && p.posx.pe) || (panels[p.id] && panels[p.id].pe)
+      if (pe && pe.some(Boolean) && groups(pe).C >= 50) assert.equal(p.pos, 'Center', `${p.name} ${s} on ${pe}`)
+    }
   }
 })
 
@@ -43,16 +54,21 @@ test('positions: the label never contradicts the estimate the card shows', () =>
       if (p.pos === 'Guard') assert.ok(g.Guard >= 25, `${p.name} ${s} Guard on ${pe}`)
       if (p.pos === 'Big') assert.ok(g.Big >= 25, `${p.name} ${s} Big on ${pe}`)
       if (p.pos === 'Wing') assert.ok(g.Wing >= 25, `${p.name} ${s} Wing on ${pe}`)
+      // four labels: a Forward has real minutes at PF or C, a Center at C
+      if (p.pos === 'Forward') assert.ok(g.Big >= 25, `${p.name} ${s} Forward on ${pe}`)
+      if (p.pos === 'Center') assert.ok(g.C >= 25, `${p.name} ${s} Center on ${pe}`)
     }
   }
   assert.ok(n > 14000, `only ${n} rows checked`)
 })
 
+// The move from career-string labels to the estimate. With four labels the three-label answer is kept
+// in pos3, so this still compares like with like; the four-label split has its own check:positions.
 test('positions: each label stays within 5 points of its share before the change', () => {
   const was = { Guard: 0, Wing: 0, Big: 0 }, now = { Guard: 0, Wing: 0, Big: 0 }
   let n = 0
   for (const [, b] of Object.entries(archive.data)) {
-    for (const p of b.players) { was[p.pos0 || p.pos]++; now[p.pos]++; n++ }
+    for (const p of b.players) { was[p.pos0 || p.pos3 || p.pos]++; now[p.pos3 || p.pos]++; n++ }
   }
   for (const k of Object.keys(was)) assert.ok(Math.abs(was[k] - now[k]) / n <= 0.05, `${k}: ${was[k]} -> ${now[k]} of ${n}`)
 })
@@ -110,7 +126,7 @@ test('same age: the pools hold every qualified player-season once, finished seas
     }
   }
   assert.deepEqual(Object.fromEntries(Object.entries(ageIndex.ages).map(([k, v]) => [k, v.n])), count)
-  for (const v of Object.values(ageIndex.ages)) assert.equal(v.n, v.Guard + v.Wing + v.Big)
+  for (const v of Object.values(ageIndex.ages)) assert.equal(v.n, v.Guard + v.Wing + v.Forward + v.Center)
   assert.equal(ageIndex.first, '1996-97')
   assert.ok(!Object.keys(current.data).some((s) => ageIndex.last >= s), 'the season in progress stays out')
 })
@@ -123,7 +139,7 @@ test('same age: sorted, and the thin ends sit under the minimums', () => {
   assert.ok(ageIndex.ages[18].n < ageIndex.min_age)
   assert.ok(ageIndex.ages[39].n < ageIndex.min_age)
   assert.ok(ageIndex.ages[19].n >= ageIndex.min_age && ageIndex.ages[38].n >= ageIndex.min_age)
-  assert.ok(ageIndex.ages[19].Big < ageIndex.min_age_pos)
+  assert.ok(ageIndex.ages[19].Center < ageIndex.min_age_pos)
 })
 
 test('same age: a known extreme lands at the top of his age', () => {
@@ -215,7 +231,38 @@ test('connector: every input a tool declares reaches its handler', async () => {
   assert.deepEqual(lost, [])
 })
 
-test('connector: same-age pools through the tool itself', async () => {
+// Offline, like tools/savant-mcp/age_pools.mjs: the Savant API files are built from public/ the way the
+// build writes them and served from a local port, so the check needs no network and no bot gate (it
+// failed with "could not be loaded" anywhere wcehoops.com was out of reach).
+async function localSavantApi() {
+  const { writeAll } = await import('../../scripts/lib/savant-api.mjs')
+  const dist = mkdtempSync(path.join(os.tmpdir(), 'savant-cleanup-'))
+  writeAll({ publicDir: path.join(ROOT, 'public'), dist, log: () => {}, warn: () => {} })
+  const send = (res, code, type, body) => { res.writeHead(code, { 'content-type': type, connection: 'close' }); res.end(body) }
+  const server = http.createServer((req, res) => {
+    const url = decodeURIComponent(req.url.split('?')[0])
+    if (/^\/savant-ext\/[\w/.-]+\.json$/.test(url)) {
+      const f = path.join(ROOT, 'public', url)
+      return existsSync(f) ? send(res, 200, 'application/json', readFileSync(f)) : send(res, 404, 'text/plain', 'missing')
+    }
+    const file = path.join(dist, url)
+    if (file.startsWith(dist) && existsSync(file) && statSync(file).isFile()) return send(res, 200, 'application/json', readFileSync(file))
+    if (file.startsWith(dist) && existsSync(`${file}.gz`)) return send(res, 200, 'application/json', gunzipSync(readFileSync(`${file}.gz`)))
+    return send(res, 404, 'text/plain', 'missing')
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const was = process.env.SAVANT_API_ORIGIN
+  process.env.SAVANT_API_ORIGIN = `http://127.0.0.1:${server.address().port}`
+  return () => {
+    if (was == null) delete process.env.SAVANT_API_ORIGIN
+    else process.env.SAVANT_API_ORIGIN = was
+    server.close()
+    rmSync(dist, { recursive: true, force: true })
+  }
+}
+
+test('connector: same-age pools through the tool itself', async (t) => {
+  t.after(await localSavantApi())
   const { tools } = await import(path.join(ROOT, 'api', '_basketball.js'))
   const tool = tools.find((t) => t.name === 'nba_get_player_profile')
   const std = await tool.run({ player: 'Victor Wembanyama', season: '2024-25', group: 'defense' })

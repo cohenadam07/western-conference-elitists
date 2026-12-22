@@ -36,6 +36,8 @@ on:
       - 'public/*.js'                 # B47's public/savant-ww.js
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
+      - 'public/savant-data.json'     # NBA Savant's archive, also a Mac build (B117: its teams against season_teams.json)
+      - 'pipeline/basketball/season_teams.json'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/bug-checks.yml'
@@ -54,6 +56,8 @@ on:
       - 'public/*.js'                 # B47's public/savant-ww.js
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
+      - 'public/savant-data.json'     # NBA Savant's archive, also a Mac build (B117: its teams against season_teams.json)
+      - 'pipeline/basketball/season_teams.json'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/bug-checks.yml'
@@ -70,7 +74,11 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 35, not 20 (B153, Dec 19 2026): dataroom_stale.mjs runs the real NBA and UFC plans, which fetch published
+    # files from the releases. In three runs on Dec 19 those two tests took 33 s, 5 min and 14 min, and the third run
+    # was stopped at 20 minutes with every test passed so far. The suite itself is
+    # unchanged; this only stops a slow download from reading as a failure.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -97,7 +105,9 @@ jobs:
       # imports, and without it fails at the import instead of at the seed, a path production never takes.
       # Measured Dec 10 by running both steps in a clean Python 3.13 venv holding only this line (and npm ci): every
       # import found, no network call. A new suite added here gets the same run before it merges.
-      - run: pip install --quiet "numpy>=2.0" "pandas>=2.2" pyarrow certifi requests pyyaml "nba_api==1.12.0"
+      # scipy, scikit-learn (pinned as pipeline/college/requirements-cloud.txt) and joblib: test_overnight_onoff.py
+      # imports the CBB build itself (build -> adjust -> scipy; xfg -> sklearn, joblib), Dec 18 2026.
+      - run: pip install --quiet "numpy>=2.0" "pandas>=2.2" pyarrow certifi requests pyyaml "nba_api==1.12.0" scipy "scikit-learn==1.9.0" joblib
 
       - name: The bug-squash tests
         run: npm run check:bug-squash

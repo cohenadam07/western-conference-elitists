@@ -157,15 +157,49 @@ test('every connector value equals the page\'s math', async () => {
 test('RAPM says it is early, on the page and through the connector', async () => {
   assert.match(reg.rapm_early, /pools 2024-25 onward/)
   assert.match(reg.rapm_early, /firms up as the season goes/)
-  for (const k of ['rapm', 'rapm_o', 'rapm_d']) assert.ok(byKey[k].note.includes(reg.rapm_early), `${k} explainer`)
+  for (const k of ['rapm', 'rapm_o', 'rapm_d']) assert.ok(byKey[k].note.includes(reg.rapm_pool), `${k} explainer`)
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
   assert.match(html, /REG\.rapm_early/)
-  const s = idx.default_season
+  const s = idx.seasons.find((x) => x.final === false).season
   const d = read(`s/${s}.json`)
   const p = d.players.find((x) => x[M.COL.qual])
   const a = await call('cbb_get_player_profile', { player: p[0], season: s })
   for (const st of a.stats.filter((x) => x.key.startsWith('rapm'))) assert.equal(st.early, reg.rapm_early)
   assert.equal((await call('cbb_leaderboard', { stat: 'rapm', season: s })).early, reg.rapm_early)
+})
+
+// B59 (Dec 2026): Cameron Boozer's 2025-26 card said his RAPM "firms up as the season goes", months after it ended,
+// and With/Without read "With Cameron Boozer, without nobody".
+test('a finished season says its RAPM is final, and With/Without names only the side asked for', async () => {
+  const full = async (name, args) => {
+    const r = await client.callTool({ name, arguments: args })
+    assert.ok(!r.isError, `${name}: ${r.content?.[0]?.text}`)
+    return { ...r.structuredContent, text: r.content[0].text }
+  }
+  assert.ok(!/firms up/.test(reg.rapm_final) && /Final/.test(reg.rapm_final), reg.rapm_final)
+  for (const x of idx.seasons) assert.equal(typeof x.final, 'boolean', `${x.season} final`)
+  assert.ok(idx.seasons.filter((x) => !x.final).length <= 1, 'at most one season in progress')
+  const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
+  assert.match(html, /REG\.rapm_final/)
+  assert.ok(!/esc\(REG\.rapm_early\)/.test(html), 'the page prints the note for the season shown, not the early one always')
+  const s = idx.seasons.filter((x) => x.final && x.court).at(-1).season
+  const d = read(`s/${s}.json`)
+  const p = d.players.find((x) => x[M.COL.qual])
+  const a = await full('cbb_get_player_profile', { player: p[0], season: s })
+  const rs = a.stats.filter((x) => x.key.startsWith('rapm'))
+  assert.equal(rs.length, 3)
+  for (const st of rs) assert.equal(st.early, reg.rapm_final)
+  assert.ok(a.text.includes(`RAPM: ${reg.rapm_final}`) && !/firms up/.test(a.text), a.text.split('\n').find((l) => l.startsWith('RAPM')))
+  assert.equal((await call('cbb_leaderboard', { stat: 'rapm', season: s })).early, reg.rapm_final)
+  const team = a.player.team_id, man = a.player.name
+  const w = await full('cbb_lineups', { team, season: s, size: 5, with: [man] })
+  assert.ok(w.with_without.possessions > 0)
+  const line = (x) => x.text.split('\n').find((l) => /^With|^Without/.test(l))
+  assert.ok(line(w).startsWith(`With ${man} on the floor:`) && !/nobody|anyone/.test(line(w)), line(w))
+  const wo = await full('cbb_lineups', { team, season: s, size: 5, without: [man] })
+  assert.ok(line(wo).startsWith(`Without ${man} on the floor:`) && !/anyone/.test(line(wo)), line(wo))
+  const both = await full('cbb_lineups', { team, season: s, size: 5, with: [man], without: [d.players.find((x) => x[M.COL.team] === p[M.COL.team] && x[0] !== p[0])[M.COL.name]] })
+  assert.match(line(both), new RegExp(`^With ${man}, without `))
 })
 
 test('the raw archive stays off GitHub, and rung 2 travels encrypted', () => {
@@ -380,4 +414,71 @@ test('B53: no qualified player lacks an age an earlier season gives him', () => 
     for (const p of d.players) if (p[C.age] != null) last.set(p[C.id], [y, p[C.age]])
   }
   assert.equal(miss.length, 0, `${miss.length}: ${miss.slice(0, 4).join('; ')}`)
+})
+
+test('B112: a name a player goes by finds him, on the page and in the connector, with its source', async () => {
+  const { ALIASES } = await import('../../api/_core.js')
+  const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
+  const page = JSON.parse(html.match(/var ALIASES=(\[\[.*?\]\]);/)[1].replace(/'/g, '"'))
+  const fold = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  assert.deepEqual(page, ALIASES.filter((a) => a.where === 'cbb').map((a) => [fold(a.name), fold(a.is)]), 'the page and the connector list the same names')
+  for (const a of ALIASES) assert.match(a.source, /^https:\/\//, `${a.name}: every alias names where it comes from`)
+  const f = await call('cbb_search_players', { query: 'Budd Clark' })
+  assert.ok(f.players.some((x) => x.id === '5177275'), 'Budd Clark finds Adam Clark (Ole Miss)')
+})
+
+// ---- overnight squash, Dec 18 2026: on/off's samples and the toggles (B102, B107, B113, B114) ----------
+const COURT_FINISHED = ['2024-25', '2025-26']
+test('B114: on/off, luck-adjusted on/off and shot-making have a garbage-time-in side that differs', () => {
+  for (const s of COURT_FINISHED) {
+    const d = read(`s/${s}.json`)
+    for (const k of ['onoff', 'onoff_luck', 'shotmk']) {
+      const c = d.values[k]
+      assert.ok(c.rg, `${s} ${k}: no garbage-time-in column, so the toggle falls back to the same numbers`)
+      const filled = c.r.filter((v) => v !== null).length, moved = c.r.filter((v, i) => v !== null && c.rg[i] !== null && v !== c.rg[i]).length
+      assert.ok(moved > filled * 0.3, `${s} ${k}: only ${moved} of ${filled} differ with garbage time in`)
+    }
+  }
+})
+test('B114: a stat the toggles cannot move says so, and says which side it uses', () => {
+  const d = read('s/2025-26.json'), i = d.players.findIndex((p) => p[M.COL.qual])
+  for (const [k, side] of [['rapm', 'out'], ['bi', 'in'], ['value', 'in'], ['pace', 'in']]) {
+    assert.equal(byKey[k].gt_side, side, `${k}: registry side`)
+    assert.equal(M.row(d, reg, byKey[k], i, { gt: true }).fixed.gt, side, `${k}: row`)
+  }
+  assert.equal(M.row(d, reg, byKey.onoff, i, { gt: true }).fixed.gt, null)
+  assert.equal(M.row(d, reg, byKey.onoff, i, { adj: true }).fixed.adj, 'raw')
+})
+test('B113: on/off is judged by its thinner side against a measured settle point, and shows both sides', () => {
+  for (const k of ['onoff', 'onoff_luck']) { assert.equal(byKey[k].sample, 'oo_n'); assert.ok(byKey[k].k > 1000, `${k}: settle point ${byKey[k].k}`) }
+  for (const s of COURT_FINISHED) {
+    const d = read(`s/${s}.json`)
+    let n = 0
+    for (let i = 0; i < d.players.length; i++) {
+      if (!d.players[i][M.COL.qual] || d.values.onoff.r[i] === null) continue
+      const on = d.samples.on_poss[i], off = d.samples.off_poss[i], thin = d.samples.oo_n[i]
+      assert.equal(thin, Math.min(on, off), `${s} ${d.players[i][1]}: thinner side`)
+      const r = M.row(d, reg, byKey.onoff, i, {})
+      assert.deepEqual(r.sides, { on, off })
+      if (thin < byKey.onoff.k) { assert.ok(r.settling, `${s} ${d.players[i][1]}: ${thin} possessions on the thinner side and not marked settling`); n++ }
+    }
+    assert.ok(n > 1000, `${s}: ${n} settling`)
+  }
+})
+test('B102: the attempts under a rate move with the garbage-time toggle', () => {
+  const d = read('s/2025-26.json')
+  let moved = 0
+  for (let i = 0; i < d.players.length; i++) {
+    const a = M.row(d, reg, byKey.fg3, i, {}), b = M.row(d, reg, byKey.fg3, i, { gt: true })
+    if (!a.tracked || !b.tracked) continue
+    assert.equal(b.n, d.samples.n_fg3a_g[i]); assert.ok(b.n >= a.n, d.players[i][1])
+    if (b.n > a.n) moved++
+  }
+  assert.ok(moved > 500, `only ${moved} players' 3PA move with garbage time`)
+})
+test('B107: no leader is ranked on a rate with no attempts behind it', async () => {
+  for (const [stat, gt] of [['fg2', false], ['fg2', true], ['fg3', false], ['ft', true]]) {
+    const r = await call('cbb_leaderboard', { stat, season: '2025-26', min_possessions: 0, garbage_time: gt, limit: 100 })
+    for (const x of r.rows) assert.ok(x.sample > 0, `${stat} gt=${gt}: ${x.name} ranked on ${x.sample} attempts`)
+  }
 })

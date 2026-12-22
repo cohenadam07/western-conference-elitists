@@ -30,10 +30,12 @@ What follows from this:
 
 - **Before a merge, list what it will start.** Read each workflow's `on: push` paths against the PR's files. On
   Dec 9, merging #126-#129 started Basketball Savant rebuilds that nobody had written into the order.
-- **A GM run can overwrite the GM state.** A GM cloud run downloads `gm-state.enc` when it starts and uploads it
-  with `--clobber` when it ends, with nothing in between to stop it overwriting a newer state. Before uploading a
-  state built on the Mac, check that no GM run is active or queued
-  (`gh run list --workflow "NBA GM Savant cloud refresh" --limit 5`). If one is running, wait for it to end.
+- **The GM state moves only through `pipeline/basketball/gm/state_release.sh`** (B95, Dec 10 2026). It keeps two
+  copies on the `gm-state` release (`gm-state.enc` and `gm-state-next.enc`), replaces the older first, and a cloud
+  run puts nothing up (and pushes no page) if the state changed while it worked. `mac_pull.sh --seed` waits for any
+  GM cloud run to end. Never `gh release upload … --clobber` the state by hand: one 502 after the delete left the
+  release empty on Dec 10. To put a state back, use `state_upload` from that file; the old way (a bare upload, no
+  label) still reads, but nothing checks it.
 - `seed/espn_ids.json` is excluded from the push trigger, so adding an id there starts no Basketball Savant run.
   Like any person's push, it still builds production and starts a Deploy batch look (section 2). Start a Basketball
   Savant run by hand if you want the id to take effect now.
@@ -54,11 +56,15 @@ The site does not deploy on every data commit.
 - **Any other commit builds production at once** and ships every data commit waiting before it. That includes a
   person's commit, a merged PR, and a bot commit whose first line contains `[deploy]`. So a hand commit to `main`
   is also a deploy.
+- **Pull request previews build only when asked for:** the branch name contains `preview`, or the newest commit's
+  message contains `[preview]`. Each build costs about 10 CPU minutes, and unasked previews were about half of all
+  builds in December 2026. To preview a branch that has neither, push an empty commit with `[preview]` in it.
 - `.github/scripts/deploy_batch.py` ships waiting data commits in one deploy:
   - at most one batch every 4 hours (`GAP_H = 4`), counted from the last commit Vercel built of any kind: a merged
     PR or a hand commit resets the clock too;
   - none from 1 to 6 am ET (`QUIET`);
-  - except that injury news during an NFL game window ships at once, past both rules (`decide()`);
+  - except that injury news during an NFL game window ships past both rules once the last build is at least
+    30 minutes old (`INJURY_GAP_MIN = 30`, `decide()`);
   - `force=true` deploys on the run's first look only;
   - a run watches for `WATCH_MINUTES` (340), and when it ends the workflow starts its successor (`force=false`);
   - an hourly cron at :23 is the backup.

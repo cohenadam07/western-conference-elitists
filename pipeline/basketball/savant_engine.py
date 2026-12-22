@@ -205,6 +205,28 @@ def load_ptshot(ln, range_key, season):
     df = call(L.LeagueDashPlayerPtShot, params)
     return df.set_index(f["id"])
 
+def selfcr_values(vt, tt, rest, fp):
+    """(player id, Self-creation, tight FGA) for everyone with a tightly guarded attempt.
+    vt, tt: the 0-2 and 2-4 ft bands; rest: [4-6 ft, 6+ ft], or None when they did not load, in which
+    case it falls back to the NBA's own frequencies (a share of all his FGA). B140."""
+    def fga(df, pid):
+        return float(df.loc[pid, fp["fga"]] or 0) if pid in df.index else 0.0
+
+    def freq(df, pid):
+        return float(df.loc[pid, fp["fga_freq"]] or 0) if pid in df.index else 0.0
+    out = []
+    for pid in set(vt.index) | set(tt.index):
+        tight = fga(vt, pid) + fga(tt, pid)
+        n = round(tight)
+        if n <= 0:
+            continue
+        if rest is None:
+            out.append((pid, round(100 * (freq(vt, pid) + freq(tt, pid)), 1), n))
+        else:
+            banded = tight + sum(fga(df, pid) for df in rest)
+            out.append((pid, round(100 * tight / banded, 1), n))
+    return out
+
 def load_ptdefend(ln, season):
     from nba_api.stats.endpoints import leaguedashptdefend as L
     f = C.FIELD_MAP["ptdefend"]
@@ -597,7 +619,7 @@ def derive_role(season, universe, box):
 
     n = 0
     for pid, p in universe.items():
-        if p["pos"] != "Big" or pid not in ov.index: continue
+        if p["pos"] not in ("Forward", "Center", "Big") or pid not in ov.index: continue
         dfga = float(ov.loc[pid, "D_FGA"] or 0)
         if dfga < ROLE_MIN_DFGA or mpg(pid) < ROLE_MIN_MPG: continue
         tot = poss_tot.get(pid, 0.0)
@@ -611,28 +633,28 @@ def derive_role(season, universe, box):
             "dfga":    round(dfga),
         }
         n += 1
-    print(f"  role: attached to {n} eligible bigs (MPG>={ROLE_MIN_MPG:.0f}, D_FGA>={ROLE_MIN_DFGA})")
+    print(f"  role: attached to {n} eligible forwards and centers (MPG>={ROLE_MIN_MPG:.0f}, D_FGA>={ROLE_MIN_DFGA})")
 
 # --------------------------------------------------------------------------
 # Guardometer — distribution of a player's defensive matchups across the site's
-# three position buckets (Guard/Wing/Big). A near-free extension of the same
+# four position buckets (Guard/Wing/Forward/Center). A near-free extension of the same
 # matchup pass the Perimeter Assignment Rate uses: same cached LeagueSeasonMatchups
 # fetch, same site position source (universe[pid]["pos"]). No new endpoints, no
 # second position derivation. Denominator = classified matchup PARTIAL_POSS, so the
-# three shares sum to 100 (a few possessions vs off players missing from the roster
+# four shares sum to 100 (a few possessions vs off players missing from the roster
 # are dropped rather than left as an "unclassified" remainder).
 GUARD_MIN_MPG = 15.0    # minutes floor for showing the module
 
 def derive_guard(season, universe, box):
     fm = C.FIELD_MAP["matchups"]
     pos = {pid: p["pos"] for pid, p in universe.items()}
-    agg = {}  # def_pid -> {"Guard":poss, "Wing":poss, "Big":poss, "tot":poss}
+    agg = {}  # def_pid -> {"Guard":poss, "Wing":poss, "Forward":poss, "Center":poss, "tot":poss}
     for _, r in load_matchups(season).iterrows():        # cached (already fetched for mtch/oppfg)
         w = float(r.get(fm["partial_poss"], 0) or 0)
         if w <= 0: continue
         opos = pos.get(int(r[fm["off_id"]]))
-        if opos not in ("Guard", "Wing", "Big"): continue
-        gb = agg.setdefault(int(r[fm["def_id"]]), {"Guard": 0.0, "Wing": 0.0, "Big": 0.0, "tot": 0.0})
+        if opos not in ("Guard", "Wing", "Forward", "Center"): continue
+        gb = agg.setdefault(int(r[fm["def_id"]]), {"Guard": 0.0, "Wing": 0.0, "Forward": 0.0, "Center": 0.0, "tot": 0.0})
         gb[opos] += w; gb["tot"] += w
 
     def mpg(pid):
@@ -648,7 +670,8 @@ def derive_guard(season, universe, box):
         universe[pid]["guard"] = {
             "g": round(100 * gb["Guard"] / t, 1),
             "w": round(100 * gb["Wing"] / t, 1),
-            "b": round(100 * gb["Big"] / t, 1),
+            "f": round(100 * gb["Forward"] / t, 1),
+            "c": round(100 * gb["Center"] / t, 1),
             "poss": round(t),
         }
         n += 1
@@ -768,20 +791,26 @@ def build_one_season(season, current=None, qualify=None):
         except Exception:
             unavailable.add("potast")
 
-        # selfcr: self-creation = FGA_FREQUENCY at Very Tight + Tight closest-defender distance
+        # selfcr: self-creation = his FGA with the closest defender 0-4 ft, as a share of his FGA that have a
+        # defender distance at all (B140, Dec 2026). The NBA's FGA_FREQUENCY on each band is over ALL his FGA,
+        # and its tracking gives some shots no band (2026-27: 1.9% for the median player, 9% for
+        # Gilgeous-Alexander, 15% at worst; 2024-25 and 2025-26 under 1%; none before), so adding the two tight
+        # frequencies counted every unbanded shot as not tight: SGA read 48.0 where his banded shots say 52.7.
+        # The open and wide bands are the requests ext_engine makes for its 3P% by distance, here in this
+        # window (ln), like the two tight ones.
         try:
             fp = C.FIELD_MAP["ptshot"]
             vt = load_ptshot(ln, "range_very_tight", season)
             tt = load_ptshot(ln, "range_tight", season)
-            for pid in set(vt.index) | set(tt.index):
-                if pid not in universe: continue
-                vfreq = float(vt.loc[pid, fp["fga_freq"]]) if pid in vt.index else 0.0
-                tfreq = float(tt.loc[pid, fp["fga_freq"]]) if pid in tt.index else 0.0
-                vfga = float(vt.loc[pid, fp["fga"]]) if pid in vt.index else 0.0
-                tfga = float(tt.loc[pid, fp["fga"]]) if pid in tt.index else 0.0
-                n = round(vfga + tfga)
-                if n > 0:
-                    universe[pid]["m"].setdefault("selfcr", {})[win] = {"v": round(100*(vfreq+tfreq), 1), "n": n}
+            try:
+                rest = [load_ptshot(ln, "range_open", season), load_ptshot(ln, "range_wide", season)]
+            except Exception as e:  # noqa
+                rest = None
+                print(f"::warning::selfcr {win}: the open and wide bands did not load ({repr(e)[:60]}), so it is "
+                      "the NBA's share of all his FGA this run, unbanded shots counted as not tight")
+            for pid, v, n in selfcr_values(vt, tt, rest, fp):
+                if pid in universe:
+                    universe[pid]["m"].setdefault("selfcr", {})[win] = {"v": v, "n": n}
         except Exception:
             unavailable.add("selfcr")
 

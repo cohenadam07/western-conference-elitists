@@ -286,7 +286,7 @@ test('the sort agrees with the Leaderboard Builders, lower-is-better stats inclu
   const lower = nbaMeta.metrics.find((m) => !m.ext && m.lowerIsBetter && nbaSeason(FULL).players.some((p) => p.qualified && p.m[m.key]))
   assert.ok(lower, 'a lower-is-better stat to test with')
   const extStat = nbaMeta.metrics.find((m) => m.ext && m.key === 'tmpts')
-  for (const [stat, pos] of [['pts', 'All'], ['ts', 'Wing'], [lower.key, 'Guard'], [extStat.key, 'Big']]) {
+  for (const [stat, pos] of [['pts', 'All'], ['ts', 'Wing'], [lower.key, 'Guard'], ['dreb', 'Forward'], [extStat.key, 'Center']]) {
     const lb = (await nbaLists.leaderboard({ stat, season: FULL, position: pos, estimate: 'raw', top: 40 })).structured
     const out = await ask({ dataset: 'nba_players', season: FULL, ...(pos === 'All' ? {} : { position: pos }), sort: { by: stat }, limit: 40 })
     const vals = (rows, f) => rows.map(f)
@@ -353,7 +353,12 @@ test('each group number is the arithmetic it claims, over the players it claims,
   const byCount = await ask({ dataset: 'nba_players', season: FULL, group_by: 'position', sort: { by: 'count' } })
   const counts = byCount.groups.map((g) => g.players)
   assert.deepEqual(counts, [...counts].sort((a, b) => b - a))
-  assert.deepEqual(byCount.groups.map((g) => g.group).sort(), ['Big', 'Guard', 'Wing'])
+  assert.deepEqual(byCount.groups.map((g) => g.group).sort(), ['Center', 'Forward', 'Guard', 'Wing'])
+  // the old word still works: Big asks for centers
+  const big = await ask({ dataset: 'nba_players', season: FULL, position: 'Big', limit: 5 })
+  const center = await ask({ dataset: 'nba_players', season: FULL, position: 'Center', limit: 5 })
+  assert.equal(big.matching, center.matching)
+  assert.deepEqual(big.rows.map((r) => r.id), center.rows.map((r) => r.id))
   // min_group_size leaves small groups out.
   const small = await ask({ dataset: 'nba_players', season: FULL, group_by: 'team', min_group_size: 13, summarize: [{ fn: 'count' }], limit: 100 })
   for (const g of small.groups) assert.ok(g.players >= 13)
@@ -405,7 +410,7 @@ test('it says what to do instead of guessing', async () => {
   await refused({ dataset: 'nba_players', season: FULL, group_by: 'team', summarize: [{ fn: 'weighted_mean', stat: 'ts', on: 'percentile' }] }, /weighted_mean is for values/)
   await refused({ dataset: 'nba_players', season: FULL, where: [{ stat: 'ts', op: 'between', value: 5 }] }, /between takes two numbers/)
   await refused({ dataset: 'nba_players', season: FULL, where: [{ stat: 'age', op: 'gte', value: 20, on: 'percentile' }] }, /field, not a stat/)
-  await refused({ dataset: 'nba_players', season: FULL, position: 'QB' }, /Guard, Wing or Big/)
+  await refused({ dataset: 'nba_players', season: FULL, position: 'QB' }, /Guard, Wing, Forward or Center/)
   await refused({ dataset: 'nba_players', season: '2026' }, /season/i)
   await refused({ dataset: 'nfl_players', season: NFL_FULL, position: 'QB', show: ['epatgt'] }, /not tracked for QB/)
   await refused({ dataset: 'nfl_players', season: NFL_FULL, where: [{ stat: 'ts', op: 'gte', value: 1, on: 'percentile', pool: 'league' }] }, /No stat called "ts"|pool is season or all_time/)
@@ -492,7 +497,7 @@ test('names that are not stats, fields or positions are refused in words, never 
     await refused({ dataset: 'nba_players', season: FULL, where: [{ stat: bad, op: 'gte', value: 1 }] }, /No stat called/)
     await refused({ dataset: 'nba_players', season: FULL, sort: { by: bad } }, /No stat called/)
     await refused({ dataset: 'nba_players', season: FULL, group_by: 'team', summarize: [{ fn: 'mean', stat: bad }] }, /No stat called/)
-    await refused({ dataset: 'nba_players', season: FULL, position: bad }, /Guard, Wing or Big/)
+    await refused({ dataset: 'nba_players', season: FULL, position: bad }, /Guard, Wing, Forward or Center/)
     await refused({ dataset: 'nfl_players', season: NFL_FULL, position: bad }, /position/)
     // the free nfl_leaderboard shares the position parser
     await assert.rejects(nflLists.leaderboard({ position: bad }), /not an NFL Savant position/)

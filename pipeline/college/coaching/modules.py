@@ -106,6 +106,35 @@ def career_percentiles(careers, eligible):
     return out, pools
 
 
+def place(pool_sorted, v):
+    """Where v falls in a sorted pool: the midrank percentile 1..99 pct_rank gives a member."""
+    n = len(pool_sorted)
+    lo = bisect.bisect_left(pool_sorted, v)
+    hi = bisect.bisect_right(pool_sorted, v)
+    return int(min(99, max(1, round(100.0 * (lo + 0.5 * (hi - lo)) / n))))
+
+
+def early_reads(values, ranked):
+    """{id: {key: pct}}: where a coach who is not ranked on a stat would land among those who are.
+    values: {id: {key: (value, ...)}}; ranked: {id: {key: pct}}, the percentiles already given. He is not added
+    to the pool, so nobody else's percentile and no pool size moves. Serves a season (coach-team-seasons
+    short of the games or the settle point) and careers (short of three seasons) alike. The page fills his
+    bar with it, hatched and called an early read (Adam, Dec 21 2026)."""
+    def signed(key, v):
+        return -v if CF.BY_KEY[key]["lower"] else v
+    pools = defaultdict(list)
+    for i, d in ranked.items():
+        for key in d:
+            pools[key].append(signed(key, values[i][key][0]))
+    pools = {key: sorted(xs) for key, xs in pools.items() if len(xs) >= 2}
+    out = defaultdict(dict)
+    for i, vals in values.items():
+        for key, x in vals.items():
+            if key in pools and x[0] is not None and x[1] and key not in ranked.get(i, {}):
+                out[i][key] = place(pools[key], signed(key, x[0]))
+    return out
+
+
 def fingerprints(season_pcts, coach_keys, games):
     fp = {}
     for cid, keys in coach_keys.items():
@@ -154,10 +183,16 @@ def suggest_mentors(stints_by_coach, head_of, first_hc):
                 if h == cid:
                     continue
                 if fh is not None and season >= fh:
-                    later[h][0] += 1; later[h][1].add(season)
+                    later[h][1].add(season)
                     continue
                 x = served[h]
-                x[0] += 1; x[1] = max(x[1], season); x[2].add(season); x[3].add(src)
+                x[1] = max(x[1], season); x[2].add(season); x[3].add(src)
+        # seasons, not stints: a season both the infobox and the biography list is one season (B124, Dec 2026;
+        # it had counted twice, in the count shown and in which head coach was suggested)
+        for v in served.values():
+            v[0] = len(v[2])
+        for v in later.values():
+            v[0] = len(v[1])
         later_rows = [[h, v[0], sorted(v[1])] for h, v in sorted(later.items(), key=lambda kv: (-kv[1][0], kv[0]))]
         if not served:
             out[cid] = dict(mentor=None, also=[], under=[], later=later_rows)
@@ -218,6 +253,7 @@ def scouting_season(values, pct, pools, season):
                 cands.append((abs(p - 50), s, p, val, n))
         cands.sort(key=lambda x: -x[0])
         for _, s, p, val, n in cands[:2]:
+            k = s["key"]          # the row's own stat: the first loop's variable named the last stat it read (Dec 18 2026)
             how = ("among the most" if p >= 85 else "among the least") if s["kind"] == "much" else ("among the best" if p >= 85 else "among the worst")
             shown = (f"No. {val:.0f}" if s["unit"] == "rank" else f"{val:.0f} (percentile)" if s["unit"] == "pctile"
                      else (f"{val:+.1f}" if s["unit"].startswith("sgn") else f"{val:.1f}") + ("%" if s["u"] == "%" else f" {s['u']}"))

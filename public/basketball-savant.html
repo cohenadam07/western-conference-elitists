@@ -1100,7 +1100,7 @@ body:not(.ct-open) #ctab{display:none}
     <div>
       <button class="lb-back" id="lbBack" type="button">← Back to Savant</button>
       <h1 class="lb-title">Leaderboard <em>Builder</em></h1>
-      <div class="lb-actions"><button class="lb-act" id="lbCopy" type="button">Copy link</button><button class="lb-act" id="lbExport" type="button">Share image</button></div>
+      <div class="lb-actions"><button class="lb-act" id="lbCopy" type="button">Copy link</button><button class="lb-act" id="lbExport" type="button">Share image</button><a class="lb-act" style="text-decoration:none" href="/lab" title="The new builder: charts, every season, your own stats">Try WCE Lab (new) →</a></div>
     </div>
     <div class="lb-toggles">
       <span>Display</span>
@@ -1115,7 +1115,7 @@ body:not(.ct-open) #ctab{display:none}
   <div class="lb-controls" id="lbControls">
     <div class="lb-field"><label>Season</label><select id="lbSeason"></select></div>
     <div class="lb-field"><label>Rank by</label><select id="lbRank"></select></div>
-    <div class="lb-field"><label>Position</label><select id="lbPos"><option>All</option><option>Guard</option><option>Wing</option><option>Big</option></select></div>
+    <div class="lb-field"><label>Position</label><select id="lbPos"><option>All</option><option>Guard</option><option>Wing</option><option>Forward</option><option>Center</option></select></div>
     <div class="lb-field"><label>Show top</label><select id="lbTopN"><option>10</option><option selected>25</option><option>50</option><option value="999">All</option></select></div>
     <button type="button" class="lb-morefilters" id="lbMoreFilters">+ More filters</button>
     <div class="lb-field adv"><label>Form window</label><select id="lbWindow"></select></div>
@@ -3937,6 +3937,162 @@ const CFG  = {
       }
     },
     {
+      "key": "bsh75",
+      "label": "Ball screens used / 75",
+      "group": "off",
+      "sub": "Ball screens",
+      "layer": "ingredient",
+      "unit": "num1",
+      "thr": 300,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true
+    },
+    {
+      "key": "bshppp",
+      "label": "Points / poss off his ball screens",
+      "group": "off",
+      "sub": "Ball screens",
+      "layer": "output",
+      "unit": "num2",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true
+    },
+    {
+      "key": "bshrej",
+      "label": "Screens rejected %",
+      "group": "off",
+      "sub": "Ball screens",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true,
+      "neutral": true
+    },
+    {
+      "key": "bshrs",
+      "label": "Re-screens %",
+      "group": "off",
+      "sub": "Ball screens",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true,
+      "neutral": true
+    },
+    {
+      "key": "bss75",
+      "label": "Ball screens set / 75",
+      "group": "off",
+      "sub": "Ball screens",
+      "layer": "ingredient",
+      "unit": "num1",
+      "thr": 300,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true
+    },
+    {
+      "key": "bssppp",
+      "label": "Points / poss off screens he set",
+      "group": "off",
+      "sub": "Ball screens",
+      "layer": "output",
+      "unit": "num2",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true
+    },
+    {
+      "key": "bssroll",
+      "label": "Roll %",
+      "group": "off",
+      "sub": "Ball screens",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true,
+      "neutral": true
+    },
+    {
+      "key": "bsspop",
+      "label": "Pop %",
+      "group": "off",
+      "sub": "Ball screens",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true,
+      "neutral": true
+    },
+    {
+      "key": "bssslip",
+      "label": "Slip %",
+      "group": "off",
+      "sub": "Ball screens",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true,
+      "neutral": true
+    },
+    {
+      "key": "bssghost",
+      "label": "Ghost %",
+      "group": "off",
+      "sub": "Ball screens",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true,
+      "neutral": true
+    },
+    {
       "key": "pfd75",
       "label": "Fouls drawn / 75",
       "group": "off",
@@ -4767,6 +4923,132 @@ const CFG  = {
       }
     },
     {
+      "key": "bsdhppp",
+      "label": "Points / poss allowed guarding the ball handler",
+      "group": "def",
+      "sub": "Ball-screen defense",
+      "layer": "output",
+      "unit": "num2",
+      "thr": 150,
+      "lower": true,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true
+    },
+    {
+      "key": "bsdhov",
+      "label": "Over the screen %",
+      "group": "def",
+      "sub": "Ball-screen defense",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true,
+      "neutral": true
+    },
+    {
+      "key": "bsdhun",
+      "label": "Under the screen %",
+      "group": "def",
+      "sub": "Ball-screen defense",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true,
+      "neutral": true
+    },
+    {
+      "key": "bsdhsw",
+      "label": "Switches on the ball %",
+      "group": "def",
+      "sub": "Ball-screen defense",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true,
+      "neutral": true
+    },
+    {
+      "key": "bsdsppp",
+      "label": "Points / poss allowed guarding the screener",
+      "group": "def",
+      "sub": "Ball-screen defense",
+      "layer": "output",
+      "unit": "num2",
+      "thr": 150,
+      "lower": true,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true
+    },
+    {
+      "key": "bsdsdrop",
+      "label": "Drop coverage %",
+      "group": "def",
+      "sub": "Ball-screen defense",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true,
+      "neutral": true
+    },
+    {
+      "key": "bsdssw",
+      "label": "Switches off the screener %",
+      "group": "def",
+      "sub": "Ball-screen defense",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true,
+      "neutral": true
+    },
+    {
+      "key": "bsdsbl",
+      "label": "Blitz %",
+      "group": "def",
+      "sub": "Ball-screen defense",
+      "layer": "ingredient",
+      "unit": "pct1",
+      "thr": 150,
+      "lower": false,
+      "tier": 4,
+      "since": "2016-17",
+      "first": "2025-26",
+      "win": false,
+      "ext": true,
+      "neutral": true
+    },
+    {
       "key": "offd75",
       "label": "Offensive fouls drawn / 75",
       "group": "def",
@@ -5168,7 +5450,7 @@ function miss(v){return v==null || (typeof v==='number' && !isFinite(v));}  // n
    sit in savant-ext/age/<age>.json (pipeline/basketball/age_pools.py), which the connector reads
    too. A stat tracked for only part of that history can run under index.min_stat inside a good
    pool, and then it has no percentile here rather than a noisy one. */
-let AGEIDX=null; const AGEDOC={}, AGE_POS=['Guard','Wing','Big'], AGE_WORD={Guard:'guards',Wing:'wings',Big:'bigs'};
+let AGEIDX=null; const AGEDOC={}, AGE_POS=['Guard','Wing','Forward','Center'], AGE_WORD={Guard:'guards',Wing:'wings',Forward:'forwards',Center:'centers',Big:'bigs'};
 function agePop(){return pop==='age'||pop==='agepos';}
 function rowAge(p,season){
   if(p&&p.birthdate){const d=String(p.birthdate).split('-').map(Number);return parseInt(season,10)+1-d[0]-((d[1]>2||(d[1]===2&&d[2]>1))?1:0);}
@@ -5200,7 +5482,7 @@ function ageInfo(p,season,mode){
 function ageVals(key,p,season,mode){
   const age=rowAge(p,season), d=age==null?null:ageDoc(age), L=d&&d.v[key];
   if(!L) return [];
-  const vals=mode==='agepos'?(L[AGE_POS.indexOf(p.pos)]||[]):(L.all||(L.all=L[0].concat(L[1],L[2]).sort(function(a,b){return a-b;})));
+  const vals=mode==='agepos'?(L[AGE_POS.indexOf(p.pos)]||[]):(L.all||(L.all=[].concat.apply([],L).sort(function(a,b){return a-b;})));
   return vals.length<(AGEIDX.min_stat||20)?[]:vals;
 }
 function syncPopSeg(){                                   // hide what this player's age can't support
@@ -5234,6 +5516,9 @@ function pctRaw(v,pool,lower){          // midrank percentile, UNCLAMPED and unr
 function pctOf(v,pool,lower){           // what the bars display: clamped to 1..99, whole numbers
   const pct=pctRaw(v,pool,lower);
   return pct==null?null:Math.max(1,Math.min(99,Math.round(pct)));
+}
+function pctShown(p){             // a trend percentile in words, as the bars print it: 1st..99th (B49)
+  return ordinal(Math.max(1,Math.min(99,Math.round(p))));
 }
 /* ---- Likely to settle -------------------------------------------------------------------
    While a season is being played, a rate on a small sample is mostly noise. The estimate of
@@ -5355,7 +5640,7 @@ const EXPL={
  oreb:{"what": "Offensive rebound %: the share of available offensive rebounds he grabs while on the floor.", "formula": "OREB% = 100 × OREB × (team MP ÷ 5) ÷ (MP × (team OREB + opponent DREB))   (the NBA's OREB_PCT)", "source": "NBA.com stats (stats.nba.com) advanced stats; Basketball Reference before 1996-97.", "sample": "Settles around 710 possessions: at that point his own record and the prior count equally (measured within seasons, on 16 seasons of our data). Hatched under 270 possessions, where more of the number is noise than him. While a season is live, a ◆ on the bar shows where it is likely to land."},
  grav:{"what": "Off-ball gravity: how far defenders shade toward him when he doesn't have the ball. High gravity opens the floor for teammates.", "formula": "The NBA's off-ball perimeter gravity score from its tracking cameras (NBA Inside the Game, built with AWS). Their model; its inputs aren't published.", "source": "NBA.com stats (stats.nba.com) Gravity leaders, 2025-26 on.", "sample": "Hatched under 5,000 tracked frames."},
  drv:{"what": "Drives per 75: how often he attacks off the dribble into the paint.", "formula": "Drives/75 = DRIVES ÷ POSS × 75. A drive is a touch that starts 20+ feet from the rim and is dribbled within 10 feet of it (fast breaks excluded).", "source": "NBA.com stats (stats.nba.com) player tracking (Drives), 2013-14 on. The NBA re-published 2025-26 drives after July 2026; today's table runs ~40% above the July pull.", "sample": "Settles around 450 possessions: at that point his own record and the prior count equally (measured within seasons, on 16 seasons of our data). Hatched under 110 possessions, where more of the number is noise than him. While a season is live, a ◆ on the bar shows where it is likely to land."},
- selfcr:{"what": "Self-creation: the share of his shots taken with a defender within 4 feet. Separates players who make their own shot from players who need to be set up.", "formula": "Self-creation = 100 × (share of his FGA with the closest defender 0–2 ft + share at 2–4 ft). Shown as a word from its league percentile: low, avg, high, elite.", "source": "NBA.com stats (stats.nba.com) player tracking (closest-defender shooting), 2013-14 on.", "sample": "Settles around 24 tightly guarded attempts: at that point his own record and the prior count equally (measured within seasons, on 16 seasons of our data). Hatched under 5 tightly guarded attempts, where more of the number is noise than him. While a season is live, a ◆ on the bar shows where it is likely to land."},
+ selfcr:{"what": "Self-creation: the share of his shots taken with a defender within 4 feet. Separates players who make their own shot from players who need to be set up.", "formula": "Self-creation = 100 × (FGA with the closest defender 0–4 ft) ÷ (FGA with a defender distance). From 2026-27, shots the NBA’s tracking gives no defender distance (about 1 in 100 in 2024-25 and 2025-26, almost none before) are left out rather than counted as open. Shown as a word from its league percentile: low, avg, high, elite.", "source": "NBA.com stats (stats.nba.com) player tracking (closest-defender shooting), 2013-14 on.", "sample": "Settles around 24 tightly guarded attempts: at that point his own record and the prior count equally (measured within seasons, on 16 seasons of our data). Hatched under 5 tightly guarded attempts, where more of the number is noise than him. While a season is live, a ◆ on the bar shows where it is likely to land."},
  syn:{"what": "Shot-making by play type: how efficiently he scores across the plays he actually runs (pick-and-roll, isolation, post-ups, spot-ups and the rest), weighted by how often he runs each.", "formula": "Σ over offensive play types of (his points-per-possession percentile in that type × his possessions in it) ÷ his total play-type possessions. The percentile is the same one the play-type panel shows: the NBA's on a finished season, and on the season in progress ours, over the play types that clear 25 possessions in a pool of 20+ players. Early in a season, before any play type clears those, the bar is absent rather than ranked against a handful of players.", "source": "NBA.com stats (stats.nba.com) Synergy play types, 2015-16 on.", "sample": "Hatched under 100 play-type possessions."},
  ddiff:{"what": "Defender difficulty: the average defensive quality of the players who guarded him. Context for his offense: strong numbers against strong defenders count for more.", "formula": "Σ (each defender's DBPM × possessions he guarded him) ÷ Σ possessions", "source": "NBA.com stats (stats.nba.com) matchup tracking (who guarded whom), 2017-18 on; DBPM from Basketball Reference.", "sample": "Settles around 2,700 matchup possessions: at that point his own record and the prior count equally (measured season to season on 10 seasons of our data, calibrated against the within-season method). Hatched under 940 matchup possessions, where more of the number is noise than him."},
  onoff:{"what": "On/off net rating: how much better the team's point margin per 100 possessions is with him on the floor than on the bench. The bluntest measure of team impact; noisy in small minutes.", "formula": "On/Off = team net rating with him on − team net rating with him off. Traded players: minutes-weighted across teams.", "source": "NBA.com stats (stats.nba.com) team on/off splits, 2007-08 on (the NBA's splits are empty before that).", "sample": "Settles around 4,200 minutes: at that point his own record and the prior count equally (measured season to season on 19 seasons of our data, calibrated against the within-season method). Hatched under 1,500 minutes, where more of the number is noise than him. That is more than a typical player's full season: treat a single season of it as a lean, not a fact."},
@@ -5457,6 +5742,7 @@ const EXPL={
  tm_fg3r:{"what": "Three-point attempt rate: share of shots from three.", "formula": "3PA rate = 3PA / FGA", "source": "NBA.com stats (stats.nba.com) team stats, 2018-19 on (on NBA Savant).", "sample": "Stable within weeks."},
  tm_diet:{"what": "Shot diet: where a team's shots come from, and where it lets opponents shoot, by zone, with the FG% in each.", "formula": "Share = FGA in the zone / FGA in the five zones (restricted area, paint, mid-range, corner 3, above-the-break 3).", "source": "NBA.com stats (stats.nba.com) team shot locations, 2018-19 on (on NBA Savant).", "sample": "Diet settles fast; zone FG% takes longer."},
  tm_pt:{"what": "Team play types: how a team scores (pick-and-roll, transition, spot-ups...) and what it allows, with points per possession and the NBA's percentile among teams.", "formula": "Frequency = possessions of the type / all play-type possessions; PPP = points / possessions.", "source": "NBA.com stats (stats.nba.com) Synergy play types, 2018-19 on (on NBA Savant).", "sample": "Under ~100 possessions a type is mostly noise."},
+ tm_bs:{"what": "Ball screens: how much a team runs pick-and-roll and handoffs, how well it scores on them, what its handlers and screeners do, and how its defense covers them (over, under or switch on the ball; drop, up to touch, show or blitz by the screener's defender).", "formula": "Per 100 = 100 x ball screens / team possessions; Pts / poss = points / possessions with a ball screen; each action or coverage = its count / ball screens. All from the NBA's own team table, unchanged.", "source": "NBA.com stats (stats.nba.com) Ball Screen Actions (Inside the Game, powered by AWS), 2025-26 on. Season totals only. Withheld for a season whose tables fail WCE's consistency checks.", "sample": "A team runs thousands of ball screens a season; early in a season the shares still move."},
  tm_left:{"what": "Games left on the schedule (and how many at home).", "formula": "Remaining regular-season games from today.", "source": "NBA.com stats (stats.nba.com) ScheduleLeagueV2.", "sample": "None: the schedule."},
  tm_next7:{"what": "Games in the next seven days: the streaming number.", "formula": "Team games from today through 6 days out.", "source": "NBA.com stats (stats.nba.com) ScheduleLeagueV2.", "sample": "None: the schedule."},
  tm_b2b:{"what": "Back-to-backs left: second nights of consecutive days. Teams play worse and rest stars on them.", "formula": "Remaining games played the day after another game.", "source": "NBA.com stats (stats.nba.com) ScheduleLeagueV2.", "sample": "None: the schedule."},
@@ -5474,8 +5760,8 @@ const EXPL={
  tm_poss:{"what": "Possessions played, the sample behind every rating on the page. Context: more games and a faster pace both raise it.", "formula": "The NBA's estimate: FGA + 0.44 x FTA - ORB + TOV, averaged over both teams.", "source": "NBA.com stats (stats.nba.com) team stats, 2018-19 on (on NBA Savant).", "sample": "None: a count."},
  tm_roster:{"what": "Every player NBA Savant has on the team that season, by Savant value, each linking to his card in that season. A player traded during the season is listed with the team he finished it with, and his numbers are his whole season, as on his card.", "formula": "NBA Savant's player rows for the season whose team is this one, sorted by Savant value (players without one last, by minutes).", "source": "NBA.com stats (stats.nba.com) (NBA Savant's player data). NBA Savant's own Savant value model: public/savant-value.js applying savant-value.json (learned by tools/savant-value/value.py), the same numbers the All-Savant Team is picked on.", "sample": "Early in a season values and ranks move a lot."},
  tm_value:{"what": "Savant value: the points he added to his team this season above a replacement-level player at his position, on the stats that are his own and the possessions he played. Missed games cost him: he adds nothing on nights he doesn't play.", "formula": "Value = (rate - replacement rate) x possessions / 100. Rate = points per 100 possessions vs. an average player at his position, from his box-score skills each pulled toward the position average by its settle point and, from 2007-08, part of his luck-adjusted on/off. Replacement = the 25th-percentile qualified player at his position that season. The All-Savant Team's explainer has the full method.", "source": "NBA Savant's own Savant value model: public/savant-value.js applying savant-value.json (learned by tools/savant-value/value.py), the same numbers the All-Savant Team is picked on.", "sample": "On the held-out 2025-26 season a player's 2024-25 rate correlated .37 with his 2025-26 luck-adjusted on/off (BPM .35). The model's view, not a verdict."},
- tm_posrank:{"what": "Where his Savant value ranks among every qualified player at his position that season, on all 30 teams: guards against guards, wings against wings, bigs against bigs. The pool is in the cell (4th of 98 guards).", "formula": "Rank = 1 + the number of qualified players at his position with more Savant value. Players under the qualifier (20 games and 15 minutes a game, pro-rated in the season in progress) have a value but no rank.", "source": "NBA Savant's own Savant value model: public/savant-value.js applying savant-value.json (learned by tools/savant-value/value.py), the same numbers the All-Savant Team is picked on.", "sample": "The pool is that season's qualified players; early in a season it is small."},
- tm_rpos:{"what": "His position on NBA Savant: Guard, Wing or Big, the pool his card's percentiles and his Savant value are measured in.", "formula": "From his position on the card (with NBA Savant's position estimate fixes).", "source": "NBA.com stats (stats.nba.com)", "sample": "None: a label."},
+ tm_posrank:{"what": "Where his Savant value ranks among every qualified player at his position that season, on all 30 teams: guards against guards, wings against wings, forwards against forwards, centers against centers. The pool is in the cell (4th of 98 guards).", "formula": "Rank = 1 + the number of qualified players at his position with more Savant value. Players under the qualifier (20 games and 15 minutes a game, pro-rated in the season in progress) have a value but no rank.", "source": "NBA Savant's own Savant value model: public/savant-value.js applying savant-value.json (learned by tools/savant-value/value.py), the same numbers the All-Savant Team is picked on.", "sample": "The pool is that season's qualified players; early in a season it is small."},
+ tm_rpos:{"what": "His position on NBA Savant: Guard, Wing, Forward or Center, the pool his card's percentiles and his Savant value are measured in.", "formula": "From his position on the card (with NBA Savant's position estimate fixes).", "source": "NBA.com stats (stats.nba.com)", "sample": "None: a label."},
  tm_gp:{"what": "Games he played that season, for every team he played for.", "formula": "Games with at least one second played.", "source": "NBA.com stats (stats.nba.com)", "sample": "None: a count."},
  tm_lineups:{"what": "The team's best and most-used five-man units and two-man pairs that season, from the Lineups tab's own numbers. Best is the highest sample-adjusted net among units over the tab's default minutes floor (50 for five-man, 200 for pairs; pro-rated in the season in progress); most used is the most minutes together.", "formula": "Sample-adjusted net = (possessions x luck-adjusted net + k x team luck-adjusted net) / (possessions + k), k measured from split-season reliability.", "source": "NBA.com stats (stats.nba.com) lineup stats (LeagueDashLineups, per team), 2018-19 on (on NBA Savant).", "sample": "Most five-man units play under 100 minutes all season: lean on the sample-adjusted column."},
  tm_coach:{"what": "The team's head coach that season, or each of them when it changed hands, with his games and the dates of his first and last, linked to his NBA Coaching Savant page: the Rotation Map, lineups judged from their parts, timeouts, challenges and his record against the roster's talent.", "formula": "NBA Coaching Savant's team-season file (bcs/t/<team>-<season>.json): every head coach of the season in order, from the play-by-play.", "source": "NBA Coaching Savant (pipeline/basketball/coaching/build.py): Basketball-Reference coach records and NBA.com play-by-play, 2002-03 on.", "sample": "None: who coached."},
@@ -5553,6 +5839,16 @@ const EXPL={
  gravonp:{"what": "Attention he draws with the ball more than 20 feet from the rim. Pull-up shooters and drivers.", "formula": "Average on-ball perimeter gravity (AVGONBALLPERIMETERGRAVITYSCORE)", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Gravity, 2025-26 on. Season totals only: the NBA doesn't split this table by last N games.", "sample": "Hatched under 5,000 frames."},
  gravoni:{"what": "Attention he draws with the ball within 20 feet. Post scorers and downhill drivers.", "formula": "Average on-ball interior gravity (AVGONBALLINTERIORGRAVITYSCORE)", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Gravity, 2025-26 on. Season totals only: the NBA doesn't split this table by last N games.", "sample": "Hatched under 2,000 frames."},
  gravoffi:{"what": "Attention he draws without the ball within 20 feet: lob threats and rollers pulling help.", "formula": "Average off-ball interior gravity (AVGOFFBALLINTERIORGRAVITYSCORE)", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Gravity, 2025-26 on. Season totals only: the NBA doesn't split this table by last N games.", "sample": "Hatched under 2,000 frames."},
+ bsh75:{"what": "Ball screens and dribble handoffs he got as the ball handler, per 75 possessions. How much of the offense runs through his pick-and-roll.", "formula": "Screens as handler / 75 = 75 × screens where he was the ball handler (BALL_SCREENS, summed over his pairs) ÷ his possessions", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 300 possessions."},
+ bshppp:{"what": "Points his team scored per possession when he came off a ball screen or handoff as the handler. The pick-and-roll's whole result, his pass or his shot or a teammate's.", "formula": "PTS ÷ POSS over the pairs where he was the ball handler. A possession with screens from two teammates sits in both pairs and counts in both, so this is the pairs' possession-weighted points per possession, not a count of distinct possessions.", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 possessions."},
+ bshrej:{"what": "Of the screens set for him, the share he refused, going away from the screen. Style, not a grade.", "formula": "Rejected % = 100 × SCREENS_REJECTED ÷ BALL_SCREENS over his pairs as the handler", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 screens."},
+ bshrs:{"what": "Of the screens set for him, the share where he called the screener back for another one.", "formula": "Re-screen % = 100 × BH_RESCREEN ÷ BALL_SCREENS over his pairs as the handler", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 screens."},
+ bss75:{"what": "Ball screens and handoffs he set for a teammate, per 75 possessions.", "formula": "Screens set / 75 = 75 × screens he set (BALL_SCREENS over his pairs as the screener) ÷ his possessions", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 300 possessions."},
+ bssppp:{"what": "Points his team scored per possession when he set the ball screen or handoff.", "formula": "PTS ÷ POSS over the pairs where he was the screener. A possession with screens from two teammates sits in both pairs and counts in both, so this is the pairs' possession-weighted points per possession, not a count of distinct possessions.", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 possessions."},
+ bssroll:{"what": "After his screens, the share he rolled to the rim (short rolls included).", "formula": "Roll % = 100 × SC_ROLL ÷ BALL_SCREENS over his pairs as the screener", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 screens set."},
+ bsspop:{"what": "After his screens, the share he popped out to the perimeter.", "formula": "Pop % = 100 × SC_POP ÷ BALL_SCREENS over his pairs as the screener", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 screens set."},
+ bssslip:{"what": "The share of his screens he slipped: cut to the rim before making contact.", "formula": "Slip % = 100 × SC_SLIP ÷ BALL_SCREENS over his pairs as the screener", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 screens set."},
+ bssghost:{"what": "The share of his screens he ghosted: faked the screen and flared out without contact.", "formula": "Ghost % = 100 × SC_GHOST ÷ BALL_SCREENS over his pairs as the screener", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 screens set."},
  mi48:{"what": "Distance he covers per 48 minutes, offense and defense together. Motor, and constant off-ball movement.", "formula": "Miles per 48 = miles ÷ minutes × 48", "source": "NBA.com stats (stats.nba.com) player tracking (speed and distance), 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 270 minutes: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 94 minutes, where more of the number is noise than him."},
  spdo:{"what": "His average speed on offense, in miles per hour, over all his offensive time on the floor.", "formula": "AVG_SPEED_OFF", "source": "NBA.com stats (stats.nba.com) player tracking (speed and distance), 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 400 minutes: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 140 minutes, where more of the number is noise than him."},
  pfd75:{"what": "Personal fouls drawn per 75, every kind (not just on shots). FT rate misses the non-shooting ones that put a team in the penalty.", "formula": "Fouls drawn (PFD) ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "NBA.com stats (stats.nba.com) box score, 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 670 possessions: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 240 possessions, where more of the number is noise than him."},
@@ -5571,7 +5867,7 @@ const EXPL={
  pfb:{"what": "Share of his points scored on fast breaks.", "formula": "% points fast break (the NBA's PCT_PTS_FB)", "source": "NBA.com stats (stats.nba.com) scoring splits, 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 400 points: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 160 points, where more of the number is noise than him."},
  pft:{"what": "Share of his points scored at the line.", "formula": "% points free throws (PCT_PTS_FT)", "source": "NBA.com stats (stats.nba.com) scoring splits, 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 240 points: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 94 points, where more of the number is noise than him."},
  pmr:{"what": "Share of his points from mid-range twos.", "formula": "% points mid-range (PCT_PTS_2PT_MR)", "source": "NBA.com stats (stats.nba.com) scoring splits, 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 140 points: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 56 points, where more of the number is noise than him."},
- trfreq:{"what": "Share of his shots that came within 7 seconds of his team winning the ball on a steal or a defensive rebound. Who pushes and finishes the break.", "formula": "Transition share = 100 × FGA within 7 s of a steal or defensive rebound ÷ FGA", "source": "ESPN play-by-play, 2002-03 on. Refreshed in the cloud after every slate.", "sample": "Settles around 320 attempts: at that point his own record and the prior count equally (measured season to season on 24 seasons of our data, calibrated against the within-season method). Hatched under 130 attempts, where more of the number is noise than him."},
+ trfreq:{"what": "Share of his shots that came within 10 seconds of the opponent's miss (a shot his team rebounded), or 7 seconds of a steal. Who pushes and finishes the break.", "formula": "Transition share = 100 × FGA within 10 s of the opponent's rebounded miss or 7 s of a steal ÷ FGA", "source": "ESPN play-by-play, 2002-03 on. Refreshed in the cloud after every slate.", "sample": "Settles around 320 attempts: at that point his own record and the prior count equally (measured season to season on 24 seasons of our data, calibrated against the within-season method). Hatched under 130 attempts, where more of the number is noise than him."},
  trefg:{"what": "Effective field goal % on those transition shots.", "formula": "Transition eFG% = 100 × (FGM + 0.5 × 3PM) ÷ FGA, transition shots", "source": "ESPN play-by-play, 2002-03 on. Refreshed in the cloud after every slate.", "sample": "Settles around 220 transition attempts: at that point his own record and the prior count equally (measured season to season on 24 seasons of our data, calibrated against the within-season method). Hatched under 89 transition attempts, where more of the number is noise than him. That is more than a typical player's full season: treat a single season of it as a lean, not a fact."},
  pb75:{"what": "Putback and tip attempts per 75: second chances he turns into a shot right at the rim.", "formula": "Putback and tip attempts ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "NBA.com stats (stats.nba.com) shot charts (shot type), 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 840 possessions: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 300 possessions, where more of the number is noise than him."},
  onoffo:{"what": "How many more points per 100 possessions his team scores with him on the floor than with him off. The offensive half of on/off.", "formula": "On/off ORtg = team ORtg with him on − team ORtg with him off; traded players minutes-weighted", "source": "NBA.com stats (stats.nba.com) team on/off splits, 2007-08 on (the NBA's splits are empty before that). Refreshed in the cloud after every slate.", "sample": "Settles around 2,800 minutes: at that point his own record and the prior count equally (measured season to season on 19 seasons of our data, calibrated against the within-season method). Hatched under 1,000 minutes, where more of the number is noise than him. That is more than a typical player's full season: treat a single season of it as a lean, not a fact."},
@@ -5588,8 +5884,8 @@ const EXPL={
  crebp:{"what": "Share of his rebounds grabbed with an opponent within 3.5 feet. Fighting for boards versus collecting uncontested ones.", "formula": "Contested % = 100 × contested rebounds ÷ rebounds", "source": "NBA.com stats (stats.nba.com) player tracking (rebounding), 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 100 rebounds: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 40 rebounds, where more of the number is noise than him."},
  creb75:{"what": "Contested rebounds per 75.", "formula": "Contested rebounds ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "NBA.com stats (stats.nba.com) player tracking (rebounding), 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 500 possessions: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 180 possessions, where more of the number is noise than him."},
  rebch75:{"what": "Times he was within 3.5 feet of a rebound per 75: opportunity, separate from skill.", "formula": "Rebound chances ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "NBA.com stats (stats.nba.com) player tracking (rebounding), 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 630 possessions: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 220 possessions, where more of the number is noise than him."},
- rebconv:{"what": "Share of his rebound chances he converted.", "formula": "Rebound chance % = 100 × rebounds ÷ rebound chances (REB_CHANCE_PCT)", "source": "NBA.com stats (stats.nba.com) player tracking (rebounding), 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 450 chances: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 180 chances, where more of the number is noise than him."},
- rebadj:{"what": "The same, after taking out the chances he deferred to a teammate. Credits the big who boxes out and lets the guard grab it.", "formula": "Adjusted % = 100 × rebounds ÷ (chances − deferred chances) (REB_CHANCE_PCT_ADJ)", "source": "NBA.com stats (stats.nba.com) player tracking (rebounding), 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 530 chances: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 210 chances, where more of the number is noise than him. That is more than a typical player's full season: treat a single season of it as a lean, not a fact."},
+ rebconv:{"what": "Share of his rebound chances he converted.", "formula": "Rebound chance % = 100 × rebounds ÷ rebound chances (REB_CHANCE_PCT)", "source": "NBA.com stats (stats.nba.com) player tracking (rebounding), 2013-14 on. The NBA changed how it counts rebound chances twice: deferred chances nearly doubled in 2024-25 (13,904 to 24,914 league-wide), and in 2025-26 chances fell by a sixth (182,682 to 154,901) with rebounds level. The percentiles compare players within one season and hold; the raw percentage does not compare across those seasons (checked against stats.nba.com, Dec 2026). In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 450 chances: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 180 chances, where more of the number is noise than him."},
+ rebadj:{"what": "The same, after taking out the chances he deferred to a teammate. Credits the big who boxes out and lets the guard grab it.", "formula": "Adjusted % = 100 × rebounds ÷ (chances − deferred chances) (REB_CHANCE_PCT_ADJ). It can pass 100%: the NBA's tracking counts a few chances both as his rebound and as deferred to a teammate (Danny Wolf, 2025-26: 281 rebounds on 322 chances, 43 deferred, 100.7%). It is shown as the NBA gives it.", "source": "NBA.com stats (stats.nba.com) player tracking (rebounding), 2013-14 on. The NBA changed how it counts rebound chances twice: deferred chances nearly doubled in 2024-25 (13,904 to 24,914 league-wide), and in 2025-26 chances fell by a sixth (182,682 to 154,901) with rebounds level. The percentiles compare players within one season and hold; the raw percentage does not compare across those seasons (checked against stats.nba.com, Dec 2026). In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 530 chances: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 210 chances, where more of the number is noise than him. That is more than a typical player's full season: treat a single season of it as a lean, not a fact."},
  rebdef75:{"what": "Rebound chances he left for a teammate per 75: the selfless side of rebounding.", "formula": "Deferred rebound chances ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "NBA.com stats (stats.nba.com) player tracking (rebounding), 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 2,100 possessions: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 750 possessions, where more of the number is noise than him."},
  rebdist:{"what": "How far from the rim his rebounds are, in feet. Guards who chase long misses read high; paint bigs low.", "formula": "AVG_REB_DIST", "source": "NBA.com stats (stats.nba.com) player tracking (rebounding), 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 60 rebounds: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 24 rebounds, where more of the number is noise than him."},
  box75:{"what": "Box outs per 75: rebounding work that doesn't show up as a rebound.", "formula": "Box outs ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "NBA.com stats (stats.nba.com) hustle stats, 2017-18 on (arena scorekeepers). In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off). Season totals only: the NBA doesn't split this table by last N games.", "sample": "Settles around 1,900 possessions: at that point his own record and the prior count equally (measured season to season on 9 seasons of our data, calibrated against the within-season method). Hatched under 670 possessions, where more of the number is noise than him."},
@@ -5612,6 +5908,14 @@ const EXPL={
  mhunt_faced:{"what": "Synergy isolation possessions he defended per 100 matchup possessions: the first half of Isolation targeting.", "formula": "100 × isolations he defended ÷ matchup possessions (under Synergy's 10-possession floor: 9)", "source": "NBA.com stats (stats.nba.com) Synergy play types (isolation defense) and NBA.com stats (stats.nba.com) matchup data, 2017-18 on, except 2023-24. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off). Season totals only: the NBA doesn't split this table by last N games.", "sample": "Settles around 4,000 matchup possessions: at that point his own record and the prior count equally (measured season to season on 8 seasons of our data, calibrated against the within-season method). Hatched under 1,400 matchup possessions, where more of the number is noise than him. That is more than a typical player's full season: treat a single season of it as a lean, not a fact."},
  mhunt_exp:{"what": "How many isolations the players he guarded would produce per 100 of his matchup possessions, from how often they isolate everyone: the other half of Isolation targeting.", "formula": "100 × Σ (each opponent's isolation rate × possessions he guarded him) ÷ matchup possessions", "source": "NBA.com stats (stats.nba.com) Synergy play types (isolation offense) and NBA.com stats (stats.nba.com) matchup data, 2017-18 on, except 2023-24. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off). Season totals only: the NBA doesn't split this table by last N games.", "sample": "Settles around 1,400 matchup possessions: at that point his own record and the prior count equally (measured season to season on 8 seasons of our data, calibrated against the within-season method). Hatched under 500 matchup possessions, where more of the number is noise than him."},
  swr:{"what": "How often he switches onto a new man, per 100 matchup possessions. Scheme identity: switch-everything defenders versus stay-home ones.", "formula": "Switch rate = 100 × switches ÷ matchup possessions (summed over his defensive box scores)", "source": "NBA.com stats (stats.nba.com) defensive box scores, 2017-18 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off). Season totals only: the NBA doesn't split this table by last N games. Not shown while the NBA publishes switches as zero: every game from 2017-18 through 2026-27 so far carries switchesOn = 0 (checked November 2026). It comes back by itself the first season the NBA publishes real values.", "sample": "Hatched under 300 matchup possessions."},
+ bsdhppp:{"what": "When he guarded the man coming off a ball screen or handoff, the points the other team scored per possession. Lower is better; it is the whole possession, his teammates' help included.", "formula": "PTS ÷ POSS over the pairs where he guarded the ball handler. A possession with screens from two teammates sits in both pairs and counts in both, so this is the pairs' possession-weighted points per possession, not a count of distinct possessions.", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 possessions."},
+ bsdhov:{"what": "Guarding the ball handler, the share of screens he fought over the top of.", "formula": "Over % = 100 × BH_DEF_OVER ÷ BALL_SCREENS over his pairs as the handler's defender", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 screens."},
+ bsdhun:{"what": "Guarding the ball handler, the share of screens he went under.", "formula": "Under % = 100 × BH_DEF_UNDER ÷ BALL_SCREENS over his pairs as the handler's defender", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 screens."},
+ bsdhsw:{"what": "Guarding the ball handler, the share of screens he switched off him onto the screener.", "formula": "Switch % = 100 × BH_DEF_SWITCH ÷ BALL_SCREENS over his pairs as the handler's defender", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 screens."},
+ bsdsppp:{"what": "When he guarded the screener, the points the other team scored per possession. Lower is better; the whole possession counts.", "formula": "PTS ÷ POSS over the pairs where he guarded the screener. A possession with screens from two teammates sits in both pairs and counts in both, so this is the pairs' possession-weighted points per possession, not a count of distinct possessions.", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 possessions."},
+ bsdsdrop:{"what": "Guarding the screener, the share of screens he dropped back toward the rim.", "formula": "Drop % = 100 × SC_DEF_DROP ÷ BALL_SCREENS over his pairs as the screener's defender", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 screens."},
+ bsdssw:{"what": "Guarding the screener, the share of screens he switched onto the ball handler.", "formula": "Switch % = 100 × SC_DEF_SWITCH ÷ BALL_SCREENS over his pairs as the screener's defender", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 screens."},
+ bsdsbl:{"what": "Guarding the screener, the share of screens he jumped out to trap the ball handler with his teammate.", "formula": "Blitz % = 100 × SC_DEF_BLITZ ÷ BALL_SCREENS over his pairs as the screener's defender", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 screens."},
  chg75:{"what": "Charges taken per 75: sliding in front and absorbing contact.", "formula": "Charges drawn ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "NBA.com stats (stats.nba.com) hustle stats, 2016-17 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off). Season totals only: the NBA doesn't split this table by last N games.", "sample": "Settles around 1,300 possessions: at that point his own record and the prior count equally (measured season to season on 10 seasons of our data, calibrated against the within-season method). Hatched under 450 possessions, where more of the number is noise than him."},
  lbr75:{"what": "50-50 balls he came up with, per 75.", "formula": "Loose balls recovered ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "NBA.com stats (stats.nba.com) hustle stats, 2016-17 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off). Season totals only: the NBA doesn't split this table by last N games.", "sample": "Settles around 3,300 possessions: at that point his own record and the prior count equally (measured season to season on 10 seasons of our data, calibrated against the within-season method). Hatched under 1,200 possessions, where more of the number is noise than him."},
  stlint:{"what": "Share of his steals that were interceptions (picking off a pass) rather than strips. Passing-lane defenders read high; on-ball pickpockets low.", "formula": "Interception share = 100 × steals off bad passes ÷ steals", "source": "ESPN play-by-play, 2002-03 on. Refreshed in the cloud after every slate.", "sample": "Settles around 79 steals: at that point his own record and the prior count equally (measured season to season on 24 seasons of our data, calibrated against the within-season method). Hatched under 32 steals, where more of the number is noise than him. That is more than a typical player's full season: treat a single season of it as a lean, not a fact."},
@@ -5642,7 +5946,7 @@ const EXPL={
  handw:{"what": "Hand span at the combine, thumb to pinky, in inches.", "formula": "HAND_WIDTH", "source": "NBA.com stats (stats.nba.com) draft combine.", "sample": "None: one measurement."},
  bfat:{"what": "Body fat percentage at the combine. Lower reads leaner; context, not a grade.", "formula": "BODY_FAT_PCT", "source": "NBA.com stats (stats.nba.com) draft combine.", "sample": "None: one measurement."},
  x_sm:{"what": "His shot types: how often he takes each kind of shot and how often it goes in (dunks, layups, floaters, hooks, step-backs, fadeaways, pull-ups, alley-oops, putbacks).", "formula": "For each shot family: attempts and FG% from the NBA's shot type on every attempt. A shot can be in two families (a driving floater is a floater and a drive).", "source": "NBA.com stats (stats.nba.com) shot charts (ACTION_TYPE), 1996-97 on; the season in progress from ESPN play-by-play.", "sample": "Families under 20 attempts are greyed."},
- x_ss:{"what": "How his shooting holds up by dribbles before the shot, how long he held the ball, the shot clock, and how close the nearest defender was.", "formula": "For each split: share of his attempts and eFG% in it.", "source": "NBA.com stats (stats.nba.com) player tracking, 2013-14 on. Season totals only: the NBA doesn't split this table by last N games.", "sample": "Splits under 25 attempts are greyed."},
+ x_ss:{"what": "How his shooting holds up by dribbles before the shot, how long he held the ball, the shot clock, and how close the nearest defender was.", "formula": "For each split: share of his attempts and eFG% in it. Closest defender, from 2026-27: share of the attempts that have a defender distance (the NBA's tracking gives some none, from 2024-25).", "source": "NBA.com stats (stats.nba.com) player tracking, 2013-14 on. Season totals only: the NBA doesn't split this table by last N games.", "sample": "Splits under 25 attempts are greyed."},
  x_tp:{"what": "What happens when he touches the ball at the elbow, in the post and in the paint: how often, and whether he shoots, passes, turns it over or gets fouled.", "formula": "For each touch type: touches per 75, points per touch, FG%, pass %, assist %, turnover %, foul %.", "source": "NBA.com stats (stats.nba.com) player tracking, 2013-14 on.", "sample": "Touch types under 25 touches are greyed."},
  x_dpt:{"what": "The play types he defended (isolation, pick-and-roll ball handler, post-up, spot-up and the rest): how often, and the points per possession he allowed.", "formula": "For each play type: share of his defensive possessions and points per possession allowed; the percentile ranks how few points he allowed (100 = best).", "source": "NBA.com stats (stats.nba.com) Synergy play types (defense), 2015-16 on. Synergy charges the defender on the final action of a possession only, so help and rotations are invisible here.", "sample": "Under 25 possessions in a play type the row is mostly noise."},
  x_pn:{"what": "Who he passes to and who passes to him, and what those teammates shoot off his passes.", "formula": "For each teammate: passes per game, assists, and FG% on shots right after his pass.", "source": "NBA.com stats (stats.nba.com) player tracking (passing dashboard), 2013-14 on.", "sample": "Teammates under 50 passes are left out."},
@@ -5652,6 +5956,7 @@ const EXPL={
  x_tm:{"what": "Why he turns it over: bad passes, lost balls, travels, offensive fouls, three seconds, shot clock, stepping out of bounds.", "formula": "Share of his turnovers of each kind; live-ball share = turnovers with a steal.", "source": "ESPN play-by-play, 2002-03 on.", "sample": "Hatched under 40 turnovers."},
  x_hs:{"what": "The NBA's Handle Score for his dribble sequences: how many he had, his average and best, and his best sequences with what made them hard.", "formula": "From each scored sequence: handle score, dribbles, crossovers through the legs and behind the back, spins, hand switches, top speed, distance covered, whether the defender fell.", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Handle Score, 2025-26 on.", "sample": "Only sequences the NBA scores are listed."},
  x_dk:{"what": "The NBA's Dunk Score for his dunks: how many, his average and best, and the measurements (vertical, hang time).", "formula": "From each scored dunk: dunk score with its jump, power, style and contest subscores; his vertical and hang time on it.", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Dunk Score, 2024-25 on.", "sample": "Players with no scored dunk have no panel."},
+ x_bs:{"what": "His pick-and-roll partners: the teammates whose screens he used most and the ones he screened for most, what happened on those screens, and how defenses covered his screens.", "formula": "For each pair: screens (ball screens and dribble handoffs), possessions, points per possession, and the share of screens he rejected, and that the screener rolled, popped, slipped or ghosted. Coverage: the screener's defender's coverage on his screens as the handler, with its share and points per possession.", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Pairs under 10 screens are left out; up to six partners each way."},
  x_pe:{"what": "How his minutes split across the five positions, estimated from who he played with.", "formula": "Basketball Reference's position estimate: % of his minutes at PG, SG, SF, PF and C.", "source": "Basketball Reference play-by-play table, 1996-97 on.", "sample": "None: an estimate from lineups."}
 };
 document.addEventListener('change',function(e){
@@ -6025,7 +6330,7 @@ function renderPeak(){
     const bg=isPk?'var(--gold)':(p.ok?goldAt(100*p.h):'var(--track)');
     const acc=accolades(curId,p.s).map(function(c){return accLabel(c,curId,p.s,false);});
     const t=(p.ok?(p.s+' · '+(p.b>0?'+':'')+p.b.toFixed(1)+' BPM'
-                  +(p.pct!=null?' · '+Math.round(p.pct)+'th at his position':'')
+                  +(p.pct!=null?' · '+pctShown(p.pct)+' at his position':'')
                   +(isPk?' · career best':'')+(p.gp!=null?' · '+p.gp+' games':''))
                 :(p.s+' · not in the running: '+p.why))
             +(acc.length?'\n'+acc.join(' · '):'')
@@ -6102,7 +6407,7 @@ function renderComps(){
    flaws look like his, which is a different question because the vector behind it is
    hinged at the median — everything a player is GOOD at contributes exactly zero, so
    two players who share one real weakness match even when their full profiles never
-   would. Percentiles are ranked inside his own Guard/Wing/Big bucket, so a named flaw
+   would. Percentiles are ranked inside his own Guard/Wing/Forward/Center bucket, so a named flaw
    always means "worse than his peers at this", never "small number for a guard".
    Both halves are optional and independent: a player short of the shared-dimension
    floor gets no neighbours but keeps his diagnosis, which is the more useful half. */
@@ -6110,7 +6415,7 @@ function wkOrd(n){
   const t=n%100; if(t>=11&&t<=13) return n+'th';
   return n+({1:'st',2:'nd',3:'rd'}[n%10]||'th');
 }
-function wkPeers(pos){ return pos==='Big'?'bigs':pos==='Wing'?'wings':'guards'; }
+function wkPeers(pos){ return ({Guard:'guards',Wing:'wings',Forward:'forwards',Center:'centers',Big:'bigs'})[pos]||'players'; }
 function renderWeak(){
   const el=document.getElementById('wcomps'); if(!el) return;
   const fl=(cur&&cur.wflaws&&cur.wflaws.length)?cur.wflaws:null;
@@ -6215,10 +6520,10 @@ function renderRotStrip(){
 }
 function renderRole(){
   const el=document.getElementById('role'); if(!el) return;
-  if(!(cur&&cur.pos==='Big'&&cur.role)){ el.hidden=true; el.innerHTML=''; return; }   // bigs with data only
+  if(!(cur&&(cur.pos==='Forward'||cur.pos==='Center'||cur.pos==='Big')&&cur.role)){ el.hidden=true; el.innerHTML=''; return; }   // forwards and centers with data only
   const n=roleCohort().length;
   el.innerHTML='<h2 class="col-h">Inferred Defensive Role</h2>'
-    +'<div class="role-cap">Inferred from public matchup &amp; shot-defense tracking. <b>Reflects role, not ability</b> — team scheme drives much of it. Percentiled against the '+n+' qualified bigs this season, not the league. Matchup data is least reliable during switches — the very action being inferred.</div>'
+    +'<div class="role-cap">Inferred from public matchup &amp; shot-defense tracking. <b>Reflects role, not ability</b> — team scheme drives much of it. Percentiled against the '+n+' qualified forwards and centers this season, not the league. Matchup data is least reliable during switches — the very action being inferred.</div>'
     +ROLE_BARS.map(roleBar).join('')
     +'<div class="role-foot">'+curSeason+' &middot; '+cur.role.poss+' matchup poss &middot; '+cur.role.dfga+' shots defended</div>';
   el.hidden=false;
@@ -6346,7 +6651,7 @@ function rcRender(host,key){
     const c=(p.pct==null)?'var(--navy)':colorAt(p.pct);
     g+='<circle class="rc-pt" cx="'+X(i).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="3.4" fill="'+c+'">'
       +'<title>'+p.full+' — '+fmt(m.unit,p.v,p.pct)
-      +(p.pct!=null?' ('+p.pct+'th pct)':'')+(p.gp!=null?' · '+p.gp+' g':'')+'</title></circle>';
+      +(p.pct!=null?' ('+ordinal(p.pct)+' pct)':'')+(p.gp!=null?' · '+p.gp+' g':'')+'</title></circle>';
   });
 
   const first=pts[0], last=pts[pts.length-1];
@@ -6709,7 +7014,7 @@ function renderTrendChart(){
     const used=p.ok&&p.y>=fy0&&p.y<=fy1;
     g+='<circle class="tc-dot'+(p.ok?'':' thin')+'" cx="'+X(p.y)+'" cy="'+Y(p.v)+'" r="'+(used?5.5:4)+'"'
       +' fill="'+(p.ok?'var(--navy)':'var(--surface)')+'" stroke="'+(p.ok?'var(--surface)':'var(--muted)')+'">'
-      +'<title>'+p.season+' — '+Math.round(p.v)+'th percentile'
+      +'<title>'+p.season+' — '+pctShown(p.v)+' percentile'
       +(p.ok?'':' (under '+TREND_MIN_MINUTES+' min, not in the fit)')+'</title></circle>';
   });
 
@@ -6755,8 +7060,9 @@ function guardColor(t){
   return 'rgb('+c[0]+','+c[1]+','+c[2]+')';
 }
 function guardStrip(p){
-  const g=p.guard, mx=Math.max(g.g,g.w,g.b,0.001);
-  return '<div class="guard-strip">'+[['Guards',g.g],['Wings',g.w],['Bigs',g.b]].map(function(s){
+  const g=p.guard, segs=g.f!=null?[['Guards',g.g],['Wings',g.w],['Forwards',g.f],['Centers',g.c]]:[['Guards',g.g],['Wings',g.w],['Bigs',g.b]];
+  const mx=Math.max.apply(null,segs.map(function(s){return s[1]||0;}).concat([0.001]));
+  return '<div class="guard-strip">'+segs.map(function(s){
     const t=Math.max(0,Math.min(1,s[1]/mx));   // small shares stay near-empty (no floor color)
     return '<div class="guard-seg" style="background:'+guardColor(t)+';color:'+(t>0.55?'#fff':'var(--ink)')+'">'
       +'<span class="guard-lab">'+s[0]+'</span><span class="guard-pct">'+Math.round(s[1])+'%</span></div>';
@@ -7107,7 +7413,7 @@ document.addEventListener('click',function(e){
 
 /* ---- breakdown panels ------------------------------------------------------------------- */
 const XPANELS=[
-  ['sm','Shot menu'],['ss','Shot splits'],['tp','Touches'],['pn','Passing network'],['dpt','Defensive play types'],
+  ['sm','Shot menu'],['ss','Shot splits'],['tp','Touches'],['pn','Passing network'],['bs','Ball screens'],['dpt','Defensive play types'],
   ['cl','Clutch'],['sp','Splits'],['off4','On/off four factors'],['tm','Turnover mix'],['hs','Handle Score'],
   ['dk','Dunk Score'],['pe','Position estimate']];
 let XTAB=null;
@@ -7158,7 +7464,9 @@ const XRENDER={
       const x=d[p[0]], ks=(XSS_ORDER[p[0]]||[]).filter(function(k){return x[k];}).concat(Object.keys(x).filter(function(k){return (XSS_ORDER[p[0]]||[]).indexOf(k)<0;}));
       return '<div><div class="xp-sub">'+p[1]+'</div>'+xTable(['','Share','eFG%','FGA'],ks.map(function(k){const r=x[k];
         return xRow([xssLabel(p[0],k),xpct(r[0]),xpct(r[1]),r[2]],r[2]<25);}))+'</div>';
-    }).join('')+'</div>';
+    }).join('')+'</div>'
+      // B140: the closest-defender shares are of the shots that have a defender distance; say how many have none
+      +(d.def&&d.defn?'<div class="pt-note">Closest defender: shares of the '+d.defn[0]+' shots with a defender distance. The NBA\u2019s tracking has none for the other '+(d.defn[1]-d.defn[0])+' of his '+d.defn[1]+'.</div>':'');
   },
   tp:function(d){
     const names={elbow:'Elbow',post:'Post',paint:'Paint'};
@@ -7203,6 +7511,18 @@ const XRENDER={
     }
     return xTable(['Factor','Team on','Off','Diff','Opp. on','Off','Diff'],rows)
       +'<div class="pt-note">'+d.min[0]+' minutes on, '+d.min[1]+' off. Red = better for his team, blue = worse. Lineups drive this as much as he does.</div>';
+  },
+  bs:function(d){
+    const pr=function(rows,lab,who){ if(!rows||!rows.length) return '';
+      return '<div><div class="xp-sub">'+lab+'</div>'+xTable([who,'Screens','Poss','Pts / poss','Rejected','Roll','Pop','Slip','Ghost'],rows.map(function(r){
+        return xRow([xesc(r[1]),r[2],r[3],r[4]==null?'—':xn(r[4],2),xpct(r[5]),xpct(r[6]),xpct(r[7]),xpct(r[8]),xpct(r[9])],r[3]<25);}))+'</div>'; };
+    const cv=d.cov||{}, ks=Object.keys(cv).sort(function(a,b){return cv[b][0]-cv[a][0];});
+    const cov=ks.length?'<div style="margin-top:16px"><div class="xp-sub">How defenses played his ball screens (he is the ball handler)</div>'
+      +xTable(['Screener’s defender','Screens','Share','Pts / poss'],ks.map(function(k){const r=cv[k];
+        return xRow([xesc(k),r[0],xpct(r[1]),r[2]==null?'—':xn(r[2],2)],r[0]<25);}))+'</div>':'';
+    return '<div class="xp-grid">'+pr(d.h,'Screeners he uses most','Screener')+pr(d.s,'Ball handlers he screens for most','Ball handler')+'</div>'+cov
+      +'<div class="pt-note">'+(d.n?(d.n[0]+' ball screens as the handler, '+d.n[1]+' as the screener this season. '):'')
+      +'Pairs under 10 screens are left out. Dribble handoffs count as ball screens.</div>';
   },
   tm:function(d){
     const ks=Object.keys(d.mix).sort(function(a,b){return d.mix[b]-d.mix[a];});
@@ -7282,7 +7602,7 @@ function renderGuard(){
 }
 function featured(){
   const ps=seasonPlayers(), out=[];
-  for(const pos of ['Guard','Wing','Big']){const f=ps.find(p=>p.qualified&&p.pos===pos);if(f)out.push(f);}
+  for(const pos of ['Guard','Wing','Forward','Center']){const f=ps.find(p=>p.qualified&&p.pos===pos);if(f)out.push(f);}
   for(const p of ps){ if(out.length>=6)break; if(p.qualified&&!out.includes(p))out.push(p); }
   return out;
 }
@@ -7318,14 +7638,14 @@ function openTeam(t){
   const panel=document.getElementById('teamPanel');
   if(!t){panel.hidden=true;panel.innerHTML='';return;}
   const ps=seasonPlayers().filter(function(p){return p.team===t;});
-  const grp={Guard:[],Wing:[],Big:[],Other:[]};
+  const grp={Guard:[],Wing:[],Forward:[],Center:[],Other:[]};
   ps.forEach(function(p){(grp[p.pos]||grp.Other).push(p);});
   const mp=function(p){const v=val(p,'mpg','season');return miss(v)?0:v;};
   let html='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">'
     +'<h2 class="col-h" style="margin-bottom:4px">'+t+' depth chart</h2>'
     +'<button class="chip" id="tpClose">Close</button></div>'
     +'<div style="font-family:var(--mono);font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px">Ordered by minutes per game &middot; click a player to open his card</div>';
-  ['Guard','Wing','Big','Other'].forEach(function(g){
+  ['Guard','Wing','Forward','Center','Other'].forEach(function(g){
     const list=grp[g].slice().sort(function(a,b){return mp(b)-mp(a);});
     if(!list.length) return;
     html+='<div class="group-h">'+(g==='Other'?'Other':g+'s')+'</div>';
@@ -7610,8 +7930,14 @@ async function exportCard(){
    2.11.0 (Nov 2026): the Contract tab on every player's card (savant-contract.js): every season's salary since
    1984-85 with how it was verified and its sources, his contract ahead, his team's cap and apron line and what it
    means for him in a trade, and extension eligibility, each rule with its CBA section; salary and share of the cap
-   in the Leaderboard Builder. */
-var VERSION='2.11.0';
+   in the Leaderboard Builder.
+   2.12.0 (Dec 2026): four positions, Guard, Wing, Forward and Center, from Basketball Reference's position
+   estimate (pipeline/basketball/position_labels.py); position percentiles, same-age pools, Savant value, the
+   Guardometer and the leaderboard filter use them.
+   2.13.0 (Dec 2026): ball screens from the NBA's Ball Screen Actions (pipeline/basketball/ball_screens.py),
+   2025-26 on: 18 player stats (as ball handler, screener and both defenders), the card's Ball screens panel
+   (partners and coverages) and the team page's block; a failed consistency check withholds the season. */
+var VERSION='2.13.0';
 function build(){
   const vc=document.getElementById('verchip');
   if(vc){ vc.textContent='v'+VERSION; vc.title='NBA Savant version '+VERSION+'. The number moves on big releases, not on the nightly data refresh.'; }
@@ -7795,7 +8121,7 @@ var VALUE_MODEL=null, AST={team:0,season:null,cache:{},userSeason:false};
 var AST_SLOTS=null;
 var AST_SLOT_WORD={G:'guard',F:'forward',C:'center'};
 function astEsc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-var AST_POS_WORD={Guard:'guard',Wing:'wing',Big:'big'};
+var AST_POS_WORD={Guard:'guard',Wing:'wing',Forward:'forward',Center:'center',Big:'big'};
 function astPosOf(p){ return p.pos; }                 // prepData() has already applied POS_FIX
 function astResults(season){
   if(!VALUE_MODEL||!window.SavantValue) return null;
@@ -8028,7 +8354,7 @@ var LB_COMMON=['pts','ts','tp3','ast','reb75','usg','stl','blk','bpm'];  // show
 var LB_PRESETS=[
   {name:'Best Shooters',rankKey:'ts',cols:['ts','tp3','tp3a','ft','efg'],pos:'All'},
   {name:'Top Playmakers',rankKey:'ast',cols:['ast','ast75','usg','asttov','tov'],pos:'All'},
-  {name:'Rim Protection',rankKey:'blk',cols:['blk','blkpct','dreb','stl','bpm'],pos:'Big'},
+  {name:'Rim Protection',rankKey:'blk',cols:['blk','blkpct','dreb','stl','bpm'],pos:'Center'},
   {name:'3-and-D Wings',rankKey:'tp3',cols:['tp3','tp3a','stl','dreb','bpm'],pos:'Wing'}
 ];
 function lbSeasonPlayers(){ return (DATA.data[LB.season]||{players:[]}).players; }

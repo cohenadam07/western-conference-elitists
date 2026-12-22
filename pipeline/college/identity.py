@@ -39,6 +39,7 @@ import cbbd_client as CC  # noqa: E402
 import espn_cbb as E  # noqa: E402
 import season as SZ  # noqa: E402
 from namematch import words  # noqa: E402
+import same_player as SP  # noqa: E402
 
 OUT = os.path.join(CC.HOME, "identity")
 BIO = os.path.join(CC.HOME, "bio")
@@ -90,6 +91,10 @@ def fetch_bio(season, eids, log=print):
     def one(eid):
         try:
             a = E.get(f"{E.CORE}/seasons/{year}/athletes/{eid}")
+            for other in SP.also(eid):   # one man under two ESPN ids: that season's record may be under the other (B60)
+                if a is not None:
+                    break
+                a = E.get(f"{E.CORE}/seasons/{year}/athletes/{other}")
         except Exception:  # noqa
             return 0
         if a is None:

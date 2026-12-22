@@ -46,6 +46,12 @@ import espn_source as S  # noqa: E402
 CACHE_ROOT = os.environ.get("BCS_ESPN_CACHE") or os.path.expanduser("~/Basketball-Savant/espn-cache")
 CACHE_VERSION = "3c"         # espn_source's "3" plus `extra` (venue, odds, attendance, tip-off), see extras()
 OLD_TEAMS = {"NJ", "SEA", "NOK", "NO", "NOH", "CHH", "VAN"}
+# Basketball Savant's own copy of the same ESPN games, in the cloud $ESPN_CACHE_ROOT/<season>/games (cloud_publish.py).
+# It takes a game 20 minutes after the final, once ESPN's box has settled, and holds every team's players' points to
+# ESPN's final score (cloud_refresh.box_gate). This cache takes a game the moment it is final and never pulled it
+# again, so a box ESPN was still correcting stayed here: Brooklyn 115 for 114 on Nov 4 2026 (401909925), Utah 106 for
+# 108 on Nov 11 (401909973), on every coaching page and Data Room row since (B74). Off the cloud it is not there.
+REF_ROOT = os.environ.get("BCS_REF_CACHE") or os.environ.get("ESPN_CACHE_ROOT")
 FIRST_SEASON = "2002-03"     # ESPN's play-by-play begins here
 PLAY_IN_TYPE = 5
 
@@ -123,13 +129,48 @@ def season_events(season, refetch_days=3, workers=6, log=print):
 
 def counts(g):
     """Does the NBA count this game? Real franchises only (old names included), no All-Star
-    Weekend, no NBA Cup final."""
+    Weekend, no NBA Cup final. B157 (Dec 2026): the first final, Dec 9 2023 (Lakers-Pacers,
+    401607495), is "NBA In-Season Tournament Championship" in ESPN's note, before the event was
+    renamed the NBA Cup; matching only "cup championship" let it into the 2023-24 index as a
+    regular-season game, so both teams had 83 in NBA Coaching's rotation, stints and decisions
+    (espn_source.counts_in_season had the same gap, B101)."""
     teams = S.NBA_TEAMS | OLD_TEAMS
     if g["home"] not in teams or g["away"] not in teams:
         return False
-    if "cup championship" in (g.get("note") or "").lower():
+    note = (g.get("note") or "").lower()
+    if "cup championship" in note or "in-season tournament championship" in note:
         return False
     return True
+
+
+def settle_index(season, log=print):
+    """B157: hold a season's saved index to counts() without fetching anything. A finished season's index is
+    written once, by fetch(), so a game let in by an older counts() stayed in it (the 2023 In-Season Tournament
+    final). Reads each indexed game's saved file, drops the games counts() refuses, and writes index.json again
+    only if one was dropped. A game file that is missing or unreadable is kept, as fetch() would have it.
+    Touches no game file. -> the game ids dropped."""
+    p = os.path.join(CACHE_ROOT, season, "index.json")
+    if not os.path.exists(p):
+        return []
+    idx = json.load(open(p))
+    drop = []
+    for g in sorted(idx):
+        path = os.path.join(CACHE_ROOT, season, "games", f"{g}.json.gz")
+        try:
+            with gzip.open(path, "rt") as fh:
+                n = json.load(fh)
+        except Exception:  # noqa
+            continue
+        if not counts(n):
+            drop.append(g)
+    if drop:
+        for g in drop:
+            idx.pop(g)
+        with open(p + ".tmp", "w") as fh:
+            json.dump(idx, fh)
+        os.replace(p + ".tmp", p)
+        log(f"{season}: {len(drop)} game(s) the NBA does not count taken out of the saved index: {', '.join(drop[:5])} (B157)")
+    return drop
 
 
 def extras(summary):
@@ -234,12 +275,61 @@ def fetch_core_odds(season, workers=4, log=print):
     return have
 
 
-def fetch(season, workers=8, log=print):
+def box_points(n):
+    """{team: players' points} of one normalized game."""
+    out = {}
+    for p in n.get("players") or ():
+        out[p["team"]] = out.get(p["team"], 0) + (p.get("pts") or 0)
+    return {t: int(v) for t, v in out.items()}
+
+
+def ref_game(season, gid, ref_root=None):
+    """Basketball Savant's settled copy of one game, or None (not there yet, not a regular-season game, off the cloud)."""
+    ref_root = REF_ROOT if ref_root is None else ref_root
+    if not ref_root:
+        return None
+    p = os.path.join(ref_root, season, "games", f"{gid}.json.gz")
+    if os.path.abspath(p) == os.path.abspath(os.path.join(CACHE_ROOT, season, "games", f"{gid}.json.gz")) or not os.path.exists(p):
+        return None
+    try:
+        with gzip.open(p, "rt") as fh:
+            return json.load(fh)
+    except Exception:  # noqa
+        return None
+
+
+def unsettled(season, gids, ref_root=None):
+    """[(gid, here, there)]: cached games whose players' points differ from Basketball Savant's settled copy (B74)."""
+    d = os.path.join(CACHE_ROOT, season, "games")
+    out = []
+    for g in gids:
+        ref = ref_game(season, g, ref_root)
+        path = os.path.join(d, f"{g}.json.gz")
+        if ref is None or not os.path.exists(path):
+            continue
+        try:
+            with gzip.open(path, "rt") as fh:
+                mine = box_points(json.load(fh))
+        except Exception:  # noqa
+            continue
+        theirs = box_points(ref)
+        if mine != theirs:
+            out.append((g, mine, theirs))
+    return out
+
+
+def fetch(season, workers=8, log=print, ref_root=None):
     d = cache_dir(season)
     evs = season_events(season, log=log)
     finals = [(g, day, stype) for g, day, st, stype in evs if st == "STATUS_FINAL" and stype in (2, 3, PLAY_IN_TYPE, None)]
     todo = [(g, day, os.path.join(d, "games", f"{g}.json.gz")) for g, day, _ in finals
             if not os.path.exists(os.path.join(d, "games", f"{g}.json.gz"))]
+    # a game taken before ESPN's box settled is pulled again once Basketball Savant's settled copy says otherwise (B74)
+    again = unsettled(season, [g for g, _, _ in finals], ref_root)
+    for g, here, there in again:
+        log(f"  {season} {g}: players' points {here} here, {there} in Basketball Savant's settled copy: fetched again (B74)")
+    redo = {g for g, _, _ in again}
+    todo += [(g, day, os.path.join(d, "games", f"{g}.json.gz")) for g, day, _ in finals if g in redo]
 
     def one(item):
         g, day, path = item

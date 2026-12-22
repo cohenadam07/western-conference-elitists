@@ -150,7 +150,49 @@ def possession_split(poss, men, team_pts, opp):
     return bad
 
 
-def check_tables(season):
+def check_possession_log(season, G, facts, need=False):
+    """B58 (Dec 2026), the possession log of every game in it (pbp_ok or lineup_ok), from each game's own
+    checks (rebuild.py). Two rules and two ceilings:
+      log_gap    no point the play-by-play scored may be left off it, past technical free throws taken
+                 without the ball: none, in every game, whatever the feed (each possession opens only after
+                 the last one is closed and logged, so only a code fault leaves one out)
+      tech_over  those technical free throws never more than 2 a technical at their clock: none, in every
+                 game (a personal foul's trip read as a technical's: 3 games with the Dec 2026 fix undone)
+      mid_trip   possessions opened by a trip's later shot or by an and-one stay rare: ESPN sometimes logs a
+                 trip's shots apart (a double foul's two trips interleaved, a live-ball sequence logged between
+                 the shots), and on 2026-27's 2,393 logged games 91 carry one (3.8%), against 854 (35.7%) with the
+                 clock-tick fixes undone; the ceiling, the larger of 20 games and 10%, sits between the two. A
+                 season whose feed names no shot ("free throw 1 of 2", 2026-27 on) counts only the shots it can.
+      other      possessions that open with no ending logged for the last one ("other"): 0.9% of 2026-27's,
+                 against 11.4% when a made last free throw stops closing its possession; ceiling 3%."""
+    cols = ("log_gap", "mid_trip", "tech_out", "tech_over", "poss_logged", "other_starts")
+    if any(c not in G.columns for c in cols):
+        facts["possession_log"] = "not in these tables"
+        return [f"{season}: the tables predate the possession-log check (games.pkl has no {', '.join(c for c in cols if c not in G.columns)}): rerun season.py"] if need else []
+    L = G[G.pbp_ok.astype(bool) | G.lineup_ok.astype(bool)]
+    gap = L[L.log_gap.fillna(0) != 0]
+    over = L[L.tech_over.fillna(0) != 0]
+    mid = int((L.mid_trip.fillna(0) > 0).sum())
+    n, other = int(L.poss_logged.fillna(0).sum()), int(L.other_starts.fillna(0).sum())
+    facts.update(log_games=len(L), log_gap_games=len(gap), tech_over_games=len(over), mid_trip_games=mid,
+                 tech_out_pts=int(L.tech_out.fillna(0).sum()), other_share=round(other / n, 4) if n else None)
+    probs = []
+    if len(gap):
+        probs.append(f"{season}: {len(gap)} games' possession logs leave out {int(gap.log_gap.sum())} points the play-by-play scored "
+                     f"(first {gap.gid.astype(str).iloc[0]}): a possession dropped or never logged")
+    if len(over):
+        probs.append(f"{season}: {len(over)} games log more than 2 technical free throws a technical on no possession "
+                     f"(first {over.gid.astype(str).iloc[0]}): a personal foul's trip read as a technical's")
+    if mid > max(20, 0.10 * len(L)):
+        probs.append(f"{season}: {mid} of {len(L)} games have a possession opened by a free-throw trip's later shot or an and-one "
+                     f"(ceiling {max(20, int(0.10 * len(L)))}): trips are being split")
+    if n and other > 0.03 * n:
+        probs.append(f"{season}: {other} of {n} possessions ({100 * other / n:.1f}%) open with no ending logged for the last one "
+                     f"(ceiling 3%): possessions are not being closed")
+    return probs
+
+
+def check_tables(season, need_log=False):
     """-> (problems, facts) for one season's rebuilt tables."""
     d = os.path.join(SZ.OUT, season)
     miss = _need(d, ("games.pkl", "pg.pkl", "tg.pkl", "stints.json.gz"))
@@ -168,6 +210,7 @@ def check_tables(season):
         probs.append(f"{season}: the tables predate the credit check (games.pkl has no audit_ok): rerun season.py")
     lo = set(G.loc[G.lineup_ok.astype(bool), "gid"].astype(str))
     facts = dict(season=season, lineup_games=len(lo))
+    probs += check_possession_log(season, G, facts, need_log)
     if not lo:
         return probs, facts
 
@@ -257,26 +300,140 @@ def check_published(season, public):
     p = os.path.join(public, "cbb", "s", f"{season}.json.gz")
     if not os.path.exists(p):
         return [f"{season}: no published {p}"], {}
-    with gzip.open(p, "rt") as fh:
-        doc = json.load(fh)
+    def _bad_constant(c):
+        raise ValueError(f"{c} is not JSON")
+    try:
+        with gzip.open(p, "rt") as fh:
+            # reviewer's plant 9: Python writes NaN and Infinity as bare tokens a browser's JSON.parse refuses,
+            # so one of them anywhere makes the whole season unreadable on the page
+            doc = json.load(fh, parse_constant=_bad_constant)
+    except ValueError as e:
+        return [f"{season}: {p} is not valid JSON ({e})"], {}
     if not B.tracked(season)["court"]:
         return [], {"published": "court not shown this season"}
-    oo, _, _ = B.onoff_table(season, A.frame(season))
+    fr = A.frame(season)
+    oo, _, _ = B.onoff_table(season, fr)
+    oog, _, _ = B.onoff_table(season, fr, gt=True)      # B114: garbage time in, the toggle's other side
     ids = [x[0] for x in doc["players"]]
-    pub = {"onoff": doc["values"]["onoff"]["r"], "onoff_luck": doc["values"]["onoff_luck"]["r"], "on_poss": doc["samples"].get("on_poss") or [None] * len(ids)}
-    probs, n, off = [], 0, 0
+    none = [None] * len(ids)
+    V, S = doc["values"], doc["samples"]
+    probs = []
+    # B102/B113/B114: the columns the toggles and the small-sample mark read must all be there. A missing
+    # one makes the page fall back to the other side's numbers without a word, which is the bug.
+    for k in ("onoff", "onoff_luck", "shotmk"):
+        if not (V.get(k) or {}).get("rg"):
+            probs.append(f"{season}: {k} has no garbage-time-in column (rg)")
+    for k in ("off_poss", "oo_n", "on_poss_g", "off_poss_g", "oo_n_g", "poss_g", "n_fga_g", "n_fg3a_g", "n_fg2a_g", "n_fta_g", "n_tsa_g", "n_loc_g"):
+        if k not in S:
+            probs.append(f"{season}: no {k} sample")
+    # reviewer's plant 11: every value is a number or null, never a string or a boolean
+    typed = 0
+    for grp, tab in (("values", {f"{k}.{side}": a for k, sv in V.items() for side, a in sv.items()}), ("samples", S)):
+        for k, arr in tab.items():
+            if not isinstance(arr, list) or len(arr) != len(ids):
+                probs.append(f"{season}: {grp} {k} is not one entry per player")
+                continue
+            bad = [x for x in arr if x is not None and (isinstance(x, bool) or not isinstance(x, (int, float)))]
+            if bad:
+                typed += len(bad)
+                if typed <= len(bad):
+                    probs.append(f"{season}: {grp} {k} holds {len(bad)} entries that are not numbers (first: {bad[0]!r})")
+    pub = {("onoff", 0): V["onoff"]["r"], ("onoff_luck", 0): V["onoff_luck"]["r"], ("on_poss", 0): S.get("on_poss") or none,
+           ("off_poss", 0): S.get("off_poss") or none, ("oo_n", 0): S.get("oo_n") or none,
+           ("onoff", 1): V["onoff"].get("rg") or none, ("onoff_luck", 1): V["onoff_luck"].get("rg") or none,
+           ("on_poss", 1): S.get("on_poss_g") or none, ("off_poss", 1): S.get("off_poss_g") or none, ("oo_n", 1): S.get("oo_n_g") or none}
+    n, off = 0, 0
     for i, e in enumerate(ids):
-        for k, dec in (("onoff", 1), ("onoff_luck", 1), ("on_poss", 0)):
-            want = B.rnd(oo[k].get(e, np.nan), dec) if len(oo) else None
-            have = pub[k][i]
+        for (k, g), arr in pub.items():
+            dec = 1 if k.startswith("onoff") else 0
+            src = oog if g else oo
+            want = B.rnd(src[k].get(e, np.nan), dec) if len(src) else None
+            have = arr[i]
+            k = k + ("_g" if g else "")
             n += 1
-            if (want is None) != (have is None) or (want is not None and abs(float(want) - float(have)) > 0.5 * 10 ** -dec + 1e-9):
+            if (want is None) != (have is None) or (want is not None and not abs(float(want) - float(have)) <= 0.5 * 10 ** -dec + 1e-9):
                 off += 1
                 if off <= 5:
                     probs.append(f"{season}: published {k} for {e} is {have}, these tables give {want}")
     if off > 5:
         probs.append(f"{season}: {off} published values differ from these tables")
-    return probs, {"published_values": n, "published_differ": off}
+    # B102/B106 (reviewer's plant 8b): the samples, garbage time in and out, against the box score. The
+    # box score holds every attempt, so garbage time in must equal it; out is the box less the garbage part,
+    # which is known only where the play-by-play passed (elsewhere the whole box line stays in). Possessions:
+    # on the floor in clean-lineup games, his seat's share of the team's estimate elsewhere.
+    d = fr[fr.non_d1 == 0]
+    pb, lo = d.pbp_ok.values.astype(bool), d.lineup_ok.values.astype(bool)
+    est_g = (d.seat * d.tm_est).values
+    gfrac = np.where(d.tm_poss.values > 0, d.tm_poss_g.values / np.maximum(d.tm_poss.values, 1.0), 0.0)
+    est = est_g * (1 - np.where(pb, gfrac, 0.0))        # outside garbage time: his seat less the team's garbage share
+    d = d.assign(**{"x" + k: np.maximum(d["b_" + k].values - np.where(pb, d["g_" + k].values, 0.0), 0.0) for k in ("fga", "fg3a", "fta")},
+                 xpo=np.where(lo, d.pos_o.values, est), xpog=np.where(lo, d.pos_o.values + d.pos_og.values, est_g))
+    box = d.groupby(d.eid.astype(str).values).agg(fga=("b_fga", "sum"), fg3a=("b_fg3a", "sum"), fta=("b_fta", "sum"),
+                                                  ofga=("xfga", "sum"), ofg3a=("xfg3a", "sum"), ofta=("xfta", "sum"),
+                                                  po=("xpo", "sum"), pog=("xpog", "sum"))
+    want_s = {"n_fga_g": box.fga, "n_fg3a_g": box.fg3a, "n_fta_g": box.fta, "n_fg2a_g": box.fga - box.fg3a,
+              "n_fga": box.ofga, "n_fg3a": box.ofg3a, "n_fta": box.ofta, "poss": box.po, "poss_g": box.pog}
+    # reviewer's plant 10: every other sample, both sides, recounted from the game rows (aggregate.sumby, the
+    # build's own totals) with the formulas build.py publishes them by
+    for sfx, gt in (("", False), ("_g", True)):
+        tot = A.sumby(d, gt=gt, by=d.eid.astype(str).values)
+        tb = A.rates(tot)
+        for k in ("n_u", "n_rim", "n_pnt", "n_mid", "n_c3", "n_ab3", "n_fg"):
+            want_s[k + sfx] = tb[k]
+        want_s["dposs" + sfx] = tot.dposs
+        want_s["n_tsa" + sfx] = 2 * (tot.fga + 0.475 * tot.fta)
+        want_s["n_fg2a" + sfx] = tot.fga - tot.fg3a
+        want_s["n_astd" + sfx] = tot.Tfgm - tot.fgm
+        want_s["n_orbd" + sfx] = tot.Toreb + tot.Odreb
+        want_s["n_drbd" + sfx] = tot.Tdreb + tot.Ooreb
+        want_s["n_blkd" + sfx] = tot.Ofga - tot.Ofg3a
+    sn, soff = 0, 0
+    for k, w in want_s.items():
+        arr = S.get(k) or none
+        for i, e in enumerate(ids):
+            if str(e) not in w.index:
+                continue
+            sn += 1
+            have, want = arr[i], float(w[str(e)])
+            if not np.isfinite(want):
+                bad = have is not None
+            else:
+                bad = not isinstance(have, (int, float)) or isinstance(have, bool) or not abs(float(have) - round(want)) <= 0.5
+            if bad:
+                soff += 1
+                if soff <= 5:
+                    probs.append(f"{season}: published {k} for {e} is {have}, the box score gives {round(want)}")
+    if soff > 5:
+        probs.append(f"{season}: {soff} published samples differ from the box score")
+    # B114 (reviewer's plant 8): shot-making, both sides, recounted here from the per-shot table
+    sm_n, sm_off = 0, 0
+    try:
+        import xfg as X
+        ok_model = os.path.exists(X.MODEL)
+    except Exception:  # noqa: BLE001
+        ok_model = False
+    if ok_model and V.get("shotmk"):
+        _, XS = X.apply(season)
+        if len(XS) and "g" in XS:
+            XS = XS.assign(e=XS.eid.astype(str), w=1 + 0.5 * XS.three.values)
+            XS = XS.assign(xe=XS.xp * XS.w, ae=XS.made * XS.w)
+            for side, sub, nk in (("r", XS[XS.g.fillna(0).eq(0)], "n_loc"), ("rg", XS, "n_loc_g")):
+                agg = sub.groupby("e").agg(xe=("xe", "mean"), ae=("ae", "mean"), n=("xe", "size"))
+                arr, narr = V["shotmk"].get(side) or none, S.get(nk) or none
+                for i, e in enumerate(ids):
+                    sm_n += 1
+                    want = B.rnd(100 * (agg.ae[str(e)] - agg.xe[str(e)]), 1) if str(e) in agg.index else None
+                    wn = int(agg.n[str(e)]) if str(e) in agg.index else None
+                    bad = (want is None) != (arr[i] is None) or (want is not None and not abs(float(want) - float(arr[i])) <= 0.05 + 1e-9)
+                    bad = bad or (wn is None) != (narr[i] is None) or (wn is not None and int(narr[i]) != wn)
+                    if bad:
+                        sm_off += 1
+                        if sm_off <= 5:
+                            probs.append(f"{season}: published shotmk.{side} for {e} is {arr[i]} on {narr[i]} shots, the shot table gives {want} on {wn}")
+        if sm_off > 5:
+            probs.append(f"{season}: {sm_off} published shot-making values differ from the shot table")
+    return probs, {"published_values": n, "published_differ": off, "published_samples": sn, "samples_differ": soff,
+                   "published_shotmk": sm_n, "shotmk_differ": sm_off}
 
 
 def check_games(season, n, rebuild_path=None, seed=1):
@@ -374,7 +531,7 @@ def main(argv):
             print(f"no rebuilt tables under {SZ.OUT} (set COLLEGE_HOME)")
             return verdict([f"no rebuilt tables under {SZ.OUT}"], "check")
     for s in seasons:
-        p, f = check_tables(s)
+        p, f = check_tables(s, need_log=a.mode == "gate" and s == C.CURRENT)   # past seasons keep their tables
         if a.mode == "gate" and not p:
             q, g = check_published(s, a.public)
             p += q

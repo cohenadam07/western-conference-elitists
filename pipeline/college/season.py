@@ -51,9 +51,10 @@ import espn_cbb as E  # noqa: E402
 import join as J  # noqa: E402
 import normalize as N  # noqa: E402
 import rebuild as R  # noqa: E402
+import same_player as SP  # noqa: E402
 
 OUT = os.path.join(CC.HOME, "rebuilt")
-POSS_COLS = ["gid", "lineup_ok", "team", "period", "start", "end", "kind", "ato", "pts", "g", "clutch", "margin", "five", "dfive", "first", "first_kind", "ato_by", "tv"]
+POSS_COLS = ["gid", "lineup_ok", "team", "period", "start", "end", "kind", "ato", "pts", "g", "clutch", "margin", "five", "dfive", "first", "first_kind", "ato_by", "tv", "pbp_ok"]
 BOX = ("pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "dreb", "ast", "tov", "stl", "blk", "pf")
 
 
@@ -105,12 +106,38 @@ def side_flags(gate, pbp_ok):
 def flags(gate, final_pbp):
     """(pbp_ok, lineup_ok). A game's lineups pass the old gate (legacy_ok) or every D1 side passes
     (side_flags) with no more than 2 men in the game more than a minute off the box, all judged before the
-    lineup repair; and, either way, the credit check (rebuild.conservation) on the lineups as published."""
+    lineup repair; and, either way, the credit check (rebuild.conservation) on the lineups as published.
+    The lineups rest on onoff_basis, not pbp_ok (B115)."""
     ok_score = gate["score_ok"] or final_pbp
     ok_box = gate["box_players"] > 0 and gate["box_match"] >= 0.85 * gate["box_players"]
     pbp_ok = bool(ok_score and ok_box and gate["plays"] >= 150)
-    lineup_ok = lineup_ok_before_audit(gate, pbp_ok) and (gate.get("audit") or {}).get("ok", False)
+    basis = onoff_basis(gate, final_pbp)
+    lineup_ok = lineup_ok_before_audit(gate, basis) and (gate.get("audit") or {}).get("ok", False)
     return pbp_ok, lineup_ok
+
+
+def onoff_basis(gate, final_pbp):
+    """B115 (Adam, Dec 18 2026): what on/off, lineups and RAPM need from the play-by-play is the points, not
+    the shooting lines. A game qualifies for them when the play-by-play reaches the final score and every
+    player's points in it equal his box score; the lineup checks and the credit check then apply as before.
+    The shooting gate (pbp_ok, 85% of full shooting lines) still decides the shot stats. Ole Miss-BYU
+    (401921709) had 16 of 19 shooting lines, three missed shots absent from the log, every point right: out of
+    on/off until now. 401925079 (998 plays, 3 of 20 players' points right) stays out."""
+    ok_score = gate["score_ok"] or final_pbp
+    n = gate.get("box_players", 0)
+    shooting = bool(ok_score and n > 0 and gate["box_match"] >= 0.85 * n and gate["plays"] >= 150)
+    # what the shooting gate accepted stays accepted: in 2026-27, 32 of its games have one or two men's points
+    # swapped between teammates (the team's points right), and they were in on/off before this gate
+    return bool(shooting or (ok_score and n > 0 and gate.get("pts_match", 0) == n and gate["plays"] >= 150))
+
+
+def possession_log(gid, rows, pbp_ok, lineup_ok):
+    """The possession log's rows for one game (POSS_COLS): every game whose play-by-play passes either gate, each row
+    carrying both flags. A lineup game whose shooting lines fail is in it, because audit_onoff.py holds that game's
+    on/off to its possessions; context.pbp_rows() keeps the play-by-play tables on shooting-gate games (B115)."""
+    if not (pbp_ok or lineup_ok):
+        return []
+    return [[gid, int(lineup_ok)] + list(row) + [int(pbp_ok)] for row in rows]
 
 
 def lineup_ok_before_audit(gate, pbp_ok):
@@ -132,6 +159,7 @@ def _one(a):
     gate = r["gate"]
     final_pbp = bool(r["team"]) and all(t["pbp"]["pts"] == t["pts"] for t in r["team"])
     pbp_ok, lineup_ok = flags(gate, final_pbp) if r["team"] else (False, False)
+    basis = onoff_basis(gate, final_pbp) if r["team"] else False
     # The box tier's gate: the player lines add up to the final, both teams, after recovery.
     def adds_up(players):
         return bool(g["players"]) and all(sum(p["pts"] for p in players if p["team"] == t and not p["dnp"]) == g["teams"][t]["score"] for t in (g["home"], g["away"]) if t not in g["non_d1"])
@@ -146,10 +174,13 @@ def _one(a):
                 loc=gate.get("loc", 0), fga=gate.get("fga", 0), score_ok=bool(gate.get("score_ok") or final_pbp),
                 firm=gate.get("clean"), five=min(gate["five"].values()) if gate.get("five") else None, minutes_off=gate.get("minutes_off", 0),
                 box_ok=box_ok, box_raw=box_raw, filled=g.get("filled", 0), box_match=gate.get("box_match", 0), box_players=gate.get("box_players", 0), players=gate.get("players", 0),
+                pts_match=gate.get("pts_match", 0), onoff_basis=basis,
                 fixes=gate.get("fixes", 0), joined_locs=(joined or {}).get("locs", 0),
                 audit_ok=None if gate.get("audit") is None else bool(gate["audit"]["ok"]), audit_dev=(gate.get("audit") or {}).get("dev"),
-                audit_why=(gate.get("audit") or {}).get("why"), audit_only=bool(lineup_ok_before_audit(gate, pbp_ok) and not lineup_ok) if r["team"] else False,
-                ft_open=gate.get("ft_open", 0), ft_nofoul=gate.get("ft_nofoul", 0))
+                audit_why=(gate.get("audit") or {}).get("why"), audit_only=bool(lineup_ok_before_audit(gate, basis) and not lineup_ok) if r["team"] else False,
+                ft_open=gate.get("ft_open", 0), ft_nofoul=gate.get("ft_nofoul", 0),
+                log_gap=gate.get("log_gap", 0), mid_trip=gate.get("mid_trip", 0), tech_out=gate.get("tech_out", 0),
+                tech_over=gate.get("tech_over", 0), poss_logged=gate.get("poss_logged", 0), other_starts=gate.get("other_starts", 0))
     game["lineup_repaired"] = sum(1 for sd in (gate.get("sides") or {}).values() if sd.get("repaired"))   # sides the repair corrected
     names = {p["eid"]: p["name"] for p in g["players"]}
     pos = {p["eid"]: p["pos"] for p in g["players"]}
@@ -164,7 +195,7 @@ def _one(a):
                 for k, v in src.items():
                     d[pre + k] = v
         pg.append(d)
-    sides = side_flags(gate, pbp_ok) if r["team"] else {}
+    sides = side_flags(gate, basis) if r["team"] else {}
     tg = []
     for t in r["team"]:
         sd = (gate.get("sides") or {}).get(t["team"]) or {}
@@ -179,7 +210,9 @@ def _one(a):
             d["pg_" + k] = v
         tg.append(d)
     shots = [dict(s, gid=g["gid"]) for s in r["shots"]]
-    plog = [[g["gid"], int(lineup_ok)] + row for row in r.get("poss", [])] if pbp_ok else []
+    # the possession log: every game whose play-by-play passes either gate (a lineup game's possessions are what
+    # audit_onoff.py's possession check holds its on/off to); pbp_ok says which ones the play-by-play stats may use
+    plog = possession_log(g["gid"], r.get("poss", []), pbp_ok, lineup_ok)
     # The Rotation Map takes each side that passes, from a game that passes the credit check: a game the audit
     # demotes (rebuild.conservation) stays out of the maps as it stays out of on/off (Dec 3 2026; until then a
     # demoted game's sides went back into the maps)
@@ -187,6 +220,18 @@ def _one(a):
     ok_sides = sorted(t for t, (ok, _) in sides.items() if ok) if credit_ok else []
     side_st = [g["gid"], home, away, r["stints"], ok_sides] if ok_sides else None
     return game, pg, tg, shots, [g["gid"], home, away, r["stints"]] if lineup_ok else None, names, pos, tinfo, plog, side_st
+
+
+def _ids(x):
+    """Every string in a nested stint record (the ids a lineup holds)."""
+    if isinstance(x, str):
+        yield x
+    elif isinstance(x, (list, tuple)):
+        for y in x:
+            yield from _ids(y)
+    elif isinstance(x, dict):
+        for y in x.values():
+            yield from _ids(y)
 
 
 def run(season, log=print, workers=8):
@@ -211,6 +256,9 @@ def run(season, log=print, workers=8):
                 if v:
                     poss[k] = v
             teams.update(ti)
+    still = SP.left(set(p["eid"] for p in pg) | set(names) | {a for st in stints for a in _ids(st)})
+    if still:   # a box line or play read without same_player.py would split the man again (B60)
+        raise SystemExit(f"{season}: ESPN ids that same_player.json reads as another are still in the season: {still}; nothing written")
     d = os.path.join(OUT, season)
     os.makedirs(d, exist_ok=True)
     G = pd.DataFrame(games).fillna({"spread": float("nan")})

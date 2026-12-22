@@ -534,6 +534,25 @@
         "nba_fantasy_league"
       ]
     },
+    "route:/lab": {
+      "tools": [
+        "nba_leaderboard",
+        "nfl_leaderboard",
+        "cbb_leaderboard",
+        "cfb_leaderboard",
+        "intl_leaderboard",
+        "ufc_leaderboard",
+        "nba_coaching_leaders",
+        "nfl_coaching_leaders",
+        "cbb_coaching_leaders",
+        "nba_team_rankings",
+        "cbb_team_rankings",
+        "cfb_team_rankings",
+        "intl_team_rankings",
+        "savant_query"
+      ],
+      "note": "WCE Lab (Dec 2026) builds leaderboards and charts from the same Savant numbers: the per-sport leaderboard, coaching and team-ranking tools rank them, and savant_query filters, sorts and summarizes NBA and NFL player-seasons across stats. The charts themselves are drawn on the page."
+    },
     "route:/hoops": {
       "excluded": "Flappy Hoops is a game; Adam chose to leave game leaderboards out (Oct 2026)."
     },
@@ -1173,6 +1192,13 @@
         "savant_dictionary"
       ],
       "note": "one row per coaching decision"
+    },
+    "dataroom:nba/tracking_games": {
+      "tools": [
+        "savant_data",
+        "savant_dictionary"
+      ],
+      "note": "one row per player-game (NBA.com camera tracking and hustle, saved on Adam's Mac)"
     },
     "dataroom:nfl/plays": {
       "tools": [

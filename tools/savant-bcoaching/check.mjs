@@ -310,3 +310,45 @@ test('1.0.1: a chart names the surname, never Jr. or II', () => {
   assert.equal(last('Jr.'), 'Jr.')
   assert.ok(!/const last = n => String\(n \|\| ''\)\.split\(' '\)\.slice\(-1\)\[0\];/.test(html), 'the old last() is back')
 })
+
+// Adam, Dec 21 2026: a coach's bars fill from his first season, an early read against the ranked coaches. The
+// files carry it from the first refresh after this shipped; until then there is nothing to hold.
+test('an early read never sits beside a percentile, is 1 to 99, and leaves no active coach a blank career bar', () => {
+  const all = Object.values(pages).filter((p) => p.career)
+  if (!all.some((p) => p.seasons.some((r) => r.early))) return
+  for (const p of all) {
+    for (const [key, v] of Object.entries(p.career.stats)) {
+      if (v.early == null) continue
+      assert.ok(v.pct == null, `${p.id} ${key}: ranked and an early read at once`)
+      assert.ok(Number.isInteger(v.early) && v.early >= 1 && v.early <= 99 && v.pool >= 2, `${p.id} ${key}: early read ${v.early}`)
+    }
+    for (const r of p.seasons) {
+      const ranked = (r.ranked ? r.pct : r.live_pct) || {}
+      for (const [key, e] of Object.entries(r.early || {})) {
+        assert.ok(ranked[key] == null, `${p.id} ${r.season} ${key}: ranked and an early read at once`)
+        assert.ok(Number.isInteger(e) && e >= 1 && e <= 99, `${p.id} ${r.season} ${key}: early read ${e}`)
+      }
+    }
+  }
+  // the second calculation: each season's early reads again, by counting, from the published pages alone
+  const sign = (key) => (stats.get(key).lower ? -1 : 1)
+  const pools = new Map()
+  const rows = all.flatMap((p) => p.seasons.map((r) => [p.id, r]))
+  for (const [, r] of rows) {
+    for (const key of Object.keys((r.ranked ? r.pct : r.live_pct) || {})) {
+      const id = `${r.season}|${key}`
+      if (!pools.has(id)) pools.set(id, [])
+      pools.get(id).push(sign(key) * r.values[key][0])
+    }
+  }
+  for (const [id, r] of rows) {
+    for (const [key, e] of Object.entries(r.early || {})) {
+      const pool = pools.get(`${r.season}|${key}`), v = sign(key) * r.values[key][0]
+      const p = (100 * (pool.filter((x) => x < v).length + 0.5 * pool.filter((x) => x === v).length)) / pool.length
+      assert.ok(Math.abs(e - Math.min(99, Math.max(1, p))) <= 0.5001, `${id} ${r.season} ${key}: early read ${e}, counted ${p}`)
+    }
+  }
+  for (const c of index.coaches.filter((x) => x.active && pages[x.id])) {
+    for (const [key, v] of Object.entries(pages[c.id].career.stats)) assert.ok(v.pct != null || v.early != null || !v.pool, `${c.id} ${key}: a blank career bar`)
+  }
+})
