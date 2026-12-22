@@ -666,6 +666,8 @@ def pass_two(bundles, reg, odds, public, out, seasons):
         return MD.qualifies_for(key, careers[slug].get(key), (slug, key) in stat_ok, line_share(slug) if key in CF.MARKET_STATS else 1.0)
     placements = MD.season_placements(values, games_of, cur)
     career_pct, season_avg, pools = MD.career_season_ranks({slug: by_coach[slug] for slug in eligible}, values, placements, games_of, first_of, qualifies)
+    # coaches (and stats) short of those lines: placed against the same pool, never in it
+    early = MD.early_reads(by_coach, values, placements, games_of, first_of, career_pct)
     log(f"career pool: {len(eligible)} coaches with {CF.MIN_CAREER_SEASONS}+ seasons and {CF.MIN_CAREER_GAMES}+ games since {data_first}; "
         f"each stat ranked inside its own window: his average season percentile, ranked among the stat's pool")
     # ---- fingerprints and comps
@@ -814,6 +816,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
             season_rows.append(dict(season=season, team=team, g=R["g"], w=R["w"], l=R["l"], pg=R["pg"], pw=R["pw"], pl=R["pl"], rounds=R["rounds"], title=champ.get((season, team)) == k,
                                     net=R["net"], adj_net=R["adj_net"], exp=E, values=values[k], pct=season_pct.get(k, {}), ranked=games_of[k] >= CF.MIN_SEASON_GAMES and season != cur,
                                     live_pct=live_pct.get(k) or None, live_pools=(live_pools if live_pct.get(k) else None),
+                                    early={key: p for key, p in placements.get(k, {}).items() if key not in season_pct.get(k, {}) and key not in live_pct.get(k, {})},
                                     rotation=cc.get("rotation"), management=cc.get("management"), splits=cc.get("splits"), identity=cc.get("identity"), mvi=cc.get("mvi"),
                                     units=cc.get("units"), playoffs=cc.get("playoffs"), development=cc.get("development"), staff=cc.get("staff"), nba=cc.get("nba"),
                                     in_progress=season == live))
@@ -859,7 +862,8 @@ def pass_two(bundles, reg, odds, public, out, seasons):
             assistant=[dict(season=r["season"], team=r["franchise"] or r["team"], lg=r["lg"], role=r["role"], heads=sorted(h for h in heads_by_ts.get((r["season"], r["franchise"]), ()) if h != slug) if r.get("franchise") else []) for r in c["ast"]] + [dict(season=x["season"], team=x["team"], lg="NBA", role=x["role"], heads=x["heads"], src=x["src"]) for x in staff_index.get(slug, []) if not any(r["season"] == x["season"] and (r["franchise"] or r["team"]) == x["team"] for r in c["ast"])],
             stints=stints, seasons=season_rows,
             acting=sorted(acting_by.get(slug, []), key=lambda x: x["first"]),
-            career=dict(eligible=slug in eligible, stats={k: dict(v=v[0], n=v[1], seasons=v[2], pct=cp.get(k), avg=ca.get(k), pool=pools.get(k) or None, first=first_of(k)) for k, v in cv.items()},
+            career=dict(eligible=slug in eligible, stats={k: dict(v=v[0], n=v[1], seasons=v[2], pct=cp.get(k), avg=ca.get(k), pool=pools.get(k) or None, first=first_of(k),
+                                                                           **({"early": early[slug][k]} if k in early.get(slug, {}) else {})) for k, v in cv.items()},
                         g=sum(games_of[k] for k in keys), w=sum(cts_index[k]["results"]["w"] for k in keys), l=sum(cts_index[k]["results"]["l"] for k in keys),
                         pw=sum(cts_index[k]["results"]["pw"] for k in keys), pl=sum(cts_index[k]["results"]["pl"] for k in keys),
                         po_seasons=sum(1 for k in keys if cts_index[k]["results"]["pg"]), titles=sum(1 for k in keys if champ.get((k[0], k[1])) == k),
