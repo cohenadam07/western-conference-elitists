@@ -4368,10 +4368,12 @@ function drawWeekly(el,key,m){
         if(i<0||col[i]==null){
           var g=i>=0?{sl:f.t[i]?slate(f.t[i],w):''}:missed(w), sl=g.sl||'';
           var bye=sl==='BYE';
+          /* a game FTN hasn't charted is waiting, not empty (weekly.py names them) */
+          var wait=i>=0&&m.tier===7&&(((idx.uncharted||{})[String(w)]||[]).indexOf(f.t[i])>=0);
           pts.push({kind:'gap', lab:'W'+w, w:w,
                     sub:bye?'bye':oshow(i>=0?(f.o[i]||''):(sl||'')),
                     gapLab:bye?'BYE':(i>=0?'·':(g.between?'–':'DNP')),
-                    why:bye?'Bye week':(i>=0?'Played, but no '+m.label.toLowerCase()+' reading'
+                    why:bye?'Bye week':wait?'Not charted yet':(i>=0?'Played, but no '+m.label.toLowerCase()+' reading'
                                            :(g.between?'Between teams ('+g.between+')':'Did not play')),
                     opp:i>=0?f.o[i]:sl});
           continue;
