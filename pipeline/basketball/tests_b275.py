@@ -55,5 +55,15 @@ class B275Careers(unittest.TestCase):
             self.assertEqual(MD.career([(a, values[a]), (b, values[b])], values)[key], (8.0, 40, 2), key)
 
 
+class B276LeftOnTheTable(unittest.TestCase):
+    def test_the_words_are_the_number(self):
+        # build.py: sum of minutes x (best projected - projected) over his units, divided by their minutes
+        d = CF.BY_KEY["left_table"]
+        self.assertIn("in points per 100, each weighted by its minutes", d["what"])
+        self.assertNotIn("Minutes per game", d["what"])
+        self.assertIn("÷ Σ minutes", d["formula"])
+        self.assertNotIn("÷ games", d["formula"])
+
+
 if __name__ == "__main__":
     unittest.main()
