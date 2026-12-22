@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SETTLE = os.path.join(HERE, "..", "..", "tools", "savant-settle", "settle.json")
 LAM_O, LAM_D, HALF = 1500.0, 3000.0, 0.5
 AGREE = 0.011
+LOST_MAX = 0.0005       # of the points in five-on-five stints
 SWEEPS = 4000
 MAX_ABS = 15.0          # no player-season since 2003-04 is near this; a number past it is a fault
 
@@ -133,10 +134,28 @@ def _fit_problems(name, fit, cols, again, total_poss):
     return out
 
 
+def lost_points(games):
+    """(points five-on-five stints hold on a side with no possession, all their points). A rate per possession can't
+    see the first, so they would drop out of the fit without a trace (Dec 22 2026: 0.7% to 0.9% of a season did)."""
+    lost = total = 0
+    for g in games:
+        for r in g["rows"]:
+            if len(r[3]) == 5 and len(r[4]) == 5:
+                for s in (0, 1):
+                    total += r[7 + s]
+                    if r[5 + s] < 1:
+                        lost += abs(r[7 + s])
+    return lost, total
+
+
 def check(doc, games):
     """games: {season: gated games} for the season and, for the 3-year number, the two before."""
     s, y = doc["season"], int(doc["season"][:4])
     out = []
+    for k, gs in games.items():
+        lost, total = lost_points(gs or [])
+        if lost > LOST_MAX * max(1, total):
+            out.append(f"{k}: {lost} of {total} points sit in stints with no possession, so no fit would see them")
     again, tot = solve([(games[s], 1.0)])
     out += _fit_problems(f"{s} season RAPM", doc["season_fit"], doc["cols"], again, tot)
     if "rapm3" in doc:

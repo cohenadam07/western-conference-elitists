@@ -10,6 +10,8 @@
 4. The game gate: a final off by more than 2 points, or a hole of more than two minutes, drops the game.
 5. The second calculation refuses a wrong number, a step that doesn't add up, and a missing range.
 6. The committed season is what the committed stints give, to the byte.
+7. A sub between a foul and its free throws, or between two of them, leaves the trip and its possession with the five
+   the foul was called on; and no point sits in a stint with no possession, where a fit can't see it.
 """
 import copy
 import json
@@ -20,6 +22,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, os.path.join(ROOT, "pipeline", "basketball"))
 import rapm as RP  # noqa: E402
 import rapm_check as RC  # noqa: E402
+import rapm_stints as RS  # noqa: E402
 
 A, B, C = [1, 2, 3, 4, 5], [11, 12, 13, 14, 15], [21, 22, 23, 24, 25]
 SHOT = [[1, 1, 0, 1, 0]]                                  # one missed three and one missed free throw, so the league has rates
@@ -177,6 +180,63 @@ def test_a_season_ends():
         shutil.rmtree(d)
 
 
+class S:
+    """A stint as espn_tables leaves it, for place(): its clock, its plays."""
+    def __init__(self, start, end, *plays, period=2):
+        self.period, self.start, self.end, self.plays = period, start, end, list(plays)
+
+
+def play(clock, tid, team, who=None, made=False, kind="", shooting=False):
+    return {"clock": clock, "tid": str(tid), "team": team, "ath": [who] if who else [], "scoring": made, "type": kind, "shooting": shooting, "period": 2}
+
+
+def test_a_trip_to_the_line_stays_with_its_five():
+    """OKC-HOU, 2025-26 (401809243), the last seconds of the 2nd quarter. Sengun's two free throws straddle a change for each
+    team; Mitchell's three and his free throw straddle another: four points on one possession, read as one point."""
+    HOU, OKC = "HOU", "OKC"
+    stints = [S(91.0, 5.9),
+              S(5.9, 5.1, play(5.1, 45, OKC, "Holmgren", kind="Personal Foul"), play(5.1, 98, HOU, "Sengun", True)),
+              S(5.1, 0.7, play(5.1, 99, HOU, "Sengun", True), play(3.8, 45, HOU, "Thompson", kind="Personal Foul"),
+                play(0.7, 131, OKC, "Mitchell", True, shooting=True), play(0.7, 44, HOU, "Okogie", kind="Shooting Foul")),
+              S(0.7, 0.0, play(0.7, 97, OKC, "Mitchell", True), play(0.2, 282, HOU, "Sengun", shooting=True))]
+    blank = lambda st, poss, pts, h=(), a=(): [2, st.start, st.end, A, B, *poss, *pts, 0, [list(x) for x in h], [list(x) for x in a]]  # noqa: E731
+    out = [blank(stints[0], (2, 2), (2, 2)), blank(stints[1], (0, 0), (0, 1), a=[("Sengun", 0, 0, 1, 1)]),
+           blank(stints[2], (0, 1), (3, 1), h=[("Mitchell", 1, 1, 0, 0)], a=[("Sengun", 0, 0, 1, 1)]),
+           blank(stints[3], (1, 1), (1, 0), h=[("Mitchell", 0, 0, 1, 1)])]
+    assert RS.place(stints, out, (OKC, HOU)) == [2, 2, 0, 0]
+    assert [r[5:9] for r in out] == [[2, 2, 2, 2], [0, 1, 0, 2], [1, 0, 4, 0], [0, 1, 0, 0]], [r[5:9] for r in out]
+    assert out[1][11] == [["Sengun", 0, 0, 2, 2]] and out[2][10] == [["Mitchell", 1, 1, 1, 1]] and out[2][11] == out[3][10] == []
+
+
+def test_a_missed_last_free_throw():
+    """The defense rebounds: the possession is the five's the foul was called on. The offense rebounds: it goes on, with the new five."""
+    foul, miss = play(100.0, 44, "HOU", "x", kind="Shooting Foul"), play(100.0, 99, "OKC", "Dort")
+    for reb, want in ((play(98.0, 155, "HOU"), [[1, 0, 0, 0], [0, 0, 0, 0]]), (play(98.0, 156, "OKC"), [[0, 0, 0, 0], [1, 0, 0, 0]])):
+        st = [S(120.0, 100.0, foul), S(100.0, 90.0, miss, reb)]
+        out = [[2, 120.0, 100.0, A, B, 0, 0, 0, 0, 0, [], []], [2, 100.0, 90.0, A, B, 1, 0, 0, 0, 0, [["Dort", 0, 0, 1, 0]], []]]
+        RS.place(st, out, ("OKC", "HOU"))
+        assert [r[5:9] for r in out] == want, (reb["tid"], out)
+    # a foul called after the change is the new five's, a technical is shot by whoever is on the floor
+    for plays in ([foul, dict(miss, scoring=True)], [dict(play(100.0, 35, "HOU", "x", kind="Technical Foul")), play(100.0, 103, "OKC", "Dort", True)]):
+        st = [S(120.0, 100.0, foul), S(100.0, 90.0, *plays)]
+        out = [[2, 120.0, 100.0, A, B, 1, 0, 2, 0, 0, [], []], [2, 100.0, 90.0, A, B, 1, 0, 1, 0, 0, [["Dort", 0, 0, 1, 1]], []]]
+        assert RS.place(st, out, ("OKC", "HOU")) == [0, 0, 0, 0], plays
+
+
+def test_no_points_without_a_possession():
+    # a basket, then a change, then the possession ends: the points go where the possession is counted, his miss with them
+    out = [[1, 700, 690, A, B, 0, 0, 2, 0, 0, [[1, 1, 0, 0, 0]], []], [1, 690, 600, A, B, 3, 2, 3, 2, 2, [], []]]
+    assert RS.place([S(700, 690, period=1), S(690, 600, period=1)], out, ("OKC", "HOU")) == [0, 0, 2, 0]
+    assert [r[5:9] for r in out] == [[0, 0, 0, 0], [3, 2, 5, 2]] and out[1][10] == [[1, 1, 0, 0, 0]] and out[0][10] == []
+    bad = league()
+    bad[0]["rows"].append(row(A, B, (0, 1), (6, 0)))
+    doc, _ = RP.doc_for("2003-04", lambda s: bad if s == "2003-04" else None)
+    assert any("no fit would see them" in p for p in RC.check(doc, {"2003-04": bad}))
+    for s in ("2024-25", "2025-26"):
+        lost, total = RC.lost_points(RP.read_stint_seed(s))
+        assert lost == 0 and total > 250000, (s, lost, total)
+
+
 def test_committed_season():
     s = "2025-26"
     games = RP.read_stint_seed(s)
@@ -184,7 +244,7 @@ def test_committed_season():
     doc, _ = RP.doc_for(s, lambda x: games if x == s else None)
     assert json.dumps(doc["season_fit"]) == json.dumps(want["season_fit"]), "season RAPM from the committed stints"
     shai = dict(zip(want["cols"], want["rapm3"]["players"]["1628983"]))
-    assert (shai["o"], shai["d"], shai["moe_t"]) == (5.51, 2.43, 2.75), shai
+    assert (shai["o"], shai["d"], shai["moe_t"]) == (5.98, 2.33, 2.7), shai
 
 
 if __name__ == "__main__":
