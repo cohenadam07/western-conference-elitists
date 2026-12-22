@@ -417,5 +417,39 @@ class B132Net(unittest.TestCase):
         self.assertEqual(set(AJ.NET), {"astd", "blkd"}, "a new clipped count needs its raw-side total here too")
 
 
+class B132Tie(unittest.TestCase):
+    """B132's gate stopped the 1.7.0 build: a 2025-26 walk-on (five games, 5 minutes) had 3.0 estimated team makes in
+    his minutes and 3 makes of his own, so his season's chances are exactly zero and his raw assist % has no value.
+    The adjusted side added up each game's difference and got a hair above zero. These are his five games."""
+    TFGM = [0.5750000000000001, 0.0, 1.5, 0.5, 0.42500000000000004]
+    FGM = [0.0, 0.0, 1.0, 1.0, 1.0]
+
+    def frame(self):
+        import pandas as pd
+        n = len(self.TFGM)
+        df = pd.DataFrame({"eid": ["W"] * n + ["A"] * n, "team": ["t1"] * n + ["t2"] * n, "tm_opp": [f"o{i % 3}" for i in range(n)] * 2,
+                           "neutral": [False] * (2 * n), "tm_home": [1, 0, 1, 0, 1] * 2})
+        c = pd.DataFrame({"Tfgm": self.TFGM + [6.0] * n, "fgm": self.FGM + [2.0] * n, "ast": [0.0] * n + [1.0] * n})
+        c["astd"] = (c.Tfgm - c.fgm).clip(lower=0)
+        return df, c
+
+    def test_the_case_is_a_rounding_tie(self):
+        import pandas as pd
+        d = pd.Series(self.TFGM) - pd.Series(self.FGM)
+        self.assertGreater(d.groupby([0] * 5).sum()[0], 0)       # what the old code asked
+        self.assertEqual(sum(self.TFGM) - sum(self.FGM), 0)      # what the raw side asks
+
+    def test_no_adjusted_value_where_raw_has_none(self):
+        import adjust as AJ
+        import aggregate as A
+        df, c = self.frame()
+        t = c.assign(eid=df.eid).groupby("eid").sum()
+        self.assertTrue(math.isnan(A._r(t.ast, t.Tfgm - t.fgm, 100)[list(t.index).index("W")]))
+        for name, fn in (("mult", AJ.mult_values), ("reg", AJ.reg_values)):
+            out, _ = fn(df, c, ["ast_pct"])
+            self.assertTrue(math.isnan(out["ast_pct"]["W"]), name)
+            self.assertFalse(math.isnan(out["ast_pct"]["A"]), name)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

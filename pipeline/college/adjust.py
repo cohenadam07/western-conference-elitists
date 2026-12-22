@@ -54,9 +54,11 @@ NET = {"astd": ("Tfgm", "fgm"), "blkd": ("Ofga", "Ofg3a")}
 
 
 def chances(df, c, d):
-    """{eid: bool} whether the raw rate over den d has a value: its season total, counted as the raw side does, > 0."""
-    v = (c[NET[d][0]] - c[NET[d][1]]) if d in NET else c[d]
-    return pd.Series(np.asarray(v, float), index=df.eid.values).groupby(level=0).sum() > 0
+    """{eid: bool} whether the raw rate over den d has a value: its season total, counted as the raw side does, > 0.
+    Season totals first, then the difference, as aggregate.rates does it: adding up each game's difference instead
+    leaves a rounding crumb where the total is exactly zero (test_bug_squash.B132Tie, a 2025-26 walk-on)."""
+    tot = lambda k: pd.Series(np.asarray(c[k], float), index=df.eid.values).groupby(level=0).sum()  # noqa: E731
+    return (tot(NET[d][0]) - tot(NET[d][1]) if d in NET else tot(d)) > 0
 
 
 def columns(df, gt=True):

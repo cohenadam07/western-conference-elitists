@@ -21,11 +21,15 @@ second with sums of its own, calling none of the code that wrote either:
           gives back the count from shots.pkl (D1 games with play-by-play, garbage time out), and
           transition FG% is the shots' own. The on-court four factors (on minus off, both ends) are
           recomputed from stints.json.gz alone and must match the published file to rounding.
+  published   the hand-counted lines that live only in the published files: games against the AP Top 25,
+          one passer's assists by scorer, listed height and weight. Part of the gate; on its own it
+          needs no rebuilt tables.
 
     python3 audit_shotstats.py                 tables and cases for every season here with play-by-play
     python3 audit_shotstats.py tables S...     those seasons
     python3 audit_shotstats.py gate [S...] [--public DIR]
                                                the season in progress (or those seasons): cloud_run.sh
+    python3 audit_shotstats.py published [S...]   the saved cases against public/ alone
 """
 import argparse
 import collections
@@ -511,14 +515,62 @@ def check_pairs_published(season, public):
     return probs, {"pair_teams": teams, "pairs": n}
 
 
+def check_cases_published(seasons, public):
+    """The hand-counted lines of the stats that live only in the published files: the row against the AP Top 25,
+    who assists whom, and listed height and weight."""
+    doc = json.load(open(CASES))
+    probs, n = [], collections.Counter()
+
+    def read(*parts):
+        f = os.path.join(public, "cbb", *parts) + ".json.gz"
+        if not os.path.exists(f):
+            probs.append(f"no {f}")
+            return None
+        with gzip.open(f, "rt") as fh:
+            return json.load(fh)
+
+    def hold(kind, c, k, have, want):
+        n[kind] += 1
+        if have is None or abs(have - want) > 1e-9:
+            probs.append(f"{kind} case {c['name']} {c['season']}: {k} is published as {have}, counted by hand {want}")
+
+    for c in (x for x in doc["ap_top25"] if x["season"] in seasons):
+        T = read("t", c["season"], c["team"])
+        if T is None:
+            continue
+        i = next((str(k) for k, r in enumerate(T["roster"]) if str(r[0]) == c["eid"]), None)
+        r = next((q for q in T["splits"].get(i, {}).get("quality", []) if q[0] == "vs AP top 25"), None)
+        gp, mins, poss, pts, ast, reb = (r[1], r[2], r[3], r[4], r[8], r[9]) if r else (None,) * 6      # build.SPLIT_STATS
+        hold("ap_values", c, "gp", gp, c["row"]["gp"])
+        hold("ap_values", c, "mins", mins, c["row"]["mins"])
+        for k, rate in (("pts", pts), ("ast", ast), ("reb", reb)):      # published per possession, back to a count
+            hold("ap_values", c, k, None if r is None else round(rate * poss), c["row"][k])
+    for c in (x for x in doc["pairs"] if x["season"] in seasons):
+        T = read("t", c["season"], c["team"])
+        if T is None:
+            continue
+        ros = [(str(r[0]), r[1]) for r in T["roster"]]
+        got = {ros[b][1]: k for a, b, k, _ in T.get("assists") or [] if ros[a][0] == c["passer"]}
+        for who, want in c["pairs"].items():
+            hold("pair_values", c, who, got.get(who), want)
+    for c in (x for x in doc["listed"] if x["season"] in seasons):
+        S = read("s", c["season"])
+        i = None if S is None else next((k for k, p in enumerate(S["players"]) if str(p[0]) == c["eid"]), None)
+        for k in ("height", "weight"):
+            hold("listed_values", c, k, None if i is None else S["values"][k]["r"][i], c[k])
+    return probs, dict(n)
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    ap.add_argument("mode", nargs="?", default="check", choices=("check", "tables", "gate", "cases"))
+    ap.add_argument("mode", nargs="?", default="check", choices=("check", "tables", "gate", "cases", "published"))
     ap.add_argument("seasons", nargs="*")
     ap.add_argument("--public", default=PUBLIC)
     a = ap.parse_args(argv)
     if a.mode == "gate":
         seasons = a.seasons or [C.CURRENT]
+    elif a.mode == "published":                 # reads only public/: no rebuilt tables needed
+        seasons = a.seasons or list(C.SEASONS)
     elif a.seasons:
         seasons = a.seasons
     else:
@@ -526,7 +578,7 @@ def main(argv):
         if not seasons:
             return verdict([f"no rebuilt tables under {SZ.OUT} (set COLLEGE_HOME)"], a.mode)
     probs = []
-    if a.mode != "cases":
+    if a.mode not in ("cases", "published"):
         for s in seasons:
             p, f = check_tables(s)
             if a.mode == "gate" and not p:
@@ -547,6 +599,10 @@ def main(argv):
     if a.mode in ("check", "cases"):
         p, f = check_cases(seasons)
         print("cases", json.dumps(f))
+        probs += p
+    if a.mode in ("check", "gate", "published"):
+        p, f = check_cases_published(seasons, a.public)
+        print("published cases", json.dumps(f))
         probs += p
     return verdict(probs, a.mode)
 

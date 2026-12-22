@@ -18,11 +18,10 @@ python3 -W ignore bpi_pull.py 2025-26 2024-25 2023-24 || true
 python3 -W ignore ap_poll.py $LIVE 2026-27 || true
 python3 -W ignore ratings.py build $ALL
 python3 -W ignore ratings.py check 2023-24 2024-25 2025-26
-# the published cuts; `positions.py $LIVE` solves new ones, which moves players everywhere
-python3 -W ignore positions.py relabel $LIVE
-python3 -c "
-import positions as P
-for s in '$BOX 2026-27'.split(): P.apply_cuts(s)"
+# the published cuts; `positions.py $LIVE` solves new ones, which moves players everywhere. A finished season is
+# read on its own; only the season in progress keeps last season's position on a thin sample (apply_cuts)
+python3 -W ignore positions.py relabel $BOX $LIVE
+python3 -W ignore -c "import positions as P; P.apply_cuts('2026-27')"
 python3 -W ignore settle.py $BOX $LIVE
 python3 -W ignore adjust.py
 python3 -W ignore xfg.py check 2024-25 2025-26
