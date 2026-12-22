@@ -960,6 +960,24 @@
    "bugs": [
     "B394"
    ]
+  },
+  {
+   "id": "intl possessions in a game whose play-by-play has no usable order",
+   "definition": "When both teams' rebuilt possessions together are more than 10% off the box formula, the game takes the formula's, shared by minutes, and gives no garbage time, stint, transition or assisted-shot data. A club the play-by-play calls by another code is read as that club when its men are that club's.",
+   "covers": "about 60 games, 2007-08 to 2018-19, listed in each season's gates and counted in its notes on the page",
+   "inputs": "the box score",
+   "second_calc": "the same estimate every game before 2007-08 uses",
+   "totals": "no season from 2019-20 on has such a game",
+   "cases": "test_intl.py: a whole box filed under one minute (the shape of EuroCup 2012-13 game 89)",
+   "outside": "none found",
+   "gate": "npm run check:savant-intl: no qualified man above a 15% steal rate (13.0% is the most in a sound season, 33 to 133% in the broken ones), and at most 4% of a season's qualified men outside 50 to 95 possessions per 40 minutes (3.1% is the most in a sound season, 4.5 to 18.8% in six broken ones)",
+   "checks": [
+    "pipeline/intl/test_intl.py",
+    "tools/savant-intl/check.mjs"
+   ],
+   "bugs": [
+    "B396"
+   ]
   }
   ]
 }

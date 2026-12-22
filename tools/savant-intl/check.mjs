@@ -592,7 +592,7 @@ test('shot zones leave garbage time out as every other stat does, and the toggle
   if (zones) assert.equal(back, zones, 'rim FG% with garbage time in')
 })
 
-test('possessions are real ones: no season of teams or men runs far from the box formula (B394)', { skip }, () => {
+test('possessions are real ones: no season of teams or men runs far from the box formula (B394, B396)', { skip }, () => {
   // Limits set on the finished seasons rebuilt Dec 22 2026, against the same seasons with the feed's wrong clocks:
   //   a team's tempo         60.4 to 91.6                      27.8 to 57 at the low end in seven broken seasons
   //   points a possession    0.856 to 1.123 a season           1.157 to 1.229 in EuroCup 2011-12 to 2014-15

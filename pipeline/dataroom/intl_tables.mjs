@@ -294,7 +294,7 @@ function dictionaries() {
       fg3m: def('Threes made.', 'count', BOX), fg3a: def('Threes attempted.', 'count', BOX),
       ftm: def('Free throws made.', 'count', BOX), fta: def('Free throws attempted.', 'count', BOX),
       pf: def('Personal fouls, technical and unsportsmanlike variants included (as the official box counts them).', 'count', BOX),
-      poss: def('His team\'s offensive possessions while he was on the floor.', 'possessions', PBP, 'Counted from the play-by-play\'s substitutions where it exists; estimated from the box before that (and in a game whose play-by-play failed its gate).'),
+      poss: def('His team\'s offensive possessions while he was on the floor.', 'possessions', PBP, 'Counted from the play-by-play\'s substitutions where it exists; estimated from the box before that, and in a game whose play-by-play cannot be cut into possessions (more than 10% off the box formula).'),
       plus_minus: def('Point margin while he was on the floor.', 'points', PBP, 'Null or unreliable where the play-by-play is missing.'),
       pir: def('The competition\'s own Performance Index Rating for the game, computed by WCE from the box (it matches the league\'s on every 2026-27 player-game).', 'index points', BOX),
     },

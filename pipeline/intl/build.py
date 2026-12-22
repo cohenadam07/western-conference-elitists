@@ -179,6 +179,8 @@ def season_frame(league, lbl, people, model, rapm_mod, links):
     if df is None or df.empty:
         return None
     gates = json.load(open(os.path.join(SZ.OUT, league, lbl, "gates.json")))
+    if gates.get("pass_poss") is False:
+        raise SystemExit(f"{league} {lbl}: rebuilt possessions are {gates['poss_ratio']['season']} of the box formula's; nothing published")
     shots = A.load(league, lbl, "shots") or []
     fit = Z.fit(shots, lbl) if shots else None
     fam = families(gates, fit)
@@ -604,6 +606,9 @@ def drops_of(sf):
                      f"minutes within a minute of the box on {pc('minutes')} of player-games (the gates are 95%)")
         if not fam["shots"]:
             d.append("shot maps dropped: the season's coordinates failed the zone fit")
+        n = len(g.get("poss_from_box") or [])
+        if n:
+            d.append(f"possessions estimated from the box score in {n} game{'' if n == 1 else 's'} whose play-by-play has no usable order")
     return d
 
 

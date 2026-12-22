@@ -29,6 +29,7 @@ PERIOD_S, OT_S = 600.0, 300.0
 SHOTS = {"fg2", "fg3"}
 ACTIONS = {"fg2", "fg3", "ft", "oreb", "dreb", "ast", "tov", "stl", "blk", "blkd", "foul", "fdrawn"}
 PF_KINDS = {"foul"}            # personal fouls on the box; technicals (foul_t) are not (measured, README)
+POSS_OFF = 0.10                # both teams' rebuilt possessions this far from the box formula's are not possessions
 BOXK = ("pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "dreb", "ast", "stl", "blk", "tov", "pf")
 
 
@@ -577,7 +578,26 @@ def rebuild_game(g, zone_fn=None):
                           "team_tov": g.get("team_box", {}).get(t, {}).get("tov", 0)})
     plog = [{"team": x["team"], "start": x["start"], "period": x["period"], "t0": x["t0"], "t1": x["t1"],
              "pts": x["pts"], "garbage": x["garbage"], "margin": x["margin"]} for x in poss]
-    return {"rows": rows, "team": team_rows, "stints": st_rows, "shots": shots, "poss": plog, "gate": gate}
+    out = {"rows": rows, "team": team_rows, "stints": st_rows, "shots": shots, "poss": plog, "gate": gate}
+    if abs(gate["poss_ratio"] - 1) > POSS_OFF:
+        return poss_from_box(g, out)
+    return out
+
+
+def poss_from_box(g, r):
+    """A game whose play-by-play cannot be cut into possessions, with possessions from its box score, as every game
+    before play-by-play has them. Seen: the whole game's box lines filed under one minute (U2012_89), another game's
+    plays (JTV18_10), events out of order (JT08_2). Nothing that needs the order of plays is taken from it: no
+    garbage time, stint, transition or assisted shot. Its shot locations stay when its plays add up to its box."""
+    known = {x["eid"]: x["min"] for x in r["rows"]}
+    players = [dict(p, min=known[p["eid"]], dnp=False) if p.get("no_minutes") and known.get(p["eid"]) else p for p in g["players"]]
+    b = box_only(dict(g, players=players))
+    gate = r["gate"]
+    gate["poss_from_box"] = True
+    keep = gate["box_match"] >= 0.9 * gate["box_players"]
+    b.update(gate=gate, shots=[dict(s, no_order=True, garbage=False, since_change=None, after_oreb=False, poss_start=None, ast=None)
+                               for s in r["shots"]] if keep else [])
+    return b
 
 
 def box_only(g):

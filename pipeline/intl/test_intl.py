@@ -225,6 +225,38 @@ class Clocks(unittest.TestCase):
         q = [play(0, "AAA", "H0", "fg2", 600.0, 2, 11), play(1, "AAA", "H0", "fg2", 465.0, 2, 14)]       # a late minute stays the clock's
         self.assertEqual(self.clocks(q), [600.0, 465.0])
 
+    def test_a_club_under_another_code_is_that_club(self):
+        men = [{"eid": f"H{i}", "team": "JMA"} for i in range(5)] + [{"eid": f"V{i}", "team": "BBB"} for i in range(5)]
+        plays = [play(0, "JAM", "H0", "fg2", 500.0), play(1, "BBB", "V0", "fg2", 490.0)]
+        self.assertEqual(el.fix_team_codes(plays, ("JMA", "BBB"), men), "JAM->JMA")
+        self.assertEqual(plays[0]["team"], "JMA")
+        other_game = [play(0, "CCC", "X0", "fg2", 500.0), play(1, "BBB", "V0", "fg2", 490.0)]
+        self.assertIsNone(el.fix_team_codes(other_game, ("JMA", "BBB"), men), "another game's plays are nobody's here")
+
+
+class NoPossessions(unittest.TestCase):
+    """B396: a game whose plays cannot be cut into possessions takes them from its box score."""
+
+    def test_a_box_filed_as_one_minute_of_plays(self):
+        g = normalized(five("H"), five("V"), season="2012-13")
+        g["plays"] = [play(i, t, f"{h}{i % 5}", "fg2", 598.0, made=i % 10 < 5)
+                      for i, (t, h) in enumerate([("AAA", "H")] * 50 + [("BBB", "V")] * 50)]
+        r = R.rebuild_game(g)
+        self.assertTrue(r["gate"]["poss_from_box"])
+        self.assertEqual({t["team"]: t["poss"] for t in r["team"]}, {"AAA": 50, "BBB": 50})
+        self.assertTrue(all(abs(x["poss"] - 50) < 1e-9 and x["est_poss"] for x in r["rows"]))
+        self.assertEqual((r["stints"], r["poss"], len(r["shots"])), ([], [], 100))
+        self.assertFalse(SZ.game_clean(r["gate"]))
+        c = A.shot_counts(r["shots"], "2012-13")["H0"]
+        self.assertEqual((c["n_loc"], c.get("n_ord"), c.get("uast_m")), (10, None, None), "where he shot, not when or off whose pass")
+
+    def test_a_season_far_from_the_formula_stops_the_build(self):
+        g = {"has_pbp": True, "box_players": 1, "box_match": 1, "five": {}, "minutes_players": 1, "minutes_within": 1, "shotfile_fgm": 1,
+             "box_fgm": 1, "assists": 0, "assists_linked": 0, "team_minutes_ok": True, "poss_ratio": .93, "poss_est": {"A": 100.0, "B": 100.0}}
+        s = SZ.season_gates([dict(g, gid=str(i), poss={"A": 93, "B": 93}) for i in range(30)], True)
+        self.assertFalse(s["pass_poss"])
+        self.assertTrue(SZ.season_gates([dict(g, gid=str(i), poss={"A": 98, "B": 98}) for i in range(30)], True)["pass_poss"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

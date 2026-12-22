@@ -145,8 +145,10 @@ def shot_counts(shots, lbl, gt=True):
             d[z + "_m"] = d.get(z + "_m", 0) + s["made"]
             d["n_loc"] = d.get("n_loc", 0) + 1
             d["dist"] = d.get("dist", 0.0) + m
-            d["fb"] = d.get("fb", 0) + bool(Z.tags(s)[0])
-        if s["made"]:
+            if not s.get("no_order"):
+                d["n_ord"] = d.get("n_ord", 0) + 1
+                d["fb"] = d.get("fb", 0) + bool(Z.tags(s)[0])
+        if s["made"] and not s.get("no_order"):
             d["fgm_pbp"] = d.get("fgm_pbp", 0) + 1
             if s.get("ast"):
                 d["ast_m"] = d.get("ast_m", 0) + 1
@@ -201,7 +203,7 @@ def rates(t):
     if "n_loc" in t:
         r["rim_freq"] = _r(t.get("rim_a", 0), t.n_loc, 100)
         r["mid_freq"] = _r(t.get("smid_a", 0) + t.get("lmid_a", 0), t.n_loc, 100)
-        r["tr_freq"] = _r(t.get("fb", 0), t.n_loc, 100)
+        r["tr_freq"] = _r(t.get("fb", 0), t.get("n_ord", 0), 100)
         r["sdist"] = _r(t.get("dist", 0), t.n_loc)
         r["uast"] = _r(t.get("uast_m", 0), t.pbp_poss)
         r["three_ast"] = _r(t.get("ast3", 0), t.get("fg3m_pbp", 0), 100)

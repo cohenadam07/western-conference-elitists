@@ -197,8 +197,15 @@ Every Next Gen season from 2016-17 on passes, except 2018-19.** The failures:
     minutes match the box on 98 to 99% of player-games; it was 9 to 13%). Their lineups, on/off and RAPM are held back
     (`COURT_HELD` in config.py) until RAPM is fitted on them and checked.
   - From 2007-08 to 2010-11 the feed has whole minutes only, in all three competitions. Lineups can't be rebuilt.
+- **Games with no usable order of plays** (B396). When a game's rebuilt possessions are more than 10% off the box
+  formula's, the game takes the formula's, as every game before play-by-play does, and gives no stint, transition or
+  assisted-shot data. They are listed in `gates.json` (`poss_from_box`) and counted in the season's notes on the page.
+  Seen: a whole game filed under one minute, another game's plays, plays out of order. A season more than 5% off over
+  its other games stops the build.
 - **EuroLeague 2007-08 to 2010-11.** Stint minutes match on only 76–82% of player-games, and 2007-08 lineups
   on only 67%. On/off, lineups and RAPM are dropped.
+- **Next Gen 2008-09.** Seven Unicaja games call the club JAM in the play-by-play and JMA in the box; read as one club
+  since Dec 22 2026 (B396).
 - **Next Gen 2018-19.** Eight games of the Valencia tournament (JTV18) carry another game's play-by-play
   (0 of ~21 box lines match), so 89.9% on every gate. Box only.
 - **2010-11 shots** (all three competitions) are dropped. The coordinate fit puts only 92–96% of threes beyond
