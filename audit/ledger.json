@@ -1427,6 +1427,25 @@
    "bugs": [
     "B360"
    ]
+  },
+  {
+   "id": "NFL Savant adjusted EPA (epadbx, epacarx)",
+   "definition": "His EPA per dropback (quarterbacks) or per carry (running backs) plus what the defense and its coordinator, his teammates on the field, his line, the situation, and for passers the play design and weather, were worth against an average play that season. The effects come from one ridge regression per play type, on every play since 2013; the line is rated on pressure or line yards in other games. His own play-caller and leftover team effect are not taken out.",
+   "covers": "Quarterbacks and running backs, 2013 on, regular season. Play design is charted from 2022. Not tracked before 2013, or for a season whose yearly state has not been built",
+   "inputs": "nflverse play-by-play, participation (2016 on, after the season), snap counts, FTN charting, contracts, draft, schedules; play_callers.py",
+   "second_calc": "adjepa/check.py reads the raw files with its own code and solves the effects one family at a time: every man of 2026 with 50 plays agrees within .0001 EPA a play",
+   "totals": "The parts on each card add up to the number, and each part averages zero over the season's plays; no part moves a man with 50 plays more than .15",
+   "cases": "tests_adjepa.py: a two-defense league solved on paper, with and without an opinion from past seasons; Peyton Manning 2013, Patrick Mahomes 2018, Justin Fields 2022, Saquon Barkley 2024, Jared Goff 2025",
+   "outside": "ESPN's own opponent adjustment (QBR less raw QBR) agrees with our defense part at .56 over 506 quarterback seasons. Nobody publishes the whole number",
+   "gate": "refresh_current.sh runs adjepa/check.py after the build and before the commit: a failure stops the refresh and turns the Control Room red. pipeline/football/tests_adjepa.py is in check:bug-squash",
+   "checks": [
+    "pipeline/football/adjepa/check.py",
+    "pipeline/football/tests_adjepa.py",
+    "pipeline/football/adjepa/validate.py"
+   ],
+   "bugs": [
+    "none"
+   ]
   }
   ]
 }

@@ -607,6 +607,9 @@ _e('sosp', "How good the pass defenses he has faced are.",
 _e('epadbadj', "His EPA per dropback, moved up or down for how tough his opponents were.",
      "If he has faced hard defenses his number goes up a little; if he has faced soft ones it comes down. It is a simple correction, not a perfect one.",
      "EPA per dropback − (how much his opponents usually allow − the league average)")
+_e('epadbx', "His EPA per dropback with the help and the hurdles taken out: the defenses and coaches he faced, his receivers, his blocking, the down, distance and score, the kind of play that was called, and the weather.",
+     "Two quarterbacks can post the same EPA with very different help. This is what is left once each play is compared with what an average quarterback would be expected to do in the same spot, with the same men around him, against the same defense. It is the model's view, not a verdict. The line is the softest part, and his own coaching and scheme are not taken out.",
+     "EPA per dropback + the worth of everything around him, against an average season's. Learned from every dropback since 2013")
 
 # ---------------------------------------------------------------- rushing
 _e('desrun', "Runs that were called for him, per game. Scrambles are not counted.",
@@ -651,6 +654,9 @@ _e('sosr', "How good the run defenses he has faced are.",
 _e('epacaradj', "His EPA per carry, moved up or down for how tough his opponents were.",
      "A simple correction for schedule: hard run defenses push it up, soft ones pull it down.",
      "EPA per carry − (how much his opponents usually allow − the league average)")
+_e('epacarx', "His EPA per carry with the help and the hurdles taken out: the defenses he faced, his blocking, his quarterback, the other men on the field, the down, distance and score, and how many defenders were near the line.",
+     "A back lives off his line and the spots he is used in more than any other player with the ball. This is what is left of his EPA after both are taken out. It is the model's view, not a verdict, and a season of carries is a small sample for any back.",
+     "EPA per carry + the worth of everything around him, against an average season's. Learned from every running back carry since 2013")
 _e('outrate', "How often his carries go outside, around the tackle or the end.",
      "A description of how he is used. Some backs are sent between the guards all day; others are sent to the edge.",
      "carries off tackle or around end ÷ carries with a recorded direction")

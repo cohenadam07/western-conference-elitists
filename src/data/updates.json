@@ -1,6 +1,13 @@
 [
  {
   "date": "2026-12-22",
+  "product": "NFL Savant",
+  "version": "2.5.0",
+  "text": "Adjusted EPA for quarterbacks and running backs, back to 2013: what is left of a man's EPA per play once the defenses he faced, his receivers, his line, the spots he was put in and the weather are taken out. Tap its name on a card to see what each one was worth",
+  "href": "/nfl-savant"
+ },
+ {
+  "date": "2026-12-22",
   "product": "NBA Coaching Savant",
   "version": "1.2.0",
   "text": "Five new habits for every coach since 2002-03: how many different fives he uses in a game, how many starters open the second and fourth quarters, how often he calls time on an 8-0 run, and how often he swaps lineups late in a close game. They were kept from a longer list because they repeat from year to year and tend to follow a coach to his next team",

@@ -1,7 +1,7 @@
 # NFL adjusted EPA: research (December 22, 2026)
 
 A mixed (ridge) model that splits each play's EPA between the player and everything around him.
-Research only: nothing here is wired into NFL Savant yet. Scripts use a scratch folder, `/tmp/w`, with `raw/` (nflverse
+The production version is `pipeline/football/adjepa/`; this is how it was arrived at. Scripts use a scratch folder, `/tmp/w`, with `raw/` (nflverse
 releases as in `pipeline/football/fetch.sh`, participation and play-by-play as parquet) and `src/` (these files).
 
 ## What is in the number
@@ -36,5 +36,15 @@ their quarterback), `olrate` (linemen rated on pressure), `pass4`, `regram`, `dr
 - A receiver's past EPA per target carries his quarterback. Use `recrate`, or a passer is docked for his own work.
 - Live 2026 plain EPA matches the site exactly. Past seasons on the site were built on older nflverse expected points and differ (median .013).
 
-## Before it ships
-A ledger row, a second calculation in different code, hand-checked cases, a refresh gate, and a decision on past seasons.
+## The line, second try (what production uses)
+Linemen rated directly on EPA were worth almost nothing on unseen plays (.002, t 0.3) and the part was about twice too big (slope .55).
+Rated on what they do instead, on other games than the one being priced (`zline`, `ztest`, `zrun`), and priced in EPA:
+- Dropbacks: rating on pressure, -.42 EPA per standard deviation (t -3.8); hold-out gain .008 (t 2.2).
+- Carries: rating on line yards, .35 EPA per standard deviation (t 4.6); hold-out gain .020 (t 3.0) against .010 (t 0.8) for the old block.
+
+## Receivers per route (`route`, `routefit`)
+EPA over every dropback on the field, zero when the ball went elsewhere. Next season's plain EPA per route, plain vs adjusted for defense and
+quarterback: WR .308 vs .292 (835 pairs), TE .372 vs .368 (366), RB .132 vs .099 (500); receivers who moved .130 vs .099 (179). Not used.
+
+## Left out (`ratetest`)
+Points of R2 lost without: receivers' own past rating .007 (t 2.3, kept); personnel .002 and play-caller .002 (kept, small).

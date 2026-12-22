@@ -228,6 +228,7 @@ METRICS = [
     M('to3',      'Three-and-out rate',  'pass', 'Drives', 'output', 'pct1', ['QB'], den='drv', thr=60, lower=True),
     M('sosp',     'Pass defenses faced', 'pass', 'Schedule', 'context', 'num3', ['QB'], den='db', thr=100, lower=True),
     M('epadbadj', 'EPA / dropback, opponent-adjusted', 'pass', 'Schedule', 'output', 'num3', ['QB'], den='db', thr=200),
+    M('epadbx',   'Adjusted EPA / dropback', 'pass', 'Schedule', 'output', 'num3', ['QB'], tier=4, den='db', thr=200),
 
     # ---------------------------------------------------------------- rushing
     M('car',      'Carries / game',      'rush', 'Volume', 'context', 'num1', ['RB', 'QB', 'WR', 'TE']),
@@ -259,6 +260,7 @@ METRICS = [
     M('ypcst',    'Yards / carry vs stacked boxes', 'rush', 'Context', 'output', 'num2', ['RB'], tier=7, den='carst', thr=30),
     M('sosr',     'Run defenses faced',  'rush', 'Context', 'context', 'num3', ['RB'], den='car', thr=80, lower=True),
     M('epacaradj','EPA / carry, opponent-adjusted', 'rush', 'Context', 'output', 'num3', ['RB'], den='car', thr=120),
+    M('epacarx',  'Adjusted EPA / carry', 'rush', 'Context', 'output', 'num3', ['RB'], tier=4, den='car', thr=120),
     M('outrate',  'Outside run rate',    'rush', 'Direction', 'ingredient', 'pct1', ['RB'], den='car', thr=100),
     M('ypcin',    'Yards / carry inside', 'rush', 'Direction', 'output', 'num2', ['RB'], den='carin', thr=60),
     M('srin',     'Success rate inside', 'rush', 'Direction', 'output', 'pct1', ['RB'], den='carin', thr=60),

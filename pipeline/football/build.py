@@ -13,7 +13,7 @@ Design notes worth keeping:
     stabilization thresholds are expressed in. Together they are what a bar needs.
   * Comps and weakness comps ARE precomputed, because they need the whole league at once.
 """
-import csv, json, math, os, re, sys, datetime
+import csv, gzip, json, math, os, re, sys, datetime
 from collections import defaultdict
 
 import numpy as np
@@ -731,6 +731,30 @@ def load_ftn(y):
                 acc[pid][k] += float(v or 0)
         return acc
     return roll(j.get('qb', [])), roll(j.get('rush', [])), roll(j.get('rec', []))
+
+
+def load_adjusted(y, finished=False):
+    """Adjusted EPA (adjepa/): {player: (stat, plain stat, {what was taken out: EPA per play})}. 2013 on.
+
+    The season being played comes from adjepa/season.py. A finished one comes from the yearly build, whose file is in
+    the repository. Absent for a season neither covers, and then the stat simply is not set."""
+    p = os.path.join(AGG, 'adjepa_%d.json' % y)
+    if os.path.exists(p) and not finished:
+        with open(p) as f:
+            j = json.load(f)
+    else:
+        with gzip.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'adjepa', 'past.json.gz'), 'rt') as f:
+            j = json.load(f).get(str(y)) or {}
+    return {pos: {gid: (key, plain, v[2]) for gid, v in (j.get(kind) or {}).items()}
+            for pos, kind, key, plain in (('QB', 'pass', 'epadbx', 'epadb'), ('RB', 'run', 'epacarx', 'epacar'))}
+
+
+def add_adjusted(rec, rows):
+    """His adjusted EPA is the plain EPA on his card plus each part, so the card's own numbers add up to it."""
+    key, plain, parts = (rows.get(rec['pos']) or {}).get(rec['id']) or (None, None, None)
+    if key and rec['m'].get(plain) is not None:
+        rec['ax'] = {k: rnd(v, 4) for k, v in parts.items()}
+        rec['m'][key] = rnd(rec['m'][plain] + sum(rec['ax'].values()), 4)
 
 
 def load_line(y):
@@ -1874,6 +1898,7 @@ def main():
         qb_a, rush_a, rec_a, pen_a = load_pbp(y)
         fqb_a, frush_a, frec_a = load_ftn(y)
         line_a = load_line(y)
+        adjusted = load_adjusted(y)
         wteams = load_weekteams(y, ids_y)
         accos = season_accolades(df.reset_index(drop=True), y)
         onf_a, onf_teams = load_onfield(y)
@@ -1961,6 +1986,7 @@ def main():
                         for k, v in d.items() if v},
                 qualified=qualified,
             )
+            add_adjusted(rec_out, adjusted)
             if 'anya' in m:
                 rec_out['awin'] = {'anya': rnd(award.anya_as_fitted(r), 4)}
             if gid in wteams:
