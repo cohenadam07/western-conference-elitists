@@ -834,6 +834,24 @@
    "bugs": [
     "B243"
    ]
+  },
+  {
+   "id": "NBA Savant years in the league and age (card's Year N, exp, age), season in progress",
+   "definition": "Year N: the number of the NBA season he is in, a rookie's being 1. It follows from his finished seasons' cards (last season's number plus the years between); for a man with none, from ESPN's experience, where 0 is a rookie and 2 a second-year man. Age: on February 1 of the season, from his birthdate; ESPN's roster first, then his last card. Not known is blank, never 0",
+   "covers": "the season in progress, everyone with a card",
+   "inputs": "ESPN's team rosters; public/savant-data.json (finished seasons)",
+   "second_calc": "Dec 22 2026: both rules on the day's rosters changed 95 of 501 live cards; none of the 437 men with a finished season then differs from his last card plus the years between (93 did)",
+   "totals": "in the finished seasons Year N rises by exactly the years between two cards, 11,710 of 11,710 times",
+   "cases": "pipeline/basketball/tests_b259.py: Kon Knueppel Year 2 (3 as published), Mike Conley 20 (21), Tacko Fall 8 (5), Mason Plumlee Year 14 and 36.9 (blank and 0)",
+   "outside": "ESPN's rosters, Dec 22 2026",
+   "gate": "cloud_refresh.cards_gate: a card that does not follow from last season's, or an age of 0 or missing where we have his birthdate, turns the run and /control red (the refresh still publishes)",
+   "checks": [
+    "pipeline/basketball/tests_b259.py"
+   ],
+   "bugs": [
+    "B259",
+    "B260"
+   ]
   }
   ]
 }
