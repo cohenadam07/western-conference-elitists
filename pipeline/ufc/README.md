@@ -79,8 +79,11 @@ record: a reign starts with a title win and ends with a title loss, or when the 
 fight in the division happens without the champion (vacated/stripped — the true date is
 unknown, so the next title fight's date is used). Interim belts end at the holder's next
 title fight (unified or lost). The official rankings settle the present: a derived champion
-UFC.com no longer lists is closed as vacated. Written to each fighter as `belts` and summed
-into the leaderboard-only `beltdays` / `defenses` metrics.
+UFC.com no longer lists is closed as vacated. A division the rankings do not have (the 1990s
+Superfight belt, women's featherweight) has no champion today, and no fight shows when its last
+reign ended: it is written with `end: 'unknown'`, `how: 'undated'` and no length. Written to each
+fighter as `belts`, and into the leaderboard-only `beltdays` (calendar days with at least one
+undisputed belt, undated reigns left out) and `defenses` metrics.
 
 **Comps** are computed here, per division and window, as mean absolute percentile distance
 across the `HEADLINE` dimensions (weakness comps use `WEAK_DIMS`, hinged at the median).

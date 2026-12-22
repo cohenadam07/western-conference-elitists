@@ -273,11 +273,14 @@ def aggregate(rows, fighter, asof):
 def title_reigns(fights, rankings, latest):
     """Reconstruct every UFC title reign from the title-fight record.
     Returns {fighter id: [reign, ...]} with reign = dict(div, start, end|None, days, defenses,
-    how='lost'|'vacated'|'current', interim=bool). A reign ends when the champion loses the
+    how='lost'|'vacated'|'current'|'undated', interim=bool). A reign ends when the champion loses the
     belt, or when the next title fight in the division happens without him (he vacated or
     was stripped — the true date is unknown, so the next title fight's date is used).
     The official rankings settle the present: if UFC.com lists a different champion (or
-    none), the derived reign is closed as vacated at the data's latest date."""
+    none), the derived reign is closed as vacated at the data's latest date. A division the
+    rankings do not have at all (the 1990s Superfight belt, women's featherweight) has no
+    champion today, and no fight says when its last one stopped being champion: that reign gets
+    end='unknown', how='undated' and no length."""
     by_div = defaultdict(list)
     for f in fights.values():
         wc = (f.get('wc') or '').lower()
@@ -350,9 +353,23 @@ def title_reigns(fights, rankings, latest):
         if div in lists and (not official or _norm_name(official) != _norm_name(FNAME.get(pid, ''))):
             cur['end'] = latest; cur['how'] = 'vacated'
             cur['days'] = (datetime.strptime(latest, '%Y-%m-%d') - datetime.strptime(cur['start'], '%Y-%m-%d')).days
+        elif lists and div not in lists:
+            cur['end'] = 'unknown'; cur['how'] = 'undated'       # days stays None: not tracked
         else:
             cur['days'] = (datetime.strptime(latest, '%Y-%m-%d') - datetime.strptime(cur['start'], '%Y-%m-%d')).days
     return reigns
+
+
+def belt_days(reigns, latest):
+    """Calendar days with at least one of these belts: a day with two counts once. None when no reign has a known
+    length (an undated one is left out, not guessed)."""
+    total, upto = None, None
+    for r in sorted((r for r in reigns if r['days'] is not None), key=lambda r: r['start']):
+        a, b = (datetime.strptime(x, '%Y-%m-%d') for x in (r['start'], r['end'] or latest))
+        a = max(a, upto) if upto else a
+        total = (total or 0) + max(0, (b - a).days)
+        upto = max(upto, b) if upto else b
+    return total
 
 FNAME = {}
 
@@ -541,7 +558,7 @@ def main():
             m['elo'] = round(final_elo[pid])
             undisputed = [r for r in reigns.get(pid, []) if not r['interim']]
             if undisputed:
-                m['beltdays'] = sum(r['days'] or 0 for r in undisputed)
+                m['beltdays'] = belt_days(undisputed, latest)
                 m['defenses'] = sum(r['defenses'] for r in undisputed)
             q = QUALIFY[wkey]
             qualified = d['n'] >= q[0] and (d['min'] or 0) >= q[1] and div is not None

@@ -748,6 +748,36 @@ class Rankings(unittest.TestCase):
         self.assertEqual(unread, {})
 
 
+class Belts(unittest.TestCase):
+    """Made-up fighters and dates."""
+    LISTS = {'lists': {'WBW': {'champion': 'Z Z', 'interim': None, 'ranked': []}, 'LW': {'champion': 'C C', 'interim': None, 'ranked': []}}}
+
+    def reigns(self, bouts, rankings=None, latest='2024-01-01'):
+        fights = {f'f{i}': {'id': f'f{i}', 'date': d, 'wc': wc, 'title': True, 'f': [{'id': w, 'res': 'W'}, {'id': l, 'res': 'L'}]}
+                  for i, (d, wc, w, l) in enumerate(bouts)}
+        with mock.patch.dict(build.FNAME, {'a': 'A A', 'b': 'B B', 'c': 'C C', 'z': 'Z Z'}, clear=True):
+            return build.title_reigns(fights, self.LISTS if rankings is None else rankings, latest)
+
+    def test_a_belt_in_a_division_the_ufc_does_not_rank_is_not_running(self):      # B292: Dan Severn, champion for 30 years
+        r = self.reigns([('1996-05-17', 'UFC Superfight Championship', 'a', 'b')])['a']
+        self.assertEqual([(x['how'], x['end'], x['days']) for x in r], [('undated', 'unknown', None)])
+        self.assertIsNone(build.belt_days(r, '2024-01-01'))
+
+    def test_a_ranked_division_still_settles_against_the_list(self):
+        r = self.reigns([('2023-01-01', 'UFC Lightweight Title', 'c', 'b')])['c'][0]
+        self.assertEqual((r['how'], r['end'], r['days']), ('current', None, 365))
+        r = self.reigns([('2023-01-01', 'UFC Lightweight Title', 'a', 'b')])['a'][0]
+        self.assertEqual((r['how'], r['end'], r['days']), ('vacated', '2024-01-01', 365))
+
+    def test_two_belts_at_once_count_each_day_once(self):                          # B292: Amanda Nunes, Daniel Cormier
+        r = self.reigns([('2020-01-01', "UFC Women's Bantamweight Title", 'a', 'b'), ('2020-01-11', 'UFC Lightweight Title', 'a', 'b'),
+                         ('2020-01-21', "UFC Women's Bantamweight Title", 'z', 'a'), ('2020-01-31', 'UFC Lightweight Title', 'c', 'a'),
+                         ('2020-03-01', 'UFC Lightweight Title', 'a', 'c'), ('2020-03-11', 'UFC Lightweight Title', 'c', 'a'),
+                         ('2020-05-01', "UFC Women's Featherweight Title", 'a', 'b')])['a']
+        self.assertEqual(sorted(x['days'] for x in r if x['days'] is not None), [10, 20, 20])
+        self.assertEqual(build.belt_days(r, '2024-01-01'), 40)                     # Jan 1-31 and Mar 1-11; the undated one left out
+
+
 class Freshness(unittest.TestCase):
     up = {'confirmed': '2026-12-10T13:00Z', 'espn_last_event': {'name': 'UFC Fight Night: Adesanya vs Kopylov', 'date': '2026-12-05'}}
 

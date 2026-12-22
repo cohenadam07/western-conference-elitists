@@ -211,9 +211,9 @@ METRICS = [
     # ---------------------------------------------------------------- belts (leaderboard only —
     # the 'belt' group is not in PANELS, so these never draw as bars on a profile)
     M('beltdays', 'Days as champion', 'belt', '', 'output', 'num0', den='n',
-      w='Total days he has held a UFC title (undisputed reigns; interim belts not counted), across his career.',
-      y='The belt is the point. Reigns are reconstructed from the title-fight record: a reign starts when he wins the belt and ends when he loses it, or when the next title fight in the division happens without him (vacated or stripped).',
-      f='sum of reign lengths in days'),
+      w='Days he has held a UFC title (undisputed reigns; interim belts not counted), across his career. A day with two belts counts once.',
+      y='The belt is the point. Reigns are reconstructed from the title-fight record: a reign starts when he wins the belt and ends when he loses it, or when the next title fight in the division happens without him (vacated or stripped). A reign whose end no fight shows, in a division the UFC no longer ranks, is left out.',
+      f='calendar days with at least one undisputed belt'),
     M('defenses', 'Title defenses', 'belt', '', 'output', 'num0', den='n',
       w='Successful undisputed title defenses across his career.',
       y='Winning a belt is one night; keeping it is a résumé.'),
