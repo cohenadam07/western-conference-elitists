@@ -431,3 +431,5 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 @media(max-width:640px){.webtime{gap:8px}.webtime .chip{min-width:58px;padding:5px 8px}.webtime b{min-width:36px;font-size:14px}.webzoom .chip{min-width:42px;width:42px}}
 #webTeams.near .wt.mid .logo,#webTeams.near .wt.mid .shield{pointer-events:none}
 @media(max-width:640px){#webNow .ts{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:12px}}
+.pc .v i{display:block;font:500 12px/1.3 var(--body);color:var(--muted);text-align:right}.pc .v{text-align:right}
+.leg+.leg{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.leg ul{list-style:none;margin:4px 0 0;padding:0}.leg li{padding:6px 0}

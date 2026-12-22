@@ -350,7 +350,9 @@ def moves_of(p):
 
 
 def same_day_order(timeline):
-    """Within one date and phase, put an event after the one that hands its giver the asset."""
+    """Within one date and phase, put an event after the one that hands its giver the asset. A team that drafted a player that day
+    already has him: its one trade of him does not wait for the trade that brings him back (Houston, Chandler Parsons, June 23, 2011)."""
+    drafted = {(g[3]['date'], f'player:{pid}', team) for g in timeline if g[3]['kind'] == 'draft' for rnd, ov, team, pid, nm in g[3]['picks'] if pid}
     out, i = [], 0
     while i < len(timeline):
         j = i
@@ -362,6 +364,7 @@ def same_day_order(timeline):
             for k, g in enumerate(group):
                 for a, frm, to in moves_of(g[3]):
                     arrive[(a, to)].add(k)
+            gives = collections.Counter((a, frm) for g in group for a, frm, to in moves_of(g[3]))
             order, placed = [], set()
             visiting = set()
             def place(k):
@@ -371,6 +374,8 @@ def same_day_order(timeline):
                 for a, frm, to in moves_of(group[k][3]):
                     if frm in (POOL, None):
                         continue                      # a signing never waits for a waiver
+                    if (group[k][0], a, frm) in drafted and gives[(a, frm)] == 1:
+                        continue
                     deps = set(arrive.get((a, frm), ()))
                     if a.startswith('pick:') and ':p=' in a:   # a named pick also waits for an unnamed one of its year
                         deps |= arrive.get((a.split(':p=')[0] + ':*', frm), set())
@@ -396,6 +401,13 @@ NBA_FEED = 'https://stats.nba.com/js/data/playermovement/NBA_Player_Movement.jso
 
 def pname(n):
     return ' '.join(w for w in norm(n).split() if w not in ('jr', 'sr', 'ii', 'iii', 'iv'))
+
+
+def called_off(date, names):
+    """The entry of facts.CALLED_OFF for a trade that was announced and then undone, or None."""
+    import facts
+    who = {pname(n) for n in names}
+    return next((c for c in facts.CALLED_OFF if c['date'] == date and pname(c['player']) in who), None)
 
 
 def nba_supplement(P):
@@ -429,8 +441,13 @@ def nba_supplement(P):
             if to and frm:
                 legs[(frm, to)].append(m.group(2))
         names = [n for v in legs.values() for n in v]
-        # covered when any of its players is in a Basketball-Reference trade within a week (spellings differ: Pöltl / Poeltl)
+        # covered when any of its players is in a Basketball-Reference trade within a week (spellings differ: Pöltl / Poeltl), or when every one of
+        # them is within three weeks (a trade amended later: Kyrie Irving's, August 22 and 30, 2017)
         if not names or any(any(abs((dt.date.fromisoformat(x) - dt.date.fromisoformat(d)).days) <= 7 for x in br_names.get(pname(n), ())) for n in names):
+            continue
+        if all(any(abs((dt.date.fromisoformat(x) - dt.date.fromisoformat(d)).days) <= 21 for x in br_names.get(pname(n), ())) for n in names):
+            continue
+        if called_off(d, names):
             continue
         ok = all(any(pname(n) in pname(e['text']) and abs((dt.date.fromisoformat(e['date']) - dt.date.fromisoformat(d)).days) <= 3 for e in espn) for n in names)
         rec = {'kind': 'trade', 'date': d, 'approx': False, 'season_end': int(d[:4]) + (1 if d[5:7] >= '07' else 0), 'n': 0, 'notes': [], 'rescinded': None,
@@ -495,6 +512,11 @@ def build():
     import facts
     L = Ledger()
     P = [parse(p) for p in paragraphs()]
+    # a trade that was called off never happened: no piece moved, and nobody is graded on it (it keeps its place in the list, so
+    # the numbers of the moves after it, which picks, swaps and saved links carry, do not change)
+    for p in P:
+        if p['kind'] == 'trade' and p['date'] and called_off(p['date'], [it['name'] for lg in p['legs'] for it in lg['items'] if it['kind'] == 'player']):
+            p.update(kind='called off', legs=[])
     # what each team later gives or uses, by pick (for an unnamed pick, pick_asset): picks it trades with the player
     # they became, and the picks it selects with
     L.future = collections.defaultdict(list)
@@ -539,6 +561,8 @@ def build():
     ddate = {y: d['date'] for y, d in D.items()}
     timeline = []
     for i, p in enumerate(P):
+        if p['kind'] == 'called off':
+            continue
         date = p['date'] or f"{p['season_end'] - 1}-07-01"
         phase = 2
         if p['kind'] == 'trade':

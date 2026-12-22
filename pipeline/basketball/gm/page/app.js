@@ -593,12 +593,13 @@ const small = (n) => best(n) < 20 && !all(n).some((x) => x.here);     // under 2
 const inOrder = (L) => L.slice().sort((a, b) => best(b) - best(a));
 const plain = (n) => (n.follow != null ? follow(n.follow, n.name) : n.player_id ? pl(n.player_id, n.name) : esc(n.name));
 const listed = (L) => (L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L[L.length - 1]}` : L[0] || '');
+let WHO = '';      // on a GM's card, the team he ran
 function piece(n, end) {
   const t = n.trade, y0 = n.from.slice(0, 4), y1 = (n.to || '').slice(0, 4);
   const when = n.here ? `since ${y0}` : !y1 || y1 === y0 ? y0 : `${y0} to ${y1}`;
   const how = n.here ? `<b class="here">${n.kind === 'player' ? 'still on the team' : 'still owned'}</b>` : t ? (kidsOf(n).length ? '' : `traded to ${esc(t.to)}${t.told ? ', in a trade shown on this page' : ''}${t.more || ''}`) : esc(n.fate || '');
   const sub = [n.via ? `from the ${esc(n.via).replace(/^(the )?/, '')}` : '', when, how].filter(Boolean).join(' · ');
-  return `<li><div class="pc"><div><span class="pn">${plain(n)}</span><span class="ts">${sub}</span></div>${n.kind === 'player' && Math.round(n.points) ? `<b class="v ${sgcls(n.points)}">${sgn(n.points)}</b>` : ''}</div>${kidsOf(n).length ? step(t, end) : ''}</li>`;
+  return `<li><div class="pc"><div><span class="pn">${plain(n)}</span><span class="ts">${sub}</span></div>${n.kind === 'player' && Math.round(n.points) ? `<b class="v ${sgcls(n.points)}">${sgn(n.points)}${n.who || WHO ? `<i>for the ${esc(n.who || WHO)}</i>` : ''}</b>` : ''}</div>${kidsOf(n).length ? step(t, end) : ''}</li>`;
 }
 function step(t, end) {
   const also = t.with.filter((w) => !/^(cash|exception|cons)/.test(w));
@@ -615,12 +616,13 @@ function stands(T, end) {
 }
 function moves(s) {
   const end = s.active ? null : s.end;
+  WHO = (s.team_name || team(s.team)).split(' / ').map((x) => x.match(/Trail Blazers$|\S+$/)[0]).filter((x, i, L) => L.indexOf(x) === i).join(' and ');
   $('moves').innerHTML = s.big_moves.length ? s.big_moves.map((m, i) => {
     const T = m.trail, g = (l, v) => `<div><span class="ts">${l}</span><b class="v ${sgcls(v)}">${v == null ? '—' : sgn(v)}</b></div>`;
     return `<div class="move"><p class="mh"><span class="md">${mon(m.date)}</span>${T && T.gave.length ? `Gave up ${listed(T.gave.map(plain))}` : esc(m.label)}</p>
-    <div class="mg">${g('At the time', m.at_time)}${g('How it turned out', m.turned_out)}${m.weight < 1 ? `<div><span class="ts">His share</span><b>${Math.round(m.weight * 100)}%</b></div>` : ''}</div>${wonWith(m)}
+    <div class="mg">${g(`At the time, for the ${esc(WHO)}`, m.at_time)}${g('How it turned out for them', m.turned_out)}${m.weight < 1 ? `<div><span class="ts">His share</span><b>${Math.round(m.weight * 100)}%</b></div>` : ''}</div>${wonWith(m)}
     ${T ? `<p class="cap">${stands(T, end)}</p><details class="follow"${i ? '' : ' open'}><summary>${T.gave.length ? 'What came back, and what became of it' : 'What came next'}</summary>${pieces(T.got, end)}</details>` : ''}</div>`;
-  }).join('') : '<p class="cap">No trades or drafts credited to him.</p>';
+  }).join('') : '<p class="cap">No trades or drafts credited to him.</p>'; WHO = '';
 }
 function boardNote(d) {
   const f = d.turned_out_field == null ? '' : `; ${sgn(d.turned_out_field)} against the average of the next five (${esc(d.field_basis)}${(d.field || []).length ? `: ${d.field.map((x) => esc(x.player || x)).join(', ')}` : ''}) ${info('field')}`;

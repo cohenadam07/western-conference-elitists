@@ -240,6 +240,15 @@ DEFERRED = [
      'source': 'https://www.basketball-reference.com/leagues/NBA_2024_transactions.html'},
 ]
 
+# Trades that were announced, reported to the league and then undone (a failed physical). They never took effect.
+CALLED_OFF = [
+    {'date': '2016-02-18', 'off': '2016-02-22', 'player': 'Donatas Motiejunas', 'teams': ('DET', 'HOU', 'PHI'),
+     'source': 'ESPN transactions, February 22, 2016: "Announced the trade ... was rescinded because medical clearance was not given on all players."'},
+    {'date': '2022-01-10', 'off': '2022-01-13', 'player': 'Bol Bol', 'teams': ('DEN', 'DET'),
+     'source': 'ESPN transactions, January 13, 2022: "Rescinded the Monday trade ..."; Basketball-Reference: "trade completely voided 01/13/22"'},
+    {'date': '2025-02-06', 'off': '2025-02-08', 'player': 'Mark Williams', 'teams': ('CHO', 'LAL'), 'source': 'https://www.nba.com/news/lakers-hornets-trade-rescinded'},
+]
+
 PRESS_TRADES = [
     {'agreed': '2026-06-22', 'official': '2026-06-22',
      'legs': [('CHO', 'MIA', [('pick', 2026, 2, 'GSW', 'sent to settle the dispute over the January 2024 Terry Rozier trade', 'owehot01')])],
