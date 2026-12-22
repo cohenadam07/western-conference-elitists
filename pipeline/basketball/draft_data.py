@@ -17,6 +17,7 @@ Run:
 """
 import json, os, datetime as dt
 import draft_config as C
+import draft_from_cbb
 
 OUT_DIR = "out"
 
@@ -58,6 +59,10 @@ def build_players():
             back = json.load(fh)
         have = {p["id"] for p in players}
         players.extend(p for p in back if p["id"] not in have)
+    # Hold every card against our own games before it is published, and name a listed position for
+    # the men with no college season.
+    for p, key, old, new, src in draft_from_cbb.correct(players):
+        print(f"  {p['draft_year']} {p['name']}: {key} {old} -> {new} [{src}]")
     return players
 
 def write_players():

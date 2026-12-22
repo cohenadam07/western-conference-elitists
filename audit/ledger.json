@@ -834,6 +834,26 @@
    "bugs": [
     "B243"
    ]
+  },
+  {
+   "id": "draft.college numbers (NBA Draft Savant): the gates against our own games",
+   "definition": "Every college number on a card must be the man's own season at the school the card names, Division I opponents only. Points and games must match his game logs, or his whole college line is refilled from College Basketball Savant. eFG, 3-point %, 3-point rate and 2-point % must agree with each other. Assists over turnovers, assist %, steal %, block % and rim FG% must match College Basketball Savant's raw rates. A value outside its gate is replaced with ours and printed with its old value and source.",
+   "covers": "402 of 540 prospects: the first rounds of 2010 to 2025 and all of 2026, wherever College Basketball Savant holds the season (not 2011-12 or 2012-13) and the man",
+   "inputs": "public/cbb/teams, t and s files: game logs, team ratings and the all-minutes rates (rg)",
+   "second_calc": "tools/savant-draft/check.mjs reads the same game logs with its own code: points per game, games, assists over turnovers, and 2-point % worked back from eFG",
+   "totals": "3 men carried a namesake's season; 10 two-point percentages, 17 assist-to-turnover ratios, 9 assist, steal or block rates and 1 rim FG% were replaced",
+   "cases": "Dybantsa 56.8 (259 of 456 twos) and Peterson 48.7 (93 of 191) on 2-point %; Boozer 1.64 (157 assists, 96 turnovers); Tristan Thompson 13.1 points in 36 games at Texas; Peterson 59.4 at the rim",
+   "outside": "The typed numbers came from DraftBallr and Barttorvik. Where they were right they agree with ours: the median gap is 0.0 on shooting and under 0.05 on steal and block rates",
+   "gate": "draft_data.build_players runs the gates on every build; npm run check:savant-draft. Bryce Hopkins (3 games on the card, 37 in our logs) is flagged and not rewritten",
+   "checks": [
+    "tools/savant-draft/check.mjs",
+    "pipeline/basketball/tests_draft_sources.py"
+   ],
+   "bugs": [
+    "B354",
+    "B356",
+    "B357"
+   ]
   }
   ]
 }

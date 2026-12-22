@@ -527,6 +527,64 @@ test('rules today\'s data never exercises still match the page: draft-year gates
   assert.ok(near(alt.ids.a) < 30 && near(alt.ids.a) >= 2)
 })
 
+// ---- the college numbers, against our own games ------------------------------------------
+//
+// The cards' college numbers were typed or scraped, and wrong ones got through. These read
+// College Basketball Savant's game logs and hold every card against them, by different code
+// from the gates that fix the file (pipeline/basketball/draft_from_cbb.py).
+
+const cbb = (rel) => JSON.parse(gunzipSync(readFileSync(path.join(PUBLIC, 'cbb', `${rel}.json.gz`))))
+const plainName = (s) => (s || '').replace(/&amp;/g, '&').normalize('NFKD').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, '').replace(/\bstate\b/g, 'st').replace(/[^a-z]/g, '')
+const SCHOOL = { unc: 'northcarolina' }
+const schoolName = (s) => SCHOOL[plainName(s)] || plainName(s)
+const COL = { min: 7, pts: 8, fgm: 9, fga: 10, m3: 11, a3: 12, reb: 15, ast: 16, tov: 17, stl: 18, blk: 19 }
+
+// Every man on the page whose season we hold: his card, his season summed from his games.
+const college = (() => {
+  const seasons = new Set(cbb('index').seasons.map((s) => s.season))
+  const files = new Map()
+  const out = []
+  for (const p of data.players) {
+    const season = `${p.draft_year - 1}-${String(p.draft_year).slice(2)}`
+    if (!seasons.has(season) || !p.college) continue
+    if (!files.has(season)) files.set(season, cbb(`teams/${season}`).teams)
+    const teams = files.get(season).filter((t) => schoolName(t.name) === schoolName(p.college))
+    if (teams.length !== 1) continue
+    const key = `t/${season}/${teams[0].id}`
+    if (!files.has(key)) files.set(key, cbb(key))
+    const doc = files.get(key)
+    const at = doc.roster.findIndex((r) => plainName(r[1]) === plainName(p.name))
+    if (at < 0 || !doc.log[at]) continue
+    const rows = doc.log[at].filter((r) => r[COL.min] == null || r[COL.min] > 0)
+    const sum = Object.fromEntries(Object.entries(COL).map(([k, c]) => [k, rows.reduce((n, r) => n + (r[c] || 0), 0)]))
+    out.push({ p, season, team: teams[0], teams: files.get(season), g: rows.length, ...sum })
+  }
+  return out
+})()
+const v = (p, key) => (p.m[key] ? p.m[key].v : null)
+
+test('every card carries the season of the man at the school it names', () => {
+  // Three first-rounders carried a namesake's: Tristan Thompson of North Texas, Jordan Hamilton
+  // of Lehigh and Kyle Anderson of Delaware.
+  assert.ok(college.length > 380, `only ${college.length} men found in our own games`)
+  const wrong = college.filter(({ p, g, pts }) => (p.line.ppg != null && Math.abs(p.line.ppg - pts / g) > 1) || (p.gp != null && Math.abs(p.gp - g) > 3))
+  // Bryce Hopkins's card says 3 games and has no rates; our games say 37. His written take rests
+  // on the 3, so a person has to redo that card.
+  assert.deepEqual(wrong.map((x) => x.p.name), ['Bryce Hopkins'])
+  const card = (id) => { const p = data.players.find((x) => x.id === id); return [p.conference, p.gp, +p.line.ppg.toFixed(1), +p.line.rpg.toFixed(1), +p.line.apg.toFixed(1)] }
+  assert.deepEqual(card('tristan-thompson-2011'), ['B12', 36, 13.1, 7.8, 1.3])
+  assert.deepEqual(card('jordan-hamilton-2011'), ['B12', 36, 18.6, 7.7, 2.1])
+  assert.deepEqual(card('kyle-anderson-2014'), ['P12', 36, 14.6, 8.8, 6.5])
+  // One school, one conference, in any one class.
+  const conf = new Map()
+  for (const p of data.players) {
+    if (!p.college || !p.conference) continue
+    const k = `${p.college} ${p.draft_year}`
+    assert.equal(conf.get(k) ?? p.conference, p.conference, `${p.name}: ${k} is in two conferences`)
+    conf.set(k, p.conference)
+  }
+})
+
 // ---- the tools -----------------------------------------------------------------------
 
 const listen = (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)))
