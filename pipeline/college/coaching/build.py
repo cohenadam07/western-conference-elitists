@@ -421,6 +421,16 @@ def rank_season(B):
     B["league"].update(pools=pools, median=med)
 
 
+def early_season(B):
+    """Each coach-team-season's early reads: the stats it is not ranked on, placed against the season's ranked
+    coaches and never added to them (MD.early_reads). Pass two's step, not pass one's, so the stored bundles of
+    past seasons get them too."""
+    cts = B["cts"]
+    early = MD.early_reads({k: c["values"] for k, c in cts.items()}, {k: (c.get("live_pct") if c.get("in_progress") else c.get("pct")) or {} for k, c in cts.items()})
+    for k, c in cts.items():
+        c["early"] = early.get(k, {})
+
+
 def put(v, key, val, n):
     if val is not None and n and not (isinstance(val, float) and math.isnan(val)):
         v[key] = [round(float(val), 4), int(round(n))]
@@ -791,6 +801,7 @@ def pass_two(bundles, I, public):
     names = I["names"]
     cts_all = {}
     for s, B in bundles.items():
+        early_season(B)
         for k, c in B["cts"].items():
             cts_all[(s,) + k] = c
     by_coach = defaultdict(list)
@@ -804,6 +815,7 @@ def pass_two(bundles, I, public):
         if len({c["season"] for c in stat_seasons}) >= CF.MIN_CAREER_SEASONS and sum(c["g"] for c in stat_seasons) >= CF.MIN_CAREER_GAMES:
             eligible.add(cid)
     cpct, cpools = MD.career_percentiles(careers, eligible)
+    cearly = MD.early_reads(careers, cpct)                  # short careers, placed against that pool, never in it
     # ------------------------------------------------ fingerprints and comps
     season_pcts = {(c["season"], c["team"], c["coach"]): c["pct"] for c in cts_all.values()}
     keys_by = defaultdict(list)
@@ -871,7 +883,7 @@ def pass_two(bundles, I, public):
         if not rs and cid not in ast:
             continue
         cv = careers.get(cid, {})
-        stats = {k: dict(v=x[0], n=x[1], seasons=x[2], pct=cpct.get(cid, {}).get(k), pool=cpools.get(k), **({"sum": x[3]} if len(x) > 3 else {})) for k, x in cv.items()}
+        stats = {k: dict(v=x[0], n=x[1], seasons=x[2], pct=cpct.get(cid, {}).get(k), pool=cpools.get(k), **({"sum": x[3]} if len(x) > 3 else {}), **({"early": cearly[cid][k]} if k in cearly.get(cid, {}) else {})) for k, x in cv.items()}
         tot_w = sum(x["w"] or 0 for x in rs)
         # B129 (Dec 2026): seasons with a W-L on file. The totals add up only those, and until then nothing said so:
         # Jay Wright read 519-197 over 28 seasons (his 7 at Hofstra have no record here; the books say 642-282) and
@@ -1132,7 +1144,7 @@ def season_row(c, I, bundles):
     L = bundles[s]["league"]
     return dict(season=s, team=c["team"], g=c["g"], w=c["w"], l=c["l"], cw=c.get("cw"), cl=c.get("cl"),
                 net=(c["values"].get("net") or [None])[0], exp=exp_block(c.get("exp"), I["E"].get(f"{s}|{c['team']}")), values=c["values"], pct=c.get("pct"), ranked=c.get("ranked"),
-                live_pct=c.get("live_pct"), live_pools=c.get("live_pools"), in_progress=c.get("in_progress"),
+                live_pct=c.get("live_pct"), live_pools=c.get("live_pools"), in_progress=c.get("in_progress"), early=c.get("early") or {},
                 rotation=c.get("rotation"), management=management_block(c, L), splits=c.get("splits"), identity=identity_block(c),
                 development=c.get("development"), roster=c.get("roster"), tournament=c.get("tournament"), resources=c.get("resources"),
                 staff=staff_rows(I, c), first=c["games"][0][0] if c.get("games") else None, last=c["games"][-1][0] if c.get("games") else None)
