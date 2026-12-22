@@ -236,6 +236,27 @@ class SecondTenure(unittest.TestCase):
         self.assertEqual(sorted(r["seasons"]), ["61|1947-48", "61|1948-49"])
 
 
+class SurnameOnly(unittest.TestCase):
+    """B339: a season list that prints the coach's surname alone. Holy Cross's and Eastern Michigan's own lines."""
+    def rows(self, lines, coach_list):
+        ln = [dict(season=s, coach=c, coach_title=None, w=w, l=l, how="yearly_record", source_url="list") for s, c, w, l in lines]
+        cl = [dict(coach=c, coach_title=c, w=w, l=l, source_url="coaches", **{"from": a, "to": z}) for c, a, z, w, l in coach_list]
+        r = built(programs={"107": dict(team="Holy Cross Crusaders", article="x", seasons=ln, coach_list=cl)}, names={"107": dict(name="Holy Cross", full="Holy Cross Crusaders")})
+        return {k.split("|")[1]: [(x["name"], x["title"], x["w"], x["l"]) for x in v] for k, v in r["seasons"].items()}
+
+    def test_the_coach_list_names_him(self):
+        got = self.rows([("1998-99", "Raynor", 7, 20), ("2009-10", "Kearney", 9, 22)], [("Bill Raynor", 1994, 1999, 54, 83), ("Sean Kearney", 2009, 2010, 9, 22)])
+        self.assertEqual(got, {"1998-99": [("Bill Raynor", "Bill Raynor", 7, 20)], "2009-10": [("Sean Kearney", "Sean Kearney", 9, 22)]})
+
+    def test_only_the_one_man_of_that_season_and_surname(self):
+        self.assertEqual(self.rows([("1965-66", "Ockerman", 15, 3)], [("Richard Adams", 1960, 1966, 32, 21)]), {})       # the two tables differ
+        self.assertEqual(self.rows([("2009-10", "Kearney", 9, 22)], [("Sean Kearney", 2009, 2010, 9, 22), ("Pat Kearney", 2009, 2010, 0, 0)]), {})     # made up: two men
+        self.assertEqual(self.rows([("1940-41", "Rynearson/Worzniak", 4, 13)], [("Frank Worzniak", 1940, 1941, 4, 13)]), {})
+
+    def test_a_record_the_coach_list_disputes_stays_blank(self):
+        self.assertEqual(self.rows([("1900-01", "Dick", 0, 4)], [("M. Everett Dick", 1900, 1901, 0, 2)]), {"1900-01": [("M. Everett Dick", "M. Everett Dick", None, None)]})
+
+
 class Vacated(unittest.TestCase):
     """B341: Prairie View's real 2025-26, 19-18 on the floor and 15-17 on ESPN's stale line."""
 

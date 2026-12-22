@@ -550,11 +550,40 @@ def renames(reg):
     return moved
 
 
+def whole_names(progs):
+    """B339: Eastern Michigan's and Holy Cross's season lists give the coach by surname alone ("Boyce", "Kearney"), which
+    names nobody to valid_name, so about 80 seasons had no coach though the same school's coach list has the man. Where a
+    season has that one line and no other, and exactly one man on the coach list coached that season, by that surname, the
+    line is his: his name and link, the line's own record. The record stays blank when he coached that one season and the
+    coach list gives it otherwise (M. Everett Dick, 0-4 in one table and 0-2 in the other). -> [(team, season, name)]"""
+    letters = lambda x: re.sub(r"[^a-z]", "", (x or "").lower())
+    done = []
+    for t, p in sorted((progs or {}).items()):
+        by = defaultdict(list)
+        for r in p.get("seasons") or []:
+            by[r.get("season")].append(r)
+        for s, rs in sorted(by.items(), key=lambda x: x[0] or ""):
+            word = (rs[0].get("coach") or "").strip()
+            if len(rs) != 1 or not s or not word or len(word.split()) != 1 or not letters(word):
+                continue
+            on = [c for c in p.get("coach_list") or [] if None not in (c.get("from"), c.get("to")) and c["from"] <= int(s[:4]) < c["to"]]
+            last = [w for w in (on[0].get("coach") or "").split() if letters(w) not in ("jr", "sr", "ii", "iii", "iv")] if len(on) == 1 else []
+            if len(last) < 2 or letters(last[-1]) != letters(word):
+                continue
+            rs[0].update(coach=on[0]["coach"], coach_title=rs[0].get("coach_title") or on[0].get("coach_title"), cell=word)
+            if on[0]["to"] - on[0]["from"] == 1 and on[0].get("w") is not None and (on[0]["w"], on[0].get("l")) != (rs[0].get("w"), rs[0].get("l")) \
+                    and sum(1 for c in p["coach_list"] if nkey(c.get("coach")) == nkey(on[0]["coach"])) == 1:
+                rs[0].update(w=None, l=None)
+            done.append((t, s, on[0]["coach"]))
+    return done
+
+
 def build(log=print):
     P = json.load(open(os.path.join(OUT, "wiki", "programs.json")))
     WS = json.load(open(os.path.join(OUT, "wiki", "seasons.json")))
     BIO = biographies()
     ESP = espn_by_ts()
+    whole_names(P)
     for tid in P:
         P[tid]["seasons"] = [r for r in (P[tid].get("seasons") or []) if valid_name(r.get("coach"))]
     for tid in WS:
