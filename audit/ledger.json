@@ -1020,6 +1020,24 @@
       "bugs": [
         "B285"
       ]
+    },
+    {
+      "id": "NBA Coaching Savant Timeouts left over (unused)",
+      "definition": "Mean of (full timeouts allowed - full timeouts he used) in games decided by five or fewer with no garbage time. Seven allowed from 2017-18; six before, when a team also had 20-second timeouts, which are not counted. Until Dec 22 2026 eight were allowed before 2017-18 and only the full ones taken off, so every season before it read about two too high.",
+      "covers": "2002-03 on",
+      "inputs": "ESPN play-by-play timeouts (full, short)",
+      "second_calc": "published nba.coaching_decisions: in regulation games decided by five or fewer, 582 of 610 teams used six full or fewer in 2005-06 and 594 of 604 in 2010-11",
+      "totals": "none",
+      "cases": "pipeline/basketball/tests_b275.py B286TimeoutsLeft",
+      "outside": "news reports of the July 2017 rule change (six full timeouts and 20-second ones before it, seven since)",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/cts.py",
+        "pipeline/basketball/coaching/config.py"
+      ],
+      "bugs": [
+        "B286"
+      ]
     }
   ]
 }

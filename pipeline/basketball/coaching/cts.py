@@ -21,7 +21,10 @@ import rotation as RO
 import units as UN
 
 RUN_SIZES = [(6, 7), (8, 9), (10, 99)]
-ERA_TIMEOUTS = lambda year: 7 if year >= 2017 else 8  # noqa: E731  a team's full timeouts in a game (2017-18 rule change)
+# A team's full timeouts in a game: seven since the 2017-18 rule change; six before it, beside the 20-second ones, which
+# ESPN logs apart ("short") and `unused` does not count. Until Dec 2026 it allowed 8 before, the two kinds together, and
+# took only the full ones off, so everyone read about two too many left (B286).
+ERA_TIMEOUTS = lambda year: 7 if year >= 2017 else 6  # noqa: E731
 
 
 def _div(a, b, k=100.0, nd=2):

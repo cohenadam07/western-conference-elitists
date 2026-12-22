@@ -354,5 +354,23 @@ class B285Staff(unittest.TestCase):
         self.assertEqual((coaches[got["mentor"]]["name"], got["seasons"]), ("Billy Donovan", 4))
 
 
+class B286TimeoutsLeft(unittest.TestCase):
+    """Six full timeouts before 2017-18, seven since; the 20-second ones of the old rule are not in the count."""
+
+    def test_a_coach_who_used_them_all_has_none_left(self):
+        for year, allowed in ((2005, 6), (2016, 6), (2017, 7), (2025, 7)):
+            g = GF.game(espn("280118021"))
+            g["team"]["PHX"].update(pts=100, opp_pts=98)
+            g["garbage_from"] = None
+            full = next(t for t in g["timeouts"] if t["team"] == "PHX")
+            g["timeouts"] = [dict(full, kind="full")] * allowed + [dict(full, kind="short")]
+            self.assertEqual(cts.game_management([g], "PHX", None, year)["unused_close"], 0, year)
+            g["timeouts"] = g["timeouts"][2:]
+            self.assertEqual(cts.game_management([g], "PHX", None, year)["unused_close"], 2, year)
+
+    def test_the_words(self):
+        self.assertIn("7 allowed from 2017-18, 6 before", CF.BY_KEY["unused"]["formula"])
+
+
 if __name__ == "__main__":
     unittest.main()
