@@ -232,7 +232,7 @@ def name_key(name):
 
 def paid_men(seasons, names):
     """({season: ids of the men an NBA team paid that season}, [seasons with no salary file]), from the Contract tab's
-    salaries. Some rows carry no NBA id (Jimmy Butler's): those are matched by name, and only when one man in `names`
+    salaries. Dead money is not being paid here: a waived man was off every roster. Some rows carry no NBA id (Jimmy Butler's): those are matched by name, and only when one man in `names`
     ({id: name}, the players being projected) has it."""
     who = defaultdict(list)
     for pid, nm in names.items():
@@ -242,7 +242,7 @@ def paid_men(seasons, names):
         try:
             with open(os.path.join(public_dir(), "contracts", "data", "salaries", f"{s}.json")) as f:
                 d = json.load(f)
-            rows = [dict(zip(d["columns"], r)) for r in d["rows"]]
+            rows = [r for r in (dict(zip(d["columns"], r)) for r in d["rows"]) if not r["dead_money"]]
             ids = {int(r["player_id"]) for r in rows if r["player_id"] is not None}
             for r in rows:
                 same = who.get(name_key(r["player"]), []) if r["player_id"] is None else []
@@ -260,7 +260,7 @@ def paid_men(seasons, names):
 def availability(pid, season, by_season, paid):
     """Games he played over his team's games in the last three seasons, 82 a season. Counted: every season he played, and
     every season after his debut that he missed while an NBA team paid him (Haliburton's 2025-26: 0 of 82, B372). A
-    season nobody paid him he was out of the league: left out. No game in the three seasons: 0.75."""
+    season nobody paid him, or only dead money after he was waived, he was out of the league: left out. No game in the three seasons: 0.75."""
     y = int(season[:4])
     gp, n = 0, 0
     for i in (1, 2, 3):

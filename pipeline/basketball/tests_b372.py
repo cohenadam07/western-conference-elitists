@@ -31,7 +31,9 @@ MEN = {
     1630169: ("Tyrese Haliburton", "2020-21", (None, 73, 69), 142 / 246),       # Indiana paid him $45.6 million
     1630180: ("Saddiq Bey", "2020-21", (72, None, 63), 135 / 246),              # Washington
     203500: ("Steven Adams", "2013-14", (32, 57, None), 89 / 246),              # Houston
-    1627777: ("Georges Niang", "2016-17", (None, 79, 82), 161 / 246),           # Memphis, on dead money
+    203081: ("Damian Lillard", "2012-13", (None, 58, 73), 131 / 246),           # Portland, beside Milwaukee's dead money
+    1627777: ("Georges Niang", "2016-17", (None, 79, 82), 161 / 164),           # only Memphis's dead money: waived
+    1629645: ("Kevin Porter Jr.", "2019-20", (38, 75, None), 113 / 164),        # only Oklahoma City's dead money
     1627732: ("Ben Simmons", "2017-18", (None, 51, 15), 66 / 164),              # nobody: out of the league
     1626168: ("Trey Lyles", "2015-16", (None, 69, 58), 127 / 164),              # nobody
     203999: ("Nikola Jokic", "2015-16", (65, 70, 79), 214 / 246),               # missed no season

@@ -14,7 +14,7 @@ BACKTEST = ("Backtested on 4,191 player-seasons: preseason points-per-game error
 
 # projections.py availability() (B372)
 AVAIL = ("Availability: games he played / 82 for each of the last three seasons. A season he missed after his debut counts as 0 of 82 "
-         "when an NBA team paid him that season (our salary data); if none did, he was out of the league and that season is left out.")
+         "when an NBA team paid him that season (our salary data). If none did, or he was only owed money after being waived, he was out of the league and that season is left out.")
 
 
 # projections.py in_season(): (g x recent + 10 x preseason) / (g + 10) (B374)
