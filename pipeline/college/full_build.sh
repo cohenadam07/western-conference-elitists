@@ -11,13 +11,15 @@ set -e
 # the on/off credit audit, on the tables before anything is built from them (set -e: a failure stops here)
 python3 -W ignore audit_onoff.py tables
 python3 -W ignore audit_shotstats.py tables $LIVE 2026-27
+python3 -W ignore audit_shotstats.py cases 2025-26        # the games counted by hand (on/off, rim defense, shot clock)
 python3 -W ignore identity.py $ALL
 python3 heads.py $ALL
 python3 -W ignore bpi_pull.py 2025-26 2024-25 2023-24 || true
 python3 -W ignore ap_poll.py $LIVE 2026-27 || true
 python3 -W ignore ratings.py build $ALL
 python3 -W ignore ratings.py check 2023-24 2024-25 2025-26
-python3 -W ignore positions.py $LIVE
+# the published cuts; `positions.py $LIVE` solves new ones, which moves players everywhere
+python3 -W ignore positions.py relabel $LIVE
 python3 -c "
 import positions as P
 for s in '$BOX 2026-27'.split(): P.apply_cuts(s)"

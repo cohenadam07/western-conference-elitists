@@ -28,6 +28,7 @@ second with sums of its own, calling none of the code that wrote either:
                                                the season in progress (or those seasons): cloud_run.sh
 """
 import argparse
+import collections
 import gzip
 import json
 import os
@@ -175,27 +176,60 @@ def check_tables(season):
 
 
 def check_cases(seasons):
-    """The hand-checked player-games: counts read off ESPN's play text, against the rows."""
+    """The hand-checked games, read off ESPN's play text, against the rebuilt rows: shot and assist counts, the
+    team's and opponents' counts with a man on the floor (on/off's four factors), opponents' rim tries with him
+    off it (rim protection), and each shot's seconds into the shot clock (the late-clock stats)."""
     if not os.path.exists(CASES):
         return [f"no {CASES}"], {}
-    cases = json.load(open(CASES))["cases"]
-    probs, n = [], 0
-    for c in cases:
-        if c["season"] not in seasons:
-            continue
-        d = os.path.join(SZ.OUT, c["season"])
-        P = pd.read_pickle(os.path.join(d, "pg.pkl"))
-        r = P[(P.gid.astype(str) == str(c["gid"])) & (P.eid.astype(str) == str(c["eid"]))]
+    doc = json.load(open(CASES))
+    probs, n = [], collections.Counter()
+    tables = {}
+
+    def table(season, name):
+        if (season, name) not in tables:
+            t = pd.read_pickle(os.path.join(SZ.OUT, season, name + ".pkl"))
+            tables[(season, name)] = t.assign(gid=t.gid.astype(str))
+        return tables[(season, name)]
+
+    def row(c, kind):
+        P = table(c["season"], "pg")
+        r = P[(P.gid == str(c["gid"])) & (P.eid.astype(str) == str(c["eid"]))]
         if len(r) != 1:
-            probs.append(f"case {c['name']} {c['gid']}: {len(r)} rows")
-            continue
-        r = r.iloc[0]
-        for k, want in c["counts"].items():
-            have = float(r.get("c_" + k, 0) or 0) + float(r.get("g_" + k, 0) or 0)
-            n += 1
-            if abs(have - want) > 1e-9:
-                probs.append(f"case {c['name']} game {c['gid']}: {k} is {have:g}, counted by hand {want}")
-    return probs, {"case_values": n}
+            probs.append(f"{kind} case {c['name']} {c['gid']}: {len(r)} rows")
+            return None
+        return r.iloc[0]
+
+    def hold(kind, c, k, have, want):
+        n[kind] += 1
+        if have is None or abs(float(have) - want) > 1e-9:
+            probs.append(f"{kind} case {c['name']} game {c['gid']}: {k} is {have}, counted by hand {want}")
+
+    for c in (x for x in doc["cases"] if x["season"] in seasons):
+        r = row(c, "shot")
+        for k, want in (c["counts"].items() if r is not None else ()):
+            hold("case_values", c, k, float(r.get("c_" + k, 0) or 0) + float(r.get("g_" + k, 0) or 0), want)
+    for c in (x for x in doc["on_court"] if x["season"] in seasons):
+        r = row(c, "on-court")
+        for k, want in (c["counts"].items() if r is not None else ()):          # t_fga in and out of garbage time
+            hold("court_values", c, k, float(r[k]) + float(r[k[0] + "g" + k[1:]]), want)
+    for c in (x for x in doc["rim_off"] if x["season"] in seasons):
+        S, Q = table(c["season"], "shots"), table(c["season"], "poss")
+        Q = Q[(Q.gid == str(c["gid"])) & (Q.team.astype(str) == str(c["opp"]))]
+        fga = tries = makes = 0
+        for sh in S[(S.gid == str(c["gid"])) & (S.team.astype(str) == str(c["opp"]))].itertuples():
+            held = [q for q in Q[Q.period == sh.period].itertuples() if q.start >= sh.clock and q.end <= sh.clock]
+            if held and str(c["eid"]) not in [str(e) for e in [q for q in held if q.start == min(h.start for h in held)][-1].dfive]:
+                fga, tries, makes = fga + 1, tries + (sh.zone == "rim"), makes + (sh.zone == "rim" and sh.made)
+        for k, have in (("fga", fga), ("rim_a", tries), ("rim_m", makes)):
+            hold("rim_values", c, k, have, c["off"][k])
+    for c in (x for x in doc["shot_clock"] if x["season"] in seasons):
+        S = table(c["season"], "shots")
+        S = S[(S.gid == str(c["gid"])) & (S.period == c["period"])]
+        for at, want in c["seconds"].items():
+            m, sec = at.split(":")
+            q = S[(S.clock - (60 * int(m) + float(sec))).abs() < 0.05]
+            hold("clock_values", c, at, q.iloc[0].t_in if len(q) == 1 else None, want)
+    return probs, dict(n)
 
 
 PER70 = {"dunk70": "dunk_m", "pbm70": "pb_m", "trpts70": "tr_pts", "astrim70": "ast_rim", "ast3_70": "ast_three"}
@@ -440,6 +474,43 @@ def check_rimp_published(season, public):
     return probs, {"rimp_values": n, "rimp_differ": off}
 
 
+def check_pairs_published(season, public):
+    """Who assists whom, every team file: its pairs recounted from shots.pkl by plain loops (build.assist_pairs
+    builds them), each passer's pairs never more than his assists in those games."""
+    base, folder = os.path.join(SZ.OUT, season), os.path.join(public, "cbb", "t", season)
+    if not os.path.isdir(folder):
+        return [f"{season}: no published team files"], {}
+    G = pd.read_pickle(os.path.join(base, "games.pkl"))
+    ok = set(G[(G.non_d1 == 0) & G.pbp_ok].gid.astype(str))
+    PG = pd.read_pickle(os.path.join(base, "pg.pkl"))
+    team_of = {(str(g), str(e)): str(t) for g, e, t in zip(PG.gid, PG.eid, PG.team)}
+    pairs = {}
+    for sh in pd.read_pickle(os.path.join(base, "shots.pkl")).itertuples(index=False):
+        g, t = str(sh.gid), str(sh.team)
+        if g not in ok or sh.g or not sh.made or sh.ast is None or sh.eid is None or sh.ast != sh.ast:
+            continue
+        a, e = str(sh.ast), str(sh.eid)
+        if team_of.get((g, a)) == t and team_of.get((g, e)) == t:
+            n, pts = pairs.setdefault(t, {}).get((a, e), (0, 0))
+            pairs[t][(a, e)] = (n + 1, pts + (3 if sh.three else 2))
+    probs, teams, n = [], 0, 0
+    for f in sorted(os.listdir(folder)):
+        with gzip.open(os.path.join(folder, f), "rt") as fh:
+            doc = json.load(fh)
+        t, ros = str(doc["team"]), [str(r[0]) for r in doc["roster"]]
+        want = {k: v for k, v in pairs.get(t, {}).items() if k[0] in ros and k[1] in ros}
+        if doc.get("assists") is None:
+            probs.append(f"{season}: team {t} has no assist pairs")
+            continue
+        teams += 1
+        got = {(ros[a], ros[b]): (c, pts) for a, b, c, pts in doc["assists"]}
+        n += len(got)
+        top = sorted((v for v in want.values()), reverse=True)[:15]
+        if any(want.get(k) != v for k, v in got.items()) or sorted(got.values(), reverse=True) != top:
+            probs.append(f"{season}: team {t}'s assist pairs differ from its shots")
+    return probs, {"pair_teams": teams, "pairs": n}
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("mode", nargs="?", default="check", choices=("check", "tables", "gate", "cases"))
@@ -466,6 +537,9 @@ def main(argv):
                 p += q
                 f.update(g)
                 q, g = check_rimp_published(s, a.public)
+                p += q
+                f.update(g)
+                q, g = check_pairs_published(s, a.public)
                 p += q
                 f.update(g)
             print(s, json.dumps(f))

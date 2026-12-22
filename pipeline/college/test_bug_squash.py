@@ -130,7 +130,7 @@ class B58(unittest.TestCase):
         g = {"gid": "t", "home": "A", "away": "B", "non_d1": [], "plays": P, "season": "2026-27",
              "teams": {"A": {"id": "A", "abbr": "A", "score": h}, "B": {"id": "B", "abbr": "B", "score": a}},
              "players": [dict(box, eid=f"{t}1", name=t, team=t, starter=True, dnp=False, min=40.0) for t in ("A", "B")]}
-        r = R.rebuild_game(g)
+        r = self.r = R.rebuild_game(g)
         log = [(x[0], x[6]) for x in r["poss"]]
         n = {t["team"]: t["poss"] for t in r["team"]}
         pts = {t: sum(p for tm, p in log if tm == t) for t in ("A", "B")}
@@ -211,6 +211,43 @@ class B58(unittest.TestCase):
         self.assertTrue(AO.check_possession_log("2026-27", G2, {}, True))
         self.assertTrue(AO.check_possession_log("2026-27", G(cols=False), {}, True))     # the refresh needs the columns
         self.assertEqual(AO.check_possession_log("2024-25", G(cols=False), {}, False), [])  # an old season's tables, outside the refresh
+
+
+class ShotClock(unittest.TestCase):
+    """CBB Savant 1.7.0, Dec 21 2026: each shot's seconds into the shot clock (t_in, behind the late-clock stats and
+    the play-context clock split) after a miss that goes out of bounds. ESPN logs only a dead-ball team rebound."""
+
+    game = B58.game
+
+    def t_in(self, plays, score=(0, 0)):
+        self.game(plays, score)
+        return [s["t_in"] for s in self.r["shots"]]
+
+    def test_the_other_teams_ball(self):
+        # Purdue v Penn State, Jan 10 2026: Cox misses at 18:58, Penn State ball at 18:56, Rice's three at 18:33 (it read 0)
+        self.assertEqual(self.t_in([(1138, "A", "558", "A1 misses 23-foot three point jumper", 0), (1136, "B", "449", "B Deadball Team Rebound.", 0),
+                                    (1113, "B", "558", "B1 makes 25-foot three point jumper", 1)], (0, 3))[1], 23.0)
+
+    def test_the_offense_keeps_it(self):
+        self.assertEqual(self.t_in([(1100, "B", "558", "B1 misses jumper", 0), (1098, "A", "587", "A1 Defensive Rebound.", 0),
+                                    (1075, "A", "558", "A1 misses jumper", 0), (1073, "A", "449", "A Deadball Team Rebound.", 0),
+                                    (1066, "A", "572", "A1 misses layup", 0)])[1:], [23.0, 7.0])
+
+    def test_a_block_out_of_bounds_does_not_reset_it(self):
+        self.assertEqual(self.t_in([(1100, "B", "558", "B1 misses jumper", 0), (1098, "A", "587", "A1 Defensive Rebound.", 0),
+                                    (1080, "A", "572", "A1 misses layup", 0), (1080, "B", "618", "B1 Block.", 0),
+                                    (1079, "A", "449", "A Deadball Team Rebound.", 0), (1074, "A", "558", "A1 misses jumper", 0)])[1:], [18.0, 24.0])
+
+    def test_between_free_throws_it_means_nothing(self):
+        self.assertEqual(self.t_in([(1100, "B", "558", "B1 misses jumper", 0), (1098, "A", "587", "A1 Defensive Rebound.", 0),
+                                    (1090, "B", "519", "Foul on B1.", 0), (1090, "A", "540", "A1 misses free throw 1 of 2", 0),
+                                    (1090, "A", "449", "A Deadball Team Rebound.", 0), (1090, "A", "540", "A1 misses free throw 2 of 2", 0),
+                                    (1088, "B", "587", "B1 Defensive Rebound.", 0), (1080, "B", "558", "B1 misses jumper", 0)])[1], 8.0)
+
+    def test_no_logged_start_is_no_estimate(self):
+        # the feed lost how B got the ball: not tracked, never 0 seconds in
+        self.assertEqual(self.t_in([(1100, "A", "558", "A1 misses jumper", 0), (1080, "B", "558", "B1 misses jumper", 0),
+                                    (1078, "B", "586", "B1 Offensive Rebound.", 0), (1070, "B", "572", "B1 misses layup", 0)])[1:], [None, 8.0])
 
 
 class B60(unittest.TestCase):

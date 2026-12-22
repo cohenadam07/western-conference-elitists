@@ -18,7 +18,8 @@ in every place it leans on:
     of a trip is found by looking ahead along the clock (and, where the text names the shot, by it: B58)
   * one turnover type (598), and steals (607) and blocks (618) as their own events
   * substitutions are two events, one man each ("X subbing out", "Y subbing in")
-  * "Deadball Team Rebound" (449), which means nothing for possession
+  * "Deadball Team Rebound" (449), which means nothing for possession. After a miss it does say who got the
+    ball and when, so the shot-clock estimate (each shot's t_in) starts there; nothing else reads it
   * 20-minute halves, 5-minute overtimes, and nobody logged at the start of a half
 
 Possessions. A team's possession runs from when it gets the ball to a made basket, a defensive
@@ -87,6 +88,14 @@ FOUL_GAP = 5.0
 
 def period_length(p):
     return REG_SECONDS if p <= 2 else OT_SECONDS
+
+
+def since_reset(cur_p, clock):
+    """Seconds since the shot clock (as far as the feed shows it) started for the possession being logged, or None."""
+    if cur_p is None:
+        return None
+    t0 = cur_p.get("reset", cur_p["start"])
+    return None if t0 is None else round(t0 - clock, 1)
 
 
 def seconds_left_in_game(period, clock):
@@ -807,6 +816,8 @@ def _rebuild_game(g, need=None, reseed=True):
         off, open_, garbage, made_pending = None, False, False, None
         last_made = None                         # (team, scorer) of the basket that closed the last possession
         last_change, last_oreb = None, None      # (clock, team) of the last change of possession / offensive rebound
+        miss, dead = None, None                  # [team, blocked] of a live miss nobody has rebounded yet; (clock, team)
+                                                 # of the dead-ball rebound of one (t_in only: see DEADREB)
         stint = None
         cred = None                              # the stint the open possession's counts go to (its opening ten)
         run_at = {}                              # play index -> the stint on the floor at that play
@@ -860,7 +871,7 @@ def _rebuild_game(g, need=None, reseed=True):
             return s
 
         def start_poss(team, p, k=None):
-            nonlocal off, open_, garbage, cur_p, to_pending, to_by, cred, ft_open, ft_nofoul, mid_trip
+            nonlocal off, open_, garbage, cur_p, to_pending, to_by, cred, ft_open, ft_nofoul, mid_trip, dead
             off, open_ = team, True
             if p["tid"] == FT:
                 m = FT_OF.search(p["text"] or "")
@@ -893,6 +904,12 @@ def _rebuild_game(g, need=None, reseed=True):
             cur_p["clutch"] = int(cur_p["secs_left"] <= CLUTCH_SECONDS and abs(margin) <= CLUTCH_MARGIN)
             cur_p["ato_by"] = to_by
             to_pending, to_by = 0, None
+            if why == "other":
+                # The feed never logged how this one began, so its start is only its first play's clock, and a shot
+                # there read as 0 seconds in. The dead-ball rebound that gave the team the ball is the real start;
+                # without one there is no estimate (None), never a 0.
+                cur_p["reset"] = dead[0] if dead is not None and dead[1] == team else None
+            dead = None
 
         def tally(team, key, n=1.0):
             st = cred if cred is not None else stint
@@ -1081,10 +1098,11 @@ def _rebuild_game(g, need=None, reseed=True):
                     if cur_p is not None:
                         cur_p["made_at"] = clock
                 last_oreb = None
+                miss, dead = None if made else [team, False], None
                 shots.append({"eid": shooter, "team": team, "opp": other, "period": period, "clock": clock, "made": int(made),
                               "three": int(three), "x": x, "y": y, "dist": None if d is None else round(d, 1), "fam": fam, "zone": z,
                               "pb": int(pb), "tr": int(tr), "ast": ast if made else None, "g": int(garbage),
-                              "t_in": None if cur_p is None else round(cur_p.get("reset", cur_p["start"]) - clock, 1), "start": None if cur_p is None else cur_p["kind"],
+                              "t_in": since_reset(cur_p, clock), "start": None if cur_p is None else cur_p["kind"],
                               "ato": 0 if cur_p is None else cur_p["ato"], "ato_by": 0 if cur_p is None else ato_by(cur_p),
                               "clutch": 0 if cur_p is None else cur_p["clutch"]})
             elif tid == FT:
@@ -1115,6 +1133,7 @@ def _rebuild_game(g, need=None, reseed=True):
                         close(p)
                         last_change = None               # an inbound after a made free throw is not transition
                         why, why_at = "ft", clock
+                miss, dead = [team, False] if p["i"] in last_ft and not p["scoring"] and not is_tech else None, None
             elif tid == OREB:
                 count(team, "oreb")
                 if p["ath"]:
@@ -1124,6 +1143,7 @@ def _rebuild_game(g, need=None, reseed=True):
                     start_poss(team, p)
                 if cur_p is not None and cur_p["team"] == team:
                     cur_p["reset"] = clock                # the shot clock resets on an offensive rebound
+                miss, dead = None, None
             elif tid == DREB:
                 if off == other:
                     close(p)
@@ -1144,8 +1164,20 @@ def _rebuild_game(g, need=None, reseed=True):
                     cur = stint_for(on, garbage)
                     last_change = (clock, team)
                 last_oreb = None
+                miss, dead = None, None
             elif tid == DEADREB:
-                pass
+                # A miss that went out of bounds (or drew a whistle): whose ball it is now, and since when. For the
+                # shot-clock estimate only; possessions, on/off and every count are as they were. The offense
+                # keeping it is an offensive rebound, except off a block, where the shot clock runs on. Between free
+                # throws it means nothing, so only a live miss (a field goal, the last of a trip) counts. Until
+                # Dec 21 2026 the other team's next shot read 0 seconds in and the offense's ran on from the start:
+                # 7 shots in 1,000 with the starts the feed lost, found reading Purdue v Penn State (401825433) by hand.
+                if miss is not None and team in teams:
+                    if team != miss[0]:
+                        dead = (clock, team)
+                    elif not miss[1] and cur_p is not None and cur_p["team"] == team:
+                        cur_p["reset"] = clock
+                miss = None
             elif tid == TOV:
                 if off != team:
                     if off is not None:
@@ -1161,6 +1193,7 @@ def _rebuild_game(g, need=None, reseed=True):
                 close(p)
                 last_change = None                       # transition only if a steal follows at this clock
                 last_oreb = None
+                miss, dead = None, None
                 why, why_at = "tov", clock
             elif tid == STEAL:
                 if why == "tov" and why_at == clock:
@@ -1172,6 +1205,8 @@ def _rebuild_game(g, need=None, reseed=True):
                 if p["ath"]:
                     box(p["ath"][0], "stl")
             elif tid == BLOCK:
+                if miss is not None and team != miss[0]:
+                    miss[1] = True
                 count(team, "blk")
                 if p["ath"]:
                     box(p["ath"][0], "blk")
