@@ -11,7 +11,7 @@ Follow the `read-savant-numbers` rules for anything you report: pools, low sampl
 
 ## Workflow
 
-1. **Find the table.** `savant_sql` with `dictionary: {}` lists every table; `dictionary: {sport, table}` gives a table's columns, with definitions and data dates. Read a table's columns before writing SQL against it for the first time.
+1. **Find the table.** `savant_sql` with `dictionary: {}` lists every table; `dictionary: {sport, table}` gives a table's columns, with definitions and data dates. The player card tables (`nba.player_stats`, `nba.player_seasons`, `cbb.player_stats`, `cbb.player_seasons`) are for `savant_sql` only and may be listed apart from the rest. Read a table's columns before writing SQL against it for the first time.
 2. **Count before you compute.** Run a plain `COUNT(*)` with your filters first, so you know the sample the answer rests on.
 3. **Filter by season** on every query. Tables are `<sport>.<table>` with a `season` column; filtering it reads less and runs faster.
 4. **Guard the season filter.** Add a check column, `COUNT(DISTINCT season)`, and confirm it equals the number of seasons you meant. If it doesn't, the filter was dropped: rewrite the query more simply and run it again. For a window inside a season, add a date guard as well.
@@ -34,4 +34,14 @@ Follow the `read-savant-numbers` rules for anything you report: pools, low sampl
 - Use `NULLS LAST` when sorting descending; DuckDB puts NULLs first.
 - A stat with no row was not tracked. It is not zero.
 
-For basketball tables, joins and known gotchas, read `references/basketball.md`.
+## Designing a study
+
+1. **Write the question as a comparison** before any SQL: who, against whom, on what outcome, holding what equal.
+2. **Pick the unit.** Shots, games and player-seasons are not independent. Give `savant_analyze` a `cluster` (player, game or team-season) so the interval is honest.
+3. **Control for the obvious:** season, age or class, minutes, team strength, and in college the schedule. Compare a raw gap with the controlled one; if it shrinks a lot, the control was the story.
+4. **Hold something out.** Find it on some seasons, test it on others. For a projection, fit on past seasons and score on later ones against a plain baseline (last season's number). If it doesn't beat the baseline, use the baseline.
+5. **Count your tries.** If you screened 200 stats or players, say so, and expect about one in twenty to pass by luck.
+6. **Watch who is missing.** Year-to-year samples keep only players who kept a job. Joins drop players without both ids. Report how many rows fell out.
+7. **Report size before significance.** "Two extra points per 100, give or take three" beats "not significant".
+
+For basketball tables, joins and known gotchas, read `references/basketball.md`. For ready patterns (year-to-year repeatability, projections, transfers, college to the NBA, before and after), read `references/basketball-studies.md`. For what lasts in each league, use the `basketball-analyst` skill.
