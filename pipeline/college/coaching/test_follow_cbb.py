@@ -17,6 +17,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, "..")]
 import cts as CT  # noqa: E402
 import espn_cbb as E  # noqa: E402
 import games as GM  # noqa: E402
+import test_b420 as B420  # noqa: E402
 import tourney as TY  # noqa: E402
 
 BOX = dict(pts=70.0, fgm=25.0, fga=60.0, fg3m=5.0, fg3a=15.0, ftm=15.0, fta=20.0, oreb=10.0, dreb=25.0, ast=12.0, tov=10.0, stl=5.0, blk=2.0, pf=15.0)
@@ -136,6 +137,20 @@ class MissedFinals(unittest.TestCase):
     def test_a_season_short_of_its_tournaments_stops(self):
         with self.assertRaises(SystemExit):
             self.run_(1)
+
+
+class BothTeamsBox(unittest.TestCase):
+    """B419: a box that lists both teams' men under each team, through this page's own reader. The game is test_b420.py's
+    made-up one (80-60, five men a side, 60 and 50 shots, no play-by-play)."""
+
+    def test_no_overtimes_and_one_teams_possessions(self):
+        summary = B420.game(B420.HOME + B420.AWAY, B420.HOME + B420.AWAY)
+        with mock.patch.object(GM.N, "load_game", lambda s, ev: B420.read(summary, B420.ROSTER)):
+            g = GM.parse("2019-20", None)[0]
+        self.assertEqual((g["ot"], g["pbp_ok"]), (0, False))                                # eight overtimes before
+        self.assertEqual({t: sorted(p[0] for p in g["players"] if p[1] == t) for t in ("H", "A")}, {"H": B420.HOME, "A": B420.AWAY})
+        self.assertEqual({t: x["box"]["pts"] for t, x in g["team"].items()}, {"H": 80, "A": 60})
+        self.assertEqual(CT.game_poss(g, "H"), 55.0)                                        # (60 + 50) / 2; 110 before
 
 
 class Tournaments(unittest.TestCase):
