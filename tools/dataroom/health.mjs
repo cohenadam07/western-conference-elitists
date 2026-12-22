@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tools/dataroom/health.mjs — does the basketball Data Room still add up?
+// tools/dataroom/health.mjs — does the Data Room still add up (basketball, and college football's play ids)?
 //
 //   node tools/dataroom/health.mjs                       the two newest seasons, files from the release
 //   node tools/dataroom/health.mjs --seasons 2010-11     any seasons
@@ -14,6 +14,7 @@
 //   hard  must hold, or the job fails (GitHub emails it): shots add up to the box score's attempts,
 //         no player-game twice, two teams a game, every game id once and the same games as the box
 //         scores (B10), assisted flags where built cover the made shots and add up to the assists (B51),
+//         college football's play ids are text and no two plays share one (B397),
 //         stints add up to the final score with five a side wherever the build says so (B48), college box
 //         points add up to the score
 //   soft  a ::warning:: with the number: known gaps we want to watch (blank columns in the season in
@@ -152,6 +153,17 @@ for (const season of pick('cbb')) {
   const [need] = await one(`SELECT count(*) FROM ${q(g)} WHERE non_d1 = 0 AND box_ok = 1`)
   add('cbb', season, 'both teams\' box score in D1 games', 'hard', both >= 0.99 * need, `${both} of ${need}`, '99%')
   void d1
+}
+
+// College football plays (B397, Dec 2026): ESPN's 18-digit play ids were stored as decimals, which rounds them, so two to
+// four plays of a game shared one id and nothing here looked. Every id is text, and no play is there twice.
+const cfbSeasons = seasonsOf('cfb.plays')
+for (const season of want ? cfbSeasons.filter((s) => want.includes(s)) : cfbSeasons.slice(-2)) {
+  const f = file('cfb', 'plays', season)
+  if (!f) { add('cfb', season, 'plays file', 'hard', false, 'missing', 'present'); continue }
+  const [rows, ids, type] = await one(`SELECT count(*), (SELECT count(*) FROM (SELECT DISTINCT game_id, play_id FROM ${q(f)})), (SELECT any_value(typeof(play_id)) FROM ${q(f)}) FROM ${q(f)}`)
+  add('cfb', season, 'every play has its own id', 'hard', rows === ids, `${rows} plays, ${ids} ids`, 'equal')
+  add('cfb', season, 'play ids are text', 'hard', type === 'VARCHAR', type, 'VARCHAR')
 }
 
 const hard = results.filter((r) => r.kind === 'hard' && !r.ok), soft = results.filter((r) => r.kind === 'soft' && !r.ok)
