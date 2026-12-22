@@ -3,14 +3,15 @@ one game in memory at a time (B402, Dec 2026).
 
     python3 pipeline/basketball/tools/recount_pbp.py ~/Basketball-Savant/espn-cache <out dir> 2025-26            # one season
     python3 pipeline/basketball/tools/recount_pbp.py ~/Basketball-Savant/espn-cache <out dir> 2025-26 2002-03    # all 24
-        [--expect tech,hang,flag,pf,g_5pf,g_q1_2pf] [--into-seed]
+        [--expect tech,hang,flag,pf,g_5pf,g_q1_2pf] [--games-moved 2019-20] [--into-seed]
 
 The same counts as tools/b43_from_cache.py (espn_history.py's loop, id map and output; the same games of the Mac's ESPN
 cache; any network read raises), which holds a whole season of games and the whole archive. This reads each game, counts
 it and lets it go. It sets the personal fouls in the plays beside the box score's for each man, writes to <out dir> and
 prints, against the seed, which counters moved and for how many men; with --expect, any other counter moving, or a man
-appearing or going, is an error. --into-seed copies the files over the seed and records the rules (seed_rules.write):
-only with every finished season counted and --expect met.
+appearing or going, is an error, but for the seasons --games-moved names, whose games themselves are other games (B423).
+--into-seed copies the files that moved over the seed and records the rules (seed_rules.write): only with every finished
+season counted and --expect met.
 """
 import argparse
 import datetime as dt
@@ -42,8 +43,8 @@ def names_only(o):
 
 
 def game_ids(cache_dir, season):
-    """The season's final regular-season games, in b43_from_cache's order (date, then id), through espn_history's June 30."""
-    end = min(S.season_dates(season)[1], dt.date(int(season[:4]) + 1, 6, 30), dt.date.today()).isoformat()
+    """The season's final regular-season games, in b43_from_cache's order (date, then id)."""
+    end = min(S.season_dates(season)[1], dt.date.today()).isoformat()
     index = json.load(open(os.path.join(cache_dir, "index.json")))
     return [g for d, g in sorted((v[0], g) for g, v in index.items() if v[0] <= end and v[1] in (2, None))]
 
@@ -99,6 +100,7 @@ def main(argv=None):
     ap.add_argument("first")
     ap.add_argument("last", nargs="?")
     ap.add_argument("--expect", default="")
+    ap.add_argument("--games-moved", default="")
     ap.add_argument("--into-seed", action="store_true")
     a = ap.parse_args(argv)
     S._get = _no_network
@@ -106,7 +108,7 @@ def main(argv=None):
     todo = [f"{y}-{str(y + 1)[2:]}" for y in range(int(a.first[:4]), int((a.last or a.first)[:4]) - 1, -1)]
     data = json.load(open(os.path.join(H.PUBLIC, "savant-data.json")), object_hook=names_only)["data"]
     os.makedirs(a.out, exist_ok=True)
-    bad = []
+    bad, changed = [], []
     for s in todo:
         t0 = time.time()
         new, n, miss, fouls, blank = season(s, os.path.join(os.path.expanduser(a.cache), s), data.get(s, {}).get("players", []))
@@ -117,7 +119,9 @@ def main(argv=None):
               f"personal fouls {sum(x for x, _ in fouls.values()):,.0f} in the plays, {sum(y for _, y in fouls.values()):,.0f} in the box, "
               f"the same for {sum(x == y for x, y in fouls.values())} of {len(fouls)} men ({len(blank)} games' box has none); "
               f"men moved: {dict(c.most_common()) or 'none'}" + (f"; only in one: {len(only)}" if only else ""), flush=True)
-        if a.expect and (set(c) - want or only):
+        if c or only:
+            changed.append(s)
+        if a.expect and (set(c) - want or only) and s not in a.games_moved.split(","):
             bad.append(s)
     if bad:
         print(f"something else moved in {', '.join(bad)}; the seed is untouched")
@@ -127,10 +131,10 @@ def main(argv=None):
         if sorted(todo) != have or not want:
             print("--into-seed needs every finished season and --expect; the seed is untouched")
             return 1
-        for s in todo:
+        for s in changed:
             shutil.copyfile(os.path.join(a.out, f"{s}.json"), os.path.join(SEED, f"{s}.json"))
         R.write("tools/recount_pbp.py", have, dt.date.today().isoformat())
-        print(f"seed/ext-pbp: {len(have)} seasons written, rules {R.fingerprint()} recorded")
+        print(f"seed/ext-pbp: {len(have)} seasons counted, {len(changed)} written ({', '.join(changed) or 'none moved'}), rules {R.fingerprint()} recorded")
     return 0
 
 
