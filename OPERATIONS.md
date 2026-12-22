@@ -109,6 +109,12 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   (`contracts/complete.py`). It may be a waived player whose remaining pay no source has reported, or a deal no
   source calls a minimum. The team's total is withheld until a source reports it. The light is amber at first and
   red from the third day (`RED_AFTER_DAYS`).
+- **NBA salary check.** Every night `contracts/outside_check.py` compares our salaries with Fanspo's 30 payroll pages. It is a
+  check, never a source: don't copy a Fanspo figure. "N to look up" (amber) names players whose gap has no reason on
+  file. Find a published report, then add it to `contracts/data/reported_splits.json` (yearly salaries) or
+  `reported_charges.json` (waived players); if ours is right, say why in `outside_known.json`. An entry stops applying by
+  itself once the lists change. Red means the salaries are over two days old, so the Mac's nightly refresh has stopped.
+  Spotrac and SalarySwish don't allow automated reading; leave them.
 
 - **RAPM (NBA Savant).** Every line starts "RAPM:" or "3-year RAPM". The fit for the season in progress failed one of its
   checks (`rapm_live.py`: too few games pass the play-by-play checks, the second calculation disagrees, or the code

@@ -194,10 +194,10 @@ test('by hand: Tatum, Siakam, Edwards, Jalen Green, Flagg', () => {
   d = at(1630224)
   assert.deepEqual([d.extension.signed_deemed, d.extension.window.opens], ['2024-10-01', '2026-10-01'])
   // Traded to New Orleans on December 3, 2026. Since the December 11 trade (Porter in; Murphy III, Poole out) its payroll is
-  // $195,285,956, $13,729,044 under the first apron: 36,251,166 + 13,729,044 is more than 125% + $250,000 = 45,563,957 (as
+  // $194,981,078 (Mathurin at his published $7,500,000, B449), $14,033,922 under the first apron: 36,251,166 + 14,033,922 is more than 125% + $250,000 = 45,563,957 (as
   // the engine truncates it), so that is the limit. Pins today's payroll, as Tatum's does.
   assert.deepEqual([d.extension.first_year.limit_140, d.extension.first_year.max_105, d.extension.first_year.tier], [50400000, 37800000, '30%'])
-  assert.equal(209015000 - d.team_line.team_salary, 13729044); takes(d, '$45,563,957')
+  assert.equal(209015000 - d.team_line.team_salary, 14033922); takes(d, '$45,563,957')
   // Flagg: drafted 2025, so the summer before his fourth season: noon ET, July 6, 2028. Dallas can take back the lesser of
   // 200% + $250,000 (29,284,960) and 100% + $7.5M grown with the cap, 7,500,000 x 164,961,000 / 136,021,000 = 9,095,692,
   // to the nearest thousand 9,096,000: 23,613,480, above 125% + $250,000 (18,396,850).

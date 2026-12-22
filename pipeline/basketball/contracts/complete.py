@@ -364,8 +364,11 @@ def run(contracts, prev, ctx):
     # a waived player's unknown charge stays open until a source or a hand answer settles it
     have = {(_key(e), e['team']) for e in list(reasons.values()) + extra}
     settled = owed | {(_key(c), c['team']) for c in contracts if not _missing(c)}
+    named = {(c['player'], c['team']) for c in contracts if not _missing(c)}     # by name too: the entry can hold another man's id (B452)
     for e in ctx['prev_incomplete']:
         k = (_key(e), e['team'])
+        if (e['player'], e['team']) in named:
+            continue
         if e['kind'] == 'left' and k not in have and k not in settled and not hand(e, e['team']):
             mv = ctx['moves'](e)
             st = standing(mv, e['team'])
