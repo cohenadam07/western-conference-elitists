@@ -1,0 +1,40 @@
+# NFL adjusted EPA: research (December 22, 2026)
+
+A mixed (ridge) model that splits each play's EPA between the player and everything around him.
+Research only: nothing here is wired into NFL Savant yet. Scripts use a scratch folder, `/tmp/w`, with `raw/` (nflverse
+releases as in `pipeline/football/fetch.sh`, participation and play-by-play as parquet) and `src/` (these files).
+
+## What is in the number
+Quarterbacks: `qb_epa` per dropback. Backs: `epa` per designed run. Regular season, 2013 on.
+Removed: defense faced (team-season, play-caller, the eleven on the field, coverage, rushers, box), situation (down, distance,
+field, score, clock, tempo, formation, personnel), weather, play design (play-action, screen, RPO, motion, trick), the
+receivers and the five linemen on the field, and for backs the quarterback. Each part is centred on the season average, so
+plain EPA plus the parts equals adjusted EPA exactly.
+Not removed: play-caller and leftover team effect (cannot be split from the quarterback), pressure, time to throw, depth, YAC.
+Dropped for no measurable effect: rest, travel, body clock, stadium, referee, tired defense, quarterback on the injury report.
+
+## Order
+`frame 2006 2026`, build the pass table, `pass2`, `talent`, `runrec run|rec`, `vcbg` (variance components), `recrate` (receivers rated without
+their quarterback), `olrate` (linemen rated on pressure), `pass4`, `regram`, `drop` + `score` (hold-out factor tests),
+`walk` + `ev` (year-to-year tests), `snaptest`, `final`, `xval`.
+
+## Results
+- Hold-out, 185,261 dropbacks, 2018-2026, R2 lost without each part (points of %): down/distance/field .265 (t 7.0), defense .098
+  (5.3), weather .022 (3.7), receivers .017 (2.4), play design .014 (2.7), coverage/blitz .013 (2.1), score/clock .012 (3.5),
+  box .009 (2.2), line .002 (0.3). Full model R2 1.0%.
+- Next year's plain EPA, plain vs adjusted: QBs 200+ dropbacks .403 vs .403 (264 pairs); QBs who moved, 100+ dropbacks, .22 vs .28 (66);
+  backs 100+ carries .187 vs .158 (300); backs who moved -.03 vs .09 (56). Mover groups are small and not conclusive.
+- Receivers (EPA per target): adjusting made it worse (.294 vs .241; movers .130 vs .034). Not used.
+- In season there is no participation file, so lineups come from snap shares: on 2025 that gives r = .9995, largest change .007.
+- Luck: replacing drops and interception-worthy throws with their averages helped slightly (year to year .431 to .480, 102 pairs, 2022 on);
+  replacing YAC with expected YAC hurt (.432 to .409, 517 pairs).
+- College (sportsdataverse, 2016-2026): defense plus situation .337 to .359, transfers .252 to .316 (118); removing the team as well
+  hurt (.261), because there are no lineups to separate a quarterback from his teammates.
+
+## Traps
+- Before 2023 the coverage label is blank on sacks and scrambles, so using it leaks the result. It is used from 2023 only.
+- A receiver's past EPA per target carries his quarterback. Use `recrate`, or a passer is docked for his own work.
+- Live 2026 plain EPA matches the site exactly. Past seasons on the site were built on older nflverse expected points and differ (median .013).
+
+## Before it ships
+A ledger row, a second calculation in different code, hand-checked cases, a refresh gate, and a decision on past seasons.
