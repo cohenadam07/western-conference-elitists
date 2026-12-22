@@ -251,7 +251,7 @@ function renderMVI(srow){
     const young = p.wa != null && p.wa <= 23; const r = 3 + Math.sqrt(p.gp) / 2;
     const tip = `<b>${playerLink(p.id, p.name)}</b><br>${p.mpg} minutes a game over ${p.gp} games · BPM ${p.bpm}${p.age ? ` · age ${p.age.toFixed(1)}` : ''}${p.exp != null ? ` · year ${p.exp + 1}` : ''}${p.arch ? `<br><span class="k">${esc(p.arch)}</span>` : ''}`;
     svg += `<circle class="hit" cx="${x(p.bpm)}" cy="${y(p.mpg)}" r="${r}" fill="${young ? '#BC3A2C' : '#22395A'}" opacity=".75"${tipAttr(tip)}></circle>`;
-    if (p.mpg >= 20 || young) svg += svgPlayer(p.id, x(p.bpm) + r + 2, y(p.mpg) + 3, last(p.name), 'font-size="9.5" fill="#5B6878" font-family="IBM Plex Sans"');
+    if (p.mpg >= 20 || young) svg += svgPlayer(p.id, x(p.bpm) + (x(p.bpm) > W - 90 ? -r - 3 : r + 2), y(p.mpg) + 3, last(p.name), (x(p.bpm) > W - 90 ? 'text-anchor="end" ' : '') + 'font-size="9.5" fill="#5B6878" font-family="IBM Plex Sans"');
   }
   svg += `<text x="${W/2}" y="${H-8}" font-size="10" fill="#8A95A3" text-anchor="middle">impact (BPM, as on his card)</text><text transform="translate(14 ${H/2}) rotate(-90)" font-size="10" fill="#8A95A3" text-anchor="middle">minutes per game</text></svg>`;
   const mv = srow.mvi || {}, ro = srow.rotation || {};
