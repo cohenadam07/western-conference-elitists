@@ -799,6 +799,17 @@ class Rates(unittest.TestCase):
         self.assertEqual([m[k] for k in ('slpm', 'sapm', 'diff', 'pace', 'kd15', 'td15', 'sub15', 'rev15')], [None] * 8)
 
 
+class Record(unittest.TestCase):
+    def test_a_no_contest_on_an_espn_card_is_in_the_record(self):                  # B294: Padilla and Hooper, Dec 12 2026
+        fights = {'old': {}, 'new': {'src': 'espn'}}
+        rows = [{'id': 'old', 'res': 'NC'}, {'id': 'new', 'res': 'NC'}]
+        rec = lambda **bio: build.pro_record(bio, rows, fights)   # noqa: E731
+        self.assertEqual(rec(rec=[18, 6, 1, 1], rec_src='espn'), [18, 6, 1, 2])    # ufcstats' count already has the old one
+        self.assertEqual(rec(rec=[18, 6, 1, 2]), [18, 6, 1, 2])                    # ufcstats' own record: complete
+        self.assertEqual(rec(rec=[8, 1, 0, None], rec_src='espn'), [8, 1, 0, None])
+        self.assertIsNone(rec(rec=None))
+
+
 class Freshness(unittest.TestCase):
     up = {'confirmed': '2026-12-10T13:00Z', 'espn_last_event': {'name': 'UFC Fight Night: Adesanya vs Kopylov', 'date': '2026-12-05'}}
 

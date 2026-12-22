@@ -377,6 +377,15 @@ def belt_days(reigns, latest):
 FNAME = {}
 
 
+def pro_record(bio, rows, fights):
+    """[W, L, D, NC]. ESPN's record has no no-contests, so a fighter on it keeps ufcstats' older count (espn_fights.py):
+    the no contests of his fights that came from ESPN are added. None (a debutant: not tracked) stays None."""
+    rec = bio.get('rec')
+    if not rec or bio.get('rec_src') != 'espn' or len(rec) < 4 or rec[3] is None:
+        return rec
+    return rec[:3] + [rec[3] + sum(1 for r in rows if r['res'] == 'NC' and fights[r['id']].get('src') == 'espn')]
+
+
 # ------------------------------------------------------------------ official rankings
 def _norm_name(s):
     import unicodedata
@@ -537,7 +546,7 @@ def main():
         entry = dict(
             id=pid, name=name, nick=bio.get('nick') or '', ht=bio.get('ht'), wt=bio.get('wt'),
             reach=bio.get('reach'), stance=bio.get('stance'), dob=bio.get('dob'),
-            rec=bio.get('rec'), h=heads.get(pid), last=last, first=rows[0]['date'],
+            rec=pro_record(bio, rows, fights), h=heads.get(pid), last=last, first=rows[0]['date'],
             **({'rec_src': bio['rec_src']} if bio.get('rec_src') else {}),
             active=last >= active_cut, age=age_at(bio.get('dob'), latest),
             w={}, log=[], belts=sorted(reigns.get(pid, []), key=lambda r: r['start']),
