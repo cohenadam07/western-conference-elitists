@@ -17,13 +17,17 @@ AVAIL = ("Availability: games he played / 82 for each of the last three seasons.
          "when an NBA team paid him that season (our salary data); if none did, he was out of the league and that season is left out.")
 
 
+# projections.py in_season(): (g x recent + 10 x preseason) / (g + 10) (B374)
+PRE_MIN = "which counts as 10 games: half the number after 10 games, a quarter after 30, never quite gone."
+
+
 def proj_stat(name, unit):
     return dict(
         what=f"Projected {name} per game: our best estimate of what he averages over the window you picked (rest of season by default).",
         formula=(f"Per-minute {unit} rate x projected minutes. Rate: his last three seasons weighted 5/4/3 by minutes, pulled toward his "
                  "position's average by that stat's settle point, then moved along an age curve fitted on past seasons. In season, his "
                  "games this year are blended in with the same settle point. Minutes: last three seasons' MPG, aged; in season, 60% "
-                 "his last 10 games + 40% his season, blended with the preseason number over his first 10 games."),
+                 "his last 10 games + 40% his season, blended with the preseason number, " + PRE_MIN),
         source=f"{PROJ} Inputs: {NBA} game logs, 2010-11 on.",
         sample=BACKTEST)
 
@@ -58,7 +62,7 @@ T = {
  "pj_method": dict(what="How the projections work: one model behind every Fantasy number, the projection panel on the card and the connector.",
      formula=("Marcel-style: last three seasons weighted 5/4/3 by minutes, regressed to position average by each stat's measured settle point, "
               "aged with curves fitted on prior seasons only. In season: blended with this season at the same settle point; minutes from "
-              "60% last 10 games + 40% season. Rookies: recent rookies' rates by position and minutes by draft slot (1-5: 26, 6-14: 19, "
+              "60% last 10 games + 40% season, blended with the preseason number, " + PRE_MIN + " Rookies: recent rookies' rates by position and minutes by draft slot (1-5: 26, 6-14: 19, "
               "15-30: 17, 31-60: 11, undrafted: 12)."),
      source=f"{PROJ} {NBA} game logs; injury designations from {SLEEPER}",
      sample=BACKTEST),

@@ -39,3 +39,15 @@ test('B371: a copied link keeps the salary filter', () => {
   assert.deepEqual([open(hash).salMin, open(hash).salMax], [5, 12.5])
   assert.deepEqual([open('#lb?s=2026-27&r=pts').salMin, open('#lb?s=2026-27&r=pts').salMax], [null, null])
 })
+
+test('B374: the text says the preseason minutes never drop out, as the formula has it', () => {
+  const py = readFileSync(new URL('../../pipeline/basketball/projections.py', import.meta.url), 'utf8')
+  assert.match(py, /mpg = \(g \* recent \+ MPG_K_GAMES \* pre\["mpg"\]\) \/ \(g \+ MPG_K_GAMES\)/)
+  const k = +py.match(/\nMPG_K_GAMES = ([\d.]+)/)[1]
+  assert.deepEqual([k / (10 + k), k / (30 + k)], [0.5, 0.25]) // the two shares the text names
+  for (const key of ['pj_method', 'pj_min', 'pj_pts']) {
+    const line = page.split('\n').find((l) => l.startsWith(` ${key}:`))
+    assert.match(line, /blended with the preseason number, which counts as 10 games: half the number after 10 games, a quarter after 30, never quite gone\./, key)
+    assert.doesNotMatch(line, /over his first 10 games/)
+  }
+})
