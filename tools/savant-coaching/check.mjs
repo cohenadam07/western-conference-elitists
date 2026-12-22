@@ -847,7 +847,7 @@ test('a profile says what the files hold and what the page draws, for every coac
       )
       // The record line, built from what the page's strip prints.
       const strp = strip(page.coach(row.name))
-      assert.ok(text.includes(`Regular season ${strp.get('RECORD')} (${strp.get('WIN %')}). Playoffs ${strp.get('PLAYOFFS')}; reached the playoffs in ${h.po} of ${h.seasons} season`), `${where}: the record line`)
+      assert.ok(text.includes(`Regular season ${strp.get('RECORD')} (${strp.get('WIN %')}). Playoffs ${strp.get('PLAYOFFS')}; ${h.po_n === 0 ? 'no finished season yet' : `reached the playoffs in ${h.po} of ${h.po_n ?? h.seasons} ${h.po_n == null ? 'season' : 'finished season'}`}`), `${where}: the record line`)
       assert.ok(text.includes(`Wins vs expected: ${strp.get('WINS VS EXPECTED')} `), `${where}: wins vs expected`)
 
       // Every ranked stat: the file's value and percentile, the page's printed value, the pool.
@@ -1062,6 +1062,20 @@ test('each part of a profile can be asked for alone, and every answer fits its s
   assert.equal(old.structured.play_calling, null)
 })
 
+test('B327: the connector leaves a season still being played out of the playoff rate, and says so', () => {
+  const cur = structuredClone(current)
+  const name = Object.keys(cur.coaches).find((n) => cur.coaches[n].career.seasons >= 4)
+  const car = cur.coaches[name].career
+  Object.assign(car, { po: car.seasons - 1, po_n: car.seasons - 1, porate: 100 })
+  const h = build(data, cur).profiles.people[name].hc
+  assert.deepEqual([h.po, h.po_n], [car.seasons - 1, car.seasons - 1])
+  assert.ok(api.reachedLine(h).includes(`reached the playoffs in ${h.po} of ${h.po_n} finished season`))
+  assert.ok(api.reachedLine({ ...h, po: 0, po_n: 0 }).includes('no finished season yet'))
+  // settled: the count is every season again, and is not sent
+  Object.assign(car, { po_n: car.seasons })
+  assert.equal(build(data, cur).profiles.people[name].hc.po_n, undefined)
+})
+
 test('the cautions that apply to one coach reach the answer', async () => {
   // Two men, one page: the answer does not pass the sum off as one career.
   const mora = await run(profile, { coach: 'Jim Mora' })
@@ -1090,7 +1104,9 @@ test('the cautions that apply to one coach reach the answer', async () => {
   const active = Object.entries(people).find(([, p]) => p.hc && p.hc.last === meta.current.season && p.hc.seasons === meta.rules.minSeasons)
   if (active) {
     const r = await run(profile, { coach: active[0], group: 'career' })
-    assert.match(r.text, /It still counts as one of his seasons: in the season count, in the playoff rate, and toward the 3-season line for ranking\./)
+    assert.match(r.text, active[1].hc.po_n == null
+      ? /It still counts as one of his seasons: in the season count, in the playoff rate, and toward the 3-season line for ranking\./
+      : /It still counts as one of his seasons: in the season count and toward the 3-season line for ranking, but not in the playoff rate until its playoff field is settled\./)
   }
 })
 
