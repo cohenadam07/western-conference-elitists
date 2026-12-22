@@ -136,7 +136,9 @@ test('the whole contract: the second calculation in Python, the parts, and the l
   const ext = await ask({ stat: 'extension', order: 'low' }); assert.ok(ext.stat.key === 'extnet' && ext.total === mine.filter((q) => players[q.id].ext != null).length && ext.players.every((p) => p.from > NOW), ext.text)
   const old = await ask({ stat: 'best contracts', season: '2015-16' }); assert.ok(old.bad && /surplus/.test(old.text), old.text)
   const card = await ask({ player: order.at(-1) }, 'nba_get_player_profile'); near(card.contract_value.whole_contract_worth_minus_pay, players[mine.find((q) => q.name === order.at(-1)).id].net, 1000, 'on his card'); assert.match(card.text, /His whole contract, through/)
-  const q = await ask({ dataset: 'nba_players', sort: { by: 'whole_contract', order: 'low' }, limit: 3 }, 'savant_query'); assert.ok(!q.bad && order.slice(-3).reverse().every((n) => q.text.includes(n)) && q.text.includes(G.MONEY.dealnet.not), q.text)
+  const q = await ask({ dataset: 'nba_players', sort: { by: 'whole_contract', order: 'low' }, limit: 3 }, 'savant_query'); assert.ok(!q.bad && q.rows.length === 3 && q.text.includes(G.MONEY.dealnet.not), q.text)
+  // players with enough minutes to qualify, so not always the list's own first three
+  for (const r of q.rows) near(r.whole_contract ?? r.fields?.whole_contract, players[mine.find((x) => x.name === r.name).id].net, 1000, r.name)
 })
 
 test('every number goes out with its meaning, and the words are the guide\'s', async () => {
