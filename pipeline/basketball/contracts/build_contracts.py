@@ -35,6 +35,8 @@ from releases import get  # noqa: E402
 import namematch  # noqa: E402
 import espn_dead_money  # noqa: E402
 import rookie_options  # noqa: E402
+import splits  # noqa: E402
+import charges  # noqa: E402
 import rulings  # noqa: E402
 import br_crosswalk  # noqa: E402
 import max_deals  # noqa: E402
@@ -617,7 +619,9 @@ def main():
             if a['espn_id'] in seen_espn:
                 continue
             espn_only.append(f"{a['name']} ({team})")
-            nba_id = matcher.find(a['name'], team) or moves.get(slug(a['name'])) or moves.get(slug(SUFFIX.sub('', a['name'])))
+            # the NBA's own record of his signing first: the roster match took Drew Peterson (CHI, his first day there) for
+            # Darryn Peterson, the only Peterson who had played this season (B452)
+            nba_id = moves.get(slug(a['name'])) or moves.get(slug(SUFFIX.sub('', a['name']))) or matcher.find(a['name'], team)
             if not nba_id:
                 unmatched.append(f"{a['name']} ({team}, ESPN {a['espn_id']})")
             sal = a['contract'].get('salary') or None
@@ -636,6 +640,14 @@ def main():
     rulings.apply(contracts, AS_OF, SEASON)
     for m in max_deals.apply(contracts, TH, SEASON):               # B448: maximums off a projected cap, trade bonuses
         print(f"maximum deals: {m['player']} ({m['team']}) {m['season']}: {m['was']:,} -> {m['now']:,} ({m['why']})")
+    for m in splits.apply(contracts, TH):                           # B449: published year-by-year salaries, maximums on the newest cap
+        print(f"published salaries: {m['player']} ({m['team']}) {m['season']}: {m['was']:,} -> {m['now']:,} ({m['why']})")
+    for m in splits.later_seasons(contracts):
+        print(f"later seasons added: {m['player']} ({m['team']}): {', '.join(m['seasons'])}")
+    for m in charges.apply(contracts, AS_OF):                        # B451: waived players' charges, contracts that ended
+        print(f"reported charges: {m['player']} ({m['team']}): {m['was'] or 0:,} -> {m['now']:,}")
+    guessed = splits.estimated(contracts, AS_OF)
+    print(f"yearly split only estimated: {len(guessed)} ({', '.join(guessed)})")
     options_rep = declined_options(contracts, raw)
     ESPN_DEAD.extend(espn_dead_money.apply(contracts))
     switch_status()
