@@ -10,7 +10,8 @@ ESTIMATE = re.compile(r'\bestimate', re.I)
 
 def tax_bill(rl, team, tax_owed):
     """A team-season's tax bill as GM Savant shows it (tax_paid; B40): the published bill where reported_taxpayers.json
-    has one ('reported', or 'reported (estimate)' where its basis says estimate: 2018-19, 2023-24), else the bill
+    has one ('reported', or 'reported (estimate)' where its basis says estimate, 2023-24 on, or the season's estimates
+    name the team, 2009-10 and 2010-11), else the bill
     computed from the CBA at the share the league charged that season (2019-20: 85.4%) ('computed'). (None, None)
     with neither. tax_owed stays the CBA computation.
     B66: a team the season's complete list does not name paid no tax, so a computed bill for it is shown as 0 ('reported
@@ -19,7 +20,8 @@ def tax_bill(rl, team, tax_owed):
     ESPN's Bobby Marks had it $1.4M over before the Theis trade and under after, and it paid none."""
     bill = (rl.get('bills') or {}).get(team)
     if bill is not None:
-        return bill, 'reported (estimate)' if ESTIMATE.search(rl.get('basis') or '') else 'reported'
+        guess = team in rl['estimates'] if 'estimates' in rl else ESTIMATE.search(rl.get('basis') or '')      # estimates: only these teams
+        return bill, 'reported (estimate)' if guess else 'reported'
     if tax_owed is None:
         return None, None
     if tax_owed and rl.get('complete_list') and team not in rl.get('teams', ()):

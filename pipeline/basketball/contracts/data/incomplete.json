@@ -15,30 +15,6 @@
  "carried": [],
  "left": [],
  "teams": {
-  "CHI": [
-   {
-    "short": "waived Jul 1, what he is still owed not yet reported",
-    "player": "Drew Peterson",
-    "nba_id": 1643408,
-    "br_id": null,
-    "team": "CHI",
-    "kind": "left",
-    "reason": "now with UTA 2026-07-01, and no source says what CHI still owes him",
-    "since": "2026-12-13",
-    "days": 8
-   },
-   {
-    "short": "waived Nov 23, what he is still owed not yet reported",
-    "player": "Orlando Robinson",
-    "nba_id": 1631115,
-    "br_id": null,
-    "team": "CHI",
-    "kind": "left",
-    "reason": "waived 2026-11-23, and no source says what CHI still owes him",
-    "since": "2026-11-29",
-    "days": 22
-   }
-  ],
   "IND": [
    {
     "short": "new deal, salary not yet reported",
@@ -51,21 +27,8 @@
     "since": "2026-12-20",
     "days": 1
    }
-  ],
-  "OKC": [
-   {
-    "short": "waived Nov 8, what he is still owed not yet reported",
-    "player": "Dalen Terry",
-    "nba_id": 1631207,
-    "br_id": "terryda01",
-    "team": "OKC",
-    "kind": "left",
-    "reason": "waived 2026-11-08 (rest of season deal signed 2026-11-04), and no source lists him or what is still owed",
-    "since": "2026-11-08",
-    "days": 43
-   }
   ]
  },
  "status": "failure",
- "line": "3 teams incomplete: CHI (Drew Peterson 8d, Orlando Robinson 22d); IND (Blake Wesley 1d); OKC (Dalen Terry 43d) | 1 filled, 0 carried forward"
+ "line": "1 team incomplete: IND (Blake Wesley 1d) | 1 filled, 0 carried forward"
 }

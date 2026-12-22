@@ -1,12 +1,12 @@
 """
 gm5_detail.py — the skill detail behind each spell, cut from the graded decisions and the ledger.
 
-  drafting     the drafting grade (against the consensus board where one exists, else the slot), hit rate, bust rate (a first-rounder under a quarter of his
-               slot's expectation), second-round finds, undrafted finds, and who he passed on (the best player taken
+  drafting     the drafting grade (against the slot), beside it the picks against the next five he could have taken, hit
+               rate, bust rate (a first-rounder under a quarter of his slot's expectation), second-round finds, undrafted finds, and who he passed on (the best player taken
                within the next ten picks, when better than his)
   trades       both grades; deadline (Jan 15 - Feb 28) / offseason (Jun 1 - Oct 15) / other; buying (more value this
                season in than out) vs selling; results against each partner
-  free agency  new signings split: stars (worth 300+ points at the time) and role players
+  free agency  new signings split: stars (projected for 300+ points over ten seasons the day he signed) and role players
   role players two-way, 10-day and Exhibit 10 signings, second-round picks, undrafted signings: how they turned out
   development  players beating the projection made when he got them, over the seasons he had them (shared with the
                coach, and labeled so)
@@ -30,6 +30,11 @@ SN = GR.SN
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
 D = gm5.D
 ROWS = {(r['id'], r['y']): r for r in GR.ROWS}
+
+
+def star(d):
+    """A signing of a player projected for 300 or more points over his next ten seasons, wherever he would play them."""
+    return d['at_time'] is not None and GR.pv_total(d['asset'], d['agreed'], GR.season_of(d['agreed']))[0] >= 300
 
 
 def decisions_of(sp):
@@ -104,7 +109,7 @@ def costs_of(sp):
 
 def draft_style(dr):
     """Board picks only (drafts with two or more boards): how often and how far he left the consensus board, how those
-    picks did against the player he passed on, and fit against talent (inferred from roster needs)."""
+    picks did against the next five on the board, and fit against talent (inferred from roster needs)."""
     b = [(d, w) for d, w in dr if d.get('style')]
     if not b:
         return None
@@ -113,13 +118,13 @@ def draft_style(dr):
         xs = [(d, w) for d, w in b if d['style']['fit_class'] == name]
         played = [d['style']['minutes_for_team'] / d['style']['minutes_seasons'] for d, w in xs if d['style']['minutes_seasons']]
         done = [d['turned_out_slot'] for d, w in xs if d['turned_out_slot'] is not None]
-        return {'n': len(xs), 'value_vs_best_available': round(sum((d['turned_out'] or 0) * w for d, w in xs), 1),
+        return {'n': len(xs), 'value_vs_field': round(sum((d.get('turned_out_field') or 0) * w for d, w in xs), 1),
                 'value_over_slot': round(float(np.mean(done)), 1) if done else None,
                 'minutes_per_season_for_team': round(float(np.mean(played))) if played else None}
     return {'board_picks': len(b), 'deviations': len(dev), 'deviation_rate': round(len(dev) / len(b), 3),
             'mean_reach': round(float(np.mean([d['style']['reach'] for d, w in dev])), 1) if dev else None,
             'hit_rate': round(float(np.mean([d['style']['hit'] for d, w in dev if d['style']['hit'] is not None])), 3) if any(d['style']['hit'] is not None for d, w in dev) else None,
-            'deviation_value': round(sum((d['turned_out'] or 0) * w for d, w in dev), 1),
+            'deviation_value': round(sum((d.get('turned_out_field') or 0) * w for d, w in dev), 1),
             'deviation_value_at_time': round(sum((d['at_time'] or 0) * w for d, w in dev), 1),
             'talent': cls('talent'), 'fit': cls('fit'), 'other': cls('other'), 'fit_label': 'inferred from roster needs'}
 
@@ -260,7 +265,8 @@ def detail(sp):
         'person_id': sp['person_id'], 'person': sp['person'], 'team': sp['team'], 'start': sp['start'], 'end': sp['end'],
         'drafting': {'picks': len(dr), 'board_picks': sum(1 for d, w in dr if d.get('grade_basis') == 'consensus'), 'over_slot': round(sum(d['turned_out'] * w for d, w in drg), 1),
                      'too_early': len(dr) - len(drg),
-                     'over_slot_only': round(sum(d['turned_out_slot'] * w for d, w in drg), 1),
+                     'over_field': round(sum(d['turned_out_field'] * w for d, w in drg if d.get('turned_out_field') is not None), 1),
+                     'field_picks': sum(1 for d, w in drg if d.get('turned_out_field') is not None),
                      'hit_rate': round(np.mean([d['turned_out'] > 0 for d, w in drg]), 3) if drg else None,
                      'bust_rate': round(np.mean([d['outcome'] < 0.25 * d['slot_expected'] for d, w in drg if d['round'] == 1]), 3) if any(d['round'] == 1 for d, w in drg) else None,
                      'second_round_finds': round(sum(max(0, d['turned_out']) * w for d, w in drg if d['round'] == 2), 1),
@@ -273,8 +279,8 @@ def detail(sp):
                    'best_partner': max(((k, round(v, 1)) for k, v in partners.items()), key=lambda x: (x[1], x[0])) if partners else None,
                    'worst_partner': min(((k, round(v, 1)) for k, v in partners.items()), key=lambda x: (x[1], x[0])) if partners else None,
                    'risk_sd_at_time': round(float(np.std(at_)), 1) if len(at_ := [d['at_time'] for d, w in tr if d['at_time'] is not None]) > 2 else None},
-        'free_agency': {'stars': round(sum(d['turned_out'] * w for d, w in sg if (d['at_time'] or 0) >= 300), 1),
-                        'role': round(sum(d['turned_out'] * w for d, w in sg if (d['at_time'] or 0) < 300), 1), 'value_per_dollar': 'pending the Contract tab'},
+        'free_agency': {'stars': round(sum(d['turned_out'] * w for d, w in sg if star(d)), 1),
+                        'role': round(sum(d['turned_out'] * w for d, w in sg if not star(d)), 1), 'value_per_dollar': 'pending the Contract tab'},
         'role_players': round(sum(d['turned_out'] * w for d, w in sg if d.get('contract') in ('two-way', '10-day', 'exhibit 10'))
                               + sum(d['turned_out'] * w for d, w in drg if d['round'] == 2), 1),
         're_signing': round(sum(d['turned_out'] * w for d, w in decs if d['type'] in ('re-signing', 'extension')), 1),
