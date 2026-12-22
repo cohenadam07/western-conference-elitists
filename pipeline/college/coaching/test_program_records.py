@@ -74,5 +74,43 @@ class DashesWrittenAsEntities(unittest.TestCase):
         self.assertEqual(W._people('Henry "Pete" Shands (1899–1983)')[0][0], 'Henry "Pete" Shands (1899–1983)')
 
 
+class ThePagesDisagree(unittest.TestCase):
+    """B337: Duke's 1991-92 is 38-2 on its list of seasons and 34-2 on its program article and in Mike Krzyzewski's own."""
+    LIST, ARTICLE = "List of Duke Blue Devils men's basketball seasons", "Duke Blue Devils men's basketball"
+
+    def pages(self, own="34–2"):
+        page = lambda rec: "{{CBB Yearly Record Start|type=team}}\n" + entry("1991–92", "[[Mike Krzyzewski]]", rec) + "{{CBB Yearly Record End}}"
+        return {self.LIST: page("38–2"), self.ARTICLE: page("34–2"),
+                "Mike Krzyzewski": "{{Infobox college coach\n| name = Mike Krzyzewski\n| coach_years1 = 1980–2022\n| coach_team1 = [[Duke Blue Devils men's basketball|Duke]]\n}}\n"
+                                   "{{CBB Yearly Record Start|type=coach}}\n" + entry("1991–92", "Duke", own) + "{{CBB Yearly Record End}}"}
+
+    def read(self, pages):
+        """programs.json and coaches.json from these pages, then load()'s rule on the row the registry has."""
+        import registry as RG
+        get = lambda t: {"requested": t, "resolved": t, "wikitext": pages[t]} if t in pages else None
+        was = W.cached_title, W.program_article, W.season_titles
+        W.cached_title, W.program_article, W.season_titles = get, lambda t: (self.ARTICLE, get(self.ARTICLE)), lambda: {}
+        try:
+            P = W.parse_programs({"150": dict(name="Duke", full="Duke Blue Devils")})
+            BIO = W.parse_coaches(P)
+        finally:
+            W.cached_title, W.program_article, W.season_titles = was
+        x = P["150"]["seasons"][0]
+        reg = dict(coaches={"mike-krzyzewski": dict(id="mike-krzyzewski", name="Mike Krzyzewski", wiki="Mike Krzyzewski", wiki_url="own")},
+                   seasons={"150|1991-92": [dict(name=x["coach"], coach="mike-krzyzewski", w=x["w"], l=x["l"], src=[x["source_url"]])]})
+        self.assertEqual((x["w"], x["l"]), (38, 2))
+        RG.article_tie(reg, BIO, P)
+        return reg["seasons"]["150|1991-92"][0]
+
+    def test_the_mans_own_article_breaks_the_tie(self):
+        r = self.read(self.pages())
+        self.assertEqual((r["w"], r["l"]), (34, 2))
+        self.assertIn("own", r["src"])
+
+    def test_an_article_that_backs_neither_page_moves_nothing(self):
+        r = self.read(self.pages(own="35–2"))                  # made up
+        self.assertEqual((r["w"], r["l"]), (38, 2))
+
+
 if __name__ == "__main__":
     unittest.main()

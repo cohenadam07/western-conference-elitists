@@ -1676,6 +1676,37 @@ def group_articles(reg, progs):
     return done
 
 
+def article_record(b, season):
+    """A coach's own article's (w, l) for a season (wiki.article_records), or None when it gives none or more than one."""
+    own = [tuple(x[2:]) for x in (b or {}).get("records") or [] if x[0] == season]
+    return own[0] if len(own) == 1 else None
+
+
+def article_tie(reg, bio, progs):
+    """B337: a program's own pages can give one season two records. "List of Duke Blue Devils men's basketball seasons"
+    has 1991-92 at 38-2, the program's article 34-2, and the list was read first, so Mike Krzyzewski's career carried
+    four wins he does not have. The man's own article breaks the tie: when it gives the season the other page's record,
+    that is the record. Only a season with one man, no games on file and a record from the program's pages.
+    -> [team|season]"""
+    done = []
+    for t, p in sorted((progs or {}).items()):
+        for x in p.get("seasons") or []:
+            k = f"{t}|{x.get('season')}"
+            rows = reg["seasons"].get(k) or []
+            if not x.get("also") or len(rows) != 1 or rows[0].get("games") or (rows[0].get("w"), rows[0].get("l")) != (x["w"], x["l"]):
+                continue
+            c = reg["coaches"].get(rows[0]["coach"]) or {}
+            if nkey(x["coach"]) != nkey(rows[0].get("name")) or not c.get("wiki"):
+                continue
+            own = article_record(bio.get(c["wiki"].split("#")[0]), x["season"])
+            page = next((u for w, l, u in x["also"] if (w, l) == own), None)
+            if page:
+                rows[0].update(w=own[0], l=own[1], src=list(dict.fromkeys([page, c.get("wiki_url") or page] + (rows[0].get("src") or []))))
+                done.append(k)
+    reg["article_tie"] = done
+    return done
+
+
 TEAM_ARTICLE = re.compile(r"/\d{4}%E2%80%93\d{2}_[^/]*_team$")     # a one-season article, "2011–12_Missouri_Tigers_..._team"
 
 
@@ -1990,6 +2021,7 @@ def load():
     group_articles(reg, progs)
     shared_lines(reg, progs)
     short_games(reg, progs)
+    article_tie(reg, bio, progs)
     who_follows(reg)
     title_suffix(reg)
     renames(reg)

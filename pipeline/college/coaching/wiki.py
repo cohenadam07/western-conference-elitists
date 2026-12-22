@@ -1156,6 +1156,7 @@ def parse_programs(P=None):
         # seasons lists first, then the program article, then the head-coach lists
         pages.sort(key=lambda p: (0 if "seasons" in p[0].lower() else 2 if "head coaches" in p[0].lower() else 1))
         by_how = {"yearly_record": {}, "table": {}}
+        said = {}                       # season -> what each page gives, one man and one record
         coach_list, bare = [], {}
         for pt, wt in pages:
             src = page_url(pt)
@@ -1172,6 +1173,8 @@ def parse_programs(P=None):
                     got.setdefault(r["season"], []).append(r)
                 for s, rs in got.items():
                     by_how[how].setdefault(s, rs)       # first page (by preference) to have the season wins
+                    if len(rs) == 1 and rs[0].get("w") is not None and rs[0].get("l") is not None:
+                        said.setdefault(s, []).append((clean_name(rs[0]["coach"]).lower(), rs[0]["w"], rs[0]["l"], src))
             coach_list.extend(cl + cr)
         # dedupe coach list
         cl2 = dedupe_lines(coach_list)
@@ -1192,6 +1195,15 @@ def parse_programs(P=None):
                 rs = [dict(rs[0], w=w_, l=l_, how="table", source_url=src_, coach_from="coach_list")]
             seasons.extend(one_row_per_coach(rs))
         seasons = table_records_check(seasons, cl2, exp)
+        nmen = {}
+        for r in seasons:
+            nmen[r["season"]] = nmen.get(r["season"], 0) + 1
+        for r in seasons:
+            # B337: another of the program's own pages gives the man's season another record: kept beside the one taken,
+            # for registry.article_tie to settle by the man's own article
+            also = [[w, l, u] for n, w, l, u in said.get(r["season"], []) if n == clean_name(r["coach"]).lower() and (w, l) != (r["w"], r["l"])]
+            if also and nmen[r["season"]] == 1 and r["w"] is not None:
+                r["also"] = also
         prose = [re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", strip_refs(wt)) for _, wt in pages]
         nseas = {}
         for r in seasons:
@@ -1277,6 +1289,20 @@ def pairs(kw, ykeys, tkeys):
     return out
 
 
+def article_records(wt):
+    """[[season, school, w, l]] from the season-by-season table of a coach's own article ({{CBB Yearly Record Entry}}),
+    as he has it: a season he coached part of gives his part, and one with two schools comes twice (B337)."""
+    out = []
+    for name, kw, pos, s, e in templates(wt):
+        if name.strip().lower() != "cbb yearly record entry":
+            continue
+        y, sure = season_of(kw.get("season", ""))
+        w, l = wl(kw.get("overall", ""))
+        if y and sure and w is not None:
+            out.append([y, plain(kw.get("name", "")), w, l])
+    return out
+
+
 def parse_bio(title, rec):
     wt = rec.get("wikitext") or ""
     box = None
@@ -1294,7 +1320,9 @@ def parse_bio(title, rec):
         lv = stint_level(c["team"])
         if lv:
             c["level"] = lv
-    return {"name": plain(box.get("name", "")) or rec.get("resolved") or title, "resolved_title": rec.get("resolved"), "born": birth(box),
+    own = article_records(wt)
+    return {**({"records": own} if own else {}),
+            "name": plain(box.get("name", "")) or rec.get("resolved") or title, "resolved_title": rec.get("resolved"), "born": birth(box),
             "birthplace": plain(box.get("birth_place", "")) or None, "stints": coach, "playing": play,
             "source_url": page_url(rec.get("resolved") or title)}
 
