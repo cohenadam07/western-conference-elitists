@@ -307,7 +307,7 @@ test('the rules that live inline in the page are still written the way the slice
     // Words the tools quote or lean on.
     ["' Bars use pre-draft college rate stats, shot-location and combine data — never NBA stats;", 'the sentence the profile quotes'],
     ['age:"Decimal age as of Feb 1,', 'the page\'s own account of the age figure'],
-    ["this prospect's team's national SOS rank (KenPom,", 'the page\'s account of strength of schedule'],
+    ["It is CBB Savant's own rank, from the average adjusted rating of the D1 teams the school played", 'the page\'s account of schedule strength'],
     ['Source varies by player here', 'the page\'s caution about BPM'],
   ]
   for (const [text, what] of pinned) assert.ok(html.includes(text), `${what} changed in draft-savant.html: re-read it, then update the slicer and this line`)
@@ -583,6 +583,24 @@ test('every card carries the season of the man at the school it names', () => {
     assert.equal(conf.get(k) ?? p.conference, p.conference, `${p.name}: ${k} is in two conferences`)
     conf.set(k, p.conference)
   }
+})
+
+test('schedule strength is one rank per school, and it is our own', () => {
+  const have = data.players.filter((p) => v(p, 'sos') != null)
+  assert.equal(have.length, 54)
+  const bySchool = new Map()
+  for (const p of have) {
+    assert.equal(bySchool.get(p.college) ?? v(p, 'sos'), v(p, 'sos'), `${p.college} has two schedule ranks (${p.name})`)
+    bySchool.set(p.college, v(p, 'sos'))
+    const x = college.find((c) => c.p === p)
+    const now = 1 + x.teams.filter((t) => t.sos > x.team.sos).length
+    // A CBB Savant rebuild can move a rank a few places before this file is rebuilt.
+    assert.ok(Math.abs(now - v(p, 'sos')) <= 10, `${p.name}: ${p.college} is ${now}th in CBB Savant, the card says ${v(p, 'sos')}`)
+    assert.equal(p.sos_asof, '2025-26 season')
+  }
+  assert.ok(bySchool.get('Illinois') < 30 && bySchool.get('Duke') < 40, 'two of the hardest schedules in the country')
+  assert.equal(out.meta.metrics.find((m) => m.key === 'sos').label, 'Schedule strength (CBB Savant rank)')
+  assert.ok(!/KenPom/i.test(html) && !/KenPom/i.test(data.note), 'the page still credits KenPom')
 })
 
 // ---- the tools -----------------------------------------------------------------------

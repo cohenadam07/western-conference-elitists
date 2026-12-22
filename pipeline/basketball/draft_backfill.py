@@ -109,7 +109,7 @@ def build_player(pick, year, tv, combine):
     m["weight"] = cell(cb.get("weight"), has_n=False)
     m["vert"] = cell(cb.get("vert"), has_n=False)
     m["age"] = {"v": decimal_age(iso, year), "n": None}
-    m["sos"] = {"v": None, "n": None}      # historical KenPom SOS rank not sourced -> hidden
+    m["sos"] = {"v": None, "n": None}      # schedule rank starts with the 2026 class (draft_from_cbb.py)
 
     line = {"ppg": st.get("ppg"), "rpg": st.get("rpg"),
             "apg": st.get("apg"), "tpg": None}

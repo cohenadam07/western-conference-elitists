@@ -394,7 +394,7 @@ export function buildDraftApi({ data, html }) {
       thin: 'True when his season is under thinBelow games; the page then warns of a reduced sample.',
       unconfirmed: 'Keys whose value the page tags "source unconfirmed".',
       torvik: 'Barttorvik\'s BPM, which the page prints under the labelled BPM when it has both.',
-      sosAsOf: 'The date the strength-of-schedule rank was taken.',
+      sosAsOf: 'The season the schedule-strength rank is for.',
     },
     class: {
       projected: 'True for the current class: the page shows its picks as projected.',

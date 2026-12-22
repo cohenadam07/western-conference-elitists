@@ -854,6 +854,23 @@
     "B356",
     "B357"
    ]
+  },
+  {
+   "id": "draft.sos (NBA Draft Savant): schedule strength",
+   "definition": "Where the prospect's school ranks in Division I by schedule, 1 being the hardest: the average adjusted rating of the Division I teams it played, College Basketball Savant's own rating. One value per school. Context only.",
+   "covers": "the 54 college men of the 2026 class, season 2025-26; blank for men who played elsewhere and for earlier classes",
+   "inputs": "public/cbb/teams/2025-26.json.gz (sos)",
+   "second_calc": "tools/savant-draft/check.mjs ranks the same team file with its own code and allows ten places, because a College Basketball Savant rebuild can move a rank",
+   "totals": "54 men, one value per school",
+   "cases": "Michigan 1, Purdue 4, Illinois 8, Duke 18",
+   "outside": "Not compared: the values it replaces were typed as KenPom's and gave teammates different ranks. KenPom is a paid source",
+   "gate": "npm run check:savant-draft",
+   "checks": [
+    "tools/savant-draft/check.mjs"
+   ],
+   "bugs": [
+    "B355"
+   ]
   }
   ]
 }

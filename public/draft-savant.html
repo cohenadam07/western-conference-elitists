@@ -114,6 +114,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .rl{min-width:0;grid-area:lab;cursor:pointer}
 .rl:hover .name{color:var(--navy)}
 .rl .name{font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctxrow .rl .name{white-space:normal}   /* the two context labels are long: wrap, never cut */
 .rl .tag{font-family:var(--mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin-top:2px}
 .track{position:relative;height:20px;background:var(--track);border-radius:6px;overflow:hidden;grid-area:bar}
 .tick{position:absolute;top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
@@ -209,6 +210,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .export-shell .sc-sub{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);border-bottom:1px solid var(--line);padding-bottom:4px;margin:11px 0 4px}
 .export-shell .sc-row{display:grid;grid-template-columns:150px 1fr 24px 62px;align-items:center;column-gap:10px;height:25px}
 .export-shell .sc-lab{font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.export-shell .sc-ctx .sc-row{height:auto;min-height:25px;padding:2px 0}
+.export-shell .sc-ctx .sc-lab{white-space:normal;line-height:1.15}
 .export-shell .sc-lab .diamond{color:var(--gold);font-size:9px;vertical-align:1px;margin-right:3px}
 .export-shell .sc-track{position:relative;height:9px;background:var(--track);border-radius:5px;overflow:hidden}
 .export-shell .sc-fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(20,26,32,.10)}
@@ -447,7 +450,7 @@ const CFG  = {
     },
     {
       "key": "sos",
-      "label": "Strength of schedule",
+      "label": "Schedule strength (CBB Savant rank)",
       "group": "ctx",
       "sub": "",
       "layer": "context",
@@ -831,7 +834,7 @@ function fmt(unit,v){
 }
 const EXPL={
  age:"Decimal age as of Feb 1, 2026 (not class year). Research on draft outcomes consistently finds age does enormous work: each extra year of age costs meaningful projected NBA value, and the youngest prospects become stars far more often than their draft-and-stat twins a year or two older. This bar is flipped so a long red bar still means good — younger.",
- sos:"Strength of schedule: this prospect's team's national SOS rank (KenPom, live figure — lower rank number means a tougher schedule). Shown as context, not folded into the composite grade — three teams is too thin a sample to trust a schedule-strength weight yet, but a tougher slate is a reason to trust the production more. This bar is flipped so a long red bar still means good — a harder schedule.",
+ sos:"Schedule strength: where his team's schedule ranks in Division I, 1st being the toughest of about 365. It is CBB Savant's own rank, from the average adjusted rating of the D1 teams the school played that season, so every man from one school has the same number. Shown as context, never as part of a grade: a tougher slate is a reason to trust the production more. A prospect who did not play college ball has none, and classes before 2026 are not filled in yet. This bar is flipped so a long red bar still means good: a harder schedule.",
  ts:"True Shooting Percentage. One number for scoring efficiency that folds in 2s, 3s, and free throws — points per shooting possession.",
  efg:"Effective FG%. Field-goal percentage adjusted so a 3 counts for the extra point it's worth.",
  ortg:"Offensive rating: points produced per 100 individual possessions used.",
