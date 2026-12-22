@@ -23,12 +23,14 @@ Garbage time is Bill James's safe lead at the start of each possession, in secon
 stay in totals and leave the default percentiles.
 """
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 PERIOD_S, OT_S = 600.0, 300.0
 SHOTS = {"fg2", "fg3"}
 ACTIONS = {"fg2", "fg3", "ft", "oreb", "dreb", "ast", "tov", "stl", "blk", "blkd", "foul", "fdrawn"}
 PF_KINDS = {"foul"}            # personal fouls on the box; technicals (foul_t) are not (measured, README)
+STUCK = 0.5                   # share of a game's shots with the very clock of another shot: over it, the clock has no seconds
+POSS_OFF = 0.10                # both teams' rebuilt possessions this far from the box formula's are not possessions
 BOXK = ("pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "dreb", "ast", "stl", "blk", "tov", "pf")
 
 
@@ -181,6 +183,17 @@ def box_minutes_defect(tmin):
     keeps it out of on/off, lineups and RAPM."""
     v = list(tmin.values())
     return not any(all(abs(m - 200.0 - 25.0 * k) <= 1.0 for m in v) for k in range(0, 6))
+
+
+def missing_minutes(on_floor, team_minutes):
+    """The minutes of a man the official box has doing something in no time at all. His time on the floor by the
+    play-by-play's substitutions, only if it fills the hole his missing line leaves: his team's box minutes plus his
+    come to 200 + 25 per overtime, within the minute the gate allows (Rubstavicius, EuroCup 2024-25 game 106:
+    173.3 + 26.7). Otherwise None, minutes unknown: a man with one stray event and no substitution would be read as
+    on the floor for whole quarters of a game he hardly saw."""
+    total = team_minutes + on_floor
+    fills = on_floor > 0 and any(abs(total - 200.0 - 25.0 * k) <= 1.0 for k in range(0, 6))
+    return on_floor if fills else None
 
 
 def rebuild_game(g, zone_fn=None):
@@ -444,6 +457,8 @@ def rebuild_game(g, zone_fn=None):
     gate["poss"] = team_poss
     gate["poss_est"] = {t: round(est[t], 1) for t in teams}
     gate["poss_ratio"] = round(sum(team_poss.values()) / max(1.0, sum(est.values())), 4)
+    clocks = [p["clock"] for p in plays if p["clock"] is not None and p["kind"] in ACTIONS]
+    gate["clocked"], gate["whole_minutes"] = len(clocks), sum(1 for c in clocks if c % 60 == 0)
 
     # ---- stints: maximal runs of possessions with the same ten on the floor at the possession's FIRST
     # event. (Keyed on everyone who touched it, a substitution mid-possession made six or seven a side,
@@ -526,9 +541,11 @@ def rebuild_game(g, zone_fn=None):
             a["opp_3a"] += x["opp_3"][0]
             a["opp_3m"] += x["opp_3"][1]
     for eid, r in box.items():
-        if r["dnp"]:
+        if r["dnp"] and not r.get("no_minutes"):
             continue
         a = agg.get(eid, {})
+        if r["dnp"]:
+            r = dict(r, min=missing_minutes(on_secs.get(eid, 0.0) / 60.0, tmin[r["team"]]))
         row = {k: r[k] for k in ("eid", "name", "team", "starter", "min", "pts", "fgm", "fga", "fg3m", "fg3a",
                                  "ftm", "fta", "oreb", "dreb", "reb", "ast", "tov", "stl", "blk", "blka",
                                  "pf", "fd", "pm", "pir")}
@@ -539,6 +556,8 @@ def rebuild_game(g, zone_fn=None):
         for k in ("poss", "dposs", "on_pts", "on_pts_allowed", "g_poss", "g_dposs", "g_pts", "g_pts_allowed",
                   "opp_fta", "opp_ftm", "opp_3a", "opp_3m"):
             row[k] = a.get(k, 0.0)
+        if r["min"] is None:
+            row["poss"] = row["dposs"] = None
         gb = gbox.get(eid)
         row["gt"] = {k: v for k, v in gb.items() if v} if gb else {}
         row["g_secs"] = round(g_secs.get(eid, 0.0), 1)
@@ -562,7 +581,38 @@ def rebuild_game(g, zone_fn=None):
                           "team_tov": g.get("team_box", {}).get(t, {}).get("tov", 0)})
     plog = [{"team": x["team"], "start": x["start"], "period": x["period"], "t0": x["t0"], "t1": x["t1"],
              "pts": x["pts"], "garbage": x["garbage"], "margin": x["margin"]} for x in poss]
-    return {"rows": rows, "team": team_rows, "stints": st_rows, "shots": shots, "poss": plog, "gate": gate}
+    stuck_clock(shots, gate)
+    out = {"rows": rows, "team": team_rows, "stints": st_rows, "shots": shots, "poss": plog, "gate": gate}
+    if abs(gate["poss_ratio"] - 1) > POSS_OFF:
+        return poss_from_box(g, out)
+    return out
+
+
+def stuck_clock(shots, gate):
+    """Marks the shots of a game whose clock stands still between minutes (JT12_12: 10:59 on every play of a minute), as
+    well as the seasons of whole minutes: how long after a change of hands a shot came cannot be told. A sound game has
+    2 to 5% of its shots on the clock of another, a stuck one 50 to 100%."""
+    at = Counter((s["period"], s["clock"]) for s in shots if s.get("clock") is not None)
+    gate["same_clock"] = round(sum(n for n in at.values() if n > 1) / max(1, sum(at.values())), 3)
+    if gate["same_clock"] >= STUCK:
+        for s in shots:
+            s.update(no_seconds=True, since_change=None)
+
+
+def poss_from_box(g, r):
+    """A game whose play-by-play cannot be cut into possessions, with possessions from its box score, as every game
+    before play-by-play has them. Seen: the whole game's box lines filed under one minute (U2012_89), another game's
+    plays (JTV18_10), events out of order (JT08_2). Nothing that needs the order of plays is taken from it: no
+    garbage time, stint, transition or assisted shot. Its shot locations stay when its plays add up to its box."""
+    known = {x["eid"]: x["min"] for x in r["rows"]}
+    players = [dict(p, min=known[p["eid"]], dnp=False) if p.get("no_minutes") and known.get(p["eid"]) else p for p in g["players"]]
+    b = box_only(dict(g, players=players))
+    gate = r["gate"]
+    gate["poss_from_box"] = True
+    keep = gate["box_match"] >= 0.9 * gate["box_players"]
+    b.update(gate=gate, shots=[dict(s, no_order=True, garbage=False, since_change=None, after_oreb=False, poss_start=None, ast=None)
+                               for s in r["shots"]] if keep else [])
+    return b
 
 
 def box_only(g):
@@ -574,15 +624,18 @@ def box_only(g):
            + tb[t]["tov"] + g.get("team_box", {}).get(t, {}).get("tov", 0) for t in teams}
     rows = []
     for r in g["players"]:
-        if r["dnp"]:
+        if r["dnp"] and not r.get("no_minutes"):
             continue
+        if r["dnp"]:
+            r = dict(r, min=None)                    # he played; nothing says for how long
         t = r["team"]
-        share = r["min"] / max(1.0, tb[t]["min"] / 5.0)
+        share = (r["min"] or 0.0) / max(1.0, tb[t]["min"] / 5.0)
         row = {k: r[k] for k in ("eid", "name", "team", "starter", "min", "pts", "fgm", "fga", "fg3m", "fg3a",
                                  "ftm", "fta", "oreb", "dreb", "reb", "ast", "tov", "stl", "blk", "blka",
                                  "pf", "fd", "pm", "pir")}
-        row.update({"gid": g["gid"], "opp": other[t], "home": t == g["home"], "on_secs": r["min"] * 60,
-                    "poss": est[t] * share, "dposs": est[other[t]] * share, "on_pts": None, "on_pts_allowed": None,
+        row.update({"gid": g["gid"], "opp": other[t], "home": t == g["home"], "on_secs": (r["min"] or 0.0) * 60,
+                    "poss": None if r["min"] is None else est[t] * share,
+                    "dposs": None if r["min"] is None else est[other[t]] * share, "on_pts": None, "on_pts_allowed": None,
                     "g_poss": 0.0, "g_dposs": 0.0, "g_pts": 0.0, "g_pts_allowed": 0.0,
                     "opp_fta": 0.0, "opp_ftm": 0.0, "opp_3a": 0.0, "opp_3m": 0.0, "est_poss": True,
                     "gt": {}, "g_secs": 0.0})

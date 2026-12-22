@@ -1769,9 +1769,172 @@
         "B454: a trade or signing waited for the nightly refresh. moves.py starts one within hours. Fixed Dec 22, 2026",
         "B451: 13 waived-player charges or ended contracts were missing or wrong. Fixed Dec 22, 2026",
         "B452: Drew Peterson (CHI) was entered under Darryn Peterson's id (UTA), which kept Chicago's payroll marked incomplete. Fixed Dec 22, 2026",
-        "B453: after GM Savant 2.0.0's first refresh two of its checks could not find the season's game tables, so the light went red with the numbers right. Fixed Dec 22, 2026"
+        "B453: after GM Savant 2.0.0's first refresh two of its checks could not find the season's game tables, so the light went red with the numbers right. Fixed Dec 22, 2026",
+        "B455: the GM Savant page loaded the site menu's script and never placed the menu, so it had no header. Fixed Dec 22, 2026"
       ]
     },
+  {
+   "id": "intl.player_seasons.min, and Minutes on the International Savant page",
+   "definition": "Minutes the player was on the floor, as the official box has them, garbage time in. The minutes with garbage time out (min in the site files, min_no_garbage in the Data Room) are kept only to turn per-possession rates into per 40 minutes.",
+   "covers": "EuroLeague, EuroCup and Next Gen, every season; 2026-27 from the first refresh after the change",
+   "inputs": "the EuroLeague engine's box score, one file a game",
+   "second_calc": "check.mjs adds up each man's game logs and compares them with his season minutes (0.05 a game for rounding)",
+   "totals": "minutes with garbage time out are never more than the minutes played; games shown are the games in the log",
+   "cases": "Mantas Rubstavicius, EuroCup 2024-25 game 106: 26.7 minutes, 19 points, in check.mjs",
+   "outside": "euroleaguebasketball.net has Carlik Jones at 28.48 minutes a game in the EuroLeague in 2026-27, the garbage-time-in figure",
+   "gate": "npm run check:savant-intl",
+   "checks": [
+    "pipeline/intl/test_intl.py",
+    "tools/savant-intl/check.mjs"
+   ],
+   "bugs": [
+    "B302"
+   ]
+  },
+  {
+   "id": "intl.player_games: a player the box gives no minutes",
+   "definition": "A man the box has doing something (more than a foul) in no minutes played the game. His minutes are the play-by-play's when they fill the hole in his team's total to within a minute of 200 plus 25 for each overtime; otherwise they are null. The game counts in games and PIR a game, and in no rate. Minutes a game are over the games whose minutes are known, and a man with none known has no minutes listed.",
+   "covers": "64 lines in EuroLeague, EuroCup and Next Gen, 2000-01 on",
+   "inputs": "the box score and the play-by-play's substitutions",
+   "second_calc": "games and minutes on the card against the team file's game logs, in check.mjs",
+   "totals": "team minutes with his in: 200 plus 25 for each overtime",
+   "cases": "test_intl.py: EuroCup 2024-25 game 106 (found) and a Next Gen 2008-09 line 11 minutes over (left null)",
+   "outside": "none found for the minutes themselves",
+   "gate": "npm run check:savant-intl",
+   "checks": [
+    "pipeline/intl/test_intl.py",
+    "tools/savant-intl/check.mjs"
+   ],
+   "bugs": [
+    "B303"
+   ]
+  },
+  {
+   "id": "intl team records: w, l, d and luck (teams.json)",
+   "definition": "Wins, losses and draws by the final scores in the season's games list. A EuroCup two-leg tie can end a leg level: that is a draw, shown only for a team that has one. Luck is wins (a draw is half) less the wins its points scored and allowed predict (exponent 13.91).",
+   "covers": "every team-season of the three competitions; 2026-27 from the first refresh after the change",
+   "inputs": "the final score of every game",
+   "second_calc": "check.mjs counts each team's games again from games.json, exact",
+   "totals": "games = wins + losses + draws",
+   "cases": "test_intl.py: a level leg, a 20-0 forfeit, luck adding to zero",
+   "outside": "none recorded",
+   "gate": "npm run check:savant-intl",
+   "checks": [
+    "pipeline/intl/test_intl.py",
+    "tools/savant-intl/check.mjs"
+   ],
+   "bugs": [
+    "B301"
+   ]
+  },
+  {
+   "id": "intl shot zones, unassisted makes, shot distance and shot making",
+   "definition": "From located shots with garbage time out, as every other stat on the card. With the Garbage time switch at In, every located shot.",
+   "covers": "competitions and seasons with shot locations",
+   "inputs": "the play-by-play's shot coordinates; the stored expected FG% model, not refitted",
+   "second_calc": "check.mjs: corner threes plus above-the-break threes are never more than the 3PA behind 3P%",
+   "totals": "every player with a rim FG% also has one with garbage time in",
+   "cases": "test_intl.py: four made-up shots, two in garbage time",
+   "outside": "none recorded",
+   "gate": "npm run check:savant-intl",
+   "checks": [
+    "pipeline/intl/test_intl.py",
+    "tools/savant-intl/check.mjs"
+   ],
+   "bugs": [
+    "B304"
+   ]
+  },
+  {
+   "id": "intl player ids: one man, one id",
+   "definition": "Feed codes that belong to one man are filed under the code his newest games carry (pipeline/intl/manual/same_player.csv, 30 codes).",
+   "covers": "every person in the three competitions",
+   "inputs": "the feed's codes, names, clubs and birthdates; the list keeps codes and names only",
+   "second_calc": "the full build compares exact birthdates; check.mjs compares the ages on the site",
+   "totals": "no two merged codes are in one box score",
+   "cases": "test_intl.py",
+   "outside": "none recorded",
+   "gate": "pipeline/intl/identity.py (full build) and cloud_intl.py (nightly) stop on a new pair with one name and one birthdate that nobody has ruled on; npm run check:savant-intl",
+   "checks": [
+    "pipeline/intl/test_intl.py",
+    "tools/savant-intl/check.mjs"
+   ],
+   "bugs": [
+    "B300"
+   ]
+  },
+  {
+   "id": "intl player height and weight",
+   "definition": "As the league lists them. Outside 150 to 240 cm or 45 to 180 kg they are not listed.",
+   "covers": "every person in the three competitions",
+   "inputs": "the feed's season player lists",
+   "second_calc": "check.mjs reads every published height and weight against the same range",
+   "totals": "ten values on nine players are not listed; the real ones run 160 to 229 cm and 50 to 143 kg",
+   "cases": "test_intl.py",
+   "outside": "none recorded",
+   "gate": "npm run check:savant-intl",
+   "checks": [
+    "pipeline/intl/test_intl.py",
+    "tools/savant-intl/check.mjs"
+   ],
+   "bugs": [
+    "B307"
+   ]
+  },
+  {
+   "id": "intl possessions, and every per-75 stat and team rating built on them",
+   "definition": "A team's possession runs from when it gets the ball to whatever hands it over, counted from the play-by-play in the feed's order. Where the feed's clock shows more time than a quarter has, the minutes come from its MINUTE field and the seconds from the clock.",
+   "covers": "EuroLeague, EuroCup and Next Gen from 2007-08; the clock repair touches EuroCup and Next Gen 2007-08 to 2015-16 and EuroLeague 2015-16",
+   "inputs": "the EuroLeague engine's play-by-play",
+   "second_calc": "the box formula, FGA + 0.44 FTA - OREB + TOV, game by game: the rebuilt count is 0.96 to 1.00 of it in every season (0.85 before the repair)",
+   "totals": "points per possession and pace by season within the range of the seasons with a sound clock, in check.mjs",
+   "cases": "test_intl.py: a second quarter stamped 11:00, 10:07, 10:55, 10:45 in minutes 11, 11, 12 and 13",
+   "outside": "stint minutes from the repaired clock against the official box: within a minute for 98 to 99% of player-games in EuroCup 2011-12 to 2014-15",
+   "gate": "season.py measures the ratio over the season and build.py stops when it is more than 5% off",
+   "checks": [
+    "pipeline/intl/test_intl.py",
+    "tools/savant-intl/check.mjs"
+   ],
+   "bugs": [
+    "B394"
+   ]
+  },
+  {
+   "id": "intl.player_stats.tr_freq (Transition share)",
+   "definition": "Share of his located shots taken within 6 seconds of the ball changing hands.",
+   "covers": "2011-12 on, without the games whose clock stands still between minutes (about 90, most in EuroCup and Next Gen 2011-12 to 2014-15). Not tracked from 2007-08 to 2010-11, when the feed's clock has whole minutes only",
+   "inputs": "the play-by-play's clock",
+   "second_calc": "season averages on the page: check.mjs stops above 25%",
+   "totals": "every game's plays are counted for whole minutes, and a season with more than half is not tracked; a game with half its shots on the very clock of another shot is left out (a sound game has 2 to 5%)",
+   "cases": "test_intl.py: a game stamped 10:59 on every play of a minute (the shape of Next Gen 2012-13 game 12)",
+   "outside": "the league's own fast-break flag on made shots, 92% agreement (measured on 2026-27)",
+   "gate": "npm run check:savant-intl",
+   "checks": [
+    "pipeline/intl/test_intl.py",
+    "tools/savant-intl/check.mjs"
+   ],
+   "bugs": [
+    "B395"
+   ]
+  },
+  {
+   "id": "intl possessions in a game whose play-by-play has no usable order",
+   "definition": "When both teams' rebuilt possessions together are more than 10% off the box formula, the game takes the formula's, shared by minutes, and gives no garbage time, stint, transition or assisted-shot data. A club the play-by-play calls by another code is read as that club when its men are that club's.",
+   "covers": "about 60 games, 2007-08 to 2018-19, listed in each season's gates and counted in its notes on the page",
+   "inputs": "the box score",
+   "second_calc": "the same estimate every game before 2007-08 uses",
+   "totals": "no season from 2019-20 on has such a game",
+   "cases": "test_intl.py: a whole box filed under one minute (the shape of EuroCup 2012-13 game 89)",
+   "outside": "none found",
+   "gate": "npm run check:savant-intl: no qualified man above a 15% steal rate (13.0% is the most in a sound season, 33 to 133% in the broken ones), and at most 4% of a season's qualified men outside 50 to 95 possessions per 40 minutes (3.1% is the most in a sound season, 4.5 to 18.8% in six broken ones)",
+   "checks": [
+    "pipeline/intl/test_intl.py",
+    "tools/savant-intl/check.mjs"
+   ],
+   "bugs": [
+    "B396"
+   ]
+  },
     {
       "id": "nba.coaching_decisions points per possession; NBA Coaching Savant after-timeout, end-of-quarter, clutch, halftime and run numbers",
       "definition": "The points of a possession are the points of the plays in it. The running score is those points plus what ESPN's stamped score holds beyond them, and such a gap counts when it opens and stays (a basket ESPN left out), not when it comes and goes: the path that leaves the fewest stamps off it, where opening a gap of 1 to 3 more points costs 1 stamp and any other change 60. 1 to 3 points like that go to the team with the ball; a correction, or a larger gap, moves the score and no possession. Until Dec 22 2026 the stamp was read as it came, and plays filed out of order made possessions worth -71 to +70.",
