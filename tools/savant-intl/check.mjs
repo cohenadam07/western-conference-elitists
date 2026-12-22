@@ -592,6 +592,29 @@ test('shot zones leave garbage time out as every other stat does, and the toggle
   if (zones) assert.equal(back, zones, 'rim FG% with garbage time in')
 })
 
+test('possessions are real ones: no season of teams or men runs far from the box formula (B394)', { skip }, () => {
+  // Limits set on the finished seasons rebuilt Dec 22 2026, against the same seasons with the feed's wrong clocks:
+  //   a team's tempo         60.4 to 91.6                      27.8 to 57 at the low end in seven broken seasons
+  //   points a possession    0.856 to 1.123 a season           1.157 to 1.229 in EuroCup 2011-12 to 2014-15
+  //   top qualified steal %  13.0 (Next Gen 2004-05)           15.8 and 242.9 in Next Gen 2018-19 and 2008-09
+  //   men outside 50 to 95 possessions per 40   3.1% a season  4.5 to 18.8% in EuroCup 2012-13, Next Gen 2011-15 and 2018-19
+  // The season in progress has too few games for them; build.py's own 5% gate covers it.
+  const off = []
+  for (const { L, s, doc } of REBUILT.filter((x) => x.s.season !== newest)) {
+    const at = (k) => doc.stats.indexOf(k), name = `${L.key} ${s.season}`
+    const tempo = read(`${L.key}/${s.season}/teams`).teams.filter((x) => x.tempo != null)
+    assert.ok(tempo.length, `${name}: no team has a tempo`)
+    for (const x of tempo) if (x.tempo < 60 || x.tempo > 93) off.push(`${name} ${x.team}: tempo ${x.tempo}`)
+    const p = doc.players.filter((x) => x.poss && x.raw[at('pts')] != null).reduce((a, x) => [a[0] + x.raw[at('pts')] * x.poss, a[1] + x.poss], [0, 0])
+    const ppp = 5 * p[0] / p[1]
+    if (!(ppp >= 0.85 && ppp <= 1.15)) off.push(`${name}: ${ppp.toFixed(3)} points a possession`)
+    for (const x of doc.players) if (x.q && x.raw[at('stl_pct')] > 15) off.push(`${name} ${x.name}: steal % ${x.raw[at('stl_pct')]}`)
+    const per40 = doc.players.filter((x) => x.q && x.min && x.poss).map((x) => 40 * x.poss / x.min), odd = per40.filter((v) => v < 50 || v > 95).length
+    if (odd > per40.length * 0.04) off.push(`${name}: ${odd} of ${per40.length} men outside 50 to 95 possessions per 40`)
+  }
+  assert.deepEqual(off, [])
+})
+
 test("the pipeline's own rules, on made-up games", () => {
   const r = spawnSync('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/intl/test_intl.py')], { encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)

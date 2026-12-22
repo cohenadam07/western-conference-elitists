@@ -147,6 +147,24 @@ def _clock(s):
         return None
 
 
+def fix_clocks(plays):
+    """The clock of a quarter whose minutes the feed got wrong, from its MINUTE field. In EuroCup and Next Gen
+    2007-08 to 2014-15 only the seconds of MARKERTIME are right after the first quarter (a second quarter runs
+    11:00, 10:07, 10:55). MINUTE, the minute of the game, agrees with the clock on every play of a sound season:
+    10:45 in minute 13 is 7:45 left, and a whole minute opens its minute (9:00 is minute 2). A quarter is sound
+    unless some clock in it reads more time than a quarter has."""
+    wrong = {p["period"] for p in plays if p["clock"] is not None and p["clock"] > (600 if p["period"] <= 4 else 300)}
+    n = 0
+    for p in plays:
+        per, mins = p["period"], 10 if p["period"] <= 4 else 5
+        at = p["minute"] - (10 * (per - 1) if per <= 4 else 40 + 5 * (per - 5))       # 1 is the period's first minute
+        if per not in wrong or p["clock"] is None or not 1 <= at <= mins:
+            continue
+        p["clock"] = (mins - at) * 60 + (p["clock"] % 60 or 60)
+        n += 1
+    return n
+
+
 def _f(v):
     try:
         return float(v)
@@ -319,6 +337,7 @@ def normalize(comp, code, gc, game_row, league, season_label):
                     "sc": _flag(sh.get("SECOND_CHANCE")) if sh else None,
                     "pot": _flag(sh.get("POINTS_OFF_TURNOVER")) if sh else None,
                     "in_shotfile": sh is not None})
+    clocks = fix_clocks(plays)
     # The engine sometimes keeps two person codes for one man: the box under one, the play-by-play
     # under the other (EuroCup 2026-27 game 79: Gary Browne, box 009911, play-by-play 015182). A
     # play-by-play id missing from the box is mapped to the box row with the same team, jersey and
@@ -362,5 +381,5 @@ def normalize(comp, code, gc, game_row, league, season_label):
                      "phase_name": ph.get("name"), "round": game_row.get("round"),
                      "group": ((game_row.get("group") or {}).get("rawName") or "").strip(),
                      "venue": (game_row.get("venue") or {}).get("code"), "attendance": game_row.get("audience")},
-            "team_box": team_reb, "players": players, "plays": plays,
+            "team_box": team_reb, "players": players, "plays": plays, "clocks_from_minute": clocks,
             "shot_rows": len(shots), "unknown_kinds": unknown, "source": "euroleague"}

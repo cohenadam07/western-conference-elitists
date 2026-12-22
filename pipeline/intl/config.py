@@ -30,6 +30,11 @@ PER_DISPLAY = 75               # NBA Savant's unit, so later cross-league compar
 RAPM_SHOW_POSS = 250           # pool possessions before RAPM shows. Measured (rapm.py split-half, EuroLeague
                                # 2026-27): reliability -0.23 at 125-250, a flat ~0.45 from 250 on; none at 500 reaches 0.5
 
+# Seasons whose lineups pass the gates only since their clock was repaired (Dec 22 2026, B394). RAPM has not been fitted
+# on them, so nothing from the floor is published for them yet: take a season out when its RAPM is built and checked.
+COURT_HELD = {"eurocup": ("2011-12", "2012-13", "2013-14", "2014-15"),
+              "nextgen": ("2013-14", "2014-15")}
+
 BOX = "Official box scores (the league's data engine)"
 PBP = "Play-by-play, rebuilt by WCE"
 LIN = "Lineups rebuilt by WCE from the play-by-play's substitutions"

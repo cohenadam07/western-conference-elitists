@@ -27,6 +27,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from intl import config as C  # noqa: E402
 from intl import leagues as L  # noqa: E402
 from intl import rebuild as R  # noqa: E402
 from intl.sources import euroleague as el  # noqa: E402
@@ -98,6 +99,8 @@ def run(league, lbl, save=True):
         poss += [dict(x, gid=g["gid"]) for x in r["poss"]]
         gates.append(gt)
     summary = season_gates(gates, want_pbp)
+    if summary["pass_court"] and lbl in C.COURT_HELD.get(league, ()):
+        summary["pass_court"], summary["court_held"] = False, True
     summary.update({"league": league, "season": lbl, "games": len(gates), "missing_box": missing_box,
                     "unknown_kinds": unknown, "id_remaps": remaps, "built": time.strftime("%Y-%m-%d %H:%M")})
     if save:

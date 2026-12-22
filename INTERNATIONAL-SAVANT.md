@@ -187,11 +187,16 @@ Every Next Gen season from 2016-17 on passes, except 2018-19.** The failures:
   differences across a handful of games, not a mapping bug, so the 99% gate was kept. Play-by-play stats,
   on/off, lineups and RAPM are dropped; shots are kept.
 - **EuroCup 2007-08 to 2014-15 and Next Gen 2007-08 to 2015-16.**
-  - The feeds' game clocks are scrambled. In one EuroCup 2013-14 game the second quarter runs 11:00 →
-    10:07 → 10:55.
-  - Stint minutes match the box on only 9–13% of player-games, and in 2011-15 lineups hold for 10–23% of
-    team-games. Lineups can't be rebuilt.
-  - The box-from-play-by-play family passes where the box gate does, and on/off, lineups and RAPM are dropped.
+  - The feeds' game clocks are wrong after the first quarter: only the seconds hold. In one EuroCup 2013-14 game
+    the second quarter runs 11:00 → 10:07 → 10:55. Read as it stood, the clock cost these seasons about one
+    possession in seven, so per-75 stats and team ratings ran high (EuroCup 2012-13 averaged 127 points per 100).
+  - Repaired Dec 22 2026 (B394) from the feed's MINUTE field, which agrees with the clock on every play of the
+    sound seasons (`sources/euroleague.py`, `fix_clocks`). Possessions are now 0.96 to 0.99 of the box formula's,
+    as EuroLeague's are in the same years.
+  - On the repaired clock EuroCup 2011-12 to 2014-15 and Next Gen 2013-14 and 2014-15 pass the lineup gates (stint
+    minutes match the box on 98 to 99% of player-games; it was 9 to 13%). Their lineups, on/off and RAPM are held back
+    (`COURT_HELD` in config.py) until RAPM is fitted on them and checked.
+  - From 2007-08 to 2010-11 the feed has whole minutes only, in all three competitions. Lineups can't be rebuilt.
 - **EuroLeague 2007-08 to 2010-11.** Stint minutes match on only 76–82% of player-games, and 2007-08 lineups
   on only 67%. On/off, lineups and RAPM are dropped.
 - **Next Gen 2018-19.** Eight games of the Valencia tournament (JTV18) carry another game's play-by-play

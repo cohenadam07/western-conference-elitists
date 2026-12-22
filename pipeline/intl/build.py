@@ -596,6 +596,9 @@ def drops_of(sf):
         if not fam["pbp"]:
             d.append(f"play-by-play stats, on/off, lineups and RAPM dropped: the season's play-by-play matched the "
                      f"official box on {pc('box')} of player-games (the gate is 99%)")
+        elif g.get("court_held"):
+            d.append("lineups, on/off and RAPM not published: the game clock they need was wrong in the league's feed and "
+                     "has been repaired, and RAPM has not been fitted on it yet")
         elif not fam["court"]:
             d.append(f"lineups, on/off and RAPM dropped: five on the floor in {pc('five')} of team-games and stint "
                      f"minutes within a minute of the box on {pc('minutes')} of player-games (the gates are 95%)")

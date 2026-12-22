@@ -202,5 +202,29 @@ class Rates(unittest.TestCase):
         self.assertEqual(XF.shotmaking("eurocup", "2024-25", flat, gt=True)["H0"], (25.0, 4))
 
 
+def play(n, team, eid, kind, clock, period=1, minute=1, made=None):
+    return {"i": n, "n": n, "period": period, "clock": clock, "minute": minute, "team": team, "eid": eid, "kind": kind, "made": made,
+            "x": 0.0, "y": 100.0, "zone": None, "fb": None, "sc": None, "pot": None, "in_shotfile": True}
+
+
+class Clocks(unittest.TestCase):
+    """B394: the feed's wrong minutes."""
+
+    def clocks(self, plays):
+        el.fix_clocks(plays)
+        return [p["clock"] for p in plays]
+
+    def test_a_stuck_minute_is_read_from_the_minute_field(self):
+        # real shape: EuroCup 2013-14, second quarter, minutes 11 to 13 stamped 11:00, 10:07, 10:55, 10:45
+        q2 = [play(i, "AAA", "H0", "fg2", c, 2, m) for i, (c, m) in enumerate([(660.0, 11), (607.0, 11), (655.0, 12), (645.0, 13)])]
+        self.assertEqual(self.clocks(q2), [600.0, 547.0, 535.0, 465.0])
+        ot = [play(0, "AAA", "H0", "fg2", 645.0, 5, 42)]
+        self.assertEqual(self.clocks(ot), [225.0])
+
+    def test_a_sound_quarter_is_left_alone(self):
+        q = [play(0, "AAA", "H0", "fg2", 600.0, 2, 11), play(1, "AAA", "H0", "fg2", 465.0, 2, 14)]       # a late minute stays the clock's
+        self.assertEqual(self.clocks(q), [600.0, 465.0])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

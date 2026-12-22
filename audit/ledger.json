@@ -942,6 +942,24 @@
    "bugs": [
     "B307"
    ]
+  },
+  {
+   "id": "intl possessions, and every per-75 stat and team rating built on them",
+   "definition": "A team's possession runs from when it gets the ball to whatever hands it over, counted from the play-by-play in the feed's order. Where the feed's clock shows more time than a quarter has, the minutes come from its MINUTE field and the seconds from the clock.",
+   "covers": "EuroLeague, EuroCup and Next Gen from 2007-08; the clock repair touches EuroCup and Next Gen 2007-08 to 2015-16 and EuroLeague 2015-16",
+   "inputs": "the EuroLeague engine's play-by-play",
+   "second_calc": "the box formula, FGA + 0.44 FTA - OREB + TOV, game by game: the rebuilt count is 0.96 to 1.00 of it in every season (0.85 before the repair)",
+   "totals": "points per possession and pace by season within the range of the seasons with a sound clock, in check.mjs",
+   "cases": "test_intl.py: a second quarter stamped 11:00, 10:07, 10:55, 10:45 in minutes 11, 11, 12 and 13",
+   "outside": "stint minutes from the repaired clock against the official box: within a minute for 98 to 99% of player-games in EuroCup 2011-12 to 2014-15",
+   "gate": "season.py measures the ratio over the season and build.py stops when it is more than 5% off",
+   "checks": [
+    "pipeline/intl/test_intl.py",
+    "tools/savant-intl/check.mjs"
+   ],
+   "bugs": [
+    "B394"
+   ]
   }
   ]
 }
