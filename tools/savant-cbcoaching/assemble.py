@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # NBA Savant's page reads too, and the skin that paints this page's components in the theme (tools/themes/README.md).
 ORDER = ['01a-head.html', 'theme:college/fonts.html', '01b-style.html', 'theme:college/tokens.css', 'theme:shared/base.css', 'theme:shared/frame.css',
          'theme:shared/frame-narrow.css', '01c-coaching.css', 'theme:shared/coaching-skin.css', '01d-body.html',
-         '02-core.js', '03-coach.js', '03b-career.js', '04-season.js', '05-sections.js', '06-tree.js', '07-college.js', 'theme:shared/sidebar.js', '09-tail.html']
+         '02-core.js', '03-coach.js', '04-season.js', '06-tree.js', '07-college.js', 'theme:shared/sidebar.js', '09-tail.html']
 THEMES = os.path.join(HERE, "..", "themes")
 PAGE = os.path.join(HERE, "..", "..", "public", "college-basketball-coaching-savant.html")
 
