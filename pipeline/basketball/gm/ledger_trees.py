@@ -26,8 +26,12 @@ def label(aid):
         s = f"{a['year'] or 'year unknown'} round-{a['round']} pick"
         if a.get('original_owner'):
             s += f" ({TCODE.pick_code(a['original_owner'], a['year'])} own)"
+        if a.get('own'):                 # the team's own pick, never moved (ownpicks.py)
+            return s
         if a.get('became_name'):
             s += f" -> {a['became_name']} (#{a.get('overall')}, {TCODE.pick_code(a.get('selected_by'), a['year'])})"
+        elif (a.get('resolved') or '').startswith(('never conveyed', 'forfeited')):
+            s += f" ({a['resolved'].split(' (')[0]})"
         elif (a['year'] or 0) > 2026:
             s += ' (not yet conveyed)'
         if a.get('notes'):

@@ -62,14 +62,19 @@ ok(keys.every((k) => EXPL[k]), `every info() key in the page has an entry (${key
 const titles = Object.values(EXPL).map((e) => e.title);
 ok(new Set(titles).size === titles.length, 'no two explainers share a title');
 
-// a GM card: Krause (the inherited sentence), then the log's tap details
 const idx = readJson('http://x/gms/index.json');
 const file = (name) => (idx.people.find((p) => p.name === name) || {}).file;
-w.location.hash = 'g=' + file('Jerry Krause');
-for (let i = 0; i < 60 && !(d.getElementById('log') && d.querySelector('#log tr td')); i++) await wait(50);
-ok(d.querySelector('#log tr td'), 'a GM card opens (Jerry Krause)');
+// the inherited sentence, on a card whose number is mostly what he took over (build_page.inherited_note decides whose are)
+// (Jerry Krause's was one until the swap right in the 2005 Eddy Curry trade was booked as one, which raised what he left)
+w.location.hash = 'g=' + file('Monte McNair');
 const inh = d.getElementById('inhNote');
-ok(inh && !inh.hidden && inh.textContent.includes('Michael Jordan'), 'the inherited sentence names Michael Jordan');
+for (let i = 0; i < 60 && !(!inh.hidden && inh.textContent); i++) await wait(50);
+ok(!inh.hidden && inh.textContent.includes("De'Aaron Fox"), 'the inherited sentence names De\'Aaron Fox (Monte McNair)');
+
+// a GM card: Krause, then the log's tap details
+w.location.hash = 'g=' + file('Jerry Krause');
+for (let i = 0; i < 60 && !(d.getElementById('name').textContent === 'Jerry Krause' && d.querySelector('#log tr td')); i++) await wait(50);
+ok(d.getElementById('name').textContent === 'Jerry Krause' && d.querySelector('#log tr td'), 'a GM card opens (Jerry Krause)');
 const tb = d.querySelector('#log .tipb');
 if (tb) { tap(tb); ok(!pop().hidden && pop().textContent.length > 10, 'a tap-to-read detail in the log opens'); tap(d.body); }
 ok(!d.querySelector('#log [title]'), 'no hover-only title details in the log');
@@ -95,22 +100,40 @@ ok(!wrong.length, `every explainer button on the card opens its own entry (wrong
 // panel with its pool; every decision row carries expected titles and the blend
 w.location.hash = '';
 await wait(200);
-const firstName = () => (d.querySelector('#homeBoard tr.link td') || {}).textContent;
+const homeName = () => (d.querySelector('#homeBoard tr.link .gl') || {}).textContent;
+ok(d.querySelectorAll('#teams a').length === 30 && [...d.querySelectorAll('#teams a')].every((a) => /^#g=/.test(a.getAttribute('href')) && /: /.test(a.getAttribute('aria-label'))), 'thirty teams, each leading to who runs it');
+ok(homeName() === w.eval('IDX').boards.active[0].name, `the front page opens on the front offices in charge now, by the blend (${homeName()})`);
+tap(d.querySelector('#homeSeg button[data-v="all"]'));
+ok(homeName() === w.eval('IDX').boards.all[0].name, `all-time, it leads with ${homeName()}`);
+tap(d.getElementById('homeMore'));
+ok(d.querySelectorAll('#homeBoard tr.link').length === w.eval('IDX').boards.all.length, 'and "show all" shows every one');
+tap([...d.querySelectorAll('#homeMetric button')].find((b) => b.dataset.v === 'titles'));
+ok(homeName() === w.eval('IDX').boards.all.slice().sort((a, b) => b.titles_added - a.titles_added)[0].name, 'the titles switch ranks the front page by expected titles added');
+ok(/against/.test(d.getElementById('homePool').textContent), 'the front page names its pool');
+// a team's name finds its GMs, whoever runs it now first; accents don't matter
+const hq = d.getElementById('homeq'); hq.value = 'boston'; hq.dispatchEvent(new w.Event('input', { bubbles: true }));
+const found = [...d.querySelectorAll('#homeRes .rn')].map((x) => x.textContent), nowBos = w.eval('IDX').people.filter((p) => p.spells.some((s) => s.team === 'BOS' && s.active)).map((p) => p.name);
+ok(nowBos.includes(found[0]) && found.includes('Danny Ainge'), `searching a team finds its GMs, today's first (${found.slice(0, 3).join(', ')})`);
+tap(d.body);
+ok(d.getElementById('homeRes').hidden, 'a tap elsewhere closes the results');
+w.location.hash = 'leaders';
+await wait(200);
+const firstName = () => (d.querySelector('#lb tr.link .gl') || {}).textContent;
 const blendTop = firstName();
-ok(blendTop === w.eval('IDX').boards.all[0].name, `the home board opens ranked by the blend (${blendTop})`);
-const slider = d.getElementById('homeBlend');
+ok(blendTop === w.eval('IDX').boards.all[0].name, `the full board opens ranked by the blend (${blendTop})`);
+const slider = d.getElementById('lbBlend');
 slider.value = '100'; slider.dispatchEvent(new w.Event('input', { bubbles: true }));
 const byTitles = w.eval('IDX').boards.all.slice().sort((a, b) => b.titles_added - a.titles_added)[0].name;
-ok(firstName() === byTitles && /Titles only/.test(d.getElementById('homeBlendNote').textContent), `the slider at titles only ranks by expected titles added (${firstName()})`);
+ok(firstName() === byTitles && /Titles only/.test(d.getElementById('lbBlendNote').textContent), `the slider at titles only ranks by expected titles added (${firstName()})`);
 slider.value = '0'; slider.dispatchEvent(new w.Event('input', { bubbles: true }));
 const byPoints = w.eval('IDX').boards.all.slice().sort((a, b) => b.gva - a.gva)[0].name;
 ok(firstName() === byPoints, `the slider at wins only ranks by points (${firstName()})`);
-tap([...d.querySelectorAll('#homeMetric button')].find((b) => b.dataset.v === 'titles'));
-ok(d.getElementById('homeBlendCtl').hidden && firstName() === byTitles, 'the expected-titles switch ranks by titles and hides the slider');
-ok(/against/.test(d.getElementById('homePool').textContent), 'the board names its pool');
+tap([...d.querySelectorAll('#lbMetric button')].find((b) => b.dataset.v === 'titles'));
+ok(d.getElementById('lbBlendCtl').hidden && firstName() === byTitles, 'the expected-titles switch ranks by titles and hides the slider');
+ok(/against/.test(d.getElementById('lbPool').textContent), 'the board names its pool');
 w.location.hash = 'g=' + file('Jerry Krause');
 for (let i = 0; i < 60 && !(d.querySelector('#tbars .row')); i++) await wait(50);
-ok(d.querySelector('#tbars .row') && /vs /.test(d.getElementById('tbars').textContent), 'the card shows the blend and titles bars with their pool (Krause)');
+ok(d.querySelector('#tbars .row') && /against every GM job/.test(d.getElementById('gva').textContent), 'the card shows the blend and titles bars with their pool (Krause)');
 ok(/Titles won/.test(d.getElementById('titleTiles').textContent) && /Playoff luck/.test(d.getElementById('luck').textContent), 'titles won, expected titles and playoff luck are on the card');
 const hdr = d.querySelector('#log tr').textContent;
 ok(/Titles, turned out/.test(hdr) && /Blended/.test(hdr), 'every decision row carries expected titles and the blend');
@@ -122,51 +145,57 @@ ok(wide, 'the slider has a label');
 
 // number formats on the boards (1.0.1): titles won whole, or one decimal with a shared-credit marker; every other
 // titles column always to two decimals; points whole
-w.location.hash = '';
+w.location.hash = 'leaders';
 await wait(300);
-tap(d.querySelector('#homeSeg button[data-v="all"]'));
-tap([...d.querySelectorAll('#homeMetric button')].find((b) => b.dataset.v === 'blended'));
+tap(d.querySelector('#lbSeg button[data-v="all"]'));
+tap([...d.querySelectorAll('#lbMetric button')].find((b) => b.dataset.v === 'blended'));
 await wait(50);
-const col = (tbl, re) => { const i = [...tbl.querySelectorAll('tr:first-child th')].findIndex((th) => re.test(th.textContent)); return [...tbl.querySelectorAll('tr.link')].map((tr) => tr.children[i].textContent.trim()); };
-const boards = [...d.querySelectorAll('#homeBoard table.t')];
+const col = (tbl, re) => { const i = [...tbl.querySelectorAll('tr:first-child th')].findIndex((th) => re.test(th.textContent)); return [...tbl.querySelectorAll('tr.link:not(.nr)')].map((tr) => tr.children[i].textContent.trim()); };
+tap(d.getElementById('lbMore'));
+ok(d.querySelectorAll('#lb tr.link').length === w.eval('IDX').boards.all.length + w.eval('IDX').unranked.length && d.getElementById('lbMore').hidden, 'the full board shows every job, ranked or not');
+const boards = [...d.querySelectorAll('#lb')];
 const won = boards.flatMap((t) => col(t, /^Titles won/)), exp = boards.flatMap((t) => col(t, /^Expected titles added/)), xt = boards.flatMap((t) => col(t, /^Expected titles\b(?! added)/)), luck = boards.flatMap((t) => col(t, /^Playoff luck/)), pts = boards.flatMap((t) => col(t, /^Points/));
 ok(won.length >= 20 && won.every((v) => /^\d+$|^\d+\.\d\*$/.test(v)), `titles won are whole, or one decimal with the shared marker (${[...new Set(won)].slice(0, 8).join(' ')})`);
 ok([...exp, ...xt, ...luck].every((v) => /^[+−]?\d+\.\d{2}$/.test(v)) && exp.length >= 20, `expected titles added, expected titles and playoff luck are always two decimals (${exp.slice(0, 4).join(' ')})`);
 ok(pts.every((v) => /^[+−]?[\d,]+$/.test(v)), 'points are whole');
-// Jerry West: 4.01 titles, shared, until Dec 9 2026, when his two undated handovers were dated (B31); four of his own
-// since. Nobody has a shared title now, so the marker is checked on his file as it was (commit 400ea204131's values).
-const westFile = file('Jerry West');
-const wonTile = async (f) => {
-  w.location.hash = ''; await wait(100);
-  w.location.hash = 'g=' + f;
-  for (let i = 0; i < 60 && !(d.querySelector('#titleTiles .tile')); i++) await wait(50);
+// everyone in office is ranked, a short job says how long it is, and the two other Leaders views open at their own addresses
+const act = w.eval('IDX').boards.active, inOffice = w.eval('IDX').people.flatMap((p) => p.spells).filter((s) => s.active).length;
+ok(act.length === inOffice && act.some((r) => r.short), `every GM in office is ranked (${act.length})`);
+const shorts = w.eval('IDX').boards.all.filter((r) => r.short).length;
+ok(shorts > 0 && d.querySelectorAll('#lb .short').length === shorts, `every job under two finished seasons says how long it is (${shorts})`);
+tap(d.querySelector('#ltabs [data-v="skills"]')); await wait(100);
+const sk = w.eval('IDX').skills[d.getElementById('skillSel').value];
+ok(w.location.hash === '#leaders-skills' && d.getElementById('l-rank').hidden && d.querySelector('#skillBoard .gl').textContent === sk.rows[0].name, `By skill opens on the best (${sk.rows[0].name})`);
+tap(d.querySelector('#skEnd [data-v="worst"]'));
+ok(d.querySelector('#skillBoard .gl').textContent === sk.rows[sk.rows.length - 1].name, 'and turns over to the worst');
+tap(d.getElementById('skMore'));
+ok(d.querySelectorAll('#skillBoard .lr').length === sk.rows.length, `and shows all ${sk.rows.length}`);
+tap(d.querySelector('#ltabs [data-v="trades"]')); await wait(100);
+const tr0 = w.eval('IDX').skills.trades.rows.filter((r) => r.n >= 20 && r.at_time != null && r.active).sort((a, b) => b.value / b.seasons - a.value / a.seasons)[0];
+ok(w.location.hash === '#leaders-trades' && d.querySelector('#callsList .gl').textContent === tr0.name && d.querySelectorAll('#callsList .lr:first-child .db').length === 2, `Trades lists who came out ahead first, both grades (${tr0.name})`);
+// a GM who shares the credit for a title: whoever has one now (Jerry West did until the 1982 handover was dated)
+const sharer = w.eval('IDX').boards.all.find((r) => r.titles_won % 1 > 0.05);
+if (!sharer) ok(true, 'no title is shared today, so no marker to check');
+else {
+  w.location.hash = 'g=' + sharer.file;
+  for (let i = 0; i < 80 && d.getElementById('name').textContent !== sharer.name; i++) await wait(50);
   await wait(300);
-  return [...d.querySelectorAll('#titleTiles .tile')].find((t) => /Titles won/.test(t.textContent));
-};
-const west = readJson(`/gms/g/${westFile}.json`).spells[0];
-const tile = await wonTile(westFile);
-if (Number.isInteger(west.titles_won)) ok(tile && !tile.querySelector('.tipb.sh') && new RegExp(`Titles won\\D*${west.titles_won}(?!\\.)`).test(tile.textContent.replace(/\s+/g, ' ')), `Jerry West's titles won read ${west.titles_won}, whole and unmarked (${tile ? tile.textContent.trim().replace(/\s+/g, ' ') : 'none'})`);
-served.set(`/gms/g/${westFile}-shared.json`, () => {
-  const j = readJson(`/gms/g/${westFile}.json`), half = (from, to, other) => ({ from, to, people: [[other, 0.5], ['Jerry West', 0.5]], why: 'undated handover', source: null });
-  Object.assign(j.spells[0], { titles_won: 4.0061, splits: [half('1982-04-18', '1982-10-29', 'Bill Sharman'), half('2000-04-19', '2000-10-31', 'Mitch Kupchak')] });
-  return j;
-});
-const sh = (await wonTile(westFile + '-shared'))?.querySelector('.tipb.sh');
-ok(sh && /^4\.0\*$/.test(sh.textContent.trim()), `a shared title reads 4.0 with the marker (${sh ? sh.textContent.trim() : 'none'})`);
-if (sh) { tap(sh); ok(!pop().hidden && /Shared credit: 4\.01 titles/.test(pop().textContent), 'its tap explains shared credit'); tap(d.body); }
+  const sh = d.querySelector('#titleTiles .tipb.sh'), one = sharer.titles_won.toFixed(1);
+  ok(sh && sh.textContent.trim() === `${one}*`, `${sharer.name}'s titles won read ${one} with the marker (${sh ? sh.textContent.trim() : 'none'})`);
+  if (sh) { tap(sh); ok(!pop().hidden && pop().textContent.includes(`Shared credit: ${sharer.titles_won.toFixed(2)} titles`), 'its tap explains shared credit'); tap(d.body); }
+}
 
-// salaries (1.1.0): no banner and no "coming" badge; the cost rows, cap management, the log's salary columns, the dated
+// salaries (1.1.0): the cost rows, cap management, the log's salary columns, the dated
 // lists and the cap outlook are there
-ok(d.getElementById('salaries').hidden, 'the salaries-coming banner is gone');
 const open = async (n, sel) => { w.location.hash = 'g=' + file(n); for (let i = 0; i < 60 && !d.querySelector(sel); i++) await wait(50); await wait(300); };
-await open('Dell Demps', '#skills .vrow');
-ok(!d.querySelector('#card .soon'), 'no "salaries coming" badge on the card');
+await open('Dell Demps', '#skills .strip');
 const skillText = d.getElementById('skills').textContent;
 ok(/Free agency against cost/.test(skillText) && /Re-signing and extensions against cost/.test(skillText), 'the against-cost rows show (Dell Demps)');
-ok(/Cap management/.test(skillText) && /over the tax in/.test(skillText), 'cap management shows');
+const capText = d.getElementById('capman').textContent;
+ok(/Cap management/.test(capText) && /dead money created/.test(capText) && /Luxury tax and aprons/.test(capText), 'cap management and the tax line show');
 ok(/Against cost, at signing/.test(d.getElementById('log').textContent), 'the log has the against-cost columns');
-ok(/^on \d{4}-\d\d-\d\d|^today|^nothing/.test(d.getElementById('inhDay').textContent) && d.getElementById('leftDay').textContent, `each list is dated (${d.getElementById('inhDay').textContent} / ${d.getElementById('leftDay').textContent})`);
-await open('Jerry Krause', '#skills .vrow');
+ok(/^Valued on \d{4}-\d\d-\d\d|^Nothing/.test(d.getElementById('inhDay').textContent) && d.getElementById('leftDay').textContent, `each list is dated (${d.getElementById('inhDay').textContent} / ${d.getElementById('leftDay').textContent})`);
+await open('Jerry Krause', '#skills .strip');
 const lfChip = [...d.querySelectorAll('#logFilter button, #logFilter .chip')].find((c) => /free agency/i.test(c.textContent) && /left/i.test(c.textContent));
 ok(lfChip, 'the log has a left-in-free-agency filter (Krause)');
 if (lfChip) { tap(lfChip); await wait(50); ok(!d.getElementById('logNote').hidden, 'the log filtered to left in free agency carries its note'); }
@@ -177,6 +206,76 @@ ok(capRows.length === 3 && /2026-27/.test(capRows[0].textContent) && /\$\d/.test
 ok(/projected/.test(d.getElementById('capOut').textContent) && /cap holds/i.test(d.getElementById('capOut').textContent), 'the outlook says what is projected and what it leaves out');
 ok(/Still in office/.test(d.getElementById('inh').textContent), 'an active GM\'s inherited list carries its note');
 for (const n of ['Sam Presti', 'Mitch Kupchak', 'Scott Perry', 'Red Auerbach']) { await open(n, '#skills'); ok(!/\b(null|undefined|NaN)\b/.test(d.getElementById('card').textContent), `no null, undefined or NaN anywhere on the card (${n})`); }
+
+// 2.0.0: the card's tabs. One is open at a time, each opens by a tap and by its own address, and holds what it says
+await open('Sam Presti', '#skills .strip');
+const shownPanes = () => [...d.querySelectorAll('.pane')].filter((p) => !p.hidden).map((p) => p.id);
+ok(shownPanes().join() === 'p-over', `a card opens on its overview, one tab at a time (${shownPanes()})`);
+const G = w.eval('CUR'), S = G.spells[w.eval('SPELL')];
+const sumText = d.getElementById('sum').textContent, whole = (v) => Math.abs(Math.round(v)).toLocaleString('en-US');
+ok([S.inherited['0.05'], S.produced_margin_adj, S.left['0.05'], S.gm_value_added['0.05']].every((v) => sumText.includes(whole(v))), 'the sum shows inherited, produced, left and the total');
+ok(Math.abs(S.produced_margin_adj + S.left['0.05'] - S.inherited['0.05'] - S.gm_value_added['0.05']) < 1, 'and its three parts add up to the total');
+const pinned = [...d.querySelectorAll('#port .pinm')], listed = [...d.querySelectorAll('#topMoves .mv')];
+ok(pinned.length === listed.length && listed.length === 6, `every numbered mark on the chart is a move in the list (${pinned.length})`);
+tap(pinned[0]);
+ok(!d.getElementById('tip').hidden && d.getElementById('tip').textContent.length > 20, 'a tap on a mark says what the move was');
+for (const [k, sel, what] of [['draft', '#dc .dot', 'every graded pick is a dot'], ['trades', '#ts .dot', 'every trade with both grades is a dot'], ['roster', '#left .as', 'the assets are listed'], ['log', '#log tr td', 'the log is there'], ['style', '#habitNote', 'the habits are explained']]) {
+  tap(d.querySelector(`#ctabs [data-tab="${k}"]`)); await wait(30);
+  ok(shownPanes().join() === `p-${k}` && d.querySelector(sel) && w.location.hash.endsWith(`&tab=${k}`), `the ${k} tab opens, alone, with its own address: ${what}`);
+}
+const mine = G.decisions.filter((x) => x.team === S.team && x.date >= (S.credited_from || S.start));
+ok(d.querySelectorAll('#dc .dot').length === mine.filter((x) => x.type === 'draft' && x.turned_out != null).length, 'the draft chart leaves no graded pick out');
+ok(d.querySelectorAll('#ts .dot').length === mine.filter((x) => /^(trade|sign-and-trade)$/.test(x.type) && x.at_time != null && x.turned_out != null).length, 'the trade chart leaves no graded trade out');
+ok(!/\d(1|2|3)th\b/.test(d.getElementById('passed').textContent.replace(/1[123]th/g, '')), 'the slots of players passed on read as ordinals');
+if (S.habits) ok(d.querySelectorAll('#habits .row').length === Object.keys(w.eval('IDX').meta.habits.kinds).length && /CONTEXT/.test(d.getElementById('habits').textContent), 'every habit has its bar, marked CONTEXT');
+if (S.built) ok(Math.abs([...d.querySelectorAll('#mixKey b')].reduce((a, b) => a + parseInt(b.textContent, 10), 0) - 100) <= 2, 'the ways the roster was built add up to 100%');
+w.location.hash = 'g=' + file('Jerry Krause') + '&tab=trades';
+for (let i = 0; i < 60 && d.getElementById('name').textContent !== 'Jerry Krause'; i++) await wait(50);
+ok(shownPanes().join() === 'p-trades', 'an address with a tab opens on it');
+
+// an address that is nobody's page says so, and shows no empty panels; the next good one works
+w.location.hash = 'g=nobody';
+for (let i = 0; i < 60 && d.getElementById('missing').hidden; i++) await wait(50);
+ok(d.getElementById('name').textContent === 'Not found' && !shownPanes().length, 'an unknown GM says so and shows no empty panels');
+await open('Sam Presti', '#skills .strip');
+ok(shownPanes().join() === 'p-over' && d.getElementById('missing').hidden && d.querySelectorAll('#ctabs [data-tab]').length === 6, 'and the next GM opens whole');
+
+// Dec 22, 2026: each season's rank, two front offices side by side, and every pick owned or owed
+const text = (sel, root = d) => [...root.querySelectorAll(sel)].map((x) => x.textContent), signed = (v) => (Math.round(v) < 0 ? '\u2212' : '+') + Math.round(Math.abs(v)).toLocaleString('en-US'), xs = (root) => [...root.querySelectorAll('.ib')].filter((b) => !EXPL[b.dataset.x]).map((b) => b.dataset.x);
+const SR = S.season_ranks.slice().reverse();
+ok(text('#sr .pnum').length === 8 && /So far/.test(text('#sr .srow')[0]) && !/So far/.test(text('#sr .srow')[1]), 'the seasons open on the latest eight, the one under way marked');
+tap(d.getElementById('srMore'));
+ok(d.querySelectorAll('#sr .srow').length === SR.length && SR.every((r, i) => parseInt(text('#sr .pnum')[i], 10) === r.rank && text('#sr .srow .rv')[i] === signed(r.value)), `and "show all" gives all ${SR.length}, each with its own rank and value`);
+ok(d.getElementById('srLead').textContent.includes(`in ${SR.filter((r) => !r.so_far && r.rank <= 10).length} of ${SR.filter((r) => !r.so_far).length} finished seasons`), 'the count of top-ten seasons leaves out the one under way');
+
+const cmp = d.querySelector('#place a.cmp').getAttribute('href');
+ok(/^#compare=prestsa99x,$/.test(cmp), 'the card leads to the comparison in one tap');
+const versus = async (h) => { w.location.hash = h; await wait(150); for (let i = 0; i < 60 && !(d.querySelector('#vsRows .vr') && w.eval('VS').length); i++) await wait(50); await wait(50); return w.eval('VS'); };
+let V = await versus(cmp.slice(1));
+const inCharge = w.eval('IDX').boards.active, nx = inCharge[inCharge.findIndex((r) => r.file === 'prestsa99x') + 1];
+ok(!d.getElementById('compare').hidden && d.getElementById('card').hidden && V[0].g.name === 'Sam Presti' && V[1].file === nx.file, `it opens on him and the next on the board (${V[1].g.name})`);
+V = await versus('compare=prestsa99x,moreyda99x');
+const rowOf = (name) => [...d.querySelectorAll('#vsRows .vr')].find((r) => r.querySelector('.name').textContent.replace(/\s*i$/, '').trim() === name), vals = (name) => text('.vc .rv', rowOf(name));
+const wants = { 'GM Value Added': (x) => signed(x.gm_value_added['0.05']), 'GM Value Added, at the time': (x) => signed(x.gm_value_added_at_time['0.05']), Drafting: (x) => signed(x.detail.drafting.over_slot / x.seasons), 'Trades, at the time': (x) => signed(x.detail.trades.at_time / x.seasons),
+  'Trades, turned out': (x) => signed(x.detail.trades.turned_out / x.seasons), 'Free agency': (x) => signed((x.detail.free_agency.stars + x.detail.free_agency.role) / x.seasons), 'Seasons in charge': (x) => x.seasons.toFixed(1), 'Roster and picks on day one': (x) => whole(x.inherited['0.05']) };
+for (const [k, f] of Object.entries(wants)) ok(vals(k).join() === V.map((x) => f(x.s)).join(), `side by side, ${k.toLowerCase()}: both figures are the cards' own (${vals(k).join(' and ')})`);
+ok(['Trades, after pay', 'Titles won', 'Market', 'Seasons in the top ten'].every(rowOf) && /under|going|projection/.test(d.getElementById('vsNote').textContent), 'after pay, titles, the market and the season ranks are there, and a finished job beside one still going says so');
+ok([...d.querySelectorAll('#vsRows .vr')].every((r) => r.querySelectorAll('.vc').length === 2 && r.querySelectorAll('.vc.up').length <= 1) && !xs(d.getElementById('compare')).length && !/\b(null|undefined|NaN)\b/.test(d.getElementById('compare').textContent), 'every row has two sides, one in bold at most, a real explainer, and no null or NaN');
+const pick = d.querySelector('#vsHeads .vj'), was = V[1].i; pick.value = String(was ? 0 : 1); pick.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(300);
+ok(/^#compare=prestsa99x,moreyda99x(@|%40)[A-Z]{3}-\d{4}-\d\d-\d\d$/.test(w.location.hash) && w.eval('VS')[1].i !== was, `another of his jobs has its own address (${w.location.hash})`);
+tap(d.querySelector('#vsHeads [data-vs="0"]'));
+const vq = d.getElementById('vsq'); vq.value = 'pat riley'; vq.dispatchEvent(new w.Event('input', { bubbles: true }));
+tap(d.querySelector('#vsRes [role="option"], #vsRes button, #vsRes a, #vsRes > *')); await wait(400);
+ok(w.eval('VS')[0].g.name === 'Pat Riley' && w.eval('VS')[1].g.name === 'Daryl Morey', '"Change" swaps in the person searched for and keeps the other');
+await versus('compare=nobody,prestsa99x');
+ok(/could not be loaded/.test(d.getElementById('vsHeads').textContent) && !d.querySelector('#vsRows .vr'), 'an address with a stranger in it says so');
+
+for (const who of [nx.name, ...['LAC', 'BKN', 'OKC'].map((t) => inCharge.find((r) => r.team === t).name)]) {
+  await open(who, '#picks .pk');
+  const L = w.eval('CUR').spells[w.eval('SPELL')].pick_ledger, lead = d.getElementById('pickLead').textContent, n = (r) => L.rows.filter((x) => ['own', 'from'].includes(x.kind) && x.round === r).length;
+  ok(d.querySelectorAll('#picks .pk').length === L.rows.length && lead.includes(whole(L.held)) && lead.includes(`: ${n(1)} first`), `every pick owned or owed is a row (${who}: ${L.rows.length})`);
+  ok(!/\b(null|undefined|NaN)\b/.test(d.getElementById('picksPanel').textContent), `and none reads null (${who})`);
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

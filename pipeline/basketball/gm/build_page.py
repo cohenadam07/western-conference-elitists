@@ -10,7 +10,7 @@ build_page.py — Module 7: the files NBA GM Savant's page, connector and Data R
   data/<table>/<season>.json + data/dictionary.json   the Data Room: gm_tenures, assets, asset_events, gm_decisions,
                         gm_seasons ("all" for the two without a season)
 
-Percentiles: the headline only, against every ranked spell (two or more finished seasons in charge, each at least half his, 1979-80 on) and against
+Percentiles: the headline only, against every ranked spell (anyone in charge for a game or a move, 1979-80 on) and against
 active GMs. Skills get no percentile: none repeats (repeat6.py), and re-signing waits for salaries.
 
     python3 build_page.py      # after grade.py, gm5.py, gm5_detail.py, repeat6.py
@@ -24,14 +24,21 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 PUB = os.path.join(ROOT, 'public', 'gms')
 import gm5  # noqa: E402
 import gm5_detail  # noqa: E402  (each season's trade deadline)
+import context  # noqa: E402  (his market, the team's worth, and whether stars had been signing there)
+import habits  # noqa: E402  (what he does more of, and how today's roster arrived)
 import ledger_trees as LT  # noqa: E402
+import pickledger  # noqa: E402  (every pick a team holds, owes or lost, the next seven drafts)
+import season_ranks  # noqa: E402  (each season's value created, ranked among the teams)
 import salary_slots as SAL  # noqa: E402  (null until 1.1.0: SALARY_SLOTS.md)
 import sys  # noqa: E402
 sys.path.insert(0, os.path.dirname(HERE))
+import titlecurve as TC  # noqa: E402
+import tradeweb  # noqa: E402  (every trade since 1979, joined by the pieces that moved)
 import team_codes as TCODE  # noqa: E402  (B41: every table and page file in the NBA's codes, BKN CHA PHX)
 from tenures import shift  # noqa: E402
 
 GR = gm5.GR
+LT.A.update({a: x for a, x in GR.A.items() if x.get('own')})      # own picks no move has named: in gm5's assets, not in the ledger's file
 
 
 PLACES = {'POOL', 'DRAFT', 'OPENING', 'RETIRED'}       # asset_events holders that are not teams
@@ -73,7 +80,7 @@ def dump(obj, path):
     raw = json.dumps(obj, separators=(',', ':'), default=str, ensure_ascii=False, allow_nan=False).encode('utf8')   # NaN is not JSON: a browser would refuse the file
     with open(path + '.gz', 'wb') as f:
         f.write(gzip.compress(raw, 9, mtime=0))
-VERSION = '1.1.0'
+VERSION = '2.0.0'
 # the page's changelog (How it works); the site's What's New entry is src/data/updates.json
 CHANGELOG = [
     ('1.0.0', '2026-11-24', 'Launch: every NBA GM since 1979-80 on points (GM Value Added) and titles (expected titles added), blended with a slider; every decision graded at the time and as it turned out, with luck and shared credit kept apart; asset trees, the executive tree, the Data Room tables and five connector tools; nightly updates.'),
@@ -95,6 +102,24 @@ CHANGELOG = [
      'Sam Presti and Gregg Popovich still lead both boards. '
      'Display: the board\'s top 15 and bottom 15 are stacked, one above the other at the board\'s full width, at every screen width.'),
     ('1.1.0', '2026-11-29', 'Salaries from the Contract tab: value per dollar, cap hits, dead money, tax and apron status, years of control, and a cap outlook for every active GM. Inherited and left behind count each later season by the chance the team still controls the player (expected control), both sides of a handover are valued on one day (an undated one half at its first day and half at its last, like its decisions), and the Inherited and Left behind lists are dated that day: until now they carried his first and last days, which could be years from the day the value was taken (Gregg Popovich: the list was 2019, the value 2002). Players whose careers were split at 1996-97 (Patrick Ewing, Glen Rice, Larry Johnson, Steve Smith and others) now carry their ages, games and draft slots through: Holding, missed games and a few GM Value Added figures change; no decision grade does.'),
+    ('1.2.0', '2026-12-22', 'Picks: a team\'s own first- and second-round picks in the next seven drafts now count in what a GM inherited, left behind and owns. Until now a pick counted only once it had been traded, so sending your own picks away cost nothing there and collecting other teams\' looked like a gain. Own picks are valued at what they were expected to bring on the day of the handover, in points and in titles: where the team finishes next, and whom it takes, are the next GM\'s doing. '
+     'Picks that never conveyed leave their holder\'s books on draft day (some from as far back as 1989 still counted as owned), and so do the five firsts the league took from the Clippers on September 2, 2026 and the two it took from the Bucks (2031 and 2032) on December 19. Nine trades from 2023 on had a right to swap picks booked as the whole pick; it is now a swap right, which carries no value yet. The June 2024 Brooklyn and Houston trade now ends with Dallas\'s and Phoenix\'s 2029 firsts in Houston. '
+     'Draft grades: as it turned out, every pick is graded against what its slot usually produces. Drafts with a consensus board used to be graded against one man, the best still available, so one late star could sink a good pick (Serge Ibaka at No. 24 in 2008, -545 to +557; Anthony Bennett first in 2013, +0.5 to -955). Beside it, a new number: the pick against the average of the next five he could have taken. Grades at the time are unchanged, except both sides of the ten trades above. '
+     'What changes: GM Value Added moves by about 380 points on average. Gregg Popovich edges past Sam Presti at the top of both boards (blended, 14,910 to 14,682; it was 15,425 to 16,506). The biggest falls in GM Value Added are for GMs who sent away their own picks: James Jones (Suns) -1,606 and Billy King (Nets) -1,535, then Pat Riley (Heat) -1,155 and Leon Rose (Knicks) -1,139. The biggest rises: Kiki Vandeweghe (Nets) +1,071 and John Nash (Trail Blazers) +1,062.'),
+    ('2.0.0', '2026-12-22', 'A new page. The front page is the board of front offices in charge now, with every team a tap away; the full rankings, the points-to-titles slider and the skill boards are under Leaders. A front office\'s page opens on an overview, with Draft, Trades, Roster and cap, Style and Every decision as tabs, each with its own address. '
+     'New on it: the team\'s title chance each season beside what the players and picks were worth, with the six biggest moves marked; every draft pick and every trade as a dot, at the time against how it turned out; each skill set against every other GM job; and every GM\'s trades on one chart in Leaders. '
+     'Any two front offices can be set side by side, row by row, at an address of their own. Each season in charge has a rank: the value it added among every team that year, on the floor and on the books. And every first and second a team owns or owes in the next seven drafts is listed with what it should bring, whose it is, its terms and how it moved. '
+     'Two new descriptions, neither a grade: how today\'s roster was put together (drafted, traded for, signed, picks to come), and how often each GM trades, moves first-round picks, signs, keeps and lets go, against the league in the same seasons. We tested whether those habits follow a GM to the next job. They do not, so read them as what happened there. '
+     'Every front office is ranked from its first day, on what it has done so far. '
+     'Every past move is graded again, both ways. A trade or a signing now counts a player only until he leaves (as a free agent, on waivers, or in a sign-and-trade); until now a star who walked after one season kept counting for ten, wherever he played. A re-signing shows the value kept, and draft grades do not change. The projections behind the grades at the time now know how much a player had missed, and in-season ones measure him against that season\'s league. '
+     'Tested on what happened next, since 1985: trade grades on the day miss by 269 points where they missed by 295, signings by 86 (101), and signings are no longer graded at more than twice what they bring (average on the day 45, now 27; brought 19). The earlier grades are kept on file. '
+     'What changes: about 450 of 4,225 trade sides flip sign as they turned out and about 280 at the time, most of them small. Toronto\'s 2018 trade for Kawhi Leonard, +1,096 to -584 (one season of him against three of DeMar DeRozan), with the title it won shown beside it; Minnesota\'s 2018 trade of Jimmy Butler, -1,318 to +527; Miami\'s LeBron James sign-and-trade, +3,478 to +2,103; the Lakers\' trade for Anthony Davis, -1,661 to -779; the Clippers\' trade for Chris Paul, +2,826 to +3,346, now the best on file. '
+     'Popovich and Presti still lead both boards. '
+     'What each trade meant after pay: beside its grade, what a trade brought beyond what its salaries would have bought. Luxury tax has a line of its own, from the league\'s published bills since 2005-06, with what each trade or signing added. First-round picks from 2014 are priced by who was in that class, a small edge that we show as one. A right to swap picks has a value for the first time. The going rate for a contract is corrected: maximum salaries from 2005-06 to 2016-17 were set 3 to 12 percent too high, so 26 maximum deals had counted as ordinary ones, and Jimmy Butler was among the players whose salaries were not linked to them. '
+     'Corrected: about 300 trades had been read as sign-and-trades, among them Leonard\'s to Toronto; trades that were called off or listed twice are out; the Clippers\' December 2026 trade for Aaron Gordon and the picks in Brooklyn\'s Michael Porter Jr. trade are in; and three future firsts were on the wrong team\'s books or misread. '
+     'League penalties have their own grade, the picks taken away and cap room with no player for it, beside what the player gave the team: the Clippers\' ruling over Kawhi Leonard (September 2026) and the Bucks\' over Gary Trent Jr. (December 2026). Milwaukee\'s own 2031 and 2032 firsts are off its books, and Trent\'s contract ends this season. '
+     'New: the trade web, every trade since 1979 in one picture. Tap a team to bring its trades to the middle, a dot to light up what led to a trade and what came of it, or follow one player from team to team. '
+     'The trees are redrawn: under a front office\'s biggest moves, each piece that came back is followed until it left the team, with the points it gave, how it left and what it was traded for; the executive tree is drawn as families, with a name search. Four of its links, to a boss already gone when the hire was made, are removed, and 145 sourced ones are added.'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
@@ -141,7 +166,7 @@ def _verdicts(grade):
 
 
 def _names(xs):
-    xs = [{'re-signing and extensions': 're-signing'}.get(x, x) for x in xs]
+    xs = [{'re-signing and extensions': 're-signing', 'deviation success': 'picks off the board', 'holding': 'holding young players'}.get(x, x) for x in xs]
     return xs[0] if len(xs) == 1 else ', '.join(xs[:-1]) + ' and ' + xs[-1]
 
 
@@ -252,7 +277,9 @@ NOTES = [
     ('Production', "Production is the team's scoring margin, with opponents' three-point and free-throw shooting moved 30%% of the way to the league average (Basketball-Reference opponent totals; 30%% is the share that best predicts a team's second half from its first, measured out of sample: the rest of opponents' shooting persists, more like defense than luck), at %.1f value points per point of margin, measured. Margin includes coaching." % gm5.ADJ_TO_VALUE),
     ('The player-value line', 'The second line counts production as Savant player value above the league average team instead of margin.'),
     ('Decision grades', 'Decision grades use Savant player value, which undersells defenders, until RAPM is part of Savant value.'),
+    ('What a move counts', 'A trade or a signing counts each player only until he leaves: as a free agent, on waivers, or in a sign-and-trade. Traded on, he still counts, and what came back for him is the next trade. Re-signed, he still counts, and the re-signing gets its own grade beside it, not added. Draft picks are the exception: the first ten seasons count wherever they were played, because the grade is about who was picked. Points can miss what a title was worth, so expected titles are shown beside them.'),
     ('Defense before 2007-08', 'Savant value before 2007-08 counts defense only through steals, blocks and rebounds.'),
+    ('League penalties', "When the league punishes a team for breaking the salary cap rules, the ruling gets its own grade: the picks taken away, at what each could be expected to bring on the day, and cap room taken up with no player for it, at what players paid that share of the cap usually give. The fine is dollars, so it has no points. The picks also leave the team's books that day, so GM Value Added already counts them; the ruling is not added again."),
     ('Expected control', 'What a GM inherited and left counts each later season by the chance the team still controls the player: 1 under contract (through any trade), then the rate at which teams have kept players like him. Both sides of a handover are valued the same day. Contract lengths are the seasons played out, so a later opt-out or waiver shortens them.'),
     ('Re-signing', 'Re-signings are credited with the value of the player kept, so the number may reflect the stars he had. Against cost (from 2005-06) it does not repeat, so it has no percentile.'),
     ('Skills', f"{repeat_sentence()} (repeatability tests on this page), so skills are shown as what happened, without percentiles. Skills overlap, so they don't add up to GM Value Added."),
@@ -268,8 +295,8 @@ NOTES = [
     ('Built for the playoffs', 'Tested and not used: neither the share of a team\'s value in its top seven or eight players nor the share in its top two or three stars predicted playoff games beyond its season strength, out of sample.'),
     ('Discount', f'Ten seasons of projected value, 5% a year; 0%, 10% and 20% are shown. Trades of one pick for a later pick in the same round imply about {100 * (DISCOUNT_IMPLIED or 0):.0f}% a year (median of {DISCOUNT_N} trades), so the rate is a choice, not a measurement.'),
 ]
-SKILL_LABEL = {'drafting': 'Drafting (against the board, else the slot)', 'second-round finds': 'Second-round finds',
-               'deviation success': 'Picks off the board, against the player passed on', 'fit picks': 'Fit picks (inferred from roster needs)',
+SKILL_LABEL = {'drafting': 'Drafting (against the slot)', 'second-round finds': 'Second-round finds',
+               'deviation success': 'Picks off the board, against the next five on it', 'fit picks': 'Fit picks (inferred from roster needs)',
                'holding': 'Holding young players', 'trades': 'Trades', 'free agency': 'Free agency',
                'role players': 'Role players', 're-signing and extensions': 'Re-signing and extensions', 'coach hiring': 'Coach hiring and firing',
                'free agency against cost': 'Free agency against cost', 're-signing against cost': 'Re-signing and extensions against cost'}
@@ -354,16 +381,67 @@ def decision_label(d):
         return d['text']
     verb = {'signing': 'Signed', 're-signing': 'Re-signed', 'extension': 'Extended', 'left in free agency': 'Left in free agency:', 'waiver': 'Waived', 'release': 'Released',
             'waiver claim': 'Claimed'}.get(d['type'], d['type'])
+    # a drafted player's first contract: his team held his rights, so it is graded as a re-signing, but nobody re-signed him
+    if d['type'] == 're-signing' and (d.get('asset') or '').startswith('player:') and GR.rights_window(d['asset'], d['agreed']):
+        verb = 'Signed draft pick'
     return f"{verb} {d.get('player') or d.get('asset')}"
 
 
 def asset_label(aid):
+    if aid.startswith('owe:'):                                 # a swap right the team owes (gm5.holdings)
+        a = GR.A[aid[4:]]
+        to = next((e['to'] for _, _, e in reversed(GR.EV[aid[4:]]) if e['kind'] == 'trade'), a['teams'][1])
+        return f"{a['year']} {({1: 'first', 2: 'second'}).get(a['round'], 'pick')}: {TCODE.pick_code(to, a['year'])} can swap"
     return LT.label(aid)
+
+
+def titles_with(d):
+    """Championships the team won while a player this trade or signing brought in was still there and had played for it
+    that season: [season, his name and a teammate's from the same move], a plain fact beside the grade (points can miss
+    what a title was worth). None when there are none."""
+    if d['type'] not in ('trade', 'sign-and-trade', 'signing'):
+        return None
+    won = collections.defaultdict(list)
+    for aid in d.get('in') or ([d['asset']] if d.get('asset') else []):
+        if not aid.startswith('player:'):
+            continue
+        ev = [e for _, _, e in GR.EV.get(aid, [])]
+        k = next((i for i, e in enumerate(ev) if e['date'] >= d['agreed'] and e['to'] == d['team']), None)
+        if k is None:
+            continue
+        gone = next((e['date'] for e in ev[k + 1:] if e['from'] == d['team'] and e['to'] != d['team'] or e['to'] not in (d['team'], *GR.NON_TEAM)), '9999')
+        for y in range(GR.season_of(d['agreed']), GR.NOW_SEASON + 1):
+            if (TODDS['seasons'].get(f'{y - 1}-{y % 100:02d}') or {}).get('champion') == d['team'] and ev[k]['date'] < f'{y}-06-01' < gone:
+                vid = GR.vid_of(aid)
+                if GR.SHARE.get((vid, y), {}).get(d['team'], 0) > 0:
+                    won[y].append((-(GR.VAL.get((vid, y)) or 0), GR.A[aid]['name']))
+    return [[y, [n for _, n in sorted(v)[:2]]] for y, v in sorted(won.items())] or None
+
+
+import penalties
+PENALTIES = penalties.graded()
+
+
+def penalty_card(p):
+    """One league ruling for the page and the connector: the bill, part by part, and what the player gave the team."""
+    vid = GR.vid_of(p['player'])
+    return {k: p[k] for k in ('id', 'date', 'label', 'what', 'responsible', 'player_name', 'fine', 'suspended', 'picks_value', 'dead_value', 'grade', 'gave_total', 'sources')} | {
+        'picks': [{'label': f"{x['year']} first" + ('' if x['owner'] == p['team'] else f", from the {team_name(x['owner'], p['date'])}"), 'value': x['value']} for x in p['picks']],
+        'dead_cap': [{'season': f"{x['season'] - 1}-{x['season'] % 100:02d}", 'pay': x['pay'], 'value': x['value']} for x in p['dead_cap']],
+        'gave_seasons': [f"{int(y) - 1}-{int(y) % 100:02d}" for y in p['gave']], 'player_id': vid if isinstance(vid, int) else None}
+
+
+def penalty_row(p):
+    """The same in the list of every decision. The two grades are one: what was taken away, valued on the ruling's day."""
+    return {'id': p['id'], 'date': p['date'], 'official': p['date'], 'type': 'league penalty', 'team': p['team'], 'team_name': team_name(p['team'], p['date']), 'label': p['label'], 'weight': 1.0,
+            'source_text': p['what'], 'at_time': p['grade'], 'turned_out': p['grade'], 'at_time_note': None, 'low_confidence': [], 'models': [], 'frozen_on': None, 'grade_version': GR.VERSION,
+            'player_id': None, 'coach_id': None, 'in': [], 'out': [], 'grade_label': None, 'best_available': None, 'best_available_rank': None, 'consensus_rank': None, 'easy_pick': None,
+            'titles_at_time': None, 'titles_turned_out': None, 'blended_at_time': None, 'blended_turned_out': None, **dict.fromkeys(SAL.DECISION_FIELDS)}
 
 
 def asset_ref(aid):
     a = GR.A.get(aid, {})
-    r = {'id': aid, 'label': asset_label(aid), 'kind': a.get('kind')}
+    r = {'id': aid, 'label': asset_label(aid), 'kind': 'swap' if aid.startswith('owe:') else a.get('kind')}
     if pid_num(aid):
         r['player_id'] = pid_num(aid)
     if a.get('kind') == 'pick' and a.get('became'):
@@ -401,6 +479,118 @@ def tree(node, since, holder, depth=3, seen=None, came_in=None):
     return out
 
 
+OUT_KINDS = {'waive': 'waived', 'release': 'released', 'retired': 'retired', 'expansion': 'lost in the expansion draft', 'forfeited': 'taken by the league',
+             'never conveyed': 'never came', 'swap exercised': 'used', 'swap not exercised': 'not used', 'swap given back': 'given back', 'sale': 'sold'}
+SAME_HOLD = 120                                          # days: a free agent his team signs back by then never left
+TRAIL_DEPTH = 5
+
+
+def piece(aid):
+    """An asset's name in a trail: a pick by its year and round, whose it was where that is known."""
+    a = GR.A.get(aid, {})
+    if a.get('kind') == 'pick':
+        r = {1: 'first', 2: 'second'}.get(a.get('round'), f"round-{a.get('round')} pick")
+        return f"{a.get('year') or 'undated'} {r}" + (f" ({TCODE.pick_code(a['original_owner'], a.get('year'))})" if a.get('original_owner') else '')
+    if a.get('kind') == 'swap':
+        return f"right to swap {a.get('year')} {({1: 'firsts', 2: 'seconds'}).get(a.get('round'), 'picks')}"
+    return asset_label(aid)
+
+
+def stay_points(aid, team, since, until):
+    """What a player has produced for the team from the season of `since` to that of `until`, seasons played so far."""
+    vid = GR.vid_of(aid)
+    return round(sum(GR.VAL.get((vid, y), 0.0) * GR.SHARE.get((vid, y), {}).get(team, 0.0) for y in range(GR.season_of(since), min(GR.season_of(until), GR.NOW_SEASON) + 1)), 1)
+
+
+def exit_of(aid, pos, team):
+    """Where in EV[aid] the stay that began at `pos` ends (None: it has not). A free agent back within SAME_HOLD never left."""
+    ev = GR.EV.get(aid, [])
+    k = next((k for k in range(pos + 1, len(ev)) if ev[k][2]['from'] == team and ev[k][2]['to'] != team and ev[k][2]['kind'] not in ('repair', 'opening')
+              and (pos < 0 or ev[pos][2]['kind'] == 'repair' or ev[k][2]['kind'] == 'swap given back' or ev[k][2].get('tx') != ev[pos][2].get('tx'))), None)
+    while k is not None and ev[k][2]['kind'] == 'lapsed (inferred)' and k + 1 < len(ev) and ev[k + 1][2]['to'] == team \
+            and (dt.date.fromisoformat(ev[k + 1][0]) - dt.date.fromisoformat(ev[k][0])).days <= SAME_HOLD:
+        k = next((j for j in range(k + 2, len(ev)) if ev[j][2]['from'] == team and ev[j][2]['to'] != team and ev[j][2]['kind'] not in ('repair', 'opening')), None)
+    return k
+
+
+def trail(aid, pos, team, seen, depth=TRAIL_DEPTH):
+    """What became of an asset the team took in at EV[aid][pos]: how long it stayed, what it gave the team, how it left and,
+    in a trade, what came back (each followed the same way). A trade is told once: a second asset in it says so."""
+    ev = GR.EV.get(aid, [])
+    a = GR.A.get(aid, {})
+    n = {'name': piece(aid), 'kind': a.get('kind'), 'from': ev[pos][0]}
+    if pid_num(aid):
+        n['player_id'] = pid_num(aid)
+    k = exit_of(aid, pos, team)
+    e = ev[k][2] if k is not None else None
+    if e and e['kind'] == 'swap exercised':               # the right was used: the pick it brought takes its place
+        b = next((x['asset'] for x in GR.BYTX[e['tx']] if x['to'] == team and x['from'] != team and x['kind'] == 'swap exercised'), None)
+        if b:
+            g = trail(b, at(b, e['tx'], team), team, seen, depth)
+            return g | {'via': f"{n['name']}, used" + (f": {g['via']}" if g.get('via') else '')}
+    if e and e['kind'] == 'conveyed':                     # the pick was used: the man taken takes its place
+        b = f"player:{a.get('became')}"
+        j = next((j for j, x in enumerate(GR.EV.get(b, [])) if x[2]['kind'] == 'drafted' and x[2]['to'] == team), None)
+        via = f"{n['name']}, No. {a['overall']}" if a.get('overall') else n['name']
+        if j is not None:
+            return trail(b, j, team, seen, depth) | {'via': via}
+        return n | {'to': e['date'], 'fate': f"used on {a['became_name']}, No. {a['overall']}" if a.get('became_name') else 'used'}
+    if a.get('kind') == 'player':
+        n['points'] = stay_points(aid, team, ev[pos][0], e['date'] if e else GR.TODAY)
+    if not e:
+        if a.get('kind') == 'player':                     # a man with no season on file and no exit: the source never said when he went
+            on = GR.active(GR.vid_of(aid)) or GR.season_of(ev[pos][0]) >= GR.CUR
+            return n | ({'here': True} if on else {'fate': 'left, no date on file'})
+        return n | ({'here': True} if a.get('kind') in ('pick', 'swap') and (a.get('year') or 9999) >= GR.CUR else {})
+    n['to'] = e['date']
+    if e['kind'] != 'trade':
+        return n | {'fate': OUT_KINDS.get(e['kind'], 'left as a free agent')}
+    tx = e['tx']
+    sent = [x['asset'] for x in GR.BYTX[tx] if x['from'] == team and x['to'] != team and x['kind'] == 'trade' and x['asset'] != aid]
+    got = [x['asset'] for x in GR.BYTX[tx] if x['to'] == team and x['from'] != team and x['kind'] == 'trade']
+    n['trade'] = {'date': e['date'], 'to': team_name(e['to'], e['date']) if (e['to'], GR.season_of(e['date'])) in TEAM_NAMES else e['to'], 'with': [piece(x) for x in sent]}
+    if tx in seen:
+        n['trade']['told'] = True
+    elif depth > 1:
+        seen.add(tx)
+        n['trade']['got'] = []
+        for x in got:                                     # (a trade the source lists again when its terms changed: once)
+            j = at(x, tx, team)
+            if (x, ev_stay(x, j, team)) not in seen:
+                seen.add((x, ev_stay(x, j, team)))
+                n['trade']['got'].append(trail(x, j, team, seen, depth - 1))
+    else:
+        n['trade']['cut'] = [piece(x) for x in got]
+    return n
+
+
+def ev_stay(aid, j, team):
+    """The start of the stay an arrival belongs to: an arrival undone and redone within two weeks is one."""
+    ev = GR.EV[aid]
+    k = next((k for k in range(j) if ev[k][2]['to'] == team and ev[k][2]['from'] != team and (dt.date.fromisoformat(ev[j][0]) - dt.date.fromisoformat(ev[k][0])).days <= 14), j)
+    return ev[k][0]
+
+
+def at(aid, tx, team):
+    return next(k for k, x in enumerate(GR.EV[aid]) if x[2].get('tx') == tx and x[2]['to'] == team)
+
+
+def move_trail(d):
+    """The same move for the page: what he gave, and the trail of each thing he got, the biggest first."""
+    if d['type'] in ('trade', 'sign-and-trade'):
+        seen = {d['tx']}
+        got = [trail(a, at(a, d['tx'], d['team']), d['team'], seen) for a in sorted(d['in'], key=lambda a: -(GR.pv_total(a, d['date'], GR.season_of(d['date']))[0] or 0))]
+        worth = lambda a: -(GR.pv_total(a, d['date'], GR.season_of(d['date']))[0] or 0)
+        gave = [a for a in sorted(d['out'], key=worth) if GR.A.get(a, {}).get('kind') in ('player', 'pick', 'swap')]
+        return {'gave': [{'name': piece(a) + (f" (became {GR.A[a]['became_name']})" if GR.A.get(a, {}).get('became_name') else ''), 'player_id': pid_num(a)} for a in gave], 'got': got}
+    if d['type'] == 'draft' and d.get('player_id'):
+        aid = next((a for a, x in GR.A.items() if x.get('kind') == 'player' and GR.pid_of(a) == d['player_id']), None)
+        arrivals = [j for j, x in enumerate(GR.EV.get(aid, [])) if x[2]['to'] == d['team'] and x[2]['from'] != d['team']]
+        j = arrivals[0] if arrivals else None             # (his draft; or, where his rights came by trade, that trade)
+        return {'gave': [], 'got': [trail(aid, j, d['team'], set())]} if j is not None else None
+    return None
+
+
 def move_tree(d):
     """For a trade: each asset he got, and what the team did with it after. For a draft pick: the player, and after."""
     if d['type'] in ('trade', 'sign-and-trade'):
@@ -429,12 +619,29 @@ def value_of(aids, d, team):
     y0 = GR.season_of(d)
     out = []
     for a in gm5.held(aids, d, team):
-        if not (a.startswith('player:') or a.startswith('pick:')):
+        if not a.startswith(('player:', 'pick:', 'swap:', 'owe:')):
             continue
         v = sum(x / 1.05 ** (y - y0) for y, x in gm5.weighted(a, d, team)[0])
-        if v > 0.5:
+        if v > 0.5 or v < -0.5 and a.startswith('owe:'):
             out.append((round(v, 1), a))
     return sorted(out, reverse=True)
+
+
+def season_floor():
+    """{(team, season): what the team did on the floor above an average team, in points}: gm5.produced_margin's number for
+    a whole season, every team."""
+    return {(t, y): gm5.ADJ[(t, y)] * gm5.ADJ_TO_VALUE for t, y in gm5.ADJ if y <= GR.NOW_SEASON and gm5.season_games(t, y)}
+
+
+def season_ranking(floor, books):
+    return season_ranks.build(books, floor, GR.NOW_SEASON, GR.TODAY, gm5.finished)
+
+
+def pick_ledger(held):
+    """Every team's picks and swap rights of the next seven drafts (pickledger.py). held: {team: [assets]} today."""
+    vals = {a: v for t in held for v, a in value_of(held[t], GR.TODAY, t) if a.startswith(('pick:', 'swap:'))}
+    forfeits = json.load(open(os.path.join(HERE, 'forfeits.json')))['forfeits']
+    return pickledger.build(GR.A, GR.EV, GR.BYTX, held, vals, piece, lambda a, d: GR.pv_total(a, d, GR.season_of(d))[0] or 0, forfeits, sorted(held), gm5.NEXT_DRAFT, GR.TODAY)
 
 
 def value_to(aids, d, team):
@@ -443,7 +650,7 @@ def value_to(aids, d, team):
     y0 = GR.season_of(d)
     out = []
     for a in aids:
-        if not (a.startswith('player:') or a.startswith('pick:')):
+        if not a.startswith(('player:', 'pick:', 'swap:', 'owe:')):
             continue
         v = sum(x / 1.05 ** (y - y0) for y, x in gm5.realized_seasons(a, d, team))
         if abs(v) > 0.5:
@@ -451,10 +658,11 @@ def value_to(aids, d, team):
     return sorted(out, reverse=True)
 
 
-def inherited_note(name, card):
+def inherited_note(name, card, own):
     """One sentence when what he took over drives his number: inherited is at least twice everything else in it combined
-    (his production and what he left). Names the players who made up most of it, up to three."""
-    inh, left, prod = card['inherited']['0.05'], card['left']['0.05'], card['produced_margin_adj']
+    (his production and what he left). Every GM takes over and leaves his team's own future picks, so they are out of
+    this test on both sides (own: their value on his first and last day). Names the players who made up most of it, up to three."""
+    inh, left, prod = card['inherited']['0.05'] - own['inherited'], card['left']['0.05'] - own['left'], card['produced_margin_adj']
     if inh < 1000 or inh < 2 * (abs(prod) + max(left, 0)):
         return None
     players = [x for x in card['inherited_list'] if x['kind'] == 'player' and x['value'] > 0]
@@ -520,6 +728,7 @@ def built_share(sp):
 
 
 def main():
+    CONTEXT = context.Context(D)
     os.makedirs(os.path.join(PUB, 'g'), exist_ok=True)
     os.makedirs(os.path.join(PUB, 'data'), exist_ok=True)
     if not hasattr(GR, 'PID2AID'):
@@ -544,12 +753,34 @@ def main():
         for p in d['credit']['people']:
             pid = TID.get(p['tenure_id'], {}).get('person_id', p['tenure_id'])
             dec_by[pid].append((d, p['weight']))
+    # habits, finished seasons only (habits.py); and how each player reached the team that holds him
+    did_what = {}
+    for r in SP:
+        n_ = collections.defaultdict(collections.Counter)
+        for d, w in dec_by[r['person_id']]:
+            if d['team'] == r['team'] and r['start'] <= d['agreed'] <= (r['end'] or GR.TODAY):
+                for h, k in habits.counts(d, GR.A).items():
+                    n_[GR.season_of(d['agreed'])][h] += k * w
+        did_what[(r['person_id'], r['team'], r['start'])] = {'shares': {y: sh for y, sh, _ in spell_seasons(r) if y <= TC.LAST_PLAYED}, 'counts': n_}
+    HABITS, n_habits = habits.habits(did_what)
+    ARR = habits.arrivals(GR.E, GR.A)
     # portfolio queries, one pass
     q = []
     for r in SP:
         q += [(x, r['team']) for x in portfolio_dates(r)] + [(x, r['team']) for s_ in r['valued_on'].values() for x, _ in s_]
-    H = gm5.holdings(q)
+    # every team's books on the two days each season is read (season_ranks.py), and what each holds today (pickledger.py)
+    floor = season_floor()
+    edge_days = sorted({(d, t) for t, y in floor for d in season_ranks.edges(y, GR.NOW_SEASON, GR.TODAY, gm5.finished)})
+    H = gm5.holdings(q + edge_days + [(GR.TODAY, t) for t in gm5.TEAMS_NOW])
     print('portfolio holdings', len(H), flush=True)
+    worth_on = {}
+
+    def valued(d, team):                              # value_of, once a day and team: the portfolio and the season ranks share it
+        if (d, team) not in worth_on:
+            worth_on[(d, team)] = value_of(H[(d, team)], d, team)
+        return worth_on[(d, team)]
+    SEASON_ROWS = season_ranking(floor, {(t, d): round(sum(v for v, a in valued(d, t)), 1) for d, t in edge_days})
+    PICKS = pick_ledger({t: H[(GR.TODAY, t)] for t in gm5.TEAMS_NOW})
     people = []
     for pid, spells in sorted(by_person.items(), key=lambda x: x[1][0]['person']):
         name = spells[0]['person']
@@ -558,7 +789,7 @@ def main():
             key = (r['person_id'], r['team'], r['start'])
             det = DET.get(key, {})
             ranked_ = r['ranked']
-            card = {k: r[k] for k in ('team', 'start', 'end', 'active', 'seasons', 'ranked', 'seasons_counted', 'rank_note', 'early_era', 'valued_on', 'n_decisions', 'shared', 'gm_value_added', 'gm_value_added_player',
+            card = {k: r[k] for k in ('team', 'start', 'end', 'active', 'seasons', 'ranked', 'seasons_counted', 'short', 'rank_note', 'early_era', 'valued_on', 'n_decisions', 'shared', 'gm_value_added', 'gm_value_added_player',
                                       'gm_value_added_per_season', 'produced_margin_adj', 'produced_above_average', 'inherited', 'left', 'luck_gap',
                                       'gm_value_added_turned_out', 'inherited_turned_out', 'left_turned_out', 'headline_basis',
                                       'gm_value_added_at_time', 'inherited_at_time', 'left_at_time',
@@ -582,28 +813,45 @@ def main():
             # portfolio
             series = []
             for x in portfolio_dates(r):
-                held = value_of(H[(x, r['team'])], x, r['team'])
+                held = valued(x, r['team'])
                 series.append({'date': x, 'value': round(sum(v for v, a in held), 1), 'players': round(sum(v for v, a in held if a.startswith('player:')), 1),
-                               'picks': round(sum(v for v, a in held if a.startswith('pick:')), 1), 'top': [asset_label(a) for v, a in held[:4]]})
+                               'picks': round(sum(v for v, a in held if not a.startswith('player:')), 1), 'top': [asset_label(a) for v, a in held[:4]]})
             card['portfolio'] = series
             last = portfolio_dates(r)[-1]
             # the lists, on the day the value is taken (his first handover in, his last out) and on the headline's basis:
             # as it turned out for a finished tenure, projected for an active one
             fn = value_of if r['active'] else value_to
-            card['lists_on'] = {}
+            card['lists_on'], own = {}, {}
             for side in ('inherited', 'left'):              # the day most of it changed hands (a tie: the last)
                 ev = sorted(r['valued_on'][side], key=lambda x: (round(x[1], 2), x[0]))[-1:]
                 card[f'{side}_list'] = []
+                own[side] = sum(w_ * v for d_, w_ in r['valued_on'][side] for v, a in fn(H[(d_, r['team'])], d_, r['team']) if gm5.own_unmoved(a, d_))
                 for d_, w_ in ev:
                     card['lists_on'][side] = {'date': d_, 'share': w_, 'others': [x for x in r['valued_on'][side] if x[0] != d_]}
+                    vals = fn(H[(d_, r['team'])], d_, r['team'])
                     card[f'{side}_list'] = [dict(asset_ref(a), value=v, years_of_control=gm5.CM.contract(a, r['team'], d_)[0] if a.startswith('player:') else None)
-                                            for v, a in fn(H[(d_, r['team'])], d_, r['team'])[:14]]
-            card['inherited_note'] = inherited_note(name, card)
+                                            for v, a in vals[:20] + [x for x in vals[20:] if x[0] < 0]]      # what the team owes counts too, so it is always listed
+            card['inherited_note'] = inherited_note(name, card, own)
+            # how the roster he left (or holds) was put together: every asset held that day, by how the team got it
+            if r['valued_on']['left']:
+                day = card['lists_on']['left']['date']
+                for x in card['left_list']:
+                    how = habits.arrival(ARR, x['id'], r['team'], day) if x['kind'] == 'player' else None
+                    x['how'], x['since'] = how or (None, None)
+                mix = collections.Counter()
+                for v, a in fn(H[(day, r['team'])], day, r['team']):
+                    if v > 0 or a.startswith('owe:'):       # (a right the team owes comes off its picks)
+                        mix['picks' if not a.startswith('player:') else (habits.arrival(ARR, a, r['team'], day) or ('other',))[0]] += v
+                card['built'] = {k: round(v, 1) for k, v in mix.items()}
+            card['habits'] = HABITS.get(key)
+            card['context'] = CONTEXT.of(r['team'], r['start'], r['active'])
+            card['penalties'] = [penalty_card(p) for p in PENALTIES if p['person_id'] == pid and p['team'] == r['team'] and r['start'] <= p['date'] <= end]
+            card['title_chances'] = {y: round(e, 4) for y, sh, _ in spell_seasons(r) for e in season_titles(r['team'], y, sh)[:1] if e is not None}
             decs = [(d, w) for d, w in dec_by[pid] if d['team'] == r['team'] and r['start'] <= d['agreed'] <= end]
             big = sorted([x for x in decs if x[0]['type'] in ('trade', 'sign-and-trade', 'draft')], key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:6]
-            card['big_moves'] = [{'id': did(d), 'date': d['agreed'], 'label': decision_label(d), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'turned_out_note': d.get('turned_out_note'), 'weight': w,
-                                  'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'), 'blended': blend(d['turned_out'], d.get('titles_turned_out')),
-                                  'tree': move_tree(d)} for d, w in big]
+            card['big_moves'] = [{'id': did(d), 'date': d['agreed'], 'label': decision_label(d), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'turned_out_note': d.get('turned_out_note'), 'weight': w, **after_pay(d),
+                                  'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'), 'won': titles_with(d), 'blended': blend(d['turned_out'], d.get('titles_turned_out')),
+                                  'tree': move_tree(d), 'trail': move_trail(d)} for d, w in big]
             card['marks'] = [{'date': d['agreed'], 'label': decision_label(d)[:90], 'turned_out': round((d['turned_out'] or 0) * w, 1)} for d, w in
                              sorted(decs, key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:10]]
             if r['active']:
@@ -611,8 +859,13 @@ def main():
                 card['roster_built'] = share
                 today = H.get((last, r['team'])) or []
                 card['picks_owned'] = [dict(asset_ref(a), value=v) for v, a in value_of(today, last, r['team']) if a.startswith('pick:')]
+                card['pick_ledger'] = PICKS[r['team']]
             ss = spell_seasons(r)
+            card['season_ranks'] = season_ranks.card(SEASON_ROWS, r['team'], ss)
             card.update(SAL.spell(r, {y: sh for y, sh, _ in ss}, ss, decs))      # payroll, tax, dead money, value per dollar, cap management, cap outlook: null until 1.1.0
+            card['tax_line'] = tax_line(r, decs)
+            if card['tax_line']:
+                card['tax_paid'] = card['tax_line']['tax_paid']          # every billed season, not only those whose every salary is on file
             card['report'] = scouting(name, r, card, det, decs)
             cards.append(card)
         log = [{'id': did(d), 'date': d['agreed'], 'official': d['date'], 'type': d['type'], 'team': d['team'], 'team_name': team_name(d['team'], d['agreed']), 'label': decision_label(d), 'weight': w,
@@ -620,10 +873,16 @@ def main():
                 'models': d.get('models'), 'frozen_on': d.get('frozen_on'), 'grade_version': GR.VERSION, 'player_id': d.get('player_id') or pid_num(d.get('asset') or ''),
                 'coach_id': d.get('coach_id'), 'in': [asset_ref(a) for a in d.get('in', [])], 'out': [asset_ref(a) for a in d.get('out', [])],
                 'grade_label': d.get('grade_label'), 'best_available': d.get('best_available'), 'best_available_rank': d.get('best_available_rank'),
+                **({'class_factor': d['class_factor']} if d.get('class_factor', 1) != 1 else {}),
                 'consensus_rank': d.get('consensus_rank'), 'easy_pick': d.get('easy_pick'),
+                **({'field_basis': d['field_basis'], 'field_average': d['field_average'], 'turned_out_field': d['turned_out_field'],
+                    'slot_expected': d['slot_expected'], 'field': [f['player'] for f in d['field']]} if d.get('turned_out_field') is not None else {}),
+                **after_pay(d), **move_tax(d),
                 'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'),
+                **({'won': won} if (won := titles_with(d)) else {}),
                 'blended_at_time': blend(d['at_time'], d.get('titles_at_time')), 'blended_turned_out': blend(d['turned_out'], d.get('titles_turned_out')), **SAL.decision(d)}
                for d, w in sorted(dec_by[pid], key=lambda x: x[0]['agreed'])]
+        log = sorted(log + [penalty_row(p) for p in PENALTIES if p['person_id'] == pid], key=lambda x: x['date'])
         coach = next((t.get('coach_id') for t in TEN if t['person_id'] == pid and t.get('coach_id')), None)
         g = {'id': pid, 'name': name, 'coach_id': coach, 'spells': cards, 'decisions': log,
              'under': [dict(u, team_name=spell_team_name(u['team'], u['from'], u.get('to'))) for u in UNDER if u['person'] == name], 'tree': [e for e in TREE if name in (e['junior'], e['senior'])], 'version': VERSION}
@@ -635,14 +894,14 @@ def main():
         people.append({'id': pid, 'file': safe(pid), 'name': name, 'active': any(c['active'] for c in cards), 'coach_id': coach, 'photo': photo(safe(pid)),
                        'spells': [{k: c[k] for k in ('team', 'team_name', 'team_era', 'start', 'end', 'active', 'seasons', 'ranked', 'pct_all', 'pct_active', 'gm_value_added_per_season', 'early_era', 'shared')}
                                   | {'gva': c['gm_value_added'][K], 'player_line': c['gm_value_added_player'][K], 'titles_added': c['titles_added'], 'blended': c['blended'],
-                                     'pct_blended': c['pct_blended']} for c in cards]})
+                                     'pct_blended': c['pct_blended'], 'title_chances': c['title_chances']} for c in cards]})
     # boards
     def board(rows, n=None, key='gm_value_added', vals=None):
         at = key == 'gm_value_added_at_time'
         bl = (lambda r: blend(r[key][K], r['titles_added_at_time'])) if at else (lambda r: r['blended'])
         rows = sorted(rows, key=lambda r: -bl(r))              # ranked by the blend at the default
         vals = vals if vals is not None else vals_all
-        return [{'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'seasons': r['seasons'],
+        return [{'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'seasons': r['seasons'], 'short': r['short'],
                  'gva': r[key][K], 'per_season': round(r[key][K] / max(r['seasons'], 0.25), 1), 'player_line': r['gm_value_added_player'][K],
                  'at_the_time': r['gm_value_added_at_time'][K], 'headline': r['gm_value_added'][K], 'basis': r['headline_basis'], 'rates': r[key], 'pct_all': pct(r[key][K], vals),
                  'active': r['active'], 'titles_added': r['titles_added_at_time'] if at else r['titles_added'], 'titles_won': r['titles_won'], 'titles_expected': r['titles_expected'],
@@ -650,8 +909,7 @@ def main():
     vals_at = sorted(r['gm_value_added_at_time'][K] for r in ranked)
 
     def unranked_board(rows):
-        # B38: under two counted seasons, listed apart with no percentile, so no reader of the ranked boards (the page
-        # and the connector rank those arrays themselves) can give them one. Still in office first, then the rest.
+        # in charge with no games and no moves: listed apart with no percentile, since there is nothing of his to rank
         return [{'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']),
                  'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'seasons': r['seasons'], 'seasons_counted': r['seasons_counted'],
                  'rank_note': r['rank_note'], 'active': r['active'], 'gva': r['gm_value_added'][K], 'blended': r['blended']}
@@ -663,8 +921,12 @@ def main():
             det = DET.get((r['person_id'], r['team'], r['start']), {})
             v = skill_total(sk, det)
             if v is not None:
-                rows.append({'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'active': r['active'], 'value': v})
+                rows.append({'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'active': r['active'], 'value': v}
+                            | ({'at_time': det['trades']['at_time'], 'n': det['trades']['n'], 'seasons': r['seasons']} if sk == 'trades' else {}))
         skills[sk] = {'label': label, 'verdict': verdict(sk), 'rows': sorted(rows, key=lambda x: -x['value'])}
+    # each skill a season, over every spell of two or more finished seasons: the lines behind a GM's own on his page
+    spread = {k: sorted(round(v / max(r['seasons'], 0.5), 1) for r in ranked if not r['short'] for v in [f(DET.get((r['person_id'], r['team'], r['start']), {}))]
+                        if v is not None and not (k == 'coach' and (r['end'] or '9') < COACH_FROM)) for k, f in SPREAD.items()}
     passes, repeating = REPEAT_PASSES, REPEATING
     live = {did(d) for d in D}
     bad = [f'{o} -> {n}' for o, n in MOVED.items() if n not in live] + [f'{o} is a live id again' for o in MOVED if o in live]
@@ -672,16 +934,20 @@ def main():
         raise SystemExit('decision_ids_moved.json: ' + '; '.join(bad))
     through = max(d['date'] for d in D)
     games_through = max(d for v in gm5.G.values() for ds in v.values() for d in ds if d <= GR.TODAY)
+    for f in os.listdir(os.path.join(PUB, 'g')):       # a card from an earlier build whose GM has a new id is nobody's page
+        if f.endswith('.json.gz') and f[:-8] not in {p['file'] for p in people}:
+            os.remove(os.path.join(PUB, 'g', f))
     idx = {'meta': {'version': VERSION, 'team_aliases': TCODE.ALIASES, 'generated': dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z', 'through': through, 'games_through': games_through,
                     'grade_version': GR.VERSION, 'moved_ids': MOVED, 'known_gaps': json.load(open(os.path.join(OUT, 'conservation.json'))).get('known', []), 'value_per_margin_point': round(gm5.ADJ_TO_VALUE, 1), 'points_per_win': GR.POINTS_PER_WIN,
-                    'pool_all': f'every GM spell of two or more finished seasons in charge, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; finished ones as they turned out, active ones on projection)',
-                    'pool_active': f'active GMs with two or more finished seasons in charge ({len(vals_act)})',
-                    'pool_at_time': f'every GM spell of two or more finished seasons in charge, all on projection ({len(vals_at)} spells)',
+                    'pool_all': f'every GM spell, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; finished ones as they turned out, active ones on projection)',
+                    'pool_active': f'GMs in office now ({len(vals_act)})',
+                    'pool_at_time': f'every GM spell, all on projection ({len(vals_at)} spells)',
                     'headline_rule': 'finished tenures as they turned out; active GMs on projection',
                     'discount_implied': None if DISCOUNT_IMPLIED is None else round(DISCOUNT_IMPLIED, 3), 'discount_trades': DISCOUNT_N,
                     'repeating_skills': repeating, 'repeat_tests_passed': passes, 'repeat_sentence': repeat_sentence(), 'min_seasons': gm5.MIN_SEASONS,
                     'first_pick_curve_drafts': '%d-%s' % (FIRST_CURVE['drafts'][0], str(FIRST_CURVE['drafts'][-1])[2:]),
                     'deadlines': {str(y): d for y, d in sorted(gm5_detail.DEADLINE.items())}, 'notes': NOTES,
+                    'habits': {'kinds': dict(habits.KINDS), 'spells': n_habits, 'min_seasons': habits.MIN_SHARE, 'through': season_label(TC.LAST_PLAYED)},
                     'board_drafts': board_years(), 'board_sources': board_sources(), 'salaries': SAL.meta(), 'changelog': CHANGELOG,
                     'titles': {'lambda': LAM, 'wins_per_title': round(LAM / GR.POINTS_PER_WIN, 1), 'corr_points_titles': TMETA['corr_points_titles'],
                                'rule': TMETA['rule'], 'top_heavy_used': TODDS['top_heavy_used'], 'brier_skill_vs_best_record': _skill(), 'calibration': _calib(),
@@ -689,7 +955,7 @@ def main():
            'people': people, 'boards': {'all': board(ranked), 'active': board([r for r in ranked if r['active']]),
                                         'at_time': board(ranked, key='gm_value_added_at_time', vals=vals_at)},
            # B38: apart from `boards`, which hold ranked spells only (the page, the connector and check:savant-gm rank them)
-           'unranked': unranked_board([r for r in SP if not r['ranked']]), 'skills': skills,
+           'unranked': unranked_board([r for r in SP if not r['ranked']]), 'skills': skills, 'spread': spread,
            'repeatability': {k: {kk: vv for kk, vv in v.items()} for k, v in REP['results'].items()}, 'tree': TREE}
     # `generated` is when this content was made: a rebuild that changes nothing else keeps the old stamp, so the file
     # stays byte-identical and a refresh with no news commits nothing (Nov 25, 2026)
@@ -703,6 +969,7 @@ def main():
     except (OSError, ValueError, KeyError):
         pass
     dump(idx, os.path.join(PUB, 'index.json'))
+    dump(tradeweb.build(sys.modules[__name__]), os.path.join(PUB, 'web.json'))
     print('people', len(people), '| through', through, flush=True)
     dataroom(dec_by)
 
@@ -739,7 +1006,22 @@ def skill_total(sk, det):
             'free agency against cost': (det.get('cost') or {}).get('fa'), 're-signing against cost': (det.get('cost') or {}).get('resign'),
             'holding': det['holding']['turned_out'] if det.get('holding', {}).get('holds') else None,
             'deviation success': det['draft_style']['deviation_value'] if (det.get('draft_style') or {}).get('deviations') else None,
-            'fit picks': det['draft_style']['fit']['value_vs_best_available'] if (det.get('draft_style') or {}).get('fit', {}).get('n') else None}.get(sk)
+            'fit picks': det['draft_style']['fit']['value_vs_field'] if (det.get('draft_style') or {}).get('fit', {}).get('n') else None}.get(sk)
+
+
+def _in(*path):
+    """A reader of one number in a spell's detail; None where the spell has no graded decisions."""
+    def f(det):
+        for k in path:
+            det = (det or {}).get(k)
+        return det
+    return f
+
+
+COACH_FROM = '2002-07-01'      # coach hiring is scored from 2002-03: a job over by then has no number, not a zero
+SPREAD = {'drafting': _in('drafting', 'over_slot'), 'second_round': _in('drafting', 'second_round_finds'), 'undrafted': _in('undrafted_finds'), 'trades': _in('trades', 'turned_out'),
+          'fa': lambda det: det['free_agency']['stars'] + det['free_agency']['role'] if det.get('free_agency') else None, 'role': _in('role_players'),
+          'development': _in('development', 'value_over_projection'), 'holding': _in('holding', 'turned_out'), 'coach': _in('coach_hiring'), 'resign': _in('re_signing')}
 
 
 def verdict(sk):
@@ -802,7 +1084,7 @@ def scouting(name, r, card, det, decs):
         s.append(f"{name} ran {ran} {span} and added {fmt(gva)} points of value against an average GM in his seat ({fmt(ps)} a season), "
                  f"{ordinal(rank)} of {len(pool)} spells ({ordinal(card['pct_all'])} percentile).")
     else:
-        s.append(f"{name} ran {ran} {span}: {r['rank_note']} (under two finished seasons in charge), so his number ({fmt(gva)}) is shown but not ranked.")
+        s.append(f"{name} ran {ran} {span}: {r['rank_note']}, so there is nothing of his to rank.")
     prod, net = r['produced_margin_adj'], r['left'][K] - r['inherited'][K]
     if abs(prod) > abs(net):
         s.append(f"Most of it is what the team did on the floor while he ran it ({fmt(prod)} on luck-adjusted margin); what he left against what he inherited adds {fmt(net)}.")
@@ -856,6 +1138,37 @@ def scouting(name, r, card, det, decs):
     return ' '.join(s)
 
 
+PAY = json.load(open(os.path.join(OUT, 'trade_pay.json')))['trades'] if os.path.exists(os.path.join(OUT, 'trade_pay.json')) else {}
+
+
+TAX = json.load(open(os.path.join(OUT, 'taxline.json'))) if os.path.exists(os.path.join(OUT, 'taxline.json')) else {'spells': {}, 'moves': {}}
+
+
+def tax_line(r, decs):
+    """A GM job's luxury tax and aprons (taxline.py): beside GM Value Added, never in it. None before 2005-06."""
+    c = TAX['spells'].get(f"{r['person_id']}|{r['team']}|{r['start']}")
+    if not c:
+        return None
+    by = {d['decision_id']: d for d, _ in decs}
+    return {**c, 'moves': [{'id': did(by[i]), 'date': by[i]['agreed'], 'label': decision_label(by[i]), **TAX['moves'][i]} for i in c['moves'] if i in by]}
+
+
+def move_tax(d):
+    """What one trade or signing added to its season's luxury tax bill, or took off it; or why that is not known."""
+    m = TAX['moves'].get(d['decision_id'])
+    if not m:
+        return {}
+    return {'move_tax_note': m['note']} if 'note' in m else {'move_tax': m['tax'], 'move_tax_low': m['low'], 'move_tax_high': m['high'], 'move_tax_season': m['season']}
+
+
+def after_pay(d):
+    """A trade's grade after pay (trade_pay.py), beside its value grade; or why it has none."""
+    p = PAY.get(d['decision_id'])
+    if not p:
+        return {}
+    return {'after_pay_note': p['note']} if 'note' in p else {'after_pay_at_time': p['at_time'], 'after_pay': p['turned_out']}
+
+
 def ordinal(n):
     if n is None:
         return '—'
@@ -883,11 +1196,11 @@ DICT = {
         'decision_id': ('id', 'the decision', ''), 'agreed': ('date', 'agreement date (the at-the-time grade uses data before it)', ''), 'official': ('date', 'official date', ''),
         'type': ('text', 'trade, draft, signing, re-signing, extension, left in free agency (his rights ended and he signed elsewhere: whether the team made an offer is not known), waiver, release, waiver claim, sign-and-trade, coach hire, coach firing', ''),
         'team': ('code', 'the deciding team', ''), 'credited': ('text', 'person:weight, " | " between', 'credit table'),
-        'at_time': ('points', 'value of the decision with only what was known that day (ten seasons, 5%)', 'point-in-time model, version in models'),
-        'turned_out': ('points', 'what it produced and is projected to produce, following traded assets', 'Savant value, era footing'),
+        'at_time': ('points', 'value of the decision with only what was known that day (up to ten seasons, 5%, each by the chance the player is still there)', 'point-in-time model, version in models'),
+        'turned_out': ('points', 'what it brought until each player left (free agency, waiver, sign-and-trade), plus projection by the chance he is still there; drafts: the first ten seasons anywhere, less the slot', 'Savant value, era footing'),
         'at_time_note': ('text', 'why there is no at-the-time grade, when there is none', ''), 'low_confidence': ('text', 'reasons, " | " between', ''),
         'models': ('text', 'model versions behind the at-the-time grade', ''), 'grade_version': ('text', 'grading code version', ''), 'label': ('text', 'what happened', ''),
-        'grade_basis': ('text', 'drafts: consensus (graded against the best available on the consensus board) or slot (no consensus board exists for that draft)', 'boards.py: archived big boards'),
+        'grade_basis': ('text', 'drafts: what the at_time grade is against: consensus (the best available on the consensus board) or slot (no consensus board for that draft: no at_time grade). turned_out is against the slot in every draft', 'boards.py: archived big boards'),
         'consensus_rank': ('int', 'drafts: the chosen player\'s consensus rank among that draft\'s players', 'boards.py'),
         'best_available': ('text', 'drafts: the highest consensus-ranked player still available at the pick', 'boards.py'),
         'best_available_rank': ('int', 'drafts: his consensus rank', 'boards.py'),
@@ -902,7 +1215,10 @@ DICT = {
         'years_of_control': ('seasons', 'seasons left under contract on the day, through any later trade (null where the contract is not on file)', 'the Contract tab'),
         'cost_grade': ('points', 'signings, re-signings and extensions from 2005-06: the points the market would have had to be paid for (the market model, from what was projected on the day) less those his pay bought, over the contract\'s seasons through 2025-26; null where the market model has no grade', 'gm_model.py'),
         'cost_grade_turned_out': ('points', 'the same, with what he went on to produce over the contract in place of the projection; for a contract still running, the seasons played so far', 'gm_model.py'),
-        'market_would_pay': ('dollars', 'what the model says the market would have paid for the contract, held between his minimum and maximum salary; null without a cost_grade', 'gm_model.py')}),
+        'market_would_pay': ('dollars', 'what the model says the market would have paid for the contract, held between his minimum and maximum salary; null without a cost_grade', 'gm_model.py'),
+        'field_average': ('points', 'drafts: what the next five players he could have taken did on average (first ten seasons, 5%); null where fewer than three were left or it is too early', 'consensus.py'),
+        'turned_out_field': ('points', 'drafts: what the chosen player did less field_average', 'consensus.py'),
+        'field_basis': ('text', 'drafts: who those five are: the next on the consensus board, or the next drafted where there is no board', 'consensus.py')}),
     'gm_seasons': ('one person at one team in one season', {
         'person_id': ('id', 'the person', ''), 'person': ('text', 'name', ''), 'team': ('code', 'team', ''), 'share': ('share', 'his credit weight over the season\'s games', ''),
         'produced_margin': ('points', 'margin with 30% of opponents\' shooting luck taken out x value per margin point x share', 'Basketball-Reference opponent totals'),
@@ -913,7 +1229,7 @@ DICT = {
         'titles_above_average': ('titles', '(title_chance - 1/teams) x share', ''), 'expected_titles': ('titles', 'title_chance x share (played seasons)', ''),
         'titles_won': ('titles', 'won the title x share', 'the Finals'), 'playoff_luck': ('titles', 'titles_won - expected_titles', ''),
         'payroll': ('dollars', 'the team\'s Team Salary at its last regular-season game; null before 2005-06 and for a season without every salary on file', 'the Contract tab'),
-        'tax_paid': ('dollars', 'luxury tax for that season: the league\'s published bill where there is one, none where the league\'s complete list of taxpayers leaves the team out, else the CBA computation (nba.team_payroll.tax_bill_basis says which); null as payroll', 'the Contract tab'),
+        'tax_paid': ('dollars', 'luxury tax for that season: the league\'s published bill where there is one, none where the league\'s complete list of taxpayers leaves the team out, else the CBA computation (nba.team_payroll.tax_bill_basis says which); null before 2005-06 and for a season in progress', 'the Contract tab'),
         'apron_status': ('text', 'under the cap, over the cap, over the tax, over the first apron or over the second apron, at season end (2011-12 to 2022-23 had one apron, shown as the first); null as payroll', 'the Contract tab'),
         'dead_money': ('dollars', 'cap hits for players waived and still paid; null as payroll', 'the Contract tab'),
         'value_per_dollar': ('points per $1M', 'produced_margin per million dollars of payroll; null as payroll', 'the Contract tab')}),
@@ -922,7 +1238,7 @@ DICT = {
 
 TAX_NOTE = ('tax_paid is the league\'s published bill where there is one, else the bill computed from the CBA at the share the '
             'league charged (December 2026; it was always the computed bill). nba.team_payroll.tax_bill_basis says which: '
-            'reported, reported (estimate) or computed.')
+            'reported, reported (estimate) or computed. A GM card\'s tax_paid covers every billed season of the job; cap_management.tax_paid only the seasons it lists.')
 
 
 def has_bill():
@@ -937,7 +1253,6 @@ TEAM_CODES_NOTE = ('Team codes are the NBA\'s thirty (BKN, CHA, PHX), as in the 
 
 
 def season_titles(team, y, share):
-    import titlecurve as TC
     re = TC.realized(team, y)
     if re:
         return [round(re['E'], 5), round(re['E0'], 5), round((re['E'] - 1 / re['n']) * share, 5), round(re['E'] * share, 5),
@@ -995,7 +1310,8 @@ def dataroom(dec_by):
                                                             ' | '.join(d['low_confidence']), ' | '.join(d.get('models') or []), GR.VERSION, decision_label(d),
                                                             d.get('grade_basis'), d.get('consensus_rank'), d.get('best_available'), d.get('best_available_rank'),
                                                             d.get('titles_at_time'), d.get('titles_turned_out'), blend(d['at_time'], d.get('titles_at_time')),
-                                                            blend(d['turned_out'], d.get('titles_turned_out'))] + [SAL.decision(d)[k] for k in SAL.DECISION_FIELDS])
+                                                            blend(d['turned_out'], d.get('titles_turned_out'))] + [SAL.decision(d)[k] for k in SAL.DECISION_FIELDS]
+                                                           + [d.get('field_average'), d.get('turned_out_field'), d.get('field_basis')])
     for s, rows in by.items():
         # agreed, then the decision's own id: moves agreed the same day used to keep whatever order grading produced,
         # which varied run to run, so a refresh with nothing new rewrote every season file (Nov 25, 2026)
