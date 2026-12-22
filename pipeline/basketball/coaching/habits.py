@@ -45,7 +45,7 @@ def one_game(stints, opens=(("q2_starters", 2), ("q4_starters", 4)), last=4):
     """One team's game -> {key: value}, only what the game had. `stints` in order: (period, start, end, the five, the
     team's margin when it came in). `opens`: the periods to count the starters at; `last`: the final regulation period.
     A five that was on for no time is two substitutions logged one after the other, not a lineup he used, and a stint
-    that does not name five different men is skipped (Charlotte 2004-05, B146)."""
+    that does not name five different men is skipped (32 of Charlotte's in 2004-05 until the Dec 22 2026 rebuild, B146)."""
     stints = [s for s in stints if s[1] > s[2] and len(set(s[3])) == 5]
     if not stints:
         return {}
