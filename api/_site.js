@@ -51,6 +51,7 @@
 
 import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, makeLoader, origin, prepare, rank, thousands, topTier } from './_core.js'
+import { isProjected } from './_draft.js'
 
 const files = makeLoader('savant-api/site/v1', { what: 'WCE site' })
 
@@ -669,7 +670,7 @@ export async function getTrending({ section = 'both' } = {}) {
       key === 'players' ? null : draftFiles.load('meta.json'),
     ])
     const byId = new Map((key === 'players' ? file.players : file.prospects).map((r) => [String(r.id), r]))
-    const pick = (r) => (r.year === draftMeta.currentClass ? `${r.year} class, projected No. ${r.pick}` : `drafted No. ${r.pick} in ${r.year}`) + (r.team ? `, ${r.team}` : '')
+    const pick = (r) => (isProjected(draftMeta.classes.find((c) => c.year === r.year)) ? `${r.year} class, projected No. ${r.pick}` : `drafted No. ${r.pick} in ${r.year}`) + (r.team ? `, ${r.team}` : '')
     // The page shows only the ids it can put a name to, in the counter's order.
     const known = top.filter((x) => byId.has(x.id))
     const items = known.map((x, i) => {

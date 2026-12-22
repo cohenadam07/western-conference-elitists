@@ -795,6 +795,9 @@ const provenanceOf = (meta) => String(meta.note).replace(/\.\s*$/, '')
 
 // Every prospect in every pool: the tool's answer against the built files, and against the
 // page's drawing when a page is given. Returns the counts.
+// A class still to be drafted: the page's own rule.
+const ahead = (cls) => page.projected(cls.year)
+
 async function compareTools(built, page) {
   const metrics = built.meta.metrics
   const unit = new Map(metrics.map((m) => [m.key, m.unit]))
@@ -815,7 +818,7 @@ async function compareTools(built, page) {
         assert.deepEqual(
           [s.prospect.name, s.prospect.college, s.prospect.conference, s.prospect.position, s.prospect.archetype, s.prospect.games, s.prospect.reduced_sample],
           [row.name, row.college, row.conf, row.pos, row.arch, row.gp, !!row.thin], `${where}: who he is`)
-        assert.deepEqual([s.draft.year, s.draft.pick, s.draft.team, s.draft.projected], [cls.year, row.pick, row.team, cls.projected], `${where}: draft`)
+        assert.deepEqual([s.draft.year, s.draft.pick, s.draft.team, s.draft.projected], [cls.year, row.pick, row.team, ahead(cls)], `${where}: draft`)
         assert.deepEqual(s.per_game, row.line ? { points: row.line.ppg, rebounds: row.line.rpg, assists: row.line.apg, turnovers: row.line.tpg } : null, `${where}: per-game line`)
         assert.deepEqual(s.measurements, {
           height_in: row.meas.height ?? null, wingspan_in: row.meas.wing ?? null, standing_reach_in: row.meas.reach ?? null,
@@ -852,8 +855,11 @@ async function compareTools(built, page) {
         assert.ok(s.notes.some((n) => n.includes(provenanceOf(built.meta)) && n.includes(built.meta.source)), `${where}: provenance`)
         assert.ok(/not NBA stats/.test(text), `${where}: says it is not NBA data`)
         assert.ok(text.includes(built.meta.page) && s.url === built.meta.page, `${where}: links the page`)
-        assert.equal(cls.projected, /"Projected"/.test(text), `${where}: only the current class is called projected`)
-        assert.equal(cls.projected, !/Drafted No\./.test(text), `${where}: only past classes are called drafted`)
+        assert.equal(ahead(cls), /"Projected"/.test(text), `${where}: only a class still to be drafted is called projected`)
+        assert.equal(ahead(cls), !/Drafted No\./.test(text), `${where}: only a class that has been drafted is called drafted`)
+        assert.equal(/ by [A-Z]/.test(text.split('\n')[1]), !cls.projected && !!row.team, `${where}: the newest class's team is not said to have made the pick`)
+        assert.ok(!/KenPom/i.test(text), `${where}: the schedule rank is ours`)
+        assert.equal(field === 'past5' && !!row.m.tov, /Turnover % is not ranked against past drafts/.test(text), `${where}: why turnover % is not ranked`)
         assert.equal(!!row.thin, /reduced sample/.test(text), `${where}: reduced-sample caution`)
         // The claim about the age figure is made only when the build could confirm it.
         assert.equal(!!row.m.age && !!built.meta.ageAsOf, /not on draft night/.test(text), `${where}: what the age figure is`)
@@ -864,10 +870,7 @@ async function compareTools(built, page) {
         if (!page) continue
         // And against the card itself.
         const card = readCard(page.draw(row.id, cohort, field))
-        // The page stopped calling the 2026 class projected on its draft day (B359). The tools still
-        // do, by the file's own `projected`, until their wording is approved: same pick, same team.
-        const said = cls.projected && !page.projected(cls.year) ? card.badge.replace(`${cls.year} · No.`, 'Projected No.') : card.badge
-        assert.equal(s.draft.label, said, `${where}: pick badge`)
+        assert.equal(s.draft.label, card.badge, `${where}: pick badge`)
         assert.equal(s.prospect.reduced_sample, card.sample != null, `${where}: the page's reduced-sample note`)
         assert.equal(s.prospect.archetype, card.arch, `${where}: archetype on the page`)
         assert.equal(s.pool.size, card.size, `${where}: pool size on the page`)
@@ -927,13 +930,36 @@ test('the tools follow the doctored page too: not tracked, unconfirmed, one-play
   }
 })
 
+test('the tools call a class projected until its draft day, and never after', async () => {
+  // The same files with a draft day still to come (a made-up date).
+  const early = structuredClone(out)
+  const year = cfg.currentClass
+  for (const c of [early.classes[year], early.meta.classes.find((x) => x.year === year)]) c.draftDay = '2999-06-23'
+  const top = out.classes[year].players[0]
+  served = early
+  core.clearCache()
+  try {
+    for (const r of [await run(profile, { prospect: top.name }), await run(search, { query: top.name }), await run(search, { year })]) {
+      assert.match(r.text, new RegExp(`shows the ${year} class as "Projected"`))
+      assert.doesNotMatch(r.text, /Drafted No\.|after draft-night trades/)
+    }
+  } finally {
+    served = out
+    core.clearCache()
+  }
+  for (const r of [await run(profile, { prospect: top.name }), await run(search, { query: top.name }), await run(search, { year })]) {
+    assert.doesNotMatch(r.text, /projected/i)
+    assert.match(r.text, /after draft-night trades/)
+  }
+})
+
 test('the answer reads the way a fan would need it to', async () => {
   const top = out.classes[cfg.currentClass].players[0]
   const { structured: s, text } = await run(profile, { prospect: top.name })
   assert.equal(s.prospect.id, top.id)
   assert.equal(s.pool.short_label, `vs. the ${cfg.currentClass} class`)
   assert.match(s.pool.label, new RegExp(`against the ${cfg.currentClass} draft class as the page lists it: ${top.sizes[0]} prospects, all positions\\. This is the page's default view\\.`))
-  assert.match(text, new RegExp(`^${top.name}: NBA Draft Savant pre-draft profile \\(college and combine data, not NBA stats\\)\\n${cfg.currentClass} class: projected No\\. ${top.pick}, ${top.team}\\.`))
+  assert.match(text, new RegExp(`^${top.name}: NBA Draft Savant pre-draft profile \\(college and combine data, not NBA stats\\)\\nDrafted No\\. ${top.pick} in ${cfg.currentClass} \\(the page lists ${top.team}\\)\\.`))
   assert.match(text, /Provenance: this is a fixed data file compiled by WCE, some of it transcribed by hand, not a live or official feed \(the file is tagged "hardcoded-v1"\)\. Its own note reads: "2026 top-3 prospects: /)
   assert.match(text, /it has no link that opens one prospect/)
   // Nothing the page does not show as a number: no grade, no comparison, no scouting take.
@@ -1033,12 +1059,12 @@ test('search finds prospects the way people type them', async () => {
   assert.ok(r.text.includes(provenanceOf(out.meta)))
   assert.doesNotMatch(r.text, /close spelling/i)
   assert.doesNotMatch(r.text, /"Projected"/)
-  // The current class is never called drafted.
+  // A class is called drafted once its draft day has passed.
   const now = await run(search, { query: out.classes[cfg.currentClass].players[0].name })
-  assert.equal(now.structured.prospects[0].projected, true)
-  assert.match(now.text, new RegExp(`${cfg.currentClass} class: projected No\\. 1, `))
-  assert.match(now.text, /shows the \d{4} class as "Projected"/)
-  assert.doesNotMatch(now.text, /Drafted No\./)
+  assert.equal(now.structured.prospects[0].projected, false)
+  assert.match(now.text, new RegExp(`Drafted No\\. 1 in ${cfg.currentClass} \\(the page lists `))
+  assert.match(now.text, /the team that held each player after draft-night trades/)
+  assert.doesNotMatch(now.text, /projected/i)
   // An entity in the data ("Texas A&amp;M") is shown as the page shows it.
   assert.ok(data.players.some((p) => p.college.includes('&amp;')), 'the real data should still include an escaped ampersand')
   assert.ok(!JSON.stringify(out).includes('&amp;'))
@@ -1082,12 +1108,12 @@ test('a year alone lists the class as the page\'s draft board does, for every cl
       assert.deepEqual([p.pick, p.name, p.team, p.round], [b.pick, b.name, b.team, b.heading], `${where}: pick, name, team, heading`)
       // The page leaves out what it does not have: no school, or no listed position.
       assert.equal([p.position, p.college].filter(Boolean).join(' · '), b.meta, `${where}: position and school`)
-      assert.equal(p.projected, year === cfg.currentClass)
+      assert.equal(p.projected, page.projected(year))
       assert.ok(text.includes(`\n${p.pick}. ${p.name} (id ${p.id}): `), `${where}: a line in the text`)
       rows++
     })
     for (const h of new Set(board.map((b) => b.heading))) assert.ok(text.includes(`\n\n${h}\n`), `${year}: the heading "${h}" is in the text`)
-    assert.equal(year === cfg.currentClass, /"Projected"/.test(text), `${year}: only the current class is called projected`)
+    assert.equal(page.projected(year), /"Projected"/.test(text), `${year}: only a class still to be drafted is called projected`)
     assert.ok(text.includes(provenanceOf(out.meta)) && /not NBA stats/.test(text), `${year}: provenance and what the data is`)
     // A limit cuts the board and says so.
     const cut = await run(search, { year, limit: 5 })
