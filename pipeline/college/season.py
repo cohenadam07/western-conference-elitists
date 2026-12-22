@@ -259,6 +259,13 @@ def run(season, log=print, workers=8):
     still = SP.left(set(p["eid"] for p in pg) | set(names) | {a for st in stints for a in _ids(st)})
     if still:   # a box line or play read without same_player.py would split the man again (B60)
         raise SystemExit(f"{season}: ESPN ids that same_player.json reads as another are still in the season: {still}; nothing written")
+    twice, watched = SP.same_names([(p["gid"], p["team"], p["eid"], [p["min"]] + [p["b_" + k] for k in SP.STAT[1:]])
+                                    for p in pg if p["min"] or p["sec"]], names)
+    for t in watched:
+        print(f"::warning::CBB {season}: one name, one team, two ESPN ids, not proven to be one man: {t}")
+    if twice:   # B227: one man as two half seasons, or listed twice in a box
+        raise SystemExit(f"{season}: one name on one team under two ESPN ids: {'; '.join(twice[:5])}. Settle each in same_player.json "
+                         "(pairs with two facts, or apart with a reason); nothing written")
     d = os.path.join(OUT, season)
     os.makedirs(d, exist_ok=True)
     G = pd.DataFrame(games).fillna({"spread": float("nan")})

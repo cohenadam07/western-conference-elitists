@@ -92,18 +92,14 @@ function drawMap(cv, rows, base, outline, game, cell){
 // so it never sits on the names column.
 function wireMapHover(cv, rows, base, month){
   const n = rows.length; if (!n) return;
-  const move = e => {
+  cv.dataset.tipmap = '1';
+  cv._tipAt = (px, py) => {
     const r = cv.getBoundingClientRect();
-    const m = Math.min(REGM - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * REGM))), i = Math.min(n - 1, Math.max(0, Math.floor((e.clientY - r.top) / r.height * n)));
+    const m = Math.min(REGM - 1, Math.max(0, Math.floor((px - r.left) / r.width * REGM))), i = Math.min(n - 1, Math.max(0, Math.floor((py - r.top) / r.height * n)));
     const key = `${cv.id || cv.dataset.month}:${i}:${m}`;
-    if (tipKey === key) return;
-    tipKey = key; tipAnchor = cv;
     const row = rows[i], arr = base === 'all' ? row.all : row.played, v = arr[m] || 0;
     const inWin = (row.windows || []).some(([a, b]) => m >= a && m <= b);
-    showTip(`<b>${playerLink(row.id, row.name)}</b>: on the floor in <b>${Math.round(v)}%</b> of ${base === 'all' ? 'all games' : 'the games he played'} at ${clockAt(m)}${month ? ` <span class="k">(${month})</span>` : ''}${inWin ? '<br><span class="k">inside his usual window</span>' : ''}`, e.clientX, e.clientY, {minLeft: r.left + 4});
+    return {key, minLeft: r.left + 4, html: `<b>${playerLink(row.id, row.name)}</b>: on the floor in <b>${Math.round(v)}%</b> of ${base === 'all' ? 'all games' : 'the games he played'} at ${clockAt(m)}${month ? ` <span class="k">(${month})</span>` : ''}${inWin ? '<br><span class="k">inside his usual window</span>' : ''}`};
   };
-  cv.addEventListener('pointermove', move);
-  cv.addEventListener('pointerdown', move);
-  cv.addEventListener('pointerleave', () => armHide(200));
 }
 

@@ -5,6 +5,7 @@ shot splits' closest-defender panel (ext_engine) skips a row without FGA and was
 
     python3 pipeline/basketball/tests_b45.py
 """
+import glob
 import gzip
 import json
 import os
@@ -146,6 +147,27 @@ class Gate(unittest.TestCase):
         self.assertEqual(BW.panels(doc), [])
         del doc["players"]["0"]["ss"]["def"]                # one player short
         self.assertEqual(BW.panels(doc), ["shot splits: def has 29 players while another split has 30"])
+
+    def test_a_man_whose_one_shot_has_no_touch_time(self):
+        """B211: Johnny Furphy, 2026-27, one attempt with no touch time on it."""
+        def doc(lost, n, band=50):
+            ss = lambda k: {"drib": {"0 Dribbles": [100.0, 50.0, k]}, "touch": {"a": [50.0, 50.0, k * band // 100]},  # noqa: E731
+                            "clock": {"b": [100.0, 50.0, k]}, "def": {"c": [100.0, 50.0, k]}}
+            players = {str(i): {"ss": ss(200)} for i in range(30)}
+            players["lost"] = {"ss": {k: v for k, v in ss(n).items() if k != lost}}
+            return {"players": players}
+        self.assertEqual(BW.panels(doc("touch", 1, 100)), [])
+        self.assertEqual(BW.panels(doc("touch", BW.FEW - 1, 100)), [])
+        self.assertEqual(BW.panels(doc("touch", BW.FEW, 100)), ["shot splits: touch has 30 players while another split has 31"])
+        # a band lost for everyone: each man still has the split, half its shots are gone
+        self.assertEqual(BW.panels(doc("clock", 1, 50)), ["shot splits: touch has 3000 attempts while another split has 6001"])
+
+    def test_every_published_season_passes(self):
+        files = sorted(glob.glob(os.path.join(HERE, "..", "..", "public", "savant-ext", "panels", "*.json")))
+        self.assertGreater(len(files), 10)
+        for f in files:
+            with open(f) as fh:
+                self.assertEqual(BW.panels(json.load(fh)), [], f)
 
     def test_a_partial_season_loss_and_empty_cells(self):
         part = savant_doc(lambda i: {"x": {"l10": {"v": 1.0, "n": 9}, **({"season": {"v": 1.0, "n": 99}} if i == 0 else {})}})

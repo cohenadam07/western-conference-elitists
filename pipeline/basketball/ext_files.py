@@ -176,7 +176,7 @@ def keep_published(doc, old, drop=(), roster=None):
     kept = []
     for i, k in enumerate(keys):
         j = oidx.get(k)
-        if i in made or j is None or k in drop:
+        if i in made or j is None or k in drop or not XC.tracked(k, doc["season"]):    # B213: no such stat that season
             continue
         cells = {pid: {win: w[win][j] for win in doc["windows"] if w.get(win) and len(w[win]) > j and w[win][j] is not None}
                  for pid, w in old["players"].items() if pid in roster}

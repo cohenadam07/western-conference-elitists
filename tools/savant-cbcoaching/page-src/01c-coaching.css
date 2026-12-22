@@ -229,7 +229,8 @@ a.cl,a.pl{color:inherit;text-decoration:none;border-bottom:1px dotted var(--fain
 a.cl:hover,a.pl:hover{color:var(--red);border-bottom-color:var(--red)}
 svg a text{cursor:pointer}svg a:hover text{fill:var(--red)}
 /* the tooltip: one box for the whole page */
-#tip{position:fixed;z-index:100;max-width:320px;background:var(--ink);color:var(--cream);font-size:12.5px;line-height:1.45;padding:9px 11px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:auto;display:none}
+#tip{position:fixed;z-index:100;max-width:320px;background:var(--ink);color:var(--cream);font-size:12.5px;line-height:1.45;padding:9px 11px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:auto;display:none;animation:tipin .16s ease-out}
+@keyframes tipin{from{opacity:0}to{opacity:1}}
 #tip b{color:#fff;font-weight:600}
 #tip .k{font-family:var(--mono);font-size:10.5px;color:rgba(236,235,232,.7)}
 #tip .def{margin-top:6px;padding-top:6px;border-top:1px solid rgba(236,235,232,.2);color:rgba(236,235,232,.85)}
@@ -337,7 +338,7 @@ html.fslock,html.fslock body{overflow:hidden}
 .anim .ctxrow{animation:rise .5s .22s cubic-bezier(.22,.61,.36,1) both}
 .id,.col{transition:box-shadow .3s ease}
 .id:hover,.col:hover{box-shadow:0 8px 26px rgba(20,26,32,.07)}
-@media (prefers-reduced-motion:reduce){ .anim .id,.anim .controls,.anim .ctxrow{animation:none} .anim .fill{transition:none} }
+@media (prefers-reduced-motion:reduce){ #tip{animation:none} .anim .id,.anim .controls,.anim .ctxrow{animation:none} .anim .fill{transition:none} }
 @media (max-width:840px){ .qbar{flex-wrap:wrap} .five{gap:8px} .fc-tx{padding:10px 10px 12px} .fc-last{font-size:17px} .fc-v{font-size:25px} .panels{grid-template-columns:minmax(0,1fr)} .id-name{font-size:34px} .legend{margin-left:0;width:100%} }
 @media (max-width:640px){
   /* the board on a phone: the stats scroll sideways, the leader is one short card, everyone else a two-line row */

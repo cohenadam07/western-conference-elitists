@@ -650,10 +650,10 @@
      "covers": "2026-27 on (the ESPN build), regular season. Finished seasons are the NBA's own lineup tables, unchanged.",
      "inputs": "ESPN play-by-play parsed by espn_tables.parse_game: each stint's ten men, points, poss (ended in the stint) and poss_any (touched the stint)",
      "second_calc": "A unit of one man must equal parse_game's pcred, which is counted man by man when a possession ends and never added up over stints: 0 possessions apart across the eight 2026-27 fixture games. The substitution crossings read off the stints were also compared with crossings recorded inside the parser as each possession ended: 622 of 622 the same across every ESPN fixture (Dec 21 2026).",
-     "totals": "No unit has more possessions than its least-used man, either way. A team's pairs run 0% to 6% over its games' own pace (they ran 5% to 11% over); the NBA's own lineup tables run about 3% over. A possession left open at a period's or a game's end stops the build.",
+     "totals": "No unit has more possessions than its least-used man, either way. A team's pairs run 0% to 6% over its games' own pace (they ran 5% to 11% over); the NBA's own lineup tables run about 3% over. A possession left open at a period's or a game's end stops the lineup table.",
      "cases": "The live case that found it: Castle and Wembanyama 2026-27, 1,331 possessions and a 111.9 ORtg on the Lineups tab against 1,221 and 122.0 in With/Without, from the same points (Dec 21 2026)",
      "outside": "The NBA's own lineup tables for finished seasons (pace of pairs about 3% over their games')",
-     "gate": "espn_shim.crossings raises when a game's stints don't add up, which stops the refresh",
+     "gate": "espn_shim.crossings raises when a game's stints don't add up; teams_engine.build_current then writes no lineup table (the last good one stays up) and cloud_refresh raises the run's alarm, which turns /control red",
      "checks": [
       "pipeline/basketball/tests_b204.py"
      ],
@@ -715,6 +715,106 @@
      ],
      "bugs": [
       "none"
+     ]
+    },
+    {
+     "id": "NBA Savant tracking and hustle stats in the Last 10, 25 and 75 views (touches, drives, passes, rim defense and the rest)",
+     "definition": "the player's own last N games, per 75 of the possessions of exactly the games the count covers. The NBA's LastNGames is the TEAM's last N games, so its row is used only when its games played is exactly N; otherwise his last N games are added up from the day-by-day tables; otherwise there is no value",
+     "covers": "the season in progress. Finished seasons' windows were built with the NBA's own LastNGames box score, where count and possessions agree ('Last 10' there is his team's last ten)",
+     "inputs": "the tracking-data branch's season, windowed and day-by-day tables, and ESPN's box scores and possessions",
+     "second_calc": "cloud_refresh.windows_gate recounts the windows from the day-by-day tables before publishing; tests_b212.py matches the NBA's rows to runs of his games by minutes",
+     "totals": "a player with N games or fewer has his season in every window; a window's count is never over the season's",
+     "cases": "pipeline/basketball/tests_b212.py: Jaylen Brown's Last 10 touches (7.0 as published, 58.3 per 75 over his own ten games) and drives (2.5, 17.8)",
+     "outside": "NBA.com's own LastNGames rows, for the players whose row holds exactly N games",
+     "gate": "cloud_refresh.windows_gate: a row that does not cover the player's own window turns the run and /control red (the refresh still publishes)",
+     "checks": [
+      "pipeline/basketball/tests_b212.py"
+     ],
+     "bugs": [
+      "B212"
+     ]
+    },
+    {
+     "id": "NBA Savant fouls drawn per 75 (pfd75) and offensive fouls drawn per 75 (offd75), first seasons",
+     "definition": "fouls drawn and offensive fouls drawn per 75 possessions, only in seasons whose source table holds them. A season the source leaves blank is 'not tracked', never 0",
+     "covers": "pfd75: 2005-06 on. offd75: 1999-00 and 2005-06 on",
+     "inputs": "Basketball Reference's play-by-play table",
+     "second_calc": "tests_b213.py checks every finished season's source table: offensive fouls drawn are listed exactly where the stat is tracked",
+     "totals": "1999-00 holds 5,610 offensive fouls drawn; 2000-01 to 2004-05 hold none for anybody",
+     "cases": "pipeline/basketball/tests_b213.py: a blank is not a zero, 1999-00 keeps its offensive fouls drawn, and the finished-season repair takes out only the untracked seasons. By hand: Allen Iverson 2000-01 read 0.0, 48th percentile, and now has no value",
+     "outside": "the source table itself, blank for every player in those seasons",
+     "gate": "ext_files writes no value where ext_config.tracked is false",
+     "checks": [
+      "pipeline/basketball/tests_b213.py"
+     ],
+     "bugs": [
+      "B213"
+     ]
+    },
+    {
+     "id": "NBA play-type shares: players and teams (NBA Savant, nba_player_splits, NBA Coaching Savant)",
+     "definition": "a play type's possessions over all of the player's (or team's) possessions. The NBA's POSS_PCT is used when it is there; a 0 beside real possessions is a missing share and is computed from the possessions. A traded player's share is over his possessions for every team; where a team's table leaves out a type he must have run, that type's share is not available",
+     "covers": "2015-16 on",
+     "inputs": "the NBA's Synergy play-type tables (POSS, POSS_PCT), one row per player per team per type",
+     "second_calc": "cloud_refresh.shares_gate and tests_b214.py work the shares out again from the raw rows",
+     "totals": "a team's eleven shares add to 100 within 1.5 points, a player's to no more than 105",
+     "cases": "pipeline/basketball/tests_b214.py: Golden State and Milwaukee 2026-27 pick-and-roll handler (0.0% as published; 15.6% and 17.8%), Luka Doncic 2024-25 (48.8% as published, 33.6%)",
+     "outside": "the NBA's own POSS_PCT on every row that has one, equal within its rounding",
+     "gate": "cloud_refresh.shares_gate: shares that do not add up, or a 0 beside real possessions, turn the run and /control red (the refresh still publishes)",
+     "checks": [
+      "pipeline/basketball/tests_b214.py"
+     ],
+     "bugs": [
+      "B214",
+      "B217"
+     ]
+    },
+    {
+     "id": "WCE connector: full-season stats beside a Last 10, 25 or 75 window, ages, team names, CBB values",
+     "definition": "a stat with no rolling window (Box Plus/Minus, on/off, shot quality and the like) is left out of a Last-N profile and named; a leaderboard ranks it on the season and says so. An age is completed years; an age filter uses the exact age on February 1 of the season, as the page's does. A team name is read for the season asked. A CBB value is in the unit the answer states, and an adjusted value with no attempts under it is no value",
+     "covers": "nba_get_player_profile, nba_leaderboard, savant_query, nba_lineups, the cbb_ tools and wce_check_numbers",
+     "inputs": "the published NBA and CBB files",
+     "second_calc": "tools/bug-squash/b215_connector.mjs works each answer out from the files by other code",
+     "totals": "every full-season stat's Last 10 board holds the season board's players and numbers; every team since 1979-80 answers to its code, name and nickname; nobody is older than his birthday says",
+     "cases": "tools/bug-squash/b215_connector.mjs: Jaylen Brown's Last 10, Nikola Jokic's age, the Hornets in 2009-10, Zach Edey 2023-24 from three (34.1% on no attempts as published)",
+     "outside": "none: the site's own numbers, compared with the page",
+     "gate": "the Bug checks workflow",
+     "checks": [
+      "tools/bug-squash/b215_connector.mjs",
+      "tools/savant-api/more.mjs"
+     ],
+     "bugs": [
+      "B215",
+      "B216",
+      "B218",
+      "B219",
+      "B220",
+      "B221",
+      "B222",
+      "B223",
+      "B224"
+     ]
+    },
+    {
+     "id": "CBB Savant usage and shares with garbage time out, per-possession play-by-play rates (uast70, dunk70, pb70), overtimes, one man under two ids",
+     "definition": "with garbage time out, a player's seat loses the share of his own possessions that were garbage time (the team's share only where lineups are not known). Unassisted makes, dunks and putback tries are per the possessions of the games whose play-by-play they were counted in. Overtimes come from both boxes' minutes first. One name on one team under two ids stops the season until it is settled",
+     "covers": "every season as it is rebuilt: the season in progress at its next refresh, finished seasons when each is rebuilt",
+     "inputs": "ESPN's box scores, play-by-play and substitutions",
+     "second_calc": "pipeline/college/audit_onoff.py: floor_shares counts the shares again from the possession log, unassisted from the shot log, overtime_check from the boxes",
+     "totals": "five seats a possession; a player's possessions outside garbage time are never more than all of his",
+     "cases": "pipeline/college/test_b224_b228.py: Davis Fogle, Gonzaga 2025-26 (19.3 usage as published, 22.6 on the floor); Joe Sayler, South Dakota State 2026-27 (3.3 unassisted makes per 70 as published, 4.1)",
+     "outside": "none: no free source publishes these by the same definition",
+     "gate": "season.py stops on two ids for one man; audit_onoff.py gate (cloud_run.sh) publishes nothing when a count is off",
+     "checks": [
+      "pipeline/college/test_b224_b228.py",
+      "pipeline/college/test_bug_squash.py"
+     ],
+     "bugs": [
+      "B224",
+      "B225",
+      "B226",
+      "B227",
+      "B228"
      ]
     },
     {
