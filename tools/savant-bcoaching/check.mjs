@@ -284,6 +284,18 @@ test('every season in the picker opens its own row, two teams in one season too'
   assert.ok(two >= 1, 'no coach with two teams in a season to try')
 })
 
+// B288: what a row says when its number is not only his
+test('a shared season says so', () => {
+  const html = readFileSync(path.join(PUB, 'basketball-coaching-savant.html'), 'utf8')
+  const cut = (a, b) => { const i = html.indexOf(a); assert.ok(i >= 0, a); return html.slice(i, html.indexOf(b, i)) }
+  const s = { key: 'defl', label: 'Deflections', kind: 'much', thr: 41 }, v = { v: 14.14, n: 43, pct: 60 }
+  const row = new Function('esc', 'miss', 'gradeColor', 'muchColor', 'tipAttr', 'statTip', 'fmt', 'pnumAt', 'dotsHTML', 'statBtn', 'liveMode', 'COACH',
+    cut('const rowTag', '// compare: the way') + 'return rowHTML')((x) => x, ...Array(11).fill(() => ''))
+  assert.match(row(s, v, { whole_team: ['defl'] }), /the team's whole season/)
+  assert.doesNotMatch(row(s, v, { whole_team: [] }), /whole season/)
+  assert.doesNotMatch(row(s, v, null), /whole season/)
+})
+
 // Adam, Dec 21 2026: a pop-up opens once the pointer has stayed a little, never on the way past.
 // The tooltip code of both coach pages runs here on a stand-in page with a clock turned by hand.
 for (const page of ['basketball-coaching-savant.html', 'college-basketball-coaching-savant.html']) {

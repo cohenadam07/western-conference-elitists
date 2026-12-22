@@ -824,7 +824,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
                                     early={key: p for key, p in placements.get(k, {}).items() if key not in season_pct.get(k, {}) and key not in live_pct.get(k, {})},
                                     rotation=cc.get("rotation"), management=cc.get("management"), splits=cc.get("splits"), identity=cc.get("identity"), mvi=cc.get("mvi"),
                                     units=cc.get("units"), playoffs=cc.get("playoffs"), development=cc.get("development"), staff=cc.get("staff"), nba=cc.get("nba"),
-                                    in_progress=season == live))
+                                    whole_team=MD.whole_team(cc, values[k], len(team_keys[(season, team)]) > 1), in_progress=season == live))
         # tenures with first-time / rehire
         tens = sorted(ten_by_coach.get(slug, []), key=lambda t: t["first"])
         stints = []

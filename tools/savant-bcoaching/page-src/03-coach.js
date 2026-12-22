@@ -215,7 +215,7 @@ function statBtn(key, label){
 const rowTag = bits => { const t = bits.filter(Boolean).map(esc).join(' · '); return t ? `<div class="tag">${t}</div>` : ''; };
 function rowHTML(s, v, sr){
   const p = v.pct, un = v.n < s.thr || v.isEarly, col = s.kind === 'good' ? gradeColor(p) : muchColor();
-  return `<div class="row${un ? ' un' : ''}${miss(p) ? ' na' : ''}" data-k="${s.key}"${tipAttr(statTip(s.key, {v: v.v, pct: p, avg: v.avg, pool: v.pool, n: v.n, seasons: v.seasons, season: sr?.season, early: v.isEarly}))}><div class="rl"><div class="name">${esc(s.label)}</div>${rowTag([s.lower && 'lower is better', v.isEarly ? (sr ? sr.ranked || liveMode(sr) : COACH.career.eligible) && 'early read' : un && 'low sample', s.sub])}</div>
+  return `<div class="row${un ? ' un' : ''}${miss(p) ? ' na' : ''}" data-k="${s.key}"${tipAttr(statTip(s.key, {v: v.v, pct: p, avg: v.avg, pool: v.pool, n: v.n, seasons: v.seasons, season: sr?.season, early: v.isEarly}))}><div class="rl"><div class="name">${esc(s.label)}</div>${rowTag([s.lower && 'lower is better', v.isEarly ? (sr ? sr.ranked || liveMode(sr) : COACH.career.eligible) && 'early read' : un && 'low sample', sr?.whole_team?.includes(s.key) && "the team's whole season", s.sub])}</div>
     <div class="track"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div><div class="fill" data-w="${miss(p) ? 0 : Math.max(p, 1.5)}" style="background:${col}"><div class="hatch"></div></div><div class="pnum" style="${pnumAt(miss(p) ? 0 : p)}${s.kind === 'good' && p >= 92 && !un ? ';color:#fff' : ''}">${miss(p) ? 'no percentile yet' : p}</div></div>
     <div class="rv">${fmt(s.unit, v.v)}</div>${dotsHTML(s.key)}${statBtn(s.key, s.label)}</div>`;
 }

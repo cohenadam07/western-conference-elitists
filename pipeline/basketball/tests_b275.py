@@ -136,5 +136,18 @@ class B289CountChange(unittest.TestCase):
             self.assertIn("The NBA changed its count in 2024-25", CF.BY_KEY[key]["what"], key)
 
 
+class B288WholeTeam(unittest.TestCase):
+    """The NBA's team tables cannot be split between two men who coached one season: the row says so."""
+
+    def test_tracking_rows_of_a_shared_season(self):
+        vals = dict(winpct=(50.0, 36), pace=(98.3, 36), defl=(14.14, 36), passes=(270.0, 36))
+        self.assertEqual(MD.whole_team(dict(identity=dict(pace=98.3)), vals, True), ["passes", "defl"])
+        self.assertEqual(MD.whole_team(dict(identity=dict(pace=98.3)), vals, False), [])
+
+    def test_the_box_score_rows_where_there_is_no_play_by_play(self):
+        vals = dict(winpct=(50.0, 12), pace=(92.95, 12), ortg=(106.1, 12), closes_best=(1.0, 5))
+        self.assertEqual(MD.whole_team(dict(identity=None), vals, True), ["pace", "ortg"])
+
+
 if __name__ == "__main__":
     unittest.main()

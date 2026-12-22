@@ -208,6 +208,20 @@ def season_percentiles(cts_values, games, pools=None, min_games=None, live=False
     return out
 
 
+# Read from the NBA's team tables, which cannot be split between two men who coached one season (B288): the tracking,
+# hustle and matchup rows always, the box-score rows where there is no play-by-play (nearly all before 2002-03)
+TEAM_TABLE = ("passes", "sec_touch", "drives", "pullup", "hub", "screen_ast", "off_box", "defl", "charges", "switch100")
+TEAM_TABLE_NO_PBP = ("pace", "fg3r", "ftr", "ast_pct", "tov_pct", "orb_pct", "ortg", "drtg", "o_fg3r", "o_ftr", "o_tov", "drb_pct", "o_efg", "pf100")
+
+
+def whole_team(c, vals, shared):
+    """The stats on his season row that are the team's whole season, not his part of it. c: his coach-team-season,
+    vals: its season_values, shared: another man coached some of that season's games."""
+    if not shared:
+        return []
+    return [k for k in TEAM_TABLE + (() if c.get("identity") else TEAM_TABLE_NO_PBP) if k in vals]
+
+
 # w_spread and ats are weighted by their lined games, so a career's sample is the games with a line, which the
 # B22 line-share rule and the card's "82 games with a line" read (second review of wave 3: they summed games)
 EVENT_WEIGHTED = ("w_spread", "ats", "hot_hand", "closes_best", "sit_q1", "ato", "ato_vs", "ato_late", "ato_d", "run_stop", "ch_success", "ch_q4", "foul_up3",
