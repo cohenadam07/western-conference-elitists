@@ -120,6 +120,27 @@ test('cbb.player_seasons and cbb.player_stats: the season file, row for row', as
   assert.deepEqual(new Set(stats.map((r) => r.stat)), new Set(Object.keys(d.values).filter((k) => d.values[k].r.some((x) => x != null) || (d.values[k].a || []).some((x) => x != null))))
 })
 
+// B398 (Dec 2026): unassisted makes are tracked from 2022-23 on, and the table gave every player of the eleven seasons
+// before it a row reading 0.0. Every season: no row before the stat's first season, and no stat that is 0 for everyone.
+test('cbb.player_stats: "not tracked" is no row, never a zero, in every season', async () => {
+  const start = Object.fromEntries(gz('cbb/registry.json.gz').stats.map((s) => [s.key, s.start]))
+  const seasons = await EXTRA['cbb.player_stats'].seasons()
+  assert.ok(seasons.some((s) => s < '2022-23'), 'the seasons before play-by-play are covered')
+  const early = [], zeros = []
+  for (const s of seasons) {
+    const n = {}, real = new Set()
+    for (const r of objs(await EXTRA['cbb.player_stats'].read(s))) { n[r.stat] = (n[r.stat] || 0) + 1; if (r.raw || r.adjusted) real.add(r.stat) }
+    for (const k of Object.keys(n)) {
+      if (start[k] && s < start[k]) early.push(`${s} ${k}: ${n[k]} rows, tracked from ${start[k]}`)
+      if (!real.has(k)) zeros.push(`${s} ${k}: ${n[k]} rows, all 0`)
+    }
+  }
+  assert.deepEqual(early, [], 'no row before a stat\'s first season')
+  assert.deepEqual(zeros, [], 'no stat that is 0 for every player')
+  const first = objs(await EXTRA['cbb.player_stats'].read('2022-23')).filter((r) => r.stat === 'uast70')
+  assert.ok(first.length > 4000 && first.some((r) => r.raw > 0), 'its first season still has it')
+})
+
 test('cbb.pro_links: one college player, one NBA player; the site\'s links all there; the match graded', async () => {
   const rows = objs(await EXTRA['cbb.pro_links'].read('all'))
   assert.ok(uniq(rows, (r) => r.cbb_player_id) && uniq(rows, (r) => r.nba_player_id))

@@ -364,6 +364,68 @@ export function filterRows(d, f) {
 
 export const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
+// ---- the page's own choices (src/pages/Lab.jsx) ------------------------------------------
+
+// Stats a blend can use: context stats (how much, not good or bad) are not in its menus.
+export const blendable = (stats) => stats.filter((s) => !s.ctx)
+// What a new blend opens with: True Shooting and Usage where both can be picked, else the first ones that can.
+export function blendDefaults(stats) {
+  const list = blendable(stats)
+  const want = ['ts', 'usg'].filter((k) => list.some((s) => s.key === k))
+  for (const s of list) if (want.length < 2 && !want.includes(s.key)) want.push(s.key)
+  return want.slice(0, 2).map((key) => ({ key, w: 1 }))
+}
+
+// The reader's own stats, each with a number that stays his (k), so deleting one never renames another. A link from
+// before k numbers them by place, which is what its my1, my2 meant.
+export const MAX_CUSTOMS = 6
+export const withIds = (cx) => (Array.isArray(cx) ? cx : []).map((c, i) => ({ ...c, k: c.k || i + 1 }))
+// Add a stat, or replace the one at idx. null when the list is full.
+export function saveCustom(cx, stat, idx) {
+  const list = withIds(cx)
+  if (idx != null && list[idx]) { const k = list[idx].k; list[idx] = { ...stat, k }; return { cx: list, key: 'my' + k } }
+  if (list.length >= MAX_CUSTOMS) return null
+  const k = Math.max(0, ...list.map((c) => c.k)) + 1
+  return { cx: [...list, { ...stat, k }], key: 'my' + k }
+}
+
+// Finds a player's row in a season's file by id and position (CFB lists a returner twice: his slot, and RET), else by
+// id alone, his first row: a player whose position changed between seasons still has those seasons.
+export function rowFinder(d) {
+  const m = new Map()
+  d.id.forEach((id, i) => { m.set(id + '|' + d.pos[i], i); if (!m.has(id)) m.set(id, i) })
+  return (id, pos) => (m.has(id + '|' + pos) ? m.get(id + '|' + pos) : m.get(id))
+}
+// The same for Careers, which has only his id: his first row that has the stat, at `pos` when one is asked for and he
+// has a row there.
+export function rowWith(d, col, id, pos) {
+  let mine = d.id.flatMap((x, i) => (x === id ? [i] : []))
+  if (pos && mine.some((i) => d.pos[i] === pos)) mine = mine.filter((i) => d.pos[i] === pos)
+  return mine.find((i) => col && !miss(col[i])) ?? mine[0] ?? null
+}
+
+// Then vs now: a man's value in the earlier season, null when he has none or (with "qualified only" on) did not qualify.
+export function earlierValue(d, col, qualOnly) {
+  const find = rowFinder(d)
+  return (id, pos) => { const j = find(id, pos); return j == null || !col || miss(col[j]) || (qualOnly && !d.q[j]) ? null : col[j] }
+}
+
+// At most n of a ranked list, spread evenly from first to last, so a picture of everyone keeps its shape.
+export function spread(list, n) {
+  if (list.length <= n) return list
+  return Array.from({ length: n }, (_, i) => list[Math.round((i * (list.length - 1)) / (n - 1))])
+}
+
+// The best three qualified men by a stat, best first, by id (a man listed twice counts once).
+export function bestThree(d, col, lower, pos) {
+  const rows = col.map((v, i) => [v, i]).filter(([v, i]) => !miss(v) && d.q[i] && (!pos || d.pos[i] === pos))
+  rows.sort((a, b) => (lower ? a[0] - b[0] : b[0] - a[0]))
+  return [...new Set(rows.map(([, i]) => d.id[i]))].slice(0, 3)
+}
+
+// "2025-26" and "2026" both read '26 beside a name
+export const seasonTag = (s) => (/^\d{4}-\d{2}$/.test(s) ? "'" + s.slice(5) : /^\d{4}$/.test(s) ? "'" + s.slice(2) : String(s))
+
 // ---- links --------------------------------------------------------------------------------
 
 const LIST = ['c', 'hl']
@@ -389,6 +451,13 @@ export function decodeState(search) {
 }
 
 // ---- CSV ----------------------------------------------------------------------------------
+
+// A stat's number for a spreadsheet: plain digits, in the unit the page prints, no sign, percent or word added.
+export function csvNumber(unit, v) {
+  if (miss(v)) return ''
+  if (typeof v !== 'number') return v
+  return +(v * ({ per70: 70, per75: 75, x100: 100 }[unit] || 1)).toFixed(4)
+}
 
 export function toCSV(head, rows) {
   const cell = (x) => { const s = x == null ? '' : String(x); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }
