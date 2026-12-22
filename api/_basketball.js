@@ -22,7 +22,7 @@
 
 import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, ageTenths, day, makeLoader, miss, ordinal, prepare, rank, signed, thousands, topTier } from './_core.js'
-import { RANGE_NOTE, rangeOf, rangeText, AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, agePercentile, agePoolInfo, extFor, loadAgeIndex, loadAgePool, wholeAge } from './_basketball-ext.js'
+import { RANGE_SHORT, rangeOf, rangeText, AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, agePercentile, agePoolInfo, extFor, loadAgeIndex, loadAgePool, wholeAge } from './_basketball-ext.js'
 import { contractBlock, contractOf } from './_contract.js'
 
 // B221 (Dec 2026): a man is 29 until his birthday. Ages were rounded to a tenth, so 29.95 read "30". His age on a date by
@@ -398,7 +398,7 @@ export async function playerProfile({ player, season, window = 'season', group =
       }
     }
   }
-  if (added.some((x) => x.range_90)) L.push(RANGE_NOTE)
+  if (added.some((x) => x.range_90)) L.push(RANGE_SHORT)
   if (!stats.length) L.push('', 'No stats in this group for that season.')
   if (ext && !ext.available) {
     notes.push(`The ${seasonId} additions (tracking, hustle, matchup, foul, clutch and consistency stats beyond the card's core) could not be loaded right now, or do not reach this season; the card's core stats above are complete.`)

@@ -44,6 +44,7 @@ export const NEUTRAL_TEXT = 'A context stat with no better direction: it describ
 // A stat with its own 90% range (metrics[].band, RAPM): half its width -> what a tool returns beside the value.
 export const rangeOf = (v, half) => (miss(v) || miss(half) ? null : { plus_minus: half, low: +(v - half).toFixed(2), high: +(v + half).toFixed(2) })
 export const rangeText = (r) => (r ? ` ±${r.plus_minus.toFixed(1)}` : '')
+export const RANGE_SHORT = '± = the 90% range for his true value.'   // a profile's, which has a length to keep (B207)
 export const RANGE_NOTE = '± (range_90) is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different.'
 // Finished seasons' withheld maps ({season: {key: reason}}); the live season's is in its own file.
 export const loadExtWithheld = () => soft('withheld.json')
