@@ -1,5 +1,5 @@
 {
-"as_of": "2026-12-19",
+"as_of": "2026-12-20",
 "teams": {
 "ATL": [
 {
@@ -892,12 +892,25 @@
 "IND": [
 {
 "season": "2026-27",
+"incomplete": true,
+"missing": [
+{
+"player": "Blake Wesley",
+"short": "waived Sep 27, what he is still owed not yet reported",
+"reason": "now with LAC 2026-09-27, and no source says what IND still owes him",
+"since": "2026-12-20"
+}
+],
 "committed": 206299932,
 "dead_money": 0,
+"at_least": 206299932,
+"partial": [
+"dead_money"
+],
 "player_options": 0,
 "team_options": 0,
-"total": 206299932,
-"total_with_options": 206299932,
+"total": null,
+"total_with_options": null,
 "lines": {
 "status": "set",
 "cap": 164961000,
@@ -905,10 +918,10 @@
 "first_apron": 209015000,
 "second_apron": 221686000
 },
-"cap_space": 0,
-"over_tax_by": 5871932,
-"status": "over the tax",
-"status_with_options": "over the tax",
+"cap_space": null,
+"over_tax_by": null,
+"status": "at least over the tax",
+"status_with_options": "at least over the tax",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
 },
 {

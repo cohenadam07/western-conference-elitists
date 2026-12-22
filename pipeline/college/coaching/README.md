@@ -78,6 +78,12 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   team when they never share a season and its seasons sit within `PLAIN_GAP` (2) of his, or inside a head stint at the
   program in his biography. Anything else is held in `moved_held`. `registry.py` writes the same file every run: the
   name match used to pick between the two ids in set order.
+- **A program list's record is one season's, once** (B170, Dec 2026, `wiki.py parse`). A yearly-record line whose
+  season covers several years (Belmont's "1953–56 … 58–42 (.580)", a coach's whole tenure) gives no season a record;
+  so does a line that links one season and shows another (Old Dominion's 2015-16 line shows "2014–15"). Two rows of
+  one coach in one season add up only when their records differ: the same record twice is one season written twice
+  (Florida State's 1971-72 in its season table and its Final Four table). It changes `wiki/programs.json`, which the
+  Mac builds and the cloud receives in the bundles, so it reaches the pages with the Mac's next registry rebuild.
 - **A season's games and stats follow its rows** (B183, Dec 2026). A fix that moves a season a time (B177, B179) or
   takes a row away leaves the id in two places it never reached: `who` (each game's coach) and the stored bundles'
   coach-team-seasons, keyed by id. `who_follows()`, last in `load()`, gives a game whose coach no longer coaches its
@@ -162,6 +168,11 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
   season has no coach on record), except in a season with its games on record (Charlotte's 2017-18 "Mark Price,
   Houston Fancher"), whose games would lose their coach (B162). `unreverse()` turns Oakland's "Mitchell, Frederick"
   around.
+- **Dashes written as `&ndash;` are dashes** (B171, Dec 2026, `wiki.py parse`). Five lists (William & Mary, Army,
+  DePaul, George Mason, Loyola Maryland) write them that way, and none of their records was read; their seasons fell
+  back to a bare year and each coach's seasons moved one season early (Mike Krzyzewski's Army years read 1974-75 to
+  1978-79). A cell that gives each man's part of a season ("Tom Schneider (1–10)/Joe Boylan (1–15)") is two men.
+  Like B170 it changes `wiki/programs.json`, so it reaches the pages with the Mac's next registry rebuild.
 - **The plain name can be another form of his** (B169, Dec 2026). `plain_moves` also joins a plain row to the one
   linked coach at the team whose name B164's `same_man_name` reads as the same man ("Kenneth" and Kenny Blakeney,
   "Marcel" and Marc Guley) or whose own article's title gives that name (Colorado's "Frosty Cox" beside "Forrest Cox",

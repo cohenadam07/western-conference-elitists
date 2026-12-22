@@ -7,7 +7,8 @@ This job ships what they've committed with one empty "deploy:" commit, which Ver
 
 It deploys when data is waiting and
   - the live site's last build is at least GAP_H hours old, outside QUIET hours (ET), or
-  - an injury update is waiting during an NFL game window (ET), when lineups are set, or
+  - an injury update is waiting during an NFL game window (ET), when lineups are set, and the
+    last build is at least INJURY_GAP_MIN minutes old, or
   - someone asked by hand (workflow_dispatch).
 Otherwise it looks again 5 minutes later: each run watches for close to six hours (see main).
 Replayed over Oct 29 – Nov 2, 2026, this took the site from 18.4 deploys a day to
@@ -33,6 +34,7 @@ from zoneinfo import ZoneInfo
 # Keep in step with BOTS in scripts/vercel-ignore.sh.
 BOTS = {"bot@wcehoops.com", "actions@users.noreply.github.com"}
 GAP_H = 4
+INJURY_GAP_MIN = 30   # game-day injury news waits at most this long; each build costs about 10 CPU minutes
 QUIET = (1, 6)   # no batch deploys from 1am to 6am ET: nobody is reading, and the 5:41am rebuild lands just before
 ET = ZoneInfo("America/New_York")
 INJURY = "Football Savant: injury status"
@@ -125,7 +127,10 @@ def decide(pending, last, now_ts, force=False):
     since = (now_ts - last["t"]) / 3600 if last else float("inf")
     now = dt.datetime.fromtimestamp(now_ts, ET)
     if any(c["subject"].startswith(INJURY) for c in pending) and nfl_window(now):
-        return True, "injury news during an NFL game window"
+        if since * 60 >= INJURY_GAP_MIN:
+            return True, "injury news during an NFL game window"
+        return False, (f"holding injury news {INJURY_GAP_MIN - since * 60:.0f} more min "
+                       f"(last build {since * 60:.0f} min ago; game-day deploys at most every {INJURY_GAP_MIN} min)")
     if QUIET[0] <= now.hour < QUIET[1]:
         return False, f"holding {len(pending)} through the night (batches resume at {QUIET[1]}am ET)"
     if since >= GAP_H:
