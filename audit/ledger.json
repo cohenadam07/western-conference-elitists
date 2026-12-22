@@ -645,6 +645,7 @@
       "bugs": ["none"]
     },
     {
+<<<<<<< HEAD
      "id": "NBA Coaching Savant follows the coach (bcs/board.json travels) and the front page's board (coaches)",
      "definition": "travels: the correlation of a stat's season percentile from one season to the next, once for a coach who stays with his team (stay) and once from his last ranked season with one team to his first with the next (move). The level is set by the smaller of the two: three dots at .30 and up, two at .15 and up, one below; no level with under 25 pairs on either side. coaches: every coach of the season in progress, each stat's value and percentile for his career and this season, copied from his page, a trailing 1 marking an early read.",
      "covers": "NBA Coaching Savant, finished seasons from 1996-97, ranked coach-seasons only (the page's games line). A team-season two ranked coaches shared is left out of stay.",
@@ -660,6 +661,22 @@
      ],
      "bugs": [
       "none"
+=======
+     "id": "NBA Savant Lineups tab and nba_lineups possessions, season in progress (poss, ORtg, DRtg, net, pace of pairs and fives)",
+     "definition": "A unit's possessions = possessions, each way, that all its men were on the floor for any part of. A possession that runs over a substitution counts once for a unit that stayed on, not once per stint. ORtg = 100 x points / own possessions; DRtg = 100 x points allowed / the opponent's.",
+     "covers": "2026-27 on (the ESPN build), regular season. Finished seasons are the NBA's own lineup tables, unchanged.",
+     "inputs": "ESPN play-by-play parsed by espn_tables.parse_game: each stint's ten men, points, poss (ended in the stint) and poss_any (touched the stint)",
+     "second_calc": "A unit of one man must equal parse_game's pcred, which is counted man by man when a possession ends and never added up over stints: 0 possessions apart across the eight 2026-27 fixture games. The substitution crossings read off the stints were also compared with crossings recorded inside the parser as each possession ended: 622 of 622 the same across every ESPN fixture (Dec 21 2026).",
+     "totals": "No unit has more possessions than its least-used man, either way. A team's pairs run 0% to 6% over its games' own pace (they ran 5% to 11% over); the NBA's own lineup tables run about 3% over. A possession left open at a period's or a game's end stops the build.",
+     "cases": "The live case that found it: Castle and Wembanyama 2026-27, 1,331 possessions and a 111.9 ORtg on the Lineups tab against 1,221 and 122.0 in With/Without, from the same points (Dec 21 2026)",
+     "outside": "The NBA's own lineup tables for finished seasons (pace of pairs about 3% over their games')",
+     "gate": "espn_shim.crossings raises when a game's stints don't add up, which stops the refresh",
+     "checks": [
+      "pipeline/basketball/tests_b204.py"
+     ],
+     "bugs": [
+      "B204"
+>>>>>>> origin/main
      ]
     }
   ]
