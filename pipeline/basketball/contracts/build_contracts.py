@@ -34,6 +34,7 @@ from diskguard import guard  # noqa: E402
 from releases import get  # noqa: E402
 import namematch  # noqa: E402
 import espn_dead_money  # noqa: E402
+import rulings  # noqa: E402
 import br_crosswalk  # noqa: E402
 import trades  # noqa: E402
 
@@ -598,6 +599,7 @@ def main():
                                            'detail': {k: v for k, v in det.items() if v} | {'note': 'not yet on Basketball-Reference\'s team page'},
                                            'as_of': AS_OF}]})
     split_hand_checks(contracts)
+    rulings.apply(contracts, AS_OF, SEASON)
     ESPN_DEAD.extend(espn_dead_money.apply(contracts))
     switch_status()
     os.makedirs(DATA, exist_ok=True)
