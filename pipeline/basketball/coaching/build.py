@@ -1109,6 +1109,7 @@ def main():
     else:
         seasons = [season_label(y) for y in range(1996, int(cur[:4]) + 1)]
     reg = json.load(open(os.path.join(a.out, "registry.json")))
+    reg["staff"] = RG.drop_elsewhere(reg["staff"], reg["coaches"])
     odds_raw = json.load(open(os.path.join(a.out, "preseason_odds.json"))) if os.path.exists(os.path.join(a.out, "preseason_odds.json")) else {}
     odds = {s: dict(by_team={r["team"]: r["win_total"] for r in v["rows"] if r.get("team") and r.get("win_total") is not None}, source=v.get("source")) for s, v in odds_raw.items()}
     log(f"=== NBA Coaching Savant build {VERSION}, {seasons[0]}..{seasons[-1]} ({dt.datetime.now():%Y-%m-%d %H:%M})")

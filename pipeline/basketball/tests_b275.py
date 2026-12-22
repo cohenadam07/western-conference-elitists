@@ -27,6 +27,7 @@ import habits as HB  # noqa: E402
 import modules as MD  # noqa: E402
 import nbatables as NT  # noqa: E402
 import refresh_live as R  # noqa: E402
+import registry as RG  # noqa: E402
 
 BCS = os.path.join(ROOT, "public", "bcs")
 S = "2025-26"
@@ -327,6 +328,30 @@ class B283Overplay(unittest.TestCase):
     def test_the_build_gives_it_the_teams_games(self):
         with open(os.path.join(HERE, "coaching", "build.py")) as fh:
             self.assertIn('MD.overplay(rot_rs[key]["rows"], impact, fair, rot_rs[key]["games"])', fh.read())
+
+
+class B285Staff(unittest.TestCase):
+    """The NBA's 2019-20 table has Darko Rajakovic on Memphis's staff a year early; Basketball-Reference has him in Phoenix."""
+
+    def test_a_row_only_the_nba_has(self):
+        # made up, but for the shape of the one real case
+        ast = lambda season, team: dict(season=season, franchise=team, lg="NBA", role="Assistant Coach")  # noqa: E731
+        coaches = {"d": dict(name="D", hc=[], ast=[ast("2017-18", "OKC"), ast("2018-19", "OKC"), ast("2019-20", "PHX"), ast("2020-21", "MEM")]),
+                   "h": dict(name="H", hc=[dict(season="2019-20", franchise="ORL", lg="NBA")], ast=[]),
+                   "n": dict(name="N", hc=[], ast=[ast("2018-19", "MEM")])}
+        nba = lambda i, *more: dict(id=i, name=str(i), role="Assistant Coach", src=["nba", *more])  # noqa: E731
+        staff = {"2019-20": {"MEM": [nba("d"), nba("h"), nba("n"), nba(None)], "ORL": [nba("h")]}, "2020-21": {"MEM": [dict(nba("d"), src=["br", "nba"])]}}
+        got = RG.drop_elsewhere(staff, coaches)
+        self.assertEqual({s: {t: [r["id"] for r in rows] for t, rows in v.items()} for s, v in got.items()},
+                         {"2019-20": {"MEM": ["n", None], "ORL": ["h"]}, "2020-21": {"MEM": ["d"]}})
+
+    def test_his_mentor(self):
+        with open(os.path.join(BCS, "data", "coaches.json")) as fh:
+            d = json.load(fh)
+        coaches = {c["id"]: c for c in d["coaches"]} if isinstance(d["coaches"], list) else d["coaches"]
+        me = next(k for k, c in coaches.items() if c["name"].startswith("Darko Raj"))
+        got = MD.suggest_mentors(coaches, d["tenures"], RG.drop_elsewhere(d["staff"], coaches))[me]
+        self.assertEqual((coaches[got["mentor"]]["name"], got["seasons"]), ("Billy Donovan", 4))
 
 
 if __name__ == "__main__":

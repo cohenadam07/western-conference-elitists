@@ -1002,6 +1002,24 @@
       "bugs": [
         "B283"
       ]
+    },
+    {
+      "id": "nba.coaching_staff and the coaching tree: staffs by team-season",
+      "definition": "Basketball-Reference's assistant stints merged with the NBA's staff table. A row only the NBA's table has is left out when Basketball-Reference has the man on another team that same season (18 assistants, 5 head coaches, 2000-01 to 2022-23), as a table whose head coach is not of record already was. The mentor is the head coach he served under for the most seasons up to his first head job.",
+      "covers": "1946-47 on; NBA tables 1996-97 on",
+      "inputs": "Basketball-Reference coach pages; NBA CommonTeamRoster",
+      "second_calc": "mentors worked out with and without those rows: one changes, Darko Rajakovic, from Taylor Jenkins to Billy Donovan (4 seasons, Oklahoma City 2015-16 to 2018-19)",
+      "totals": "none",
+      "cases": "pipeline/basketball/tests_b275.py B285Staff",
+      "outside": "his coaches' association bio: Phoenix 2019-20, Memphis from 2020",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/registry.py",
+        "pipeline/basketball/coaching/build.py"
+      ],
+      "bugs": [
+        "B285"
+      ]
     }
   ]
 }
