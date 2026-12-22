@@ -942,10 +942,23 @@
         "cbb_coaching_leaders"
       ]
     },
-    "page:college-basketball-coaching-savant.html#renderChips": {
+    "page:college-basketball-coaching-savant.html#renderBoard": {
       "tools": [
-        "cbb_search_coaches"
-      ]
+        "cbb_coaching_leaders"
+      ],
+      "note": "The front page ranks this season's coaches on one stat. cbb_coaching_leaders returns the page's Leaders boards, cbb_get_coach_profile one coach's stats; a full this-season ranking on any stat, or by conference, is not in the connector yet."
+    },
+    "page:college-basketball-coaching-savant.html#renderApart": {
+      "tools": [
+        "cbb_get_coach_profile"
+      ],
+      "note": "The eight tendencies on the profile furthest from the 50th percentile."
+    },
+    "page:college-basketball-coaching-savant.html#renderDrift": {
+      "tools": [
+        "cbb_get_coach_profile"
+      ],
+      "note": "The season percentiles of six habits, which the profile gives season by season."
     },
     "page:college-basketball-coaching-savant.html#renderTrends": {
       "tools": [
