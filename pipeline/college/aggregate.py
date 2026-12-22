@@ -66,30 +66,32 @@ def id_collisions(pg):
     return out
 
 
-# ESPN ids whose box scores put two men under one name, and the school of the man ESPN's athlete record names. His
-# games there are his own and stay; the other man has no id of his own on ESPN, so he has no page. Each checked by
-# hand (Dec 21 2026): the school's games alone give his known season (Yurtseven 5.9 and 13.5 points a game at NC
-# State, Lawson 13.4 and 16.6 at South Carolina); added together the site showed Yurtseven in 53 games for Tulane.
-SHARED_ID_TEAM = {
-    "66768": "152",       # Omer Yurtseven, NC State 2016-18. Tulane's number 5 carries his id
-    "4067017": "2579",    # A.J. Lawson, South Carolina 2018-21. McNeese's A.J. Lawson (number 12) carries it in 2019-21
+# ESPN ids whose box scores put two men under one name, and the schools of the man ESPN's athlete record names. His
+# games there are his own and stay; every other game under the id is the other man's, who has no id of his own on ESPN
+# and so has no page, in the seasons they overlap and in the rest. Each checked by hand (Dec 21 2026): his schools'
+# games alone give his known seasons (Yurtseven 5.9 and 13.5 points a game at NC State, 15.5 at Georgetown; Lawson
+# 13.4, 13.4 and 16.6 at South Carolina). The site had shown Yurtseven at Tulane from age 16, in 53 games in 2016-17.
+SHARED_ID_TEAMS = {
+    "66768": {"152", "46"},    # Omer Yurtseven: NC State 2016-18, Georgetown 2019-20. Tulane's number 5 of 2013-18 carries it
+    "4067017": {"2579"},       # A.J. Lawson: South Carolina 2018-21. The A.J. Lawson of North Texas 2016-18 and McNeese 2019-21 carries it
 }
 
 
 def one_man_per_id(pg, season):
-    """Rows under an ESPN id shared by two men: the named man's own school's where that is known (SHARED_ID_TEAM),
-    otherwise none, since no row beats a wrong one."""
-    clash = id_collisions(pg)
-    if not clash:
-        return pg
+    """Rows under an ESPN id shared by two men: the named man's at his own schools where those are known
+    (SHARED_ID_TEAMS), otherwise none, since no row beats a wrong one."""
     e, t = pg.eid.astype(str), pg.team.astype(str)
-    kept = sorted(c for c in clash if ((e == c) & (t == SHARED_ID_TEAM.get(c))).any())
-    out = sorted(clash - set(kept))
-    if kept:
-        print(f"{season}: ESPN id shared by two players, kept at his own school only: {', '.join(kept)}")
+    known = sorted(k for k in SHARED_ID_TEAMS if (e == k).any())
+    out = sorted(set(id_collisions(pg)) - set(known))
+    if not known and not out:
+        return pg
+    keep = ~e.isin(out)
+    for k in known:
+        keep &= (e != k) | t.isin(SHARED_ID_TEAMS[k])
+        print(f"{season}: ESPN id {k} is shared by two players: {int(((e == k) & keep).sum())} games kept at his own schools, {int(((e == k) & ~keep).sum())} of the other man's left out")
     if out:
         print(f"{season}: ESPN id shared by two players on different teams at once, left out: {', '.join(out)}")
-    return pg[~e.isin(clash) | (e.isin(kept) & (t == e.map(SHARED_ID_TEAM)))].copy()
+    return pg[keep].copy()
 
 
 def frame(season):

@@ -219,8 +219,9 @@ def current_exp(log=print):
     return out
 
 
-# seasons in which another man's games sit under a player's ESPN id (aggregate.SHARED_ID_TEAM), before his own career
-OTHER_MAN = {"4067017": {2017, 2018}}       # A.J. Lawson of McNeese; South Carolina's Lawson was a freshman in 2018-19
+# seasons in which only another man's games sit under a player's ESPN id (aggregate.SHARED_ID_TEAMS)
+OTHER_MAN = {"4067017": {2017, 2018},                   # A.J. Lawson of North Texas; South Carolina's was a freshman in 2018-19
+             "66768": {2014, 2015, 2016}}               # Tulane's number 5; Omer Yurtseven came to NC State in 2016-17
 
 
 def career_span():

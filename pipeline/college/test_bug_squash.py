@@ -493,9 +493,15 @@ class SharedId(unittest.TestCase):
         got = A.one_man_per_id(pg, "2016-17").groupby(["eid", "team"]).size().to_dict()
         self.assertEqual(got, {("1", "9"): 8, ("2", "9"): 8, ("2", "8"): 8, ("66768", "152"): 8})
 
-    def test_a_season_with_no_clash_is_untouched(self):
+    def test_the_other_mans_seasons_go_even_without_a_clash(self):
         import aggregate as A
-        pg = self.rows("66768", [("152", 6)])
+        self.assertEqual(len(A.one_man_per_id(self.rows("66768", [("2655", 4)]), "2013-14")), 0)       # Tulane, alone
+        self.assertEqual(len(A.one_man_per_id(self.rows("66768", [("46", 15)]), "2019-20")), 8)        # Georgetown
+        self.assertEqual(len(A.one_man_per_id(self.rows("4067017", [("249", 11)]), "2016-17")), 0)     # North Texas
+
+    def test_a_season_with_no_shared_id_is_untouched(self):
+        import aggregate as A
+        pg = self.rows("5", [("152", 6)])
         self.assertIs(A.one_man_per_id(pg, "2016-17"), pg)
 
 
