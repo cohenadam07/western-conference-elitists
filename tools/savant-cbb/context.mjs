@@ -62,6 +62,21 @@ test('possession starts add up to the possessions, and the league to its teams',
   }
 })
 
+// B311 (Dec 22 2026): the card's label is "D1 games", so its counts are the Data Room's possessions against D1 teams,
+// garbage time out, team by team; the Data Room keeps the other games. A season written before the fix has no
+// `scope` and counted every game: it is held to that until it is rebuilt.
+const againstD1 = (s) => { const d1 = new Set(read(`teams/${s}.json`).teams.map((t) => t.id)); return (opp) => d1.has(String(opp)) }
+test('the play context counts D1 games, the possessions table has them all', () => {
+  for (const s of FULL) {
+    const scoped = read(`ctx/${s}/league.json`).scope === 'd1', d1 = againstD1(s)
+    for (const t of teamsOf(s)) {
+      const pos = read(`pos/${s}/${t}.json`), c = Object.fromEntries(pos.cols.map((k, i) => [k, i]))
+      const rows = pos.rows.filter((r) => !r[c.garbage] && (!scoped || d1(r[c.opp])))
+      assert.deepEqual(read(`ctx/${s}/${t}.json`).poss.slice(0, 2), [rows.length, sum(rows.map((r) => r[c.pts]))], `${s} ${t}`)
+    }
+  }
+})
+
 test('shot bins agree with the shot-clock counts, and players with their team', () => {
   for (const s of FULL) {
     for (const t of teamsOf(s).filter((_, i) => i % 9 === 0)) {
@@ -148,7 +163,9 @@ test('the connector says what the files say', async () => {
   const ro = await run('cbb_rotation', { team: t, season: s })
   assert.equal(ro.structured.players.length, Object.keys(d.rotation).length)
   const pos = await (await import('../../api/_dataroom.js')).savantData({ sport: 'cbb', table: 'possessions', team: t, season: s, filters: [{ column: 'garbage', op: 'eq', value: 0 }], limit: 1, offset: 0 })
-  assert.equal(pos.structured.total_matching, d.poss[0], 'the Data Room rows are the possessions counted')
+  const file = read(`pos/${s}/${t}.json`), at = (k) => file.cols.indexOf(k), d1 = againstD1(s)
+  const nonD1 = L.scope === 'd1' ? file.rows.filter((r) => !r[at('garbage')] && !d1(r[at('opp')])).length : 0
+  assert.equal(pos.structured.total_matching - nonD1, d.poss[0], 'the Data Room rows against D1 teams are the possessions counted')
   const pl = Object.entries(d.players).sort((a, b) => b[1].fga - a[1].fga)[0]
   const sp = await run('cbb_player_splits', { player: pl[0], season: s })
   assert.deepEqual(Object.values(sp.structured.context.shot_clock).map((v) => v.fga), Object.values(pl[1].clock).map((v) => v[0]))

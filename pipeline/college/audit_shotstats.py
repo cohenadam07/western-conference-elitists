@@ -498,6 +498,7 @@ def check_pairs_published(season, public):
     G = pd.read_pickle(os.path.join(base, "games.pkl"))
     ok = set(G[(G.non_d1 == 0) & G.pbp_ok].gid.astype(str))
     PG = pd.read_pickle(os.path.join(base, "pg.pkl"))
+    PG = PG[(PG["min"] > 0) | (PG.sec > 0)]           # the men who played, as every rate counts them
     team_of = {(str(g), str(e)): str(t) for g, e, t in zip(PG.gid, PG.eid, PG.team)}
     pairs = {}
     for sh in pd.read_pickle(os.path.join(base, "shots.pkl")).itertuples(index=False):

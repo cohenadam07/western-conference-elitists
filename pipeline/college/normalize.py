@@ -97,14 +97,22 @@ def fill_missing(summary, players, plays, teams, season):
     id from CBBD's rosters. One unknown shooter: his line is the team's total minus everyone listed,
     to the point. Several: each gets the line the play-by-play counts for him, and it is accepted only
     if their points add up exactly to what the team total says is missing. No play-by-play, or
-    anything that doesn't add up: nothing is filled and the game fails the gate."""
+    anything that doesn't add up: nothing is filled and the game fails the gate.
+
+    B310 (Dec 22 2026): ESPN also lists a man who played as "did not play", with his id and no stats. RJ Luis Jr.
+    (LSU, 401917982) read 1 game, 0 minutes and 0 points: the play-by-play has him 35 times, for 11 points, and LSU's
+    box is 11 points and 15 minutes short without him. A man so listed who takes a shot in the play-by-play gets the
+    line the play-by-play counts for him, and only where its points are the points the box is missing. Not the team
+    total less the others: ESPN's points total had his 11 and its shooting totals did not (22-51 was the others')."""
     filled = 0
     for tb in (summary.get("boxscore") or {}).get("players") or []:
         t = tb["team"]["id"]
         st = (tb.get("statistics") or [{}])[0]
         keys, tot = st.get("keys") or [], st.get("totals") or []
         blanks = [a for a in st.get("athletes") or [] if not (a.get("athlete") or {}).get("id")]
-        if not blanks or len(keys) != len(tot) or t not in teams:
+        listed_out = {p["eid"] for p in players if p["team"] == t and p["dnp"]}
+        shot = {p["ath"][0] for p in plays if p["team"] == t and p["shooting"] and p["ath"]} & listed_out
+        if not (blanks or shot) or len(keys) != len(tot) or t not in teams:
             continue
         rows = [p for p in players if p["team"] == t and not p["dnp"]]
         vals = dict(zip(keys, tot))
@@ -132,7 +140,7 @@ def fill_missing(summary, players, plays, teams, season):
             continue
         mins = 40.0 + 5.0 * max(0, (p_period(plays) - 2))
         seat = max(0.0, 5 * mins - sum(p["min"] for p in rows))
-        if len(show) == 1:
+        if len(show) == 1 and not shot:
             lines = {next(iter(show)): line}
         else:
             lines = {n: count_line(plays, t, show[n], act) for n in show}
@@ -197,6 +205,7 @@ def p_period(plays):
 
 def normalize(summary, gid, ev, season):
     """ev: the scoreboard row for this game (espn_cbb.event_row)."""
+    second = E.one_id(season, summary)          # a school ESPN has under two ids (B331)
     comp = summary["header"]["competitions"][0]
     teams = {}
     conf = {t["id"]: t.get("conf") for t in ev.get("teams", [])}
@@ -205,6 +214,7 @@ def normalize(summary, gid, ev, season):
         teams[t["id"]] = {"id": t["id"], "abbr": t.get("abbreviation"), "name": t.get("displayName") or t.get("location"),
                           "loc": t.get("location"), "side": c.get("homeAway"), "score": int(_num(c.get("score"))),
                           "color": t.get("color"), "alt": t.get("alternateColor"), "conf": conf.get(t["id"])}
+        teams[t["id"]].update(second.get(t["id"], {}))
     home = next((k for k, v in teams.items() if v["side"] == "home"), None)
     away = next((k for k, v in teams.items() if v["side"] == "away"), None)
     players = []

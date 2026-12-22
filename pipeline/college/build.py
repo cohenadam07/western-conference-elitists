@@ -46,6 +46,7 @@ import cbbd_client as CC  # noqa: E402
 import college_value as CV  # noqa: E402
 import confidence as CF  # noqa: E402
 import config as C  # noqa: E402
+import confrec as CR  # noqa: E402
 import ratings as RT  # noqa: E402
 import season as SZ  # noqa: E402
 
@@ -104,8 +105,8 @@ def net_table(season):
     return load_json(os.path.join(HOME, "ref", f"net-{season}.json")) or {}
 
 
-def team_rows(season, G, T, ids, rat, mk, bpi, net):
-    """The all-teams table, from box lines of D1 games."""
+def team_rows(season, G, T, ids, rat, mk, bpi, net, rec):
+    """The all-teams table, from box lines of D1 games. rec: conference records from ESPN's standings (confrec.py)."""
     d1 = G[G.non_d1 == 0].set_index("gid")
     T = T[T.gid.isin(d1.index)].copy()
     T["est"] = T.b_fga - T.b_oreb + T.b_tov + 0.475 * T.b_fta
@@ -130,7 +131,7 @@ def team_rows(season, G, T, ids, rat, mk, bpi, net):
         n = names.get(team, {})
         w = int((g.pts > g.opp_pts).sum())
         l_ = int((g.pts < g.opp_pts).sum())
-        cw = g[g.gid.map(d1.confgame).astype(bool)]
+        every, g = g, g[g.b_fga.gt(0) & g.ob_fga.gt(0)]      # the factors: only games with both teams' box (B331: ESPN has none of LIU's in 30)
         efg = (g.b_fgm.sum() + 0.5 * g.b_fg3m.sum()) / max(1, g.b_fga.sum())
         oefg = (g.ob_fgm.sum() + 0.5 * g.ob_fg3m.sum()) / max(1, g.ob_fga.sum())
         tov = g.b_tov.sum() / max(1, g.est.sum())
@@ -139,6 +140,7 @@ def team_rows(season, G, T, ids, rat, mk, bpi, net):
         drb = g.b_dreb.sum() / max(1, g.b_dreb.sum() + g.ob_oreb.sum())
         ftr = g.b_fta.sum() / max(1, g.b_fga.sum())
         oftr = g.ob_fta.sum() / max(1, g.ob_fga.sum())
+        g = every
         opp_net = float(np.mean([tb[x]["net"] for x in g.opp if x in tb])) if len(g) else None
         # luck: wins above what the game-by-game margin ratings expected, from the adjusted lines
         exp = 0.0
@@ -154,7 +156,7 @@ def team_rows(season, G, T, ids, rat, mk, bpi, net):
         tot = sum(z.get(k, 0) for k in ("rim", "paint", "mid", "c3", "ab3"))
         tao = sum(zop.get(k, 0) for k in ("rim", "paint", "mid", "c3", "ab3"))
         out.append(dict(id=team, abbr=n.get("abbr"), name=n.get("loc") or n.get("name"), full=n.get("name"), conf=n.get("conf"), color=n.get("color"), alt=n.get("alt"), w=w, l=l_,
-                        cw=int((cw.pts > cw.opp_pts).sum()), cl=int((cw.pts < cw.opp_pts).sum()), adjo=rnd(v["adjo"], 1), adjd=rnd(v["adjd"], 1), net=rnd(v["net"], 1), tempo=rnd(v["tempo"], 1),
+                        cw=rec.get(team, (None, None))[0], cl=rec.get(team, (None, None))[1], adjo=rnd(v["adjo"], 1), adjd=rnd(v["adjd"], 1), net=rnd(v["net"], 1), tempo=rnd(v["tempo"], 1),
                         market=rnd((mk or {}).get("teams", {}).get(team), 1), bpi=rnd((bpi.get(team) or {}).get("bpi"), 1), netrank=net.get(team),
                         efg=rnd(100 * efg, 1), oefg=rnd(100 * oefg, 1), tov=rnd(100 * tov, 1), otov=rnd(100 * otov, 1), orb=rnd(100 * orb, 1), drb=rnd(100 * drb, 1), ftr=rnd(100 * ftr, 1), oftr=rnd(100 * oftr, 1),
                         rim=rnd(100 * z.get("rim", 0) / tot, 1) if tot else None, mid=rnd(100 * (z.get("mid", 0) + z.get("paint", 0)) / tot, 1) if tot else None, three=rnd(100 * (z.get("c3", 0) + z.get("ab3", 0)) / tot, 1) if tot else None,
@@ -530,7 +532,8 @@ def scale_of(key):
 
 
 def player_season(season, gen, public, teams_cache, log):
-    pg = A.frame(season)
+    every = A.frame(season, untimed=True)       # the game log's rows; the rates are from the ones with time in them (B314)
+    pg = every[every.timed]
     d = pg[pg.non_d1 == 0]
     ids = load_json(os.path.join(SZ.OUT, season, "ids.json"))
     ident = load_json(os.path.join(HOME, "identity", f"{season}.json")) or {}
@@ -690,7 +693,7 @@ def player_season(season, gen, public, teams_cache, log):
         CV.apply_doc(doc, season)
     size = jdump(os.path.join(public, "cbb", "s", f"{season}.json"), doc)
     log(f"{season}: s/ {len(P)} players, {len(q)} qualified, {size / 1e6:.2f} MB")
-    return dict(pg=pg, d=d, tot_all=tot_all, tb_all=tb_all, tb_nog=tb_nog, main=main, ident=ident, pos=pos, conf=conf, ids=ids, idx=idx, V=V, N=N, P=P, lg3=lg3, lgft=lgft, heads=heads)
+    return dict(pg=every, d=d, tot_all=tot_all, tb_all=tb_all, tb_nog=tb_nog, main=main, ident=ident, pos=pos, conf=conf, ids=ids, idx=idx, V=V, N=N, P=P, lg3=lg3, lgft=lgft, heads=heads)
 
 
 # ---------------------------------------------------------------- team-season files
@@ -748,6 +751,18 @@ def assist_pairs(season, d):
     return out
 
 
+def team_results(G):
+    """{team: [its games in date order]}, from the games table, one row a final: [gid, date, opponent, home, neutral,
+    points, opponent's points, non-D1, postseason, overtimes, clean lineups]. B321 (Dec 22 2026): these came from the
+    player lines, and a season on box scores alone keeps none for a game whose lines do not add up to the final, so
+    VCU 2018-19 (25-8) listed 17 of its 33 games and nothing said so."""
+    out = defaultdict(list)
+    for r in G.reset_index().sort_values(["date", "gid"]).itertuples():
+        for team, opp, home, pts, opp_pts in ((r.home, r.away, 1, r.hs, r.as_), (r.away, r.home, 0, r.as_, r.hs)):
+            out[team].append([r.gid, r.date, opp, home, int(r.neutral), int(pts), int(opp_pts), int(r.non_d1 > 0), int(r.stype == 3), int(r.ot), int(bool(r.lineup_ok))])
+    return out
+
+
 def team_files(season, gen, ctx, public, log):
     pg, d, ids, ident, pos = ctx["pg"], ctx["d"], ctx["ids"], ctx["ident"], ctx["pos"]
     G = pd.read_pickle(os.path.join(SZ.OUT, season, "games.pkl")).set_index("gid")
@@ -760,11 +775,12 @@ def team_files(season, gen, ctx, public, log):
     size = 0
     months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr"]
     net_ast = assist_pairs(season, d)
-    for team, g in pg.groupby("team"):
-        if team not in teams:
-            continue
+    results, by_team = team_results(G), pg.groupby("team")
+    for team in sorted(teams):          # every team in the table, one with no player line on file too (Iona 2009-10)
+        g = by_team.get_group(team) if team in by_team.groups else pg.iloc[:0]
         gd = g.sort_values(["date", "gid"])
         men = gd.groupby("eid")["min"].sum().sort_values(ascending=False)
+        no_min = set(men.index) - set(gd[gd.min_ok].eid)      # every game of his is one without minutes: not tracked
         roster = list(men.index)
         ix = {e: i for i, e in enumerate(roster)}
         sx = {str(e): i for e, i in ix.items()}
@@ -774,7 +790,7 @@ def team_files(season, gen, ctx, public, log):
             for r in x.itertuples():
                 gm = G.loc[r.gid]
                 opp = r.tm_opp
-                rows.append([r.gid, r.date[5:], opp, 1 if r.tm_home else 0, int(gm.neutral), int(r.tm_pts), int(r.tm_opp_pts), rnd(r.min, 0), int(r.b_pts), int(r.b_fgm), int(r.b_fga), int(r.b_fg3m), int(r.b_fg3a),
+                rows.append([r.gid, r.date[5:], opp, 1 if r.tm_home else 0, int(gm.neutral), int(r.tm_pts), int(r.tm_opp_pts), rnd(r.min, 0) if r.min_ok else None, int(r.b_pts), int(r.b_fgm), int(r.b_fga), int(r.b_fg3m), int(r.b_fg3a),
                              int(r.b_ftm), int(r.b_fta), int(r.b_oreb + r.b_dreb), int(r.b_ast), int(r.b_tov), int(r.b_stl), int(r.b_blk), int(r.b_pf), int(r.starter), int(gm.non_d1 > 0), int(gm.stype == 3)])
             log_rows[str(ix[e])] = rows
         # splits
@@ -782,7 +798,9 @@ def team_files(season, gen, ctx, public, log):
         splits = {}
         if len(dd):
             dd["_site"] = np.where(dd.neutral.values, "Neutral", np.where(dd.tm_home.astype(bool).values, "Home", "Road"))
-            dd["_conf"] = np.where(dd.confgame.values.astype(bool), "Conference", "Non-conference")
+            # B319: 2 is a conference tournament game: in the conference row, which then says so
+            ck = dd.gid.map(ctx["conf_kind"]).fillna(0).values
+            dd["_conf"] = np.where(ck > 0, "Conference, tournament included" if (ck == 2).any() else "Conference", "Non-conference")
             dd["_mon"] = pd.to_datetime(dd.date).dt.strftime("%b").values
             dd["_tourn"] = np.where(dd.stype.values == 3, "Postseason", None)
 
@@ -827,19 +845,15 @@ def team_files(season, gen, ctx, public, log):
                 if "month" in v:
                     v["month"].sort(key=lambda r: months.index(r[0]) if r[0] in months else 9)
         # results
-        res = []
-        T_rows = gd.drop_duplicates("gid")
-        for r in T_rows.itertuples():
-            gm = G.loc[r.gid]
-            res.append([r.gid, r.date, r.tm_opp, int(r.tm_home), int(gm.neutral), int(r.tm_pts), int(r.tm_opp_pts), int(gm.non_d1 > 0), int(gm.stype == 3), int(gm.ot), int(bool(gm.lineup_ok))])
+        res = results[team]
         L = lu.get(team) or {}
         map_ids = lambda lst: [ix.get(e, -1) for e in lst]  # noqa: E731
         units = {}
         for n, rows in (L.get("units") or {}).items():
             units[n] = [dict(r, ids=map_ids(r["ids"])) for r in rows]
         fives = [[map_ids(f[0])] + f[1:] for f in (L.get("fives") or [])]
-        doc = dict(season=season, team=team, name=names.get(team, {}).get("loc"), generated=gen, roster=[[e, (ident.get(e) or {}).get("name") or ids["names"].get(e), (pos.get(e) or [None, None])[1], (ident.get(e) or {}).get("cls"), rnd(men[e], 0)] for e in roster],
-                   results=res, log=log_rows, splits=splits, units=units, fives=fives, team_adj=L.get("team_adj"),
+        doc = dict(season=season, team=team, name=names.get(team, {}).get("loc"), generated=gen, roster=[[e, (ident.get(e) or {}).get("name") or ids["names"].get(e), (pos.get(e) or [None, None])[1], (ident.get(e) or {}).get("cls"), None if e in no_min else rnd(men[e], 0)] for e in roster],
+                   results=res, box_games=[int(gd.gid.nunique()), len(res)], log=log_rows, splits=splits, units=units, fives=fives, team_adj=L.get("team_adj"),
                    assists=[[sx[a], sx[b], n, p] for (a, b), (n, p) in sorted((net_ast.get(team) or {}).items(), key=lambda kv: (-kv[1][0], -kv[1][1], kv[0]))
                             if a in sx and b in sx][:15] if net_ast is not None else None)
         size += jdump(os.path.join(public, "cbb", "t", season, f"{team}.json"), doc)
@@ -1074,10 +1088,17 @@ def main():
         if not rat.get("teams"):
             log(f"{s}: no ratings yet; skipped")
             continue
-        rows = team_rows(s, G, T, ids, rat, mk, bpi, net_table(s))
+        rec = CR.records(s, log)
+        kind = CR.kinds(G, rec)
+        off = CR.disagree(G, kind, rec, s == C.CURRENT)
+        log(f"{s}: conference records from ESPN's standings, {len(rec)} teams; our games disagree for {len(off)}")
+        if len(off) > CR.MAX_SHARE * len(rec):
+            raise SystemExit(f"{s}: our conference games and ESPN's standings disagree for {len(off)} of {len(rec)} teams (team, ours, ESPN's): {off[:6]} (B319)")
+        rows = team_rows(s, G, T, ids, rat, mk, bpi, net_table(s), rec)
         json.dump({r["id"]: r for r in rows}, open(os.path.join(HOME, "tmp-teams", f"{s}.json"), "w"))
         jdump(os.path.join(public, "cbb", "teams", f"{s}.json"), dict(season=s, generated=gen, teams=rows, lg=rat.get("lg"), tempo=rat.get("lt"), market_home=(mk or {}).get("home"), market_lines=(mk or {}).get("lines")))
         ctx = player_season(s, gen, public, None, log)
+        ctx["conf_kind"] = kind
         team_files(s, gen, ctx, public, log)
         try:                                     # play context (context.py); a failure leaves the rest
             import context as CX
@@ -1086,7 +1107,7 @@ def main():
             log(f"::warning::play context for {s} failed: {type(e).__name__}: {e}")
         games = []
         for r in G.itertuples():
-            games.append([r.gid, r.date, r.home, r.away, r.hs, r.as_, int(r.neutral), int(r.confgame), int(r.stype == 3), int(r.non_d1 > 0), int(r.ot), rnd(r.spread, 1), rnd(r.total, 1), int(r.pbp_ok), int(r.lineup_ok), int(r.box_ok), int(r.stype == 3 and "national championship" in (r.note or "").lower() and "men's basketball championship" in (r.note or "").lower()), int(getattr(r, "lineup_repaired", 0) or 0)])
+            games.append([r.gid, r.date, r.home, r.away, r.hs, r.as_, int(r.neutral), int(kind[r.gid] > 0), int(r.stype == 3), int(r.non_d1 > 0), int(r.ot), rnd(r.spread, 1), rnd(r.total, 1), int(r.pbp_ok), int(r.lineup_ok), int(r.box_ok), int(r.stype == 3 and "national championship" in (r.note or "").lower() and "men's basketball championship" in (r.note or "").lower()), int(getattr(r, "lineup_repaired", 0) or 0)])
         jdump(os.path.join(public, "cbb", "games", f"{s}.json"), dict(season=s, cols=["gid", "date", "home", "away", "home_pts", "away_pts", "neutral", "conf_game", "postseason", "non_d1", "ot", "home_spread", "total", "pbp_ok", "lineup_ok", "box_ok", "title_game", "lineup_repaired"], rows=games))
     docs = {}
     for s in a.seasons:

@@ -111,6 +111,30 @@ def season_days(season):
     return dt.date(y, 10, 28), dt.date(y + 1, 4, 12)
 
 
+# One school under two ESPN ids. LIU's games came under 6446, "LIU Brooklyn Liu Brooklyn", with no conference, in 30
+# games of 2013-14 to 2018-19, so LIU was short of them and each read as a game against a non-D1 team (B331, Dec 22
+# 2026). Every one is a game its own id does not hold. Not 2011-12 and 2012-13: eight of those nine 6446 games are
+# also there under 112358.
+TWO_IDS = {"6446": dict(id="112358", abbr="LIU", name="Long Island University Sharks", loc="Long Island University", color="50c9f7", alt="ffbf00", conf="19")}
+TWO_IDS_SEASONS = {f"{y}-{str(y + 1)[2:]}" for y in range(2013, 2019)}
+
+
+def one_id(season, summary):
+    """The summary with a school's second id (TWO_IDS) read as its own, in place. {id: its record} for the teams changed."""
+    if season not in TWO_IDS_SEASONS:
+        return {}
+    comp = summary["header"]["competitions"][0]
+    box = summary.get("boxscore") or {}
+    hit = {}
+    for x in comp["competitors"] + (box.get("players") or []) + (box.get("teams") or []) + (summary.get("plays") or []):
+        t = x.get("team") or {}
+        if t.get("id") in TWO_IDS:
+            to = TWO_IDS[t["id"]]
+            t["id"] = to["id"]
+            hit[to["id"]] = to
+    return hit
+
+
 def event_row(e, key, conf=None):
     """One scoreboard event. `conf` is the season's team -> conference map (conferences()), used where
     the scoreboard leaves a team's conferenceId out (ESPN stopped sending it in Nov 2026)."""
