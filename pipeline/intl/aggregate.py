@@ -130,12 +130,13 @@ def counts(df, gt=True):
     return c
 
 
-def shot_counts(shots, lbl):
-    """{eid: {zone_m/zone_a, n_loc, dist, fb, ast3, ast_m, uast_m}} from rebuilt shots."""
+def shot_counts(shots, lbl, gt=True):
+    """{eid: {zone_m/zone_a, n_loc, dist, fb, ast3, ast_m, uast_m}} from rebuilt shots; gt=False leaves out the
+    shots taken in garbage time, as counts() does."""
     out = {}
     for s in shots or []:
         e = s.get("eid")
-        if not e:
+        if not e or (not gt and s.get("garbage")):
             continue
         d = out.setdefault(e, {})
         z, m = Z.zone(s.get("x"), s.get("y"), s["three"], lbl)
@@ -223,7 +224,7 @@ def player_table(league, lbl, gt=True, df=None, shots=None, by=("eid",)):
         c[k] = df[k].values
     t = c.groupby(list(by)).sum(numeric_only=True)
     if shots is not None and by == ("eid",):
-        sc = pd.DataFrame.from_dict(shot_counts(shots, lbl), orient="index")
+        sc = pd.DataFrame.from_dict(shot_counts(shots, lbl, gt), orient="index")
         t = t.join(sc, how="left").fillna({k: 0 for k in sc.columns})
     r = rates(t)
     return t, r

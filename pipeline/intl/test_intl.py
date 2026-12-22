@@ -182,6 +182,20 @@ class Rates(unittest.TestCase):
         self.assertTrue(pd.isna(rt.pts["H9"]) and pd.isna(rt.ft["H9"]) and pd.isna(rt.usg["H9"]))
         self.assertAlmostEqual(t["min"]["H0"], 40)
 
+    def test_garbage_time_shots_leave_the_zone_table(self):
+        """B304."""
+        shot = lambda made, garbage: {"eid": "H0", "gid": "G", "x": 0.0, "y": 100.0, "three": False, "made": made,  # noqa: E731
+                                      "ast": None, "garbage": garbage, "since_change": 9.0, "after_oreb": False,
+                                      "poss_start": "made", "home": True, "fb": None}
+        shots = [shot(True, False), shot(False, False), shot(True, True), shot(True, True)]
+        out, all_ = A.shot_counts(shots, "2024-25", False)["H0"], A.shot_counts(shots, "2024-25", True)["H0"]
+        self.assertEqual((out["n_loc"], out["fgm_pbp"], all_["n_loc"], all_["fgm_pbp"]), (2, 1, 4, 3))
+        season_files([], [], shots)
+        era = XF.era("2024-25")
+        flat = {era: {"coef": [0.0], "intercept": 0.0, "cols": ["d"], "comps": []}}      # xFG 50% on every shot
+        self.assertEqual(XF.shotmaking("eurocup", "2024-25", flat)["H0"], (0.0, 2))
+        self.assertEqual(XF.shotmaking("eurocup", "2024-25", flat, gt=True)["H0"], (25.0, 4))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

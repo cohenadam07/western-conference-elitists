@@ -539,6 +539,21 @@ test("a team's record is its final scores, draws and all (B301)", { skip }, () =
   assert.deepEqual(off, [])
 })
 
+test('shot zones leave garbage time out as every other stat does, and the toggle puts it back (B304)', { skip }, () => {
+  const over = []
+  let zones = 0, back = 0
+  for (const { L, s, doc } of REBUILT) {
+    if (!doc.families.shots) continue
+    const at = (k) => doc.stats.indexOf(k), [c3, ab3, f3, rim] = ['c3_fg', 'ab3_fg', 'fg3', 'rim_fg'].map(at)
+    for (const p of doc.players) {
+      if ((p.n[c3] || 0) + (p.n[ab3] || 0) > (p.n[f3] || 0) + 0.11) over.push(`${L.key} ${s.season} ${p.name}: ${p.n[c3]} + ${p.n[ab3]} threes by zone, ${p.n[f3]} in 3P%`)
+      if (p.raw[rim] != null) { zones++; if (p.gt[rim] != null) back++ }
+    }
+  }
+  assert.deepEqual(over.slice(0, 20), [], `${over.length} players`)
+  if (zones) assert.equal(back, zones, 'rim FG% with garbage time in')
+})
+
 test("the pipeline's own rules, on made-up games", () => {
   const r = spawnSync('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/intl/test_intl.py')], { encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)

@@ -183,15 +183,16 @@ def season_frame(league, lbl, people, model, rapm_mod, links):
     fit = Z.fit(shots, lbl) if shots else None
     fam = families(gates, fit)
     t, raw = A.player_table(league, lbl, gt=False, df=df, shots=shots if fam["shots"] else None)
-    _, raw_gt = A.player_table(league, lbl, gt=True, df=df)
+    t_all, raw_gt = A.player_table(league, lbl, gt=True, df=df, shots=shots if fam["shots"] else None)
     method = AJ.chosen()
     adj_vals, sched = AJ.values(league, lbl, method=method, gt=False)
     pos = P.load(league, lbl)
     st = ST.load(league)
     # extras
     if fam["shots"] and model:
-        sm = XF.shotmaking(league, lbl, model)
-        raw["shotmk"] = pd.Series({e: v[0] for e, v in sm.items()})
+        for table, gt in ((raw, False), (raw_gt, True)):
+            sm = XF.shotmaking(league, lbl, model, gt=gt)
+            table["shotmk"] = pd.Series({e: v[0] for e, v in sm.items()}, dtype=float)
     rp = {}
     if rapm_mod is not None:
         try:
@@ -218,7 +219,7 @@ def season_frame(league, lbl, people, model, rapm_mod, links):
     teams_of = main.groupby("eid").team.apply(list)
     starts = df.groupby("eid").starter.sum()
     gp = df.groupby("eid").gid.nunique()
-    return {"df": df, "t": t, "raw": raw, "raw_gt": raw_gt, "adj": adj_vals, "sched": sched, "pos": pos, "settle": st,
+    return {"df": df, "t": t, "min_all": t_all["min"], "raw": raw, "raw_gt": raw_gt, "adj": adj_vals, "sched": sched, "pos": pos, "settle": st,
             "fam": fam, "gates": gates, "fit": fit, "team_of": team_of, "teams_of": teams_of, "gp": gp, "gs": starts,
             "ratings": rt, "shots": shots, "method": method, "rapm": rp}
 

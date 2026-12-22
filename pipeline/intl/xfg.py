@@ -150,11 +150,13 @@ def predict(shots_df, model):
     return out
 
 
-def shotmaking(league, lbl, model):
-    """{eid: (FG% - xFG%) in points, located FGA} for a league-season."""
+def shotmaking(league, lbl, model, gt=False):
+    """{eid: (FG% - xFG%) in points, located FGA} for a league-season; garbage-time shots only with gt."""
     df = shots_frame([(league, lbl)])
     if df.empty or model is None:
         return {}
+    if not gt:
+        df = df[~df.garbage.astype(bool)]
     df["xfg"] = predict(df, model)
     g = df[df.xfg.notna()].groupby("eid").agg(fg=("made", "mean"), x=("xfg", "mean"), n=("made", "size"))
     return {e: (round(float((r.fg - r.x) * 100), 2), int(r.n)) for e, r in g.iterrows()}
