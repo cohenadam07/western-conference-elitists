@@ -55,7 +55,7 @@ recent on ties). Title fights ("UFC Lightweight Title") and catchweights map thr
 **Eras.** Control time is 0% populated before 1999 and 100% from 2000, so control metrics
 only sum fights from 2000 on, and are absent when a window has none. Twenty-one 1990s
 fights have no strike data at all (`stats: false`) and count only toward records, minutes
-and Elo.
+and Elo: every per-minute rate, and its sample, is over the minutes with stats on file (`d.smin`).
 
 **Fight time.** From the round format: `3 Rnd (5-5-5)` + round 2 at 3:10 = 8:10. Early
 "No Time Limit" cards use the recorded time.

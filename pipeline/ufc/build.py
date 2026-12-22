@@ -156,7 +156,8 @@ def aggregate(rows, fighter, asof):
     for r in rows:
         S['secs'] += r['secs']
         if not r['stats']:
-            continue
+            continue                                        # no stats on file: cage time, but not a minute any rate can count
+        S['statsecs'] += r['secs']
         for k in ('ss', 'ssa', 'oss', 'ossa', 'kd', 'okd', 'td', 'tda', 'otd', 'otda', 'sub', 'rev',
                   'head', 'body', 'leg', 'dist', 'clinch', 'ground'):
             if r.get(k) is not None:
@@ -169,12 +170,14 @@ def aggregate(rows, fighter, asof):
                 S[f'r{rr}secs'] += secs
                 if ss is not None: S[f'r{rr}ss'] += ss
                 if oss is not None: S[f'r{rr}oss'] += oss
-    mins = S['secs'] / 60.0
+    mins = S['secs'] / 60.0                                 # cage time
+    smins = S['statsecs'] / 60.0                            # the part of it with stats on file: what every rate is over
     wins = sum(1 for r in rows if r['res'] == 'W')
     losses = sum(1 for r in rows if r['res'] == 'L')
     kow = sum(1 for r in rows if r['res'] == 'W' and r['kind'] == 'KO')
     subw = sum(1 for r in rows if r['res'] == 'W' and r['kind'] == 'SUB')
     kol = sum(1 for r in rows if r['res'] == 'L' and r['kind'] == 'KO')
+    kolt = sum(1 for r in rows if r['stats'] and r['res'] == 'L' and r['kind'] == 'KO')      # over strikes absorbed: the same fights
     subl = sum(1 for r in rows if r['res'] == 'L' and r['kind'] == 'SUB')
     r1fin = sum(1 for r in rows if r['res'] == 'W' and r['kind'] in ('KO', 'SUB') and r['rnd'] == 1)
     dec = sum(1 for r in rows if r['kind'] == 'DEC')
@@ -192,34 +195,34 @@ def aggregate(rows, fighter, asof):
         n=n, min=rnd(mins, 2), avgtime=rnd(safe(mins, n), 2), act=rnd(n / years, 2),
         winpct=rnd(safe(wins, wins + losses, 100), 1),
         elo=None, sos=rnd(sum(elos) / len(elos), 0) if elos else None,
-        slpm=rnd(safe(S['ss'], mins)), sapm=rnd(safe(S['oss'], mins)),
-        diff=rnd(safe(S['ss'] - S['oss'], mins)) if mins else None,
-        pace=rnd(safe(S['ss'] + S['oss'], mins)),
+        slpm=rnd(safe(S['ss'], smins)), sapm=rnd(safe(S['oss'], smins)),
+        diff=rnd(safe(S['ss'] - S['oss'], smins)) if smins else None,
+        pace=rnd(safe(S['ss'] + S['oss'], smins)),
         sacc=rnd(safe(S['ss'], S['ssa'], 100), 1), sdef=rnd(100 - safe(S['oss'], S['ossa'], 100), 1) if S['ossa'] else None,
-        kd15=rnd(safe(S['kd'], mins, 15)), kd100=rnd(safe(S['kd'], S['ss'], 100)),
-        kdabs15=rnd(safe(S['okd'], mins, 15)),
+        kd15=rnd(safe(S['kd'], smins, 15)), kd100=rnd(safe(S['kd'], S['ss'], 100)),
+        kdabs15=rnd(safe(S['okd'], smins, 15)),
         headshr=rnd(safe(S['head'], S['ss'], 100), 1) if S['n_head'] else None,
         bodyshr=rnd(safe(S['body'], S['ss'], 100), 1) if S['n_body'] else None,
         legshr=rnd(safe(S['leg'], S['ss'], 100), 1) if S['n_leg'] else None,
         distshr=rnd(safe(S['dist'], S['ss'], 100), 1) if S['n_dist'] else None,
         clinchshr=rnd(safe(S['clinch'], S['ss'], 100), 1) if S['n_clinch'] else None,
         groundshr=rnd(safe(S['ground'], S['ss'], 100), 1) if S['n_ground'] else None,
-        td15=rnd(safe(S['td'], mins, 15)), tdacc=rnd(safe(S['td'], S['tda'], 100), 1),
+        td15=rnd(safe(S['td'], smins, 15)), tdacc=rnd(safe(S['td'], S['tda'], 100), 1),
         tddef=rnd(100 - safe(S['otd'], S['otda'], 100), 1) if S['otda'] else None,
         ctrl15=rnd(safe(S['ctrl'] / 60.0, ctrlmin, 15), 2) if have_ctrl else None,
         ctrldiff=rnd(safe((S['ctrl'] - S['octrl']) / 60.0, ctrlmin, 15), 2) if have_ctrl else None,
         ctrlabs15=rnd(safe(S['octrl'] / 60.0, ctrlmin, 15), 2) if have_ctrl else None,
-        sub15=rnd(safe(S['sub'], mins, 15)), rev15=rnd(safe(S['rev'], mins, 15)),
+        sub15=rnd(safe(S['sub'], smins, 15)), rev15=rnd(safe(S['rev'], smins, 15)),
         finrate=rnd(safe(kow + subw, wins, 100), 1), kowin=rnd(safe(kow, n, 100), 1),
         subwin=rnd(safe(subw, n, 100), 1), r1fin=rnd(safe(r1fin, n, 100), 1),
         finloss=rnd(safe(kol + subl, n, 100), 1),
-        koloss100=rnd(safe(kol, S['oss'], 100), 2) if S['oss'] else None,
+        koloss100=rnd(safe(kolt, S['oss'], 100), 2) if S['oss'] else None,
         decrate=rnd(safe(dec, n, 100), 1),
         r1out=rnd(r1out), r2out=rnd(safe(S['r2ss'], r2min)), r3out=rnd(r3out),
         fade=rnd(r3out / r1out, 2) if (r1out and r3out is not None and r1min >= 5 and r3min >= 5) else None,
         r3abs=rnd(safe(S['r3oss'], r3min)),
     )
-    d = dict(n=n, min=rnd(mins, 1), ssa=S['ssa'], ss=S['ss'], oppssa=S['ossa'], oppss=S['oss'],
+    d = dict(n=n, min=rnd(mins, 1), smin=rnd(smins, 1), ssa=S['ssa'], ss=S['ss'], oppssa=S['ossa'], oppss=S['oss'],
              tda=S['tda'], opptda=S['otda'], wins=wins, losses=losses,
              r1min=rnd(r1min, 1), r3min=rnd(r3min, 1),
              rn=sum(1 for r in rows if r['rounds']))    # fights the round-by-round stats rest on (one from ESPN may have none)

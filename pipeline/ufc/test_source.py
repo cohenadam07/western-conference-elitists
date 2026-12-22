@@ -778,6 +778,27 @@ class Belts(unittest.TestCase):
         self.assertEqual(build.belt_days(r, '2024-01-01'), 40)                     # Jan 1-31 and Mar 1-11; the undated one left out
 
 
+def ff(date='1998-01-01', secs=600, stats=True, res='W', kind='DEC', rounds=(), **kw):
+    """One fighter's side of a made-up fight, as fighter_fight() writes it."""
+    keys = ('ss ssa oss ossa kd okd td tda otd otda sub rev ctrl octrl head heada body bodya leg lega dist dista clinch clincha ground '
+            'grounda ohead obody oleg odist oclinch oground').split()
+    return {**{k: (0 if stats else None) for k in keys}, 'date': date, 'secs': secs, 'stats': stats, 'res': res, 'kind': kind, 'rnd': 1,
+            'wc': 'Heavyweight', 'rounds': list(rounds), 'oelo': 1500, **kw}
+
+
+class Rates(unittest.TestCase):
+    def test_minutes_with_no_stats_are_not_minutes_of_nothing(self):               # B293: Andre Roberts 0.65 a minute, really 3.36
+        m, d, *_ = build.aggregate([ff(secs=600, ss=30, oss=20, td=2), ff(secs=1200, stats=False, res='L', kind='KO')], {}, '1999-01-01')
+        self.assertEqual((m['slpm'], m['sapm'], m['diff'], m['pace'], m['td15']), (3.0, 2.0, 1.0, 5.0, 3.0))
+        self.assertEqual((m['min'], d['min'], d['smin']), (30.0, 30.0, 10.0))      # cage time still counts both
+        self.assertEqual((m['koloss100'], m['finloss']), (0.0, 50.0))              # that loss's strikes were never counted
+        self.assertEqual(build.MBY['slpm']['den'], 'smin')
+
+    def test_no_stats_at_all_is_no_rate_not_zero(self):
+        m, *_ = build.aggregate([ff(stats=False)], {}, '1999-01-01')
+        self.assertEqual([m[k] for k in ('slpm', 'sapm', 'diff', 'pace', 'kd15', 'td15', 'sub15', 'rev15')], [None] * 8)
+
+
 class Freshness(unittest.TestCase):
     up = {'confirmed': '2026-12-10T13:00Z', 'espn_last_event': {'name': 'UFC Fight Night: Adesanya vs Kopylov', 'date': '2026-12-05'}}
 
