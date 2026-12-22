@@ -66,6 +66,30 @@ def age_today(bdate, today=None):
     return (t - b).days / 365.2425
 
 
+# What a person can measure. The feed has typing slips (heights of 2, 19 and 77 cm, weights of 10 and 206 kg):
+# a value outside the range is not listed, never a guess at the one meant. Real players on file run from 160 to
+# 229 cm and from 50 to 143 kg, so the range drops none of them.
+HT_CM = (150, 240)
+WT_KG = (45, 180)
+
+
+def possible(v, band):
+    """The feed's height or weight as a whole number, or None when it is missing or no person measures that."""
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        return None
+    return n if band[0] <= n <= band[1] else None
+
+
+def drop_impossible(people):
+    """Take impossible heights and weights off, wherever they came from (an older cloud bundle carries some)."""
+    for p in people.values():
+        for k, band in (("ht", HT_CM), ("wt", WT_KG)):
+            if p.get(k) is not None and possible(p[k], band) is None:
+                del p[k]
+
+
 def collect(only_year=None):
     """{wce_intl_id: person} from every league-season's people list and box rows (the cloud passes
     only_year: the seasons in progress)."""
@@ -95,10 +119,9 @@ def collect(only_year=None):
                         p["abbr"] = per.get("abbreviatedName")
                         if per.get("birthDate"):
                             p["bdate"] = per["birthDate"][:10]
-                        if per.get("height"):
-                            p["ht"] = int(per["height"])
-                        if per.get("weight"):
-                            p["wt"] = int(per["weight"])
+                        for f, k, band in (("height", "ht", HT_CM), ("weight", "wt", WT_KG)):
+                            if possible(per.get(f), band) is not None:
+                                p[k] = possible(per[f], band)
                         for f, k in (("country", "nat"), ("birthCountry", "born")):
                             c = per.get(f) or {}
                             if c.get("code"):
@@ -274,6 +297,7 @@ def build(links=None, only_year=None):
             people[i]["youth_last"] = y
     else:
         apply_carry(people)
+        drop_impossible(people)
     os.makedirs(ID_OUT, exist_ok=True)
     with open(os.path.join(ID_OUT, "people.json"), "w") as f:      # private: has birthdates
         json.dump(people, f)

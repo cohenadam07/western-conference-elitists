@@ -1,0 +1,94 @@
+"""test_intl.py — the pipeline's own rules, on small made-up games. No network, no private files, no birthdates of
+real people (every name, date and score below that is not marked as real is made up).
+
+    python3 pipeline/intl/test_intl.py          (npm run check:savant-intl runs it)
+    INTL_PIPELINE=<dir>/pipeline python3 ...    the same tests against another checkout's pipeline
+"""
+import gzip
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.environ.get("INTL_PIPELINE") or os.path.dirname(HERE))
+os.environ["INTL_OUT"] = tempfile.mkdtemp(prefix="intl-test-")
+
+import pandas as pd  # noqa: E402
+
+from intl import aggregate as A  # noqa: E402
+from intl import identity as ID  # noqa: E402
+from intl import leagues as L  # noqa: E402
+from intl import ratings as RT  # noqa: E402
+from intl import rebuild as R  # noqa: E402
+from intl import season as SZ  # noqa: E402
+from intl import xfg as XF  # noqa: E402
+from intl.sources import euroleague as el  # noqa: E402
+
+ZERO = {k: 0 for k in ("points", "fieldGoalsMade2", "fieldGoalsMade3", "fieldGoalsAttempted2", "fieldGoalsAttempted3",
+                       "freeThrowsMade", "freeThrowsAttempted", "offensiveRebounds", "defensiveRebounds", "totalRebounds",
+                       "assistances", "turnovers", "steals", "blocksFavour", "blocksAgainst", "foulsCommited",
+                       "foulsReceived", "plusMinus", "valuation")}
+
+
+def line(code, minutes, start=False, name=None, **stats):
+    """One man's box row, as the feed writes it."""
+    return {"player": {"person": {"code": code, "name": name or f"MADE UP, {code}"}, "dorsal": code[-2:]},
+            "stats": dict(ZERO, timePlayed=minutes * 60, startFive=start, **stats)}
+
+
+def normalized(local, road, hs=80, as_=70, season="2003-04", league="eurocup"):
+    """normalize() over made-up raw files, read from memory."""
+    raw = {"stats": {"local": {"players": local, "team": {}}, "road": {"players": road, "team": {}}}}
+    keep = el.http.read
+    el.http.read = lambda path: raw.get(path.split(".")[-3])
+    try:
+        row = {"local": {"club": {"code": "AAA", "name": "A"}, "score": hs}, "road": {"club": {"code": "BBB", "name": "B"}, "score": as_}}
+        return el.normalize("U", "U2003", 1, row, league, season)
+    finally:
+        el.http.read = keep
+
+
+def five(prefix, minutes=40):
+    return [line(f"{prefix}{i}", minutes, True, points=10, fieldGoalsMade2=5, fieldGoalsAttempted2=10) for i in range(5)]
+
+
+class HeightsAndWeights(unittest.TestCase):
+    """B307: a height or weight no person has is not listed."""
+
+    def collect(self, lists):
+        """collect() over made-up season lists: {season year: [person]}."""
+        keep = el.season_codes, el.people
+        el.season_codes = lambda comp, year, refresh=False: [str(year)] if comp == "E" and year in lists else []
+        el.people = lambda comp, code, refresh=False: [{"person": p, "club": {"code": "AAA"}} for p in lists[int(code)]]
+        try:
+            return ID.collect()[0]
+        finally:
+            el.season_codes, el.people = keep
+
+    def test_impossible_values_are_not_listed(self):
+        p = self.collect({2024: [{"code": "T1", "name": "SLIP, HEIGHT", "height": 2, "weight": 90},
+                                 {"code": "T2", "name": "SLIP, WEIGHT", "height": 201, "weight": 10},
+                                 {"code": "T3", "name": "POUNDS, IN", "height": 77, "weight": 187},
+                                 {"code": "T4", "name": "SMALL, REAL", "height": 160, "weight": 50},
+                                 {"code": "T5", "name": "BIG, REAL", "height": 229, "weight": 143}]})
+        got = {i: (v.get("ht"), v.get("wt")) for i, v in p.items()}
+        self.assertEqual(got, {"elT1": (None, 90), "elT2": (201, None), "elT3": (None, None), "elT4": (160, 50), "elT5": (229, 143)})
+
+    def test_an_old_bundle_cannot_put_one_back(self):
+        people = {"elT1": {"ht": 19, "wt": 80}, "elT2": {"ht": 200, "wt": 205}, "elT3": {}}
+        ID.drop_impossible(people)
+        self.assertEqual(people, {"elT1": {"wt": 80}, "elT2": {"ht": 200}, "elT3": {}})
+
+
+def season_files(rows, team, shots=None):
+    d = os.path.join(SZ.OUT, "eurocup", "2024-25")
+    os.makedirs(d, exist_ok=True)
+    for name, obj in (("rows", rows), ("team", team), ("games", {}), ("game_gates", []), ("shots", shots or [])):
+        with gzip.open(os.path.join(d, f"{name}.json.gz"), "wt") as f:
+            json.dump(obj, f)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

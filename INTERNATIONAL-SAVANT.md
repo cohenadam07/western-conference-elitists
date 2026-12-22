@@ -252,6 +252,9 @@ The full table is in the appendix.
 - **Manual fixes:** `pipeline/intl/manual/id_fixes.csv` has its header only; nothing needed a hand fix.
 - **People:** 12,927 (254 box-only additions). One duplicate person code (Gary Browne, 015182 vs 009911) is
   remapped in the adapter.
+- **Impossible heights and weights are not listed** (B307, Dec 22). The feed has typing slips (2 cm, 77 cm, 10 kg,
+  206 kg). Outside 150 to 240 cm or 45 to 180 kg nothing is shown, never a guess at the value meant. Ten values
+  go, on nine players; the smallest and largest real ones on file are 160 and 229 cm, 50 and 143 kg.
 - **Four codes held two people** (`pipeline/intl/manual/code_reuse.csv`, split in the adapter). The engine gave a
   junior's code to a pro later, and its person record now names the pro. The live play-by-play kept the
   game-time names, so each mismatch was checked against them (22,929 code-seasons, 39 disagreements, all but

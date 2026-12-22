@@ -25,6 +25,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
@@ -491,13 +492,33 @@ test('no answer carries a birthdate, a birth field, or an image of an under-18',
   console.log(`      ${outputs.length} answers swept`)
 })
 
+// 5b. The files against themselves (Dec 22 2026, B300 to B304 and B307): each number below is worked out a second way,
+// from the game logs and the final scores. A season built before then has no min_all; only the season in progress may
+// still be one (the next refresh rebuilds it), and it is named.
+const newest = LS.map((x) => x.s.season).sort().at(-1)
+const REBUILT = LS.filter(({ doc }) => doc.players.some((p) => p.min_all != null))
+test('every finished season is on the current build', { skip }, () => {
+  const old = LS.filter((x) => !REBUILT.includes(x))
+  if (old.length) console.log(`      waiting for the next refresh: ${old.map((x) => `${x.L.key} ${x.s.season}`).join(', ')}`)
+  assert.deepEqual(old.filter((x) => x.s.season !== newest).map((x) => `${x.L.key} ${x.s.season}`), [])
+})
+
+test('heights and weights are ones a person can have (B307)', { skip }, () => {
+  const bad = REBUILT.flatMap(({ L, s, doc }) => doc.players.filter((p) => (p.ht != null && (p.ht < 150 || p.ht > 240)) || (p.wt != null && (p.wt < 45 || p.wt > 180))).map((p) => `${p.name} ${L.key} ${s.season}: ${p.ht} cm, ${p.wt} kg`))
+  assert.deepEqual(bad, [])
+})
+
+test("the pipeline's own rules, on made-up games", () => {
+  const r = spawnSync('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/intl/test_intl.py')], { encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+})
+
 // 6. The page's in-page controls keep the view. tools/savant-intl/controls.py drives Chrome over every
 // view (player, players, team, teams, leaders, country, front), changes every dropdown and toggle once
 // and checks that the view, the player or team and the other settings survive, and that Back and Forward
 // still work. Added Dec 2 2026 after every control sent you to the front page. Needs Playwright for
 // Python with Chrome; without it the test says so and skips rather than passing quietly.
 test('the page: every dropdown and toggle keeps the view and its settings; back and forward work', { skip, timeout: 900000 }, async (t) => {
-  const { spawnSync } = await import('node:child_process')
   const r = spawnSync('python3', [path.join(ROOT, 'tools/savant-intl/controls.py'), path.join(ROOT, 'public')], { encoding: 'utf8', timeout: 900000 })
   if (r.status === 3) return t.skip('Playwright for Python is not installed (pip install playwright): the browser walk did not run')
   const out = `${r.stdout || ''}${r.stderr || ''}`
