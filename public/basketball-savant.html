@@ -6607,6 +6607,13 @@ function rcBounds(vals){
   if(lo>0&&lo<(hi-lo)*0.6) lo=0;                    // let volume-ish stats sit on zero
   return [lo,hi];
 }
+/* Why there is no month chart. The files are built once a season is over (savant_months.py) and start in 2011-12. */
+const MONTHS_FROM='2011-12';
+function rcNoMonths(name,season,live){
+  if(season===live) return 'Month charts are not built yet for '+season+', the season in progress. Finished seasons since '+MONTHS_FROM+' have them.';
+  if(season<MONTHS_FROM) return 'Month charts start in '+MONTHS_FROM+'.';
+  return 'No month-by-month data for '+name+' in '+season+'.';
+}
 function rcRender(host,key){
   const m=metricBy(key)||{unit:'num1',label:key};
   const monthly=MONTHLY_KEYS.has(key);
@@ -6628,7 +6635,7 @@ function rcRender(host,key){
   if(loading){ host.innerHTML=head+'<div class="rc-empty">Loading monthly splits…</div>'; return; }
   if(!pts||pts.length<2){
     host.innerHTML=head+'<div class="rc-empty">'
-      +(isMonth?'No month-by-month data for '+cur.name+' in '+curSeason+'.'
+      +(isMonth?rcNoMonths(cur.name,curSeason,DATA.current&&DATA.current.season)
                :'Only one season of this stat — nothing to plot yet.')+'</div>';
     return;
   }
