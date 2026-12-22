@@ -906,6 +906,24 @@
       "bugs": [
         "B329"
       ]
-    }
+    },
+  {
+   "id": "CBB Savant NET rank and recruiting rank: whose they are",
+   "definition": "NET rank: the NCAA's NET table, each school matched to its team by exact name or by a fixed list of 64 short names (netrank.SCHOOL). A school that matches neither way has no rank. Recruiting rank: CBBD's class rank, by CBBD's own player link; for a class CBBD has not linked yet, a freshman with the recruit's exact name at the school he committed to, one recruit and one man only.",
+   "covers": "NET: 2026-27 from this fix; the 2025-26 final table was matched the old way and cannot be read again. Recruiting: every season on file",
+   "inputs": "NCAA.com's NET table through ncaa-api; CollegeBasketballData recruiting classes and rosters",
+   "second_calc": "Each school's record in the NCAA's table against that team's record in our games: 364 of 365 equal on Dec 20 2026 (LSU, an exact name, is one win apart); the 32 leagues match one to one",
+   "totals": "365 of 365 teams ranked, ranks 1 to 365 once each",
+   "cases": "Eastern Kentucky 277 (read 92), Western Kentucky 92 (read 122), Pennsylvania 148 (none before); Tyran Stokes, Kansas, No. 1; pipeline/college/test_b342_b343.py",
+   "outside": "The NCAA's own table is the outside source",
+   "gate": "netrank.py keeps the last copy when under 95% of teams match; identity.py stops when under 15% of freshmen in an unlinked class have a rank",
+   "checks": [
+    "pipeline/college/test_b342_b343.py"
+   ],
+   "bugs": [
+    "B342",
+    "B343"
+   ]
+  }
   ]
 }
