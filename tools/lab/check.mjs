@@ -28,7 +28,7 @@ import '../../public/savant-cbb.js'
 import '../../public/savant-cfb.js'
 import { writeAll } from '../../scripts/lib/savant-api.mjs'
 import { writeLabData } from '../../scripts/lib/lab-data.mjs'
-import { evalFormula, faceOf, faceUrl as faceUrlClient, filterRows, makeRanker, parseFormula, percentile } from '../../src/lab/engine.js'
+import { decodeState, encodeState, endWords, evalFormula, faceOf, faceUrl as faceUrlClient, filterRows, listOrder, makeRanker, parseFormula, percentile } from '../../src/lab/engine.js'
 import { faceUrl as faceUrlBuild } from '../../scripts/lib/lab-faces.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -175,6 +175,20 @@ test('filters narrow rows; the cohort pool ranks within them', () => {
   const i = d.name.indexOf('Stephen Curry')
   // vs qualified guards, the cohort percentile equals the published position percentile
   assert.equal(R.pct('ts', i, 'cohort', guards), R.pct('ts', i, 'pos'))
+})
+
+test('worst first: the same list turned around, each row keeping its real place', () => {
+  const ranked = [{ i: 4, v: 9 }, { i: 1, v: 7 }, { i: 2, v: 7 }, { i: 0, v: -3 }]
+  assert.deepEqual(listOrder(ranked, false).map((r) => [r.i, r.n]), [[4, 1], [1, 2], [2, 3], [0, 4]])
+  assert.deepEqual(listOrder(ranked, true).map((r) => [r.i, r.n]), [[0, 4], [2, 3], [1, 2], [4, 1]])
+  assert.equal(ranked[0].n, undefined, 'the ranked list itself is left alone')
+  assert.deepEqual(listOrder([], true), [])
+  // the words: a good end for most stats (turnovers too), only high and low for a stat that says how much
+  assert.deepEqual(endWords({ lower: true }), ['Best first', 'Worst first'])
+  assert.deepEqual(endWords({ ctx: true }), ['Highest first', 'Lowest first'])
+  assert.deepEqual(endWords({ custom: { kind: 'formula' } }), ['Highest first', 'Lowest first'])
+  assert.deepEqual(endWords({ custom: { kind: 'blend' } }), ['Best first', 'Worst first'])
+  assert.equal(decodeState('?' + encodeState({ r: 'sv', rev: '1' })).rev, '1', 'a copied link keeps the order')
 })
 
 test('failure case: no connector files means no Lab sport, and no thrown build', () => {

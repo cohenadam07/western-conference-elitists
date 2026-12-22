@@ -10,7 +10,7 @@
   "date": "2026-12-22",
   "product": "WCE Lab",
   "version": "1.3.0",
-  "text": "Contracts are in the Lab. Rank, chart, filter by position or age, or build your own stat from any NBA player's salary, years left, what his play was worth, the price of a new deal from one to five years, and 165 stats for each $1M he is paid. Teams get payroll, luxury tax and payroll per win",
+  "text": "Contracts are in the Lab. Rank, chart, filter by position or age, or build your own stat from any NBA player's salary, years left, what his play was worth, the price of a new deal from one to five years, and 165 stats for each $1M he is paid. Teams get payroll, luxury tax and payroll per win. Any list or bar chart can now run worst first too",
   "href": "/lab?r=surplus&c=salary,worth,yrsleft"
  },
  {

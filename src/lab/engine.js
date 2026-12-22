@@ -493,6 +493,22 @@ export function decodeState(search) {
   return st
 }
 
+// ---- which end comes first ------------------------------------------------------------------
+
+// Rows ranked best first, each with its place (n, counted from the top), turned around when the
+// reader wants the other end first. The place stays his real one: last of 438 is 438, not 1.
+export function listOrder(ranked, flip) {
+  const rows = ranked.map((r, i) => ({ ...r, n: i + 1 }))
+  return flip ? rows.reverse() : rows
+}
+
+// The two ends in words: best and worst where the stat has a good end, high and low where it only
+// says how much (a context stat, or a reader's own formula).
+export function endWords(stat) {
+  if (!stat || (!stat.ctx && !(stat.custom && stat.custom.kind !== 'blend'))) return ['Best first', 'Worst first']
+  return stat.lower ? ['Lowest first', 'Highest first'] : ['Highest first', 'Lowest first']
+}
+
 // ---- CSV ----------------------------------------------------------------------------------
 
 // A stat's number for a spreadsheet: plain digits, in the unit the page prints, no sign, percent or word added.

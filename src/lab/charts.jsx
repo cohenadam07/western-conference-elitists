@@ -141,7 +141,7 @@ export function Bars({ rows, stat, width = 860, onPick, svgRef, start = 0 }) {
           return (
             <g key={r.id + (r.season || '') + (r.pos || '')} style={{ cursor: 'pointer' }} onClick={() => onPick && onPick(r)}>
               {i % 2 === 1 && <rect x={0} y={y} width={width} height={rowH} fill="#FAFAFA" />}
-              <text x={8} y={y + 23} fontFamily={MONO} fontSize="11" fill={FAINT}>{start + i + 1}</text>
+              <text x={8} y={y + 23} fontFamily={MONO} fontSize="11" fill={FAINT}>{r.n || start + i + 1}</text>
               <text x={40} y={y + 17} fontFamily={SANS} fontSize="12.5" fontWeight="600" fill={INK}>{fit(r.name, room, 12.5)}</text>
               {r.tag && <text x={40} y={y + 31} fontFamily={MONO} fontSize="10" fill={MUTED}>{fit(r.tag, room, 10)}</text>}
               <rect x={x0} y={y + 8} width={Math.max(2, x1 - x0)} height={rowH - 16} rx="2" fill={colorAt(r.pct)} />

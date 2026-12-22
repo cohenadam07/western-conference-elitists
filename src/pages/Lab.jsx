@@ -16,7 +16,7 @@ import '../lab/lab.css'
 import usePageMeta from '../lib/usePageMeta.js'
 import {
   MAX_CUSTOMS, SPORT_NAMES, SPORT_ORDER, bestThree, blendDefaults, blendable, colorAt, csvNumber, decodeState, earlierValue,
-  encodeState, faceOf, filterRows, fmt, loadIndex, loadMeta, loadSeason, lowSet, makeRanker, miss, moreFor, norm, ordinal, parseFormula,
+  encodeState, endWords, faceOf, filterRows, fmt, listOrder, loadIndex, loadMeta, loadSeason, lowSet, makeRanker, miss, moreFor, norm, ordinal, parseFormula,
   rowFinder, rowWith, saveCustom, seasonTag, spread, toCSV, trackedIn, withIds,
 } from '../lab/engine.js'
 import { Bars, Defs, Dumbbell, POS_COLORS, RollChart, Scatter, Spark, Swarm, Trend } from '../lab/charts.jsx'
@@ -345,6 +345,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const basis = bases.some((b) => b[0] === st.b) ? st.b : home
   const display = st.d === 'pct' ? 'pct' : 'value'
   const settled = st.raw !== '1'
+  const flip = st.rev === '1' // the other end of the list first
   const topN = st.n === 'all' ? Infinity : toNum(st.n) || 25
   const filters = {
     qualOnly: st.all !== '1',
@@ -425,6 +426,9 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     out.sort((a, b) => (lower ? a.o - b.o : b.o - a.o))
     return out
   }, [ready, rankers, cohortBySeason, rank]) // eslint-disable-line react-hooks/exhaustive-deps
+  // what the table, the bars, the CSV and the share image list; the other charts keep the best end in `ranked`
+  const listed = useMemo(() => listOrder(ranked, flip), [ranked, flip])
+  const ends = endWords(byKey.get(rank))
 
   const teams = useMemo(() => {
     const d = files[season]
@@ -478,7 +482,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const csv = () => {
     const ks = [rank, ...cols]
     const head = ['Rank', 'Name', 'Team', 'Position', 'Season', ...ks.flatMap((k) => [byKey.get(k).label, byKey.get(k).label + ' percentile'])]
-    const body = ranked.map((r, n) => { const p = rowInfo(r); return [n + 1, p.name, p.team, p.pos, r.s, ...ks.flatMap((k) => { const v = valOf(r.s, k, r.i); return [csvNumber(byKey.get(k).unit, v), pctOf(r.s, k, r.i) ?? ''] })] })
+    const body = listed.map((r) => { const p = rowInfo(r); return [r.n, p.name, p.team, p.pos, r.s, ...ks.flatMap((k) => { const v = valOf(r.s, k, r.i); return [csvNumber(byKey.get(k).unit, v), pctOf(r.s, k, r.i) ?? ''] })] })
     const blob = new Blob([toCSV(head, body)], { type: 'text/csv' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
@@ -487,10 +491,11 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
 
-  const title = st.t || (mode === 'lb' ? `${byKey.get(rank).label} leaders` : chartTitle())
+  const title = st.t || (mode === 'lb' ? (flip ? `${byKey.get(rank).label}, ${ends[1].toLowerCase()}` : `${byKey.get(rank).label} leaders`) : chartTitle())
   function chartTitle() {
     const x = byKey.get(xk), y = byKey.get(yk)
     if (ct === 'scatter') { const hit = E.charts.find((c) => c[0] === x.key && c[1] === y.key); return hit ? hit[2] : `${y.label} against ${x.label}` }
+    if (ct === 'bars' && flip) return `${byKey.get(rank).label}, ${ends[1].toLowerCase()}`
     if (ct === 'bars') return `Who leads in ${byKey.get(rank).label.toLowerCase()}?`
     if (ct === 'swarm') return `Where everyone sits in ${byKey.get(rank).label.toLowerCase()}`
     if (ct === 'dumbbell') return `Who moved most in ${byKey.get(rank).label.toLowerCase()}?`
@@ -553,7 +558,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   // Popular right now: count this view once a visit, after the reader has looked at it for a few
   // seconds. Only published stats (never a reader's own formula) and never the untouched default.
   const viewId = (() => {
-    if (isRoll) return null
+    if (isRoll || (flip && (mode === 'lb' || ct === 'bars'))) return null // a popular view opens best first
     const m = mode === 'lb' ? 'lb' : ct === 'scatter' ? 'sc' : ct
     const a = scatter ? yk : rank, b = scatter ? xk : ''
     if (/^my\d/.test(a) || /^my\d/.test(b)) return null
@@ -585,7 +590,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const basisTok = <SelTok value={basis} onChange={(v) => set({ b: v === home ? null : v })} options={bases.map(([k, l]) => [k, basisWord(k, l)])} />
   const ideaList = mode === 'lb' ? E.presets : E.charts.map((c) => ({ name: c[2], x: c[0], y: c[1] }))
   const ideaOn = (p) => (mode === 'lb'
-    ? p.rank === rank && (p.pos || 'All') === (posReq ? p.pos || curPos : curPos) && (p.ageMax || null) === toNum(st.amax) && (p.min || null) === toNum(st.mpg)
+    ? !flip && p.rank === rank && (p.pos || 'All') === (posReq ? p.pos || curPos : curPos) && (p.ageMax || null) === toNum(st.amax) && (p.min || null) === toNum(st.mpg)
     : scatter && p.x === xk && p.y === yk)
 
   return (
@@ -608,7 +613,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
           <span>Ideas:</span>
           {ideaList.map((p) => (
             <button key={p.name} type="button" className={'lab-idea' + (ideaOn(p) ? ' on' : '')} onClick={() => {
-              if (mode === 'lb') set({ r: p.rank, c: p.cols, pos: p.pos || null, amax: p.ageMax || null, mpg: p.min || null, t: null })
+              if (mode === 'lb') set({ r: p.rank, c: p.cols, pos: p.pos || null, amax: p.ageMax || null, mpg: p.min || null, rev: null, t: null })
               else set({ ct: null, x: p.x, y: p.y, t: null })
             }}>{p.name}</button>
           ))}
@@ -651,7 +656,8 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
               <SelBtn label={E.posWord || 'Position'} value={filters.pos} onChange={(v) => set({ pos: v === 'All' ? null : v, ...(posReq ? { r: null, c: null, x: null, y: null, hl: null } : {}) })}
                 options={[...(posReq ? [] : [['All', 'All']]), ...E.positions.map((p) => [p, E.posLabels ? E.posLabels[p] : p])]} />
             )}
-            {mode === 'lb' && <SelBtn label="Show" value={st.n === 'all' ? 'all' : String(topN)} onChange={(v) => set({ n: v === '25' ? null : v })} options={[['10', 'Top 10'], ['25', 'Top 25'], ['50', 'Top 50'], ['100', 'Top 100'], ['all', 'Everyone']]} />}
+            {mode === 'lb' && <SelBtn label="Show" value={st.n === 'all' ? 'all' : String(topN)} onChange={(v) => set({ n: v === '25' ? null : v })} options={[...['10', '25', '50', '100'].map((n) => [n, `${flip ? 'Bottom' : 'Top'} ${n}`]), ['all', 'Everyone']]} />}
+            {(mode === 'lb' || ct === 'bars') && <SelBtn label="Order" value={flip ? '1' : '0'} onChange={(v) => set({ rev: v === '1' ? '1' : null })} options={[['0', ends[0]], ['1', ends[1]]]} />}
             <button type="button" className={'lab-btn' + (more ? ' on' : '')} aria-expanded={more} onClick={() => setMore(!more)}><Icon n="filter" />Filters{nFilters > 0 && <em className="lab-count">{nFilters}</em>}</button>
             <button type="button" className="lab-btn mine" disabled={customs.length >= MAX_CUSTOMS} title={customs.length >= MAX_CUSTOMS ? `You have ${MAX_CUSTOMS}, the most one link holds. Remove one to invent another.` : undefined} onClick={() => setBuilder({})}><Icon n="spark" />Invent a stat</button>
             {scatter && <button type="button" className="lab-btn" onClick={() => setFull(true)}><Icon n="full" />Full screen</button>}
@@ -709,13 +715,14 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
         {loadErr && <p className="lab-error">Could not load a season ({loadErr}).</p>}
         {!ready && !loadErr && <p className="lab-loading">Loading {need.join(', ')}…</p>}
         {ready && mode === 'lb' && (
-          <Table {...{ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf, valOf, fmtOf, rowInfo, multi, season, sport, entity, win, narrow, shareRef }}
+          <Table {...{ home, E, files, ranked: listed, flip, ends, rank, cols, byKey, topN, display, pctOf, valOf, fmtOf, rowInfo, multi, season, sport, entity, win, narrow, shareRef }}
             onSort={(k) => set({ r: k, c: [rank, ...cols.filter((x) => x !== k)].slice(0, MAX_COLS) })}
+            onFlip={() => set({ rev: flip ? null : '1' })}
             onRemove={(k) => set({ c: cols.filter((x) => x !== k) })}
             onAdd={() => setPicker('col')} onPick={pick} onAll={() => set({ n: 'all' })} />
         )}
         {ready && mode === 'chart' && (
-          <ChartView {...{ home, posOnly: posReq ? curPos : null, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, cohortBySeason, rankers, title, poolLine, ct, xk, yk, full, setFull, shareChartRef }} roll={isRoll ? { stat: rStat, win: rWin, n: rN, per: rPer, index: rollIndex, seasons: rollSeasons, span: rollSpan } : null} onPick={pick} />
+          <ChartView {...{ home, posOnly: posReq ? curPos : null, E, st, set, files, ranked, listed, flip, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, cohortBySeason, rankers, title, poolLine, ct, xk, yk, full, setFull, shareChartRef }} roll={isRoll ? { stat: rStat, win: rWin, n: rN, per: rPer, index: rollIndex, seasons: rollSeasons, span: rollSpan } : null} onPick={pick} />
         )}
       </section>
 
@@ -815,9 +822,11 @@ function ShareMenu({ onPick, onCopy, onCsv }) {
   )
 }
 
+const BAR_W = 190 // the ranked column's bar, .lab-mb in lab.css
+
 // ---- the table ---------------------------------------------------------------------------
 
-function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf, valOf, fmtOf, rowInfo, multi, season, sport, entity, win, narrow, onSort, onRemove, onAdd, onPick, onAll, shareRef }) {
+function Table({ home, E, files, ranked, flip, ends, rank, cols, byKey, topN, display, pctOf, valOf, fmtOf, rowInfo, multi, season, sport, entity, win, narrow, onSort, onFlip, onRemove, onAdd, onPick, onAll, shareRef }) {
   const keys = [rank, ...cols]
   const top = ranked.slice(0, topN)
   const d0 = files[season]
@@ -872,7 +881,7 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
       head: keys.map((k) => byKey.get(k).label), spark: sparkOn ? `Last ${prev.length + 1} yrs` : null,
       rows: ranked.slice(0, n).map((r) => {
         const p = rowInfo(r)
-        return { name: p.name, sub: [p.team, p.pos, multi ? r.s : null].filter(Boolean).join(' · '), img: p.img, spark: sparkOn ? spark(p.id, p.pos) : null, cells: keys.map((k) => cellOf(r, k)) }
+        return { n: r.n, name: p.name, sub: [p.team, p.pos, multi ? r.s : null].filter(Boolean).join(' · '), img: p.img, spark: sparkOn ? spark(p.id, p.pos) : null, cells: keys.map((k) => cellOf(r, k)) }
       }),
     })
   }
@@ -887,16 +896,18 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
   )
 
   if (narrow) {
+    // room for the longest place on show (438 when the list starts at the bottom)
+    const placeW = Math.max(18, 8 * String(Math.max(top[0].n, top[top.length - 1].n)).length)
     return (
       <div className="lab-list">
-        {top.map((r, n) => {
+        {top.map((r) => {
           const p = rowInfo(r)
           const c = cellOf(r, rank)
           const isOpen = open === p.id + r.s
           return (
             <div key={p.id + r.s} className={'lab-lrow' + (isOpen ? ' open' : '')}>
               <button type="button" className="lab-lmain" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : p.id + r.s)}>
-                <span className="lab-rkn">{n + 1}</span>
+                <span className="lab-rkn" style={{ width: placeW }}>{r.n}</span>
                 <Face src={p.img} kind={E.faceKind} size={40} />
                 <span className="lab-lwho">
                   <b>{p.name}</b>
@@ -936,8 +947,8 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
               const s = byKey.get(k)
               const why = notTracked(k) || withheld(k)
               return (
-                <th key={k} className={'lab-num' + (j === 0 ? ' main' : '')} title={(why ? why + '. ' : '') + (s.what || '')}>
-                  <button type="button" onClick={() => j && onSort(k)} className="lab-thbtn">{s.label}{s.lower ? ' ↓' : ''}</button>
+                <th key={k} className={'lab-num' + (j === 0 ? ' main' : '')} aria-sort={j ? undefined : flip !== !!s.lower ? 'ascending' : 'descending'} title={(why ? why + '. ' : '') + (s.what || '') + (j ? '' : `\n\n${ends[flip ? 1 : 0]}. Click for ${ends[flip ? 0 : 1].toLowerCase()}.`)}>
+                  <button type="button" onClick={() => (j ? onSort(k) : onFlip())} className="lab-thbtn">{s.label}{s.lower ? ' ↓' : ''}{j === 0 && <Icon n="swap" />}</button>
                   {j > 0 && <button type="button" className="lab-thx" aria-label={'Remove ' + s.label} onClick={() => onRemove(k)}><Icon n="x" /></button>}
                 </th>
               )
@@ -946,11 +957,11 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
           </tr>
         </thead>
         <tbody>
-          {top.map((r, n) => {
+          {top.map((r) => {
             const p = rowInfo(r)
             return (
               <tr key={p.id + r.s}>
-                <td className="lab-rk">{n + 1}</td>
+                <td className="lab-rk">{r.n}</td>
                 <td className="lab-who">
                   <button type="button" className="lab-name" onClick={() => onPick(p)}>
                     <Face src={p.img} kind={E.faceKind} size={36} />
@@ -962,13 +973,15 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
                   const c = cellOf(r, k)
                   if (c.miss) return <td key={k} className="lab-num"><span className="lab-na" title={c.why}>—</span></td>
                   if (j === 0) {
+                    // a short bar can't hold its number: it goes beside the bar, in ink
+                    const fill = Math.max(c.pc || 0, 16), out = (BAR_W * fill) / 100 < 20 + 8.5 * (c.text.length + (c.est ? 2 : 0))
                     return (
                       <td key={k} className="lab-num main">
                         <span className="lab-mbw" title={c.pc != null ? `${ordinal(c.pc)} percentile${c.low ? ', small sample' : ''}` : ''}>
                           <span className="lab-mb">
-                            <i style={{ width: Math.max(c.pc || 0, 16) + '%', background: c.ctx ? '#A1A1AA' : colorAt(c.pc) }} />
-                            {c.low && <i className="lab-hatch" style={{ width: Math.max(c.pc || 0, 16) + '%' }} />}
-                            <b>{c.text}{c.est && <i className="lab-est" title="Still settling: ranked where it is likely to land">◆</i>}</b>
+                            <i style={{ width: fill + '%', background: c.ctx ? '#A1A1AA' : colorAt(c.pc) }} />
+                            {c.low && <i className="lab-hatch" style={{ width: fill + '%' }} />}
+                            <b className={out ? 'out' : undefined} style={out ? { left: fill + '%' } : undefined}>{c.text}{c.est && <i className="lab-est" title="Still settling: ranked where it is likely to land">◆</i>}</b>
                           </span>
                           {c.pc != null && display !== 'pct' && <s>{ordinal(c.pc)}</s>}
                         </span>
@@ -1012,11 +1025,11 @@ export function Face({ src, kind = 'person', size = 36 }) {
 
 // ---- charts ------------------------------------------------------------------------------
 
-function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, onPick, rankers, cohortBySeason, title, poolLine, ct, xk, yk, full, setFull, shareChartRef, roll }) {
+function ChartView({ home, posOnly, E, st, set, files, ranked, listed, flip, rank, byKey, pctOf, valOf, fmtOf, rowInfo, season, multi, sport, entity, chartRef, onPick, rankers, cohortBySeason, title, poolLine, ct, xk, yk, full, setFull, shareChartRef, roll }) {
   // ranked bars grow as the reader scrolls: 60 rows, then 120 more each time the end comes into view
   const [barsN, setBarsN] = useState(60)
   const moreRef = useRef(null)
-  useEffect(() => { setBarsN(60) }, [rank, season, ranked.length])
+  useEffect(() => { setBarsN(60) }, [rank, season, ranked.length, flip])
   useEffect(() => {
     const el = moreRef.current
     if (!el) return
@@ -1055,10 +1068,10 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
       )}
     </>
   } else if (ct === 'bars') {
-    // every row, loaded in pages as the reader scrolls; the share image takes the top 25
+    // every row, loaded in pages as the reader scrolls; the share image takes the first 25
     const low = lowSet(files[season], rank)
-    const toRow = (r) => ({ ...nameOf(r), v: r.v, pct: byKey.get(rank).ctx ? null : pctOf(r.s, rank, r.i), low: (r.s === season ? low : lowSet(files[r.s], rank)).has(r.i), tag: [rowInfo(r).team, rowInfo(r).pos, multi ? r.s : null].filter(Boolean).join(' · ') })
-    const rows = ranked.slice(0, barsN).map(toRow)
+    const toRow = (r) => ({ ...nameOf(r), n: r.n, v: r.v, pct: byKey.get(rank).ctx ? null : pctOf(r.s, rank, r.i), low: (r.s === season ? low : lowSet(files[r.s], rank)).has(r.i), tag: [rowInfo(r).team, rowInfo(r).pos, multi ? r.s : null].filter(Boolean).join(' · ') })
+    const rows = listed.slice(0, barsN).map(toRow)
     body = <>
       <Bars width={width} rows={rows} stat={stat(rank)} onPick={onPick} />
       <div style={{ position: 'absolute', left: -99999, top: 0, width }} aria-hidden="true">
