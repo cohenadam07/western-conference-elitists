@@ -40,15 +40,21 @@ const modeLabel = () => state.mode === 'career' ? 'career' : `${state.mode} ${tA
 const liveMode = sr => !!(sr && !sr.ranked && sr.live_pct);
 const seasonPct = sr => liveMode(sr) ? sr.live_pct : (sr.ranked ? sr.pct || {} : {});
 const seasonPools = sr => liveMode(sr) ? (sr.live_pools || {}) : (IDX.league[sr.season]?.pools || {});
+// An early read: a coach (or a stat) short of the ranked line, placed against the ranked coaches without joining
+// them. The pipeline writes it as `early`; the row draws it hatched and says so.
+const withEarly = v => miss(v.pct) && !miss(v.early) ? {...v, pct: v.early, isEarly: true} : v;
+const earlyRows = rows => Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, withEarly(v)]));
 function cardRows(sr, page){
   // {key: {v, n, pct, pool, seasons}} for the career or for one season, for this coach or a compared one
   page = page || COACH;
-  if (!sr) return page.career.stats;
-  const row = page === COACH ? sr : page.seasons.find(s => s.season === sr.season);
+  // a career counts finished seasons (B109), so a first-year coach has none yet: his career so far is this season
+  if (!sr && !Object.keys(page.career.stats).length && page.seasons.length) sr = page.seasons[page.seasons.length - 1];
+  if (!sr) return earlyRows(page.career.stats);
+  const row = page.seasons.includes(sr) ? sr : page.seasons.find(s => s.season === sr.season);
   if (!row) return {};
   const pools = seasonPools(row), P = seasonPct(row), out = {};
-  for (const [k, v] of Object.entries(row.values || {})) if (v && !miss(v[0])) out[k] = {v: v[0], n: v[1], pct: P[k], pool: pools[k], seasons: 1};
-  return out;
+  for (const [k, v] of Object.entries(row.values || {})) if (v && !miss(v[0])) out[k] = {v: v[0], n: v[1], pct: P[k], early: row.early?.[k], pool: pools[k], seasons: 1};
+  return earlyRows(out);
 }
 
 function renderCoach(){
@@ -169,20 +175,20 @@ function statBtn(key, label){
   return `<button type="button" class="statbtn" data-stat="${key}" aria-expanded="false" title="Chart ${esc(label)} season by season" aria-label="Chart ${esc(label)} season by season"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 11.5L6 7l3 2.5L14 4"/><circle cx="2" cy="11.5" r="1.1"/><circle cx="6" cy="7" r="1.1"/><circle cx="9" cy="9.5" r="1.1"/><circle cx="14" cy="4" r="1.1"/></svg></button>`;
 }
 function rowHTML(s, v, sr){
-  const p = v.pct, un = v.n < s.thr, col = s.kind === 'good' ? gradeColor(p) : muchColor();
+  const p = v.pct, un = v.n < s.thr || v.isEarly, col = s.kind === 'good' ? gradeColor(p) : muchColor();
   const shown = miss(p) ? 0 : p;
   const numLeft = shown > 88 ? `calc(${shown}% - 24px)` : `calc(${shown}% + 6px)`;
-  return `<div class="row${un ? ' un' : ''}${miss(p) ? ' na' : ''}" data-k="${s.key}"${tipAttr(statTip(s.key, {v: v.v, pct: p, pool: v.pool, n: v.n, seasons: v.seasons, season: sr?.season}))}><div class="rl"><div class="name">${esc(s.label)}</div><div class="tag">${s.kind === 'good' ? 'how good' : 'how much'}${s.lower ? ' · lower is better' : ''}${un ? ' · low sample' : ''}${s.sub ? ' · ' + esc(s.sub) : ''}</div></div>
+  return `<div class="row${un ? ' un' : ''}${miss(p) ? ' na' : ''}" data-k="${s.key}"${tipAttr(statTip(s.key, {v: v.v, pct: p, pool: v.pool, n: v.n, seasons: v.seasons, season: sr?.season, early: v.isEarly}))}><div class="rl"><div class="name">${esc(s.label)}</div><div class="tag">${s.kind === 'good' ? 'how good' : 'how much'}${s.lower ? ' · lower is better' : ''}${v.isEarly ? ' · early read' : un ? ' · low sample' : ''}${s.sub ? ' · ' + esc(s.sub) : ''}</div></div>
     <div class="track"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div><div class="fill" data-w="${miss(p) ? 0 : Math.max(p, 1.5)}" style="background:${col}"><div class="hatch"></div></div><div class="pnum" style="left:${numLeft}">${miss(p) ? '·' : p}</div></div>
     <div class="rv">${valHTML(s, v.v)}</div>${statBtn(s.key, s.label)}</div>`;
 }
 // compare: the way player compare draws it, one thin bar per coach inside the track
 function cmpRowHTML(s, entries, sr){
   const bh = entries.length > 2 ? 12 : 14, gap = 4, pad = 5, trH = entries.length * bh + (entries.length - 1) * gap + 10;
-  const items = entries.map(e => { const v = e.rows[s.key]; return v ? {pct: miss(v.pct) ? 0 : v.pct, p: v.pct, txt: fmt(s, v.v), v: v.v, n: v.n, pool: v.pool, nm: e.name} : {pct: 0, p: null, txt: '—', nm: e.name}; });
+  const items = entries.map(e => { const v = e.rows[s.key]; return v ? {pct: miss(v.pct) ? 0 : v.pct, p: v.pct, txt: fmt(s, v.v), v: v.v, n: v.n, pool: v.pool, early: v.isEarly, nm: e.name} : {pct: 0, p: null, txt: '—', nm: e.name}; });
   const bars = items.map((it, i) => `<div class="cbar" style="top:${pad + i * (bh + gap)}px;height:${bh}px;width:${Math.max(it.pct, 1.5)}%;background:${CMP_COLORS[i]}">${it.pct >= 22 ? `<span class="cbar-lab">${esc(last(it.nm))}${it.p != null ? ' ' + it.p : ''}</span>` : ''}</div>`).join('');
   const vals = items.map((it, i) => `<div class="cv"><span class="cdot" style="background:${CMP_COLORS[i]}"></span>${it.txt}</div>`).join('');
-  const tip = `<b>${esc(s.label)}</b><br>` + items.map((it, i) => `<span class="cdot" style="background:${CMP_COLORS[i]};margin-right:5px"></span>${esc(it.nm)}: <b>${it.txt}</b>${it.p != null ? ` ${s.kind === 'good' ? pbox(it.p) : goldbox(it.p)}<span class="k">of ${it.pool ?? '—'}</span>` : ' <span class="k">not ranked</span>'}`).join('<br>') + `<div class="def">${esc(s.what)}</div>`;
+  const tip = `<b>${esc(s.label)}</b><br>` + items.map((it, i) => `<span class="cdot" style="background:${CMP_COLORS[i]};margin-right:5px"></span>${esc(it.nm)}: <b>${it.txt}</b>${it.p != null ? ` ${s.kind === 'good' ? pbox(it.p) : goldbox(it.p)}<span class="k">${it.early ? 'early read, against' : 'of'} ${it.pool ?? '—'}</span>` : ' <span class="k">not ranked</span>'}`).join('<br>') + `<div class="def">${esc(s.what)}</div>`;
   return `<div class="row nochart" data-k="${s.key}"${tipAttr(tip)}><div class="rl"><div class="name">${esc(s.label)}</div><div class="tag">${s.kind === 'good' ? 'how good' : 'how much'}${s.lower ? ' · lower is better' : ''}</div></div><div class="track" style="height:${trH}px"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div>${bars}</div><div class="rv" style="display:flex;flex-direction:column;align-items:flex-end;gap:2px">${vals}</div></div>`;
 }
 function cmpEntries(sr){
@@ -219,7 +225,7 @@ function rcOpen(btn, key){
   row.parentNode.insertBefore(host, row.nextSibling);
   btn.setAttribute('aria-expanded', 'true');
   const s = STATS[key];
-  const pts = COACH.seasons.filter(x => x.values?.[key] && !miss(x.values[key][0])).map(x => ({s: x.season, team: x.team, v: x.values[key][0], n: x.values[key][1], pct: (x.ranked ? x.pct?.[key] : x.live_pct?.[key]) ?? null, med: IDX.league[x.season]?.median?.[key]}));
+  const pts = COACH.seasons.filter(x => x.values?.[key] && !miss(x.values[key][0])).map(x => ({s: x.season, team: x.team, v: x.values[key][0], n: x.values[key][1], pct: (x.ranked ? x.pct?.[key] : x.live_pct?.[key]) ?? x.early?.[key] ?? null, med: IDX.league[x.season]?.median?.[key]}));
   const head = `<div class="rc-top"><div class="rc-name">${esc(s.label)}<em>season by season</em></div><button type="button" class="rc-x" aria-label="Close">×</button></div>`;
   if (pts.length < 2) { host.innerHTML = head + '<div class="rc-empty">Only one season of this stat — nothing to plot yet.</div>'; return; }
   const W = Math.max(260, Math.min(680, (host.clientWidth || 520) - 28)), H = W < 360 ? 132 : 158, L = W < 360 ? 38 : 48, R = 10, T = 10, B = 22;

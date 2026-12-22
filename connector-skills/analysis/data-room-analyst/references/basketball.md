@@ -11,7 +11,7 @@ Run `dictionary` for anything not listed here; this covers the tables most analy
 | `nba.player_games` | player-game | box scores, minutes, absences, cross-checks |
 | `nba.games` | game, 1996-97 on | both game ids (`gid` = ESPN, `nba_gid` = NBA), `type` (`RS` regular season, `PO` playoffs, `PI` play-in), teams, score, possessions |
 | `nba.player_stats` | player-season-stat, 1979-80 on | every NBA Savant card stat with `value`, `pct_league`, `pct_position`, `low_sample`, `qualified` |
-| `nba.player_seasons` | player-season | position group (Guard, Wing, Big), age, experience, per-game line |
+| `nba.player_seasons` | player-season | position group in `pos` (Guard, Wing, Forward, Center), age, experience, per-game line |
 | `nba.player_game_onoff` | player-game, 2002-03 on | possessions on the floor each way and the score while he was on |
 | `nba.coaching_rotation`, `nba.coaching_decisions`, `nba.coaching_units`, `nba.coaching_games` | game, decision, unit | rotations, timeouts and challenges, five-man units |
 | `nba.gm_decisions`, `nba.gm_seasons`, `nba.salaries`, `nba.team_payroll` | decision, season | front-office questions |
@@ -21,7 +21,7 @@ Run `dictionary` for anything not listed here; this covers the tables most analy
 | Table | Use it for |
 |---|---|
 | `cbb.player_stats` | every CBB Savant card stat: `raw`, `adjusted` (opponent-adjusted where it applies), `sample` |
-| `cbb.player_seasons` | team, class, age, height, minutes, possessions, tier, conference, recruiting |
+| `cbb.player_seasons` | team, position in `pos` (Guard, Wing, Big), class, age, height, minutes, possessions, tier, conference, recruiting |
 | `cbb.possessions` | possession level, 2025-26 on: fives on the floor, garbage-time and clutch flags |
 | `cbb.coaching_stints`, `cbb.coaching_units`, `cbb.coaching_rotation`, `cbb.coaching_decisions` | lineups, rotations, decisions |
 | `cbb.pro_links` | college players who reached the NBA, with both ids |
