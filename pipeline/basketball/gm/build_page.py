@@ -24,10 +24,12 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 PUB = os.path.join(ROOT, 'public', 'gms')
 import gm5  # noqa: E402
 import gm5_detail  # noqa: E402  (each season's trade deadline)
+import habits  # noqa: E402  (what he does more of, and how today's roster arrived)
 import ledger_trees as LT  # noqa: E402
 import salary_slots as SAL  # noqa: E402  (null until 1.1.0: SALARY_SLOTS.md)
 import sys  # noqa: E402
 sys.path.insert(0, os.path.dirname(HERE))
+import titlecurve as TC  # noqa: E402
 import team_codes as TCODE  # noqa: E402  (B41: every table and page file in the NBA's codes, BKN CHA PHX)
 from tenures import shift  # noqa: E402
 
@@ -74,7 +76,7 @@ def dump(obj, path):
     raw = json.dumps(obj, separators=(',', ':'), default=str, ensure_ascii=False, allow_nan=False).encode('utf8')   # NaN is not JSON: a browser would refuse the file
     with open(path + '.gz', 'wb') as f:
         f.write(gzip.compress(raw, 9, mtime=0))
-VERSION = '1.2.0'
+VERSION = '2.0.0'
 # the page's changelog (How it works); the site's What's New entry is src/data/updates.json
 CHANGELOG = [
     ('1.0.0', '2026-11-24', 'Launch: every NBA GM since 1979-80 on points (GM Value Added) and titles (expected titles added), blended with a slider; every decision graded at the time and as it turned out, with luck and shared credit kept apart; asset trees, the executive tree, the Data Room tables and five connector tools; nightly updates.'),
@@ -100,6 +102,10 @@ CHANGELOG = [
      'Picks that never conveyed leave their holder\'s books on draft day (some from as far back as 1989 still counted as owned), and so do the five firsts the league took from the Clippers on September 2, 2026. Nine trades from 2023 on had a right to swap picks booked as the whole pick; it is now a swap right, which carries no value yet. The June 2024 Brooklyn and Houston trade now ends with Dallas\'s and Phoenix\'s 2029 firsts in Houston. '
      'Draft grades: as it turned out, every pick is graded against what its slot usually produces. Drafts with a consensus board used to be graded against one man, the best still available, so one late star could sink a good pick (Serge Ibaka at No. 24 in 2008, -545 to +557; Anthony Bennett first in 2013, +0.5 to -955). Beside it, a new number: the pick against the average of the next five he could have taken. Grades at the time are unchanged, except both sides of the ten trades above. '
      'What changes: GM Value Added moves by about 380 points on average. Gregg Popovich edges past Sam Presti at the top of both boards (blended, 14,910 to 14,682; it was 15,425 to 16,506). The biggest falls in GM Value Added are for GMs who sent away their own picks: James Jones (Suns) -1,606 and Billy King (Nets) -1,535, then Pat Riley (Heat) -1,155 and Leon Rose (Knicks) -1,139. The biggest rises: Kiki Vandeweghe (Nets) +1,071 and John Nash (Trail Blazers) +1,062.'),
+    ('2.0.0', '2026-12-22', 'A new page. The front page is the board of front offices in charge now, with every team a tap away; the full rankings, the points-to-titles slider and the skill boards are under Leaders. A front office\'s page opens on an overview, with Draft, Trades, Roster and cap, Style and Every decision as tabs, each with its own address. '
+     'New on it: the team\'s title chance each season beside what the players and picks were worth, with the six biggest moves marked; every draft pick and every trade as a dot, at the time against how it turned out; each skill set against every other GM job; and every GM\'s trades on one chart in Leaders. '
+     'Two new descriptions, neither a grade: how today\'s roster was put together (drafted, traded for, signed, picks to come), and how often each GM trades, moves first-round picks, signs, keeps and lets go, against the league in the same seasons. We tested whether those habits follow a GM to the next job. They do not, so read them as what happened there. '
+     'No grade or ranking changes in this version.'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
@@ -550,6 +556,17 @@ def main():
         for p in d['credit']['people']:
             pid = TID.get(p['tenure_id'], {}).get('person_id', p['tenure_id'])
             dec_by[pid].append((d, p['weight']))
+    # habits, finished seasons only (habits.py); and how each player reached the team that holds him
+    did_what = {}
+    for r in SP:
+        n_ = collections.defaultdict(collections.Counter)
+        for d, w in dec_by[r['person_id']]:
+            if d['team'] == r['team'] and r['start'] <= d['agreed'] <= (r['end'] or GR.TODAY):
+                for h, k in habits.counts(d, GR.A).items():
+                    n_[GR.season_of(d['agreed'])][h] += k * w
+        did_what[(r['person_id'], r['team'], r['start'])] = {'shares': {y: sh for y, sh, _ in spell_seasons(r) if y <= TC.LAST_PLAYED}, 'counts': n_}
+    HABITS, n_habits = habits.habits(did_what)
+    ARR = habits.arrivals(GR.E, GR.A)
     # portfolio queries, one pass
     q = []
     for r in SP:
@@ -606,6 +623,19 @@ def main():
                     card[f'{side}_list'] = [dict(asset_ref(a), value=v, years_of_control=gm5.CM.contract(a, r['team'], d_)[0] if a.startswith('player:') else None)
                                             for v, a in fn(H[(d_, r['team'])], d_, r['team'])[:20]]
             card['inherited_note'] = inherited_note(name, card, own)
+            # how the roster he left (or holds) was put together: every asset held that day, by how the team got it
+            if r['valued_on']['left']:
+                day = card['lists_on']['left']['date']
+                for x in card['left_list']:
+                    how = habits.arrival(ARR, x['id'], r['team'], day) if x['kind'] == 'player' else None
+                    x['how'], x['since'] = how or (None, None)
+                mix = collections.Counter()
+                for v, a in fn(H[(day, r['team'])], day, r['team']):
+                    if v > 0:
+                        mix['picks' if a.startswith('pick:') else (habits.arrival(ARR, a, r['team'], day) or ('other',))[0]] += v
+                card['built'] = {k: round(v, 1) for k, v in mix.items()}
+            card['habits'] = HABITS.get(key)
+            card['title_chances'] = {y: round(e, 4) for y, sh, _ in spell_seasons(r) for e in season_titles(r['team'], y, sh)[:1] if e is not None}
             decs = [(d, w) for d, w in dec_by[pid] if d['team'] == r['team'] and r['start'] <= d['agreed'] <= end]
             big = sorted([x for x in decs if x[0]['type'] in ('trade', 'sign-and-trade', 'draft')], key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:6]
             card['big_moves'] = [{'id': did(d), 'date': d['agreed'], 'label': decision_label(d), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'turned_out_note': d.get('turned_out_note'), 'weight': w,
@@ -644,7 +674,7 @@ def main():
         people.append({'id': pid, 'file': safe(pid), 'name': name, 'active': any(c['active'] for c in cards), 'coach_id': coach, 'photo': photo(safe(pid)),
                        'spells': [{k: c[k] for k in ('team', 'team_name', 'team_era', 'start', 'end', 'active', 'seasons', 'ranked', 'pct_all', 'pct_active', 'gm_value_added_per_season', 'early_era', 'shared')}
                                   | {'gva': c['gm_value_added'][K], 'player_line': c['gm_value_added_player'][K], 'titles_added': c['titles_added'], 'blended': c['blended'],
-                                     'pct_blended': c['pct_blended']} for c in cards]})
+                                     'pct_blended': c['pct_blended'], 'title_chances': c['title_chances']} for c in cards]})
     # boards
     def board(rows, n=None, key='gm_value_added', vals=None):
         at = key == 'gm_value_added_at_time'
@@ -672,8 +702,12 @@ def main():
             det = DET.get((r['person_id'], r['team'], r['start']), {})
             v = skill_total(sk, det)
             if v is not None:
-                rows.append({'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'active': r['active'], 'value': v})
+                rows.append({'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'active': r['active'], 'value': v}
+                            | ({'at_time': det['trades']['at_time'], 'n': det['trades']['n'], 'seasons': r['seasons']} if sk == 'trades' else {}))
         skills[sk] = {'label': label, 'verdict': verdict(sk), 'rows': sorted(rows, key=lambda x: -x['value'])}
+    # each skill a season, over every ranked spell: the lines behind a GM's own on his page
+    spread = {k: sorted(round(v / max(r['seasons'], 0.5), 1) for r in ranked for v in [f(DET.get((r['person_id'], r['team'], r['start']), {}))]
+                        if v is not None and not (k == 'coach' and (r['end'] or '9') < COACH_FROM)) for k, f in SPREAD.items()}
     passes, repeating = REPEAT_PASSES, REPEATING
     live = {did(d) for d in D}
     bad = [f'{o} -> {n}' for o, n in MOVED.items() if n not in live] + [f'{o} is a live id again' for o in MOVED if o in live]
@@ -681,6 +715,9 @@ def main():
         raise SystemExit('decision_ids_moved.json: ' + '; '.join(bad))
     through = max(d['date'] for d in D)
     games_through = max(d for v in gm5.G.values() for ds in v.values() for d in ds if d <= GR.TODAY)
+    for f in os.listdir(os.path.join(PUB, 'g')):       # a card from an earlier build whose GM has a new id is nobody's page
+        if f.endswith('.json.gz') and f[:-8] not in {p['file'] for p in people}:
+            os.remove(os.path.join(PUB, 'g', f))
     idx = {'meta': {'version': VERSION, 'team_aliases': TCODE.ALIASES, 'generated': dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z', 'through': through, 'games_through': games_through,
                     'grade_version': GR.VERSION, 'moved_ids': MOVED, 'known_gaps': json.load(open(os.path.join(OUT, 'conservation.json'))).get('known', []), 'value_per_margin_point': round(gm5.ADJ_TO_VALUE, 1), 'points_per_win': GR.POINTS_PER_WIN,
                     'pool_all': f'every GM spell of two or more finished seasons in charge, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; finished ones as they turned out, active ones on projection)',
@@ -691,6 +728,7 @@ def main():
                     'repeating_skills': repeating, 'repeat_tests_passed': passes, 'repeat_sentence': repeat_sentence(), 'min_seasons': gm5.MIN_SEASONS,
                     'first_pick_curve_drafts': '%d-%s' % (FIRST_CURVE['drafts'][0], str(FIRST_CURVE['drafts'][-1])[2:]),
                     'deadlines': {str(y): d for y, d in sorted(gm5_detail.DEADLINE.items())}, 'notes': NOTES,
+                    'habits': {'kinds': dict(habits.KINDS), 'spells': n_habits, 'min_seasons': habits.MIN_SHARE, 'through': season_label(TC.LAST_PLAYED)},
                     'board_drafts': board_years(), 'board_sources': board_sources(), 'salaries': SAL.meta(), 'changelog': CHANGELOG,
                     'titles': {'lambda': LAM, 'wins_per_title': round(LAM / GR.POINTS_PER_WIN, 1), 'corr_points_titles': TMETA['corr_points_titles'],
                                'rule': TMETA['rule'], 'top_heavy_used': TODDS['top_heavy_used'], 'brier_skill_vs_best_record': _skill(), 'calibration': _calib(),
@@ -698,7 +736,7 @@ def main():
            'people': people, 'boards': {'all': board(ranked), 'active': board([r for r in ranked if r['active']]),
                                         'at_time': board(ranked, key='gm_value_added_at_time', vals=vals_at)},
            # B38: apart from `boards`, which hold ranked spells only (the page, the connector and check:savant-gm rank them)
-           'unranked': unranked_board([r for r in SP if not r['ranked']]), 'skills': skills,
+           'unranked': unranked_board([r for r in SP if not r['ranked']]), 'skills': skills, 'spread': spread,
            'repeatability': {k: {kk: vv for kk, vv in v.items()} for k, v in REP['results'].items()}, 'tree': TREE}
     # `generated` is when this content was made: a rebuild that changes nothing else keeps the old stamp, so the file
     # stays byte-identical and a refresh with no news commits nothing (Nov 25, 2026)
@@ -749,6 +787,21 @@ def skill_total(sk, det):
             'holding': det['holding']['turned_out'] if det.get('holding', {}).get('holds') else None,
             'deviation success': det['draft_style']['deviation_value'] if (det.get('draft_style') or {}).get('deviations') else None,
             'fit picks': det['draft_style']['fit']['value_vs_field'] if (det.get('draft_style') or {}).get('fit', {}).get('n') else None}.get(sk)
+
+
+def _in(*path):
+    """A reader of one number in a spell's detail; None where the spell has no graded decisions."""
+    def f(det):
+        for k in path:
+            det = (det or {}).get(k)
+        return det
+    return f
+
+
+COACH_FROM = '2002-07-01'      # coach hiring is scored from 2002-03: a job over by then has no number, not a zero
+SPREAD = {'drafting': _in('drafting', 'over_slot'), 'second_round': _in('drafting', 'second_round_finds'), 'undrafted': _in('undrafted_finds'), 'trades': _in('trades', 'turned_out'),
+          'fa': lambda det: det['free_agency']['stars'] + det['free_agency']['role'] if det.get('free_agency') else None, 'role': _in('role_players'),
+          'development': _in('development', 'value_over_projection'), 'holding': _in('holding', 'turned_out'), 'coach': _in('coach_hiring'), 'resign': _in('re_signing')}
 
 
 def verdict(sk):
@@ -949,7 +1002,6 @@ TEAM_CODES_NOTE = ('Team codes are the NBA\'s thirty (BKN, CHA, PHX), as in the 
 
 
 def season_titles(team, y, share):
-    import titlecurve as TC
     re = TC.realized(team, y)
     if re:
         return [round(re['E'], 5), round(re['E0'], 5), round((re['E'] - 1 / re['n']) * share, 5), round(re['E'] * share, 5),

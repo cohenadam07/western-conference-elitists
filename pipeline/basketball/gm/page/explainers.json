@@ -177,7 +177,7 @@
  "portfolio": {
   "title": "The portfolio",
   "what": "The value of everything his team held, from his first day to his last.",
-  "how": "Every player and pick on the books, projected ten seasons ahead at 5% and weighted by expected control, measured each summer and each February. The dots are his ten biggest moves.",
+  "how": "Every player and pick on the books, projected ten seasons ahead at 5% a year and weighted by expected control, measured each summer and each February. The numbered marks are the six moves that did most, as they turned out. Below it, the team's title chance each season.",
   "data": "The transaction ledger, our projection and pick models as of each date.",
   "limits": "A projection, so it moves with every season played. It counts value, not salary."
  },
@@ -189,11 +189,11 @@
   "limits": "In July and August the free agents a team could still keep are counted in the projected lists. The at-the-time figures, as projected on the day, are in the At the time numbers."
  },
  "built": {
-  "title": "Today's minutes he built",
-  "what": "How much of this season's playing time goes to players who arrived on his watch.",
-  "how": "The share of the team's 2026-27 minutes played by players whose latest arrival (draft, trade, signing) came after his first day.",
-  "data": "Season minutes, the transaction ledger.",
-  "limits": "A re-signing of a player who was already there does not count as building."
+  "title": "How the roster was built",
+  "what": "Where the value on the books came from: the draft, trades, signings, or picks still to be used.",
+  "how": "Each player is counted by the way the team last got him. One traded for within 30 days of being drafted counts as drafted, and re-signing a player who was already there is not a new arrival. Each is weighed by his value over the next ten seasons, the same value the list shows. The share of this season's minutes counts players whose latest arrival came after the GM's first day.",
+  "data": "The transaction ledger, our projections, and this season's minutes.",
+  "limits": "The whole book is counted, not only the 20 listed. A few players were already on a roster when the record starts; they are shown as other. For a finished job the value is what the team went on to get from each of them."
  },
  "picks": {
   "title": "Picks owned",
@@ -418,5 +418,19 @@
   "how": "For a GM: his teams' points above an average team divided by their payroll, over his seasons with every salary on file. For a decision: what it turned out to be worth divided by the salary it committed.",
   "data": "The Contract tab's payrolls and salaries; GM Savant's points.",
   "limits": "From 2005-06. A dollar bought less as the cap rose, so compare GMs of the same years."
+ },
+ "habits": {
+  "title": "Habits",
+  "what": "How often this GM did each thing, compared with the rest of the league in the same seasons. How much, never how well.",
+  "how": "The number of each kind of move a season, weighted by the GM's share of the credit, minus the league's average for those same seasons. The percentile is where that gap falls among every GM job of two or more finished seasons since 1979-80. Only finished seasons count.",
+  "data": "The transaction ledger: trades, first-round picks in and out, signings with waivers and releases, re-signings with extensions, and players who left as free agents.",
+  "limits": "More is neither better nor worse. We tested these habits on the 38 people who ran two or more teams, and none carried over reliably from one job to the next, so they describe the job, not the person."
+ },
+ "title_chance": {
+  "title": "Title chance by season",
+  "what": "The team's chance of winning the title each season this GM was in charge. The taller the bar, the better the chance; dark bars are 10% or more.",
+  "how": "Each season is simulated on its real schedule, seeding and bracket from how good every team was. The season under way is the model's projection, drawn hatched.",
+  "data": "Game results since 1979-80 and our title model.",
+  "limits": "It rates the team, whoever built it, and is not split when a job was shared. The last 20 seasons are drawn on the board; the GM's page has every one."
  }
 }

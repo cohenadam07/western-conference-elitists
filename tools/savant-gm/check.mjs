@@ -45,8 +45,8 @@ test('the index lists every GM once and every GM has a file', () => {
   assert.equal(new Set(ids).size, ids.length, 'a GM is listed twice')
   for (const p of index.people) assert.ok(pages[p.file], `no file for ${p.name}`)
   assert.ok(index.people.length > 200, 'the index should hold every front-office head since 1979-80 (211 in November 2026)')
-  // 1.2.0 is the code's version; 1.1.0 is what the files say until the first refresh after it merges
-  assert.ok(['1.1.0', '1.2.0'].includes(index.meta.version), `version ${index.meta.version}`)
+  // 2.0.0 is the code's version; 1.1.0 and 1.2.0 are what the files may say until the first refresh after it merges
+  assert.ok(['1.1.0', '1.2.0', '2.0.0'].includes(index.meta.version), `version ${index.meta.version}`)
   // the version pill and the footer say it before the data loads too
   const page = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
   for (const id of ['ver', 'footVer']) assert.match(page, new RegExp(`id="${id}"[^>]*>v${index.meta.version.replaceAll('.', '\\.')}<`), `${id} before the data loads`)

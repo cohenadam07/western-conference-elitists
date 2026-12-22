@@ -643,6 +643,51 @@
       "gate": "ball_screens.gate in ext_engine.nba_pass and teams_engine.build_teams: any failed check publishes none of the season's ball-screen stats, writes the reason into the season file (withheld) and raises the run's alarm ($SAVANT_ALARMS), which fails the workflow's Alarms step and lights /control red",
       "checks": ["tools/savant-ballscreens/test_ball_screens.py", "tools/savant-ballscreens/check.mjs", "pipeline/basketball/ball_screens.py"],
       "bugs": ["none"]
+    },
+    {
+      "id": "NBA GM Savant habits (page card, Style tab: rate, league, percentile)",
+      "definition": "How often a GM did each of six things per finished season in charge: trades, first-round picks sent out in trades, first-round picks brought in by trades, signings with waivers and releases, own players re-signed or extended, players let go in free agency. Each decision counts by the GM's share of the credit; a season counts by the GM's share of the team's games. The league number is everyone's count over everyone's shares in those same seasons, weighted by the GM's share of each. The percentile is where rate minus league falls. It says how much, not how well.",
+      "covers": "Finished seasons since 1979-80; pool: every GM job with at least two finished seasons' worth of games in charge",
+      "inputs": "gm_decisions (type, date, credit), decision assets, gm_seasons shares",
+      "second_calc": "tests_habits.py recounts trades, signings, re-signings and players let go from the published Data Room tables with separate code; rate within 0.06 plus 2%, league within 0.25 (credit is rounded in the tables)",
+      "totals": "Every pool percentile runs from 0 to at least 97; the pool count on the page equals the cards that carry habits",
+      "cases": "pipeline/basketball/gm/tests_habits.py (hand-made decisions: shares, seasons, firsts counted in trades only)",
+      "outside": "none found that counts moves per GM; the transactions themselves are checked against outside sources in the rows above",
+      "gate": "gm-savant-cloud.yml runs tests_habits.py built before publishing; a failure stops the publish",
+      "checks": [
+        "pipeline/basketball/gm/tests_habits.py"
+      ],
+      "bugs": ["none: a new number"]
+    },
+    {
+      "id": "NBA GM Savant how the roster was built (page card, Roster tab: built; how, since on each player)",
+      "definition": "Each player a front office holds on the valuation day, by how the team got the player for the current stay: drafted (or traded for within 30 days after being drafted), traded for, signed as a free agent or off waivers, or other (on the roster when the record opens, expansion draft). Shares are of the projected value already listed for each player; draft picks still to be used are their own share.",
+      "covers": "Every GM job with a portfolio: today for active GMs, the day of the handover for finished ones",
+      "inputs": "ledger_trees asset events; the card's own left list values",
+      "second_calc": "tests_habits.py adds the parts and compares them with the last point of the portfolio line, for every active GM",
+      "totals": "The parts sum to the value of the front office's players and picks today, within 2 points",
+      "cases": "pipeline/basketball/gm/tests_habits.py (Gilgeous-Alexander traded for July 10 2019; Holmgren and Jalen Williams drafted June 23 2022)",
+      "outside": "The hand cases use the public dates of the Paul George trade and the 2022 draft",
+      "gate": "gm-savant-cloud.yml runs tests_habits.py built before publishing; a failure stops the publish",
+      "checks": [
+        "pipeline/basketball/gm/tests_habits.py"
+      ],
+      "bugs": ["none: a new number"]
+    },
+    {
+      "id": "NBA GM Savant title chance by season (page card and front page: title_chances)",
+      "definition": "The team's chance of the title each season a GM was in charge, as the title model rates it from regular-season strength; the same number nba.gm_seasons carries, not a new model.",
+      "covers": "1979-80 to today; the season under way is the title model's projection and is drawn hatched",
+      "inputs": "titles.py season title chances",
+      "second_calc": "tests_habits.py compares every season on every card with nba.gm_seasons",
+      "totals": "Every chance is between 0 and 1; a season with no rating is left out, never shown as zero",
+      "cases": "pipeline/basketball/gm/tests_habits.py",
+      "outside": "The title model's own check: chances in a season add to one title",
+      "gate": "gm-savant-cloud.yml runs tests_habits.py built before publishing; a failure stops the publish",
+      "checks": [
+        "pipeline/basketball/gm/tests_habits.py"
+      ],
+      "bugs": ["none: a new number"]
     }
   ]
 }

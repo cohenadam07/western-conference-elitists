@@ -2,8 +2,9 @@
 // scrolls inside its own panel, its last column can be scrolled into view, the first column stays pinned while the
 // rest scrolls, and the page itself never scrolls sideways. jsdom (tap.mjs) has no layout, so this is the one check
 // that sees what a reader sees. On the boards, the first two number columns must be in view before any scrolling
-// (Nov 25, 2026: a one-line Team column second from the left pushed every number off a 1280px board). The home board's
-// two tables (top 15, bottom 15) are stacked, each the board's full width, at every width; side by side fails (1.0.2).
+// (Nov 25, 2026: a one-line Team column
+// second from the left pushed every number off a 1280px board). The front page's board never scrolls sideways at all (2.0.0).
+// Every tab of a card is opened too, and nothing in it may push the page wider than the screen.
 // Data is served from public/ on disk; nothing is fetched.
 //
 //   GM_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node tools/savant-gm/layout.mjs [public] [shots-dir]
@@ -36,7 +37,7 @@ for (const width of [375, 768, 1280]) {
   const page = await browser.newPage({ viewport: { width, height: width < 600 ? 812 : 900 } })
   page.on('pageerror', (e) => errors.push(`${width}: ${e.message}`))
   await page.route('**/*', serve)
-  for (const [where, hash, sel] of [['home', '', '#homeBoard table.t'], ['leaders', '#leaders', '#lb'], ['a GM card (Jerry Krause)', '#g=krausje99x', '#log']]) {
+  for (const [where, hash, sel] of [['home', '', '#homeBoard table.t'], ['leaders', '#leaders', '#lb'], ['a GM card (Jerry Krause)', '#g=krausje99x&tab=log', '#log']]) {
     await page.goto('http://gm.test/gm-savant.html' + hash)
     await page.waitForSelector(`${sel} tr td`, { timeout: 15000 }).catch(() => null)
     await page.waitForTimeout(400)
@@ -74,14 +75,19 @@ for (const width of [375, 768, 1280]) {
       return out
     }, sel)
     ok(r.pageScroll <= 0, `${width}px, ${where}: the page never scrolls sideways (${r.pageScroll}px)`)
-    ok(r.tables.length > 0, `${width}px, ${where}: ${r.tables.length} table(s) found`)
+    if (where !== 'home') ok(r.tables.length > 0, `${width}px, ${where}: ${r.tables.length} table(s) found`)
     const board = where !== 'a GM card (Jerry Krause)'
     if (where === 'home') {
-      const [a, b] = r.tables.map((t) => t.placed)
-      ok(r.tables.length === 2 && b.top >= a.bottom && Math.abs(a.left - b.left) <= 1,
-        `${width}px, home: the top 15 and bottom 15 are stacked, not side by side (${a && b ? `tops ${a.top} and ${b.top}, lefts ${a.left} and ${b.left}` : 'not found'})`)
-      ok(r.tables.length === 2 && r.tables.every((t) => t.placed.width >= r.boardWidth - 2),
-        `${width}px, home: each board table is the board's full width (${r.tables.map((t) => t.placed.width).join(' and ')} of ${Math.round(r.boardWidth)}px)`)
+      const b = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('#homeBoard tr.link')], W = window.innerWidth
+        const out = (el) => { const q = el.getBoundingClientRect(); return q.width > 0 && (q.right > W + 1 || q.left < -1) }
+        return { rows: rows.length, off: rows.filter((tr) => [...tr.querySelectorAll('.gl, .track, .sc')].some(out)).length,
+          thin: Math.min(...[...document.querySelectorAll('#homeBoard .track')].map((t) => t.getBoundingClientRect().height)),
+          small: [...document.querySelectorAll('#teams a, .seg button, .sv-tab')].filter((x) => x.offsetParent && x.getBoundingClientRect().height < (W < 641 ? 40 : 34)).length }
+      })
+      ok(b.rows >= 20 && !b.off, `${width}px, home: every name, bar and score is in view without scrolling sideways (${b.rows} rows, ${b.off} cut off)`)
+      ok(b.thin >= 20, `${width}px, home: the percentile bars are thick (${b.thin}px)`)
+      ok(!b.small, `${width}px, home: every team, switch and tab is big enough to tap (${b.small} too small)`)
     }
     for (const [i, t] of r.tables.entries()) {
       const tag = `${width}px, ${where}, table ${i + 1}${t.wide ? ' (wider than its panel)' : ''}`
@@ -99,6 +105,16 @@ for (const width of [375, 768, 1280]) {
       await page.waitForTimeout(150)
       await page.screenshot({ path: path.join(SHOTS, `gm-${where.split(' ')[0]}-${width}-table.png`), fullPage: false })
     }
+  }
+  for (const tab of ['over', 'draft', 'trades', 'roster', 'style']) {
+    await page.goto('about:blank')
+    await page.goto(`http://gm.test/gm-savant.html#g=prestsa99x&tab=${tab}`)
+    await page.waitForSelector(`#p-${tab}:not([hidden]) .col`, { timeout: 15000 }).catch(() => null)
+    await page.waitForTimeout(250)
+    const q = await page.evaluate((tab) => ({ over: document.scrollingElement.scrollWidth - window.innerWidth, open: !document.getElementById('p-' + tab).hidden,
+      off: [...document.querySelectorAll(`#p-${tab} svg.ch`)].filter((s) => s.getBoundingClientRect().right > window.innerWidth + 1).length }), tab)
+    ok(q.open && q.over <= 0 && !q.off, `${width}px, the ${tab} tab: opens, and nothing is wider than the screen (${q.over}px)`)
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `gm-tab-${tab}-${width}.png`), fullPage: true })
   }
   await page.close()
 }

@@ -1,10 +1,7 @@
-"""assemble.py — public/gm-savant.html from Coaching Savant's styles (so the two read as one tool), extra.css, body.html and app.js."""
+"""assemble.py — public/gm-savant.html from style.css, body.html, explainers.json and app.js."""
 import os, re
 H = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(H, '..', '..', '..', '..'))
-coach = open(os.path.join(ROOT, 'public', 'basketball-coaching-savant.html')).read()
-css = re.search(r'<style>(.*?)</style>', coach, re.S).group(1)
-css = re.sub(r"BASKETBALL COACHING SAVANT — (?:Basketball|NBA) Savant's page, for head coaches\.", "NBA GM SAVANT — styles copied from NBA Coaching Savant (itself NBA Savant's), so the pages read as one tool.", css)
 head = '''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -39,7 +36,7 @@ def fill(text, esc_json=False):
     return text
 
 
-page = head + '<style>' + css + open(os.path.join(H, 'extra.css')).read() + '</style>\n<script src="/wce-nav.js" defer></script>\n</head>\n' + \
+page = head + '<style>\n' + open(os.path.join(H, 'style.css')).read() + '</style>\n<script src="/wce-nav.js" defer></script>\n</head>\n' + \
     fill(open(os.path.join(H, 'body.html')).read()) + '\n<script>\n' + 'const EXPL = ' + fill(open(os.path.join(H, 'explainers.json')).read().strip(), True) + ';\n' + \
     open(os.path.join(H, 'app.js')).read() + '</script>\n</body>\n</html>\n'
 open(os.path.join(ROOT, 'public', 'gm-savant.html'), 'w').write(page)
