@@ -114,6 +114,52 @@ def _measure(params):
     return params.get("measure_type_detailed_defense") or params.get("measure_type_simple") or "Base"
 
 
+def crossings(stints):
+    """B204: the possessions of a parsed game that ran over a substitution, as (offense, the stints it touched).
+
+    `poss` is credited to the stint a possession ended in and `poss_any` to every stint it touched, so a stint
+    with one more of the second than the first had a possession still open when its ten men changed. Read from the
+    stints, not kept by the parser: the finished seasons' seed is tied to the parser's code (seed_rules.py), and
+    nothing about how a possession is counted changes here."""
+    out, live = [], None
+    for s in stints:
+        if live and live[2] != s.period:
+            raise ValueError(f"a possession is open across periods {live[2]} and {s.period}")
+        if live:
+            if any(t["poss_any"] for t in s.t.values()):
+                live[1].append(s)
+            if any(t["poss"] for t in s.t.values()):
+                out.append((live[0], live[1]))
+                live = None
+        left = [t for t, y in s.t.items() if y["poss_any"] != y["poss"]]
+        if left and not live:
+            live = (left[0], [s], s.period)
+    if live:
+        raise ValueError("the last stint left a possession open")
+    return out
+
+
+def unit_repeats(pg, team, combos):
+    """B204 (Dec 2026): the possessions each of a team's units is counted for more than once when its stints'
+    `poss_any` are added up: {unit: [its own offense, the opponent's]}. A possession that runs over a
+    substitution credits every stint it touched; a unit on the floor in k of those stints was on for one
+    possession, not k. `combos(stint)` gives the units on the floor in a stint.
+
+    Found Dec 21 2026: pairs of 2026-27 ran at a pace near 107 where the league's was 98 (Castle and Wembanyama
+    1,331 possessions in 599 minutes, 1,221 by the possessions that ended with them on), so every offensive and
+    defensive rating on the Lineups tab read about 8% low."""
+    out = {}
+    for offense, stints in crossings(pg["stints"]):
+        seen = {}
+        for s in stints:
+            for c in combos(s):
+                seen[c] = seen.get(c, 0) + 1
+        for c, k in seen.items():
+            if k > 1:
+                out.setdefault(c, [0, 0])[0 if offense == team else 1] += k - 1
+    return out
+
+
 class Shim:
     def __init__(self, season, tables, seed_dir, seed_index=None, tracking_dir=None, mirror=None, mac_through=None):
         self.season = season
@@ -665,7 +711,7 @@ class Shim:
                     if s.seconds > 0:
                         u["g"].add(gid)
             # B204: a possession over a substitution is one possession for a unit that stayed on
-            for combo, (own, opps) in T.unit_repeats(x, team, combos).items():
+            for combo, (own, opps) in unit_repeats(x, team, combos).items():
                 units[combo]["team"]["poss_any"] -= own
                 units[combo]["opp"]["poss_any"] -= opps
         self.memo[key] = units

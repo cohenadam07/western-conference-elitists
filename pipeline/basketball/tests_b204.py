@@ -4,7 +4,7 @@ Found Dec 21 2026: every two-man unit of 2026-27 ran at a pace near 107 where th
 Wembanyama read 1,331 possessions and a 111.9 offensive rating on the Lineups tab, and 1,221 and 122.0 in
 With/Without, from the same points. lineup_units adds up its stints' `poss_any`, which credits a possession to
 every stint it touched, so a pair on the floor before and after a teammate's (or an opponent's) substitution
-in the middle of a possession was counted once for each. espn_tables.unit_repeats takes the repeats back.
+in the middle of a possession was counted once for each. espn_shim.unit_repeats takes the repeats back.
 
 The second count here is `pcred`, which parse_game keeps man by man at the possession's end and never adds up
 over stints: a unit of one must come to exactly that.
@@ -43,7 +43,7 @@ def units(pg, team, n):
             u[0] += s.t[team]["poss_any"]
             u[1] += s.t[opp]["poss_any"]
     raw = {c: tuple(v) for c, v in out.items()}
-    for c, (own, opps) in T.unit_repeats(pg, team, combos).items():
+    for c, (own, opps) in S.unit_repeats(pg, team, combos).items():
         out[c][0] -= own
         out[c][1] -= opps
     return out, raw

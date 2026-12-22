@@ -34,10 +34,11 @@ In college, WCE's coach and player match is a similarity score. It was tested on
 
 **4. Lineup evidence, if they have played together.** `nba_lineups` (pairs and fives, 2018-19 on), `nba_player_splits` with `with_without`, `cbb_lineups` (2024-25 on).
 
-- Always give possessions, and use the sample-adjusted net, not raw.
+- Always give possessions, for every season and every split you quote, and use the sample-adjusted net, not raw.
 - A number needs roughly this many possessions before it counts for half: NBA five 843, NBA pair 1,221; college five 800, college pair 1,800. College fives rarely get there.
 - Compare the pair with each man **without** the other, not with the team average. Two stars look good together because each is good.
 - Shares of shots, assists and rebounds settle much sooner than net rating. If a partner changes where a star's shots come from, that is better evidence than the scoreboard.
+- A man who shoots better beside a star but uses fewer possessions has not simply been "made better": an easier job raises efficiency too. Give both numbers and don't write that one man causes the other's shooting.
 - Starters face starters and share the floor with starters. Say so.
 
 **5. If they have never played together,** there is no lineup evidence. Say that. Argue from skills that travel: shot diet, rebounding, blocks and passing do; usage, scoring and on/off don't. Then name a comparable the data can show, if there is one.

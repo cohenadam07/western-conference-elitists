@@ -88,6 +88,10 @@ Last college season against first qualified NBA season, 505 players:
 
 Free throw % says at least as much about his NBA three as his college three does. Scoring and efficiency barely carry. These are only the players who earned an NBA role, so they say how a player will play if he makes it, not whether he will. Never translate a college number into an NBA number one for one: say what kind of player he projects as.
 
+## Garbage time
+
+Card shooting numbers leave garbage time out; box scores and game logs keep it in. The two won't match (a freshman's 18 for 40 on the card can be 23 for 50 in the box). Use one source for each stat in an answer, say which, and never add a game-log line to a card total.
+
 ## Where to look
 
 - `cbb_get_player_profile` for the card, `cbb_player_career` for every season with transfers marked.
