@@ -33,6 +33,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { writeAll } from '../../scripts/lib/savant-api.mjs'
+import { buildFootballApi } from '../../scripts/lib/savant-api-football.mjs'
 import { startStore } from './redis.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -580,4 +581,41 @@ test('salary and cap_share (the Contract tab): fields that filter and sort, equa
   for (let i = 1; i < out.rows.length; i++) assert.ok(out.rows[i - 1].salary >= out.rows[i].salary, 'sorted by salary, highest first')
   const ls = await keyedClient.callTool({ name: 'savant_query', arguments: { dataset: 'nba_players', list_stats: true } })
   assert.match(ls.content.map((c) => c.text).join('\n'), /salary \(Salary that season/)
+})
+
+// B417: the five NFL rates that qualify on one count and are made of part of it. Made-up players, taken
+// through the real file builder and the real tool: 1 for 1 with the bigger workload, and 9 for 19.
+test('NFL: a red-zone, third-down, extra-point or 50+ yard rate is weighed by those tries', async () => {
+  const parts = {
+    td3conv: ['QB', 'td3', 'db', 'third- and fourth-down dropbacks'], rztd: ['QB', 'rzdb', 'db', 'red-zone dropbacks'],
+    rztdcar: ['RB', 'rzcar', 'car', 'red-zone carries'], patpct: ['K', 'pata', 'g', 'extra point attempts'],
+    fg50: ['K', 'fga50', 'fga', '50+ yard field goal attempts'],
+  }
+  const cfg = JSON.parse(readFileSync(path.join(ROOT, 'public/football-savant-current.json'), 'utf8')).cfg
+  const players = []
+  for (const [key, [pos, tries, den, words]] of Object.entries(parts)) {
+    cfg.metrics.find((m) => m.key === key).wden = tries
+    cfg.denoms[tries] = words
+    const man = (n, v, all, some) => ({ id: `made-up-${key}-${n}`, name: `Made Up ${key} ${n}`, team: 'GB', pos, rawpos: pos, qualified: true, m: { g: 10, [key]: v }, d: { g: 10, [den]: all, [tries]: some } })
+    players.push(man(1, 100, 90, 1), man(2, 900 / 19, 10, 19))
+  }
+  const built = buildFootballApi({ html: readFileSync(path.join(ROOT, 'public/football-savant.html'), 'utf8'),
+    data: { seasons: ['2024'], generated: '2026-01-01', cfg, awards: {}, data: { 2024: { players, tm: {}, lg: {} } } } })
+  const meta = JSON.parse(JSON.stringify(built.meta))
+  const file = JSON.parse(JSON.stringify(built.seasons['2024']))
+  const ds = Q.DATASETS.nfl_players
+  const real = { loadMeta: ds.loadMeta, season: ds.season }
+  ds.loadMeta = async () => meta
+  ds.season = async (_, season) => ({ season, file, ext: null, rows: file.players, inProgress: false, week: null })
+  try {
+    for (const [key, [pos, , , words]] of Object.entries(parts)) {
+      const out = await ask({ dataset: 'nfl_players', season: '2024', position: pos, group_by: 'position', min_group_size: 1, summarize: [{ fn: 'weighted_mean', stat: key }] })
+      const a = out.groups[0].aggregates[0]
+      assert.ok(Math.abs(a.value - 50) < 1e-6, `${key}: 10 of 20 reads ${a.value}`)
+      assert.equal(a.weighting, `weighted by ${words}`)
+      assert.equal(a.over, 2)
+    }
+  } finally {
+    Object.assign(ds, real)
+  }
 })
