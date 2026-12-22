@@ -334,7 +334,7 @@ def check_court_published(season, public):
         doc = json.load(fh)
     if "oc_efg" not in doc["values"]:
         return [f"{season}: published file has no on-court factors"], {}
-    if all(v is None for v in doc["values"]["oc_efg"]["r"]):
+    if season < C.BY_KEY["oc_efg"].start and all(v is None for v in doc["values"]["oc_efg"]["r"]):
         return [], {"court": "not shown this season"}
     with gzip.open(st, "rt") as fh:
         stints = json.load(fh)
@@ -407,7 +407,10 @@ def check_rimp_published(season, public):
         return [], {"rimp": "no possession log"}
     with gzip.open(p, "rt") as fh:
         doc = json.load(fh)
-    if "rimp_fg" not in doc["values"] or all(v is None for v in doc["values"]["rimp_fg"]["r"]):
+    if "rimp_fg" not in doc["values"]:
+        return [f"{season}: published file has no rim protection"], {}
+    # only a season before the stat starts may be blank throughout; later, the loop below says who should have a value
+    if season < C.BY_KEY["rimp_fg"].start and all(v is None for v in doc["values"]["rimp_fg"]["r"]):
         return [], {"rimp": "not shown this season"}
     PG = pd.read_pickle(os.path.join(base, "pg.pkl"))
     G = pd.read_pickle(os.path.join(base, "games.pkl"))

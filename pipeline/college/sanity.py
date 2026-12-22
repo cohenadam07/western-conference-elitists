@@ -23,7 +23,7 @@ season file, over qualified players:
 Team files: a team's points per game, pace and record add up, and every assist pair is a teammate.
 
     python3 sanity.py [S...] [--public DIR]     the seasons the index lists (default), exit 1 on a problem
-    python3 sanity.py --selftest                break the last finished season six ways in memory: each must be caught
+    python3 sanity.py --selftest                break the last finished season nine ways in memory: each must be caught
     npm run check:cbb-sanity                    the selftest, then every season on the repo's public/
 
 Run in cloud_run.sh's audit gate (nothing publishes on a failure) and at the end of full_build.sh.
@@ -66,6 +66,7 @@ HARD = {"ts": (0, 150), "efg": (0, 150), "late_efg": (0, 150), "ftr": (0, 1000),
 # sample -> the rate that divides by it (AST/TO is counted assists over counted turnovers; it only borrows n_astd
 # to say when it settles)
 ESTIMATED = {"n_astd": "ast_pct", "n_orbd": "orb_pct", "n_drbd": "drb_pct", "n_blkd": "blk_pct"}
+EMPTY_BOX_MAX = 3       # players whose every box line is empty while the plays show them shooting; more is a broken feed
 PLAUSIBLE_N = 100       # BOUNDS (what the game allows in practice) apply once the stat's own sample reaches this
 # rule changes the drift test would flag, rightly: the season and the stats they moved
 RULE_CHANGES = {"2015-16": {"pace", "def_faced", "sos"},                                          # 30-second shot clock
@@ -153,6 +154,10 @@ def check_season(season, doc, ref, reg, idx_row):
                     need = 0.80
                 if k.startswith("rapm") or k in ("rimp_fg", "rimp_rate", "late_efg", "tr_fg"):
                     need = 0.50          # need a minimum sample or a team with clean games
+                # on-court splits need enough play with him OFF the floor, which a starter reaches in midwinter, so a
+                # low share is right early in a season. audit_shotstats.py gate recounts every one of them, blanks too
+                if season == C.CURRENT and k.startswith(("rimp_", "oc_")):
+                    need = 0.0
                 if share < need:
                     probs.append(f"{season}: {k} has a value for {100 * share:.0f}% of qualified players, under {100 * need:.0f}%")
             if not vals:
@@ -198,6 +203,12 @@ def check_season(season, doc, ref, reg, idx_row):
     for a, b, what in pairs:
         if a in N and b in N:
             off = [i for i in range(n) if ok(N[a][i]) and ok(N[b][i]) and N[a][i] > N[b][i] + 1]
+            if b == "n_fga":             # the box's own count against the plays': an empty box line is ESPN's, not ours
+                blank = [i for i in off if not doc["players"][i][10] and not N[b][i]]
+                if 0 < len(blank) <= EMPTY_BOX_MAX:
+                    facts.setdefault("warnings", []).append("ESPN's box line is empty (no minutes, no shots) but its plays have shots: "
+                                                            + ", ".join(doc["players"][i][1] for i in blank))
+                    off = [i for i in off if i not in blank]
             if off:
                 probs.append(f"{season}: {len(off)} players with {what}, e.g. {doc['players'][off[0]][1]}")
     for k, v in N.items():
@@ -251,7 +262,7 @@ def check_teams(season, public):
 
 
 def selftest(public):
-    """Break a real season file six ways in memory; each must be caught, and the untouched file must pass."""
+    """Break a real season file nine ways in memory; each must be caught, and the untouched file must pass."""
     import copy
     reg, idx = load(public, "registry.json"), load(public, "index.json")
     rows = {x["season"]: x for x in idx["seasons"]}
@@ -287,7 +298,29 @@ def selftest(public):
     p, _ = check_season(s, d, ref, reg, rows[s])
     if p:
         fails.append(f"a negative estimated sample with no rate shown must only warn: {p[:2]}")
-    print("FAIL selftest" if fails else "OK selftest: six breaks caught, the clean file passes")
+    # an empty box line: a few are ESPN's and only warn, many are a broken feed; with minutes it is a real mismatch
+    def shots_without_a_box(many, mins=0):
+        def f(d):
+            for i in range(many):
+                d["players"][i][10], d["samples"]["n_fga"][i], d["samples"]["n_tr"][i], d["players"][i][11] = mins, 0, 5, 0
+                d["samples"]["n_fg3a"][i] = 0
+        return f
+    broken("shots in the plays for more players than a few empty box lines explain", shots_without_a_box(EMPTY_BOX_MAX + 1))
+    broken("a player with minutes and more transition shots than shots", shots_without_a_box(1, 12))
+    d = copy.deepcopy(doc)
+    shots_without_a_box(1)(d)
+    p, f = check_season(s, d, ref, reg, rows[s])
+    if p or not any("box line is empty" in w for w in f.get("warnings", [])):
+        fails.append(f"one empty box line must warn and pass: {p[:2]}")
+    # rim protection blank for most players: right in midwinter, a fault in a finished season
+    thin = lambda d: d["values"]["rimp_fg"].__setitem__("r", [v if i % 3 == 0 else None for i, v in enumerate(d["values"]["rimp_fg"]["r"])])  # noqa: E731
+    broken("rim protection blank for two players in three, in a finished season", thin)
+    d = copy.deepcopy(doc)
+    thin(d)
+    p, _ = check_season(C.CURRENT, d, ref, reg, rows[s])
+    if any("rimp_fg has a value" in x for x in p):
+        fails.append("rim protection blank for two players in three must pass while the season is in progress")
+    print("FAIL selftest" if fails else "OK selftest: nine breaks caught, the clean file passes")
     for f in fails:
         print("  " + f)
     return 1 if fails else 0

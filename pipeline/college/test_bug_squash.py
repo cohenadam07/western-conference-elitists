@@ -499,5 +499,48 @@ class SharedId(unittest.TestCase):
         self.assertIs(A.one_man_per_id(pg, "2016-17"), pg)
 
 
+class ClassYears(unittest.TestCase):
+    """A finished season's class years stay put when a man plays on (rebuilding would have moved 138 of them)."""
+
+    def setUp(self):
+        import identity as I
+        self.I = I
+
+    def test_a_later_appearance_does_not_move_a_finished_season(self):
+        # Senior in 2025-26, on no roster now, but his name turns up in a 2026-27 box score
+        span = {"9": (2024, 2027)}
+        self.assertEqual([self.I.class_in(4, {}, span, "9", y) for y in (2024, 2025, 2026)], ["So", "Jr", "Sr"])
+        self.assertEqual([self.I.class_in(4, {}, {"9": (2024, 2026)}, "9", y) for y in (2024, 2025, 2026)], ["So", "Jr", "Sr"])
+
+    def test_a_current_player_still_counts_back_from_today(self):
+        self.assertEqual([self.I.class_in(2, {"9": 3}, {"9": (2025, 2027)}, "9", y) for y in (2025, 2026, 2027)], ["Fr", "So", "Jr"])
+
+    def test_the_published_class_is_read_for_finished_seasons_only(self):
+        import gzip
+        doc = {"cols": ["id", "name", "cls"], "players": [["9", "A", "Sr"], ["8", "B", None], ["4067017", "A.J. Lawson", "Gr"]]}
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "cbb", "s"))
+            for s in ("2025-26", "2026-27"):
+                with gzip.open(os.path.join(d, "cbb", "s", f"{s}.json.gz"), "wt") as f:
+                    json.dump(doc, f)
+            self.assertEqual(self.I.published_class("2025-26", d), {"9": "Sr"})
+            self.assertEqual(self.I.published_class("2026-27", d), {})
+            self.assertEqual(self.I.published_class("2008-09", d), {})
+
+    def test_another_mans_seasons_do_not_start_a_career(self):
+        with tempfile.TemporaryDirectory() as d:
+            for s in ("2016-17", "2017-18", "2018-19", "2019-20", "2020-21"):
+                os.makedirs(os.path.join(d, s))
+                with open(os.path.join(d, s, "ids.json"), "w") as f:
+                    json.dump({"pos": {}, "names": {"4067017": "A.J. Lawson"}}, f)
+            old, self.I.SZ.OUT = self.I.SZ.OUT, d
+            try:
+                span = self.I.career_span()
+            finally:
+                self.I.SZ.OUT = old
+        self.assertEqual(span["4067017"], (2019, 2021))
+        self.assertEqual([self.I.class_in(3, {}, span, "4067017", y) for y in (2019, 2020, 2021)], ["Fr", "So", "Jr"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

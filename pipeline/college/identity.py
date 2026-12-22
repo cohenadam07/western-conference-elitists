@@ -36,6 +36,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "basketball"))
 
 import cbbd_client as CC  # noqa: E402
+import config as CF  # noqa: E402
 import espn_cbb as E  # noqa: E402
 import season as SZ  # noqa: E402
 from namematch import words  # noqa: E402
@@ -218,6 +219,10 @@ def current_exp(log=print):
     return out
 
 
+# seasons in which another man's games sit under a player's ESPN id (aggregate.SHARED_ID_TEAM), before his own career
+OTHER_MAN = {"4067017": {2017, 2018}}       # A.J. Lawson of McNeese; South Carolina's Lawson was a freshman in 2018-19
+
+
 def career_span():
     """{eid: (first season year, last season year)} across every season on file."""
     out = {}
@@ -227,17 +232,34 @@ def career_span():
             continue
         y = int(s[:4]) + 1
         for e in json.load(open(p))["pos"].keys() | json.load(open(p))["names"].keys():
+            if y in OTHER_MAN.get(e, ()):
+                continue
             a = out.get(e)
             out[e] = (a[0] if a else y, y)
     return out
 
 
+def published_class(season, public=None):
+    """{eid: class} of a finished season as the site shows it. It stands: ESPN keeps only a man's latest class and
+    stops at Senior, so a 2025-26 senior who plays on in 2026-27 is a Senior in both, and counting back from today
+    would call him a junior in 2025-26 and shift every season before it (138 player seasons, Dec 21 2026)."""
+    p = os.path.join(public or os.path.join(HERE, "..", "..", "public"), "cbb", "s", f"{season}.json.gz")
+    if season > CF.LAST_FINAL or not os.path.exists(p):
+        return {}
+    d = json.loads(gzip.decompress(open(p, "rb").read()))
+    i, c = d["cols"].index("id"), d["cols"].index("cls")
+    return {str(r[i]): r[c] for r in d["players"] if r[c] and str(r[i]) not in OTHER_MAN}
+
+
 def class_in(exp_any, cur, span, eid, year):
     """ESPN's "season-scoped" record returns a player's LATEST class, for every season: Braden Smith
     reads Senior in all four of his years. So class is counted back from an anchor: today's roster for
-    a current player, else his last season on file. A fifth-year man, whom ESPN caps at Senior, would
+    a current player, else his last season on file (for a finished season, his last finished one). A fifth-year man, whom ESPN caps at Senior, would
     count back to zero; he counts forward from his first season instead."""
     first, last = span.get(eid, (year, year))
+    final = int(CF.LAST_FINAL[:4]) + 1
+    if year <= final:                       # a finished season's record was read before the season in progress
+        last = min(last, final)
     anchor_year, exp = (C_CURRENT_YEAR, cur[eid]) if eid in cur else (last, exp_any)
     if not exp:
         return None
@@ -343,6 +365,7 @@ def build(seasons, log=print):
         d = os.path.join(SZ.OUT, s)
         pg = pd.read_pickle(os.path.join(d, "pg.pkl"))
         prev_age = last_ages(s)
+        shown = published_class(s)
         ids = json.load(open(os.path.join(d, "ids.json")))
         played = pg[(pg["min"] > 0) | (pg.sec > 0)]
         mins = played.groupby(["eid", "team"])["min"].sum().reset_index().sort_values("min", ascending=False)
@@ -386,7 +409,7 @@ def build(seasons, log=print):
             elif age_c is None:
                 src[used or "none"] += 1
             r = rec.get(cb_id.get(e))
-            exp = class_in(b.get("exp"), cur, span, e, int(s[:4]) + 1)
+            exp = shown.get(e) or class_in(b.get("exp"), cur, span, e, int(s[:4]) + 1)
             rows[e] = {"name": b.get("name") or players[e]["name"], "team": t, "ht": b.get("ht"), "wt": b.get("wt"), "jersey": b.get("jersey"),
                        "cls": exp, "city": b.get("city"), "state": b.get("state"), "country": b.get("country"), "age": age,
                        "headshot": bool(b.get("headshot")), "listed": ids["pos"].get(e),
