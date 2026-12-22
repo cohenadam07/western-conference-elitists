@@ -1472,6 +1472,22 @@ test('what\'s new is the banner\'s list, uploads aside, picked by the banner\'s 
   console.log(`      ${moments} moments, ${lines} banner lines compared with the banner's own pickRecent, label and stamp`)
 })
 
+// ---- 5c. Comp Chain's daily streak (B255) ------------------------------------------------
+
+test('Comp Chain shows a streak only while it is alive (B255)', async () => {
+  const { dayBefore, dayKey, liveStreak } = await import('../../src/lib/dailyStreak.js')
+  const now = new Date(2026, 11, 22, 0, 5)                     // five past midnight, the reader's own time
+  assert.deepEqual([dayKey(now), dayBefore(now)], ['2026-12-22', '2026-12-21'])
+  assert.equal(liveStreak({ streak: 6, lastDaily: '2026-12-22' }, now), 6, 'won today')
+  assert.equal(liveStreak({ streak: 6, lastDaily: '2026-12-21' }, now), 6, 'won yesterday, today still to play')
+  assert.equal(liveStreak({ streak: 6, lastDaily: '2026-12-20' }, now), 0, 'missed a day')
+  assert.equal(liveStreak({ streak: 0, lastDaily: null }, now), 0, 'never played')
+  assert.equal(dayBefore(new Date(2027, 0, 1)), '2026-12-31')
+  const page = read('src/pages/CompChain.jsx')
+  assert.ok(page.includes('const streak = liveStreak(stats)'), 'Comp Chain no longer works out whether the streak is alive')
+  assert.equal(page.split('stats.streak').length - 1, 0, 'Comp Chain shows the saved streak without checking it is alive')
+})
+
 // ---- 5d. a fan's fantasy league ----------------------------------------------------------
 
 // Dynasty.jsx's own code for a connected league, lifted out of the page and run as it is:
