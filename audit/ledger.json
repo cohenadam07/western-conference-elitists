@@ -418,84 +418,6 @@
       "bugs": ["B31", "B32"]
     },
     {
-      "id": "NBA GM Savant decision grades (nba.gm_decisions at_time, turned_out: trades, signings, re-signings, departures, waivers)",
-      "definition": "What a move brought until the player left. As it turned out: his Savant value, wherever a trade sent him, until he left as a free agent, was waived or released, or went in a sign-and-trade; seasons not played yet by the chance he is still there; picks and draft rights before a first season at the slot's average (from the 2014 draft, on the days around it, at what that class offered: own row) by the chance a team still has the player; in less out, up to ten seasons, 5% a year. At the time: the projection that day, each season by the chance, as known then, that he is still there. A re-signing shows the value kept, a departure or waiver what his next team got: shown, not added. Draft grades keep the first ten seasons anywhere (own row).",
-      "covers": "Every decision since 1979-80; at the time from 1985. Every grade was redone once on Dec 22 2026 at Adam's request (at_time_regrade.json, 2.0.0); the earlier ones are kept in frozen_at_time.json ('was'). Contract lengths are the seasons played out, so a later opt-out or waiver is a little hindsight; before 2005-06 contracts are not on file and the average chance of keeping such a player is used.",
-      "inputs": "The transaction ledger, model_seasons.json (Savant value, minutes by team), proj-1.1, instream-1.1, picks-1.0, control_versions.json, the Contract tab's control file (2005-06 on), sign_and_trades.json (78 published sign-and-trades, 2005 on; before 2005, ESPN's text)",
-      "second_calc": "tests_until_left.py adds up each finished stay season by season and team by team, walking the ledger forward: 11,562 stays, 0 differ (Dec 22 2026). 507 more, where a team waived a man and took him back the same season, cannot be split between his two stays and are left out",
-      "totals": "conserve.py: the credits of all a team's decisions, with the moves no one decided, equal what its players produced in all 1,292 team-seasons since 1980-81. The sides of every trade sum to zero",
-      "cases": "tests_until_left.py: Leonard to Toronto 2018 (one season of him against three of DeRozan; tests_pay_class.py: nine players traded under contract who had been read as signed and traded), Davis to the Lakers 2019, James to Miami 2010 (sign-and-trade)",
-      "outside": "No one publishes a grade like it. Against what players went on to do until they left, 1985 on: day-of trade grades miss by 269 points where the earlier ones missed by 295, signings by 86 (101), re-signings by 185 (207); the average signing was projected at 45 and is now at 27, against 19 produced",
-      "gate": "conserve.py stops the refresh; grade.py leakage recomputes 300 at-the-time trades with every later season deleted (0 differ); snapshots.fitted refuses a model fitted by other rules; tests_until_left.py turns the light red",
-      "bugs": ["B240", "B420", "B421", "B422: two December 2026 trades. The Clippers and Nuggets trade (Aaron Gordon for Rui Hachimura and others) was missing, and Brooklyn's Porter trade was missing four picks. Entered from Hoops Rumors and NBA.com until Basketball-Reference's page has them (facts.PRESS_TRADES)"],
-      "checks": ["pipeline/basketball/gm/tests_until_left.py", "pipeline/basketball/gm/tests_pay_class.py", "pipeline/basketball/gm/tests_called_off.py", "pipeline/basketball/gm/conserve.py", "pipeline/basketball/gm/test_gm.py", "pipeline/basketball/gm/grade.py"]
-    },
-    {
-      "id": "NBA GM Savant league penalties (nba_gm.spells penalties)",
-      "definition": "What a ruling for breaking the salary cap rules took from the team, in Savant points, valued on the ruling's day. Picks: each forfeited first at the slot that team was expected to have, season by season over the player's first ten, by the chance a team still has the man taken there, 5% a year, no ten-year cut-off. Cap room with no player: each season's dead pay at what contracts of that share of the cap gave a season on average. The fine and suspensions are listed, not scored. What the player gave the team is shown beside it, never netted.",
-      "covers": "Two rulings: the Clippers over Kawhi Leonard (Sept 2 2026, five firsts, 2029 to 2033) and the Bucks over Gary Trent Jr. (Dec 19 2026, own 2031 and 2032 firsts, $48.8 million of cap room in 2027-30). Earlier punishments (Minnesota and Joe Smith, 2000; tampering seconds) are not graded.",
-      "inputs": "penalties.json and forfeits.json, by hand from the league's announcements; picks-1.0; control_versions.json; graded contracts since 2005-06; model_seasons.json",
-      "second_calc": "tests_penalties.py takes each pick from the pick curve again and bounds it: no less than its first four seasons, no more than all ten",
-      "totals": "The parts add to the grade; the forfeits in penalties.json are exactly those in forfeits.json, and each pick's last ledger row is the forfeit",
-      "cases": "The league's numbers: five firsts and $30 million; two firsts, $15 million and $64 million on the cap; Trent's chance of being a Buck is 0 from 2027-28 on, and was above 0 the day before the ruling",
-      "outside": "No one publishes a grade like it. Terms read on NBA.com's announcements, each beside a second report",
-      "gate": "penalties.py stops the refresh when a forfeited pick has no value on the day; tests_penalties.py turns the light red. GM Value Added loses the picks once, through the ledger; the penalty's own grade is never added to it",
-      "bugs": ["B242"],
-      "checks": ["pipeline/basketball/gm/tests_penalties.py", "pipeline/basketball/gm/tests_ownpicks.py"]
-    },
-    {
-      "id": "NBA GM Savant trails (page card, Trades tab: big_moves trail points; the executive tree)",
-      "definition": "Points beside a player: what he produced for this team from the season he arrived to the season he left (each season's Savant value by the team's share of his minutes), seasons played so far, no projection. A stay ends with the first move out; a free agent the same team signs back within 120 days never left. A family link: a source puts one person under another in the front office, and the boss stayed at least 45 days after the hire.",
-      "covers": "The six biggest trades and drafts of every job, followed up to five trades deep, by whoever ran the team. A trade reached twice is told once. The page folds pieces that gave under 20 points and left nothing. Family links are few before the 2000s",
-      "inputs": "ledger events, model_seasons.json, season minutes by team; staff hires in ESPN's transactions, facts.UNDER",
-      "second_calc": "tests_trails.py adds up every seventh move's stays again from model_seasons.json, within 0.11 points",
-      "totals": "Every piece ends one way only (still here, gone with a reason, or traded), and dates run forward",
-      "cases": "Boston's 2015 trade for Isaiah Thomas reaches Kyrie Irving; the Harden trade reaches Adams, Lamb, Martin and Kenrich Williams; no link from Lon Babby to Steve Kerr, who had left",
-      "outside": "None compared: no source publishes points by stay",
-      "gate": "tests_trails.py turns the light red",
-      "bugs": ["found Dec 22 2026, not numbered: four family links to a boss already gone, and two misspelled names"],
-      "checks": ["pipeline/basketball/gm/tests_trails.py"]
-    },
-    {
-      "id": "NBA GM Savant trade web (page, Trade web tab: trades, moves, chains, points of a stay)",
-      "definition": "A stay is one player, pick or swap right in one team's hands, from the way it came to the way it went; a used pick carries on as its player. A move is a piece whose holder differs before and after a trade: a piece routed through a third team is one move, one that came straight back is none. The longest chain is the longest run of trades by one team, each sending out a piece the one before brought in, that ends in something the team has today. Points are those of the stay, as in the trails.",
-      "covers": "Every trade on file since July 1979. Cash, exceptions, considerations and staff are not pieces. Many traded picks before about 2015 are on file without whose they were, and say so",
-      "inputs": "ledger_events.json, ledger_assets.json, model_seasons.json, season minutes by team",
-      "second_calc": "tests_web.py counts each team's pieces in and out of every trade from the raw events, walks the joined trades outward, finds every team's longest chain by another method and adds up every ninth stay's points again",
-      "totals": "Each move ends exactly one stay and begins exactly one; each stay has one way in and one way out, dates forward",
-      "cases": "Trevor Ariza 11 trades; Kevin Garnett in Boston July 2007 to July 2013; the Harden trade, five pieces for four",
-      "outside": "Ariza's 11 trades, the record, as press reports after March 2021 have it (fansided.com/2021/03/18/trevor-ariza-traded-nba-history)",
-      "gate": "tradeweb.py stops the build if a move has no stay; tests_web.py turns the light red",
-      "bugs": ["none found"],
-      "checks": ["pipeline/basketball/gm/tests_web.py"]
-    },
-    {
-      "id": "NBA GM Savant draft grades (nba.gm_decisions draft rows: turned_out, turned_out_field, field_average, field_basis, consensus_rank, at_time_note)",
-      "definition": "As it turned out, a pick is the chosen player's first ten seasons (any team, 5% a year) less what that slot usually produces, in every draft. Beside it, turned_out_field: the same less the average of the next five he could have taken (the five highest still on the consensus board; the next five drafted where there is no board or fewer than three are left on it; null with fewer than three). Until Dec 2026 it was against one man, the best still available on the board. At the time: from the 2014 draft, a first-round pick is what classes.py expected of him that night less what his slot offered in that class (own row); before that, second rounds and players with no board, against the consensus board as before. A class is graded as it turned out only once its first season is over (July 1 after it); before that both are null, 'too early'. A pick past a board is unranked: consensus_rank null, the math keeps the first rank past the board, the row flagged 'unranked (board lists N)'.",
-      "covers": "Every graded pick, 1980 on; boards 2008 on; 2,557 picks have a next-five comparison",
-      "inputs": "boards.json (consensus boards), Basketball-Reference draft pages, player-season value, the pick curves",
-      "second_calc": "tests_ownpicks.py rebuilds both from the row's own parts (outcome less slot_expected; outcome less the mean of the five listed), within 0.2; checks_bug_squash_4.py reads each board's size and the ranks in every note",
-      "totals": "The slot grade is the one GM Value Added and titles already used, so conservation is unchanged: 1,292 of 1,292 team-seasons balance",
-      "cases": "Serge Ibaka No. 24 2008: -545 -> +557, next five +289 (DeAndre Jordan alone set the old grade); Anthony Bennett No. 1 2013: +0.5 -> -955, next five -405; Darko Milicic No. 2 2003: -818, next five -1,175; the 2026 class too early on both (tests_ownpicks.py)",
-      "outside": "The boards are archived ESPN, DraftExpress and others (boards.json sources); no outside pick grade on this scale exists",
-      "gate": "tests_ownpicks.py built and checks_bug_squash_4.py after each refresh (red on failure)",
-      "checks": ["pipeline/basketball/gm/tests_ownpicks.py", "pipeline/basketball/gm/checks_bug_squash_4.py", "pipeline/basketball/gm/grade.py", "pipeline/basketball/gm/consensus.py"],
-      "bugs": ["B36"]
-    },
-    {
-      "id": "NBA GM Savant picks owned (picks_owned; the picks inside inherited, left and GM Value Added)",
-      "definition": "The first- and second-round picks of the seven drafts ahead a team holds on a day: its own until the ledger's first move of each, plus those traded to it. A pick no draft used is off the books on its draft day; one the league took away, from the ruling (forfeits.json). A note that says only 'a swap' is a right to swap, not a pick, priced on its own row. A protection in a pick's notes counts only if it is about that pick's own year.",
-      "covers": "Every handover since 1979-80 and today's 30 teams",
-      "inputs": "ledger events, Basketball-Reference draft pages (each slot's original team), forfeits.json",
-      "second_calc": "tests_ownpicks.py recounts every future pick straight from the events: same holder for all 420",
-      "totals": "420 picks in the next seven drafts (30 teams x 2 rounds x 7): each held by exactly one team, but seven forfeited (the Clippers' five, the Bucks' two), held by none; what one GM leaves is valued on the same days, with the same weights, as what the next inherits",
-      "cases": "Brooklyn to Boston, July 12 2013 (own 2014, 2016, 2018 firsts); New York to Brooklyn, July 6 2024 (own 2027, 2029, 2031; 2028 a swap); Brooklyn and Houston, June 26 2024 (Houston ends with Dallas's and Phoenix's 2029 firsts); Milwaukee to Portland, Sept 27 2023 (2029; 2028 and 2030 swaps); the Clippers' five firsts, Sept 2 2026 (tests_ownpicks.py)",
-      "outside": "RealGM's future-pick page (read Dec 21, 2026) against 30 traded firsts from 2027 to 2033 on a Dec 9 build. It is how the Clippers' forfeits and the June 2024 Brooklyn-Houston 2029 firsts were found (both fixed). What still differs: Cleveland's 2031, traded again Dec 16",
-      "gate": "gm5.py picks_gate stops the build, so nothing publishes, if any of the 420 has no holder or two",
-      "checks": ["pipeline/basketball/gm/ownpicks.py", "pipeline/basketball/gm/tests_ownpicks.py", "pipeline/basketball/gm/gm5.py", "pipeline/basketball/gm/ledger.py"],
-      "bugs": ["found Dec 22 2026, not numbered: own picks uncounted; never-conveyed picks still owned; nine swaps and one Brooklyn-Houston pick on the wrong books; the Clippers' forfeited firsts; the Bucks' (B242)", "B423: a note about Milwaukee's 2023 pick (top-14 protected) was read as protection on its 2027 first, held by Atlanta, and priced it near nothing. Found by the pick ledger, fixed Dec 22, 2026", "B425: two firsts on the wrong books. What Philadelphia owes Brooklyn is its 2028 first, not 2027 (its 2026 one went to Oklahoma City); the 2028 first Boston got in July 2026 is the Clippers', not Philadelphia's. Fixed Dec 22, 2026 (facts.PICK_IS)"]
-    },
-    {
       "id": "NBA GM Savant scouting report text (card report; nba_get_gm_profile)",
       "definition": "The report is written from the card's numbers and must agree with them: titles name the team's titles in his spell and his credited share; shared credit lists the splits in the sentence; totals round half-up as the page and connector do; a trade label names players first, the most valuable career first, then picks.",
       "covers": "Every GM card",
@@ -596,8 +518,14 @@
       "cases": "tools/lab/roll.mjs, last 10 games through Dec 16 2026, worked from the raw rows: Nikola Jokic's 10 tracked games through Nov 16 skip Nov 7 and reach back to Oct 24, 56 drives (5.6 a game); Shai Gilgeous-Alexander 21.0 drives a game, 52 of 105 on drives (49.5%), 11.1 potential assists; Victor Wembanyama 22 of 55 allowed at the rim (40.0%), 3.65 deflections per 36; Nikola Jokic 13.9 potential assists, 48 of 68 allowed at the rim; Stephen Curry 4.23 mph, 4.15 seconds a touch",
       "outside": "NBA.com's own season totals (the Mac's check above). One NBA.com row had no box-score game (DeAndre Jordan, Nov 29 2026: zeros in catch-and-shoot and pull-ups only); rows of nothing but zeros and blanks with no game are left out and counted, any other such row stops the table",
       "gate": "Mac: a day is saved only when all 12 tables answer with players (else it is asked again next run); the bundle carries the check's result. Cloud (write_tracking_games): not published if the check did not pass, a row with numbers has no player-game, a row is duplicated, or over 2% of player-games lack tracking; the last published version then stays and its through date shows its age. Lab build: a tracking table that fails addTracking is left out and that season ships without tracking stats (shown as not recorded). Tests: tools/lab/roll.mjs and pipeline/dataroom/test_tracking_games.py in npm run check:lab",
-      "checks": ["pipeline/basketball/tracking_games.py", "pipeline/dataroom/test_tracking_games.py", "tools/lab/roll.mjs"],
-      "bugs": ["none: a new table (asked for by Adam on Dec 18 2026)"]
+      "checks": [
+        "pipeline/basketball/tracking_games.py",
+        "pipeline/dataroom/test_tracking_games.py",
+        "tools/lab/roll.mjs"
+      ],
+      "bugs": [
+        "none: a new table (asked for by Adam on Dec 18 2026)"
+      ]
     },
     {
       "id": "NBA Savant position label (nba.players pos: Guard, Wing, Forward, Center) and every position pool built on it",
@@ -691,6 +619,500 @@
       "bugs": ["none"]
     },
     {
+      "id": "Early reads on NBA and CBB Coaching Savant (career.stats[key].early and seasons[].early)",
+      "definition": "Where a coach (or a stat) short of the ranked line would land among the coaches who are ranked: his average season placement (NBA careers), his career value (CBB careers) or his season value, placed with the page's midrank rule (1 to 99) in the ranked coaches' sorted figures. He is never added to the pool, so no ranked percentile, pool size or board moves. Drawn hatched and labelled an early read.",
+      "covers": "NBA: every coach with games from 1996-97; CBB: every coach with stats from 2009-10. Pools are the existing ones: ranked careers (NBA 3+ seasons and 150+ games, CBB 3+ seasons and 75+ games, each stat at its settle point) and each season's ranked coaches.",
+      "inputs": "the same season values and percentiles the pages already publish; nothing new is fetched",
+      "second_calc": "tools/savant-bcoaching/check.mjs and tools/savant-cbcoaching/check.mjs recount every season early read in JavaScript from the published pages alone",
+      "totals": "never beside a percentile for the same stat; integer 1 to 99; no coach of the season in progress is left with a blank career bar",
+      "cases": "pipeline/basketball/coaching/test_early_reads.py and pipeline/college/coaching/test_early_reads.py: a rookie at 102 against 100, 104, 108 and 112 (lower is better) is 75th; the pool stays at four; a pool of one gives nothing",
+      "outside": "none: it is a placement in WCE's own pools",
+      "gate": "the two check suites and the Bug checks workflow",
+      "checks": ["tools/savant-bcoaching/check.mjs", "tools/savant-cbcoaching/check.mjs", "pipeline/basketball/coaching/test_early_reads.py", "pipeline/college/coaching/test_early_reads.py"],
+      "bugs": ["none"]
+    },
+    {
+     "id": "NBA Savant Lineups tab and nba_lineups possessions, season in progress (poss, ORtg, DRtg, net, pace of pairs and fives)",
+     "definition": "A unit's possessions = possessions, each way, that all its men were on the floor for any part of. A possession that runs over a substitution counts once for a unit that stayed on, not once per stint. ORtg = 100 x points / own possessions; DRtg = 100 x points allowed / the opponent's.",
+     "covers": "2026-27 on (the ESPN build), regular season. Finished seasons are the NBA's own lineup tables, unchanged.",
+     "inputs": "ESPN play-by-play parsed by espn_tables.parse_game: each stint's ten men, points, poss (ended in the stint) and poss_any (touched the stint)",
+     "second_calc": "A unit of one man must equal parse_game's pcred, which is counted man by man when a possession ends and never added up over stints: 0 possessions apart across the eight 2026-27 fixture games. The substitution crossings read off the stints were also compared with crossings recorded inside the parser as each possession ended: 622 of 622 the same across every ESPN fixture (Dec 21 2026).",
+     "totals": "No unit has more possessions than its least-used man, either way. A team's pairs run 0% to 6% over its games' own pace (they ran 5% to 11% over); the NBA's own lineup tables run about 3% over. A possession left open at a period's or a game's end stops the lineup table.",
+     "cases": "The live case that found it: Castle and Wembanyama 2026-27, 1,331 possessions and a 111.9 ORtg on the Lineups tab against 1,221 and 122.0 in With/Without, from the same points (Dec 21 2026)",
+     "outside": "The NBA's own lineup tables for finished seasons (pace of pairs about 3% over their games')",
+     "gate": "espn_shim.crossings raises when a game's stints don't add up; teams_engine.build_current then writes no lineup table (the last good one stays up) and cloud_refresh raises the run's alarm, which turns /control red",
+     "checks": [
+      "pipeline/basketball/tests_b204.py"
+     ],
+     "bugs": [
+      "B204"
+     ]
+    },
+    {
+     "id": "NBA Coaching Savant follows the coach (bcs/board.json travels) and the front page's board (coaches)",
+     "definition": "travels: the correlation of a stat's season percentile from one season to the next, once for a coach who stays with his team (stay) and once from his last ranked season with one team to his first with the next (move). The level is set by the smaller of the two: three dots at .30 and up, two at .15 and up, one below; no level with under 25 pairs on either side. coaches: every coach of the season in progress, each stat's value and percentile for his career and this season, copied from his page, a trailing 1 marking an early read.",
+     "covers": "NBA Coaching Savant, finished seasons from 1996-97, ranked coach-seasons only (the page's games line). A team-season two ranked coaches shared is left out of stay.",
+     "inputs": "the season percentiles, values and early reads on the published coach pages (public/bcs/c/*.json); nothing new is fetched",
+     "second_calc": "tools/savant-bcoaching/check.mjs recounts every pair, correlation and level in JavaScript from the published pages, and reads every board cell back from the coach's page",
+     "totals": "correlations between -1 and 1; levels 1 to 3; every coach with a row in the season in progress is on the board once",
+     "cases": "pipeline/basketball/coaching/test_board.py: a shared team-season is left out, a gap year is not a stay, a move joins the last season with one team to the first with the next, the .30 and .15 lines, 24 pairs give no level, an early read is marked and never beside a percentile",
+     "outside": "none: a property of WCE's own percentiles",
+     "gate": "check:savant-bcoaching and the Bug checks workflow; the page draws no dots and says the board could not load when the file is missing",
+     "checks": [
+      "tools/savant-bcoaching/check.mjs",
+      "pipeline/basketball/coaching/test_board.py"
+     ],
+     "bugs": [
+      "none"
+     ]
+    },
+    {
+     "id": "CBB Coaching Savant follows the coach and the front page's board (cbcs/board.json), and the NCAA Tournament rate",
+     "definition": "travels: as on NBA Coaching Savant (the row above). coaches and stats: every coach of the season in progress, each stat's value, percentile and early read for his career and this season, copied from his page, with his team's conference and rank on CBB Savant. NCAA Tournament rate: the share of a coach's seasons that reached the tournament, counting only seasons that had a field, so neither the season in progress before Selection Sunday nor 2019-20, which was cancelled, counts as a miss.",
+     "covers": "travels: finished seasons with games on file (2009-10, 2010-11 and 2013-14 on), ranked coach-seasons only. The rate: the same seasons, less 2019-20.",
+     "inputs": "the published coach pages (public/cbcs/c/*.json.gz) and CBB Savant's team file (public/cbb/teams/<season>.json.gz); the rate reads each season's bracket (tourney/ncaa.json)",
+     "second_calc": "tools/savant-cbcoaching/check.mjs recounts every pair, correlation and level in JavaScript from the published pages, and reads every board number back from the coach's page",
+     "totals": "every coach with a row in the season in progress is on the board once; no season without a seeded team holds a tournament rate",
+     "cases": "pipeline/college/coaching/test_board.py: three pages worked by hand into columns, a season with a field reads 100 or 0, a season without one reads nothing, a stored 2019-20 loses its zeros. All finished seasons were built with and without the change (Dec 22 2026): 4,097 coach files, and only the tournament rate, its pool (633 to 628 coaches) and the sentences quoting it differ",
+     "outside": "none for travels: a property of WCE's own percentiles. 68 seeded teams in each finished season with a tournament, the field's size",
+     "gate": "check:savant-cbcoaching and the Bug checks workflow; the build fails, and nothing is published, if the board cannot be made",
+     "checks": [
+      "tools/savant-cbcoaching/check.mjs",
+      "pipeline/college/coaching/test_board.py"
+     ],
+     "bugs": [
+      "none"
+     ]
+    },
+    {
+     "id": "NBA and CBB Coaching Savant rotation and timeout habits (fives_g, q2_starters, q4_starters, h2_starters, late_swaps, run_answer)",
+     "definition": "fives_g: distinct five-man groups on the floor for some time in a game, averaged. q2_starters, q4_starters (NBA) and h2_starters (college): how many of the five who started the game are on when the second quarter, the fourth or the second half opens. late_swaps: changes of the five where the new five comes in during the last three minutes of regulation with the margin within 8, averaged over games that were within 8 in that time. run_answer (NBA): the share of the opponent's unanswered runs of 8 or more points that had the coach's timeout in them.",
+     "covers": "NBA: regular season, 2002-03 on, games whose stints cover the game (stints_ok); runs need only the play-by-play. Stints that do not name five different men are skipped; no counted game has one since the past seasons were rebuilt on Dec 22 2026 (32 of Charlotte's in 2004-05 did before, B146). College: the lineup games of the regular season and postseason, 2023-24 on.",
+     "inputs": "the published stints, decisions and games tables (public/bcs/data, public/cbcs/data)",
+     "second_calc": "tools/savant-bcoaching/check.mjs and tools/savant-cbcoaching/check.mjs recount every value of every coach and season in JavaScript from the published tables, sharing no code with habits.py",
+     "totals": "every coach-season with a counted game has a value and none without one does; q2, q4 and h2 starters sit in 0 to 5",
+     "cases": "pipeline/basketball/coaching/test_habits.py and pipeline/college/coaching/test_habits.py: worked games, and six real team-games counted by eye (Spurs at Lakers Nov 5 2004; Rockets at Thunder Oct 21 2025, both sides; the 2026 college title game, both sides; one 2023-24 college game). Every finished season was built with and without the change (Dec 22 2026): no other stat moved",
+     "outside": "none publishes these",
+     "gate": "check:savant-bcoaching, check:savant-cbcoaching and the Bug checks workflow",
+     "checks": [
+      "tools/savant-bcoaching/check.mjs",
+      "tools/savant-cbcoaching/check.mjs",
+      "pipeline/basketball/coaching/test_habits.py",
+      "pipeline/college/coaching/test_habits.py"
+     ],
+     "bugs": [
+      "none"
+     ]
+    },
+    {
+     "id": "NBA Savant tracking and hustle stats in the Last 10, 25 and 75 views (touches, drives, passes, rim defense and the rest)",
+     "definition": "the player's own last N games, per 75 of the possessions of exactly the games the count covers. The NBA's LastNGames is the TEAM's last N games, so its row is used only when its games played is exactly N; otherwise his last N games are added up from the day-by-day tables; otherwise there is no value",
+     "covers": "the season in progress. Finished seasons' windows were built with the NBA's own LastNGames box score, where count and possessions agree ('Last 10' there is his team's last ten)",
+     "inputs": "the tracking-data branch's season, windowed and day-by-day tables, and ESPN's box scores and possessions",
+     "second_calc": "cloud_refresh.windows_gate recounts the windows from the day-by-day tables before publishing; tests_b212.py matches the NBA's rows to runs of his games by minutes",
+     "totals": "a player with N games or fewer has his season in every window; a window's count is never over the season's",
+     "cases": "pipeline/basketball/tests_b212.py: Jaylen Brown's Last 10 touches (7.0 as published, 58.3 per 75 over his own ten games) and drives (2.5, 17.8)",
+     "outside": "NBA.com's own LastNGames rows, for the players whose row holds exactly N games",
+     "gate": "cloud_refresh.windows_gate: a row that does not cover the player's own window turns the run and /control red (the refresh still publishes)",
+     "checks": [
+      "pipeline/basketball/tests_b212.py"
+     ],
+     "bugs": [
+      "B212"
+     ]
+    },
+    {
+     "id": "NBA Savant rebound chances, contested rebounds, deferred chances and hustle stats per 75 (rebch75, creb75, rebdef75, defl, cont75, cont3_75, lbr75, box75, scrast75, scrpts75, chg75), season in progress",
+     "definition": "the season's count per 75 of the possessions of every game he played. NBA.com's Rebounding, hustle and defended-shot tables leave games out of GP and MIN (no rebound, no hustle count, no defended shot), so games played are read from the Possessions table (rebounding) or the Misc table (hustle, defended shots) of the same upload. NBA.com gives no rebound chances for a game in which he had no rebound, so a man with many such games reads a little low, in every season",
+     "covers": "the season in progress. Finished seasons have always been divided by the possessions of every game",
+     "inputs": "the tracking-data branch's season tables (or the public mirror's), and ESPN's box scores and possessions",
+     "second_calc": "Dec 22 2026: counts added up from the day-by-day tables over the possessions of the same games: 72 of the 72 qualified men whose every game is in both within rounding (39 of 72 before)",
+     "totals": "the possessions behind rebound chances equal those behind touches for 295 of 295 qualified men (136 before)",
+     "cases": "pipeline/basketball/tests_b258.py: LJ Cryer 4.3 rebound chances per 75 (25.0 as published), Carter Bryant 11.6 (22.6), AJ Green 9.2 (13.4)",
+     "outside": "NBA.com's own season tables: games played in Possessions match his real games, less a game the cameras missed",
+     "gate": "track_windows.same_games, in cloud_refresh.windows_gate: more than 2% of regulars with a season rate over far fewer possessions than their touches turns the run and /control red (the refresh still publishes)",
+     "checks": [
+      "pipeline/basketball/tests_b258.py"
+     ],
+     "bugs": [
+      "B258"
+     ]
+    },
+    {
+     "id": "NBA Savant fouls drawn per 75 (pfd75) and offensive fouls drawn per 75 (offd75), first seasons",
+     "definition": "fouls drawn and offensive fouls drawn per 75 possessions, only in seasons whose source table holds them. A season the source leaves blank is 'not tracked', never 0",
+     "covers": "pfd75: 2005-06 on. offd75: 1999-00 and 2005-06 on",
+     "inputs": "Basketball Reference's play-by-play table",
+     "second_calc": "tests_b213.py checks every finished season's source table: offensive fouls drawn are listed exactly where the stat is tracked",
+     "totals": "1999-00 holds 5,610 offensive fouls drawn; 2000-01 to 2004-05 hold none for anybody",
+     "cases": "pipeline/basketball/tests_b213.py: a blank is not a zero, 1999-00 keeps its offensive fouls drawn, and the finished-season repair takes out only the untracked seasons. By hand: Allen Iverson 2000-01 read 0.0, 48th percentile, and now has no value",
+     "outside": "the source table itself, blank for every player in those seasons",
+     "gate": "ext_files writes no value where ext_config.tracked is false",
+     "checks": [
+      "pipeline/basketball/tests_b213.py"
+     ],
+     "bugs": [
+      "B213"
+     ]
+    },
+    {
+     "id": "NBA play-type shares: players and teams (NBA Savant, nba_player_splits, NBA Coaching Savant)",
+     "definition": "a play type's possessions over all of the player's (or team's) possessions. The NBA's POSS_PCT is used when it is there; a 0 beside real possessions is a missing share and is computed from the possessions. A traded player's share is over his possessions for every team; where a team's table leaves out a type he must have run, that type's share is not available. In the season in progress the card names the games the panel covers when it is more than 3 behind his box scores (the NBA adds a traded man's new team late)",
+     "covers": "2015-16 on",
+     "inputs": "the NBA's Synergy play-type tables (POSS, POSS_PCT), one row per player per team per type",
+     "second_calc": "cloud_refresh.shares_gate and tests_b214.py work the shares out again from the raw rows",
+     "totals": "a team's eleven shares add to 100 within 1.5 points, a player's to no more than 105",
+     "cases": "pipeline/basketball/tests_b214.py: Golden State and Milwaukee 2026-27 pick-and-roll handler (0.0% as published; 15.6% and 17.8%), Luka Doncic 2024-25 (48.8% as published, 33.6%); tests_b322.py: Dejounte Murray through Dec 20 2026, 9 games with NOP and none of his 6 with PHX",
+     "outside": "the NBA's own POSS_PCT on every row that has one, equal within its rounding",
+     "gate": "cloud_refresh.shares_gate: shares that do not add up, or a 0 beside real possessions, turn the run and /control red (the refresh still publishes)",
+     "checks": [
+      "pipeline/basketball/tests_b214.py",
+      "pipeline/basketball/tests_b322.py",
+      "tools/bug-squash/b322_page.mjs"
+     ],
+     "bugs": [
+      "B214",
+      "B217",
+      "B322"
+     ]
+    },
+    {
+     "id": "WCE connector: full-season stats beside a Last 10, 25 or 75 window, ages, team names, CBB values",
+     "definition": "a stat with no rolling window (Box Plus/Minus, on/off, shot quality and the like) is left out of a Last-N profile and named; a leaderboard ranks it on the season and says so. An age is completed years; an age filter uses the exact age on February 1 of the season, as the page's does. A team name is read for the season asked. A CBB value is in the unit the answer states, and an adjusted value with no attempts under it is no value",
+     "covers": "nba_get_player_profile, nba_leaderboard, savant_query, nba_lineups, the cbb_ tools and wce_check_numbers",
+     "inputs": "the published NBA and CBB files",
+     "second_calc": "tools/bug-squash/b215_connector.mjs works each answer out from the files by other code",
+     "totals": "every full-season stat's Last 10 board holds the season board's players and numbers; every team since 1979-80 answers to its code, name and nickname; nobody is older than his birthday says",
+     "cases": "tools/bug-squash/b215_connector.mjs: Jaylen Brown's Last 10, Nikola Jokic's age, the Hornets in 2009-10, Zach Edey 2023-24 from three (34.1% on no attempts as published)",
+     "outside": "none: the site's own numbers, compared with the page",
+     "gate": "the Bug checks workflow",
+     "checks": [
+      "tools/bug-squash/b215_connector.mjs",
+      "tools/savant-api/more.mjs"
+     ],
+     "bugs": [
+      "B215",
+      "B216",
+      "B218",
+      "B219",
+      "B220",
+      "B221",
+      "B222",
+      "B223",
+      "B224"
+     ]
+    },
+    {
+     "id": "CBB Savant usage and shares with garbage time out, per-possession play-by-play rates (uast70, dunk70, pb70), overtimes, one man under two ids",
+     "definition": "with garbage time out, a player's seat loses the share of his own possessions that were garbage time (the team's share only where lineups are not known). Unassisted makes, dunks and putback tries are per the possessions of the games whose play-by-play they were counted in. Overtimes come from both boxes' minutes first. One name on one team under two ids stops the season until it is settled",
+     "covers": "every season as it is rebuilt: the season in progress at its next refresh, finished seasons when each is rebuilt",
+     "inputs": "ESPN's box scores, play-by-play and substitutions",
+     "second_calc": "pipeline/college/audit_onoff.py: floor_shares counts the shares again from the possession log, unassisted from the shot log, overtime_check from the boxes",
+     "totals": "five seats a possession; a player's possessions outside garbage time are never more than all of his",
+     "cases": "pipeline/college/test_b224_b228.py: Davis Fogle, Gonzaga 2025-26 (19.3 usage as published, 22.6 on the floor); Joe Sayler, South Dakota State 2026-27 (3.3 unassisted makes per 70 as published, 4.1)",
+     "outside": "none: no free source publishes these by the same definition",
+     "gate": "season.py stops on two ids for one man; audit_onoff.py gate (cloud_run.sh) publishes nothing when a count is off",
+     "checks": [
+      "pipeline/college/test_b224_b228.py",
+      "pipeline/college/test_bug_squash.py"
+     ],
+     "bugs": [
+      "B224",
+      "B225",
+      "B226",
+      "B227",
+      "B228"
+     ]
+    },
+  {
+   "id": "nba.salaries 2027-28 to 2029-30, Gary Trent Jr. (Contract tab, cap outlook): a league ruling's struck seasons",
+   "definition": "Seasons the NBA strikes from a signed contract leave the player's contract and count as the team's dead money, at the original contract's salaries.",
+   "covers": "rulings in pipeline/basketball/contracts/data/rulings.json (one: Gary Trent Jr., MIL, Dec 19 2026)",
+   "inputs": "Hoops Rumors and ESPN, Dec 19 2026 (the ruling); Basketball-Reference's MIL contract list, Dec 21 2026 (the salaries)",
+   "second_calc": "test_rulings.py sums Milwaukee's dead-money rows and compares them with cap_outlook.json, to the dollar",
+   "totals": "15,200,000 + 16,400,000 + 16,400,000 + 16,000,000 = 64,000,000, the original deal; Milwaukee's total for each season is unchanged, only the split between committed and dead money moves",
+   "cases": "pipeline/basketball/contracts/test_rulings.py; tools/savant-contracts/check.mjs (his page)",
+   "outside": "Hoops Rumors, citing Spotrac, has $37.7M, $37.7M and $37.3M of dead money for Trent and Damian Lillard together; ours is $38.9M, $38.9M and $38.5M. Not reconciled: Spotrac's season-by-season figures for Trent were not found",
+   "gate": "npm run check:bug-squash and check:savant-contracts",
+   "checks": [
+    "pipeline/basketball/contracts/test_rulings.py",
+    "tools/savant-contracts/check.mjs"
+   ],
+   "bugs": [
+    "B243"
+   ]
+  },
+    {
+      "id": "NBA Coaching Savant career values of stats counted over some of his games (close-game win %, closes with four of his best five, answers an 8-0 run, late lineup swaps, and the context gaps: top ten, back-to-back, road, without regulars, trailing at the half, as the favourite)",
+      "definition": "The season values averaged over his seasons inside the stat's window, each weighted by the games (or runs) it was counted over, and the career sample is their sum. So the career close-game win % is his close wins over his close games. Until Dec 22 2026 each season weighed all his games and the sample read all his games.",
+      "covers": "every coach with a season page, 1996-97 on (each stat from its own first season)",
+      "inputs": "season values and samples from modules.season_values",
+      "second_calc": "tests_b275.py adds the close wins and close games of every published season row and divides: equal to modules.career for all 191 coaches with one, to 3 decimals",
+      "totals": "the career sample equals the sum of the season samples",
+      "cases": "pipeline/basketball/tests_b275.py B275Careers (22 of 40 by hand, made-up seasons; every published career)",
+      "outside": "none: the season rows behind it are the NBA's game logs",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/modules.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B275"
+      ]
+    },
+    {
+      "id": "nba.coaching_games phase and opp_playoff; NBA Coaching Savant splits by season phase and against playoff teams",
+      "definition": "phase: a team's first ten regular-season games, its last ten, and the games before and after the all-star break between them. While the regular season is on, the last ten are games 73 to 82; once a play-in or playoff game is played, they are the last ten the team played (66 games in 2011-12). opp_playoff: whether the opponent played a playoff game that season, null until 16 teams have.",
+      "covers": "1996-97 on",
+      "inputs": "the NBA's game logs (registry.game_logs)",
+      "second_calc": "tests_b275.py: made-up schedules of 28, 66, 75 and 82 games",
+      "totals": "at most ten first10 and ten last10 a team-season",
+      "cases": "pipeline/basketball/tests_b275.py B277SeasonInProgress",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/context.py",
+        "pipeline/basketball/coaching/cts.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B277"
+      ]
+    },
+    {
+      "id": "NBA Coaching Savant Wins above the spread, career value (page, connector, Leaders board)",
+      "definition": "The sum of his season totals from 2015-16 on, each the games he won minus the wins the closing spreads implied. Until Dec 22 2026 the career showed the average of the season totals beside the words \"added up\". The percentile ranks his seasons against each season's coaches and did not change.",
+      "covers": "2015-16 on, games with a line",
+      "inputs": "season values (build.py w_spread, games with a closing line)",
+      "second_calc": "tests_b275.py adds the published season values of every coach page and compares: equal to 3 decimals for every career with a line",
+      "totals": "career = sum of its seasons",
+      "cases": "pipeline/basketball/tests_b275.py B329AddedUp; JJ Redick +17.6 (shown +6.0), Doc Rivers +22.3 (shown +2.4) from the published seasons on Dec 22 2026",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/modules.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B329"
+      ]
+    },
+  {
+   "id": "CBB Savant NET rank and recruiting rank: whose they are",
+   "definition": "NET rank: the NCAA's NET table, each school matched to its team by exact name or by a fixed list of 64 short names (netrank.SCHOOL). A school that matches neither way has no rank. Recruiting rank: CBBD's class rank, by CBBD's own player link; for a class CBBD has not linked yet, a freshman with the recruit's exact name at the school he committed to, one recruit and one man only.",
+   "covers": "NET: 2026-27 from this fix; the 2025-26 final table was matched the old way and cannot be read again. Recruiting: every season on file",
+   "inputs": "NCAA.com's NET table through ncaa-api; CollegeBasketballData recruiting classes and rosters",
+   "second_calc": "Each school's record in the NCAA's table against that team's record in our games: 364 of 365 equal on Dec 20 2026 (LSU, an exact name, is one win apart); the 32 leagues match one to one",
+   "totals": "365 of 365 teams ranked, ranks 1 to 365 once each",
+   "cases": "Eastern Kentucky 277 (read 92), Western Kentucky 92 (read 122), Pennsylvania 148 (none before); Tyran Stokes, Kansas, No. 1; pipeline/college/test_b342_b343.py",
+   "outside": "The NCAA's own table is the outside source",
+   "gate": "netrank.py keeps the last copy when under 95% of teams match; identity.py stops when under 15% of freshmen in an unlinked class have a rank",
+   "checks": [
+    "pipeline/college/test_b342_b343.py"
+   ],
+   "bugs": [
+    "B342",
+    "B343"
+   ]
+  },
+  {
+   "id": "NBA Savant years in the league and age (card's Year N, exp, age), season in progress",
+   "definition": "Year N: the number of the NBA season he is in, a rookie's being 1. It follows from his finished seasons' cards (last season's number plus the years between); for a man with none, from ESPN's experience, where 0 is a rookie and 2 a second-year man. Age: on February 1 of the season, from his birthdate; ESPN's roster first, then his last card. Not known is blank, never 0",
+   "covers": "the season in progress, everyone with a card",
+   "inputs": "ESPN's team rosters; public/savant-data.json (finished seasons)",
+   "second_calc": "Dec 22 2026: both rules on the day's rosters changed 95 of 501 live cards; none of the 437 men with a finished season then differs from his last card plus the years between (93 did)",
+   "totals": "in the finished seasons Year N rises by exactly the years between two cards, 11,710 of 11,710 times",
+   "cases": "pipeline/basketball/tests_b259.py: Kon Knueppel Year 2 (3 as published), Mike Conley 20 (21), Tacko Fall 8 (5), Mason Plumlee Year 14 and 36.9 (blank and 0)",
+   "outside": "ESPN's rosters, Dec 22 2026",
+   "gate": "cloud_refresh.cards_gate: a card that does not follow from last season's, or an age of 0 or missing where we have his birthdate, turns the run and /control red (the refresh still publishes)",
+   "checks": [
+    "pipeline/basketball/tests_b259.py"
+   ],
+   "bugs": [
+    "B259",
+    "B260"
+   ]
+  },
+  {
+   "id": "NBA fantasy positions (Fantasy tab filter, nba_fantasy_rankings position)",
+   "definition": "the position on his card: this season's, else his newest season's (Guard, Wing, Forward or Center); for a man with no card yet, the NBA's listing, which has no Forward. A newcomer's starting rates are still picked by the NBA's listing, as before",
+   "covers": "every projected player, season in progress",
+   "inputs": "out/current.json of the same refresh, public/savant-data.json and savant-current.json, the player index",
+   "second_calc": "cloud_refresh.fantasy_gate compares each man's position with his card's in the published file",
+   "totals": "no group is empty. Before, Dec 22 2026: 245 guards, 182 wings, 105 centers, no forwards, and 162 of 532 men with another position than their card",
+   "cases": "pipeline/basketball/tests_b259.py (Fantasy): Giannis a Forward, a rookie's rates unchanged",
+   "outside": "none: the labels are ours",
+   "gate": "cloud_refresh.fantasy_gate: an empty group or a man whose position is not his card's turns the run and /control red (the refresh still publishes)",
+   "checks": [
+    "pipeline/basketball/tests_b259.py"
+   ],
+   "bugs": [
+    "B261"
+   ]
+  },
+  {
+   "id": "nba.fantasy.availability",
+   "definition": "Fantasy availability (gp_rate): games he played over 82 for each of the last three seasons. Counted: every season he played, and every season after his debut that he missed while an NBA team paid him, as 0 of 82. A season no team paid him, or in which dead money after he was waived is all he was paid, he was out of the league, and it is left out. No game in the three seasons: 0.75. Expected games, rest-of-season and dynasty value, streamers and Lock-In use it.",
+   "covers": "every man on an NBA roster this season (532 on Dec 22 2026); the three seasons before the one in progress",
+   "inputs": "NBA.com game logs (games with minutes); public/contracts/data/salaries/<season>.json (rows marked dead money are not used; past seasons list no two-way pay). A salary row with no NBA id is matched by name, only when one rostered man has it",
+   "second_calc": "by hand from NBA Savant's cards and the salary files, not projections.py: 6 men move on Dec 22 2026. Haliburton 86.6% to 57.7%, Lillard 79.9 to 53.3, VanVleet 81.1 to 54.1, Irving 65.9 to 43.9, Saddiq Bey 82.3 to 54.9, Steven Adams 54.3 to 36.2",
+   "totals": "between 0 and 1; never higher than before the rule",
+   "cases": "Haliburton 142 of 246; Bey 135 of 246; Adams 89 of 246; Lillard 131 of 246 (Portland paid him; Milwaukee's dead money is not used); Niang 161 of 164 and Kevin Porter Jr. 113 of 164 (only dead money: season left out); Simmons 66 of 164 and Lyles 127 of 164 (nobody paid them in 2025-26: season left out); Jokic 214 of 246 (no season missed)",
+   "outside": "none published",
+   "gate": "cloud_refresh.fantasy_gate: a missing or empty salary file for any of the three seasons turns the refresh red",
+   "checks": ["pipeline/basketball/tests_b372.py"],
+   "bugs": [
+    "B372"
+   ]
+  },
+  {
+   "id": "nba-time-of-possession-clock",
+   "definition": "Time of possession / 75 and seconds per touch (NBA Savant) are shown only for seasons whose league-wide time of possession fits a basketball game: the ten men's possession minutes over their playing minutes, times 480, is the minutes of a 48-minute game in which somebody held the ball. More than 45 fails, because the rest of a game is passes, shots in the air and loose balls.",
+   "covers": "NBA regular seasons 2013-14 on, every player in the NBA's Possessions table. Left out: 2024-25 (69.7 of 48) and 2025-26 (47.9 of 48).",
+   "inputs": "NBA.com player tracking, Possessions: TIME_OF_POSS, MIN, TOUCHES (season totals, regular season).",
+   "second_calc": "The older check in the same table: seconds per touch league-wide (3.0 to 3.1 in 2013-14 to 2023-24, 5.6 in 2024-25, 3.9 in 2025-26).",
+   "totals": "2013-14 to 2023-24: 41.1 to 41.9 minutes of 48, every season.",
+   "cases": "tests_b401.py: the thirteen seasons' real ratios through the engine's own pass; only 2024-25 and 2025-26 lose the two stats.",
+   "outside": "None found: the NBA does not explain the recount of its 2024-25 and 2025-26 tables.",
+   "gate": "ext_engine.SANITY leaves the column out of any build that fails; ext_config.LEFT_OUT keeps the two finished seasons out of the published files, with the reason.",
+   "checks": [
+    "pipeline/basketball/tests_b401.py"
+   ],
+   "bugs": [
+    "B404"
+   ]
+  },
+  {
+   "id": "nba-free-throw-assists-2024-25",
+   "definition": "Free-throw assists / 75, Assist-to-pass %, Assist points created / 75 and Points created / 75 (NBA Savant) all count free-throw assists. They are shown only for seasons whose passing table has them: at least 2 for every 100 assists, league-wide. Deflections / 75 is shown from 2016-17, the first season with a full hustle table.",
+   "covers": "NBA regular seasons 2013-14 on (passing), 2016-17 on (deflections). Left out: the four passing stats in 2024-25 (166 free-throw assists, 65,311 assists); deflections in 2015-16 (223 for the league, 147 players).",
+   "inputs": "NBA.com player tracking, Passing: FT_AST, AST, AST_PTS_CREATED, AST_TO_PASS_PCT_ADJ, PASSES_MADE. NBA.com hustle stats: DEFLECTIONS.",
+   "second_calc": "Points created for each assist: 2.43 in 2024-25 against 2.56 the seasons before and after, the gap the missing free throws leave.",
+   "totals": "Free-throw assists for each assist: .046 to .118 in every other season 2013-14 to 2025-26. Deflections: 30,859 to 42,794 a season from 2016-17.",
+   "cases": "tests_b401.py runs the engine's pass on six seasons' real shares and its deflection lines on 2015-16 and 2016-17; b405_compare.mjs runs the page's compare row.",
+   "outside": "None found.",
+   "gate": "ext_engine.SANITY leaves the stats out of any build whose table lacks free-throw assists; ext_config.LEFT_OUT keeps 2024-25 out of the published files, with the reason.",
+   "checks": [
+    "pipeline/basketball/tests_b401.py",
+    "tools/bug-squash/b405_compare.mjs"
+   ],
+   "bugs": [
+    "B405"
+   ]
+  },
+  {
+   "id": "nba-drive-endings-count",
+   "definition": "Points, FG%, fouls drawn, passes, assists and turnovers on drives (NBA Savant) are rates over the drives in the NBA's tracking table. They are shown only for a season whose table holds the same drives as the card's Drives / 75, within 5% league-wide.",
+   "covers": "NBA regular seasons 2013-14 on. Left out: 2024-25 and 2025-26, whose tables were re-counted after the card's drive rate was pulled in July 2026.",
+   "inputs": "NBA.com player tracking, Drives (cached October 2026); the archive's Drives / 75 and possessions (public/savant-data.json).",
+   "second_calc": "League drives, table against card: 157,755 v 115,708 in 2024-25 (1.363), 163,285 v 118,022 in 2025-26 (1.384); 0.9995 to 1.0003 in the 11 seasons 2013-14 to 2023-24.",
+   "totals": "Drives a team game: 33.5 in 2013-14 to 48.4 in 2023-24 in the tables; 47 and 48 by the card's count in 2024-25 and 2025-26; 63.8 and 66.0 by the new tables; 53.6 so far in 2026-27.",
+   "cases": "tests_b401.py builds a season from Gilgeous-Alexander's real rows: 2023-24 (1,748 drives, kept), 2024-25 (1,983 v 1,566) and 2025-26 (1,752 v 1,279), left out.",
+   "outside": "Sports Illustrated, during 2025-26: Gilgeous-Alexander at 17.9 drives a game, near the card's 18.8 and not the new table's 25.8.",
+   "gate": "build_ext.py compares the two counts on every finished-season build (ext_engine.drives_ratio) and leaves the six out past 5%; ext_config.LEFT_OUT holds the two known seasons.",
+   "checks": [
+    "pipeline/basketball/tests_b401.py"
+   ],
+   "bugs": [
+    "B401"
+   ]
+  },
+  {
+   "id": "nba-self-creation-tables",
+   "definition": "Self-creation (NBA Savant): shots with the closest defender 0 to 4 feet away as a share of his shots that have a defender distance, from the same closest-defender tables as the shot split on the card.",
+   "covers": "NBA regular seasons 2013-14 on. 2024-25 and 2025-26 stay on the July 2026 tables until rebuild_selfcr.py is run; the shot split has used the October ones since they were pulled.",
+   "inputs": "NBA.com closest-defender shooting (0-2, 2-4, 4-6, 6+ feet): FGA.",
+   "second_calc": "defender_check.py works the share out again from the published shot split (public/savant-ext/panels) and compares value and shot count for every player.",
+   "totals": "Shots with a defender within 4 feet, league-wide, card against the October tables: 98,361 v 102,479 in 2025-26, 99,351 v 100,638 in 2024-25; equal in every season before.",
+   "cases": "Durant 2025-26: 817 tight shots on the card, 974 in the shot split (92 + 882 of 1,362). tests_b403.py runs the rebuild on made-up tables: every window, a man with no row, a missing table, a disagreement.",
+   "outside": "None found.",
+   "gate": "rebuild_selfcr.py writes nothing if the shot split still disagrees or a season table is not in the cache; cloud_refresh.defender_gate runs the same check nightly on the season in progress.",
+   "checks": [
+    "pipeline/basketball/tests_b403.py"
+   ],
+   "bugs": [
+    "B403"
+   ]
+  },
+    {
+      "id": "NBA GM Savant decision grades (nba.gm_decisions at_time, turned_out: trades, signings, re-signings, departures, waivers)",
+      "definition": "What a move brought until the player left. As it turned out: his Savant value, wherever a trade sent him, until he left as a free agent, was waived or released, or went in a sign-and-trade; seasons not played yet by the chance he is still there; picks and draft rights before a first season at the slot's average (from the 2014 draft, on the days around it, at what that class offered: own row) by the chance a team still has the player; in less out, up to ten seasons, 5% a year. At the time: the projection that day, each season by the chance, as known then, that he is still there. A re-signing shows the value kept, a departure or waiver what his next team got: shown, not added. Draft grades keep the first ten seasons anywhere (own row).",
+      "covers": "Every decision since 1979-80; at the time from 1985. Every grade was redone once on Dec 22 2026 at Adam's request (at_time_regrade.json, 2.0.0); the earlier ones are kept in frozen_at_time.json ('was'). Contract lengths are the seasons played out, so a later opt-out or waiver is a little hindsight; before 2005-06 contracts are not on file and the average chance of keeping such a player is used.",
+      "inputs": "The transaction ledger, model_seasons.json (Savant value, minutes by team), proj-1.1, instream-1.1, picks-1.0, control_versions.json, the Contract tab's control file (2005-06 on), sign_and_trades.json (78 published sign-and-trades, 2005 on; before 2005, ESPN's text)",
+      "second_calc": "tests_until_left.py adds up each finished stay season by season and team by team, walking the ledger forward: 11,562 stays, 0 differ (Dec 22 2026). 507 more, where a team waived a man and took him back the same season, cannot be split between his two stays and are left out",
+      "totals": "conserve.py: the credits of all a team's decisions, with the moves no one decided, equal what its players produced in all 1,292 team-seasons since 1980-81. The sides of every trade sum to zero",
+      "cases": "tests_until_left.py: Leonard to Toronto 2018 (one season of him against three of DeRozan; tests_pay_class.py: nine players traded under contract who had been read as signed and traded), Davis to the Lakers 2019, James to Miami 2010 (sign-and-trade)",
+      "outside": "No one publishes a grade like it. Against what players went on to do until they left, 1985 on: day-of trade grades miss by 269 points where the earlier ones missed by 295, signings by 86 (101), re-signings by 185 (207); the average signing was projected at 45 and is now at 27, against 19 produced",
+      "gate": "conserve.py stops the refresh; grade.py leakage recomputes 300 at-the-time trades with every later season deleted (0 differ); snapshots.fitted refuses a model fitted by other rules; tests_until_left.py turns the light red",
+      "bugs": ["B240", "B420", "B421", "B422: two December 2026 trades. The Clippers and Nuggets trade (Aaron Gordon for Rui Hachimura and others) was missing, and Brooklyn's Porter trade was missing four picks. Entered from Hoops Rumors and NBA.com until Basketball-Reference's page has them (facts.PRESS_TRADES)"],
+      "checks": ["pipeline/basketball/gm/tests_until_left.py", "pipeline/basketball/gm/tests_pay_class.py", "pipeline/basketball/gm/tests_called_off.py", "pipeline/basketball/gm/conserve.py", "pipeline/basketball/gm/test_gm.py", "pipeline/basketball/gm/grade.py"]
+    },
+    {
+      "id": "NBA GM Savant league penalties (nba_gm.spells penalties)",
+      "definition": "What a ruling for breaking the salary cap rules took from the team, in Savant points, valued on the ruling's day. Picks: each forfeited first at the slot that team was expected to have, season by season over the player's first ten, by the chance a team still has the man taken there, 5% a year, no ten-year cut-off. Cap room with no player: each season's dead pay at what contracts of that share of the cap gave a season on average. The fine and suspensions are listed, not scored. What the player gave the team is shown beside it, never netted.",
+      "covers": "Two rulings: the Clippers over Kawhi Leonard (Sept 2 2026, five firsts, 2029 to 2033) and the Bucks over Gary Trent Jr. (Dec 19 2026, own 2031 and 2032 firsts, $48.8 million of cap room in 2027-30). Earlier punishments (Minnesota and Joe Smith, 2000; tampering seconds) are not graded.",
+      "inputs": "penalties.json and forfeits.json, by hand from the league's announcements; picks-1.0; control_versions.json; graded contracts since 2005-06; model_seasons.json",
+      "second_calc": "tests_penalties.py takes each pick from the pick curve again and bounds it: no less than its first four seasons, no more than all ten",
+      "totals": "The parts add to the grade; the forfeits in penalties.json are exactly those in forfeits.json, and each pick's last ledger row is the forfeit",
+      "cases": "The league's numbers: five firsts and $30 million; two firsts, $15 million and $64 million on the cap; Trent's chance of being a Buck is 0 from 2027-28 on, and was above 0 the day before the ruling",
+      "outside": "No one publishes a grade like it. Terms read on NBA.com's announcements, each beside a second report",
+      "gate": "penalties.py stops the refresh when a forfeited pick has no value on the day; tests_penalties.py turns the light red. GM Value Added loses the picks once, through the ledger; the penalty's own grade is never added to it",
+      "bugs": ["B242"],
+      "checks": ["pipeline/basketball/gm/tests_penalties.py", "pipeline/basketball/gm/tests_ownpicks.py"]
+    },
+    {
+      "id": "NBA GM Savant trails (page card, Trades tab: big_moves trail points; the executive tree)",
+      "definition": "Points beside a player: what he produced for this team from the season he arrived to the season he left (each season's Savant value by the team's share of his minutes), seasons played so far, no projection. A stay ends with the first move out; a free agent the same team signs back within 120 days never left. A family link: a source puts one person under another in the front office, and the boss stayed at least 45 days after the hire.",
+      "covers": "The six biggest trades and drafts of every job, followed up to five trades deep, by whoever ran the team. A trade reached twice is told once. The page folds pieces that gave under 20 points and left nothing. Family links are few before the 2000s",
+      "inputs": "ledger events, model_seasons.json, season minutes by team; staff hires in ESPN's transactions, facts.UNDER",
+      "second_calc": "tests_trails.py adds up every seventh move's stays again from model_seasons.json, within 0.11 points",
+      "totals": "Every piece ends one way only (still here, gone with a reason, or traded), and dates run forward",
+      "cases": "Boston's 2015 trade for Isaiah Thomas reaches Kyrie Irving; the Harden trade reaches Adams, Lamb, Martin and Kenrich Williams; no link from Lon Babby to Steve Kerr, who had left",
+      "outside": "None compared: no source publishes points by stay",
+      "gate": "tests_trails.py turns the light red",
+      "bugs": ["found Dec 22 2026, not numbered: four family links to a boss already gone, and two misspelled names"],
+      "checks": ["pipeline/basketball/gm/tests_trails.py"]
+    },
+    {
+      "id": "NBA GM Savant trade web (page, Trade web tab: trades, moves, chains, points of a stay)",
+      "definition": "A stay is one player, pick or swap right in one team's hands, from the way it came to the way it went; a used pick carries on as its player. A move is a piece whose holder differs before and after a trade: a piece routed through a third team is one move, one that came straight back is none. The longest chain is the longest run of trades by one team, each sending out a piece the one before brought in, that ends in something the team has today. Points are those of the stay, as in the trails.",
+      "covers": "Every trade on file since July 1979. Cash, exceptions, considerations and staff are not pieces. Many traded picks before about 2015 are on file without whose they were, and say so",
+      "inputs": "ledger_events.json, ledger_assets.json, model_seasons.json, season minutes by team",
+      "second_calc": "tests_web.py counts each team's pieces in and out of every trade from the raw events, walks the joined trades outward, finds every team's longest chain by another method and adds up every ninth stay's points again",
+      "totals": "Each move ends exactly one stay and begins exactly one; each stay has one way in and one way out, dates forward",
+      "cases": "Trevor Ariza 11 trades; Kevin Garnett in Boston July 2007 to July 2013; the Harden trade, five pieces for four",
+      "outside": "Ariza's 11 trades, the record, as press reports after March 2021 have it (fansided.com/2021/03/18/trevor-ariza-traded-nba-history)",
+      "gate": "tradeweb.py stops the build if a move has no stay; tests_web.py turns the light red",
+      "bugs": ["none found"],
+      "checks": ["pipeline/basketball/gm/tests_web.py"]
+    },
+    {
+      "id": "NBA GM Savant draft grades (nba.gm_decisions draft rows: turned_out, turned_out_field, field_average, field_basis, consensus_rank, at_time_note)",
+      "definition": "As it turned out, a pick is the chosen player's first ten seasons (any team, 5% a year) less what that slot usually produces, in every draft. Beside it, turned_out_field: the same less the average of the next five he could have taken (the five highest still on the consensus board; the next five drafted where there is no board or fewer than three are left on it; null with fewer than three). Until Dec 2026 it was against one man, the best still available on the board. At the time: from the 2014 draft, a first-round pick is what classes.py expected of him that night less what his slot offered in that class (own row); before that, second rounds and players with no board, against the consensus board as before. A class is graded as it turned out only once its first season is over (July 1 after it); before that both are null, 'too early'. A pick past a board is unranked: consensus_rank null, the math keeps the first rank past the board, the row flagged 'unranked (board lists N)'.",
+      "covers": "Every graded pick, 1980 on; boards 2008 on; 2,557 picks have a next-five comparison",
+      "inputs": "boards.json (consensus boards), Basketball-Reference draft pages, player-season value, the pick curves",
+      "second_calc": "tests_ownpicks.py rebuilds both from the row's own parts (outcome less slot_expected; outcome less the mean of the five listed), within 0.2; checks_bug_squash_4.py reads each board's size and the ranks in every note",
+      "totals": "The slot grade is the one GM Value Added and titles already used, so conservation is unchanged: 1,292 of 1,292 team-seasons balance",
+      "cases": "Serge Ibaka No. 24 2008: -545 -> +557, next five +289 (DeAndre Jordan alone set the old grade); Anthony Bennett No. 1 2013: +0.5 -> -955, next five -405; Darko Milicic No. 2 2003: -818, next five -1,175; the 2026 class too early on both (tests_ownpicks.py)",
+      "outside": "The boards are archived ESPN, DraftExpress and others (boards.json sources); no outside pick grade on this scale exists",
+      "gate": "tests_ownpicks.py built and checks_bug_squash_4.py after each refresh (red on failure)",
+      "checks": ["pipeline/basketball/gm/tests_ownpicks.py", "pipeline/basketball/gm/checks_bug_squash_4.py", "pipeline/basketball/gm/grade.py", "pipeline/basketball/gm/consensus.py"],
+      "bugs": ["B36"]
+    },
+    {
+      "id": "NBA GM Savant picks owned (picks_owned; the picks inside inherited, left and GM Value Added)",
+      "definition": "The first- and second-round picks of the seven drafts ahead a team holds on a day: its own until the ledger's first move of each, plus those traded to it. A pick no draft used is off the books on its draft day; one the league took away, from the ruling (forfeits.json). A note that says only 'a swap' is a right to swap, not a pick, priced on its own row. A protection in a pick's notes counts only if it is about that pick's own year.",
+      "covers": "Every handover since 1979-80 and today's 30 teams",
+      "inputs": "ledger events, Basketball-Reference draft pages (each slot's original team), forfeits.json",
+      "second_calc": "tests_ownpicks.py recounts every future pick straight from the events: same holder for all 420",
+      "totals": "420 picks in the next seven drafts (30 teams x 2 rounds x 7): each held by exactly one team, but seven forfeited (the Clippers' five, the Bucks' two), held by none; what one GM leaves is valued on the same days, with the same weights, as what the next inherits",
+      "cases": "Brooklyn to Boston, July 12 2013 (own 2014, 2016, 2018 firsts); New York to Brooklyn, July 6 2024 (own 2027, 2029, 2031; 2028 a swap); Brooklyn and Houston, June 26 2024 (Houston ends with Dallas's and Phoenix's 2029 firsts); Milwaukee to Portland, Sept 27 2023 (2029; 2028 and 2030 swaps); the Clippers' five firsts, Sept 2 2026 (tests_ownpicks.py)",
+      "outside": "RealGM's future-pick page (read Dec 21, 2026) against 30 traded firsts from 2027 to 2033 on a Dec 9 build. It is how the Clippers' forfeits and the June 2024 Brooklyn-Houston 2029 firsts were found (both fixed). What still differs: Cleveland's 2031, traded again Dec 16",
+      "gate": "gm5.py picks_gate stops the build, so nothing publishes, if any of the 420 has no holder or two",
+      "checks": ["pipeline/basketball/gm/ownpicks.py", "pipeline/basketball/gm/tests_ownpicks.py", "pipeline/basketball/gm/gm5.py", "pipeline/basketball/gm/ledger.py"],
+      "bugs": ["found Dec 22 2026, not numbered: own picks uncounted; never-conveyed picks still owned; nine swaps and one Brooklyn-Houston pick on the wrong books; the Clippers' forfeited firsts; the Bucks' (B242)", "B423: a note about Milwaukee's 2023 pick (top-14 protected) was read as protection on its 2027 first, held by Atlanta, and priced it near nothing. Found by the pick ledger, fixed Dec 22, 2026", "B425: two firsts on the wrong books. What Philadelphia owes Brooklyn is its 2028 first, not 2027 (its 2026 one went to Oklahoma City); the 2028 first Boston got in July 2026 is the Clippers', not Philadelphia's. Fixed Dec 22, 2026 (facts.PICK_IS)"]
+    },
+    {
       "id": "NBA GM Savant habits (page card, Style tab: rate, league, percentile)",
       "definition": "How often a GM did each of six things per finished season in charge: trades, first-round picks sent out in trades, first-round picks brought in by trades, signings with waivers and releases, own players re-signed or extended, players let go in free agency. Each decision counts by the GM's share of the credit; a season counts by the GM's share of the team's games. The league number is everyone's count over everyone's shares in those same seasons, weighted by the GM's share of each. The percentile is where rate minus league falls. It says how much, not how well.",
       "covers": "Finished seasons since 1979-80; pool: every GM job with at least two finished seasons' worth of games in charge",
@@ -728,136 +1150,6 @@
       "gate": "gm-savant-cloud.yml runs tests_habits.py built before publishing; a failure stops the publish",
       "checks": ["pipeline/basketball/gm/tests_habits.py"],
       "bugs": ["none: a new number"]
-    },
-    {
-      "id": "Early reads on NBA and CBB Coaching Savant (career.stats[key].early and seasons[].early)",
-      "definition": "Where a coach (or a stat) short of the ranked line would land among the coaches who are ranked: his average season placement (NBA careers), his career value (CBB careers) or his season value, placed with the page's midrank rule (1 to 99) in the ranked coaches' sorted figures. He is never added to the pool, so no ranked percentile, pool size or board moves. Drawn hatched and labelled an early read.",
-      "covers": "NBA: every coach with games from 1996-97; CBB: every coach with stats from 2009-10. Pools are the existing ones: ranked careers (NBA 3+ seasons and 150+ games, CBB 3+ seasons and 75+ games, each stat at its settle point) and each season's ranked coaches.",
-      "inputs": "the same season values and percentiles the pages already publish; nothing new is fetched",
-      "second_calc": "tools/savant-bcoaching/check.mjs and tools/savant-cbcoaching/check.mjs recount every season early read in JavaScript from the published pages alone",
-      "totals": "never beside a percentile for the same stat; integer 1 to 99; no coach of the season in progress is left with a blank career bar",
-      "cases": "pipeline/basketball/coaching/test_early_reads.py and pipeline/college/coaching/test_early_reads.py: a rookie at 102 against 100, 104, 108 and 112 (lower is better) is 75th; the pool stays at four; a pool of one gives nothing",
-      "outside": "none: it is a placement in WCE's own pools",
-      "gate": "the two check suites and the Bug checks workflow",
-      "checks": ["tools/savant-bcoaching/check.mjs", "tools/savant-cbcoaching/check.mjs", "pipeline/basketball/coaching/test_early_reads.py", "pipeline/college/coaching/test_early_reads.py"],
-      "bugs": ["none"]
-    },
-    {
-      "id": "NBA Savant Lineups tab and nba_lineups possessions, season in progress (poss, ORtg, DRtg, net, pace of pairs and fives)",
-      "definition": "A unit's possessions = possessions, each way, that all its men were on the floor for any part of. A possession that runs over a substitution counts once for a unit that stayed on, not once per stint. ORtg = 100 x points / own possessions; DRtg = 100 x points allowed / the opponent's.",
-      "covers": "2026-27 on (the ESPN build), regular season. Finished seasons are the NBA's own lineup tables, unchanged.",
-      "inputs": "ESPN play-by-play parsed by espn_tables.parse_game: each stint's ten men, points, poss (ended in the stint) and poss_any (touched the stint)",
-      "second_calc": "A unit of one man must equal parse_game's pcred, which is counted man by man when a possession ends and never added up over stints: 0 possessions apart across the eight 2026-27 fixture games. The substitution crossings read off the stints were also compared with crossings recorded inside the parser as each possession ended: 622 of 622 the same across every ESPN fixture (Dec 21 2026).",
-      "totals": "No unit has more possessions than its least-used man, either way. A team's pairs run 0% to 6% over its games' own pace (they ran 5% to 11% over); the NBA's own lineup tables run about 3% over. A possession left open at a period's or a game's end stops the lineup table.",
-      "cases": "The live case that found it: Castle and Wembanyama 2026-27, 1,331 possessions and a 111.9 ORtg on the Lineups tab against 1,221 and 122.0 in With/Without, from the same points (Dec 21 2026)",
-      "outside": "The NBA's own lineup tables for finished seasons (pace of pairs about 3% over their games')",
-      "gate": "espn_shim.crossings raises when a game's stints don't add up; teams_engine.build_current then writes no lineup table (the last good one stays up) and cloud_refresh raises the run's alarm, which turns /control red",
-      "checks": ["pipeline/basketball/tests_b204.py"],
-      "bugs": ["B204"]
-    },
-    {
-      "id": "NBA Coaching Savant follows the coach (bcs/board.json travels) and the front page's board (coaches)",
-      "definition": "travels: the correlation of a stat's season percentile from one season to the next, once for a coach who stays with his team (stay) and once from his last ranked season with one team to his first with the next (move). The level is set by the smaller of the two: three dots at .30 and up, two at .15 and up, one below; no level with under 25 pairs on either side. coaches: every coach of the season in progress, each stat's value and percentile for his career and this season, copied from his page, a trailing 1 marking an early read.",
-      "covers": "NBA Coaching Savant, finished seasons from 1996-97, ranked coach-seasons only (the page's games line). A team-season two ranked coaches shared is left out of stay.",
-      "inputs": "the season percentiles, values and early reads on the published coach pages (public/bcs/c/*.json); nothing new is fetched",
-      "second_calc": "tools/savant-bcoaching/check.mjs recounts every pair, correlation and level in JavaScript from the published pages, and reads every board cell back from the coach's page",
-      "totals": "correlations between -1 and 1; levels 1 to 3; every coach with a row in the season in progress is on the board once",
-      "cases": "pipeline/basketball/coaching/test_board.py: a shared team-season is left out, a gap year is not a stay, a move joins the last season with one team to the first with the next, the .30 and .15 lines, 24 pairs give no level, an early read is marked and never beside a percentile",
-      "outside": "none: a property of WCE's own percentiles",
-      "gate": "check:savant-bcoaching and the Bug checks workflow; the page draws no dots and says the board could not load when the file is missing",
-      "checks": ["tools/savant-bcoaching/check.mjs", "pipeline/basketball/coaching/test_board.py"],
-      "bugs": ["none"]
-    },
-    {
-      "id": "CBB Coaching Savant follows the coach and the front page's board (cbcs/board.json), and the NCAA Tournament rate",
-      "definition": "travels: as on NBA Coaching Savant (the row above). coaches and stats: every coach of the season in progress, each stat's value, percentile and early read for his career and this season, copied from his page, with his team's conference and rank on CBB Savant. NCAA Tournament rate: the share of a coach's seasons that reached the tournament, counting only seasons that had a field, so neither the season in progress before Selection Sunday nor 2019-20, which was cancelled, counts as a miss.",
-      "covers": "travels: finished seasons with games on file (2009-10, 2010-11 and 2013-14 on), ranked coach-seasons only. The rate: the same seasons, less 2019-20.",
-      "inputs": "the published coach pages (public/cbcs/c/*.json.gz) and CBB Savant's team file (public/cbb/teams/<season>.json.gz); the rate reads each season's bracket (tourney/ncaa.json)",
-      "second_calc": "tools/savant-cbcoaching/check.mjs recounts every pair, correlation and level in JavaScript from the published pages, and reads every board number back from the coach's page",
-      "totals": "every coach with a row in the season in progress is on the board once; no season without a seeded team holds a tournament rate",
-      "cases": "pipeline/college/coaching/test_board.py: three pages worked by hand into columns, a season with a field reads 100 or 0, a season without one reads nothing, a stored 2019-20 loses its zeros. All finished seasons were built with and without the change (Dec 22 2026): 4,097 coach files, and only the tournament rate, its pool (633 to 628 coaches) and the sentences quoting it differ",
-      "outside": "none for travels: a property of WCE's own percentiles. 68 seeded teams in each finished season with a tournament, the field's size",
-      "gate": "check:savant-cbcoaching and the Bug checks workflow; the build fails, and nothing is published, if the board cannot be made",
-      "checks": ["tools/savant-cbcoaching/check.mjs", "pipeline/college/coaching/test_board.py"],
-      "bugs": ["none"]
-    },
-    {
-      "id": "NBA and CBB Coaching Savant rotation and timeout habits (fives_g, q2_starters, q4_starters, h2_starters, late_swaps, run_answer)",
-      "definition": "fives_g: distinct five-man groups on the floor for some time in a game, averaged. q2_starters, q4_starters (NBA) and h2_starters (college): how many of the five who started the game are on when the second quarter, the fourth or the second half opens. late_swaps: changes of the five where the new five comes in during the last three minutes of regulation with the margin within 8, averaged over games that were within 8 in that time. run_answer (NBA): the share of the opponent's unanswered runs of 8 or more points that had the coach's timeout in them.",
-      "covers": "NBA: regular season, 2002-03 on, games whose stints cover the game (stints_ok); runs need only the play-by-play. Stints that do not name five different men are skipped: 32 of Charlotte's in 2004-05, where one id still stands for two men until that season is rebuilt (B146). College: the lineup games of the regular season and postseason, 2023-24 on.",
-      "inputs": "the published stints, decisions and games tables (public/bcs/data, public/cbcs/data)",
-      "second_calc": "tools/savant-bcoaching/check.mjs and tools/savant-cbcoaching/check.mjs recount every value of every coach and season in JavaScript from the published tables, sharing no code with habits.py",
-      "totals": "every coach-season with a counted game has a value and none without one does; q2, q4 and h2 starters sit in 0 to 5",
-      "cases": "pipeline/basketball/coaching/test_habits.py and pipeline/college/coaching/test_habits.py: worked games, and six real team-games counted by eye (Spurs at Lakers Nov 5 2004; Rockets at Thunder Oct 21 2025, both sides; the 2026 college title game, both sides; one 2023-24 college game). Every finished season was built with and without the change (Dec 22 2026): no other stat moved",
-      "outside": "none publishes these",
-      "gate": "check:savant-bcoaching, check:savant-cbcoaching and the Bug checks workflow",
-      "checks": ["tools/savant-bcoaching/check.mjs", "tools/savant-cbcoaching/check.mjs", "pipeline/basketball/coaching/test_habits.py", "pipeline/college/coaching/test_habits.py"],
-      "bugs": ["none"]
-    },
-    {
-      "id": "NBA Savant tracking and hustle stats in the Last 10, 25 and 75 views (touches, drives, passes, rim defense and the rest)",
-      "definition": "the player's own last N games, per 75 of the possessions of exactly the games the count covers. The NBA's LastNGames is the TEAM's last N games, so its row is used only when its games played is exactly N; otherwise his last N games are added up from the day-by-day tables; otherwise there is no value",
-      "covers": "the season in progress. Finished seasons' windows were built with the NBA's own LastNGames box score, where count and possessions agree ('Last 10' there is his team's last ten)",
-      "inputs": "the tracking-data branch's season, windowed and day-by-day tables, and ESPN's box scores and possessions",
-      "second_calc": "cloud_refresh.windows_gate recounts the windows from the day-by-day tables before publishing; tests_b212.py matches the NBA's rows to runs of his games by minutes",
-      "totals": "a player with N games or fewer has his season in every window; a window's count is never over the season's",
-      "cases": "pipeline/basketball/tests_b212.py: Jaylen Brown's Last 10 touches (7.0 as published, 58.3 per 75 over his own ten games) and drives (2.5, 17.8)",
-      "outside": "NBA.com's own LastNGames rows, for the players whose row holds exactly N games",
-      "gate": "cloud_refresh.windows_gate: a row that does not cover the player's own window turns the run and /control red (the refresh still publishes)",
-      "checks": ["pipeline/basketball/tests_b212.py"],
-      "bugs": ["B212"]
-    },
-    {
-      "id": "NBA Savant fouls drawn per 75 (pfd75) and offensive fouls drawn per 75 (offd75), first seasons",
-      "definition": "fouls drawn and offensive fouls drawn per 75 possessions, only in seasons whose source table holds them. A season the source leaves blank is 'not tracked', never 0",
-      "covers": "pfd75: 2005-06 on. offd75: 1999-00 and 2005-06 on",
-      "inputs": "Basketball Reference's play-by-play table",
-      "second_calc": "tests_b213.py checks every finished season's source table: offensive fouls drawn are listed exactly where the stat is tracked",
-      "totals": "1999-00 holds 5,610 offensive fouls drawn; 2000-01 to 2004-05 hold none for anybody",
-      "cases": "pipeline/basketball/tests_b213.py: a blank is not a zero, 1999-00 keeps its offensive fouls drawn, and the finished-season repair takes out only the untracked seasons. By hand: Allen Iverson 2000-01 read 0.0, 48th percentile, and now has no value",
-      "outside": "the source table itself, blank for every player in those seasons",
-      "gate": "ext_files writes no value where ext_config.tracked is false",
-      "checks": ["pipeline/basketball/tests_b213.py"],
-      "bugs": ["B213"]
-    },
-    {
-      "id": "NBA play-type shares: players and teams (NBA Savant, nba_player_splits, NBA Coaching Savant)",
-      "definition": "a play type's possessions over all of the player's (or team's) possessions. The NBA's POSS_PCT is used when it is there; a 0 beside real possessions is a missing share and is computed from the possessions. A traded player's share is over his possessions for every team; where a team's table leaves out a type he must have run, that type's share is not available",
-      "covers": "2015-16 on",
-      "inputs": "the NBA's Synergy play-type tables (POSS, POSS_PCT), one row per player per team per type",
-      "second_calc": "cloud_refresh.shares_gate and tests_b214.py work the shares out again from the raw rows",
-      "totals": "a team's eleven shares add to 100 within 1.5 points, a player's to no more than 105",
-      "cases": "pipeline/basketball/tests_b214.py: Golden State and Milwaukee 2026-27 pick-and-roll handler (0.0% as published; 15.6% and 17.8%), Luka Doncic 2024-25 (48.8% as published, 33.6%)",
-      "outside": "the NBA's own POSS_PCT on every row that has one, equal within its rounding",
-      "gate": "cloud_refresh.shares_gate: shares that do not add up, or a 0 beside real possessions, turn the run and /control red (the refresh still publishes)",
-      "checks": ["pipeline/basketball/tests_b214.py"],
-      "bugs": ["B214", "B217"]
-    },
-    {
-      "id": "WCE connector: full-season stats beside a Last 10, 25 or 75 window, ages, team names, CBB values",
-      "definition": "a stat with no rolling window (Box Plus/Minus, on/off, shot quality and the like) is left out of a Last-N profile and named; a leaderboard ranks it on the season and says so. An age is completed years; an age filter uses the exact age on February 1 of the season, as the page's does. A team name is read for the season asked. A CBB value is in the unit the answer states, and an adjusted value with no attempts under it is no value",
-      "covers": "nba_get_player_profile, nba_leaderboard, savant_query, nba_lineups, the cbb_ tools and wce_check_numbers",
-      "inputs": "the published NBA and CBB files",
-      "second_calc": "tools/bug-squash/b215_connector.mjs works each answer out from the files by other code",
-      "totals": "every full-season stat's Last 10 board holds the season board's players and numbers; every team since 1979-80 answers to its code, name and nickname; nobody is older than his birthday says",
-      "cases": "tools/bug-squash/b215_connector.mjs: Jaylen Brown's Last 10, Nikola Jokic's age, the Hornets in 2009-10, Zach Edey 2023-24 from three (34.1% on no attempts as published)",
-      "outside": "none: the site's own numbers, compared with the page",
-      "gate": "the Bug checks workflow",
-      "checks": ["tools/bug-squash/b215_connector.mjs", "tools/savant-api/more.mjs"],
-      "bugs": ["B215", "B216", "B218", "B219", "B220", "B221", "B222", "B223", "B224"]
-    },
-    {
-      "id": "CBB Savant usage and shares with garbage time out, per-possession play-by-play rates (uast70, dunk70, pb70), overtimes, one man under two ids",
-      "definition": "with garbage time out, a player's seat loses the share of his own possessions that were garbage time (the team's share only where lineups are not known). Unassisted makes, dunks and putback tries are per the possessions of the games whose play-by-play they were counted in. Overtimes come from both boxes' minutes first. One name on one team under two ids stops the season until it is settled",
-      "covers": "every season as it is rebuilt: the season in progress at its next refresh, finished seasons when each is rebuilt",
-      "inputs": "ESPN's box scores, play-by-play and substitutions",
-      "second_calc": "pipeline/college/audit_onoff.py: floor_shares counts the shares again from the possession log, unassisted from the shot log, overtime_check from the boxes",
-      "totals": "five seats a possession; a player's possessions outside garbage time are never more than all of his",
-      "cases": "pipeline/college/test_b224_b228.py: Davis Fogle, Gonzaga 2025-26 (19.3 usage as published, 22.6 on the floor); Joe Sayler, South Dakota State 2026-27 (3.3 unassisted makes per 70 as published, 4.1)",
-      "outside": "none: no free source publishes these by the same definition",
-      "gate": "season.py stops on two ids for one man; audit_onoff.py gate (cloud_run.sh) publishes nothing when a count is off",
-      "checks": ["pipeline/college/test_b224_b228.py", "pipeline/college/test_bug_squash.py"],
-      "bugs": ["B224", "B225", "B226", "B227", "B228"]
     },
     {
       "id": "NBA GM Savant trades after pay (page: after_pay, after_pay_at_time; Trades tab)",

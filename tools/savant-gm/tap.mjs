@@ -15,7 +15,10 @@ const W = +process.env.TAP_WIDTH || 375;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const html = fs.readFileSync(path.join(PUB, 'gm-savant.html'), 'utf8').replace(/<script src="\/wce-nav\.js"[^>]*><\/script>/, '');
+const served = new Map();     // a path -> the file to serve in its place
 const readJson = (url) => {
+  const made = served.get(decodeURIComponent(new URL(url, 'http://x').pathname));
+  if (made) return made();
   const p = path.join(PUB, decodeURIComponent(new URL(url, 'http://x').pathname));
   const f = fs.existsSync(p) ? p : p + '.gz';
   if (!fs.existsSync(f)) return null;

@@ -337,6 +337,61 @@ def espn_by_ts():
     return out
 
 
+def running_cut(gl, first):
+    """How many of the season's games, [(date, gid, won)] in order, make the first coach's record; None when none do."""
+    w = l = 0
+    for i, (_, _, won) in enumerate(gl):
+        w += won; l += not won
+        if (w, l) == (first["w"], first["l"]):
+            return i + 1
+    return None
+
+
+def all_games(gl, rows):
+    """The games are the coaches' records added up, all of them. Then a running record that never equals the first
+    man's says he did not coach the first stretch: Syracuse 2015-16, Jim Boeheim 19-9 and Mike Hopkins 4-5 over the
+    nine games in December and January Boeheim was suspended for. The cut is unknown, as it is without records."""
+    won = sum(1 for g in gl if g[2])
+    return all(r.get("w") is not None and r.get("l") is not None for r in rows) \
+        and (won, len(gl) - won) == (sum(r["w"] for r in rows), sum(r["l"] for r in rows))
+
+
+def renamed_ids(old, new, before=None):
+    """{id the last registry had: the id its man has now}, for ids this build no longer makes. A coach's id is his
+    article's title, so a program page that starts to link him gives him another (Hank Plona, "hank-plona-98" to
+    "hank-plona"), and a join made here leaves the id he had with nothing (Donte Jackson, "donte-jackson-2010"): his
+    old address, and the stored bundles, still use it. Every season the old id had that is still on record must
+    be under one id, of the same name. `before`: the last registry's own renames, carried on."""
+    ids = set(new["coaches"])
+    rows, out = defaultdict(list), {}
+    for k, rs in old["seasons"].items():
+        for r in rs:
+            if r["coach"] not in ids:
+                rows[r["coach"]].append(k)
+    for cid, ks in rows.items():
+        name = nkey(old["coaches"][cid]["name"])
+        to = [{r["coach"] for r in new["seasons"].get(k) or [] if nkey(r["name"]) == name} for k in ks]
+        to = [x for x in to if x]
+        if to and len(set().union(*to)) == 1:
+            out[cid] = next(iter(to[0]))
+    for a, b in (before or {}).items():
+        b = out.get(b, b)
+        if a not in ids and a not in out and b in ids:
+            out[a] = b
+    return out
+
+
+def renames(reg):
+    """The ids registry.build() renamed (renamed_ids) join load()'s own moves: the page at an old address sends its
+    links on, and the stored bundles' stats follow. Last in load(), so each goes where the id it became ended up."""
+    moved = reg.setdefault("moved", {})
+    for a, b in sorted((reg.get("renamed") or {}).items()):
+        b = moved.get(b, b)
+        if a not in reg["coaches"] and a not in moved and b in reg["coaches"]:
+            moved[a] = b
+    return moved
+
+
 def build(log=print):
     P = json.load(open(os.path.join(OUT, "wiki", "programs.json")))
     WS = json.load(open(os.path.join(OUT, "wiki", "seasons.json")))
@@ -501,14 +556,9 @@ def build(log=print):
             rows[0]["games"] = [gl[0][0], gl[-1][0], len(gl), sum(1 for x in gl if x[2]), sum(1 for x in gl if not x[2])]
             continue
         first = rows[0]
-        if first.get("w") is not None and first.get("l") is not None and rows[1].get("w") is not None:
-            w = l = 0
-            cut = None
-            for i, (date, gid, won) in enumerate(gl):
-                w += won; l += not won
-                if w == first["w"] and l == first["l"]:
-                    cut = i + 1
-                    break
+        both = first.get("w") is not None and first.get("l") is not None and rows[1].get("w") is not None
+        cut = running_cut(gl, first) if both else None
+        if both and not (cut is None and all_games(gl, rows)):
             if cut is None:
                 cut = min(len(gl), (first["w"] or 0) + (first["l"] or 0))
                 review.append(dict(team=tid, season=s, why="split season: the running record never equals the first coach's", first=first["name"], src=first["src"][0]))
@@ -566,6 +616,8 @@ def build(log=print):
                 era[0] += 1; era[1] += dw == 0 and dl == 0; era[2] += abs(dw) <= 1 and abs(dl) <= 1
             if abs(dw) <= 1 and abs(dl) <= 1:
                 within1 += 1
+            elif s == SEASONS[-1]:
+                continue                    # in progress: the page is behind the games, nothing is vacated
             elif (r["w"] == 0 and g[3] > 0) or (r["w"] < g[3] and abs(dl) <= 1):
                 vac += 1
                 r["vacated"] = True
@@ -589,7 +641,11 @@ def build(log=print):
         c["teams"] = sorted(c["teams"])
     out = dict(coaches=coaches, seasons={f"{t}|{s}": rows for (t, s), rows in ts.items()}, who={s: dict(v) for s, v in who.items()},
                staff=staff, review=review, names=names)
-    json.dump(out, open(os.path.join(OUT, "registry.json"), "w"))
+    last = os.path.join(OUT, "registry.json")
+    if os.path.exists(last):
+        was = json.load(open(last))
+        out["renamed"] = renamed_ids(was, out, was.get("renamed"))
+    json.dump(out, open(last, "w"))
     json.dump(check, open(os.path.join(OUT, "registry-check.json"), "w"), indent=1)
     return out, check
 
@@ -1399,7 +1455,8 @@ def shared_lines(reg, progs):
     UCLA's 17-16 of 2018-19 (Murry Bartow coached 10-10 of it). Each man takes his part, in the line's order, when
     the line's men and its records are as many, each man has a row there (or, for a man with none, a card whose
     article is the one the line links: Roberts, Bartow), no other man has one, and the parts add up to the games
-    ESPN has, when it has them. Who coached which game is not known from a line, so the games stay where they are
+    ESPN has, when it has them. The parts the parse did read (since Dec 20 2026; also from the name cell, DePaul's
+    2009-10, "Jerry Wainwright (7–8)<br>Tracy Webster (1–15)") are the men's own. Who coached which game is not known from a line, so the games stay where they are
     and the record is the line's (listed_record). -> [(team|season, [(id, w, l)])]"""
     by_title = defaultdict(list)
     for cid, c in reg["coaches"].items():
@@ -1409,13 +1466,16 @@ def shared_lines(reg, progs):
     for t, p in sorted((progs or {}).items()):
         lines = defaultdict(list)
         for x in p.get("seasons") or []:
-            if x.get("how") == "yearly_record" and x.get("w") is None and x.get("season"):
+            if x.get("how") == "yearly_record" and (x.get("w") is None or x.get("split")) and x.get("season"):
                 lines[x["season"]].append(x)
         for s, xs in sorted(lines.items()):
             k = f"{t}|{s}"
             if s == SEASONS[-1] or len(xs) < 2 or len({x.get("record_text") for x in xs}) != 1:
                 continue
-            parts = PART_RECORD.findall(xs[0].get("record_text") or "")
+            if all(x.get("w") is not None and x.get("l") is not None for x in xs):
+                parts = [(x["w"], x["l"]) for x in xs]
+            else:
+                parts = PART_RECORD.findall(xs[0].get("record_text") or "")
             if len(parts) != len(xs):
                 continue
             rows = reg["seasons"].get(k) or []
@@ -1433,6 +1493,8 @@ def shared_lines(reg, progs):
                                  src=[x["source_url"]], confirmed=True, sources=["program", "yearly"], games=None, added_by="shared_lines"))
             if not ok or len({id(y) for y in mine}) != len(mine) or any(all(y is not m for m in mine) for y in rows):
                 continue
+            if all(y.get("games") and (y["games"][3], y["games"][4]) == (int(a), int(b)) for y, (a, b) in zip(mine, parts)):
+                continue                            # the games are already cut where his record ends
             g = [y["games"] for y in mine if y.get("games")]
             w, l = sum(int(a) for a, b in parts), sum(int(b) for a, b in parts)
             if g and (sum(x[3] for x in g), sum(x[4] for x in g)) != (w, l):
@@ -1802,6 +1864,7 @@ def load():
     short_games(reg, progs)
     who_follows(reg)
     title_suffix(reg)
+    renames(reg)
     return reg
 
 

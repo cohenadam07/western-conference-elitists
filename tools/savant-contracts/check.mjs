@@ -178,7 +178,13 @@ test('by hand: Tatum, Siakam, Edwards, Jalen Green, Flagg', () => {
   // off-season. 2027-28 $52,298,736: x1.4 = 73,218,230.4; x1.05 = 54,913,672.8. Indiana has 2,715,068 of room to the apron.
   d = at(1627783)
   assert.deepEqual([d.extension.status, d.extension.window.opens, d.extension.window.offseason_only_before], ['eligible, in the off-season only', '2026-07-06', '2027-07-01'])
-  assert.deepEqual([d.extension.first_year.limit_140, d.extension.first_year.max_105], [73218230, 54913673]); takes(d, '$51,639,692')
+  assert.deepEqual([d.extension.first_year.limit_140, d.extension.first_year.max_105], [73218230, 54913673])
+  // the take-back amount rests on Indiana's payroll: while a salary there is still to come (Blake Wesley, Dec 21 2026) the
+  // sentence must wait and show no amount
+  if (d.team_line.incomplete) {
+    assert.ok(d.apron.some((a) => /^Not settled yet: .*how much salary his team can take back/.test(a.text)), `${d.name}: does not say it waits`)
+    assert.ok(!d.apron.some((a) => /can take back (up to|no more)/.test(a.text)), `${d.name}: a take-back amount on an incomplete payroll`)
+  } else takes(d, '$51,639,692')
   // Edwards: a five-season extension signed July 8, 2023: third anniversary, July 8, 2026. Nine years of service by 2029-30,
   // so the 30% tier. Minnesota is over the first apron: no cushion, back no more than he earns.
   d = at(1630162)
@@ -187,11 +193,11 @@ test('by hand: Tatum, Siakam, Edwards, Jalen Green, Flagg', () => {
   // Jalen Green: extended October 21, 2024, the day before that season: it counts as signed October 1, so October 1, 2026.
   d = at(1630224)
   assert.deepEqual([d.extension.signed_deemed, d.extension.window.opens], ['2024-10-01', '2026-10-01'])
-  // Traded to New Orleans on December 3, 2026, $8,990,552 under the first apron, where the expanded exception stops:
-  // 36,251,166 + 8,990,552 = 45,241,718 (less than 125% + $250,000 = 45,563,957 as the engine truncates it). Pins today's
-  // payroll, as Tatum's does.
+  // Traded to New Orleans on December 3, 2026. Since the December 11 trade (Porter in; Murphy III, Poole out) its payroll is
+  // $195,285,956, $13,729,044 under the first apron: 36,251,166 + 13,729,044 is more than 125% + $250,000 = 45,563,957 (as
+  // the engine truncates it), so that is the limit. Pins today's payroll, as Tatum's does.
   assert.deepEqual([d.extension.first_year.limit_140, d.extension.first_year.max_105, d.extension.first_year.tier], [50400000, 37800000, '30%'])
-  assert.equal(209015000 - d.team_line.team_salary, 8990552); takes(d, '$45,241,718')
+  assert.equal(209015000 - d.team_line.team_salary, 13729044); takes(d, '$45,563,957')
   // Flagg: drafted 2025, so the summer before his fourth season: noon ET, July 6, 2028. Dallas can take back the lesser of
   // 200% + $250,000 (29,284,960) and 100% + $7.5M grown with the cap, 7,500,000 x 164,961,000 / 136,021,000 = 9,095,692,
   // to the nearest thousand 9,096,000: 23,613,480, above 125% + $250,000 (18,396,850).
@@ -268,4 +274,30 @@ test('the page script parses, escapes links and never draws an empty number', ()
   new Function(src)
   assert.match(src, /cba_links/)
   assert.match(readFileSync(path.join(ROOT, 'public', 'basketball-savant.html'), 'utf8'), /savant-contract\.js\?v=\d+/)
+})
+
+// B243: the NBA cut his deal to 2026-27 on Dec 19 2026; the other three seasons are Milwaukee's dead money
+test('Gary Trent Jr.: one season under contract, three on the cap as dead money', () => {
+  const d = P[1629018]
+  if (d.season !== '2026-27') return
+  assert.deepEqual([d.current.years_left, d.current.dollars_left, d.current.free_agent.summer], [1, 15200000, 2027])
+  assert.deepEqual(d.years.map((y) => [y.season, y.salary, y.dead_money]), [['2026-27', 15200000, false]])
+  const mil = d.dead_money_elsewhere.filter((x) => x.team === 'MIL')
+  assert.equal(mil.length, 1)
+  assert.deepEqual(mil[0].years.map((y) => [y.season, y.salary, y.dead_money]), [['2027-28', 16400000, true], ['2028-29', 16400000, true], ['2029-30', 16000000, true]])
+  assert.ok(d.ruling && link(d.ruling.url) && mil[0].why)
+  assert.equal(d.free_agency.team_rights, null)
+  assert.ok(d.apron.some((a) => /can't be traded/.test(a.text)) && !d.apron.some((a) => /take back|combined/.test(a.text)))
+})
+
+test('nba.salaries says what its rows are: a traded player mostly has one, so teams are added up from team_payroll (B353)', () => {
+  const src = readFileSync(new URL('../../pipeline/basketball/contracts/build_tab.py', import.meta.url), 'utf8')
+  const row = src.match(/'salaries': \{'row': "([^"]+)"/)[1]
+  assert.doesNotMatch(row, /traded players have a row per team/)
+  assert.match(row, /one row for most players, traded ones included/)
+  assert.match(row, /use team_payroll/)
+  // the case it was found on: Monta Ellis, traded to Milwaukee in March 2012, has one row, on Golden State
+  const d = JSON.parse(readFileSync(new URL('../../public/contracts/data/salaries/2011-12.json', import.meta.url), 'utf8'))
+  const at = (k) => d.columns.indexOf(k)
+  assert.deepEqual(d.rows.filter((r) => r[at('player')] === 'Monta Ellis').map((r) => r[at('team')]), ['GSW'])
 })

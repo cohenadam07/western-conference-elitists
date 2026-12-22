@@ -702,7 +702,7 @@ def build_one_season(season, current=None, qualify=None):
         first, last = _s(r.get(fi["first"])), _s(r.get(fi["last"]))
         universe[pid] = dict(
             id=pid, name=_ascii(f"{first} {last}".strip()), team=_s(r.get(fi["team"])),
-            pos=C.position_bucket(r.get(fi["pos"], "")), age=0,
+            pos=C.position_bucket(r.get(fi["pos"], "")), age=None,     # not known is None, never 0 (B260)
             college=None, exp=None,
             m={}, qualified=False,
         )
@@ -721,7 +721,7 @@ def build_one_season(season, current=None, qualify=None):
             b = bio.loc[pid]
             _put_static(p, "height", _num(b.get(fb["height_in"], 0)))   # _num tolerates ' '/'' junk
             _put_static(p, "strength", _num(b.get(fb["weight"], 0)))    # (older-season bio can carry blanks)
-            p["age"] = int(_num(b.get(fb["age"], 0)))  # fallback if birthdate lookup below fails
+            p["age"] = int(_num(b.get(fb["age"], 0))) or None  # fallback if birthdate lookup below fails
     # combine (wingspan/reach/vert/lateral) — load once, join by id; left null if absent
     _attach_combine(universe, season)
 
@@ -847,8 +847,11 @@ def build_one_season(season, current=None, qualify=None):
                 mpg=round((r.get("min", 0) or 0) / gp, 1),
             )
 
-    # defl: deflections / 75 — LeagueHustleStatsPlayer has no LastNGames support, season only
+    # defl: deflections / 75 — LeagueHustleStatsPlayer has no LastNGames support, season only. The NBA's 2015-16 table is
+    # a stub (223 deflections for the league, 30,000 to 43,000 in a full season), so it starts in 2016-17 (B405).
     try:
+        if season < C.since_of(next(m for m in C.METRICS if m["key"] == "defl")):
+            raise LookupError("not tracked this season")
         fh_ = C.FIELD_MAP["hustle"]
         hu = load_hustle(season)
         for pid, r in hu.iterrows():

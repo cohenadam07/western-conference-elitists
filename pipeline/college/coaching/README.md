@@ -69,10 +69,16 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
 - **A coach's biography can be linked only from a team-season page.** The infoboxes link some coaches by a title the
   program pages never use ("Jay Wright (coach)", "Frank Martin (basketball coach)"); until Dec 18, 2026 those 170
   articles were never fetched, so the two ids of one man could not be joined. `wiki.py coaches` reads them (after
-  `wiki_seasons.py parse`), and `cloud_cbcs.py bundle` refuses while any linked title is unfetched. Before rerunning
-  `registry.py` on the fuller biographies, review the 217 unconfirmed biography team-seasons they add. Build a bundle
+  `wiki_seasons.py parse`), and `cloud_cbcs.py bundle` refuses while any linked title is unfetched. The 217
+  unconfirmed team-seasons the fuller biographies add were reviewed and shipped with the Dec 21, 2026 rebuild (30
+  coaches at 30 programs, each run inside his own biography's head stint and between the right neighbours). Build a bundle
   from a CBCS_OUT whose `bundles/` are cbcs-bundles' own: the Mac's `out/cbcs/bundles` are Dec 3's, from before the
   sec_poss fix.
+- **A rebuild can change a coach's id.** The id is his article's title, so a program page that starts to link him gives
+  him a new one. `registry.py` compares with the registry.json it is about to replace and writes `renamed`, which
+  `load()` adds to its own moves: the old address and the stored bundles follow. So rebuild over a copy of the live
+  bundle's registry.json, never an empty folder. After a rebuild, compare every team-season's coach and record with the
+  live build's before pushing: the Dec 21 one would have cost Norm Roberts his 4-0 and Murry Bartow his 10-10.
 - **A coach a program's list names without a link is joined at `load()`** (B125, Dec 2026). The plain row gets the
   name's own id with the team's (`pat-skerry-119`); `plain_moves` joins it to the one linked coach of that name at the
   team when they never share a season and its seasons sit within `PLAIN_GAP` (2) of his, or inside a head stint at the

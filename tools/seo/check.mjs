@@ -75,8 +75,12 @@ test('the "What is X?" panel is on each tool, once, between the landing screen a
     const body = html.search(/<body[\s>]/i)
     const home = html.indexOf('id="home"', body)
     const panel = html.indexOf('<section class="wce-about')
-    const wrap = html.indexOf('<div class="wrap"', body)
+    const wrap = html.indexOf('<div class="wrap"', home)
     assert.ok(home > body && panel > home && wrap > panel, `${file}: the panel is not between the landing screen and the tool. The page's layout has changed: see brandTool() in seo-build.mjs`)
+
+    // Never inside the page's header, its footer or the part it redraws, where it would be cut off or wiped.
+    const inside = (open, close) => { const from = html.lastIndexOf(open, panel); return from > body && html.indexOf(close, from) > panel }
+    assert.ok(!inside('<header', '</header>') && !inside('<footer', '</footer>') && !inside('id="view"', '</div>'), `${file}: the panel is inside the header, the footer or the view`)
 
     const section = html.slice(panel, html.indexOf('</section>', panel))
     const words = text(section)
@@ -91,9 +95,14 @@ test('the "What is X?" panel is on each tool, once, between the landing screen a
 
     // The panel is only for the landing screen. Each tool marks that screen with one of these
     // classes on <body>; if a tool stops using it, the panel would never show.
-    assert.match(html, /<body class="(home-open|view-home)"/, `${file}: the landing screen is no longer marked on <body>`)
+    const marked = html.match(/<body class="(home-open|view-home)"/)
+    assert.ok(marked, `${file}: the landing screen is no longer marked on <body>`)
+    // and the page takes the mark off when a reader leaves that screen, or the panel sits under every player
+    const src = read(PUBLIC, file)
+    assert.ok(new RegExp(`classList\\.(remove|toggle)\\('${marked[1]}'`).test(src) || /document\.body\.className\s*=/.test(src), `${file}: nothing takes ${marked[1]} off <body>`)
     // Nothing in public/ is edited: the nightly data pipelines rewrite those files.
-    assert.ok(!read(PUBLIC, file).includes('wce-about'), `${file}: the panel was written into public/`)
+    // (a page may style the panel, as CFB Savant's does; it may not carry one)
+    assert.ok(!src.includes(ABOUT_MARK) && !/(class|id)="wce-about/.test(src), `${file}: the panel was written into public/`)
   }
 })
 
@@ -119,8 +128,30 @@ test('the homepage has its own HTML, and unknown URLs get the bare shell', () =>
   assert.ok(spa.includes('<div id="root"></div>'), 'spa.html should be the untouched shell')
   assert.ok(!spa.includes('rel="canonical"') && !spa.includes('wce-fb') && !spa.includes('ld+json'), 'spa.html carries something that belongs to one page')
   const last = vercel.rewrites.at(-1)
-  assert.deepEqual(last, { source: '/((?!api/).*)', destination: '/spa.html' }, 'vercel.json: the catch-all must serve /spa.html. If it serves /index.html again, every unknown URL shows the homepage’s text and canonical')
+  assert.deepEqual(last, { source: '/((?!api/|\\.well-known/).*)', destination: '/spa.html' }, 'vercel.json: the catch-all must serve /spa.html. If it serves /index.html again, every unknown URL shows the homepage’s text and canonical')
+  // /api and /.well-known are left out of it (B352): an unknown address there is a 404. A page there told Claude the
+  // connector had a sign-in service, and connecting failed (PR 64).
+  const caught = new RegExp(`^${last.source}$`)
+  for (const u of ['/', '/articles/none', '/nba-savant', '/well-known', '/player/1']) assert.ok(caught.test(u), `${u} falls to the shell`)
+  for (const u of ['/api/none', '/.well-known/oauth-protected-resource', '/.well-known/oauth-authorization-server']) assert.ok(!caught.test(u), `${u} must be a 404, not a page`)
   assert.match(read(dist, '404.html'), /<meta name="robots" content="noindex" \/>/)
+})
+
+test('every Savant page is in the product list, and no tool lists itself (B247)', () => {
+  // By address, from the map of every tool page (CLEAN), so a new one cannot be left out.
+  const list = graph(read(dist, 'index.html')).find((n) => n['@type'] === 'ItemList').itemListElement
+  for (const [file, c] of Object.entries(CLEAN)) {
+    assert.ok(PRODUCTS.some((p) => p.href === c.path), `${file}: ${c.path} is missing from PRODUCTS`)
+    assert.ok(list.some((i) => i.url === SITE + c.path), `${c.path} is missing from the homepage's structured list`)
+  }
+  assert.ok(list.some((i) => i.url === `${SITE}/dynasty`), 'the Dynasty Exchange is missing from the homepage\'s structured list')
+  assert.deepEqual(list.map((i) => i.position), list.map((_, i) => i + 1), 'the list is not numbered from 1')
+  for (const file of Object.keys(TOOLS)) {
+    const html = read(dist, file)
+    const more = html.slice(html.indexOf('<ul class="wce-about-more">'), html.indexOf('</section>', html.indexOf('<ul class="wce-about-more">')))
+    assert.ok(more.includes('More from WCE'), `${file}: no "More from WCE" list`)
+    assert.ok(!more.includes(`href="${CLEAN[file].path}"`), `${file}: its "More from WCE" list links to itself`)
+  }
 })
 
 test('every static page arrives with text, and its tags match what the page sets once it runs', () => {
@@ -142,6 +173,22 @@ test('every static page arrives with text, and its tags match what the page sets
   const dyn = read(dist, 'dynasty', 'index.html')
   assert.ok(graph(dyn).some((n) => n['@type'] === 'WebApplication' && n.name === 'Dynasty Exchange'), '/dynasty: structured data')
   assert.ok(PAGES.find((p) => p.path === '/dynasty').title.startsWith('Dynasty Exchange'), '/dynasty: the title must lead with the name')
+})
+
+test('the site says how many Flappy Hoops cities there are, and the game agrees (B246)', () => {
+  // The game's own "every city" line: "EVERY CITY · 30 OF 30", read out as "All thirty worlds finished".
+  const game = read(PUBLIC, 'flappy-hoops', 'index.html')
+  const n = Number((game.match(/EVERY CITY · (\d+) OF \1\b/) || [])[1])
+  const word = (game.match(/aria-label="All ([a-z-]+) worlds finished"/) || [])[1]
+  assert.ok(n > 0 && word, 'the game no longer says how many cities it has')
+  const said = [
+    ['src/components/Gateway.jsx', `${word} NBA cities, nine holes in each`],
+    ['src/pages/Home.jsx', `Flappy Hoops: ${n} cities`],
+    ['scripts/lib/seo-content.mjs', `${word} NBA cities, nine holes in each`],
+    ['scripts/lib/seo-build.mjs', `${word} cities, nine holes each`],
+    ['src/pages/FlappyHoops.jsx', `${word} cities`],
+  ]
+  for (const [file, words] of said) assert.ok(read(ROOT, file).toLowerCase().includes(words.toLowerCase()), `${file} should say "${words}"`)
 })
 
 test('an article arrives with its text', () => {

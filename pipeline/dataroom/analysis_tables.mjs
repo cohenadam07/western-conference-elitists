@@ -187,6 +187,10 @@ function readCbbStats(season) {
   const rows = []
   for (const [key, v] of Object.entries(d.values || {})) {
     const st = reg[key] || {}
+    // Before a stat's first season the page file still carries a 0 for every player, and the page hides it (registry
+    // `start`). Until Dec 2026 those 0s became rows here: 52,288 of them, every player of 2009-10 to 2021-22 at 0.0
+    // unassisted makes, in a table whose note says a stat with no row was not tracked (B398).
+    if (st.start && season < st.start) continue
     const smp = st.sample && d.samples ? d.samples[st.sample] : null
     for (let i = 0; i < d.players.length; i++) {
       const raw = num((v.r || [])[i]), adj = num((v.a || [])[i])
@@ -223,7 +227,7 @@ const GAME_ID = 'The id nba.player_games and nba.shots use for this game: the NB
 export const MORE = (start) => ({
   'nba.games': {
     row: 'game (both ids, game type, teams, score)',
-    note: 'One row per NBA game, 1996-97 on, from NBA Coaching Savant\'s team-games. It joins the tables that carry the NBA\'s game id (nba.player_games and nba.shots in finished seasons) to the ones that carry ESPN\'s (the coaching tables\' gid), and carries the game type the stint tables lack: type is RS (regular season), PO (playoffs) or PI (play-in). Join nba.player_games or nba.shots on season and game_id; join the coaching tables on season and gid (2002-03 on) or nba_gid. Play-in games have no nba_gid. gid is null before 2002-03.',
+    note: 'One row per NBA game, 1996-97 on, from NBA Coaching Savant\'s team-games. It joins the tables that carry the NBA\'s game id (nba.player_games and nba.shots in finished seasons) to the ones that carry ESPN\'s (the coaching tables\' gid), and carries the game type the stint tables lack: type is RS (regular season), PO (playoffs) or PI (play-in). Join nba.player_games or nba.shots on season and game_id; join the coaching tables on season and gid (2002-03 on) or nba_gid. Play-in games carry nba_gid from 2019-20, the first play-in, on. gid is null before 2002-03.',
     sort: ['date', 'home'],
     seasons: async () => seasonsIn(`${BCS}/games`),
     read: async (season) => readGames(season),

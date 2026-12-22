@@ -26584,21 +26584,21 @@
    "nba_id": 1629018,
    "id_matched_by": "season roster (namematch)",
    "br_id": "trentga02",
-   "guaranteed_remaining": 64000000,
+   "guaranteed_remaining": 15200000,
    "how_signed": null,
    "espn_id": "4277843",
    "team": "MIL",
    "type": "veteran",
    "type_basis": "Basketball-Reference note",
    "date_signed": "2026-07-15",
-   "years": 4,
-   "total_value_reported": 64000000,
+   "years": 1,
+   "total_value_reported": 15200000,
    "sign_and_trade": false,
    "events": [
     {
      "kind": "contract",
-     "years": 4,
-     "total_reported": 64000000,
+     "years": 1,
+     "total_reported": 15200000,
      "date": "2026-07-15",
      "sign_and_trade": false
     }
@@ -26626,78 +26626,24 @@
      "as_of": "2026-12-21",
      "figure_basis": "Basketball-Reference team list",
      "tax_figure": 15200000
-    },
-    {
-     "season": "2027-28",
-     "team": "MIL",
-     "cap_hit": 16400000,
-     "cash": null,
-     "option": null,
-     "guarantee": null,
-     "dead_money": false,
-     "two_way": false,
-     "verification": "reported",
-     "marker": null,
-     "sources": [
-      {
-       "source": "Basketball-Reference",
-       "value": 16400000,
-       "url": "https://www.basketball-reference.com/contracts/MIL.html"
-      }
-     ],
-     "detail": {},
-     "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 16400000
-    },
-    {
-     "season": "2028-29",
-     "team": "MIL",
-     "cap_hit": 16400000,
-     "cash": null,
-     "option": null,
-     "guarantee": null,
-     "dead_money": false,
-     "two_way": false,
-     "verification": "reported",
-     "marker": null,
-     "sources": [
-      {
-       "source": "Basketball-Reference",
-       "value": 16400000,
-       "url": "https://www.basketball-reference.com/contracts/MIL.html"
-      }
-     ],
-     "detail": {},
-     "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 16400000
-    },
-    {
-     "season": "2029-30",
-     "team": "MIL",
-     "cap_hit": 16000000,
-     "cash": null,
-     "option": null,
-     "guarantee": null,
-     "dead_money": false,
-     "two_way": false,
-     "verification": "reported",
-     "marker": null,
-     "sources": [
-      {
-       "source": "Basketball-Reference",
-       "value": 16000000,
-       "url": "https://www.basketball-reference.com/contracts/MIL.html"
-      }
-     ],
-     "detail": {},
-     "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 16000000
     }
    ],
-   "contract_check": null
+   "contract_check": null,
+   "ruling": {
+    "ruled": "2026-12-19",
+    "short": "The NBA ruled on Dec 19, 2026 that the Bucks got around the salary cap with his four-year, $64,000,000 contract, and cut it to this season. He is a free agent next summer. The three later seasons still count on Milwaukee's cap",
+    "url": "https://www.hoopsrumors.com/2026/12/bucks-found-guilty-of-salary-cap-circumvention.html",
+    "sources": [
+     "https://www.hoopsrumors.com/2026/12/bucks-found-guilty-of-salary-cap-circumvention.html",
+     "https://www.espn.com/nba/story/_/id/50832043/sources-nba-finds-bucks-guilty-salary-cap-circumvention"
+    ],
+    "original": {
+     "years": 4,
+     "total": 64000000
+    },
+    "no_trade": true,
+    "no_return": true
+   }
   },
   {
    "player": "Caris LeVert",
@@ -49346,6 +49292,118 @@
        }
       },
       "note": "the guaranteed money left when he was waived"
+     }
+    }
+   ]
+  },
+  {
+   "player": "Gary Trent Jr.",
+   "nba_id": 1629018,
+   "id_matched_by": "season roster (namematch)",
+   "br_id": "trentga02",
+   "espn_id": "4277843",
+   "team": "MIL",
+   "type": "dead money",
+   "type_basis": "league ruling",
+   "date_signed": null,
+   "years": null,
+   "sign_and_trade": false,
+   "how_signed": null,
+   "total_value_reported": null,
+   "guaranteed_remaining": 48800000,
+   "events": [
+    {
+     "kind": "voided",
+     "date": "2026-12-19"
+    }
+   ],
+   "contract_check": null,
+   "seasons": [
+    {
+     "season": "2027-28",
+     "team": "MIL",
+     "cap_hit": 16400000,
+     "cash": null,
+     "option": null,
+     "guarantee": null,
+     "dead_money": true,
+     "two_way": false,
+     "verification": "reported",
+     "marker": null,
+     "sources": [
+      {
+       "source": "Basketball-Reference",
+       "value": 16400000,
+       "url": "https://www.basketball-reference.com/contracts/MIL.html"
+      }
+     ],
+     "as_of": "2026-12-21",
+     "figure_basis": "Basketball-Reference team list, 2026-12-21 (the original contract's salaries, which add up to its reported $64,000,000)",
+     "tax_figure": 16400000,
+     "detail": {
+      "ruling": {
+       "ruled": "2026-12-19",
+       "url": "https://www.hoopsrumors.com/2026/12/bucks-found-guilty-of-salary-cap-circumvention.html"
+      },
+      "note": "the NBA struck these seasons from his contract on Dec 19, 2026: he isn't under contract, and they still count on Milwaukee's cap"
+     }
+    },
+    {
+     "season": "2028-29",
+     "team": "MIL",
+     "cap_hit": 16400000,
+     "cash": null,
+     "option": null,
+     "guarantee": null,
+     "dead_money": true,
+     "two_way": false,
+     "verification": "reported",
+     "marker": null,
+     "sources": [
+      {
+       "source": "Basketball-Reference",
+       "value": 16400000,
+       "url": "https://www.basketball-reference.com/contracts/MIL.html"
+      }
+     ],
+     "as_of": "2026-12-21",
+     "figure_basis": "Basketball-Reference team list, 2026-12-21 (the original contract's salaries, which add up to its reported $64,000,000)",
+     "tax_figure": 16400000,
+     "detail": {
+      "ruling": {
+       "ruled": "2026-12-19",
+       "url": "https://www.hoopsrumors.com/2026/12/bucks-found-guilty-of-salary-cap-circumvention.html"
+      },
+      "note": "the NBA struck these seasons from his contract on Dec 19, 2026: he isn't under contract, and they still count on Milwaukee's cap"
+     }
+    },
+    {
+     "season": "2029-30",
+     "team": "MIL",
+     "cap_hit": 16000000,
+     "cash": null,
+     "option": null,
+     "guarantee": null,
+     "dead_money": true,
+     "two_way": false,
+     "verification": "reported",
+     "marker": null,
+     "sources": [
+      {
+       "source": "Basketball-Reference",
+       "value": 16000000,
+       "url": "https://www.basketball-reference.com/contracts/MIL.html"
+      }
+     ],
+     "as_of": "2026-12-21",
+     "figure_basis": "Basketball-Reference team list, 2026-12-21 (the original contract's salaries, which add up to its reported $64,000,000)",
+     "tax_figure": 16000000,
+     "detail": {
+      "ruling": {
+       "ruled": "2026-12-19",
+       "url": "https://www.hoopsrumors.com/2026/12/bucks-found-guilty-of-salary-cap-circumvention.html"
+      },
+      "note": "the NBA struck these seasons from his contract on Dec 19, 2026: he isn't under contract, and they still count on Milwaukee's cap"
      }
     }
    ]
