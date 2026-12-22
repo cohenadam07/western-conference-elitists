@@ -21,10 +21,10 @@ College Football Savant's push trigger is on its own branch (`college-football-s
 Runs then chain:
 
 - A successful Basketball Savant run starts an NBA GM Savant run (`workflow_run`, the light mode).
-- Most product runs that commit data start a Deploy batch look (`workflow_run`). Three do not: NBA GM Savant cloud
-  refresh, International Savant cloud refresh and NBA GM Savant model refit. They are not in Deploy batch's list,
-  and they push with their `GITHUB_TOKEN`, so their commits wait for the running watcher's next look (every 5
-  minutes) or the hourly cron at :23.
+- Most product runs that commit data start a Deploy batch look (`workflow_run`). Four do not: NBA GM Savant cloud
+  refresh, International Savant cloud refresh, NBA GM Savant model refit and NBA salary check. They are not in Deploy
+  batch's list, and they push with their `GITHUB_TOKEN`, so their commits wait for the running watcher's next look
+  (every 5 minutes) or the hourly cron at :23. The salary check's commit is a report no page reads.
 
 What follows from this:
 
