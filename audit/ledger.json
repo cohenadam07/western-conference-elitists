@@ -770,20 +770,23 @@
     },
     {
      "id": "NBA play-type shares: players and teams (NBA Savant, nba_player_splits, NBA Coaching Savant)",
-     "definition": "a play type's possessions over all of the player's (or team's) possessions. The NBA's POSS_PCT is used when it is there; a 0 beside real possessions is a missing share and is computed from the possessions. A traded player's share is over his possessions for every team; where a team's table leaves out a type he must have run, that type's share is not available",
+     "definition": "a play type's possessions over all of the player's (or team's) possessions. The NBA's POSS_PCT is used when it is there; a 0 beside real possessions is a missing share and is computed from the possessions. A traded player's share is over his possessions for every team; where a team's table leaves out a type he must have run, that type's share is not available. In the season in progress the card names the games the panel covers when it is more than 3 behind his box scores (the NBA adds a traded man's new team late)",
      "covers": "2015-16 on",
      "inputs": "the NBA's Synergy play-type tables (POSS, POSS_PCT), one row per player per team per type",
      "second_calc": "cloud_refresh.shares_gate and tests_b214.py work the shares out again from the raw rows",
      "totals": "a team's eleven shares add to 100 within 1.5 points, a player's to no more than 105",
-     "cases": "pipeline/basketball/tests_b214.py: Golden State and Milwaukee 2026-27 pick-and-roll handler (0.0% as published; 15.6% and 17.8%), Luka Doncic 2024-25 (48.8% as published, 33.6%)",
+     "cases": "pipeline/basketball/tests_b214.py: Golden State and Milwaukee 2026-27 pick-and-roll handler (0.0% as published; 15.6% and 17.8%), Luka Doncic 2024-25 (48.8% as published, 33.6%); tests_b322.py: Dejounte Murray through Dec 20 2026, 9 games with NOP and none of his 6 with PHX",
      "outside": "the NBA's own POSS_PCT on every row that has one, equal within its rounding",
      "gate": "cloud_refresh.shares_gate: shares that do not add up, or a 0 beside real possessions, turn the run and /control red (the refresh still publishes)",
      "checks": [
-      "pipeline/basketball/tests_b214.py"
+      "pipeline/basketball/tests_b214.py",
+      "pipeline/basketball/tests_b322.py",
+      "tools/bug-squash/b322_page.mjs"
      ],
      "bugs": [
       "B214",
-      "B217"
+      "B217",
+      "B322"
      ]
     },
     {
@@ -923,6 +926,41 @@
    "bugs": [
     "B342",
     "B343"
+   ]
+  },
+  {
+   "id": "NBA Savant years in the league and age (card's Year N, exp, age), season in progress",
+   "definition": "Year N: the number of the NBA season he is in, a rookie's being 1. It follows from his finished seasons' cards (last season's number plus the years between); for a man with none, from ESPN's experience, where 0 is a rookie and 2 a second-year man. Age: on February 1 of the season, from his birthdate; ESPN's roster first, then his last card. Not known is blank, never 0",
+   "covers": "the season in progress, everyone with a card",
+   "inputs": "ESPN's team rosters; public/savant-data.json (finished seasons)",
+   "second_calc": "Dec 22 2026: both rules on the day's rosters changed 95 of 501 live cards; none of the 437 men with a finished season then differs from his last card plus the years between (93 did)",
+   "totals": "in the finished seasons Year N rises by exactly the years between two cards, 11,710 of 11,710 times",
+   "cases": "pipeline/basketball/tests_b259.py: Kon Knueppel Year 2 (3 as published), Mike Conley 20 (21), Tacko Fall 8 (5), Mason Plumlee Year 14 and 36.9 (blank and 0)",
+   "outside": "ESPN's rosters, Dec 22 2026",
+   "gate": "cloud_refresh.cards_gate: a card that does not follow from last season's, or an age of 0 or missing where we have his birthdate, turns the run and /control red (the refresh still publishes)",
+   "checks": [
+    "pipeline/basketball/tests_b259.py"
+   ],
+   "bugs": [
+    "B259",
+    "B260"
+   ]
+  },
+  {
+   "id": "NBA fantasy positions (Fantasy tab filter, nba_fantasy_rankings position)",
+   "definition": "the position on his card: this season's, else his newest season's (Guard, Wing, Forward or Center); for a man with no card yet, the NBA's listing, which has no Forward. A newcomer's starting rates are still picked by the NBA's listing, as before",
+   "covers": "every projected player, season in progress",
+   "inputs": "out/current.json of the same refresh, public/savant-data.json and savant-current.json, the player index",
+   "second_calc": "cloud_refresh.fantasy_gate compares each man's position with his card's in the published file",
+   "totals": "no group is empty. Before, Dec 22 2026: 245 guards, 182 wings, 105 centers, no forwards, and 162 of 532 men with another position than their card",
+   "cases": "pipeline/basketball/tests_b259.py (Fantasy): Giannis a Forward, a rookie's rates unchanged",
+   "outside": "none: the labels are ours",
+   "gate": "cloud_refresh.fantasy_gate: an empty group or a man whose position is not his card's turns the run and /control red (the refresh still publishes)",
+   "checks": [
+    "pipeline/basketball/tests_b259.py"
+   ],
+   "bugs": [
+    "B261"
    ]
   },
     {

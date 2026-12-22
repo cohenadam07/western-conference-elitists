@@ -6607,6 +6607,13 @@ function rcBounds(vals){
   if(lo>0&&lo<(hi-lo)*0.6) lo=0;                    // let volume-ish stats sit on zero
   return [lo,hi];
 }
+/* Why there is no month chart. The files are built once a season is over (savant_months.py) and start in 2011-12. */
+const MONTHS_FROM='2011-12';
+function rcNoMonths(name,season,live){
+  if(season===live) return 'Month charts are not built yet for '+season+', the season in progress. Finished seasons since '+MONTHS_FROM+' have them.';
+  if(season<MONTHS_FROM) return 'Month charts start in '+MONTHS_FROM+'.';
+  return 'No month-by-month data for '+name+' in '+season+'.';
+}
 function rcRender(host,key){
   const m=metricBy(key)||{unit:'num1',label:key};
   const monthly=MONTHLY_KEYS.has(key);
@@ -6628,7 +6635,7 @@ function rcRender(host,key){
   if(loading){ host.innerHTML=head+'<div class="rc-empty">Loading monthly splits…</div>'; return; }
   if(!pts||pts.length<2){
     host.innerHTML=head+'<div class="rc-empty">'
-      +(isMonth?'No month-by-month data for '+cur.name+' in '+curSeason+'.'
+      +(isMonth?rcNoMonths(cur.name,curSeason,DATA.current&&DATA.current.season)
                :'Only one season of this stat — nothing to plot yet.')+'</div>';
     return;
   }
@@ -7086,6 +7093,17 @@ document.addEventListener('click',function(e){
   PTX_MORE=!PTX_MORE; try{ localStorage.setItem('sv-ptx',PTX_MORE?'1':'0'); }catch(err){}
   renderPlayTypes(); const nb=document.querySelector('.ptx-btn'); if(nb) nb.focus();
 });
+/* B322: the games the play-type table covers, when it is more than short_games behind his box scores. p.ptg is
+   [[team, games in the table, games he played], ...] (extras_engine.playtype_games). */
+function ptGamesNote(g,most){
+  if(!g||most==null) return '';
+  const gm=function(n){ return n+(n===1?' game':' games'); }, sum=function(i){ return g.reduce(function(a,t){return a+t[i];},0); };
+  if(sum(2)-sum(1)<=most) return '';
+  const got=g.filter(function(t){return t[1]>0;}), none=g.filter(function(t){return !t[1]&&t[2];});
+  if(!none.length||!got.length) return 'Play types cover '+sum(1)+' of his '+gm(sum(2))+'; the NBA has not added the rest yet.';
+  return 'Play types cover his '+got.map(function(t){return gm(t[1])+' with '+t[0];}).join(' and ')
+    +'; the NBA has not added his '+none.map(function(t){return t[2]+' '+t[0];}).join(' and ')+(none.length===1&&none[0][2]===1?' game':' games')+' yet.';
+}
 function renderPlayTypes(){
   const el=document.getElementById('ptype'); if(!el) return;
   const pt=cur&&cur.pt;
@@ -7110,6 +7128,7 @@ function renderPlayTypes(){
   const cap=meta
     ?'How his offense is built, from Synergy tracking &middot; '+curSeason+'. Percentile is ours, against the players with '+meta.sample_flag+'+ possessions of that play type &mdash; league-wide, not by position. Under '+meta.sample_flag+' possessions the number stands on its own, with no percentile.'
     :'How his offense is built, from Synergy tracking &middot; '+curSeason+'. Percentile is the NBA&rsquo;s, against every player who ran that play type.';
+  const short=meta?ptGamesNote(cur.ptg,meta.short_games):'';
   /* More columns (the October 2026 additions, savant-ext/panels): how each play type ends. */
   const ptx=(extPanelsOf(cur.id,curSeason)||{}).ptx||null, more=!!(ptx&&PTX_MORE);
   const xcols=function(k){ const x=ptx&&ptx[k];
@@ -7118,6 +7137,7 @@ function renderPlayTypes(){
   el.innerHTML='<h2 class="col-h panel-h" data-k="pt" title="Click for what this is and how it’s calculated">Play types</h2>'
     +(ptx?'<button type="button" class="ptx-btn" aria-pressed="'+more+'">'+(more?'Fewer columns':'More columns')+'</button>':'')
     +'<div class="guard-cap">'+cap+'</div>'
+    +(short?'<div class="pt-note">'+short+'</div>':'')
     +'<div class="'+(more?'ptx-wrap':'')+'"><table class="pt-table"><tr><th>Play type</th><th>Share</th><th>Pts / poss</th><th>Percentile</th><th>Poss</th>'
     +(more?'<th title="Effective FG%">eFG%</th><th title="Share of possessions that scored">Scored</th><th title="Share that ended in a turnover">TOV</th><th title="Share that drew free throws">FT</th><th title="Share that drew a shooting foul">Shoot. foul</th><th title="Share that ended in an and-one">And-1</th>':'')+'</tr>'
     +rows.map(function(r){
