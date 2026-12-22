@@ -811,7 +811,7 @@ export function buildFootballApi({ data, current = null, html, through = null, c
           for (let a = ss.length - 1; a >= 0; a--) { const cv = (rowAt[ss[a]].m || {})[key]; if (!miss(cv)) { out.m[key] = cv; break } }
           continue
         }
-        let acc = 0, wt = 0, n = 0, lo = null
+        let acc = 0, wt = 0, dn = 0, n = 0, lo = null
         const seen = []
         for (const s of ss) {
           const r = rowAt[s]
@@ -820,15 +820,15 @@ export function buildFootballApi({ data, current = null, html, through = null, c
           if (miss(v)) continue
           if (C.sum[key]) { acc += v; n++; seen.push(s); continue }
           if (C.max[key]) { if (lo == null || (mt.lower ? v < lo : v > lo)) lo = v; n++; seen.push(s); continue }
-          const w = (r.d || {})[mt.den]
+          const w = (r.d || {})[mt.wden || mt.den]
           if (miss(w) || w <= 0) continue
-          acc += v * w; wt += w; n++; seen.push(s)
+          acc += v * w; wt += w; dn += r.d[mt.den] || 0; n++; seen.push(s)
         }
         if (!n) continue
         let val
         if (C.sum[key]) val = acc
         else if (C.max[key]) val = lo
-        else if (wt > 0) { val = acc / wt; out.dw[key] = wt }
+        else if (wt > 0) { val = acc / wt; out.dw[key] = dn }
         else continue
         out.m[key] = val
         out.cov[key] = [n, seen[0], seen[seen.length - 1]]

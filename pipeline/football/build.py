@@ -1365,6 +1365,7 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
                       if x.strip().isdigit() and int(x) >= 50)
         if made50 + miss50:
             m['fg50'] = made50 / (made50 + miss50) * 100.0
+            d['fga50'] = made50 + miss50      # what a career or a window weighs it by (B268)
         if under:
             m['fgoe'] = over / under
     pa_ = num(r.get('pt_att'), 0) or 0

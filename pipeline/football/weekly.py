@@ -512,7 +512,7 @@ def join(rows):
         elif key in FORM_MAX:
             out[key] = max(v for v, _ in have)
         else:
-            den = meta['den']
+            den = meta.get('wden') or meta['den']
             acc = wt = 0.0
             for m, d in rows:
                 w = d.get(den) or 0.0

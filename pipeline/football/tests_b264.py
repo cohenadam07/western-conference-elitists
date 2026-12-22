@@ -141,7 +141,16 @@ class LongKicks(unittest.TestCase):
         """B267"""
         m, d = card('K', **self.ROW)
         self.assertAlmostEqual(m['fg50'], 50.0, places=3)          # 2 of 4, the blocked 58 among them
+        self.assertEqual(d['fga50'], 4)
         self.assertAlmostEqual(m['fgoe'], (7 - 8 * 0.7) / 8, places=3)       # over expected still leaves blocks out
+
+    def test_a_window_weighs_it_by_long_tries(self):
+        """B268"""
+        import metrics as M
+        row = next(m for m in M.METRICS if m['key'] == 'fg50')
+        self.assertEqual((row['den'], row['thr'], row['wden']), ('fga', 40, 'fga50'))
+        self.assertIn('fga50', M.DENOMS)
+
 
 class MovedClubs(unittest.TestCase):
     """B266: OAK, SD and STL in the schedule are LV, LAC and LA in the play-by-play."""

@@ -2084,7 +2084,7 @@ function careerRow(id){
       }
       continue;
     }
-    var acc=0, wt=0, n=0, lo=null, hi=null, seen=[];
+    var acc=0, wt=0, dn=0, n=0, lo=null, hi=null, seen=[];
     for(var j=0;j<ss.length;j++){
       var s=ss[j], r=e.rows[s];
       if(!r) continue;
@@ -2096,15 +2096,17 @@ function careerRow(id){
         if(lo==null||(m.lower?v<lo:v>lo)) lo=v;
         n++; seen.push(s); continue;
       }
-      var w=(r.d||{})[m.den];
+      /* a rate made of part of his sample is weighed by that part: 50+ yard FG% by his long
+         tries, not by all his kicks (B268). What makes it settled is still m.den. */
+      var w=(r.d||{})[m.wden||m.den];
       if(miss(w)||w<=0) continue;                  // no weight, no vote
-      acc+=v*w; wt+=w; n++; seen.push(s);
+      acc+=v*w; wt+=w; dn+=r.d[m.den]||0; n++; seen.push(s);
     }
     if(!n) continue;
     var val;
     if(CAREER_SUM[key]) val=acc;
     else if(CAREER_MAX[key]) val=lo;
-    else if(wt>0){ val=acc/wt; out.dw[key]=wt; }
+    else if(wt>0){ val=acc/wt; out.dw[key]=dn; }
     else continue;
     out.m[key]=val;
     out.cov[key]=[n, seen[0], seen[seen.length-1]];

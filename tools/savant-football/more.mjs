@@ -502,6 +502,20 @@ test('B274: a career lists every club a man played for, the ones he left mid-sea
   assert.ok(split > 1000, `only ${split} split seasons on file`)
 })
 
+test('B268: a career 50+ yard FG% is weighed by long tries, and settled by all of them', () => {
+  // two made-up seasons of one kicker: 1 for 1 from long range on 40 tries, then 5 for 9 on 20
+  const cfg = JSON.parse(JSON.stringify(readJson('football-savant-current.json').cfg || readJson('football-savant-data.json').cfg))
+  cfg.metrics.find((m) => m.key === 'fg50').wden = 'fga50'
+  const row = (m, d) => ({ id: '00-made-up', name: 'Made Up', team: 'GB', pos: 'K', rawpos: 'K', qualified: true, m, d })
+  const arch = { seasons: ['2023', '2024'], generated: '2026-01-01', cfg, awards: {}, data: {
+    2023: { players: [row({ fg50: 100, fgpct: 90 }, { g: 17, fga: 40, fga50: 1 })] },
+    2024: { players: [row({ fg50: 5 / 9 * 100, fgpct: 60 }, { g: 17, fga: 20, fga50: 9 })] } } }
+  const c = loadPage(arch, null).career('00-made-up')
+  assert.ok(Math.abs(c.m.fg50 - 60) < 1e-9, `6 of 10 from long range reads ${c.m.fg50}`)
+  assert.ok(Math.abs(c.m.fgpct - 80) < 1e-9)
+  assert.equal(c.dw.fg50, 60)                     // ranked on the same 40 tries of any length as before
+})
+
 test('B328: a supplemental-draft pick does not read as a first pick', () => {
   load()
   const byId = {}

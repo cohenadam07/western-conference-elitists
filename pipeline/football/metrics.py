@@ -14,6 +14,8 @@ One row per bar the tool can draw. Read the fields as:
   tier   era gate: the metric is hidden in seasons that never tracked it
   den    which denominator governs its sample size (see DENOMS)
   thr    how much of that denominator before the number stops wobbling
+  wden   what seasons are weighed by when they are added into a career or a window, where that
+         is not `den`. 50+ yard FG% qualifies on all his kicks and is made only of his long ones.
   pos    which positional cohorts the row applies to
   est    'live' when the row is an estimate while a season is being played and a true count
          once it is over (see extras.py: the participation file posts in February). The
@@ -75,7 +77,7 @@ DENOMS.update({
     'opsnap': 'pass-play snaps', 'dpsnap': 'pass-play snaps', 'drsnap': 'run-play snaps',
     'rtk': 'run tackles', 'ptk': 'tackles after a catch', 'skn': 'sacks',
     'kr': 'kick returns', 'pr': 'punt returns', 'retn': 'returns', 'ko': 'kickoffs',
-    'fgaout': 'outdoor field goal attempts', 'gaprun': 'runs to his gap',
+    'fgaout': 'outdoor field goal attempts', 'fga50': '50+ yard field goal attempts', 'gaprun': 'runs to his gap',
 })
 
 SKILL = ['QB', 'RB', 'WR', 'TE']
@@ -93,7 +95,7 @@ ALL = ['QB', 'RB', 'WR', 'TE', 'OL', 'OT', 'OG', 'OC',
        'ED', 'DI', 'LB', 'CB', 'S', 'K', 'P']
 
 
-def M(key, label, grp, sub, layer, unit, pos, tier=1, den='g', thr=0, lower=False, est=None):
+def M(key, label, grp, sub, layer, unit, pos, tier=1, den='g', thr=0, lower=False, est=None, wden=None):
     # `exp` (explain.py) is the single source of truth for a metric's prose: what it is,
     # why it matters, and the formula. There is deliberately no second caveat field —
     # anything worth saying belongs in the explanation a reader actually opens.
@@ -102,6 +104,8 @@ def M(key, label, grp, sub, layer, unit, pos, tier=1, den='g', thr=0, lower=Fals
                since=TIER_SINCE[tier], exp=EXPLAIN[key])
     if est:
         row['est'] = est
+    if wden:
+        row['wden'] = wden
     return row
 
 
@@ -433,7 +437,7 @@ METRICS = [
     # ---------------------------------------------------------------- kicking
     M('fgpct',    'Field goal %',        'kick', 'Kicking', 'output', 'pct1', ['K'], den='fga', thr=25),
     M('fgoe',     'FG over expected / att', 'kick', 'Kicking', 'expected', 'num2', ['K'], den='fga', thr=25),
-    M('fg50',     '50+ yard FG %',       'kick', 'Kicking', 'output', 'pct1', ['K'], den='fga', thr=40),
+    M('fg50',     '50+ yard FG %',       'kick', 'Kicking', 'output', 'pct1', ['K'], den='fga', thr=40, wden='fga50'),
     M('fglong',   'Longest field goal',  'kick', 'Kicking', 'context', 'num0', ['K']),
     M('fga',      'FG attempts / game',  'kick', 'Kicking', 'context', 'num1', ['K']),
     M('patpct',   'Extra point %',       'kick', 'Kicking', 'output', 'pct1', ['K'], den='g', thr=10),
