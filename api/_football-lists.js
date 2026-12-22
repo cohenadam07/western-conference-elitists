@@ -87,6 +87,8 @@ const teamName = (meta, season) => (t) => {
   return (meta.teamNames || {})[t] || t
 }
 const thrOf = (m, pos) => ((m.lowSampleBelowByPosition || {})[pos] ?? m.lowSampleBelow)
+// the numbers hold the games of a week that is still being played (B328)
+export const underWay = (file) => (file && file.weekPlaying ? ` (week ${file.weekPlaying} under way)` : '')
 const onTeam = (r, t) => r.team === t || (r.tms && r.tms.includes(t)) || (r.teams && r.teams.includes(t))
 const cell = (r, key) => (r.m && r.m[key]) || (r.xm && r.xm[key]) || null
 const isLow = (r, key) => (r.low || []).includes(key) || (r.xlow || []).includes(key)
@@ -186,7 +188,7 @@ export async function leaderboard(args) {
     return out
   })
 
-  const where = career ? 'over whole careers' : `in ${season}${live ? ` through week ${live}` : ''}${weekNote}`
+  const where = career ? 'over whole careers' : `in ${season}${live ? ` through week ${live}${underWay(file)}` : ''}${weekNote}`
   const notes = []
   notes.push(career
     ? `Careers of two seasons or more, at the position each played most, that have ${meta.careerPoolMultiple || 3} times a season's qualifying volume. A career rate is every play of his career added together; the percentile is against the other careers at the position.`
@@ -206,7 +208,7 @@ export async function leaderboard(args) {
     stat: { key: m.key, label: m.label, lower_is_better: m.lowerIsBetter, what: what || null },
     sample: win ? 'window' : useEst ? 'likely_to_settle' : strict ? 'settled' : 'everyone',
     window: win ? args.window : null,
-    in_progress: live && !career ? { through_week: live } : null,
+    in_progress: live && !career ? { through_week: live, week_under_way: file.weekPlaying || null } : null,
     total: pick.length,
     players: shown,
     notes,
@@ -296,11 +298,11 @@ async function teamBoard(args, meta) {
   const live = file.week || null
   const structured = {
     board: season, position: 'Teams', stat: { key: pick.key, label: pick.label, lower_is_better: pick.lowerIsBetter, what: null },
-    sample: 'everyone', window: null, in_progress: live ? { through_week: live } : null, total: teams.length, players: [], teams: rows,
+    sample: 'everyone', window: null, in_progress: live ? { through_week: live, week_under_way: file.weekPlaying || null } : null, total: teams.length, players: [], teams: rows,
     notes: ['Kneel-downs and spikes are left out; a scramble counts as a pass play.', 'For the schedule stats (defenses faced, offenses faced) 1st is the hardest slate.'],
     url: `${SITE}/nfl-savant`, data_as_of: day(meta.through || file.generated || meta.generated), source: SOURCE,
   }
-  const L = [`${pick.label}${pick.lowerIsBetter ? ' (lower is better)' : ''}: all ${teams.length} teams in ${season}${live ? ` through week ${live}` : ''}`]
+  const L = [`${pick.label}${pick.lowerIsBetter ? ' (lower is better)' : ''}: all ${teams.length} teams in ${season}${live ? ` through week ${live}${underWay(file)}` : ''}`]
   for (const r of rows) L.push(`${r.rank}. ${r.name} ${r.display}${r.columns.length ? `. ${r.columns.map((c) => `${c.label} ${c.display ?? 'n/a'}${c.league_rank ? ` (${ordinal(c.league_rank)})` : ''}`).join('; ')}` : ''}`)
   L.push('', ...structured.notes, '', `Page: ${structured.url}`, `Source: ${SOURCE}. Data as of ${structured.data_as_of}.`)
   return { structured, text: L.join('\n') }
@@ -366,7 +368,7 @@ export async function teamProfile({ team, season }) {
     }
   })
   const structured = {
-    team: code, name: tname(code), season: s, in_progress: live ? { through_week: live } : null,
+    team: code, name: tname(code), season: s, in_progress: live ? { through_week: live, week_under_way: file.weekPlaying || null } : null,
     record: t.rec ? { wins: t.rec[0], losses: t.rec[1], ties: t.rec[2] } : null, coach: t.coach,
     // every head coach of the season, in the order they took over, with the weeks each coached
     // (NFL Coaching Savant's own files); coach is the last of them
@@ -382,7 +384,7 @@ export async function teamProfile({ team, season }) {
     ],
     url: `${SITE}/nfl-savant#t=${code}&s=${s}`, data_as_of: day(meta.through || file.generated || meta.generated), source: SOURCE,
   }
-  const L = [`${structured.name}, ${s}${live ? ` through week ${live}` : ''}${t.rec ? `: ${t.rec[0]}-${t.rec[1]}${t.rec[2] ? `-${t.rec[2]}` : ''}` : ''}${coachWords(structured.coaches, t.coach)}.`]
+  const L = [`${structured.name}, ${s}${live ? ` through week ${live}${underWay(file)}` : ''}${t.rec ? `: ${t.rec[0]}-${t.rec[1]}${t.rec[2] ? `-${t.rec[2]}` : ''}` : ''}${coachWords(structured.coaches, t.coach)}.`]
   if (units) {
     const line = (x) => `- ${x.label}: ${x.display} (${ordinal(x.rank)} of ${x.of} teams)`
     L.push('', 'Offense:', ...units.offense.map(line), '', 'Defense:', ...units.defense.map(line), '', 'What this defense gives up:', ...units.gives_up.map(line), '', `${live ? 'Schedule so far' : 'Schedule'} (1st is the hardest):`, ...units.schedule.map(line))

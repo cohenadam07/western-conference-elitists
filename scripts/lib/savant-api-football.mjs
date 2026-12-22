@@ -301,6 +301,9 @@ export function teamCoaches(coaching = {}, alias = {}) {
   return out
 }
 
+// Taken in the first round of a supplemental draft: Steve Young, Steve Walsh, Rob Moore, Dave Brown. The page's SUPP_FIRST.
+const SUPP_FIRST = new Set(['00-0018441', '00-0017121', '00-0011601', '00-0001907'])
+
 export function buildFootballApi({ data, current = null, html, through = null, coaching = null }) {
   if (!data || !data.data || typeof data.data !== 'object') throw new Error('football-savant-data.json: expected { data, cfg }')
   const page = readPage(html)
@@ -1010,7 +1013,11 @@ export function buildFootballApi({ data, current = null, html, through = null, c
       // the depth-chart badge as the page words it: null where the page shows none
       const role = roleOf(p, page, cfg.posLabel)
       if (role) row.role = role
-      if (p.dr) row.draft = { round: p.dr, pick: p.dp ?? null, year: p.dy ?? null, team: p.dt ?? null }
+      if (p.dr) {
+        row.draft = { round: p.dr, pick: p.dp ?? null, year: p.dy ?? null, team: p.dt ?? null }
+        // a supplemental pick is numbered inside its own round: the page's isSupplemental() (B328)
+        if (SUPP_FIRST.has(p.id) || (p.dr > 1 && p.dp > 0 && p.dp <= 20)) row.draft.supplemental = true
+      }
       else if (p.udfa) row.udfa = true
       // The counts a card is built on, plus the sample behind any row that is short of its
       // line (a reader needs "40 of 60 play-action dropbacks" to quote that row honestly).

@@ -514,6 +514,10 @@ test('B328: a supplemental-draft pick does not read as a first pick', () => {
   assert.equal(text('00-0010346'), 'Rd 1 · #1')             // Peyton Manning
   const drawn = Object.values(byId).filter((p) => text(p.id).includes('supplemental')).map((p) => p.name).sort()
   assert.equal(drawn.length, 15, drawn.join(', '))
+  // and the connector's season files mark the same men
+  const marked = new Set()
+  for (const s of seasons) for (const p of Object.values(builtJson(`savant-api/football/v1/seasons/${s}.json`).players)) if (p.draft && p.draft.supplemental) marked.add(p.name)
+  assert.deepEqual([...marked].sort(), drawn)
 })
 
 test('a game log is the page\'s weekly chart: every game\'s number, its level, the bye weeks, the best and last game', async () => {
