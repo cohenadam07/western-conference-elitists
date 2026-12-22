@@ -88,6 +88,46 @@ class Matcher:
         return None, f'two men fit: {fit}' if fit else 'no name fits his seasons'
 
 
+# ---- whose salary a row is, when the list printed a name two men share (B375)
+# a man a salary list also prints under another name: Patricia Bender's lists have Hot Rod Williams as "Hot Rod Williams"
+# (1990-91, 1992-93, 1999-00) and as "John Williams" (1993-94, 1995-96 to 1998-99); Eugene Jeter is NBA.com's Pooh Jeter
+OTHER_NAMES = {'williho01': ['John Williams'], 'jetereu01': ['Pooh Jeter']}
+
+
+def _short(a, b):
+    """'Cliff Robinson' and 'Clifford Robinson': one surname, and one first name cut short (four letters or more)."""
+    a, b = words(a), words(b)
+    if len(a) < 2 or len(b) < 2 or a[1:] != b[1:]:
+        return False
+    x, y = sorted((a[0], b[0]), key=len)
+    return len(x) >= 4 and y.startswith(x)
+
+
+def namesakes_rows(rows, played, names):
+    """Rows filed under a man who never played for that team, when exactly one man of the same name played for it that
+    season and has no salary there: [(row, his Basketball-Reference id)]. A man hurt all season, or waived and still paid,
+    has played for the team in some season, or has no namesake on it, so his row stays. A first name cut short counts only
+    against another player's record, never for a row kept under a name alone.
+    played: {br id: {(season, franchise)}}; names: {br id: name}."""
+    there = defaultdict(set)
+    for b, st in played.items():
+        for k in st:
+            there[k].add(b)
+    teams = {b: {t for _, t in st} for b, st in played.items()}
+    have, out = {(r['br_id'], r['season'], r['team']) for r in rows}, []
+    for r in rows:
+        b, s, t = str(r['br_id']), r['season'], r['team']
+        if r.get('dead_money') or not r['cap_hit'] or t in teams.get(b, ()):
+            continue
+        alone, n = b.startswith('name:'), r['player'] or ''
+        his = [x for x in there[(s, t)] if x != b and (x, s, t) not in have and
+               (any(base(n) == base(m) for m in [names.get(x)] * (not alone) + OTHER_NAMES.get(x, []))
+                or (not alone and _short(n, names.get(x) or '')))]
+        if len(his) == 1:
+            out.append((r, his[0]))
+    return out
+
+
 def nba_names():
     from nba_api.stats.static import players as SP
     return [(p['id'], p['full_name']) for p in SP.get_players()]

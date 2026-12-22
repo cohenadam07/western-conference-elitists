@@ -62,6 +62,37 @@ class Names(unittest.TestCase):
         self.assertIsNone(self.find('murraro01', 'Ronald Murray', {k: v for k, v in list(s.items())[1:]}))
 
 
+class Namesakes(unittest.TestCase):
+    """A row filed under a man who never played for that team, beside a man of his name who did."""
+    # seasons and teams from Basketball-Reference's totals; figures from Patricia Bender's lists
+    PLAYED = {'willijo02': {('1991-92', 'WAS'), ('1992-93', 'LAC'), ('1993-94', 'LAC')}, 'williho01': {('1992-93', 'CLE'), ('1993-94', 'CLE'), ('1995-96', 'PHX'), ('1998-99', 'DAL')},
+              'robincl01': {('1988-89', 'PHI'), ('1991-92', 'LAL')}, 'robincl02': {('1990-91', 'POR'), ('1992-93', 'POR')},
+              'kingbe01': {('1990-91', 'WAS')}, 'kingal01': {('1991-92', 'WAS')}, 'grantga01': {('1995-96', 'NYK')}, 'grantgr01': {('1995-96', 'PHI')}}
+    NAMES = {'willijo02': 'John Williams', 'williho01': 'Hot Rod Williams', 'robincl01': 'Cliff Robinson', 'robincl02': 'Clifford Robinson',
+             'kingbe01': 'Bernard King', 'kingal01': 'Albert King', 'grantga01': 'Gary Grant', 'grantgr01': 'Greg Grant'}
+
+    def whose(self, *rows, **more):
+        rows = [{'br_id': b, 'player': n, 'season': s, 'team': t, 'cap_hit': v, **more} for b, n, s, t, v in rows]
+        return [(r['season'], r['team'], b) for r, b in P.namesakes_rows(rows, self.PLAYED, self.NAMES)]
+
+    def test_hot_rod_williams_printed_as_john(self):
+        self.assertEqual(self.whose(('willijo02', 'John Williams', '1993-94', 'CLE', 3786000), ('willijo02', 'John Williams', '1993-94', 'LAC', 1100000),
+                                    ('willijo02', 'John Williams', '1995-96', 'PHX', 4151000), ('name:john williams', 'john williams', '1998-99', 'DAL', 1750000)),
+                         [('1993-94', 'CLE', 'williho01'), ('1995-96', 'PHX', 'williho01'), ('1998-99', 'DAL', 'williho01')])
+
+    def test_clifford_robinson_printed_as_cliff(self):
+        self.assertEqual(self.whose(('robincl01', 'Cliff Robinson', '1992-93', 'POR', 1665000)), [('1992-93', 'POR', 'robincl02')])
+        self.assertEqual(self.whose(('robincl01', 'Cliff Robinson', '1988-89', 'PHI', 775000)), [])
+
+    def test_whose_row_stays(self):
+        king = ('kingbe01', 'Bernard King', '1991-92', 'WAS', 2525000)                      # hurt all season, his brother on the team
+        grant = ('grantga01', 'Gary Grant', '1995-96', 'PHI', 225000)                       # the list's own words: another first name
+        gone = ('willijo02', 'John Williams', '1996-97', 'WAS', 1)                          # made up: no namesake there
+        self.assertEqual(self.whose(king, grant, gone), [])
+        self.assertEqual(self.whose(('willijo02', 'John Williams', '1993-94', 'CLE', 1), dead_money=True), [])       # made up
+        self.assertEqual(self.whose(('willijo02', 'John Williams', '1993-94', 'CLE', 1), ('williho01', 'Hot Rod Williams', '1993-94', 'CLE', 2)), [])
+
+
 class OnFile(unittest.TestCase):
     """The committed history itself."""
 
@@ -80,6 +111,23 @@ class OnFile(unittest.TestCase):
     def test_the_older_charles_smiths_salary_is_his(self):
         self.assertEqual([(r['br_id'], r['nba_id']) for r in ROWS if (r['season'], r['team'], r['cap_hit']) == ('1997-98', 'SAS', 3957143)],
                          [('smithch01', 293)])
+
+    def test_the_two_john_williamses_and_the_two_cliff_robinsons(self):
+        has = lambda b: {(r['season'], r['team'], r['cap_hit'], r['nba_id']) for r in ROWS if r['br_id'] == b}
+        for x in (('1993-94', 'CLE', 3786000, 73), ('1995-96', 'PHX', 4151000, 73), ('1996-97', 'PHX', 4151000, 73),
+                  ('1997-98', 'PHX', 4550000, 73), ('1998-99', 'DAL', 1750000, 73)):
+            self.assertIn(x, has('williho01'))
+        self.assertEqual({t for _, t, _, _ in has('willijo02')}, {'WAS', 'LAC'})
+        for x in (('1990-91', 'POR', 250000, 361), ('1991-92', 'POR', 474000, 361), ('1992-93', 'POR', 1665000, 361)):
+            self.assertIn(x, has('robincl02'))
+        self.assertNotIn('POR', {t for _, t, _, _ in has('robincl01')})
+        self.assertIn(('1986-87', 'NYK', 375000), {x[:3] for x in has('hendege01')})
+        self.assertEqual(has('jetereu01'), {('2010-11', 'SAC', 473604, 200817)})
+
+    def test_a_team_counts_the_men_whose_salaries_it_now_has(self):
+        t = json.load(open(os.path.join(HERE, 'data', 'team_payroll_history.json')))['teams']
+        for k in ('1990-91|POR', '1991-92|POR', '1995-96|PHX', '1998-99|DAL', '2010-11|SAC'):
+            self.assertEqual((t[k]['coverage'], t[k]['roster_share_with_salary']), ('complete', 1.0), k)
 
     # on the team's books that season without a game for it; how each was checked (Basketball-Reference's transactions)
     NO_GAMES = {(1628385, '2017-18', 'SAC'): 'drafted 20th in 2017, signed July 6, injured all season',
