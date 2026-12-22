@@ -118,6 +118,20 @@
     }
   }
 
+  /* 1.7.0: why a stat his season tracks has no value for him. A file written before the stat existed has no column for
+     it at all; an on/off split needs play on both sides of him, and says which side is thin and by how much. Rim
+     protection counts opponents' rim tries, which the file only has with him on the floor. */
+  const THIN = 150          // build.py OFF_FLOOR
+  function blank(doc, stat, i) {
+    if (!doc.values[stat.key]) return 'comes with this season\'s next update'
+    if (stat.settle_sample !== 'oo_n' || !doc.samples.off_poss) return 'no value'
+    const on = doc.samples.on_poss && doc.samples.on_poss[i], off = doc.samples.off_poss[i]
+    if (!ok(on) || !ok(off)) return 'no value'
+    if (+on < THIN && +on <= +off) return `too little play with him on the floor (${on} possessions)`
+    if (+off < THIN) return `too little play without him (${off} possessions)`
+    return stat.sample === 'n_rimd' ? 'too few opponent rim tries without him to compare' : 'no value'
+  }
+
   /* One stat for one player: everything a row on the card shows. */
   function row(doc, reg, stat, i, o) {
     const { poolName = 'pos', adj = true, gt = false, per = 70 } = o || {}
@@ -125,17 +139,16 @@
     const v = (column(doc, stat.key, { adj, gt }) || [])[i]
     /* B114: say when a toggle cannot move this stat, instead of falling back without a word. */
     const c0 = doc.values[stat.key] || {}
-    const fixed = { gt: c0.rg ? null : (stat.gt_side || 'out'), adj: adj && !c0.a ? 'raw' : null }
+    const fixed = { gt: c0.rg || stat.unit === 'ftin' || stat.unit === 'lb' ? null : (stat.gt_side || 'out'), adj: adj && !c0.a ? 'raw' : null }
     const started = doc.season >= stat.start
-    /* 1.7.0: an on/off split with a side too thin to compare says so, and by how much */
-    const offN = stat.settle_sample === 'oo_n' && doc.samples.off_poss ? doc.samples.off_poss[i] : null
-    if (!started || !ok(v)) return { key: stat.key, tracked: false, reason: !started ? `not tracked before ${stat.start}` : ok(offN) ? `too little play without him (${offN} possessions)` : 'no value', pool: pl }
+    if (!started || !ok(v)) return { key: stat.key, tracked: false, reason: !started ? `not tracked before ${stat.start}` : blank(doc, stat, i), pool: pl }
     /* B113/B114: a sample with garbage time in has its own column (on/off's "_g"), so the toggle
        moves the sample with the value; on/off also carries both sides, on the floor and off it. */
     const nArr = stat.sample ? samples(doc, stat, stat.sample, gt) : null
     const n = nArr ? nArr[i] : null
     const onA = doc.samples[gt && doc.samples.on_poss_g ? 'on_poss_g' : 'on_poss'], offA = doc.samples[gt && doc.samples.off_poss_g ? 'off_poss_g' : 'off_poss']
-    const sides = stat.sample === 'oo_n' && onA && offA ? { on: onA[i], off: offA[i] } : null
+    const sides = stat.sample === 'oo_n' && onA && offA ? { on: onA[i], off: offA[i] }
+      : stat.settle_sample === 'oo_n' && doc.samples.on_poss && doc.samples.off_poss ? { on: doc.samples.on_poss[i], off: doc.samples.off_poss[i] } : null
     const min = stat.floor || (stat.key.startsWith('rapm') ? reg.rapm_min : 0)
     if (min && (!ok(n) || n < min)) return { key: stat.key, tracked: true, low: true, value: +v, shown: display(stat, v, per), pool: pl, n, fixed, reason: 'low sample' }
     const refIds = min ? pl.ids.filter((j) => (nArr[j] || 0) >= min) : pl.ids
@@ -256,5 +269,5 @@
   }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, likely, display, row, withWithout, coverage }
+  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, display, row, withWithout, coverage }
 })

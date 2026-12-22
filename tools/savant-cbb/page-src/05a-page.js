@@ -49,7 +49,7 @@ function prow(r){
   if(r.low)return '<div class="pr off"><div class="pl">'+l+'</div><span class="bar none">low sample, '+esc(r.n==null?0:r.n)+' '+esc(s.floor_unit||'possessions in the pool')+'</span><div class="pv">'+esc(r.shown)+'</div></div>';
   var sm=r.settling?'<small>'+(s.lower?'Lower is better. ':'')+'Likely to settle at '+esc(r.likelyShown)+'</small>':(s.lower?'<small>Lower is better</small>':(r.key.indexOf('rapm')===0?'<small>Early</small>':''));
   /* B113: both samples of on/off; B114: a toggle that cannot move this stat says so */
-  if(r.sides)sm+='<small>'+esc(r.sides.on==null?0:r.sides.on)+' possessions on the floor, '+esc(r.sides.off==null?0:r.sides.off)+' off</small>';
+  if(r.sides&&s.sample==='oo_n')sm+='<small>'+esc(r.sides.on==null?0:r.sides.on)+' possessions on the floor, '+esc(r.sides.off==null?0:r.sides.off)+' off</small>';
   if(r.fixed&&r.fixed.gt&&S.gt!==(r.fixed.gt==='in'))sm+='<small>Garbage time always '+r.fixed.gt+' for this stat</small>';
   return '<div class="pr'+(r.settling?' settle':'')+'"><div class="pl">'+l+sm+'</div>'+bar(r,s.label)+'<div class="pv">'+esc(r.shown)+'</div></div>';
 }
@@ -311,7 +311,7 @@ function vPlayer(id,season){
       var d=a[0],T=a[1],X=a[2],i=d.players.findIndex(function(p){return p[C.id]===id;}),p=d.players[i];S.lastP=id;S.lastT=p[C.team];
       var o={poolName:S.pool,adj:S.adj,gt:S.gt,per:S.per},R=statRows(d,i,o),pl=R.pts.pool,label=M.poolLabel(pl,p,{adj:S.adj,season:sn,conf:confName(p[C.conf])});
       var skill=REG.stats.filter(function(s){return s.kind==='skill'&&R[s.key].tracked&&!R[s.key].low&&R[s.key].pct!=null&&!R[s.key].settling;}),top=skill.reduce(function(b,s){return !b||R[s.key].pct>R[b.key].pct?s:b;},null);
-      var sos=R.sos,findA=top?'<strong>'+ord(R[top.key].pct)+' percentile in '+esc(/^[A-Z]{2}/.test(top.label)?top.label:top.label.toLowerCase())+'</strong> '+esc(label)+'.':'Not enough minutes for a pool yet.';
+      var sos=R.sos,topLabel=top&&(S.adj&&!M.hasAdj(d,top.key)?M.poolLabel(pl,p,{adj:false,season:sn,conf:confName(p[C.conf])}):label),findA=top?'<strong>'+ord(R[top.key].pct)+' percentile in '+esc(/^[A-Z]{2}/.test(top.label)?top.label:top.label.charAt(0).toLowerCase()+top.label.slice(1))+'</strong> '+esc(topLabel)+'.':'Not enough minutes for a pool yet.';
       var findB='';
       var ix=T.roster.findIndex(function(r){return r[0]===id;}),hist=rows.map(function(r,k){var moved=k>0&&r.t!==rows[k-1].t;return '<dt>'+esc(r.s)+'</dt><dd>'+teamLink(r.t)+(moved?'<span class="tag">Transferred</span>':'')+'</dd>';}).join('');
       var ribbon=rows.map(function(r,k){return (k&&r.t!==rows[k-1].t?'<span class="tr">→</span>':'')+'<a class="rb" href="#team-'+r.t+'"><span class="sw" style="background:#'+esc((TEAMS[r.t]||{}).color||'8B9099')+'"></span>'+esc(tname(r.t))+' <small>'+esc(r.s)+'</small></a>';}).join('');
@@ -416,6 +416,7 @@ function vTeam(id,season){
     // who assists whom (1.7.0, from 2022-23): passer to scorer, D1 games with play-by-play, garbage time out
     if(T.assists&&T.assists.length){
       h+='<section class="card full"><div class="hd"><h2>Who assists whom</h2><span class="meta">From 2022-23 · D1 games with play-by-play, garbage time out · points: 2 for an assisted two, 3 for an assisted three</span></div><div class="twrap"><table class="tbl aw"><thead><tr><th>Passer</th><th>Scorer</th><th class="r">Assists</th><th class="r">Points</th></tr></thead><tbody>'+T.assists.slice(0,12).map(function(q){return '<tr><td class="who">'+playerLink(names[q[0]][0],names[q[0]][1])+'</td><td class="who">'+playerLink(names[q[1]][0],names[q[1]][1])+'</td><td class="r">'+q[2]+'</td><td class="r">'+q[3]+'</td></tr>';}).join('')+'</tbody></table></div></section>';}
+    else if(T.assists===undefined&&sn>='2022-23')h+='<section class="card full"><div class="hd"><h2>Who assists whom</h2><span class="meta">From 2022-23</span></div>'+empty('It comes with this season\'s next update.')+'</section>';
     else if(T.assists===null||T.assists===undefined)h+='<section class="card full"><div class="hd"><h2>Who assists whom</h2><span class="meta">From 2022-23</span></div>'+empty('Not tracked this season. It starts in 2022-23, with play-by-play.')+'</section>';
     // play context (from 2025-26) and the rotation map (from 2023-24)
     if(X&&X.kind==='full')h+=teamCtx(X,sn);
@@ -480,7 +481,7 @@ function vTeams(){
 /* ---------- leaders ---------- */
 function vLeaders(){
   return load('s/'+S.season+'.json').then(function(d){
-    var st=statOf(S.lstat),c=M.column(d,st.key,{adj:S.adj,gt:S.gt})||[],sm=function(n){return (S.gt&&d.samples[n+'_g'])||d.samples[n];},ns=st.sample?sm(st.sample):null,pa=sm('poss'),P=d.players;
+    var st=statOf(S.lstat),c=M.column(d,st.key,{adj:S.adj,gt:S.gt})||[],ns=st.sample?M.samples(d,st,st.sample,S.gt):null,pa=(S.gt&&d.samples.poss_g)||d.samples.poss,P=d.players;
     /* A season a few games old has nobody at 100 possessions, so its minimums start lower. */
     var mins=earlyNote(S.season)?[25,50,100,300]:[100,300,500,800],lmin=S.lmin!=null&&mins.indexOf(S.lmin)>=0?S.lmin:mins[earlyNote(S.season)?0:1];
     var ids=[];for(var i=0;i<P.length;i++){if(!M.ok(c[i]))continue;if((pa[i]||0)<lmin)continue;if(ns&&!((ns[i]||0)>0))continue;if(S.lpos!=='all'&&P[i][C.pos]!==S.lpos)continue;if(st.key.indexOf('rapm')===0&&(d.samples.rapm_n[i]||0)<REG.rapm_min)continue;if(st.floor&&((ns&&ns[i])||0)<st.floor)continue;ids.push(i);}

@@ -231,7 +231,7 @@ async function playerSplits({ player, season }) {
   const rule = `D1 opponents; no percentiles on splits; NET quads ${sp.quad ? 'by venue' : 'not tracked this season'}`
   const notes = [`${rule}.`]
   const lines = [`${row[C.name]}, ${s} splits (${rule}).`]
-  for (const [k, rows] of Object.entries(splits)) lines.push(`${k}: ${rows.map((r) => `${r.split} ${r.games}g, ${(r.pts_per_poss * 70).toFixed(1)} pts/70, ${r.ts}% TS`).join('; ')}`)
+  for (const [k, rows] of Object.entries(splits)) lines.push(`${k}: ${rows.map((r) => `${r.split} ${r.games}g, ${(r.pts_per_poss * 70).toFixed(1)} pts/70, ${r.ts == null ? 'no shots' : `${r.ts}% TS`}`).join('; ')}`)
   const cx = await ctxDoc(s, row[C.team]).catch(() => null)
   const me = cx && cx.pbp ? (cx.players || {})[row[C.id]] : null
   const context = me ? {
@@ -261,6 +261,7 @@ async function leaderboard({ stat, season, position, min_possessions, min_sample
   // B218 (Dec 2026): the page's own rule (savant-cbb.js row()): a season before the stat's start did not track it, even where
   // the file has a column for it. Shots at the rim read 0.0 for all 3,340 players of 2015-16, ranked first to last.
   if (s < st.start) throw new SavantError(`${st.label} is not tracked in ${s}; from ${st.start}.`)
+  if (!d.values[st.key]) throw new SavantError(`${st.label} is not in the ${s} numbers yet; it comes with the season's next update.`)
   if (!c || !c.some((v) => !miss(v))) throw new SavantError(`${st.label} is not tracked in ${s}.`)
   const cid = conference ? confId(conference) : null
   if (conference && !cid) throw new SavantError(`No conference matches "${conference}". Try one of: ${Object.values(CONFS).join(', ')}.`)
@@ -271,7 +272,9 @@ async function leaderboard({ stat, season, position, min_possessions, min_sample
   /* B102/B107: the samples that go with the toggle, and nobody ranked on a rate with no attempts behind it
      (a "63.3% on 0 2PA" row was an opponent-adjusted value with an empty sample under it). */
   const smp = (name) => (garbage_time && d.samples[name + '_g']) || d.samples[name] || []
-  const possA = smp('poss'), ownA = st.sample ? smp(st.sample) : null
+  const possA = smp('poss'), ownA = st.sample ? M.samples(d, st, st.sample, garbage_time) || [] : null
+  /* 1.7.0: a stat with its own floor counts that floor's unit, not the one it settles on */
+  const ownUnit = st.floor_unit || st.sample_unit
   for (let i = 0; i < d.players.length; i++) {
     if (miss(c[i]) || (possA[i] || 0) < min_possessions) continue
     if (ownA && !((ownA[i] || 0) > 0)) continue
@@ -295,13 +298,13 @@ async function leaderboard({ stat, season, position, min_possessions, min_sample
     const k = k0 + offset
     const p = d.players[i]
     const r = M.row(d, R, st, i, { poolName: position === 'all' ? 'all' : 'pos', adj: adjusted, gt: garbage_time, per })
-    rows.push({ rank: k + 1, id: p[C.id], name: p[C.name], team: await tname(p[C.team]), conference: CONFS[p[C.conf]] || null, class: p[C.cls], ...(before ? { last_season_team: before.has(p[C.id]) ? await tname(before.get(p[C.id])) : null } : {}), position: p[C.pos], ...(st.sample && st.sample_unit && ownA ? { sample: ownA[i], sample_unit: st.sample_unit } : {}), value: inUnit(st, c[i], per), shown: M.display(st, c[i], per), percentile: r.pct ?? null, url: playerUrl(p[C.id], s) })
+    rows.push({ rank: k + 1, id: p[C.id], name: p[C.name], team: await tname(p[C.team]), conference: CONFS[p[C.conf]] || null, class: p[C.cls], ...(before ? { last_season_team: before.has(p[C.id]) ? await tname(before.get(p[C.id])) : null } : {}), position: p[C.pos], ...(st.sample && ownUnit && ownA ? { sample: ownA[i], sample_unit: ownUnit } : {}), value: inUnit(st, c[i], per), shown: M.display(st, c[i], per), percentile: r.pct ?? null, url: playerUrl(p[C.id], s) })
   }
   const unit = st.unit === 'per' ? ` per ${per} possessions` : ''
   const pool = `vs D1 ${position === 'all' ? 'players' : `${position.toLowerCase()}s`}, ${adjusted && M.hasAdj(d, st.key) ? 'opponent-adjusted' : M.hasAdj(d, st.key) ? 'raw' : 'as computed (no separate opponent-adjusted version)'}, ${s}`
   const early = st.key.startsWith('rapm') ? await rapmNote(s, R) : null
   const only = [cid && CONFS[cid], level && level !== 'all' && level.replace('_', '-'), cls, tid && (await tname(tid)), transfers_only && 'transfers (new school this season)', returning_only && 'returning to the same school'].filter(Boolean)
-  return { text: [`${st.label}${unit} leaders, ${pool}, min ${min_possessions} possessions${min_sample && st.sample_unit ? `, min ${min_sample} ${st.sample_unit}` : ''}${only.length ? `; only ${only.join(', ')}` : ''} (${ids.length} players)${only.length ? '. Percentiles stay against the full pool' : ''}:`, ...rows.map((r) => `${r.rank}. ${r.name}, ${r.team} (${r.conference || 'D1'}, ${r.class || '?'}${r.last_season_team && r.last_season_team !== r.team ? `, from ${r.last_season_team}` : ''}): ${r.shown}${r.sample != null ? ` on ${Math.round(r.sample)} ${r.sample_unit}` : ''}${r.percentile == null ? '' : `, ${ordinal(r.percentile)} percentile`}`), ...(early ? [`RAPM: ${early}`] : []), `Data through ${day(d.through)}. ${PAGE}#leaders`].join('\n'), structured: { stat: st.key, label: st.label, ...(unit ? { per } : {}), season: s, pool, players: ids.length, offset, ...(offset + rows.length < ids.length ? { next_offset: offset + rows.length } : {}), rows, data_through: day(d.through), ...(early ? { early } : {}) } }
+  return { text: [`${st.label}${unit} leaders, ${pool}, min ${min_possessions} possessions${min_sample && ownUnit ? `, min ${min_sample} ${ownUnit}` : ''}${only.length ? `; only ${only.join(', ')}` : ''} (${ids.length} players)${only.length ? '. Percentiles stay against the full pool' : ''}:`, ...rows.map((r) => `${r.rank}. ${r.name}, ${r.team} (${r.conference || 'D1'}, ${r.class || '?'}${r.last_season_team && r.last_season_team !== r.team ? `, from ${r.last_season_team}` : ''}): ${r.shown}${r.sample != null ? ` on ${Math.round(r.sample)} ${r.sample_unit}` : ''}${r.percentile == null ? '' : `, ${ordinal(r.percentile)} percentile`}`), ...(early ? [`RAPM: ${early}`] : []), `Data through ${day(d.through)}. ${PAGE}#leaders`].join('\n'), structured: { stat: st.key, label: st.label, ...(unit ? { per } : {}), season: s, pool, players: ids.length, offset, ...(offset + rows.length < ids.length ? { next_offset: offset + rows.length } : {}), rows, data_through: day(d.through), ...(early ? { early } : {}) } }
 }
 
 const CONFS = { 1: 'America East', 2: 'ACC', 3: 'A-10', 4: 'Big East', 5: 'Big Sky', 6: 'Big South', 7: 'Big Ten', 8: 'Big 12', 9: 'Big West', 10: 'CAA', 11: 'CUSA', 12: 'Ivy', 13: 'MAAC', 14: 'MAC', 16: 'MEAC', 18: 'MVC', 19: 'NEC', 20: 'OVC', 21: 'Pac-12', 22: 'Patriot', 23: 'SEC', 24: 'SoCon', 25: 'Southland', 26: 'SWAC', 27: 'Sun Belt', 29: 'WCC', 30: 'WAC', 44: 'Mountain West', 45: 'Horizon', 46: 'ASUN', 49: 'Summit', 62: 'American' }

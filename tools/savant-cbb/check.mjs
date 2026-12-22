@@ -503,7 +503,12 @@ test('1.7.0: the on/off four factors and rim protection settle by the thinner si
       for (let i = 0; i < d.players.length; i++) {
         for (const gt of [false, true]) {
           const r = M.row(d, reg, byKey[k], i, { gt })
-          if (!r.tracked) { if (d.samples.off_poss[i] !== null && d.samples.off_poss[i] !== undefined) { assert.match(r.reason, /^too little play without him \(\d+ possessions\)$/); thin++ } continue }
+          if (!r.tracked) { if (d.samples.off_poss[i] !== null && d.samples.off_poss[i] !== undefined) {
+            const on = d.samples.on_poss[i], off = d.samples.off_poss[i]
+            assert.equal(r.reason, on < 150 && on <= off ? `too little play with him on the floor (${on} possessions)` : off < 150 ? `too little play without him (${off} possessions)` : 'too few opponent rim tries without him to compare', `${s} ${k} ${d.players[i][1]}: on ${on}, off ${off}`)
+            assert.ok(on < 150 || off < 150 || k.startsWith('rimp'), `${s} ${k} ${d.players[i][1]}: blank with ${on} on and ${off} off`)
+            thin++
+          } continue }
           assert.equal(r.value, d.values[k].r[i])
           if (r.low) { assert.ok(r.n < byKey[k].floor); continue }
           assert.equal(r.n, d.samples[byKey[k].sample][i], `${s} ${k}: the sample stays with a value the toggle cannot move`)
@@ -516,6 +521,20 @@ test('1.7.0: the on/off four factors and rim protection settle by the thinner si
       assert.ok(shown > 2000 && thin > 100 && settling > 0.85 * shown, `${s} ${k}: ${shown} shown, ${settling} settling, ${thin} too thin`)
     }
   }
+})
+test('1.7.0: a season file written before a stat existed says so, and a height has no garbage time', () => {
+  const d = read('s/2025-26.json'), old = { ...d, values: { ...d.values } }
+  for (const k of ['oc_efg', 'dunk70', 'rimp_fg']) {
+    delete old.values[k]
+    const r = M.row(old, reg, byKey[k], 0, {})
+    assert.equal(r.tracked, false); assert.equal(r.reason, "comes with this season's next update")
+  }
+  assert.equal(M.row({ ...old, season: '2015-16' }, reg, byKey.dunk70, 0, {}).reason, 'not tracked before 2022-23')
+  for (const k of ['height', 'weight']) assert.equal(M.row(d, reg, byKey[k], 0, {}).fixed.gt, null)
+})
+test('1.7.0: the headline names the pool its number came from', () => {
+  const src = readFileSync(path.join(ROOT, 'tools/savant-cbb/page-src/05a-page.js'), 'utf8')
+  assert.match(src, /S\.adj&&!M\.hasAdj\(d,top\.key\)\?M\.poolLabel\(pl,p,\{adj:false/)
 })
 test('B102: the attempts under a rate move with the garbage-time toggle', () => {
   const d = read('s/2025-26.json')
