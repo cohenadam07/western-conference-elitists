@@ -605,3 +605,11 @@ test('B298: a bowl or playoff game that has not been played is not called "week 
   assert.equal(game(3, 1), 'bowl or playoff')
   assert.equal(game(2, 1), 'week 1')
 })
+
+test('B389: the NFL table names the season it compared, not a "final" season the player did not have', () => {
+  // the pool keeps each man's last QUALIFIED season (feat.py): Cameron Heyward's is 2009, and he played 2010
+  const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
+  assert.ok(html.includes('<th>College season compared</th>'))
+  assert.match(html, /compared on his last season that qualified, which is not always his last in college/)
+  assert.ok(!/final college season/i.test(html) && !/college finals/.test(html))
+})
