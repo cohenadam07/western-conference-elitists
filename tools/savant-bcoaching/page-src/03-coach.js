@@ -109,7 +109,7 @@ function apartKeys(sr){
 function renderApart(sr){
   const keys = apartKeys(sr);
   if (!keys.length) return '';
-  return panelHTML(null, 'What sets him apart', sr, keys, 'the habits furthest from the average coach, among those that at least partly follow coaches to a new team');
+  return panelHTML(null, 'What sets him apart', sr, keys, 'his habits furthest from the average coach, of the kind that follow coaches to new teams');
 }
 // how the system has changed: six habits, season by season, as percentiles
 const DRIFT = ['pace', 'fg3r', 'mid', 'spell', 'to_g', 'o_fg3r'];
@@ -135,16 +135,17 @@ function renderIdentity(sr){
   if (b.played) bits.push(`played ${b.player_games ? b.player_games + ' NBA games' : 'in the NBA'}`);
   if (b.age_first_hc) bits.push(`first head job at <b>${b.age_first_hc}</b>`);
   if (b.assistant_seasons_before) bits.push(`${b.assistant_seasons_before} season${b.assistant_seasons_before === 1 ? '' : 's'} as an assistant before it`);
-  const teams = [...new Set(c.stints.map(s => s.team))];
+  const teams = [...new Set((c.stints.length ? c.stints : c.records).map(s => s.team).filter(Boolean))];
   const stat = (v, l, tip) => `<span class="st"${tip ? tipAttr(tip) : ''}><b>${v}</b> ${l}</span>`;
-  const sl = `<div class="statline">${stat(`${at.w}–${at.l}`, 'W–L', 'every regular season as a head coach, as the record books keep it: the games from 1996-97, with an acting coach\'s games credited to the man he stood in for, and Basketball-Reference\'s season records before')}${stat(at.g ? (100 * at.w / at.g).toFixed(1) + '%' : '—', 'WIN %')}${stat(at.titles, at.titles === 1 ? 'TITLE' : 'TITLES')}${stat(cs.w_talent ? signed(c.career.w_talent_sum_raw) : '—', 'ABOVE TALENT', statTip('w_talent', cs.w_talent ? {v: cs.w_talent.v, pct: cs.w_talent.pct, pool: cs.w_talent.pool, n: cs.w_talent.n, seasons: cs.w_talent.seasons} : {}) + `<div class="def">Added up over his seasons from ${c.career.w_talent_since || '2003-04'}, the stat's first: actual wins minus the wins his rosters' prior-season impact predicted.</div>`)}${stat(cs.w_market ? signed(c.career.w_market_sum_raw) : '—', 'ABOVE THE MARKET', statTip('w_market', cs.w_market ? {v: cs.w_market.v, pct: cs.w_market.pct, pool: cs.w_market.pool, n: cs.w_market.n, seasons: cs.w_market.seasons} : {}) + '<div class="def">Added up over his career: actual wins minus the preseason win total.</div>')}</div>`;
+  const sl = `<div class="statline">${stat(`${at.w}–${at.l}`, 'W–L', 'every regular season as a head coach, as the record books keep it: the games from 1996-97, with an acting coach\'s games credited to the man he stood in for, and Basketball-Reference\'s season records before')}${stat(at.g ? (100 * at.w / at.g).toFixed(1) + '%' : '—', 'WIN %')}${stat(at.titles, at.titles === 1 ? 'TITLE' : 'TITLES')}${stat(cs.w_talent ? signed(c.career.w_talent_sum_raw) : '—', 'ABOVE TALENT', statTip('w_talent', cs.w_talent ? {v: cs.w_talent.v, pct: cs.w_talent.pct, pool: cs.w_talent.pool, n: cs.w_talent.n, seasons: cs.w_talent.seasons} : {}) + `<div class="def">Added up over his seasons from ${c.career.w_talent_since || '2003-04'}, the stat's first: actual wins minus the wins his rosters' prior-season impact predicted.</div>`)}${stat(cs.w_market ? signed(c.career.w_market_sum_raw) : '—', 'ABOVE MARKET', statTip('w_market', cs.w_market ? {v: cs.w_market.v, pct: cs.w_market.pct, pool: cs.w_market.pool, n: cs.w_market.n, seasons: cs.w_market.seasons} : {}) + '<div class="def">Added up over his career: actual wins minus the preseason win total.</div>')}</div>`;
   const acc = [];
   for (const y of at.coy) acc.push(`<span class="acco major" title="Coach of the Year, ${y}">Coach of the Year ${y}</span>`);
   if (at.titles) acc.push(`<span class="acco gold">${at.titles} title${at.titles > 1 ? 's' : ''}</span>`);
   if (b.hof) acc.push('<span class="acco">Hall of Fame</span>');
   if (c.career.eligible) acc.push(`<span class="acco" title="ranked against ${IDX.meta.rules.career_pool} careers with ${IDX.meta.rules.min_career_seasons}+ seasons and ${IDX.meta.rules.min_career_games}+ games">ranked career</span>`);
   if (b.stub) acc.push('<span class="acco">no Basketball-Reference page</span>');
-  const meta = `${teams.map(t => `<b>${esc(t)}</b>`).join(', ')}${at.first ? ` · ${at.first}–${(at.last || '').slice(0, 7)}` : ''} · ${at.seasons} season${at.seasons === 1 ? '' : 's'} as head coach${at.po_seasons ? ` · ${at.po_seasons} playoff season${at.po_seasons === 1 ? '' : 's'} (${at.pw != null ? `${at.pw}–${at.pl} in the playoffs` : `${c.career.pw}–${c.career.pl} since 1996-97`})` : ''}${bits.length ? '<br>' + bits.join(' · ') : ''}`;
+  const meta = [teams.map(t => `<b>${esc(t)}</b>`).join(', '), at.first && `${at.first}–${(at.last || '').slice(0, 7)}`, `${at.seasons} season${at.seasons === 1 ? '' : 's'} as head coach`].filter(Boolean).join(' · ');
+  if (at.po_seasons) bits.unshift(`${at.po_seasons} playoff season${at.po_seasons === 1 ? '' : 's'} (${at.pw != null ? `${at.pw}–${at.pl} in the playoffs` : `${c.career.pw}–${c.career.pl} since 1996-97`})`);
   let ch = '<div class="cmpbar">';
   if (cmp.length) {
     const yr = sr ? startYear(sr.season) : null;
@@ -154,9 +155,9 @@ function renderIdentity(sr){
   if (1 + cmp.length < 3) ch += '<button class="cmp-add" id="cmpAdd">+ Compare</button>';
   ch += '</div>';
   if (cmp.length) ch += `<div class="cmp-note">${sr ? `Each coach's ${sr.season}, where he coached it; a coach without that season shows no bar.` : 'Careers, each ranked in the career pool.'}</div>`;
-  return `<div class="id" id="id"><div class="id-head"><div class="headwrap"${tipAttr(headNote(c.id, sr ? startYear(sr.season) : null, sr ? sr.season : null))}>${faceHTML(c.id, sr ? startYear(sr.season) : null, c.name, true)}</div>
-    <div class="id-headtext"><div class="id-name">${esc(c.name)}</div><div class="id-meta">${meta}</div>${sl}${acc.length ? `<div class="accos">${acc.join('')}</div>` : ''}${b.note ? `<div class="note">${esc(b.note)}</div>` : ''}${ch}
-    ${renderArcButton()}</div></div>${renderArcRail()}</div>`;
+  return `<div class="id${state.idOpen || cmp.length || state.arcOpen ? ' open' : ''}" id="id"><div class="id-head"><div class="headwrap"${tipAttr(headNote(c.id, sr ? startYear(sr.season) : null, sr ? sr.season : null))}>${faceHTML(c.id, sr ? startYear(sr.season) : null, c.name, true)}</div>
+    <div class="id-headtext"><div class="id-name">${esc(c.name)}</div><div class="id-meta">${meta}</div>${sl}<div class="id-more">${bits.length ? `<div class="id-meta">${bits.join(' · ')}</div>` : ''}${acc.length ? `<div class="accos">${acc.join('')}</div>` : ''}${b.note ? `<div class="note">${esc(b.note)}</div>` : ''}${ch}
+    ${renderArcButton()}</div><button type="button" class="idmore" id="idMore">${state.idOpen ? 'Less' : 'Awards, bio, compare'}</button></div></div>${renderArcRail()}</div>`;
 }
 // the career arc: one tick per season, height his wins per 82 against his own range, the star on his
 // peak (playoff success first, then the regular season); a tick picks that season
@@ -197,7 +198,7 @@ function renderControls(sr){
     .concat(S.slice().reverse().map(s => `<button type="button" class="selx-opt" role="option" data-s="${s.season}" aria-selected="${state.mode === s.season}"><span>${s.season}${s.season === peak ? ' <span class="selx-star">★</span>' : ''}</span><span class="selx-tag">${s.team}${s.season === cur ? ' · live' : ''}${s.g < IDX.meta.rules.min_season_games && s.season !== cur ? ' · ' + s.g + ' g' : ''}</span></button>`));
   const rank = state.mode === 'career' ? `${COACH.career.eligible ? '' : 'early read against '}${IDX.meta.rules.career_pool} ranked careers, each placed within his own seasons first` : (sr && liveMode(sr) ? `this season's coaches with 10+ games, provisional` : `${state.mode}'s coaches with ${IDX.meta.rules.min_season_games}+ games`);
   return `<div class="controls"><div class="ctl"><span class="ctl-lab">Season</span><div class="selx" id="selx"><button type="button" class="selx-btn" id="selxBtn" aria-haspopup="listbox" aria-expanded="false"><span>${label}</span><span class="selx-caret" aria-hidden="true">▾</span></button><div class="selx-pop" id="selxPop" role="listbox" hidden>${opts.join('')}</div></div></div>
-    <div class="ctl"><span class="ctl-lab">Ranked against</span><span style="font-family:var(--mono);font-size:12px">${rank}</span></div>
+    <button type="button" class="keybtn" id="keyBtn" aria-expanded="false">What the bars mean</button><div class="ctl rankby"><span class="ctl-lab">Ranked against</span><span style="font-family:var(--mono);font-size:12px">${rank}</span></div>
     <div class="legend"><div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div><div class="leg"><span class="goldswatch"></span>a tendency</div><div class="leg"><span class="hatchswatch"></span>early read or small sample</div>${BOARD ? '<div class="leg"><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></span>follows the coach</div>' : ''}</div></div>`;
 }
 
@@ -294,6 +295,9 @@ function wireCoach(){
     pop.querySelectorAll('.selx-opt').forEach(o => o.addEventListener('click', () => { pop.hidden = true; pickSeason(o.dataset.s); }));
     document.addEventListener('click', e => { if (!e.target.closest('#selx')) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); } }, {once: true, capture: true});
   }
+  const more = document.getElementById('idMore'), key = document.getElementById('keyBtn');
+  if (more) more.addEventListener('click', () => { state.idOpen = document.getElementById('id').classList.toggle('open'); more.textContent = state.idOpen ? 'Less' : 'Awards, bio, compare'; });
+  if (key) key.addEventListener('click', () => key.setAttribute('aria-expanded', String(key.closest('.controls').classList.toggle('open'))));
   const arc = document.getElementById('arcBtn');
   if (arc) arc.addEventListener('click', () => { state.arcOpen = !state.arcOpen; const y = window.scrollY; renderCoach(); window.scrollTo(0, y); });
   document.querySelectorAll('.arc-col').forEach(a => a.addEventListener('click', () => { if (a.dataset.has === '1') pickSeason(a.dataset.s); }));

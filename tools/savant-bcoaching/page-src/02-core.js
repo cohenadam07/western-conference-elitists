@@ -208,8 +208,8 @@ async function init(){
   [IDX, HEADS, BOARD] = await Promise.all([fetchJSON(`${BASE}/index.json`), fetchJSON(`${BASE}/heads.json`).catch(() => null), fetchJSON(`${BASE}/board.json`).catch(() => null)]);
   for (const s of IDX.stats) STATS[s.key] = s;
   const m = IDX.meta;
-  document.getElementById('srcpill').textContent = `live data · ${IDX.meta.seasons.length} seasons · ${m.current} through ${m.generated.slice(5, 10).replace('-', '/')}`;
-  document.getElementById('verchip').textContent = 'v' + m.version;
+  document.getElementById('srcpill').textContent = `Live data: ${IDX.meta.seasons.length} seasons, ${m.current} through ${m.generated.slice(5, 10).replace('-', '/')}.`;
+  document.getElementById('verchip').textContent = `Version ${m.version}.`;
   renderHome();
   wireSearch();
   window.addEventListener('hashchange', route);
@@ -218,7 +218,6 @@ async function init(){
 // ---------------------------------------------------------------- home
 function renderHome(){
   const m = IDX.meta;
-  document.getElementById('herotag').textContent = `How every NBA coach works: the system, the rotation, the timeouts and the results. All ${IDX.coaches.filter(c => c.hc).length} head coaches since 1946-47 are in the search.`;
   document.getElementById('lead-since').textContent = `career boards: head coaches with ${m.rules.min_career_seasons}+ seasons and ${m.rules.min_career_games}+ games in the stat's window; this season: ${m.current}`;
   renderLeaders();
   renderTrends();
@@ -226,6 +225,7 @@ function renderHome(){
   document.getElementById('produced').innerHTML = `<div class="grid3"><div>${pr}</div><div class="small" style="grid-column:span 2">Head coaches who served on a man's staff before their own first head job, counted by Basketball-Reference's assistant stints and the NBA's staff tables (which begin in the 2000s). ${esc(IDX.tree.note)} <a href="#tree">Open the tree ↗</a></div></div>`;
   const t = m.fits.talent || {}, p = m.fits.parts || {};
   document.getElementById('howto').innerHTML = `
+    <p>The front page ranks this season's coaches. All ${IDX.coaches.filter(c => c.hc).length} head coaches since 1946-47, and their assistants, are in the search.</p>
     <p><b>Two kinds of rows.</b> A graded row (blue to red) is "how good": higher percentile, better, with lower-is-better rows already flipped. A gold row is "how much": a tendency, where a high percentile means more of it, not better. The number riding the bar is the percentile; every percentile names its pool. A hatched bar is under its settle point and should be read as what happened, not who he is. Hover anything for its value, its pool, its sample and its definition; click a row's name to pin the explainer; the small chart glyph draws his seasons against the league median.</p>
     <p><b>Does it follow the coach?</b> The one to three dots beside a row compare a stat's season percentiles from one year to the next: when a coach stays with his team, and when he changes teams. Three dots means both correlations are .30 or better, two dots .15 or better, one dot less than that. Habits such as stint length and timeouts travel with a coach. Most results, one season at a time, do not.</p>
     <p><b>Two expectations.</b> <i>Talent</i> is ours: each player's impact the season before, weighted by his role the season before, so the coach's own minutes cannot move it (out-of-sample R² ${t.oos_r2 ?? '—'} on team net rating, ${t.rmse ?? '—'} points of error, ${t.n ?? '—'} team-seasons). <i>The market</i> is the preseason win total, with the source page, and from 2015-16 the closing spread game by game.</p>
@@ -241,26 +241,27 @@ function boardRows(){
   rows.sort((a, b) => b.p - a.p || better(b.v) - better(a.v) || a.c.name.localeCompare(b.c.name));
   return ask.flip ? rows.reverse() : rows;
 }
-const barHTML = (p, col) => `<div class="track"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div><div class="fill" style="width:${Math.max(p, 1.5)}%;background:${col}"><div class="hatch"></div></div><div class="pnum" style="${pnumAt(p)}">${p}</div></div>`;
+const barHTML = (p, col, white) => `<div class="track"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div><div class="fill" style="width:${Math.max(p, 1.5)}%;background:${col}"><div class="hatch"></div></div><div class="pnum" style="${pnumAt(p)}${white ? ';color:#fff' : ''}">${p}</div></div>`;
 function renderBoard(){
   const el = document.getElementById('board'), s = STATS[ask.key], good = s.kind === 'good', rows = boardRows();
   const ranked = rows.filter(r => !r.early), early = rows.filter(r => r.early), five = ranked.slice(0, 5);
   const color = p => good ? gradeColor(p) : muchColor();
-  const line = (r, n) => `<a class="brow row-${r.early ? 'early' : 'ranked'}${r.early ? ' un' : ''}" href="#c=${r.id}"${tipAttr(statTip(s.key, {v: r.v, pct: r.p, early: r.early, pool: ask.span === 'career' ? IDX.meta.pools[s.key] : undefined, season: ask.span === 'now' ? BOARD.season : undefined}))}><span class="no">${n}</span><span class="pic">${faceHTML(r.id, null, r.c.name)}</span><span class="who"><b>${esc(r.c.name)}</b><small>${esc(teamName(r.c.team))}, ${r.c.w}–${r.c.l}</small></span>${barHTML(r.p, color(r.p))}<span class="rv">${fmt(s.unit, r.v)}</span></a>`;
+  const line = (r, n) => `<a class="brow${n && n <= 5 ? ' lead' : ''} row-${r.early ? 'early' : 'ranked'}${r.early ? ' un' : ''}" href="#c=${r.id}"${tipAttr(statTip(s.key, {v: r.v, pct: r.p, early: r.early, pool: ask.span === 'career' ? IDX.meta.pools[s.key] : undefined, season: ask.span === 'now' ? BOARD.season : undefined}))}><span class="no">${n}</span><span class="pic">${faceHTML(r.id, null, r.c.name)}</span><span class="who"><b>${esc(r.c.name)}</b><small><span class="tn">${esc(teamName(r.c.team))},</span><span class="ta">${esc(r.c.team)}</span> ${r.c.w}–${r.c.l}</small></span>${barHTML(r.p, color(r.p), good && !r.early && r.p >= 92)}<span class="rv">${fmt(s.unit, r.v)}</span></a>`;
   const card = (r, i) => { const w = r.c.name.split(' ');
-    return `<a class="fc" href="#c=${r.id}"><span class="fc-art"><span class="fc-no">No. ${i + 1}</span><svg viewBox="0 0 200 152" preserveAspectRatio="xMidYMax slice" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1.5" aria-hidden="true"><path d="M20 152v-30a80 80 0 0 1 160 0v30M68 152V78h64v74M68 78a32 32 0 0 1 64 0"/></svg>${faceHTML(r.id, null, r.c.name, true)}</span><span class="fc-tx"><span class="fc-first">${esc(w[0])}</span><span class="fc-last">${esc(w.slice(1).join(' ') || w[0])}</span><small>${esc(teamName(r.c.team))}, ${r.c.w}–${r.c.l}</small><span class="fc-v">${fmt(s.unit, r.v)}</span><small>${ord(r.p)} percentile</small></span></a>`; };
+    return `<a class="fc" href="#c=${r.id}"><span class="fc-art"><span class="fc-no">No. ${i + 1}</span><svg viewBox="0 0 200 152" preserveAspectRatio="xMidYMax slice" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1.5" aria-hidden="true"><path d="M20 152v-30a80 80 0 0 1 160 0v30M68 152V78h64v74M68 78a32 32 0 0 1 64 0"/></svg>${faceHTML(r.id, null, r.c.name, true)}</span><span class="fc-tx"><span class="fc-first">${esc(w[0])}</span><span class="fc-last">${esc(w.slice(1).join(' ') || w[0])}</span><small>${esc(teamName(r.c.team))}, ${r.c.w}–${r.c.l}</small><span class="fc-v">${fmt(s.unit, r.v)}</span><small class="fc-p">${ord(r.p)} percentile</small></span></a>`; };
   const asked = QUESTIONS.some(q => q[0] === ask.key);
-  const picker = `<select class="pickstat${asked ? '' : ' on'}" id="pickstat" aria-label="Any other stat"><option value="">Any other stat</option>${IDX.groups.map(g => `<optgroup label="${esc(IDX.group_labels[g] || g)}">${IDX.stats.filter(x => x.group === g && BOARD && Object.values(BOARD.coaches).some(c => c.career[x.key])).map(x => `<option value="${x.key}"${!asked && x.key === ask.key ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  const picker = `<select class="pickstat${asked ? '' : ' on'}" id="pickstat" aria-label="Rank by any stat"><option value="">All stats</option>${IDX.groups.map(g => `<optgroup label="${esc(IDX.group_labels[g] || g)}">${IDX.stats.filter(x => x.group === g && BOARD && Object.values(BOARD.coaches).some(c => c.career[x.key])).map(x => `<option value="${x.key}"${!asked && x.key === ask.key ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>`).join('')}</select>`;
   const pool = ask.span === 'career' ? `Career, as a percentile among ${IDX.meta.pools[s.key] ?? '—'} ranked careers since ${s.first}.` : `${BOARD?.season} so far, as a percentile among this season's coaches.`;
-  const ends = good ? ['Best first', 'Worst first'] : ['Most first', 'Least first'];
-  el.innerHTML = `<div class="qs">${QUESTIONS.map(([k, l]) => `<a href="${askHash(k, ask.span, false)}" class="${k === ask.key ? 'on' : ''}"${k === ask.key ? ' aria-current="true"' : ''}>${esc(l)}</a>`).join('')}${picker}</div>
-    <p class="qdef"><b>${esc(s.what)}</b>${pool}</p>
-    <div class="qctl"><div class="seg"><button type="button" data-span="career" aria-pressed="${ask.span === 'career'}">Career</button><button type="button" data-span="now" aria-pressed="${ask.span === 'now'}">This season</button></div><div class="seg"><button type="button" data-flip="" aria-pressed="${!ask.flip}">${ends[0]}</button><button type="button" data-flip="1" aria-pressed="${ask.flip}">${ends[1]}</button></div></div>
+  const def = `<b>${esc(s.what)}</b> ${pool}`, ends = good ? ['Best first', 'Worst first'] : ['Most first', 'Least first'];
+  el.innerHTML = `<div class="qs">${picker}${QUESTIONS.map(([k, l]) => `<a href="${askHash(k, ask.span, false)}" class="${k === ask.key ? 'on' : ''}"${k === ask.key ? ' aria-current="true"' : ''}>${esc(l)}</a>`).join('')}</div>
+    <div class="qbar"><p class="qdef top">${def}</p><div class="qctl"><div class="seg"><button type="button" data-span="career" aria-pressed="${ask.span === 'career'}">Career</button><button type="button" data-span="now" aria-pressed="${ask.span === 'now'}">This season</button></div><button type="button" class="flip" data-flip="${ask.flip ? '' : '1'}" title="Reverse the order">${ends[ask.flip ? 1 : 0]}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 10.5v-9M1 4l2.5-2.5L6 4M8.5 1.5v9M6 8l2.5 2.5L11 8"/></svg></button></div></div>
     ${five.length ? `<div class="five">${five.map(card).join('')}</div>` : ''}
-    ${ranked.length > 5 ? `<div class="col wide"><h2 class="col-h">${esc(s.label)}</h2><div>${ranked.slice(5).map((r, i) => line(r, i + 6)).join('')}</div></div>` : ''}
+    ${ranked.length > 1 ? `<div class="col wide${ranked.length > 5 ? '' : ' leadonly'}"><h2 class="col-h">${esc(s.label)}</h2><p class="qdef low">${def}</p><div>${ranked.slice(1).map((r, i) => line(r, i + 2)).join('')}</div></div>` : ''}
     ${early.length ? `<div class="col wide"><h2 class="col-h">Early reads</h2><p class="since">Not ranked yet. The bar shows where the numbers so far would land among the ranked coaches, and it firms up as games are played.</p><div>${early.map(r => line(r, '')).join('')}</div></div>` : ''}
     ${rows.length ? '' : `<div class="col wide"><div class="empty">${BOARD ? 'Nobody has a number for this yet.' : 'The board could not load. Refresh to try again.'}</div></div>`}`;
   const move = (key, span, flip) => { location.hash = askHash(key, span, flip); };
+  const on = el.querySelector('.qs .on'), qs = el.querySelector('.qs');
+  if (on && on.offsetLeft + on.offsetWidth > qs.clientWidth) qs.scrollLeft = on.offsetLeft - 40;
   document.getElementById('pickstat').addEventListener('change', e => { if (e.target.value) move(e.target.value, ask.span, false); });
   el.querySelectorAll('[data-span]').forEach(b => b.addEventListener('click', () => move(ask.key, b.dataset.span, ask.flip)));
   el.querySelectorAll('[data-flip]').forEach(b => b.addEventListener('click', () => move(ask.key, ask.span, !!b.dataset.flip)));
@@ -307,5 +308,5 @@ function wireSearch(){
   q.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { sel = Math.min(hits.length - 1, sel + 1); show(); } else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); show(); } else if (e.key === 'Enter') go(Math.max(0, sel)); else if (e.key === 'Escape') { box.hidden = true; leaveAdd(); } });
   q.addEventListener('blur', () => setTimeout(() => { box.hidden = true; }, 150));
 }
-function enterAdd(){ addMode = true; const q = document.getElementById('q'); q.placeholder = 'Add a coach to compare…'; q.classList.add('adding'); q.focus(); }
-function leaveAdd(){ addMode = false; const q = document.getElementById('q'); q.placeholder = 'Search a head coach or assistant…'; q.classList.remove('adding'); }
+function enterAdd(){ addMode = true; const q = document.getElementById('q'); q.placeholder = 'Add a coach'; q.classList.add('adding'); q.focus(); }
+function leaveAdd(){ addMode = false; const q = document.getElementById('q'); q.placeholder = 'Find a coach'; q.classList.remove('adding'); }

@@ -29,23 +29,19 @@
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}button{font-family:inherit;cursor:pointer}
-/* the tab bar and the shell, as savant-fantasy.js draws them */
-.sv-tabs{display:flex;gap:4px;flex-wrap:wrap;max-width:1180px;margin:0 auto;padding:12px 18px 0}
-.sv-tab{white-space:nowrap;font-family:var(--mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;padding:7px 13px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--navy);cursor:pointer;text-decoration:none}
-.sv-tab:hover{border-color:var(--gold)}
-.sv-tab.on{background:var(--navy);color:var(--gold);border-color:var(--navy)}
-.wrap{max-width:1080px;margin:0 auto;padding:22px 20px 64px;min-width:0}
-.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px;position:relative;z-index:60}
-#foot{padding-top:0;padding-bottom:48px;color:var(--muted);font-size:12.5px;line-height:1.5}#foot p{margin:0;max-width:760px}#foot a{color:var(--navy)}
+/* the masthead: the name, the three sections and the search on one line, so the board starts at the top */
+.wrap{max-width:1080px;margin:0 auto;padding:18px 20px 64px;min-width:0}
+#foot{padding-top:0;padding-bottom:48px;color:var(--muted);font-size:12.5px;line-height:1.5}#foot p{margin:0 0 6px;max-width:760px}#foot a{color:var(--navy)}
 main.wrap{padding-bottom:18px}
-.brandwrap{display:flex;align-items:center;gap:11px}
-.wce{width:38px;height:38px;border-radius:9px;background:var(--navy);color:#fff;font-family:var(--body);font-weight:700;font-size:13px;letter-spacing:.01em;display:flex;align-items:center;justify-content:center;flex:none;text-decoration:none}
-.brand-word{font-family:var(--body);font-weight:700;font-size:18px;letter-spacing:.03em;text-transform:uppercase;line-height:1}
-.brand-word span{color:var(--navy)}
-.eyebrow-pill{display:inline-block;background:var(--navy);color:#fff;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:4px}
-.vchip{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:var(--navy);border:1px solid rgba(34,57,90,.35);padding:2px 6px;border-radius:4px;cursor:help}
-.backlink{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);text-decoration:none}
-.backlink:hover{color:var(--navy)}
+.mast{display:flex;align-items:center;gap:12px 22px;margin-bottom:16px;position:relative;z-index:60}
+.mast h1{font-family:var(--disp);font-weight:600;font-size:32px;line-height:1.1;letter-spacing:-.015em;margin:0;white-space:nowrap}
+.mast h1 a{text-decoration:none}
+.mast h1 em{color:var(--navy);border-bottom:3px solid;border-image:linear-gradient(90deg,var(--gold),var(--navy)) 1}
+.sv-tabs{display:flex;gap:4px}
+.sv-tab{display:inline-flex;align-items:center;min-height:36px;white-space:nowrap;font-size:13.5px;font-weight:500;padding:0 12px;border-radius:9px;color:var(--muted);text-decoration:none}
+.sv-tab:hover{color:var(--ink);background:var(--track)}
+.sv-tab.on{color:var(--navy);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.mast .search{margin-left:auto}
 .search{position:relative}
 .search input{font-family:var(--body);font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:260px;outline:none}
 .search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,57,90,.26)}
@@ -56,23 +52,23 @@ main.wrap{padding-bottom:18px}
 .res:hover,.res.on{background:var(--track)}
 .res .rn{font-weight:500}.res .rs{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap}
 /* the front page: the question, the five who lead it, everyone else on a bar (NBA Savant's home and All-Savant cards) */
-.hero{text-align:center;padding:34px 0 24px}
-.hero h1{font-family:var(--disp);font-weight:600;font-size:clamp(38px,7vw,68px);line-height:1;letter-spacing:-.02em;margin:0;display:inline-block}
-.hero h1 em{color:var(--navy);border-bottom:4px solid;border-image:linear-gradient(90deg,var(--gold),var(--navy)) 1;padding-bottom:2px}
-.hero p{color:var(--muted);font-size:16px;max-width:480px;margin:20px auto 0}
-.qs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
+.qs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .qs a,.ctabs a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;font-size:13px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:20px;text-decoration:none;white-space:nowrap}
 .qs a:hover,.ctabs a:hover{border-color:var(--navy);color:var(--ink)}
 .qs a.on,.ctabs a.on{background:var(--navy);border-color:var(--navy);color:#fff}
-.pickstat{font-family:var(--body);font-size:13px;font-weight:500;color:var(--navy);background-color:var(--surface);border:1px solid var(--line);border-radius:20px;min-height:40px;padding:0 32px 0 14px;max-width:210px;cursor:pointer;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2322395A' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
+.pickstat{font-family:var(--body);font-size:13px;font-weight:500;color:var(--navy);background-color:var(--surface);border:1px solid var(--line);border-radius:20px;min-height:40px;padding:0 32px 0 14px;max-width:150px;cursor:pointer;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2322395A' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
 .pickstat:hover{border-color:var(--navy)}
 .pickstat.on{background-color:var(--navy);color:#fff;border-color:var(--navy);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E")}
 .pickstat.on option,.pickstat.on optgroup{color:var(--ink);background:#fff}
-.qdef{text-align:center;max-width:660px;margin:18px auto 14px;color:var(--muted);font-size:14px}
-.qdef b{display:block;color:var(--ink);font-weight:600}
-.qctl{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.qbar{display:flex;align-items:center;justify-content:space-between;gap:10px 28px;margin:14px 0}
+.qdef{margin:0;max-width:600px;color:var(--muted);font-size:13.5px;line-height:1.45}
+.qdef b{color:var(--ink);font-weight:600}
+.qdef.low,.brow .ta,.brow.lead,.leadonly,.idmore,.keybtn{display:none}
+.qctl{display:flex;gap:8px;flex:none}
+.flip{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:40px;white-space:nowrap}
+.flip:hover{border-color:var(--navy)}.flip svg{width:12px;height:12px;fill:none;stroke:var(--navy);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .seg button{min-height:34px}
-.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .fc{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;transition:transform .18s ease,box-shadow .18s ease}
 .fc:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(20,26,32,.14)}
 .fc-art{display:block;position:relative;aspect-ratio:1040/790;overflow:hidden;background:linear-gradient(#182A45,#2B4B78)}
@@ -89,7 +85,7 @@ main.wrap{padding-bottom:18px}
 .fc small+.fc-v{margin-top:12px}
 .fc-v::before{content:"";position:absolute;top:0;left:0;width:28px;height:2px;background:var(--gold)}
 .brow{display:grid;grid-template-columns:24px 40px 200px minmax(0,1fr) 66px;grid-template-areas:"no pic who bar val";gap:0 13px;align-items:center;padding:8px 0;border-top:1px solid var(--line);text-decoration:none}
-.brow:first-of-type{border-top:0}
+.brow:first-of-type,.brow.lead+.brow:not(.lead){border-top:0}
 .brow .no{grid-area:no;font-family:var(--mono);font-size:12px;color:var(--muted)}
 .brow .pic{grid-area:pic;width:40px;height:40px;border-radius:9px;overflow:hidden;--fs:14px;--hem:4px;--collar:1px;background:var(--track)}
 .brow .who{grid-area:who;min-width:0}
@@ -139,6 +135,7 @@ main.wrap{padding-bottom:18px}
 .id-meta{color:var(--muted);font-size:13.5px;margin-top:6px}
 .id-meta b{color:var(--ink);font-weight:600}
 .statline{display:flex;flex-wrap:wrap;gap:14px;margin-top:9px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.id-more .cmpbar{display:inline-flex;margin:10px 8px 0 0}.id-more .arcbtn{margin-top:10px;vertical-align:bottom}
 .statline .st b{font-size:14px;color:var(--ink);font-weight:500;margin-right:2px}
 .accos{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
 .acco{font-family:var(--mono);font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;border:1px solid var(--navy);color:var(--navy);background:var(--surface);border-radius:4px;padding:2.5px 7px;white-space:nowrap;cursor:help}
@@ -381,27 +378,51 @@ html.fslock,html.fslock body{overflow:hidden}
 .id,.col{transition:box-shadow .3s ease}
 .id:hover,.col:hover{box-shadow:0 8px 26px rgba(20,26,32,.07)}
 @media (prefers-reduced-motion:reduce){ .anim .id,.anim .controls,.anim .ctxrow{animation:none} .anim .fill{transition:none} }
-@media (max-width:840px){ .five{grid-template-columns:repeat(2,minmax(0,1fr))} .fc:first-child{grid-column:1/-1} .fc:first-child .fc-art{aspect-ratio:auto;height:200px} .panels{grid-template-columns:minmax(0,1fr)} .id-name{font-size:34px} .legend{margin-left:0;width:100%} }
+@media (max-width:840px){ .mast{flex-wrap:wrap}.mast h1{font-size:26px} .mast .search{order:1}.sv-tabs{order:2;width:100%} .qbar{flex-wrap:wrap} .five{gap:8px} .fc-tx{padding:10px 10px 12px} .fc-last{font-size:17px} .fc-v{font-size:25px} .panels{grid-template-columns:minmax(0,1fr)} .id-name{font-size:34px} .legend{margin-left:0;width:100%} }
 @media (max-width:640px){
-  .wrap{padding:16px 12px 48px}
-  .sv-tabs{padding:10px 12px 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .wrap{padding:10px 12px 48px}
+  .mast{flex-wrap:nowrap;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin-bottom:8px}
+  .mast h1{font-size:21px}.mast h1 em{border-bottom-width:2px}
+  .mast .search input{width:100%;min-width:0;font-size:16px;padding:8px 11px}
+  .results{width:calc(100vw - 24px)}
+  .sv-tabs{grid-column:1/-1;gap:0;background:var(--track);border-radius:10px;padding:2px}
+  .sv-tab{flex:1;justify-content:center;min-height:36px}
+  body.view-coach .sv-tabs{display:none}
+  /* the board on a phone: the stats scroll sideways, the leader is one short card, everyone else a two-line row */
+  .qs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+  .qs a,.pickstat{flex:none}.pickstat{max-width:112px}.pickstat.on{max-width:190px}.brow .tn{display:none}.brow .ta{display:inline}
+  .qbar{margin:8px 0}.qctl{width:100%}.qctl .seg{flex:1}.qctl .seg button{flex:1}
+  .qdef.top{display:none}.qdef.low{display:block;margin:-2px 0 6px}
+  .five{display:block;margin-bottom:10px}.fc:not(:first-child){display:none}.brow.lead{display:grid}.leadonly{display:block}.brow.lead+.brow:not(.lead){border-top:1px solid var(--line)}
+  .fc:first-child{display:grid;grid-template-columns:136px minmax(0,1fr)}
+  .fc:first-child .fc-art{aspect-ratio:auto;height:auto;min-height:116px}
+  .fc-tx{display:grid;grid-template-columns:auto 1fr;align-content:center;column-gap:9px;align-items:baseline;padding:10px 14px}
+  .fc-first,.fc-last,.fc small{grid-column:1/-1}.fc-last{font-size:23px}.fc small{margin-top:3px}
+  .fc-v,.fc small+.fc-v{font-size:27px;margin-top:8px;padding-top:0}.fc-v::before{display:none}
+  .fc .fc-p{grid-column:2;margin:0}
   .col{padding:14px 12px 16px}
   .id{padding:16px 14px}
-  .hero{padding:22px 0 18px}
   .legend{flex-wrap:wrap}
   .court{grid-template-columns:minmax(0,1fr)}
-  .brow{grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"pic who val" "bar bar bar";gap:7px 12px;padding:11px 0}
-  .brow .no{display:none}
+  .brow{grid-template-columns:18px 42px minmax(0,1fr) auto;grid-template-areas:"no pic who val" "no pic bar bar";gap:4px 10px;padding:8px 0}
+  .brow .no{align-self:start;padding-top:2px}.brow .pic{width:42px;height:48px}
+  .brow .who{display:flex;align-items:baseline;gap:7px;white-space:nowrap;overflow:hidden}.brow .who small{overflow:hidden;text-overflow:ellipsis}
+  .brow .track{height:18px}
   .ctabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px}
   .sm3{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
   .row{grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"lab val dots btn" "bar bar bar bar";row-gap:5px;padding:9px 0}
   .row.nochart{grid-template-columns:1fr auto;grid-template-areas:"lab val" "bar bar"}
   .rl .name{white-space:normal}
   .track{height:22px}
-  .search{flex-wrap:wrap;width:100%}
-  .search input{width:100%;flex:1;min-width:150px}
-  .id-name{font-size:28px}
-  .headwrap{width:72px;height:72px}
+  /* a coach on a phone: his face, name and record, then straight to the numbers; the rest of the card opens on request */
+  .id{padding:12px}.id-head{display:grid;grid-template-columns:58px minmax(0,1fr);gap:1px 12px;align-items:center}
+  .headwrap{width:58px;height:58px;grid-row:1/3}.id-headtext{display:contents}
+  .id-name{font-size:25px;align-self:end}.id-meta{font-size:13px;margin:0;align-self:start}
+  .statline{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:0 8px;margin-top:9px}.statline .st{font-size:10px;line-height:1.25;font-family:var(--body);color:var(--muted)}.statline .st b{display:block;font-family:var(--mono);font-size:14px;margin:0 0 1px;white-space:nowrap}
+  .id-more{grid-column:1/-1;display:none}.id.open .id-more{display:block}
+  .idmore{display:block;grid-column:1/-1;justify-self:start;border:0;background:none;color:var(--navy);font-size:13px;font-weight:500;min-height:36px;padding:0;margin-bottom:-8px}
+  .controls{gap:10px 12px;margin-bottom:10px}.controls .rankby,.controls .legend{display:none}.controls.open .rankby{display:flex}.controls.open .legend{display:flex}
+  .keybtn{display:inline-flex;align-items:center;margin-left:auto;border:0;background:none;color:var(--navy);font-size:13px;font-weight:500;min-height:36px;padding:0}
   .rot{grid-template-columns:104px 1fr}.rotname{font-size:11px;padding-right:4px}
   .fp{grid-template-columns:110px 1fr}
   .treestage{height:64vh}
@@ -410,25 +431,19 @@ html.fslock,html.fslock body{overflow:hidden}
 /* one view at a time: the board (home), the leaders, a coach, the tree */
 .home,.leadview,.coach,.treeview{display:none}
 body.view-home .home,body.view-leaders .leadview,body.view-coach .coach,body.view-tree .treeview{display:block}
-.sv-tabs{justify-content:center}
 </style>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
-<nav class="sv-tabs" aria-label="NBA Coaching Savant sections"><a class="sv-tab on" href="#" data-tab="coaches">Coaches</a><a class="sv-tab" href="#leaders" data-tab="leaders">Leaders</a><a class="sv-tab" href="#tree" data-tab="tree">The tree</a></nav>
 <main class="wrap">
-  <div class="top">
-    <div class="brandwrap">
-      <a class="wce" href="/" title="Back to WCE home">WCE</a>
-      <div><div class="brand-word">NBA Coaching <span>Savant</span></div>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><span class="eyebrow-pill" id="srcpill">live data</span><span class="vchip" id="verchip" title="Built by pipeline/basketball/coaching/build.py"></span><a class="backlink" href="/">&larr; wcehoops.com</a></div></div>
-    </div>
-    <div class="search"><input id="q" type="search" placeholder="Search a head coach or assistant…" autocomplete="off" aria-label="Search a coach"/><div id="results" class="results" hidden></div></div>
-  </div>
+  <header class="mast">
+    <h1><a href="#">NBA Coaching <em>Savant</em></a></h1>
+    <nav class="sv-tabs" aria-label="NBA Coaching Savant sections"><a class="sv-tab on" href="#" data-tab="coaches">Coaches</a><a class="sv-tab" href="#leaders" data-tab="leaders">Leaders</a><a class="sv-tab" href="#tree" data-tab="tree">The tree</a></nav>
+    <div class="search"><input id="q" type="search" placeholder="Find a coach" autocomplete="off" aria-label="Find a head coach or assistant"/><div id="results" class="results" hidden></div></div>
+  </header>
 
   <section class="home" id="home">
-    <div class="hero"><h1>NBA Coaching <em>Savant</em></h1><p id="herotag"></p></div>
     <div id="board"></div>
     <div class="col wide"><h2 class="col-h">How to read this</h2><div id="howto" class="small"></div></div>
   </section>
@@ -441,7 +456,7 @@ body.view-home .home,body.view-leaders .leadview,body.view-coach .coach,body.vie
   <section class="treeview" id="treeview"></section>
 </main>
 <!-- the build puts the "What is NBA Coaching Savant?" panel above this div (scripts/lib/seo-build.mjs), so it closes the front page -->
-<div class="wrap" id="foot"><p>Data: ESPN play-by-play and closing lines, NBA.com game logs, tracking, hustle and staff tables, Synergy play types, Basketball-Reference records and preseason odds, and the player numbers on <a href="/nba-savant">NBA Savant</a>. Model outputs are the model's view, not a verdict.</p></div>
+<div class="wrap" id="foot"><p><span id="srcpill">Live data</span> <span id="verchip" title="Built by pipeline/basketball/coaching/build.py"></span></p><p>Data: ESPN play-by-play and closing lines, NBA.com game logs, tracking, hustle and staff tables, Synergy play types, Basketball-Reference records and preseason odds, and the player numbers on <a href="/nba-savant">NBA Savant</a>. Model outputs are the model's view, not a verdict.</p></div>
 <div id="tip" role="tooltip"></div>
 <script>
 'use strict';
