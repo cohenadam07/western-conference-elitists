@@ -13,6 +13,9 @@ Run once a year, when a season has finished and GM Savant's price of a point has
   test      every season from 2008-09 is forecast by a model that has seen nothing later than the season before it.
             Three outside answers: the net rating of every team, his minutes, and the salary of every negotiated deal that
             was not a maximum (gm_feed/contract_grades.json). The price of a point is GM Savant's, not fitted here.
+  growth    how far players under 27 end up above minutes times level, for each season ahead (forecast.growth_inputs).
+  star      how much more teams pay for each point of a star: every deal since 2011, first salary against the forecast made
+            before it, held to the most he was allowed. And whether a star wins more than the same points spread out (star_wins.py).
   injuries  whether the minutes forecast is fair after each kind of long absence, all of them and since 2017 alone.
   recovery  what each kind of long absence did to the players who had it, by age: their minutes in the three seasons after it
             against the 20 healthy players most like each of them the season before. Shown on the card; not an input.
@@ -35,6 +38,7 @@ import numpy as np
 import pandas as pd
 
 import forecast as F
+import star_wins
 
 TASKS = {"team": 3.0, "onoff": 1.0, "bpm": 0.5, "rate": 0.3}
 RIDGE = 20.0
@@ -45,6 +49,9 @@ DEAL_FIRST = 2009
 TOGETHER = [("acl",), ("achilles_tear",), ("knee_surgery", "meniscus"), ("knee_ligament",), ("knee",), ("leg_break",), ("foot",), ("ankle",), ("back",), ("hip",), ("shoulder",), ("arm",),
             ("hamstring", "calf", "thigh")]              # kinds of long absence that are looked at as one
 AGES = (("under 25", 0, 25), ("25 to 28", 25, 29), ("29 or older", 29, 99))
+GROWTH_FIRST = 2013      # the first summer growth is tested on: four finished seasons of forecasts behind it
+STAR_FROM = 2011         # deals the star premium is learned on; tested on every summer from STAR_TEST, by the deals before it
+STAR_TEST = 2016
 LIKE, FEWEST = 20, 8     # healthy players each hurt one is held against; fewest hurt players a row is given for
 
 
@@ -222,6 +229,69 @@ def rapm_none(b):
     return out
 
 
+def growth(b, w, raw, last):
+    """Growth learned on every season finished, and the forecasts with it added as each summer would have learned it."""
+    def learn(x, y):
+        size = np.sqrt((x ** 2).mean(0))
+        z = x / size
+        return np.linalg.solve(z.T @ z + RIDGE * np.eye(z.shape[1]), z.T @ y) / size
+    out, model = w.copy(), []
+    for h in range(F.AHEAD):
+        x, y = F.growth_inputs(b, w[:, h]), raw[:, h] - w[:, h]
+        ok = ~np.isnan(w[:, h]) & ~np.isnan(raw[:, h])
+        for t in range(GROWTH_FIRST, last + 2):
+            now, use = (b.y == t - 1).values & ~np.isnan(w[:, h]), ok & (b.y + h + 1 <= t - 1).values
+            if use.sum() >= 900:
+                out[now, h] = np.maximum(w[now, h] + x[now] @ learn(x[use], y[use]), 0)
+        model.append(learn(x[ok], y[ok]))
+    return model, out
+
+
+def signed(b, w):
+    """Every deal since STAR_FROM that was not a minimum: first salary, forecast, and the most he could be paid, as shares of the cap."""
+    ids, row, caps, out = {}, {k: i for i, k in enumerate(zip(b.id, b.y))}, {}, []
+    folder = os.path.join(F.ROOT, "public", "contracts", "p")
+    for f in os.listdir(folder):
+        c = F.load("public", "contracts", "p", f)
+        if c.get("br_id"):
+            ids[c["br_id"]] = int(c["id"])
+    for c in F.load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]:
+        a = c["seasons"][0]
+        y = int(a["season"][:4])
+        i = row.get((ids.get(c["br_id"]), y - 1))
+        if a["type"] == "minimum" or y < STAR_FROM or i is None or np.isnan(w[i, 0]):
+            continue
+        pay = a["pay"] / caps.setdefault(a["season"], F.load("public", "contracts", "s", a["season"] + ".json")["cap"])
+        years = b.exp.iloc[i] + 1
+        out.append((y, b.age.iloc[i], w[i, 0], pay, 0.25 if years <= 6.5 else 0.30 if years <= 9.5 else 0.35))
+    return pd.DataFrame(out, columns=["y", "age", "w", "pay", "most"])
+
+
+def star(d):
+    """The premium: the one that comes closest, on average, to what players forecast at STAR[0] or more signed for, when nobody
+    can be paid more than the most his years in the league allow. And how it did on summers it had not seen."""
+    d = d[d.w >= F.STAR[0]]
+    off = lambda x, much: np.abs(np.minimum(F.starred(x.w.values, much), x.most.values) - x.pay.values)  # noqa: E731
+    learn = lambda x: min((round(k / 100, 2) for k in range(201)), key=lambda k: off(x, k).mean())  # noqa: E731
+    full, by_year, new = learn(d), {}, []
+    for t in range(STAR_TEST, int(d.y.max()) + 1):
+        x = d[d.y == t]
+        by_year[t] = learn(d[d.y < t])
+        if len(x) >= 3:
+            new.append((len(x), off(x, by_year[t]).mean(), off(x, 0).mean()))
+    n, with_, without = np.array(new).T
+    bands = []
+    for lo, hi in ((0.12, 0.16), (0.16, 0.20), (0.20, 0.25), (0.25, 2)):
+        x = d[(d.w >= lo) & (d.w < hi)]
+        bands.append([lo, hi, len(x)] + [round(float(v), 4) for v in (np.minimum(x.w, x.most).mean(), np.minimum(F.starred(x.w, full), x.most).mean(), x.pay.mean())])
+    lot = np.random.default_rng(1)
+    again = [learn(d.iloc[lot.integers(0, len(d), len(d))]) for _ in range(200)]
+    return full, by_year, {"deals": len(d), "premium": full, "eight_in_ten": [round(float(v), 2) for v in np.quantile(again, (0.1, 0.9))],
+                           "by_age": {"26 and under": learn(d[d.age <= 26]), "over 26": learn(d[d.age > 26])},
+                           "unseen": {"tested_from": F.season(STAR_TEST), "summers": len(new), "deals": int(n.sum()), "better_in": int((with_ < without).sum()), "miss": round(float((n * with_).sum() / n.sum()), 4), "miss_without": round(float((n * without).sum() / n.sum()), 4)},
+                           "bands": bands}
+
+
 def deals(b, w):
     """Every negotiated deal that was not a maximum: his first salary, and the average, against the forecast made before it."""
     ids = {}
@@ -301,6 +371,20 @@ def span(b, w, real):
         high = d.sort_values(k, ascending=False).groupby("t").head(10).was
         ends[k] = {"worst_10_below_zero": round(float((low < 0).mean()), 3), "worst_10": round(float(low.mean()), 4), "best_10_above_zero": round(float((high > 0).mean()), 3), "best_10": round(float(high.mean()), 4)}
     return {"from": F.season(int(d.t.min())), "to": F.season(int(d.t.max())), "all": score(d), "two_or_more": score(d[d.n >= 2]), "three_or_more": score(d[d.n >= 3]), "each_summer": ends}
+
+
+def grew(b, base, w, raw):
+    """Young starters (28 minutes or more, first four seasons, under 26): the forecast before growth, with it, and what they
+    went on to be worth, season by season ahead."""
+    young = (b.here0 == 1).values & (b.age < 26).values & (b.exp <= 4.5).values & ((b.f_mpg + b.mu_mpg) >= 28).values & (b.y >= GROWTH_FIRST - 1).values
+    out = {}
+    for name, m0 in (("young starters", young), ("usage of 24% or more", young & ((b.f_usg + b.mu_usg) >= 24).values)):
+        rows = []
+        for h in range(F.AHEAD):
+            m = m0 & ~np.isnan(raw[:, h]) & ~np.isnan(w[:, h])
+            rows.append([int(m.sum())] + [round(float(v[m, h].mean()), 4) for v in (base, w, raw)] + [round(rms(raw[m, h] - v[m, h]), 4) for v in (base, w)])
+        out[name] = rows
+    return out
 
 
 def after_injury(b, o, ms):
@@ -452,12 +536,22 @@ def main(folder):
             sh = q.poss.values / (q.poss.values + 900)
             real[k, h] = F.worth(did[k] * sh[k], q.ms.values[k], {"a": a, "point": point}, 0.0)
             raw[k, h] = q.ms.values[k] * (a + point * F.FULL * did[k])
+    # growth, then the star premium, each as it would have been learned by then
+    model["growth"], base = [list(map(float, c)) for c in growth(b, w, raw, last)[0]], w
+    w = growth(b, base, raw, last)[1]
+    tests["growth"] = grew(b, base, w, raw)
+    model["star"], stars, tests["star"] = star(signed(b, w))
+    tests["star"]["wins"] = star_wins.study(b, lev)
+    much = np.array([stars.get(y + 1, 0.0) for y in b.y])[:, None]
+    plain, w = w, F.starred(w, much)
+    real, raw = F.starred(real, much), F.starred(raw, much)
+    no_max = deals(b, plain)                                  # no maximum among these, so the premium can only look too high on them
     t = deals(b, w)
     e1, e = np.abs(t.w1 - t["first"]), np.abs(t.w - t.avg)
     top = t.w1 >= 0.12
     tests["deals"] = {"deals": len(t), "from": F.season(DEAL_FIRST), "first_season": {"r": round(float(np.corrcoef(t.w1, t["first"])[0, 1]), 3), "median_miss": round(float(e1.median()), 4), "within_2_5": round(float((e1 <= 0.025).mean()), 3), "lean": round(float((t.w1 - t["first"]).mean()), 4)},
                       "whole_deal": {"r": round(float(np.corrcoef(t.w, t.avg)[0, 1]), 3), "median_miss": round(float(e.median()), 4), "within_2_5": round(float((e <= 0.025).mean()), 3)},
-                      "over_12": {"deals": int(top.sum()), "lean": round(float((t.w1 - t["first"])[top].mean()), 4)}}
+                      "over_12": {"deals": int(top.sum()), "lean": round(float((t.w1 - t["first"])[top].mean()), 4), "lean_before_premium": round(float((no_max.w1 - no_max["first"])[top].mean()), 4)}}
     # the range: 1 in 10 below, 1 in 10 above, by what was forecast and how many seasons
     model["range"] = {}
     for k in range(1, F.AHEAD + 1):
@@ -486,6 +580,8 @@ def main(folder):
             tests["groups"][f"{name}, {size}"] = t_
     model["tested"] = {"teams": tests["team"][1], "bpm": tests["team"]["bpm_alone"], "savant": tests["team"]["savant_value_alone"], "minutes": [tests["minutes"][1]["miss"], tests["minutes"][1]["same_as_last_year"]],
                        "deals": [tests["deals"]["deals"], tests["deals"]["first_season"]["median_miss"], tests["deals"]["first_season"]["within_2_5"]], "stars": tests["deals"]["over_12"]["lean"], "from": F.season(TEST), "to": F.season(last),
+                       "star": {"premium": model["star"], "from": F.season(STAR_FROM), **tests["star"]["unseen"], "games": sum(v["games"] for v in tests["star"]["wins"].values())},
+                       "young": [tests["growth"]["young starters"][2][0], *tests["growth"]["usage of 24% or more"][3][:4]],
                        "span": {k: tests["span"][k] for k in ("from", "to", "all", "each_summer")}}
     tests["look"] = look(d, last)
     tests["rapm_none"] = rapm_none(b)

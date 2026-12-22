@@ -115,3 +115,14 @@ export function ahead(b, model) {
 
 const HUNDREDS = (82 * 48 * 2.08) / 100      // possessions, in hundreds, for a man who never sits
 export const price = (q, p) => q.minutes * (p.a + p.point * HUNDREDS * q.level)
+
+/* What each season is worth as a share of the cap, and how much of it is the star premium. Players under 27 end up above
+   minutes times level by an amount that depends on their worth, minutes, usage and BPM; the part of a worth between 12% and
+   25% of the cap then costs more than its points. */
+export function lift(w, b, [own, plays, usage, bpm], premium, floor) {
+  const years = Math.min(above(27, b.age), 6), min = b.s.mpg.off + b.s.mpg.mean
+  const grown = Math.max(w + years * (own * w + (min / 36) * (plays + (usage * b.s.usg.off) / 10 + (bpm * b.s.bp.off) / 5)), floor)
+  const star = premium * (grown > 0.25 ? 0.13 : above(grown, 0.12))
+  return { worth: grown + star, star }
+}
+export const worths = (b, model, floor) => ahead(b, model).map((q, i) => lift(Math.max(price(q, model.price), floor), b, model.growth[i], model.star, floor))

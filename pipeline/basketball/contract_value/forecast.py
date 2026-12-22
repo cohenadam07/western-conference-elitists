@@ -18,6 +18,12 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      happened: a year from then, however much of the next season that takes. An injury never adds minutes: he gets back what he missed at the most.
   4. Price: share of the cap = minutes x (a + price x level). The price of a point is GM Savant's (market_price.json);
      a is set so that the last finished season's league is worth what the league was paid. Never below the lowest minimum.
+  5. Growth, for players under 27. Minutes times level is the middle of what may happen; the ones who break out also play more,
+     so on average they end up above it, high-usage starters most of all. How far, for each season ahead, is learned from what
+     players that young went on to be worth.
+  6. The star premium. Points count the same in the standings whoever scores them, but teams pay more for each one when it comes
+     from a player worth over 12% of the cap: nobody can play six men at once, and there are few of those players. Measured on
+     what they signed for since 2011, held to the maximum each was allowed; it stops growing at 25%, where maximums hide the rest.
 
 The file also carries what the whole-contract numbers on the tab need (savant-paid.js, wholeDeal): the cap each season is priced
 at, what is left on every contract (terms.py), and how far a forecast moves before an option has to be decided ("news").
@@ -62,6 +68,8 @@ RAPM_NONE = {"rapm_o": (-0.262, 0.401, 0.237), "rapm_d": (0.022, 0.07, 0.195)}
 # on/off beyond this are what the team gets from him that his own stats don't show
 BOX = {"rapm_o": (-0.137, 0.513), "rapm_d": (0.018, 0.131), "f_onoff": (0.403, 0.675)}
 OPENS, CLOSES = {2011: (12, 25), 2020: (12, 22)}, {2020: (5, 16)}      # seasons not played from Oct 21 to Apr 12
+GROWN = 27                        # the age growth is over by
+STAR = (0.12, 0.25)               # shares of the cap the star premium starts and stops growing at
 POSITIONS = ("Wing", "Forward", "Center")      # against Guard
 FULL = 82 * 48 * 2.08 / 100       # hundreds of possessions in a season of never sitting
 # stat -> (where it is on the card, its sample, a season back counts, sample that counts as much as the average)
@@ -322,6 +330,25 @@ def worth(lev, mins, price, floor):
     return np.maximum(mins * (price["a"] + price["point"] * FULL * lev), floor)
 
 
+def growth_inputs(b, w):
+    """What growth is learned on: how young he is (years under 27, six at the most) times his worth, minutes, usage and BPM."""
+    t = np.clip(GROWN - b.age.values.astype(float), 0, 6)
+    plays = t * (b.f_mpg + b.mu_mpg).values / 36
+    return np.array([t * w, plays, plays * b.f_usg.values / 10, plays * b.f_bp.values / 5]).T
+
+
+def starred(w, much):
+    return w + much * (np.clip(w, *STAR) - STAR[0])
+
+
+def valued(b, lev, mins, model, floor):
+    """What each season is worth as a share of the cap: the price, growth, then the star premium. And the premium alone."""
+    w = worth(lev, mins, model["price"], floor)
+    grown = np.maximum(w + np.array([growth_inputs(b, w[:, h]) @ np.array(c) for h, c in enumerate(model["growth"])]).T, floor)
+    out = starred(grown, model["star"])
+    return out, out - grown
+
+
 def pays(s):
     z = load("public", "contracts", "s", s + ".json")
     return sum(v[0] or 0 for v in z["players"].values()) / z["cap"]
@@ -389,20 +416,21 @@ def main():
         b = settled(d, part, only=y)
         b = b[(b.ly == y) | b.id.astype(str).isin(contracts)].reset_index(drop=True)
         lev, mins = ahead(b, model)
-        w = worth(lev, mins, price, floor)
+        w, star = valued(b, lev, mins, model, floor)
         # what one thing is worth to him: the same forecast with only that thing changed
         same = {}
-        same["age"] = ahead(b.assign(age=27.0, exp=b.exp - (b.age - 27)), model)
-        same["health"] = ahead(healthy(b), model)
-        same["height"] = ahead(b.assign(ht=b.groupby("pos").ht.transform("mean")), model)
-        same["draft"] = ahead(b.assign(lp=np.log(30) - 3.2), model)
-        same["floor"] = ahead(b.assign(**{k: np.where(b.rapm_own, at_ + by * b.f_bp, b[k]) for k, (at_, by) in BOX.items()}), model)
+        same["age"] = b.assign(age=27.0, exp=b.exp - (b.age - 27))
+        same["health"] = healthy(b)
+        same["height"] = b.assign(ht=b.groupby("pos").ht.transform("mean"))
+        same["draft"] = b.assign(lp=np.log(30) - 3.2)
+        same["floor"] = b.assign(**{k: np.where(b.rapm_own, at_ + by * b.f_bp, b[k]) for k, (at_, by) in BOX.items()})
+        same = {k: valued(v, *ahead(v, model), model, floor)[0] for k, v in same.items()}
         r = lambda v, n=4: [round(float(q), n) for q in v]  # noqa: E731
         why = load("pipeline", "basketball", "contract_value", "injuries.json")
         players = {}
         for i, p in enumerate(b.itertuples()):
             o = {"w": r(w[i]), "l": r(lev[i], 2), "m": r(mins[i] * 48, 1), "age": round(float(p.age), 1), "pick": int(p.pick) if p.pick > 0 else None}
-            o["if"] = {k: r(w[i] - worth(v[0][i], v[1][i], price, floor)) for k, v in same.items()}
+            o["if"] = {**{k: r(w[i] - v[i]) for k, v in same.items()}, "star": r(star[i])}
             out_ = absences(why, p.id, y)
             if out_:
                 o["out"] = out_

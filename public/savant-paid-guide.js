@@ -19,6 +19,7 @@
     ['Worth looks back, a new deal looks ahead', 'Worth prices the play in the season shown. A new deal prices the seasons after it, with age, size, minutes and injuries in. A 36-year-old can be worth more than his pay today and much less on a new contract. Answer “is he earning his money?” with worth and “what should his next contract be?” with a new deal.'],
     ['Best and worst contracts', 'Use the whole contract, not this season. It counts every season left, an extension that has not started included, on what he should be by then. Worth minus pay is one season: a player can be ahead this year on a contract that will cost his team later, or the reverse. Give both when they point different ways, and give the extension on its own when he has one waiting.'],
     ['Options', 'A season somebody can end early does not count for worth minus pay. A team option can only help the team, a player option can only cost it, and a season both sides must agree to counts as nothing. So a star’s last season on a player option adds little even when he should be worth more than it pays: he would leave.'],
+    ['Stars and young players', 'New-deal and whole-contract prices pay extra for two things. Players under 27 get room to grow, high-usage starters most. The part of a price between 12% and 25% of the cap gets a star premium, because teams have paid about 1.6 times the usual price there. The premium is about cost: the same points do not win more games in one star than spread over a team. This season’s worth has neither.'],
     ['Two methods', 'Worth is worked out twice, by Savant value (which leans on what happened with him on the floor) and by VORP (the box score). When the reading is “apart”, give both numbers and trust neither alone.'],
     ['Rookie and minimum deals', 'The league sets that pay, by draft slot or years of service. Good players on them always come out far ahead, so compare them with each other, not with players who negotiated.'],
     ['Missed games', 'The salary is paid either way, so games missed lower worth and every per-$1M number. A low number can mean he was hurt, not that he played badly: check his games.'],
@@ -28,7 +29,7 @@
     ['Below zero', 'Some counts can be negative (points against an average shooter, makes saved, on/off). A loss ranks behind every gain, by the size of the loss, since dividing it by a bigger salary would make it look smaller.'],
     ['Blank is not zero', 'A blank means the season did not track the stat, no salary is on file, or the salary was under a full season’s minimum (0.77% of the cap). Two-way contracts do not count on the cap and have no number.'],
     ['Not in any of it', 'Regular season only. Nothing here knows about the playoffs, medical reports, how he fits a team, tax and apron costs, or money he brings in off the court.'],
-    ['Not the same as GM Savant', 'GM Savant grades a front office’s decision on what was known the day it was made. Worth here is about one player’s season. The price of a point is the same in both.']
+    ['Not the same as GM Savant', 'GM Savant grades a front office’s decision on what was known the day it was made. Worth here is about one player’s season, and a whole contract is priced from today, so the two can disagree on the same deal, most of all on the very best players. The price of a point is the same in both, before the star premium.']
   ];
 
   var VIEW = 'The model’s view, not a verdict.';
@@ -44,7 +45,7 @@
     moneysure: {label: 'Guaranteed money left', unit: '$', since: 'live', what: 'What his team has to pay him from this season on, whatever happens.', how: 'The seasons nobody can end early, plus any part of the others that is guaranteed. A player option is left out, because it is not the team’s choice.',
       use: 'What a team is stuck with at the least.', not: 'The most he can cost: a player option can add to it.'},
     dealnet: {label: 'Whole contract, worth minus pay', unit: '$, + or −', since: 'live', what: 'What his contract gives or costs his team from this season to its last: what he should be worth in every season left, less what it pays, an extension that has not started included. ' + VIEW,
-      how: 'This season is worth minus pay. Each later one is the new-deal forecast for that season (level × minutes × the price of a point, with age, injuries and the chance he is out of the league in it) less that season’s salary. The cap grows from the league’s projection at the same rate every year. Team options count only when they help, player options only when they hurt, partly guaranteed seasons for no less than the guarantee, each priced on how far forecasts move by then. No discount for later dollars.',
+      how: 'This season is worth minus pay. Each later one is the new-deal forecast for that season (level × minutes × the price of a point, with age, room to grow, injuries and the chance he is out of the league in it, plus the star premium) less that season’s salary. The cap grows from the league’s projection at the same rate every year. Team options count only when they help, player options only when they hurt, partly guaranteed seasons for no less than the guarantee, each priced on how far forecasts move by then. No discount for later dollars.',
       use: 'The best and worst contracts in the league, as contracts. Ranks run over every salary of a full season’s minimum or more.', not: 'What a trade would bring, or who is good: a short deal can’t lose or gain as much as a long one, and rookie and minimum pay is set by the league. Seasons already played are left out.'},
     dealworth: {label: 'Whole contract, worth', unit: '$', since: 'live', what: 'What he should be worth over every season left on his contract, this one included, added up. ' + VIEW, how: 'This season’s worth plus the forecast for each season after it, at the cap each will be played under.',
       use: 'Setting beside the money left on his deal.', not: 'What he will earn, or his worth past the end of the contract. Option seasons are in it in full, so it less the money left is not always the net number.'},
@@ -66,7 +67,7 @@
   [1, 2, 3, 4, 5].forEach(function (n) {
     MONEY['deal' + n] = {label: n === 1 ? 'Worth next season' : 'New ' + n + '-year deal, a year', unit: n === 1 ? '$' : '$ a year', since: 'live',
       what: (n === 1 ? 'What a new one-year deal from next season would be worth.' : 'What a new ' + n + '-year deal from next season would be worth, a year.') + ' ' + VIEW,
-      how: 'How good he should be × how much he should play × what teams pay for a point' + (n === 1 ? '' : ', averaged over the ' + n + ' seasons') + '. Built on his settled stats, 3-year RAPM, age, height, minutes, why he missed games, and draft slot for his first three seasons. Each season is priced at the cap it will be played under: the league’s projection, then the same growth every year.',
+      how: 'How good he should be × how much he should play × what teams pay for a point' + (n === 1 ? '' : ', averaged over the ' + n + ' seasons') + '. Built on his settled stats, 3-year RAPM, age, height, minutes, why he missed games, and draft slot for his first three seasons. Players under 27 get room to grow, and worth over 12% of the cap a star premium. Each season is priced at the cap it will be played under: the league’s projection, then the same growth every year.',
       use: 'What to offer him, with the range beside it: 1 in 10 players forecast like him landed under the low end and 1 in 10 over the high end.',
       not: 'What he will sign for: rules, agents and other bidders decide that, and a new contract can’t start above 35% of the cap (or 5% more than his last salary, if that is higher).' + (n === 1 ? '' : ' Not the whole deal either: multiply by ' + n + ' for the total.')};
   });
@@ -76,6 +77,7 @@
     use: 'The skill half of a new deal’s price. 0 is an average player at his position; about 20 players a season are forecast at +3 or better.', not: 'A BPM or an on/off: it is a forecast that uses both.'};
   var MOVES = {
     age: ['Age', 'Against the same player at 27'],
+    star: ['Star premium', 'What teams pay beyond the going price of a point for a player worth over 12% of the cap'],
     floor: ['Beyond his box score', 'How his team does with him on the floor, teammates and opponents held equal (RAPM), against players with stats like his'],
     health: ['Missed games', 'What his missed games, and the reasons for them, take off. It never adds'],
     height: ['Height', 'Against the average height at his position'],
