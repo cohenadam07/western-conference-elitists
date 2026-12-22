@@ -948,6 +948,16 @@
     "Both are at Eastern Michigan, both number 98, 2018 to 2021, never in the same game",
     "Listed at 74 in, 330 lb and 74 in, 308 lb"
    ]
+  },
+  {
+   "keep": 4244849,
+   "drop": 5193341,
+   "name": "Marcel Williams",
+   "seasons": "Akron 2025, 2026 (4244849); Akron 2026 (5193341)",
+   "evidence": [
+    "Both are at Akron in 2026, a receiver from Hollywood, FL, and in one game (401858204) the box score has him as 5193341 and the play-by-play as 4244849",
+    "He wore 2 for Akron in 2025 as 4244849 and 2 in that 2026 game as 5193341, and no box score or roster has two men of the name"
+   ]
   }
  ],
  "splits": [
@@ -1201,6 +1211,14 @@
    ],
    "name": "Darius Johnson",
    "why": "Syracuse 2025, 2026 and Georgia State 2026: a receiver and a cornerback, at two schools in 2026"
+  },
+  {
+   "ids": [
+    184014,
+    5217187
+   ],
+   "name": "Marcell Gipson",
+   "why": "Wyoming 2009, 2010 and Clemson 2026, a freshman listed as Marcell Gipson Jr.: sixteen years apart"
   }
  ],
  "unproven": [
