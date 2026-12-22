@@ -362,7 +362,7 @@ const clip = (t, n) => {        // never inside a name's brackets
 };
 function timeline(s) {
   const svg = $('port'), P = s.portfolio, W = Math.max(300, width(svg)), top = topMoves(s), small = W < 600;
-  const li = (h, k) => h.map((d, i) => `<div class="mv"><span class="pin">${k + i + 1}</span><div>${esc(clip(d.label, 150))}<span class="ts">${yr(d.date)}. At the time: ${d.at_time == null ? 'not graded' : sgn(d.at_time)}</span></div><b class="v ${sgcls(d.v)}">${sgn(d.v)}</b></div>`).join('');
+  const li = (h, k) => h.map((d, i) => `<div class="mv"><span class="pin">${k + i + 1}</span><div>${esc(clip(d.label, 150))}<span class="ts">${yr(d.date)}. At the time: ${d.at_time == null ? 'not graded' : sgn(d.at_time)}</span>${wonWith(d)}</div><b class="v ${sgcls(d.v)}">${sgn(d.v)}</b></div>`).join('');
   const half = Math.ceil(top.length / 2);
   $('topMoves').innerHTML = `<div>${li(top.slice(0, half), 0)}</div><div>${li(top.slice(half), half)}</div>`;
   if (!P || P.length < 2) { svg.innerHTML = ''; svg.setAttribute('height', 0); $('portLegend').innerHTML = '<span>Not enough history yet to draw.</span>'; return; }
@@ -471,12 +471,19 @@ function draftChart(s) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = h; dots('dc', P, W);
 }
 const tradesOf = (s) => inSpell(s).filter((d) => d.type === 'trade' || d.type === 'sign-and-trade');
+// championships won with a player the move brought in: a fact beside the grade
+const wonWith = (d) => {
+  const by = new Map();                       // seasons grouped by who was there
+  for (const [y, names] of d.won || []) { const n = names.join(' and '); by.set(n, [...(by.get(n) || []), y]); }
+  const t = [...by].map(([n, ys], i) => `${ys.length === 1 ? `${i ? 'the' : 'Won the'} ${ys[0]} title` : `${i ? 'the' : 'Won the'} ${ys.slice(0, -1).join(', ')} and ${ys[ys.length - 1]} titles`} with ${esc(n)}`);
+  return t.length ? `<span class="champ">${t.join('; ')}</span>` : '';
+};
 const tradeName = (l) => { const m = l.match(/^Traded (.*?) for (.*)$/); if (!m) return clip(l, 26); const f = (q) => q.split(', ')[0].replace(/ \(.*/, ''); return clip(`${f(m[1])} for ${f(m[2])}`, 38); };
 function tradeTab(s) {
   const D = tradesOf(s).filter((d) => d.at_time != null && d.turned_out != null), all = tradesOf(s).length, d = s.detail.trades || {}, by = D.slice().sort((a, b) => b.turned_out - a.turned_out);
   $('tradeLead').textContent = !all ? 'No trades credited in this job.' : `${all} trade${all === 1 ? '' : 's'}${D.length ? `, ${D.length} with both grades. ${D.filter((q) => q.at_time > 0).length} looked good on the day; ${D.filter((q) => q.turned_out > 0).length} came out ahead.` : ', none with both grades.'}`;
   $('tradeChart').hidden = D.length < 3;
-  const row = (q) => `<div class="mv yr"><span class="y">${yr(q.date)}</span><div>${esc(clip(q.label.replace(/^Traded /, ''), 170))}<span class="ts">At the time: ${sgn(q.at_time)}</span></div><b class="v ${sgcls(q.turned_out)}">${sgn(q.turned_out)}</b></div>`;
+  const row = (q) => `<div class="mv yr"><span class="y">${yr(q.date)}</span><div>${esc(clip(q.label.replace(/^Traded /, ''), 170))}<span class="ts">At the time: ${sgn(q.at_time)}${Math.abs(q.titles_turned_out || 0) >= 0.1 ? `. Expected titles: ${td3(q.titles_turned_out)}` : ''}</span>${wonWith(q)}</div><b class="v ${sgcls(q.turned_out)}">${sgn(q.turned_out)}</b></div>`;
   $('tradeLists').innerHTML = `<div><h3 class="sh">Paid off</h3>${by.filter((q) => q.turned_out > 0).slice(0, 5).map(row).join('') || '<p class="cap">None yet.</p>'}</div><div><h3 class="sh">Cost the team</h3>${by.filter((q) => q.turned_out < 0).slice(-5).reverse().map(row).join('') || '<p class="cap">None yet.</p>'}</div>`;
   const w = d.by_window || {}, b = d.buying_vs_selling || {};
   $('windows').innerHTML = d.n ? `<p class="cap" style="margin-top:18px"><b>By time of year</b> ${info('windows')} deadline ${sgn(w.deadline)}, offseason ${sgn(w.offseason)}, the rest of the season ${sgn(w.other)}. Buying ${sgn(b.buying)}, selling ${sgn(b.selling)}.${d.best_partner ? ` Best against ${esc(team(d.best_partner[0]))} (${sgn(d.best_partner[1])}), worst against ${esc(team(d.worst_partner[0]))} (${sgn(d.worst_partner[1])}).` : ''}</p>` : '';
@@ -570,7 +577,7 @@ function node(a) {
 }
 function moves(s) {
   $('moves').innerHTML = s.big_moves.length ? s.big_moves.map((m) => `<div class="move"><div class="mh"><span class="md">${esc(m.date)}</span> ${esc(m.label)}</div>
-    <div class="mg">At the time <b>${m.at_time == null ? 'not graded' : sgn(m.at_time)}</b> · how it turned out <b>${m.turned_out == null ? (m.turned_out_note ? 'too early' : 'not graded') : sgn(m.turned_out)}</b> · expected titles <b>${td3(m.titles_turned_out)}</b> ${info('dec_titles')} · blended <b>${sgn(m.blended)}</b>${m.weight < 1 ? ` · his share ${Math.round(m.weight * 100)}%` : ''}</div>
+    <div class="mg">At the time <b>${m.at_time == null ? 'not graded' : sgn(m.at_time)}</b> · how it turned out <b>${m.turned_out == null ? (m.turned_out_note ? 'too early' : 'not graded') : sgn(m.turned_out)}</b> · expected titles <b>${td3(m.titles_turned_out)}</b> ${info('dec_titles')} · blended <b>${sgn(m.blended)}</b>${m.weight < 1 ? ` · his share ${Math.round(m.weight * 100)}%` : ''}${wonWith(m)}</div>
     ${m.tree ? `<div class="tree">${m.tree.gave.length ? `<div class="gave">Gave: ${m.tree.gave.map((a) => (a.player_id ? pl(a.player_id, a.label) : esc(a.label.replace(' -> ', ' → ')))).join(', ')}</div>` : ''}<ul>${m.tree.got.map((a) => `<li>${node(a)}</li>`).join('')}</ul></div>` : ''}</div>`).join('') : '<p class="cap">No trades or drafts credited to him.</p>';
 }
 function boardNote(d) {

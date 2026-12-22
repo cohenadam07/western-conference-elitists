@@ -20,7 +20,7 @@ import gzip, json
 meta = json.loads(gzip.open(os.path.join(ROOT, 'public', 'gms', 'index.json.gz')).read())['meta']
 FILL = {'value_per_margin_point': f"{meta['value_per_margin_point']:.1f}", 'points_per_win': f"{meta['points_per_win']}",
         'discount_implied_pct': f"{round(100 * meta['discount_implied'])}" if meta.get('discount_implied') is not None else 'no measurable',
-        'discount_trades': str(meta.get('discount_trades', 0)), 'repeat_sentence': meta['repeat_sentence'],
+        'discount_trades': str(meta.get('discount_trades', 0)), 'repeat_sentence': meta['repeat_sentence'], 'repeat_short': meta['repeat_sentence'].split(';')[0],
         'first_curve_drafts': meta['first_pick_curve_drafts'], 'board_drafts': meta['board_drafts'], 'board_sources': meta['board_sources'],
         'lambda': f"{meta['titles']['lambda']:,.0f}", 'wins_per_title': f"{meta['titles']['wins_per_title']:.0f}",
         'title_seasons': meta['titles']['seasons'], 'title_skill': f"{meta['titles']['brier_skill_vs_best_record']:.0f}",

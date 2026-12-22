@@ -105,7 +105,11 @@ CHANGELOG = [
     ('2.0.0', '2026-12-22', 'A new page. The front page is the board of front offices in charge now, with every team a tap away; the full rankings, the points-to-titles slider and the skill boards are under Leaders. A front office\'s page opens on an overview, with Draft, Trades, Roster and cap, Style and Every decision as tabs, each with its own address. '
      'New on it: the team\'s title chance each season beside what the players and picks were worth, with the six biggest moves marked; every draft pick and every trade as a dot, at the time against how it turned out; each skill set against every other GM job; and every GM\'s trades on one chart in Leaders. '
      'Two new descriptions, neither a grade: how today\'s roster was put together (drafted, traded for, signed, picks to come), and how often each GM trades, moves first-round picks, signs, keeps and lets go, against the league in the same seasons. We tested whether those habits follow a GM to the next job. They do not, so read them as what happened there. '
-     'No grade or ranking changes in this version.'),
+     'Every front office is ranked from its first day, on what it has done so far. '
+     'Every past move is graded again, both ways. A trade or a signing now counts a player only until he leaves (as a free agent, on waivers, or in a sign-and-trade); until now a star who walked after one season kept counting for ten, wherever he played. A re-signing shows the value kept, and draft grades do not change. The projections behind the grades at the time now know how much a player had missed, and in-season ones measure him against that season\'s league. '
+     'Tested on what happened next, since 1985: trade grades on the day miss by 276 points where they missed by 307, signings by 84 (101), and signings are no longer graded at more than twice what they bring (average on the day 45, now 23; brought 19). The earlier grades are kept on file. '
+     'What changes: 459 of 4,230 trade sides flip sign as they turned out and 275 at the time, most of them small. Toronto\'s 2018 trade for Kawhi Leonard, +1,096 to -584 (one season of him against three of DeMar DeRozan), with the title it won shown beside it; Minnesota\'s 2018 trade of Jimmy Butler, -1,318 to +527; Miami\'s LeBron James sign-and-trade, +3,478 to +1,740; the Lakers\' trade for Anthony Davis, -1,661 to -883; the Clippers\' trade for Chris Paul, +2,826 to +3,346, now the best on file. '
+     'GM Value Added moves by 28 points on average. Popovich and Presti still lead both boards; the biggest rises are Jeff Peterson (Hornets) +466, Ben Tenzer (Nuggets) +364 and Bryson Graham (Bulls) +337.'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
@@ -152,7 +156,7 @@ def _verdicts(grade):
 
 
 def _names(xs):
-    xs = [{'re-signing and extensions': 're-signing'}.get(x, x) for x in xs]
+    xs = [{'re-signing and extensions': 're-signing', 'deviation success': 'picks off the board', 'holding': 'holding young players'}.get(x, x) for x in xs]
     return xs[0] if len(xs) == 1 else ', '.join(xs[:-1]) + ' and ' + xs[-1]
 
 
@@ -263,6 +267,7 @@ NOTES = [
     ('Production', "Production is the team's scoring margin, with opponents' three-point and free-throw shooting moved 30%% of the way to the league average (Basketball-Reference opponent totals; 30%% is the share that best predicts a team's second half from its first, measured out of sample: the rest of opponents' shooting persists, more like defense than luck), at %.1f value points per point of margin, measured. Margin includes coaching." % gm5.ADJ_TO_VALUE),
     ('The player-value line', 'The second line counts production as Savant player value above the league average team instead of margin.'),
     ('Decision grades', 'Decision grades use Savant player value, which undersells defenders, until RAPM is part of Savant value.'),
+    ('What a move counts', 'A trade or a signing counts each player only until he leaves: as a free agent, on waivers, or in a sign-and-trade. Traded on, he still counts, and what came back for him is the next trade. Re-signed, he still counts, and the re-signing gets its own grade beside it, not added. Draft picks are the exception: the first ten seasons count wherever they were played, because the grade is about who was picked. Points can miss what a title was worth, so expected titles are shown beside them.'),
     ('Defense before 2007-08', 'Savant value before 2007-08 counts defense only through steals, blocks and rebounds.'),
     ('Expected control', 'What a GM inherited and left counts each later season by the chance the team still controls the player: 1 under contract (through any trade), then the rate at which teams have kept players like him. Both sides of a handover are valued the same day. Contract lengths are the seasons played out, so a later opt-out or waiver shortens them.'),
     ('Re-signing', 'Re-signings are credited with the value of the player kept, so the number may reflect the stars he had. Against cost (from 2005-06) it does not repeat, so it has no percentile.'),
@@ -365,11 +370,37 @@ def decision_label(d):
         return d['text']
     verb = {'signing': 'Signed', 're-signing': 'Re-signed', 'extension': 'Extended', 'left in free agency': 'Left in free agency:', 'waiver': 'Waived', 'release': 'Released',
             'waiver claim': 'Claimed'}.get(d['type'], d['type'])
+    # a drafted player's first contract: his team held his rights, so it is graded as a re-signing, but nobody re-signed him
+    if d['type'] == 're-signing' and (d.get('asset') or '').startswith('player:') and GR.rights_window(d['asset'], d['agreed']):
+        verb = 'Signed draft pick'
     return f"{verb} {d.get('player') or d.get('asset')}"
 
 
 def asset_label(aid):
     return LT.label(aid)
+
+
+def titles_with(d):
+    """Championships the team won while a player this trade or signing brought in was still there and had played for it
+    that season: [season, his name and a teammate's from the same move], a plain fact beside the grade (points can miss
+    what a title was worth). None when there are none."""
+    if d['type'] not in ('trade', 'sign-and-trade', 'signing'):
+        return None
+    won = collections.defaultdict(list)
+    for aid in d.get('in') or ([d['asset']] if d.get('asset') else []):
+        if not aid.startswith('player:'):
+            continue
+        ev = [e for _, _, e in GR.EV.get(aid, [])]
+        k = next((i for i, e in enumerate(ev) if e['date'] >= d['agreed'] and e['to'] == d['team']), None)
+        if k is None:
+            continue
+        gone = next((e['date'] for e in ev[k + 1:] if e['from'] == d['team'] and e['to'] != d['team'] or e['to'] not in (d['team'], *GR.NON_TEAM)), '9999')
+        for y in range(GR.season_of(d['agreed']), GR.NOW_SEASON + 1):
+            if (TODDS['seasons'].get(f'{y - 1}-{y % 100:02d}') or {}).get('champion') == d['team'] and ev[k]['date'] < f'{y}-06-01' < gone:
+                vid = GR.vid_of(aid)
+                if GR.SHARE.get((vid, y), {}).get(d['team'], 0) > 0:
+                    won[y].append((-(GR.VAL.get((vid, y)) or 0), GR.A[aid]['name']))
+    return [[y, [n for _, n in sorted(v)[:2]]] for y, v in sorted(won.items())] or None
 
 
 def asset_ref(aid):
@@ -639,7 +670,7 @@ def main():
             decs = [(d, w) for d, w in dec_by[pid] if d['team'] == r['team'] and r['start'] <= d['agreed'] <= end]
             big = sorted([x for x in decs if x[0]['type'] in ('trade', 'sign-and-trade', 'draft')], key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:6]
             card['big_moves'] = [{'id': did(d), 'date': d['agreed'], 'label': decision_label(d), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'turned_out_note': d.get('turned_out_note'), 'weight': w,
-                                  'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'), 'blended': blend(d['turned_out'], d.get('titles_turned_out')),
+                                  'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'), 'won': titles_with(d), 'blended': blend(d['turned_out'], d.get('titles_turned_out')),
                                   'tree': move_tree(d)} for d, w in big]
             card['marks'] = [{'date': d['agreed'], 'label': decision_label(d)[:90], 'turned_out': round((d['turned_out'] or 0) * w, 1)} for d, w in
                              sorted(decs, key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:10]]
@@ -661,6 +692,7 @@ def main():
                 **({'field_basis': d['field_basis'], 'field_average': d['field_average'], 'turned_out_field': d['turned_out_field'],
                     'slot_expected': d['slot_expected'], 'field': [f['player'] for f in d['field']]} if d.get('turned_out_field') is not None else {}),
                 'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'),
+                **({'won': won} if (won := titles_with(d)) else {}),
                 'blended_at_time': blend(d['at_time'], d.get('titles_at_time')), 'blended_turned_out': blend(d['turned_out'], d.get('titles_turned_out')), **SAL.decision(d)}
                for d, w in sorted(dec_by[pid], key=lambda x: x[0]['agreed'])]
         coach = next((t.get('coach_id') for t in TEN if t['person_id'] == pid and t.get('coach_id')), None)

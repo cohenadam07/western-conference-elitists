@@ -373,6 +373,9 @@ CM.bind(sys.modules[__name__])
 SKILLS = ['drafting', 'second-round finds', 'deviation success', 'fit picks', 'holding', 'trades', 'free agency', 'role players',
           're-signing and extensions', 'coach hiring', 'free agency against cost', 're-signing against cost']
 
+ROLE_CONTRACTS = ('two-way', '10-day', 'exhibit 10')
+
+
 def skill_of(d):
     """Which skill a decision feeds, and its per-decision value under each grade."""
     t = d['type']
@@ -388,7 +391,7 @@ def skill_of(d):
         return ['trades']
     if t == 'signing':
         k = ['free agency']
-        if d.get('contract') in ('two-way', '10-day', 'exhibit 10'):
+        if d.get('contract') in ROLE_CONTRACTS:
             k.append('role players')
         return k
     if t in ('re-signing', 'extension'):
@@ -594,10 +597,14 @@ def main():
 
 def kind_of(d):
     """What counts as the same kind of decision: its type and season, and for a draft pick also its pick range (a No. 1
-    pick and a No. 45 are not alike, and bad teams keep picking high, so the range must not pass for skill)."""
+    pick and a No. 45 are not alike, and bad teams keep picking high, so the range must not pass for skill), for a
+    two-way, 10-day or Exhibit 10 signing its contract (each brings far less than a standard deal, so against the average
+    signing whoever worked in the years of one kind looked alike in every half: role players passed for a skill, B213)."""
     if d['type'] == 'draft':
         import consensus
         return ('draft', GR.season_of(d['agreed']), consensus.bucket(d['slot']))
+    if d['type'] == 'signing' and d.get('contract') in ROLE_CONTRACTS:
+        return ('signing', GR.season_of(d['agreed']), d['contract'])
     return (d['type'], GR.season_of(d['agreed']))
 
 

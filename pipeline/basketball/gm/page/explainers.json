@@ -11,7 +11,7 @@
   "what": "Where his GM Value Added ranks among every GM spell since 1979-80, on what each has done so far (or among active GMs, on the second bar).",
   "how": "The share of spells with a lower number. 50th is the middle; 90th means he beat nine in ten.",
   "data": "Every ranked spell in NBA GM Savant; the pool is named on the bar.",
-  "limits": "A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. {{repeat_sentence}} (see How it works)."
+  "limits": "A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. {{repeat_short}} (see How it works)."
  },
  "per_season": {
   "title": "Per season",
