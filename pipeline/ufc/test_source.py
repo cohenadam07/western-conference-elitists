@@ -794,6 +794,15 @@ class Rates(unittest.TestCase):
         self.assertEqual((m['koloss100'], m['finloss']), (0.0, 50.0))              # that loss's strikes were never counted
         self.assertEqual(build.MBY['slpm']['den'], 'smin')
 
+    def test_control_and_round_two_are_judged_on_their_own_minutes(self):          # B296: Severn, 13 fights, 1 with control tracked
+        rs = [(1, 300, 9, 9), (2, 120, 3, 3)]
+        _, d, *_ = build.aggregate([ff(date='1997-01-01', secs=1800), ff(date='2000-09-22', secs=420, ctrl=60, rounds=rs)], {}, '2001-01-01')
+        self.assertEqual((d['min'], d['ctrlmin'], d['r2min']), (37.0, 7.0, 2.0))
+        for k in ('ctrl15', 'ctrldiff', 'ctrlabs15', 'r2out'):
+            m = build.MBY[k]
+            self.assertLess(d[m['den']], m['thr'], k)                              # flagged as a small sample
+        self.assertEqual({m['den'] for m in build.METRICS} - set(build.DENOMS), set())
+
     def test_no_stats_at_all_is_no_rate_not_zero(self):
         m, *_ = build.aggregate([ff(stats=False)], {}, '1999-01-01')
         self.assertEqual([m[k] for k in ('slpm', 'sapm', 'diff', 'pace', 'kd15', 'td15', 'sub15', 'rev15')], [None] * 8)

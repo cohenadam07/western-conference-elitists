@@ -238,7 +238,7 @@ def aggregate(rows, fighter, asof):
     )
     d = dict(n=n, min=rnd(mins, 1), smin=rnd(smins, 1), ssa=S['ssa'], ss=S['ss'], oppssa=S['ossa'], oppss=S['oss'],
              tda=S['tda'], opptda=S['otda'], wins=wins, losses=losses,
-             r1min=rnd(r1min, 1), r3min=rnd(r3min, 1),
+             r1min=rnd(r1min, 1), r2min=rnd(r2min, 1), r3min=rnd(r3min, 1), ctrlmin=rnd(ctrlmin, 1),
              rn=sum(1 for r in rows if r['rounds']))    # fights the round-by-round stats rest on (one from ESPN may have none)
     # the strike map: landed/attempted by target and by position, his and absorbed
     sm = dict(
