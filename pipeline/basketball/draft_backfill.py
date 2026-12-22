@@ -19,6 +19,7 @@ CLI:
 """
 import os, sys, json, datetime as dt, difflib
 import draft_scrape as S
+from draft_from_cbb import school
 
 OUT = os.path.join("out", "backfill_players.json")
 
@@ -59,32 +60,27 @@ def slugify(name):
     return S.norm_name(name).replace(" ", "-")
 
 
-def _college_head(s):
-    """First distinguishing token of a school name (Torvik 'Ohio St.' vs BR 'Ohio State')."""
-    return (S.norm_name(s).split() or [""])[0]
-
-
 def match_torvik(pick, tv):
-    """Find a drafted player's Torvik row: exact name, else same-last-name + same-school,
-    else a single high-confidence fuzzy name hit. Returns the row or None (no fabrication —
-    a miss just means null college bars, expected for internationals/prep picks)."""
-    key = S.norm_name(pick["player"])
-    if key in tv:
-        return tv[key]
-    parts = key.split()
-    last, head = (parts[-1] if parts else ""), _college_head(pick["college"])
-    if last and head:
-        hits = [r for nm, r in tv.items()
-                if nm.split()[-1:] == [last] and _college_head(r[S.T["team"]]) == head]
-        if len(hits) == 1:
-            return hits[0]
-    close = difflib.get_close_matches(key, list(tv.keys()), n=1, cutoff=0.86)
-    if close:
-        cand = tv[close[0]]
-        # only trust the fuzzy name hit if the school agrees too
-        if not pick["college"] or _college_head(cand[S.T["team"]]) == head:
-            return cand
-    return None
+    """Find a drafted player's Torvik row: his name at his school, else his last name at his school,
+    else a close spelling at his school. Returns the row or None (no fabrication: a miss just means
+    null college bars, expected for internationals/prep picks).
+
+    The school is always checked. It once was not when the name matched exactly, and Tristan Thompson
+    of Texas carried the season of Tristan Thompson of North Texas (B354)."""
+    key, want = S.norm_name(pick["player"]), school(pick["college"])
+    at = lambda rows: [r for r in rows if not want or school(r[S.T["team"]]) == want]
+    hits = at(tv.get(key, []))
+    if hits:
+        return hits[0] if len(hits) == 1 else None
+    if not want:
+        return None
+    last = key.split()[-1:]
+    hits = at(r for nm, rows in tv.items() if nm.split()[-1:] == last for r in rows)
+    if len(hits) == 1:
+        return hits[0]
+    close = difflib.get_close_matches(key, [nm for nm, rows in tv.items() if at(rows)], n=1, cutoff=0.86)
+    hits = at(tv[close[0]]) if close else []
+    return hits[0] if len(hits) == 1 else None
 
 
 def build_player(pick, year, tv, combine):
@@ -113,7 +109,7 @@ def build_player(pick, year, tv, combine):
     m["weight"] = cell(cb.get("weight"), has_n=False)
     m["vert"] = cell(cb.get("vert"), has_n=False)
     m["age"] = {"v": decimal_age(iso, year), "n": None}
-    m["sos"] = {"v": None, "n": None}      # historical KenPom SOS rank not sourced -> hidden
+    m["sos"] = {"v": None, "n": None}      # schedule rank starts with the 2026 class (draft_from_cbb.py)
 
     line = {"ppg": st.get("ppg"), "rpg": st.get("rpg"),
             "apg": st.get("apg"), "tpg": None}
@@ -121,7 +117,7 @@ def build_player(pick, year, tv, combine):
         id=f"{slugify(pick['player'])}-{year}",
         name=pick["player"],
         college=pick["college"] or (row[S.T["team"]] if row else ""),
-        pos=S.role_to_pos(st.get("role", "")) if row else "Wing",
+        pos=S.role_to_pos(st.get("role", "")) if row else None,   # his listed position: draft_positions.py
         conference=(row[S.T["conf"]] if row else None),
         archetype=(st.get("role") or None) if row else None,
         draft_year=year, draft_pick=pick["pick"],

@@ -372,6 +372,10 @@ test('1.1.0: charted rows, the returner pool, profile score, weakness comps, NFL
   // NFL comps: five comps, labelled a comparison, outcome averages only when the test passed
   const nfl = read('x/nfl.json'), shard = read(`x/comps/${String(Math.abs(cur.players[qi][C.id]) % 100).padStart(2, '0')}.json`)
   const c = await call('cfb_nfl_comps', { player: String(cur.players[qi][C.id]) })
+  // B389: the season compared is his last qualified one, not always his last (Cameron Heyward: 2009, and he played 2010)
+  assert.match(c._text, /each the last qualified season of a player who reached the NFL/)
+  assert.ok(!/final college season/i.test(c._text + JSON.stringify(c)))
+  assert.ok(c.comps.every((x) => Number.isInteger(x.college_season_compared)))
   assert.equal(c.label, 'comparison, not a projection')
   assert.deepEqual(c.comps.map((x) => x.id), shard[String(cur.players[qi][C.id])].comps.map((x) => x[0]))
   const slotShow = nfl.show_outcomes && !(nfl.show_by_slot && nfl.show_by_slot[shard[String(cur.players[qi][C.id])].slot] === false)
@@ -613,4 +617,22 @@ test('B389: the NFL table names the season it compared, not a "final" season the
   assert.ok(html.includes('<th>College season compared</th>'))
   assert.match(html, /compared on his last season that qualified, which is not always his last in college/)
   assert.ok(!/final college season/i.test(html) && !/college finals/.test(html))
+})
+
+test('B297, B298: the connector says what the page says once the title games are played, and never calls a bowl week 1', async () => {
+  const s = idx.current, P = read(`playoff/${s}.json`), done = M.titlesPlayed(P)
+  const po = await call('cfb_playoff_field', {}), tm = await call('cfb_team_profile', { team: 'Georgia', season: s })
+  for (const t of [po._text, tm._text]) {
+    if (done) assert.doesNotMatch(t, /if the season ended today|hold the champions' places until|Playoff odds from|Odds from/)
+    else assert.match(t, /[Oo]dds from/)
+  }
+  if (done) assert.match(po._text, /Every conference title game has been played/)
+  assert.equal(po.conference_leaders.every((L) => L.champion), done)
+  const last = SEASONS.find((y) => read(`games/${y}.json`).rows.some((r) => r[3] === 3))
+  const G = read(`games/${last}.json`), k = Object.fromEntries(G.cols.map((c, i) => [c, i]))
+  for (const [stype, want] of [[3, /, bowl or playoff/], [2, /, week \d+/]]) {
+    const row = G.rows.find((r) => r[k.stype] === stype), g = await call('cfb_game', { game_id: String(row[k.gid]), season: last })
+    assert.match(g._text.split('\n')[0], want)
+    assert.deepEqual([g.game.week, g.game.postseason], stype === 3 ? [null, true] : [row[k.week], false])
+  }
 })

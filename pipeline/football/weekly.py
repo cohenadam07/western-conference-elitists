@@ -87,6 +87,10 @@ RARE = {'offsideg', 'rtpg', 'stripsk', 'sk3rd', 'covpen', 'covpenyds', 'penstall
         'skshr', 'rtkdepth', 'tkyac', 'maxair', 'fgwpa', 'krg', 'prg'}
 SEASON_ONLY |= RARE
 
+# What a career weighs a rate by where that is not its own sample (`wden` in metrics.py). A window of games needs them
+# too; a game's line does not.
+CAREER_WEIGHTS = {'rzdb', 'rzcar', 'pata'}
+
 # How a window of games is put back together. These mirror CAREER_SUM / CAREER_MAX in the
 # page, which does the same job for a career built out of seasons.
 FORM_SUM = {'epatot', 'wpa', 'tdoe', 'fgwpa'}
@@ -376,10 +380,10 @@ class Inputs(object):
         if not (os.path.exists(wkp) and os.path.exists(regp)):
             return
         self.ok = True
-        wk = pd.read_csv(wkp, low_memory=False)
+        wk = B.read_lines(wkp)
         wk = wk[wk.season_type == 'REG']
         self.last = int(wk.week.max()) if len(wk) else 0
-        reg = pd.read_csv(regp, low_memory=False)
+        reg = B.read_lines(regp)
         B.note_untracked(y, reg.to_dict('records'))
         line_a = B.load_line(y)
         swaps = B.team_swaps(y)
@@ -461,7 +465,8 @@ class Inputs(object):
         if not a.add(w):
             return None
         m, d = a.row()
-        return {k: v for k, v in m.items() if k not in SEASON_ONLY and B.MBY[k]['grp'] != 'ath'}, d
+        return {k: v for k, v in m.items() if k not in SEASON_ONLY and B.MBY[k]['grp'] != 'ath'}, \
+            {k: v for k, v in d.items() if k not in CAREER_WEIGHTS}
 
     def span(self, gid, weeks):
         """Those games as one row: (m, d), or None."""
@@ -513,7 +518,7 @@ def join(rows):
         elif key in FORM_MAX:
             out[key] = max(v for v, _ in have)
         else:
-            den = meta['den']
+            den = meta.get('wden') or meta['den']
             acc = wt = 0.0
             for m, d in rows:
                 w = d.get(den) or 0.0
@@ -721,7 +726,7 @@ def setup():
     for yy in range(1999, max(B.SEASONS) + 1):
         p = os.path.join(RAW, 'reg_%d.csv' % yy)
         if os.path.exists(p):
-            curve[yy] = pd.read_csv(p, usecols=['fg_made_list', 'fg_missed_list'], low_memory=False)
+            curve[yy] = B.read_lines(p, usecols=['fg_made_list', 'fg_missed_list'])
     return bio, by_pfr, by_espn, B.fg_curve(curve)
 
 
