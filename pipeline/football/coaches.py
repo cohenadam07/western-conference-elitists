@@ -40,6 +40,7 @@ from seasons import seasons as season_list, current_season
 from coach_tree import TREE, TREE_NOTE, ROOTS
 from play_callers import fix_head_coaches, FIRST_SEASON as CALLER_FIRST
 from teams import canon
+from tracked import dropback
 
 RAW = os.environ.get('NFL_RAW', 'raw')
 OUT = os.environ.get('COACH_OUT', 'coaching-savant-data.json')
@@ -159,13 +160,14 @@ def build_style(year, g):
     """One row per (coach, team) for a season: what he called and how the units played."""
     cols = ['game_id', 'posteam', 'defteam', 'play_type', 'epa', 'down', 'ydstogo',
             'yardline_100', 'wp', 'qtr', 'half_seconds_remaining', 'shotgun', 'no_huddle',
-            'qb_dropback', 'pass_oe', 'special', 'two_point_attempt', 'season_type',
+            'qb_dropback', 'qb_scramble', 'passer_player_id', 'rusher_player_id', 'pass_oe', 'special', 'two_point_attempt', 'season_type',
             'game_seconds_remaining', 'penalty', 'aborted_play']
     p = os.path.join(RAW, 'pbp', 'pbp_%d.parquet' % year)
     if not os.path.exists(p):
         return {}
     pb = pd.read_parquet(p, columns=cols)
     pb = pb[(pb.season_type == 'REG') & pb.posteam.notna()]
+    pb = pb.assign(qb_dropback=dropback(pb))
 
     # who coached each side of each game — attribution follows the game, not the season
     gy = g[g.season == year]

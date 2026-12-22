@@ -38,6 +38,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seasons import seasons as season_list_from_env
 from ftn_charted import charted_only
+from tracked import NO_TARGETS, dropback
 
 RAW = os.environ.get('NFL_RAW', 'raw')
 OUT = os.environ.get('NFL_SPLITS', os.path.join('..', '..', 'public', 'football-splits'))
@@ -245,7 +246,7 @@ def run_season(y):
     pos = {r.gsis_id: pmap[r.position] for r in pl.itertuples(index=False)
            if isinstance(r.gsis_id, str) and r.position in pmap}
 
-    isdb = _num(d.qb_dropback).fillna(0) == 1
+    isdb = _num(dropback(d)).fillna(0) == 1
     sack = _num(d.sack).fillna(0)
     comp = _num(d.complete_pass).fillna(0)
     yds = _num(d.yards_gained).fillna(0)

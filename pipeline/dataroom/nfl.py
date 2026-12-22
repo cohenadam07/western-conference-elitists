@@ -33,6 +33,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from ftn_charted import charted_only  # noqa: E402
 from play_callers import fix_head_coaches  # noqa: E402
 from teams import canon  # noqa: E402
+from tracked import NO_TARGETS, dropback  # noqa: E402
 
 RAW = os.environ.get('NFL_RAW', os.path.join(os.path.dirname(__file__), '..', 'football', 'raw'))
 OUT = os.environ.get('DATAROOM_HOSTED', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'out', 'dataroom'))
@@ -146,6 +147,7 @@ def load_plays(y):
     p = p[p.play_type.notna() | flagged].copy()
     noepa = p.play_type.isna() & (pd.to_numeric(p.epa, errors='coerce').abs() < 1e-9)
     p.loc[noepa, ['epa', 'qb_epa', 'success']] = np.nan
+    p['qb_dropback'] = dropback(p)          # 1999 to 2005 leave most scrambles out (B391)
     out = pd.DataFrame({dst: p[src].values for dst, src in PBP})
 
     part = _maybe_csv(os.path.join(RAW, 'part', f'part_{y}.csv'), os.path.join(RAW, f'part_{y}.csv')) if y >= 2016 else None

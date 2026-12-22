@@ -70,7 +70,7 @@ NFL_PLAYS = {
     'first_down': flag('Gained a first down', NFLV, 1999),
     'touchdown': flag('A touchdown was scored on the play (by either side; td_team says whose)', NFLV, 1999),
     'td_team': C('Team that scored the touchdown', 'team', NFLV, 1999),
-    'qb_dropback': flag('A dropback: a pass, a sack or a scramble', NFLV, 1999),
+    'qb_dropback': flag('A dropback: a pass, a sack or a scramble. nflverse leaves most scrambles of 1999 to 2005 unflagged; WCE flags them', NFLV, 1999),
     'pass_attempt': flag('nflverse pass attempt flag (counts sacks; use play_type = pass and sack = 0 for attempts in the box score)', NFLV, 1999),
     'complete_pass': flag('Completed pass', NFLV, 1999),
     'sack': flag('Sack', NFLV, 1999),

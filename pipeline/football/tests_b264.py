@@ -211,7 +211,7 @@ class MovedClubs(unittest.TestCase):
                 for i in range(30):
                     rows.append(dict(game_id='2015_01_KC_OAK', posteam=t, defteam=o, play_type='pass', epa=epa, down=1, ydstogo=10,
                                      yardline_100=60, wp=0.5, qtr=1, half_seconds_remaining=1500 - i, shotgun=1, no_huddle=0,
-                                     qb_dropback=1, pass_oe=1.0, special=0, two_point_attempt=0, season_type='REG',
+                                     qb_dropback=1, qb_scramble=0, passer_player_id='q', rusher_player_id=None, pass_oe=1.0, special=0, two_point_attempt=0, season_type='REG',
                                      game_seconds_remaining=3600 - 30 * i, penalty=0, aborted_play=0))
             pd.DataFrame(rows).to_parquet(os.path.join(d, 'pbp', 'pbp_2015.parquet'))
             g = pd.DataFrame([dict(season=2015, game_id='2015_01_KC_OAK', home_team='OAK', away_team='KC', home_coach='Home Man',
@@ -235,6 +235,28 @@ class NotTracked(unittest.TestCase):
         import coaches as C
         self.assertEqual([C.tracked('nohuddle', y) for y in (1999, 2002, 2003, 2025)], [False, False, True, True])
         self.assertTrue(C.tracked('shotgun', 1999))
+
+
+class Scrambles(unittest.TestCase):
+    """B391: qb_dropback is 0 on most scrambles of 1999 to 2005."""
+
+    def test_a_scramble_is_a_dropback(self):
+        from tracked import dropback
+        d = pd.DataFrame(dict(qb_dropback=[1] * 5 + [0, 0, 0, 0], qb_scramble=[0] * 5 + [1, 1, 0, 1],
+                              play_type=['pass'] * 5 + ['run', 'no_play', 'run', 'run'],
+                              passer_player_id=['qb'] * 5 + [None] * 4, rusher_player_id=[None] * 5 + ['qb', 'qb', 'qb', 'back']))
+        # a scramble; one wiped out by a penalty; a plain run; a running back's carry with the flag on it
+        self.assertEqual(list(dropback(d))[5:], [1, 0, 0, 0])
+
+    def test_on_file(self):
+        with open(os.path.join(PUBLIC, 'football-savant-data.json')) as f:
+            data = json.load(f)['data']
+        for y in range(1999, 2026):
+            q = [p['m']['scrrate'] for p in data[str(y)]['players'] if p['pos'] == 'QB' and p['qualified']]
+            self.assertGreater(sum(q) / len(q), 2.0, y)             # 0.0 in 2003 before
+        vick = next(p for p in data['2004']['players'] if p['name'] == 'Mike Vick')
+        self.assertGreater(vick['m']['scrrate'], 15)
+        self.assertAlmostEqual(vick['m']['epadb'], -0.05, delta=0.01)
 
 
 class DataRoom(unittest.TestCase):
