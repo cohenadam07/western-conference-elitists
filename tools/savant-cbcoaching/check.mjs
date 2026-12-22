@@ -338,15 +338,24 @@ test('a team-season file for every season row with a Rotation Map; Data Room tab
 
 // ---- 3. the rules --------------------------------------------------------------------------
 test('one head coach per team-game', () => {
+  // B128 (Dec 2026): a team-season whose coach list names a school or two men in one name ("Lamar Cardinals", "Chris
+  // Holtmann/Jake Diebler") is credited to no one, and its games carry no coach. That is the only blank allowed: the
+  // programs table, published beside these, has to give the season no single coach, and then no game of it has one.
+  const prog = J('data/programs.json'), P = (k) => prog.cols.indexOf(k), onRecord = new Map()
+  for (const r of prog.rows) { const k = r[P('season')] + '|' + r[P('team')]; if (!onRecord.has(k)) onRecord.set(k, new Set()); if (r[P('coach')]) onRecord.get(k).add(r[P('coach')]) }
+  const noOne = new Set([...onRecord].filter(([, c]) => c.size !== 1).map(([k]) => k))
   for (const s of seasons.filter((x) => x >= '2013-14')) {
     const g = table('games', s), I = (k) => g.cols.indexOf(k)
-    const seen = new Set()
+    const seen = new Set(), named = new Set(), blank = new Set()
     for (const r of g.rows) {
       const k = r[I('gid')] + '|' + r[I('team')]
       assert.ok(!seen.has(k), `${s}: team-game ${k} has two rows`)
       seen.add(k)
-      assert.ok(r[I('coach')], `${s}: ${k} has no head coach`)
+      const ts = s + '|' + r[I('team')]
+      if (r[I('coach')]) named.add(ts); else blank.add(ts)
+      assert.ok(r[I('coach')] || noOne.has(ts), `${s}: ${k} has no head coach, and the programs table gives the season one`)
     }
+    for (const ts of blank) assert.ok(!named.has(ts), `${ts}: some of its games have a coach and some do not`)
   }
 })
 
