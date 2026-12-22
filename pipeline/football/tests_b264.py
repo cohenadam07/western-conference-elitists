@@ -152,6 +152,18 @@ class LongKicks(unittest.TestCase):
         self.assertIn('fga50', M.DENOMS)
 
 
+class CatchesWithoutTargets(unittest.TestCase):
+    """B270: 2006 to 2008 have yards after the catch and no target counts."""
+
+    def test_yards_after_catch_need_no_targets(self):
+        rec = dict(tgt=0, rec=98, yac=359, ay_c=1134, ay=1134, deep=0)
+        m, _ = card('WR', y=2007, rec=rec, receptions=98, receiving_yards=1493, targets=0)
+        self.assertAlmostEqual(m['yacrec'], 359 / 98, places=3)
+        self.assertAlmostEqual(m['ybcr'], 1134 / 98, places=3)
+        m, _ = card('WR', y=2005, rec=rec, receptions=98, receiving_yards=1493, targets=0)
+        self.assertNotIn('yacrec', m)                    # not recorded before 2006
+
+
 class MovedClubs(unittest.TestCase):
     """B266: OAK, SD and STL in the schedule are LV, LAC and LA in the play-by-play."""
 

@@ -1181,6 +1181,16 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
             m['recg'] = rcp0 / G
             m['recy'] = recy0 / G
         m['yprec'] = recy0 / rcp0
+    if y >= TIER_SINCE[2] and rec and rec.get('rec'):
+        # Both are per catch, so they need catches and not targets: from 2006 to 2008 the
+        # source has the yards after the catch and no target counts, and asking for a target
+        # first left every receiver of those three seasons without either row (B270).
+        m['yacrec'] = rec['yac'] / rec['rec']
+        # Yards before catch is where he was standing when it arrived, which
+        # is air yards on the balls he caught. PFR charts the same thing from
+        # 2018; this agrees with it to r = 0.997 on 2025 and reaches back to
+        # the first season air yards were recorded.
+        m['ybcr'] = rec['ay_c'] / rec['rec']
     if tgt >= 1:
         d['tgt'] = tgt
         rcp = rcp0
@@ -1227,13 +1237,6 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
             if y >= TIER_SINCE[2]:
                 m['adotr'] = rec['ay'] / n
                 m['deeptgt'] = rec['deep'] / n * 100.0
-                if rec.get('rec'):
-                    m['yacrec'] = rec['yac'] / rec['rec']
-                    # Yards before catch is where he was standing when it arrived, which
-                    # is air yards on the balls he caught. PFR charts the same thing from
-                    # 2018; this agrees with it to r = 0.997 on 2025 and reaches back to
-                    # the first season air yards were recorded.
-                    m['ybcr'] = rec['ay_c'] / rec['rec']
             if y >= TIER_SINCE[3]:
                 # The rating his quarterback earns throwing at him. It needs incompletions
                 # attributed to a receiver, which the gamebooks start doing in 2012.
