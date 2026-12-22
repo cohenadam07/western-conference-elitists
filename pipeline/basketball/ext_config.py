@@ -765,6 +765,31 @@ for _s, _r in (("2024-25", 1.363), ("2025-26", 1.384)):
 for _m in EXT_METRICS:
     _m["source"] += "".join(" " + why.replace("so the season", "so that season") for (k, s), why in sorted(LEFT_OUT.items()) if k == _m["key"])
 
+# B406 (Dec 2026): games ESPN has no play-by-play for, or under 90% of the box score's shots, counted over the Mac's copy of
+# every regular-season game: (games, with none, with part). A share uses the games there; Technicals is a count, so it runs
+# short. Left out of the note: 1 or 2 part games in 2009-10, 2010-11, 2013-14, 2017-18 and 2022-23. None in any
+# other season. (ESPN lists PHI at DAL of Jan 4 2003 twice, once empty, 400222658: one game, played by play.)
+PBP_SHORT = {"2002-03": (1189, 0, 267), "2003-04": (1189, 14, 3), "2004-05": (1230, 0, 13), "2005-06": (1230, 1, 7),
+             "2006-07": (1230, 8, 5), "2007-08": (1230, 2, 3), "2015-16": (1230, 1, 3)}
+
+
+def pbp_short(key, season):
+    """What the explainer says about a play-by-play stat in a season with games missing, or None."""
+    if season not in PBP_SHORT or BY_KEY[key]["fam"] != "pbp":
+        return None
+    games, none, part = PBP_SHORT[season]
+    said = [f"no play-by-play for {none}"] if none else []
+    said += [f"only part of {'it' if none else 'the play-by-play'} for {part}"] if part else []
+    more = " Another 312 games through February 2016 lack five or more shots." if season == "2015-16" else ""
+    return (f"ESPN has {' and '.join(said)} of the {games:,} games in {season}.{more} "
+            + ("This count runs short." if key == "tech" else "This uses what is there."))
+
+
+for _m in EXT_METRICS:
+    if _m["fam"] == "pbp" and _m["first"] < "2008":
+        _m["source"] += (" Some games are missing or cut short in ESPN's feed: 267 of 1,189 in 2002-03, 5 to 17 a season from 2003-04 to "
+                         "2007-08 and 4 in 2015-16, when 312 more lack a few shots.")
+
 # Seasons after a stat's first that its source does not cover (B213, Dec 2026). Basketball Reference's play-by-play table
 # has offensive fouls drawn for 1999-00 (5,610 of them, a full season's worth) and then a blank for every player until
 # 2005-06; the blanks were read as 0 and ranked (Iverson 2000-01: 0.0, 48th percentile).
