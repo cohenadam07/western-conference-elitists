@@ -194,6 +194,12 @@ def load_track(measure, ln, season):
         pt_measure_type=measure, per_mode_simple="Totals", player_or_team="Player"), ln))
     return df.set_index("PLAYER_ID")
 
+def track_poss(r, adv_poss):
+    """The possessions behind a tracking row: those of exactly the games it covers when the cloud's shim says
+    (WCE_POSS, track_windows.py, B212), else the same window's box score (the Mac's runs: the NBA's own, same games)."""
+    v = r.get("WCE_POSS")
+    return adv_poss if v is None or v != v else float(v)
+
 def load_ptshot(ln, range_key, season):
     """One call per closest-defender-distance bucket (`range_key` picks the FIELD_MAP filter value)."""
     from nba_api.stats.endpoints import leaguedashplayerptshot as L
@@ -761,8 +767,8 @@ def build_one_season(season, current=None, qualify=None):
             trk = load_track("Drives", ln, season)
             for pid, r in trk.iterrows():
                 if pid not in universe: continue
-                p = float(adv.loc[pid, "poss"]) if pid in adv.index and "poss" in adv else 0
-                if p > 0:
+                p = track_poss(r, float(adv.loc[pid, "poss"]) if pid in adv.index and "poss" in adv else 0)
+                if p > 0 and r.get("DRIVES") == r.get("DRIVES"):       # NaN: no drives table for this window
                     drives = float(r.get("DRIVES", 0) or 0)
                     universe[pid]["m"].setdefault("drv", {})[win] = {"v": round(drives/p*75, 1), "n": round(p)}
         except Exception:
@@ -775,8 +781,8 @@ def build_one_season(season, current=None, qualify=None):
             pas = load_track("Passing", ln, season)
             for pid, r in pas.iterrows():
                 if pid not in universe: continue
-                p = float(adv.loc[pid, "poss"]) if pid in adv.index and "poss" in adv else 0
-                if p > 0:
+                p = track_poss(r, float(adv.loc[pid, "poss"]) if pid in adv.index and "poss" in adv else 0)
+                if p > 0 and r.get(fpa["potential_ast"]) == r.get(fpa["potential_ast"]):
                     pa = float(r.get(fpa["potential_ast"], 0) or 0)
                     # The NBA's tracking table occasionally carries an impossible row: more
                     # potential assists than passes made (2025-26 as re-published by Oct 2026:
@@ -847,7 +853,7 @@ def build_one_season(season, current=None, qualify=None):
         hu = load_hustle(season)
         for pid, r in hu.iterrows():
             if pid not in universe or adv_season is None or pid not in adv_season.index: continue
-            p = float(adv_season.loc[pid, "poss"]) if "poss" in adv_season else 0
+            p = track_poss(r, float(adv_season.loc[pid, "poss"]) if "poss" in adv_season else 0)
             if p > 0:
                 defl = float(r.get(fh_["deflections"], 0) or 0)
                 universe[pid]["m"].setdefault("defl", {})["season"] = {"v": round(defl/p*75, 1), "n": round(p)}

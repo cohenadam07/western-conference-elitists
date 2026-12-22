@@ -25,9 +25,9 @@
 import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, day, makeLoader, miss, nbaTeamUrl, norm, ordinal, thousands } from './_core.js'
 import { PEERS, WINDOW_TEXT, cardUrl, display, inSpan, loadMeta, loadSeason, parseSeason, resolvePlayer, startYear } from './_basketball.js'
-import { AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, PANEL_VIEWS, agePercentile, agePoolInfo, describePanel, extCells, loadAgeIndex, loadAgePool, loadExtPanels, loadExtPlayer, loadExtSeason, wholeAge, withheldReason } from './_basketball-ext.js'
+import { AGE_RULE, AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, PANEL_VIEWS, agePercentile, agePoolInfo, describePanel, extCells, loadAgeIndex, loadAgePool, loadExtPanels, loadExtPlayer, loadExtSeason, wholeAge, withheldReason } from './_basketball-ext.js'
 
-import { nbaCode } from './_ambiguous.js'
+import { nbaTeam } from './_ambiguous.js'
 import { contractBlock, contractOf } from './_contract.js'
 import '../public/savant-ww.js'
 
@@ -80,8 +80,10 @@ export async function leaderboard(args) {
   const pos = args.position ? POS[norm(args.position)] : 'All'
   if (!pos) throw new SavantError('position is Guard, Wing, Forward, Center or All.')
   const settling = (args.estimate || 'settled') !== 'raw' && windowKey === 'season' && !!file.in_progress
+  // B215: a full-season stat has no last-10 value; on any board it is the season's number, and the answer says so
+  const whole = new Set(meta.metrics.filter((x) => x.season_only).map((x) => x.key))
   const valOf = (r, key) => {
-    if (windowKey === 'season') {
+    if (windowKey === 'season' || whole.has(key)) {
       if (settling && r.settle && r.settle[key]) return r.settle[key][0]
       return r.m[key] ? r.m[key][0] : null
     }
@@ -91,7 +93,7 @@ export async function leaderboard(args) {
   const mpgOf = (r) => (r.m.mpg ? r.m.mpg[0] : null)
   // The October 2026 additions (m.ext) come from savant-ext/s/<season>.json, never "settled"
   const extra0 = (args.columns || []).map((c) => parseStat(c, meta.metrics))
-  let xcells = null
+  let xcells = null, seasonCells = null
   if (m.ext || extra0.some((c) => c.ext)) {
     const xf = await loadExtSeason(season)
     if (!xf) throw new SavantError(`The added stats for ${season} could not be loaded right now, or do not reach that season. Try again in a minute, or pick a stat from the card's core.`)
@@ -100,12 +102,15 @@ export async function leaderboard(args) {
       const why = c.ext && xf.withheld ? xf.withheld[c.key] : null
       if (why) throw new SavantError(`${c.label} is not shown for ${season}: ${why}`)
     }
-    xcells = extCells(xf, file, windowKey, meta.metrics.filter((x) => x.ext))
+    const ext = meta.metrics.filter((x) => x.ext)
+    xcells = extCells(xf, file, windowKey, ext)
+    if (windowKey !== 'season') seasonCells = extCells(xf, file, 'season', ext)
   }
+  const extCell = (r, key) => { const c = (seasonCells && whole.has(key) ? seasonCells : xcells)?.get(String(r.id)); return (c && c[key]) || null }
   const baseVal = valOf
   const valOfAll = (r, key) => {
     const mt = meta.metrics.find((x) => x.key === key)
-    if (mt && mt.ext) { const c = xcells && xcells.get(String(r.id)); return c && c[key] ? c[key][0] : null }
+    if (mt && mt.ext) { const c = extCell(r, key); return c ? c[0] : null }
     return baseVal(r, key)
   }
   // B147 (Dec 2026): the league percentile stored beside the value valOfAll gives, which a "word" stat
@@ -113,8 +118,8 @@ export async function leaderboard(args) {
   // word stat read "—" on the board since Oct 2.
   const lgOf = (r, key) => {
     const mt = meta.metrics.find((x) => x.key === key)
-    if (mt && mt.ext) { const c = xcells && xcells.get(String(r.id)); return c && c[key] ? c[key][1] : null }
-    if (windowKey === 'season') {
+    if (mt && mt.ext) { const c = extCell(r, key); return c ? c[1] : null }
+    if (windowKey === 'season' || whole.has(key)) {
       if (settling && r.settle && r.settle[key]) return r.settle[key][1]
       return r.m[key] ? r.m[key][1] : null
     }
@@ -123,8 +128,7 @@ export async function leaderboard(args) {
   }
   // lbEligible()
   const qualOnly = args.qualified_only !== false
-  const teamCode = args.team ? nbaCode(args.team) : null
-  if (args.team && !teamCode) throw new SavantError(`No team matches "${args.team}". Use an abbreviation like BOS or a name like Celtics.`)
+  const team = args.team ? nbaTeam(args.team, season) : null, teamCode = team && team.code
   const cohort = file.players.filter((r) => {
     if (qualOnly && !r.qualified) return false
     if (pos !== 'All' && r.pos !== pos) return false
@@ -174,7 +178,7 @@ export async function leaderboard(args) {
       ...(ageMode ? { pool: ai && ageDocs.get(a) ? ai.label : null } : {}),
       ...(ageMode && !(ai && ageDocs.get(a)) ? { pool_missing: a == null ? 'age_unknown' : !ageIndex ? 'not_loaded' : !ai ? 'too_few' : 'not_loaded' } : {}),
       still_settling: est ? { actual: r.m[m.key][0], display: display(m.unit, r.m[m.key][0], r.m[m.key][1]) } : null,
-      ...(m.ext && xcells && (xcells.get(String(r.id)) || {})[m.key] && xcells.get(String(r.id))[m.key][4] === 'floor' ? { at_most: true } : {}),
+      ...(m.ext && xcells && extCell(r, m.key)?.[4] === 'floor' ? { at_most: true } : {}),
       url: cardUrl(r.id),
     }
     if (extra.length) out.columns = extra.map((c) => { const v = valOfAll(r, c.key); return { key: c.key, label: c.label, value: miss(v) ? null : v, display: display(c.unit, v, lgOf(r, c.key)), percentile: miss(v) ? null : percentile(v, poolOf(c.key), c.lowerIsBetter) } })
@@ -183,6 +187,8 @@ export async function leaderboard(args) {
   const notes = [
     `${qualOnly ? 'Qualified players' : 'Every player'}${pos !== 'All' ? ` at ${pos.toLowerCase()}` : ''}${teamCode ? ` on ${teamCode}` : ''}, ${windowKey === 'season' ? `${season}` : `${WINDOW_TEXT[windowKey]} of ${season}`}. The percentile is ${basis === 'league' ? 'against every qualified player that season' : 'against everyone these filters let through (the page\'s "vs. cohort")'}.`,
   ]
+  if (team && team.note) notes.push(team.note)
+  if (args.age_min != null || args.age_max != null) notes.push(AGE_RULE)
   if (settling) notes.push('Season in progress: a number still on a small sample is ranked where it is likely to settle (his number so far blended with his position\'s average, moved toward his own last season); still_settling gives what he has actually done. estimate "raw" ranks the raw numbers.')
   if (ageMode) {
     // B89: a pool that failed to load is not a pool that is too small
@@ -191,16 +197,20 @@ export async function leaderboard(args) {
       ? 'No same-age percentiles: the same-age pools could not be loaded just now. That is a data or network problem; the values and their order are unaffected. Ask again shortly.'
       : `Each percentile is against that player's own age, ${ageIndex.first} on, finished seasons only; each row names its pool. A null percentile means the pool is too small${failed.length ? `, except at age ${failed.join(', ')}, whose pool could not be loaded just now (ask again shortly)` : ''}${players.some((p) => p.pool_missing === 'age_unknown') ? ', or that the player\'s age is not on record' : ''}; pool_missing on the row says which.`)
   }
+  // B215 (Dec 2026): a stat with no rolling window is the season's number on any board, and says so
+  const wholeSeason = windowKey === 'season' ? [] : [m, ...extra].filter((x) => x.season_only)
+  const wholeNote = `${wholeSeason.map((x) => x.label).join(', ')}: full-season number${wholeSeason.length > 1 ? 's' : ''} for ${season}, with no ${WINDOW_TEXT[windowKey]} version.`
+  if (wholeSeason.length) notes.push(wholeNote)
   if (m.lowerIsBetter) notes.push('Lower is better for this stat, so the board runs low to high.')
   if (m.neutral) notes.push(`${NEUTRAL_TEXT} The board runs from the most of it to the least.`)
   if (players.some((p) => p.at_most)) notes.push(`at_most: ${NOTE_TEXT.floor}.`)
   const what = m.explain && (typeof m.explain === 'string' ? m.explain : m.explain.what)
   const structured = {
-    season, window: windowKey, position: pos, stat: { key: m.key, label: m.label, lower_is_better: m.lowerIsBetter, what: what || null, settles_around: m.settle ? { sample: m.settle.last, unit: m.settle.unit, hatched_under: m.settle.mean, measured: m.settle.how } : null },
+    season, window: windowKey, position: pos, stat: { key: m.key, label: m.label, ...(windowKey !== 'season' && m.season_only ? { season_only: true } : {}), lower_is_better: m.lowerIsBetter, what: what || null, settles_around: m.settle ? { sample: m.settle.last, unit: m.settle.unit, hatched_under: m.settle.mean, measured: m.settle.how } : null },
     basis, total: rows.length, players, notes, url: `${SITE}/nba-savant#lb`, data_as_of: day(file.through || meta.through || file.generated || meta.generated), source: SOURCE,
   }
-  if (!players.length) return { structured, text: `No players to rank by ${m.label} with these filters in ${season}.` }
-  const L = [`${m.label}${m.lowerIsBetter ? ' (lower is better)' : ''}: NBA Savant leaderboard, ${windowKey === 'season' ? season : `${season}, ${WINDOW_TEXT[windowKey]}`}${pos !== 'All' ? `, ${PEERS[pos]}` : ''}`]
+  if (!players.length) return { structured, text: `No players to rank by ${m.label} with these filters in ${season}.${wholeSeason.length ? ` ${wholeNote}` : ''}` }
+  const L = [`${m.label}${m.lowerIsBetter ? ' (lower is better)' : ''}: NBA Savant leaderboard, ${windowKey === 'season' || m.season_only ? season : `${season}, ${WINDOW_TEXT[windowKey]}`}${pos !== 'All' ? `, ${PEERS[pos]}` : ''}`]
   for (const p of players) {
     const cols = (p.columns || []).map((c) => `${c.label} ${c.display}${c.percentile == null ? '' : ` (${ordinal(c.percentile)})`}`).join('; ')
     L.push(`${p.rank}. ${p.name} (${p.team}, ${p.position}) ${p.display}${p.percentile == null ? '' : ` (${ordinal(p.percentile)} pct)`}${p.still_settling ? ` [likely to settle; ${p.still_settling.display} so far]` : ''}${cols ? `. ${cols}` : ''}`)
@@ -296,11 +306,11 @@ export async function teamRankings({ season, sort = 'adjnet', team, top }) {
   // a team's depth chart: the page's openTeam(), NBA Savant's own players
   if (team) {
     const meta = await loadMeta()
-    const code = nbaCode(team)
-    if (!code) throw new SavantError(`No team matches "${team}". Use an abbreviation like BOS or a name like Celtics.`)
     const sf = await loadSeason(meta.seasons.includes(s) ? s : meta.latestSeason)
+    const { code, note } = nbaTeam(team, sf.season)
+    if (note) { structured.notes.push(note); L.push('', note) }
     const ps = sf.players.filter((p) => p.team === code)
-    if (!ps.length) throw new SavantError(`No ${code} players in NBA Savant's ${sf.season}. Give the team's three-letter code, e.g. BOS.`)
+    if (!ps.length) throw new SavantError(`No ${code} players in NBA Savant's ${sf.season}.`)
     const mp = (p) => (p.m.mpg ? p.m.mpg[0] : 0)
     const groups = ['Guard', 'Wing', 'Forward', 'Center', 'Other'].map((g) => ({ group: g, players: ps.filter((p) => (g === 'Other' ? !['Guard', 'Wing', 'Forward', 'Center'].includes(p.pos) : p.pos === g)).sort((a, b2) => mp(b2) - mp(a)) }))
       .filter((g) => g.players.length)
@@ -468,6 +478,9 @@ export async function playerSplits({ player, season, view = 'play_types', teamma
     const pd = pooled ? r.posx.pe : d && d[key]
     if (!pd || (Array.isArray(pd) ? !pd.some(Boolean) : !Object.keys(pd).length)) {
       if (key === 'dpt' && d && d.nis) throw new SavantError(`No ${title.toLowerCase()} for ${who.name} in ${s}: ${NIS}`)
+      // B223 (Dec 2026): a season before the view's first is not a failure to load
+      const first = EXT_FIRST[key]
+      if (startYear(s) < startYear(first)) throw new SavantError(`${title} ${/s$/.test(title) ? 'start' : 'starts'} in ${first}; ${who.name}'s ${s} is before it. ${EXT_REACH[key]}`)
       throw new SavantError(`No ${title.toLowerCase()} for ${who.name} in ${s}.${pf ? ` ${EXT_REACH[key] || ''}` : ' The breakdowns could not be loaded right now; try again in a minute.'}`.trim())
     }
     const { data, lines, notes: caveats = [] } = describePanel(key, pd)
@@ -487,6 +500,7 @@ export async function playerSplits({ player, season, view = 'play_types', teamma
     const ptm = file.play_types || null
     const floor = (ptm && ptm.nba_min_poss) || 10
     if (!r.pt) {
+      if (s < '2015-16') throw new SavantError(`Synergy play types start in 2015-16; ${who.name}'s ${s} is before it.`)
       const pfx = await loadExtPanels(s)
       const dx = pfx && pfx.players && (pfx.players[who.id] || pfx.players[String(who.id)])
       if (dx && dx.nis) throw new SavantError(`No play-type numbers for ${who.name} in ${s}: ${NIS}`)
@@ -507,13 +521,13 @@ export async function playerSplits({ player, season, view = 'play_types', teamma
           : `No percentile: only ${(ptm.pools && ptm.pools[k]) || 0} players have ${ptm.sample_flag}+ possessions of this play type, under the ${ptm.pool_min} a ranking needs.`
       }
       return t
-    }).sort((a, b) => b.share - a.share)
+    }).sort((a, b) => (b.share ?? -1) - (a.share ?? -1) || b.possessions - a.possessions)
     const pctTxt = (t) => (t.percentile == null ? (t.small_sample ? 'small sample, no percentile' : 'no percentile') : `${ordinal(t.percentile)} percentile`)
     const notes = ptm
       ? [`The season is in progress. The percentile ranks his points per possession on that play type against the players with ${ptm.sample_flag}+ possessions of it, league-wide, and is null under that — a play type marked small_sample is a real number on too little sample, not a ranking. The NBA publishes a player's play type only once he has ${floor} possessions of it, so a type he has run less than that is missing rather than zero. Synergy credits the finisher of a possession, not the man who set it up.`]
       : ['The percentile ranks his points per possession on that play type against other players with enough of it. Synergy credits the finisher of a possession, not the man who set it up.']
     const ends = (t) => (t.endings ? `; eFG ${t.endings.efg_pct.toFixed(1)}%, scored on ${t.endings.scored_pct.toFixed(1)}%, turnover on ${t.endings.turnover_pct.toFixed(1)}%, free throws on ${t.endings.free_throw_pct.toFixed(1)}%` : '')
-    const text = [`${who.name}, ${s} play types (Synergy):`, ...types.map((t) => `- ${t.type}: ${t.share.toFixed(1)}% of his possessions (${thousands(t.possessions)}), ${t.points_per_possession.toFixed(3)} points per possession (${pctTxt(t)})${ends(t)}`),
+    const text = [`${who.name}, ${s} play types (Synergy):`, ...types.map((t) => `- ${t.type}: ${t.share == null ? 'share not available' : `${t.share.toFixed(1)}% of his possessions`} (${thousands(t.possessions)}${t.share == null ? ' possessions' : ''}), ${t.points_per_possession.toFixed(3)} points per possession (${pctTxt(t)})${ends(t)}`),
       '', ...notes, '', `Card: ${base.url}`, `Source: ${SOURCE}.`]
     return { structured: { ...base, ...(ptm ? { cutoffs: ptm } : {}), play_types: types, notes }, text: text.join('\n') }
   }
@@ -586,8 +600,9 @@ export async function playerSplits({ player, season, view = 'play_types', teamma
     return { structured: { ...base, rotation, notes: [ROT_NOTE] }, text: text.join('\n') }
   }
   if (view === 'months') {
-    const idx = await page.load('months/index.json').catch(() => ({}))
-    if (!idx || !idx[who.id] || !idx[who.id].includes(s)) throw new SavantError(`No month-by-month split for ${who.name} in ${s}.`)
+    const idx = await page.load('months/index.json').catch(() => null)
+    if (!idx) throw new SavantError('The month-by-month splits could not be loaded right now; try again in a minute.')
+    if (!idx[who.id] || !idx[who.id].includes(s)) throw new SavantError(`No month-by-month split for ${who.name} in ${s}. The splits on file start in ${firstOf(idx)}.`)
     const md = await page.load(`months/${who.id}.json`)
     const sm = md[s] || {}
     const months = Object.keys(sm).sort().map((mk) => ({ month: mk, games: sm[mk].gp, minutes: sm[mk].min, stats: Object.fromEntries(Object.entries(sm[mk]).filter(([k]) => k !== 'gp' && k !== 'min')) }))
@@ -599,15 +614,21 @@ export async function playerSplits({ player, season, view = 'play_types', teamma
     return { structured: { ...base, months, notes: [MONTH_NOTE] }, text: text.join('\n') }
   }
   // shots: the page draws a heatmap, not numbers
-  const idx = await page.load('shots/index.json').catch(() => ({}))
-  if (!idx || !idx[who.id] || !idx[who.id].includes(s)) throw new SavantError(`No shot chart for ${who.name} in ${s}. Shot locations exist from 1996-97 on.`)
+  const idx = await page.load('shots/index.json').catch(() => null)
+  if (!idx) throw new SavantError('The shot charts could not be loaded right now; try again in a minute.')
+  if (!idx[who.id] || !idx[who.id].includes(s)) throw new SavantError(`No shot chart for ${who.name} in ${s}. Shot locations exist from 1996-97 on.`)
   const sd = (await page.load(`shots/${who.id}.json`))[s]
   const shotNote = `${who.name}, ${s}: a shot chart of ${thousands(+sd.n)} field-goal attempts is on his card, drawn as a heatmap of where he shoots more or less often than a league-average player and how efficiently against the league from each spot. It is a picture, not a table: open the card to read it. His shooting splits by distance and type are in nba_get_player_profile, group "offense".`
   const text = [shotNote, '', `Card: ${base.url}`]
   return { structured: { ...base, shots: { attempts: +sd.n }, notes: [shotNote] }, text: text.join('\n') }
 }
 
-// what a missing breakdown means, by panel
+// the earliest season in a {player id: [seasons]} index
+const firstOf = (idx) => Object.values(idx).flat().reduce((a, b) => (a < b ? a : b))
+
+// what a missing breakdown means, by panel, and the first season each is kept for (tools/bug-squash/b215_connector.mjs
+// holds EXT_FIRST to the panel files)
+const EXT_FIRST = { sm: '1996-97', ss: '2013-14', tp: '2013-14', pn: '2013-14', dpt: '2015-16', cl: '1996-97', sp: '1996-97', off4: '2007-08', tm: '2002-03', hs: '2025-26', dk: '2024-25', pe: '1996-97' }
 const EXT_REACH = {
   sm: 'Shot types come from every attempt\'s play-by-play tag, 1996-97 on.',
   ss: 'Shot splits are NBA tracking, 2013-14 on.',
@@ -639,7 +660,7 @@ export const tools = [
         position: z.string().trim().max(10).optional().describe('Guard, Wing, Forward, Center or All (default).'),
         team: z.string().trim().max(40).optional().describe('Team, e.g. "BOS" or "Celtics".'),
         age_min: z.number().optional().describe('Minimum age.'),
-        age_max: z.number().optional().describe('Maximum age.'),
+        age_max: z.number().optional().describe('Maximum age; 25 leaves out 25.4.'),
         exp_min: z.number().int().min(0).max(30).optional().describe('Minimum years in the league.'),
         exp_max: z.number().int().min(0).max(30).optional().describe('Maximum years in the league.'),
         min_mpg: z.number().min(0).max(48).optional().describe('Minimum minutes per game.'),

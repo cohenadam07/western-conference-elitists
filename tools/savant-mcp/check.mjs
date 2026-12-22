@@ -191,7 +191,9 @@ test('rolling windows read the window, not the season', async () => {
         assert.equal(x.low_sample, (row.w[w].low || []).includes(x.key))
         checked++
       }
-      assert.equal(s.stats.filter((y) => !y.added).length, Object.keys(row.w[w].m).length)
+      // B215: a stat only computed for the full season is left out and named, not shown as his last ten games
+      const whole = files.meta.metrics.filter((m) => m.season_only).map((m) => m.key)
+      assert.equal(s.stats.filter((y) => !y.added).length, Object.keys(row.w[w].m).filter((k) => !whole.includes(k)).length)
       assert.ok(text.includes({ l10: 'last 10 games', l25: 'last 25 games', l75: 'last 75 games' }[w]))
       assert.equal(s.comps, undefined, 'comps are a season fact and stay out of window views')
     }
@@ -245,6 +247,8 @@ test('the additions are what the page shows: every value and both percentiles, f
           if (+season.slice(0, 4) < +m.since.slice(0, 4)) continue
           const v = page.val(p, m.key, w)
           const where = `${season} ${w} ${p.name} ${m.key}`
+          // B215: a stat with no rolling window (matchup difficulty) has the season's number in every window cell of the file
+          if (w !== 'season' && m.season_only) { assert.ok(!got.has(m.key), `${where}: a full-season stat shown as a rolling one`); continue }
           if (v == null) { assert.ok(!got.has(m.key), `${where}: the page has no value, the profile does`); continue }
           const x = got.get(m.key)
           assert.ok(x, `${where}: the page has a value, the profile does not`)

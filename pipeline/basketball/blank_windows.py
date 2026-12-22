@@ -91,8 +91,39 @@ def panels(doc):
     return out
 
 
+DEAD = 0.8      # share of a stat's season values that are exactly 0 before the column is taken for an empty one
+DEAD_MIN = 100  # players over the stat's own sample floor
+RARE = ("tech", "chg75")    # a real zero for most men: technical fouls (up to 76%), charges drawn (68%)
+
+
+def dead(savant_doc, ext_doc, season):
+    """B213: a source's empty column read as zeros. Fouls drawn before 2005-06 and offensive fouls drawn before then
+    (1999-00 apart) read 0.0 for everyone, with percentiles. Counted over players past the stat's own sample floor:
+    over 31 archived seasons those two are 81% to 100% zeros and no other stat but RARE's is over half."""
+    import ext_config as XC
+    vals = defaultdict(list)
+    for p in savant_doc["data"][season]["players"] if savant_doc else []:
+        for key, wins in (p.get("m") or {}).items():
+            c = wins.get("season") if isinstance(wins, dict) else None
+            if isinstance(c, dict) and c.get("v") is not None:
+                vals[key].append((c["v"], c.get("n")))
+    for wins in ((ext_doc or {}).get("players") or {}).values():
+        for key, c in zip(ext_doc["keys"], (wins or {}).get("season") or []):
+            if c and c[0] is not None:
+                vals[key].append((c[0], c[1]))
+    out = []
+    for key, v in sorted(vals.items()):
+        floor = (XC.BY_KEY.get(key) or {}).get("thr") or 0
+        big = [x for x, n in v if (n or 0) >= floor]
+        zero = sum(x == 0 for x in big)
+        if key not in RARE and len(big) >= DEAD_MIN and zero >= DEAD * len(big):
+            out.append(f"{key}: {zero} of {len(big)} season values are exactly 0: an empty column, not a stat")
+    return out
+
+
 def check(savant_doc, ext_doc, panels_doc, season):
     out = savant(savant_doc, season) if savant_doc else []
+    out += dead(savant_doc, ext_doc, season)
     out += ext(ext_doc) if ext_doc else []
     out += panels(panels_doc) if panels_doc else []
     return out

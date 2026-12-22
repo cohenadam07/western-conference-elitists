@@ -169,6 +169,18 @@ class Shim:
         self.mirror = mirror               # mirror.Mirror: the public mirror, the fallback when the Mac is off
         self.mac_through = mac_through     # "YYYY-MM-DD": the last game day the Mac's copy covers
         self.memo = {}
+        self._win = None
+
+    def windows(self):
+        """track_windows.Windows (B212): a player's own last N games in the NBA's tracking tables, or None when there
+        are no games to line them up with (the tests' bare shims)."""
+        if self._win is None and getattr(self.t, "parsed", None) and hasattr(self.t, "player_games"):
+            import track_windows as TW
+            bundle, note = TW.load_bundle(self.tracking_dir, self.season, self.mac_through)
+            self._win = TW.Windows(
+                TW.box_games(self.t), bundle, lambda name, params: self.frames(name, params, [0])[0],
+                lambda name, params: read_seed_key(self.tracking_dir, E._key(name, params, 0)) if self.tracking_dir else None, note)
+        return self._win
 
     # ---------------- dispatch ----------------
     def frames(self, name, params, frames):
@@ -183,6 +195,15 @@ class Shim:
             # mirror answers what it covers (season totals of the main tracking, hustle and
             # offensive play-type tables); otherwise the stats are left out.
             out = {}
+            import track_windows as TW
+            win = self.windows() if TW.family(name, params) and list(frames) == [0] else None
+            if win and TW.last_n(params):       # his last N games, not his team's (B212)
+                df = win.window(name, params)
+                if df is None:
+                    LOG.append(f"unavailable {name}")
+                    raise NotInCloud(f"{name} needs stats.nba.com (not reachable from the cloud)")
+                self.memo[key] = {0: df}
+                return self.memo[key]
             for fr in frames:
                 df = read_seed_key(self.tracking_dir, E._key(name, params, fr)) if self.tracking_dir else None
                 mirror_newer = bool(self.mirror and self.mirror.updated and
@@ -212,6 +233,8 @@ class Shim:
                     raise NotInCloud(f"{name} needs stats.nba.com (not reachable from the cloud)")
                 LOG.append(f"from the Mac {name}")
                 out[fr] = df
+            if win:                             # each row's own possessions: the games it covers
+                out[0] = win.season(name, params, out[0])
             self.memo[key] = out
             return out
         builder = getattr(self, "b_" + name, None)

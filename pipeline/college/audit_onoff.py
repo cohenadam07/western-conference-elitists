@@ -27,8 +27,12 @@ it catches a stale file, not a bug in onoff_table):
   the credit check alone took at most MAX_DEMOTED of the season's lineup games out (season.py lists
   them in gates.json onoff_audit): a few games with a lost substitution are expected; more means
   something upstream broke.
+  no game's box minutes, both sides, say another number of overtimes than its row (overtime_check, B228).
   gate only: the published s/<season>.json carries the on/off, luck-adjusted on/off and on-court
   possessions these tables give (build.onoff_table), to the published rounding.
+  gate only: the published usage, rebound and block denominators follow each man's own possessions in
+  the possession log, not his team's garbage time (floor_shares, B225), and his unassisted makes are the
+  shot log's over the possessions of the same games (unassisted, B226).
 
     python3 audit_onoff.py                     every season with lineup tables here (npm run check:audit-cbb-onoff)
     python3 audit_onoff.py tables S...         those seasons
@@ -70,6 +74,11 @@ TOL = 1e-6
 # opened with four known men on one side. 2% is eight times the worst season: a broken feed, not bad luck.
 MAX_DEMOTED = 0.02
 PUBLIC = os.path.join(HERE, "..", "..", "public")
+# B225, measured Dec 22 2026 on the published 2025-26 and 2026-27 logs (men with 150+ possessions on the floor
+# outside garbage time): the slope of FLOOR_SLOPE's fit is -0.94 to -0.99 with the team's garbage share on every
+# man and -0.01 to 0.09 with his own; men more than 12% from the floor count, 0.8-3.0% before and 0.00-0.05% after.
+FLOOR_MIN, FLOOR_MEN, FLOOR_SLOPE, FLOOR_FAR, FLOOR_SHARE = 150, 200, 0.5, 0.12, 0.005
+FLOOR_FAR_ON = ("usg", "blk_pct")     # the two measured from public files, which do not split rebounds: the slope holds all four
 LINEUP_SEASONS = ["2024-25", "2025-26", "2026-27"]       # rapm.FIRST on: the seasons whose on/off is shown
 
 
@@ -211,6 +220,14 @@ def check_tables(season, need_log=False):
     lo = set(G.loc[G.lineup_ok.astype(bool), "gid"].astype(str))
     facts = dict(season=season, lineup_games=len(lo))
     probs += check_possession_log(season, G, facts, need_log)
+    ot = overtime_check(G, PG)
+    facts["overtimes_off"] = len(ot)
+    if ot:
+        txt = f"{season}: {len(ot)} game(s) whose overtimes the box minutes contradict: " + ", ".join(f"{g} has {a}, the minutes say {b}" for g, a, b in ot[:5]) + " (B228)"
+        if need_log:
+            probs.append(txt)
+        else:                                            # tables built before the fix keep theirs until season.py runs again
+            print(f"::warning::{txt}")
     if not lo:
         return probs, facts
 
@@ -293,6 +310,142 @@ def check_tables(season, need_log=False):
     return probs, facts
 
 
+def overtime_check(G, PG):
+    """[(gid, overtimes on file, overtimes both sides' box minutes give)] where they disagree (B228). Reads the
+    written rows only. A complete log that has an overtime may keep fewer than the minutes give
+    (rebuild.overtimes: Harvard-Columbia 2020 lists 300 minutes for two overtimes)."""
+    g = G[(G.non_d1 == 0)]
+    m = PG[PG.gid.isin(set(g.gid))].groupby(["gid", "team"])["min"].sum()
+    sides = defaultdict(list)
+    for (gid, _), v in m.items():
+        sides[gid].append(float(v))
+    out = []
+    for r in g.itertuples():
+        v = sides.get(r.gid, [])
+        fit = {k for k in range(8) if len(v) == 2 and all(abs(x - 200 - 25 * k) <= 3 for x in v)}
+        if fit and int(r.ot) not in fit and not (bool(r.pbp_ok) and 0 < int(r.ot) < min(fit)):
+            out.append((str(r.gid), int(r.ot), min(fit)))
+    return out
+
+
+def floor_shares(season, d, PL, doc):
+    """B225: the published denominators (usage's team plays, both rebound %s' chances, block %'s tries) against
+    each man's own possessions. d: aggregate.frame's D1 rows; PL: the possession log. -> (problems, facts).
+
+    What a man's denominator should be is his possessions outside garbage time times the team's chances per
+    possession, his possessions counted here from the log's fives and its garbage flag. In games without
+    lineups there is no such count and the minutes are the estimate. The two differ by a few percent for
+    everyone (minutes are not possessions). What they must not do is differ by who played in garbage time:
+    fit log(published / floor) on log(his own share outside garbage time / his team's). Right is a slope near 0;
+    the team's share taken off every man is a slope near -1, whoever computes it."""
+    P = PL[PL.pbp_ok.astype(bool)]
+    n, ng, own, all_ = defaultdict(int), defaultdict(int), defaultdict(int), defaultdict(int)
+    for gid, team, five, dfive, g in zip(P.gid.astype(str), P.team.astype(str), P.five, P.dfive, P.g):
+        n[(gid, team)] += 1
+        ng[(gid, team)] += not g
+        for side, men in (("o", five), ("d", dfive)):
+            for e in men if men is not None and len(men) == 5 else ():
+                all_[(gid, str(e), side)] += 1
+                own[(gid, str(e), side)] += not g
+    want = defaultdict(lambda: [0.0] * 6)       # usg, orb, drb, blk, own possessions, all his x the team's share
+    for r in d.itertuples():
+        gid, t, o, e = str(r.gid), str(r.team), str(r.tm_opp), str(r.eid)
+        plays = r.tm_b_fga + 0.475 * r.tm_b_fta + r.tm_b_tov
+        orb, drb, two = r.tm_b_oreb + r.op_b_dreb, r.tm_b_dreb + r.op_b_oreb, r.op_b_fga - r.op_b_fg3a
+        w = want[e]
+        if r.pbp_ok and r.lineup_ok and n[(gid, t)] and n[(gid, o)] and all_[(gid, e, "o")] and all_[(gid, e, "d")]:
+            a, b = own[(gid, e, "o")] / n[(gid, t)], own[(gid, e, "d")] / n[(gid, o)]
+            w[4] += own[(gid, e, "o")]
+            w[5] += all_[(gid, e, "o")] * ng[(gid, t)] / n[(gid, t)]
+        else:
+            a = b = r.seat * (ng[(gid, t)] / n[(gid, t)] if r.pbp_ok and n[(gid, t)] else 1.0)
+        for i, x in enumerate((a * plays, a * orb, b * drb, b * two)):
+            w[i] += x
+    V, S, ids = doc["values"], doc["samples"], [str(x[0]) for x in doc["players"]]
+    probs, facts = [], {}
+    pub = {"usg": [100 * u / x if u and x else None for u, x in zip(S.get("n_u") or [], V["usg"]["r"])],
+           "orb_pct": S.get("n_orbd") or [], "drb_pct": S.get("n_drbd") or [], "blk_pct": S.get("n_blkd") or []}
+    for i, (k, arr) in enumerate(pub.items()):
+        x, y, who = [], [], []
+        for e, v in zip(ids, arr):
+            w = want.get(e)
+            if v and w and w[4] >= FLOOR_MIN and w[5] > 0 and w[i] > 0:
+                x.append(np.log(w[4] / w[5]))
+                y.append(np.log(v / w[i]))
+                who.append(e)
+        if len(x) < FLOOR_MEN or np.std(x) < 0.005:
+            facts[f"floor_{k}"] = f"{len(x)} men, too few to judge"
+            continue
+        x, y = np.array(x), np.array(y)
+        slope, far = float(np.polyfit(x, y, 1)[0]), np.abs(y) > FLOOR_FAR
+        facts[f"floor_{k}"] = dict(men=len(x), slope=round(slope, 3), far=int(far.sum()), median=round(float(np.median(y)), 4))
+        j = int(np.argmax(np.abs(y)))
+        if abs(slope) > FLOOR_SLOPE:
+            probs.append(f"{season}: {k} takes garbage time off by the team's share, not each man's own possessions (slope {slope:.2f}, "
+                         f"right is 0; {who[j]} is {100 * (np.exp(y[j]) - 1):+.0f}% from his count on the floor) (B225)")
+        if k in FLOOR_FAR_ON and far.mean() > FLOOR_SHARE:
+            probs.append(f"{season}: {k}: {int(far.sum())} of {len(x)} men's denominators are over 12% from their count on the floor (B225)")
+    return probs, facts
+
+
+def unassisted(season, d, shots, doc, pg=None):
+    """B226: published unassisted makes x the play-by-play games' possessions = the shot log's makes with no
+    teammate credited, both sides of the toggle. pg: every row of the season, for the passer's team (a man listed at
+    0 minutes is not in d, and his assist still counts). -> (problems, facts)."""
+    pb, lo = d.pbp_ok.values.astype(bool), d.lineup_ok.values.astype(bool)
+    keep = np.where(d.tm_poss.values > 0, 1 - d.tm_poss_g.values / np.maximum(d.tm_poss.values, 1.0), 1.0)
+    e = d.eid.astype(str).values
+    est = (d.seat * d.tm_est).values
+    on = {"": np.where(lo, d.pos_o.values, est * keep), "_g": np.where(lo, d.pos_o.values + d.pos_og.values, est)}
+    poss = {k: pd.Series(np.where(pb, v, 0.0)).groupby(e).sum() for k, v in on.items()}
+    mine = {(str(g), str(m)) for g, m in zip(d.gid, d.eid)}
+    of = d if pg is None else pg
+    team = {(str(g), str(m)): str(t) for g, m, t in zip(of.gid, of.eid, of.team)}
+    good = {str(g) for g in d.gid[d.pbp_ok.astype(bool)]}
+    made = {"": defaultdict(int), "_g": defaultdict(int)}
+    if len(shots):
+        for g, m, t, a, gb in zip(shots.gid.astype(str), shots.eid.astype(str), shots.team.astype(str), shots.ast, shots.g):
+            if g not in good or (g, m) not in mine:
+                continue
+            if a is not None and a == a and team.get((g, str(a))) == t:
+                continue
+            made["_g"][m] += 1
+            made[""][m] += not gb
+    V, S, ids = doc["values"], doc["samples"], [str(x[0]) for x in doc["players"]]
+    probs, n, off = [], 0, 0
+    for sfx, side in (("", "r"), ("_g", "rg")):
+        arr, smp = (V.get("uast70") or {}).get(side) or [None] * len(ids), S.get("poss_pbp" + sfx)
+        if smp is None:
+            probs.append(f"{season}: no poss_pbp{sfx} sample, the possessions unassisted makes are counted over (B226)")
+            continue
+        for m, v, s in zip(ids, arr, smp):
+            p = float(poss[sfx].get(m, 0.0))
+            n += 1
+            bad = (v is None) != (p <= 0) or abs((s or 0) - p) > 0.51
+            if not bad and v is not None:
+                bad = abs(v * p - made[sfx][m]) > 0.5e-4 * p + 1e-6      # the published rate is to 4 decimals
+            if bad:
+                off += 1
+                if off <= 3:
+                    probs.append(f"{season}: {m} has {made[sfx][m]} unassisted makes in {p:.0f} possessions of the play-by-play games; published {v} on {s} (B226)")
+    if off > 3:
+        probs.append(f"{season}: {off} unassisted-make rates or samples differ from the shot log")
+    return probs, {"unassisted": n, "unassisted_differ": off}
+
+
+def check_shares(season, fr, doc):
+    """floor_shares and unassisted on this season's own tables."""
+    d = os.path.join(SZ.OUT, season)
+    miss = _need(d, ("poss.pkl", "shots.pkl", "pg.pkl"))
+    if miss:
+        return [f"{season}: no {', '.join(miss)} in {d}, so nothing shows the garbage-time shares are right"], {}
+    d1 = fr[fr.non_d1 == 0]
+    p, f = floor_shares(season, d1, pd.read_pickle(os.path.join(d, "poss.pkl")), doc)
+    S = pd.read_pickle(os.path.join(d, "shots.pkl"))
+    q, g = unassisted(season, d1, S[S.made.eq(1)] if len(S) else S, doc, pd.read_pickle(os.path.join(d, "pg.pkl")))
+    return p + q, {**f, **g}
+
+
 def check_published(season, public):
     """The published season file against build.onoff_table on these tables."""
     import aggregate as A
@@ -309,15 +462,18 @@ def check_published(season, public):
             doc = json.load(fh, parse_constant=_bad_constant)
     except ValueError as e:
         return [f"{season}: {p} is not valid JSON ({e})"], {}
-    if not B.tracked(season)["court"]:
+    if season in C.BOX_TIER:                            # box scores only: no garbage time, lineups or shot log
         return [], {"published": "court not shown this season"}
     fr = A.frame(season)
+    shares, share_facts = check_shares(season, fr, doc)
+    if not B.tracked(season)["court"]:
+        return shares, {"published": "court not shown this season", **share_facts}
     oo, _, _ = B.onoff_table(season, fr)
     oog, _, _ = B.onoff_table(season, fr, gt=True)      # B114: garbage time in, the toggle's other side
     ids = [x[0] for x in doc["players"]]
     none = [None] * len(ids)
     V, S = doc["values"], doc["samples"]
-    probs = []
+    probs = list(shares)
     # B102/B113/B114: the columns the toggles and the small-sample mark read must all be there. A missing
     # one makes the page fall back to the other side's numbers without a word, which is the bug.
     for k in ("onoff", "onoff_luck", "shotmk"):
@@ -365,9 +521,10 @@ def check_published(season, public):
     pb, lo = d.pbp_ok.values.astype(bool), d.lineup_ok.values.astype(bool)
     est_g = (d.seat * d.tm_est).values
     gfrac = np.where(d.tm_poss.values > 0, d.tm_poss_g.values / np.maximum(d.tm_poss.values, 1.0), 0.0)
-    est = est_g * (1 - np.where(pb, gfrac, 0.0))        # outside garbage time: his seat less the team's garbage share
+    est = est_g * (1 - np.where(pb, gfrac, 0.0))        # no lineups: his seat less the team's garbage share
+    on_out = np.where(pb, d.pos_o.values, d.pos_o.values + d.pos_og.values)    # garbage time leaves only games with a passing log
     d = d.assign(**{"x" + k: np.maximum(d["b_" + k].values - np.where(pb, d["g_" + k].values, 0.0), 0.0) for k in ("fga", "fg3a", "fta")},
-                 xpo=np.where(lo, d.pos_o.values, est), xpog=np.where(lo, d.pos_o.values + d.pos_og.values, est_g))
+                 xpo=np.where(lo, on_out, est), xpog=np.where(lo, d.pos_o.values + d.pos_og.values, est_g))
     box = d.groupby(d.eid.astype(str).values).agg(fga=("b_fga", "sum"), fg3a=("b_fg3a", "sum"), fta=("b_fta", "sum"),
                                                   ofga=("xfga", "sum"), ofg3a=("xfg3a", "sum"), ofta=("xfta", "sum"),
                                                   po=("xpo", "sum"), pog=("xpog", "sum"))
@@ -432,7 +589,7 @@ def check_published(season, public):
                             probs.append(f"{season}: published shotmk.{side} for {e} is {arr[i]} on {narr[i]} shots, the shot table gives {want} on {wn}")
         if sm_off > 5:
             probs.append(f"{season}: {sm_off} published shot-making values differ from the shot table")
-    return probs, {"published_values": n, "published_differ": off, "published_samples": sn, "samples_differ": soff,
+    return probs, {**share_facts, "published_values": n, "published_differ": off, "published_samples": sn, "samples_differ": soff,
                    "published_shotmk": sm_n, "shotmk_differ": sm_off}
 
 

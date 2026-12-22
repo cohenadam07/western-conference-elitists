@@ -21,12 +21,19 @@
 // Not a function itself: Vercel skips api files that start with an underscore.
 
 import { z } from 'zod'
-import { READ_ONLY, SITE, SavantError, day, makeLoader, miss, ordinal, prepare, rank, signed, thousands, tidy, topTier } from './_core.js'
+import { READ_ONLY, SITE, SavantError, ageTenths, day, makeLoader, miss, ordinal, prepare, rank, signed, thousands, topTier } from './_core.js'
 import { AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, agePercentile, agePoolInfo, extFor, loadAgeIndex, loadAgePool, wholeAge } from './_basketball-ext.js'
 import { contractBlock, contractOf } from './_contract.js'
 
-// the card's ageToday(): exact years, days / 365.25
-const ageToday = (b) => tidy((Date.now() - Date.parse(`${b}T00:00:00Z`)) / 864e5 / 365.25)
+// B221 (Dec 2026): a man is 29 until his birthday. Ages were rounded to a tenth, so 29.95 read "30". His age on a date by
+// the calendar: whole years completed, and tenths that are cut, not rounded.
+export function ageOn(birthdate, date) {
+  const [y, m, d] = String(birthdate).split('-').map(Number), at = new Date(date)
+  const turned = (n) => Date.UTC(y + n, m - 1, d)
+  let whole = at.getUTCFullYear() - y
+  if (turned(whole) > at.getTime()) whole--
+  return { whole, tenths: ageTenths(whole + (at.getTime() - turned(whole)) / (turned(whole + 1) - turned(whole))) }
+}
 
 const files = makeLoader('savant-api/basketball/v1', { what: 'NBA Savant' })
 
@@ -228,12 +235,16 @@ export async function playerProfile({ player, season, window = 'season', group =
   const stats = []
   const notTracked = []
   const withheld = []
+  const seasonOnly = []
   // The October 2026 additions (meta.metrics[].ext): from savant-ext/, ranked as the page ranks them.
   const wantExt = meta.metrics.some((m) => m.ext && (!groupKey || m.group === groupKey))
   const ext = wantExt ? await extFor(file, row.id, window, meta.metrics.filter((m) => m.ext)) : null
   for (const m of meta.metrics) {
     if (groupKey && m.group !== groupKey) continue
     if (startYear(seasonId) < startYear(m.since)) { notTracked.push({ key: m.key, label: m.label, since: m.since }); continue }
+    // B215 (Dec 2026): a stat with no rolling window is left out of a last-10/25/75 answer and named in the notes. Its window
+    // cell, where it has one, holds the season's number, and was shown as his last ten games.
+    if (window !== 'season' && m.season_only) { if (m.ext || row.m[m.key]) seasonOnly.push(m); continue }
     const xc = m.ext ? (ext && ext.cells[m.key]) : null
     const cell = m.ext ? xc : src.m[m.key]
     if (!cell && m.ext && ext && ext.withheld && ext.withheld[m.key]) withheld.push({ key: m.key, label: m.label, reason: ext.withheld[m.key] })
@@ -263,15 +274,19 @@ export async function playerProfile({ player, season, window = 'season', group =
   }
 
   const pool = file.qualified || {}
+  const ageThen = wholeAge(row, seasonId)
+  const ageFeb = row.birthdate ? ageOn(row.birthdate, `${+seasonId.slice(0, 4) + 1}-02-01`) : null
+  const ageNow = file.in_progress && row.birthdate ? ageOn(row.birthdate, Date.now()) : null
   const structured = {
     player: {
       id: String(row.id),
       name: row.name,
       team: row.team,
       position: row.pos,
-      age: tidy(row.age),
+      age: ageThen,
+      ...(ageFeb ? { age_exact: ageFeb.tenths } : {}),
       age_as_of: row.birthdate ? `February 1, ${+seasonId.slice(0, 4) + 1}` : null,
-      ...(file.in_progress && row.birthdate ? { age_today: ageToday(row.birthdate) } : {}),
+      ...(file.in_progress && row.birthdate ? { age_today: ageNow.tenths } : {}),
       experience: row.exp ?? null,
       qualified: row.qualified,
       games: row.gp,
@@ -307,7 +322,7 @@ export async function playerProfile({ player, season, window = 'season', group =
   const L = []
   L.push(`${row.name} (${row.team}, ${row.pos}), ${seasonId}, ${WINDOW_TEXT[window]}`)
   const facts = []
-  if (row.age != null) facts.push(file.in_progress && row.birthdate ? `age ${ageToday(row.birthdate)} today, ${tidy(row.age)} on February 1` : `age ${tidy(row.age)}`)
+  if (ageThen != null) facts.push(ageNow ? `age ${ageNow.whole} today (${ageNow.tenths.toFixed(1)}), ${ageThen} on February 1` : ageFeb ? `age ${ageThen} (${ageFeb.tenths.toFixed(1)} on February 1)` : `age ${ageThen}`)
   if (row.gp != null) facts.push(`${row.gp} games`)
   if (row.min != null) facts.push(`${thousands(row.min)} minutes`)
   if (facts.length) L.push(`${facts.join(', ').replace(/^a/, 'A')} in ${seasonId}.`)
@@ -332,6 +347,12 @@ export async function playerProfile({ player, season, window = 'season', group =
       too_few: `No same-age percentile: too few qualified player-seasons at his age${age == null ? '' : ` (${age})`} to rank him. ${minimums}`,
     }[ageWhy] || `pool_percentile is ${ageInfo.label}: qualified player-seasons at his whole-year age on February 1, finished seasons only. A stat with under ${ageIndex.min_stat} values in that pool has no percentile.`)
     L.push(ageWhy ? notes[notes.length - 1] : `Same age is ${ageInfo.label}: qualified player-seasons at his whole-year age on February 1, finished seasons only; no percentile under ${ageIndex.min_stat} values.`)
+  }
+  if (seasonOnly.length) {
+    const core = seasonOnly.filter((m) => !m.ext).map((m) => m.label), more = seasonOnly.length - core.length
+    const left = `Full-season numbers only, so left out of the ${WINDOW_TEXT[window]}: ${[...core, ...(more ? [`${more} of the added stats`] : [])].join(', ')}. Ask for the full season to see them.`
+    notes.push(left)
+    L.push(left)
   }
   if (file.in_progress) {
     notes.push(`${seasonId} is still being played${file.through ? ` (data through ${file.through})` : ''}. Early-season rates rest on small samples and move a lot; the "low sample" tags mark the ones not to lean on yet.`)
@@ -626,9 +647,10 @@ export const tools = [
           name: z.string(),
           team: z.string(),
           position: z.string().describe('Guard, Wing, Forward or Center that season.'),
-          age: z.number().nullable(),
+          age: z.number().nullable().describe('Whole years completed.'),
+          age_exact: z.number().optional().describe('The same age in tenths, cut and never rounded up.'),
           age_as_of: z.string().nullable().describe('The date age is measured on: February 1 of the season, the Basketball-Reference convention. Null where only a whole age is on record (before 1996-97).'),
-          age_today: z.number().optional().describe('His exact age today. Only while the season is in progress.'),
+          age_today: z.number().optional().describe('His age today in tenths, cut and never rounded up. Only while the season is in progress.'),
           experience: z.number().nullable().describe('Years of NBA experience.'),
           qualified: z.boolean().describe('Whether he is in the percentile pools that season.'),
           games: z.number().nullable(),

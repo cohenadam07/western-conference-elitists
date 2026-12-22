@@ -9,7 +9,8 @@
 
 import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, nbaTeamUrl, norm, origin } from './_core.js'
-import { FULL_NAME, nbaCode } from './_ambiguous.js'
+import { FULL_NAME, nbaTeam } from './_ambiguous.js'
+import { ageOn, loadMeta, loadSeason, resolvePlayer } from './_basketball.js'
 
 const TTL_MS = 10 * 60 * 1000
 const cache = new Map()
@@ -240,6 +241,14 @@ async function crowdBoard() {
   for (const r of (j && j.board) || []) m.set(String(r.id), { rank: r.rank, value: Math.round(10000 * Math.exp(-r.rank / 40)) })
   return m
 }
+// B221 (Dec 2026): the projections file rounds an age to a tenth, so 31.95 read 32. His age on February 1 of the projected
+// season from the birthdate on his card, cut to a tenth; the file's own where he has no card yet.
+async function agesOf(M) {
+  const born = new Map()
+  try { for (const r of (await loadSeason((await loadMeta()).latestSeason)).players) if (r.birthdate) born.set(String(r.id), r.birthdate) } catch { /* the file's own ages stand */ }
+  const day = `${parseInt(M.proj.season, 10) + 1}-02-01`
+  return (p) => (born.has(String(p.id)) ? ageOn(born.get(String(p.id)), day).tenths : p.age)
+}
 function findPlayer(M, q) {
   const s = String(q).trim()
   if (/^\d+$/.test(s)) { const p = M.byId.get(+s); if (p) return p }
@@ -282,15 +291,16 @@ export async function fantasyRankings({ format = 'points', scoring, window = 'ro
   let pick = rows
   if (players && players.length) { const ids = new Set(players.map((q) => findPlayer(M, q).id)); pick = rows.filter((r) => ids.has(r.p.id)) }
   if (position) pick = pick.filter((r) => r.p.pos.toLowerCase() === position.toLowerCase())
-  const code = team ? teamCode(team) : null
+  const tm = team ? nbaTeam(team) : null, code = tm && tm.code
   if (code) pick = pick.filter((r) => r.p.team === code)
   pick = pick.slice(0, limit)
+  const age = await agesOf(M)
   const out = pick.map((r) => {
     const G = r.L.pg ? 1 : Math.max(r.L.G, 1e-9), pgl = {}
     for (const k of COUNT) pgl[k] = r.L[k] / G
     const c = crowd && crowd.get(String(r.p.id))
     return {
-      rank: r.rank, id: String(r.p.id), name: r.p.name, team: r.p.team, position: r.p.pos, age: r.p.age, status: r.p.status || null,
+      rank: r.rank, id: String(r.p.id), name: r.p.name, team: r.p.team, position: r.p.pos, age: age(r.p), status: r.p.status || null,
       expected_games: r.L.pg ? null : r1(r.L.G), per_game: pgLine(pgl),
       fantasy_points_per_game: format === 'cats' ? null : r1(r.L.fp / G), fantasy_points: format === 'cats' || r.L.pg ? null : r1(r.L.fp),
       value: format === 'cats' ? r2(r.v) : r1(r.v), value_over_replacement: format === 'cats' ? r2(r.vor) : r1(r.vor),
@@ -300,20 +310,20 @@ export async function fantasyRankings({ format = 'points', scoring, window = 'ro
   })
   const head = `${format === 'cats' ? `9-cat (sum of z-scores${punt.length ? `, punting ${punt.join(', ')}` : ''})` : `Points (${label})`}, ${WINDOWS[window]}${per_game ? ', per game' : ''}; ${teams} teams x ${roster}.`
   const method = 'Method: Marcel-style projections (3 seasons 5/4/3, regressed by measured settle points, aged), blended with this season; backtested at 2.39 preseason points MAE vs 2.52 for last season. Explainers: wcehoops.com/nba-savant#fantasy (click any column).'
-  const text = [head, ...out.map((r) => `${r.rank}. ${r.name} (${r.team}, ${r.position}${r.status ? `, ${r.status}` : ''}): `
+  const text = [head, ...(tm && tm.note ? [tm.note] : []), ...out.map((r) => `${r.rank}. ${r.name} (${r.team}, ${r.position}${r.status ? `, ${r.status}` : ''}): `
     + (format === 'cats' ? `value ${r.value} (+${r.value_over_replacement} over replacement)` : `${r.fantasy_points_per_game} FP/G${r.fantasy_points != null ? `, ${r.fantasy_points} FP over ${r.expected_games} games` : ''}`)
     + ` | ${r.per_game.pts} pts ${r.per_game.reb} reb ${r.per_game.ast} ast ${r.per_game.min} min`), asOf(M),
   method].join('\n')
-  return { text, structured: { format, scoring: label, window, per_game: !!per_game, replacement_level: format === 'cats' ? r2(rows.repl) : r1(rows.repl), players: out, notes: [head, method, asOf(M)], data_as_of: M.proj.through || M.proj.generated, url: `${SITE}/nba-savant#fantasy` } }
+  return { text, structured: { format, scoring: label, window, per_game: !!per_game, replacement_level: format === 'cats' ? r2(rows.repl) : r1(rows.repl), players: out, notes: [head, ...(tm && tm.note ? [tm.note] : []), method, asOf(M)], data_as_of: M.proj.through || M.proj.generated, url: `${SITE}/nba-savant#fantasy` } }
 }
 
 export async function fantasyPlayer({ player, scoring }) {
   const M = await model(), { w, label } = weightsOf(scoring), p = findPlayer(M, player)
   const ros = M.valueAll({ scope: 'ros', fmt: 'points', w }).find((r) => r.p.id === p.id)
   const n7 = M.teamGames(p, 'next7'), wk = M.teamGames(p, 'week')
-  const crowd = (await crowdBoard()).get(String(p.id))
+  const crowd = (await crowdBoard()).get(String(p.id)), age = await agesOf(M)
   const s = {
-    id: String(p.id), name: p.name, team: p.team, position: p.pos, age: p.age, rookie: !!p.rookie, status: p.status || null, games_played: p.gp,
+    id: String(p.id), name: p.name, team: p.team, position: p.pos, age: age(p), rookie: !!p.rookie, status: p.status || null, games_played: p.gp,
     rest_of_season: { per_game: pgLine(p.ros), fantasy_points_per_game: r1(M.fpPerGame(p, p.ros, w)), expected_games: r1(M.expGames(p, M.teamGames(p, 'ros'))), points_rank: ros ? ros.rank : null },
     next_7_days: { games: n7.map((g) => `${g[0]} ${g[2] ? 'vs' : '@'} ${g[1]}`), expected_games: r1(M.expGames(p, n7)), fantasy_points: r1(M.fpPerGame(p, p.ros, w) * M.expGames(p, n7)) },
     this_week: { games: wk.map((g) => `${g[0]} ${g[2] ? 'vs' : '@'} ${g[1]}`), fantasy_points: r1(M.fpPerGame(p, p.ros, w) * M.expGames(p, wk)) },
@@ -421,7 +431,7 @@ export async function injuryReport({ team, limit = 25 }) {
   const M = await model(), w = PRESETS.sleeper
   const ros = new Map(M.valueAll({ scope: 'ros', fmt: 'points', w }).map((r) => [r.p.id, r]))
   const inv = (M.proj.ww_inv && M.proj.ww_inv.by) || {}
-  const code = team ? teamCode(team) : null
+  const tm = team ? nbaTeam(team) : null, code = tm && tm.code
   let hurt = M.list.filter((p) => p.status && (!code || p.team === code))
   hurt.sort((a, b) => (ros.get(b.id)?.v ?? -1e9) - (ros.get(a.id)?.v ?? -1e9))
   hurt = hurt.slice(0, limit)
@@ -432,9 +442,9 @@ export async function injuryReport({ team, limit = 25 }) {
       .sort((a, b) => (b.pts36_change + b.reb36_change + b.ast36_change) - (a.pts36_change + a.reb36_change + a.ast36_change)),
   }))
   const head = `Injury designations from Sleeper's feed${code ? ` for ${code}` : ''}, best players first, with teammates who gained in the games each missed (${(M.proj.ww_inv && M.proj.ww_inv.season) || 'latest'} game logs).`
-  const text = [head,
+  const text = [head, ...(tm && tm.note ? [tm.note] : []),
     ...out.map((p) => `${p.name} (${p.team}) ${p.status}, plays next game ~${p.plays_next_game_pct}%. ${p.beneficiaries.length ? 'When he sat: ' + p.beneficiaries.map((b) => `${b.name} ${b.minutes_change >= 0 ? '+' : ''}${b.minutes_change} min, ${b.pts36_change >= 0 ? '+' : ''}${b.pts36_change} pts/36 (${b.games_without} g)`).join('; ') : 'No clear beneficiary.'}`), asOf(M)].join('\n')
-  return { text, structured: { players: out, notes: [head, asOf(M)], data_as_of: M.proj.through || M.proj.generated, url: `${SITE}/nba-savant#fantasy/inj` } }
+  return { text, structured: { players: out, notes: [head, ...(tm && tm.note ? [tm.note] : []), asOf(M)], data_as_of: M.proj.through || M.proj.generated, url: `${SITE}/nba-savant#fantasy/inj` } }
 }
 
 // ---------------------------------------------------------------- teams + lineups
@@ -442,8 +452,6 @@ export async function injuryReport({ team, limit = 25 }) {
 // named each team by its code, so 2026-27 read "OKC": a profile opened "OKC 2026-27" and a bare
 // "Oklahoma" matched nothing once the current season had 10 games. teams_engine.py now writes the
 // full name; this table covers files built before that, and any row whose name is only its code.
-// A team filter given as a code or a name; an unknown one is an error the not-found note can answer.
-const teamCode = (q) => { const c = nbaCode(q); if (!c) throw new SavantError(`No team matches "${q}". Use an abbreviation like BOS or a name like Celtics.`); return c }
 const fullNames = (b) => {
   if (b && b.teams) for (const t of b.teams) if ((!t.name || t.name === t.abbr) && FULL_NAME[t.abbr]) t.name = FULL_NAME[t.abbr]
   return b
@@ -465,14 +473,15 @@ function pickSeason(T, season) {
   const s = T.seasons[0], b = T.data[s]
   return b && b.teams && b.teams[0] && b.teams[0].gp < 10 && T.seasons[1] ? T.seasons[1] : s
 }
-function findTeam(teams, q) {
-  const n = norm(q)
-  const t = teams.find((t) => norm(t.abbr) === n) || teams.find((t) => norm(t.name) === n) || teams.find((t) => norm(t.name).includes(n))
-  if (!t) throw new SavantError(`No team matches "${q}". Use an abbreviation like BOS or a name like Celtics.`)
-  return t
+// B220 (Dec 2026): the name read for that season (api/_ambiguous.js), never a substring of one: "SA" and "GS" were Sacramento
+// (kingS, SAcramento), "LA" Atlanta, and "Los Angeles" the Lakers without a word.
+function findTeam(teams, q, season) {
+  const { code, note } = nbaTeam(q, season), t = teams.find((t) => t.abbr === code)
+  if (!t) throw new SavantError(`No team matches "${q}" in ${season}. Use an abbreviation like BOS or a name like Celtics.`)
+  return { t, note }
 }
 export async function teamProfile({ team, season }) {
-  const T = await teamsData(), s = pickSeason(T, season), teams = T.data[s].teams, t = Object.assign({}, findTeam(teams, team))
+  const T = await teamsData(), s = pickSeason(T, season), teams = T.data[s].teams, found = findTeam(teams, team, s), t = Object.assign({}, found.t)
   if (T.upcoming && s === T.seasons[0] && T.upcoming.sched[t.abbr]) t.sched_upcoming = { season: T.upcoming.season, ...T.upcoming.sched[t.abbr] }
   const rk = (k, low) => { const vals = teams.map((x) => x[k]).filter((v) => v != null).sort((a, b) => (low ? a - b : b - a)); return vals.indexOf(t[k]) + 1 }
   const ranks = { net: rk('net'), adjnet: rk('adjnet'), ortg: rk('ortg'), drtg: rk('drtg', true), pace: rk('pace') }
@@ -483,8 +492,24 @@ export async function teamProfile({ team, season }) {
     t.ff ? `Four factors — offense eFG ${(100 * t.ff.efg).toFixed(1)}%, TOV ${(100 * t.ff.tov).toFixed(1)}%, ORB ${(100 * t.ff.orb).toFixed(1)}%, FT rate ${t.ff.ftr}; defense allowed eFG ${(100 * t.ff.oefg).toFixed(1)}%, forced TOV ${(100 * t.ff.otov).toFixed(1)}%, DRB ${(100 * (1 - t.ff.oorb)).toFixed(1)}%, opp FT rate ${t.ff.oftr}.` : '',
     t.diet ? `Shot diet (share of FGA, FG%): ${Object.entries(t.diet).map(([z, v]) => `${z} ${v[0]}% @ ${(100 * v[1]).toFixed(1)}`).join(', ')}.` : '',
     (t.sched || t.sched_upcoming) ? (() => { const sc = t.sched || t.sched_upcoming; return `Schedule ahead: ${sc.left} games left, ${sc.b2b} back-to-backs, ${sc.oppb2b} vs opponents on a B2B, SOS ${sc.sos}; next 7 days ${sc.next7} games.` })() : '',
-    `${luckNote} ${url}`].filter(Boolean).join('\n')
-  return { text, structured: { season: s, team: t, ranks, notes: [luckNote, `Ranks are of ${teams.length} teams, 1st = best (pace: fastest).`], url } }
+    found.note || '', `${luckNote} ${url}`].filter(Boolean).join('\n')
+  return { text, structured: { season: s, team: t, ranks, notes: [...(found.note ? [found.note] : []), luckNote, `Ranks are of ${teams.length} teams, 1st = best (pace: fastest).`], url } }
+}
+// B219 (Dec 2026): the units a player is in, by his id. The filter used to keep the last word of the name alone, so
+// "Jaren Jackson Jr." returned every Jr., "Trey Murphy III" every III and "Anthony Davis" every Davis. One word is still
+// read as a last name (or its start), and says so when more than one man has it; one that is nobody's last name
+// ("Giannis") is looked up as a name.
+async function unitsWith(units, player, season) {
+  const q = norm(player), one = !/[\s\d:]/.test(q)
+  if (one) {
+    for (const hit of [(w) => w === q, (w) => w.startsWith(q)]) {
+      const men = new Map()
+      for (const u of units) u.names.forEach((x, i) => { if (norm(x).split(/[\s-]+/).slice(1).some(hit)) men.set(u.ids[i], x) })
+      if (men.size) return { units: units.filter((u) => u.ids.some((id) => men.has(id))), who: null, note: men.size > 1 ? `"${player}" is the last name of ${men.size} players here (${[...new Set(men.values())].slice(0, 8).join(', ')}${men.size > 8 ? ' and more' : ''}); give the full name for one of them.` : null }
+    }
+  }
+  const who = await resolvePlayer(player, season)
+  return { units: units.filter((u) => u.ids.some((id) => String(id) === String(who.id))), who, note: null }
 }
 export async function lineups({ team, season, size = 5, min_minutes, sort = 'sample_adjusted', player, limit = 15 }) {
   const T = await teamsData(), s = pickSeason(T, season)
@@ -496,18 +521,25 @@ export async function lineups({ team, season, size = 5, min_minutes, sort = 'sam
   // (teams_engine.py view_min); finished seasons use 50 / 200.
   const vm = L.view_min && L.view_min[String(size)]
   const floor = min_minutes != null ? min_minutes : (vm != null ? vm : (size === 5 ? 50 : 200))
-  let teamUrl = null
-  if (team) { const t = findTeam(T.data[s].teams, team); units = units.filter((u) => u.t === t.abbr); teamUrl = nbaTeamUrl(t.abbr, s === T.seasons[0] ? null : s) }
-  if (player) { const n = norm(player).split(' ').pop(); units = units.filter((u) => u.names.some((x) => norm(x).includes(n))) }
+  let teamUrl = null, code = null, asked = []
+  if (team) { const { t, note } = findTeam(T.data[s].teams, team, s); code = t.abbr; units = units.filter((u) => u.t === code); teamUrl = nbaTeamUrl(code, s === T.seasons[0] ? null : s); asked.push(note) }
+  let who = null
+  if (player) {
+    const w = await unitsWith(units, player, s)
+    units = w.units; who = w.who; asked.push(w.note)
+    if (!units.length) asked.push(`No ${size}-man unit on file for ${who ? who.name : `"${player}"`}${code ? ` with ${code}` : ''} in ${s}.`)
+    else if (!units.some((u) => u.min >= floor)) asked.push(`None of ${who ? `${who.name}'s` : 'these'} ${units.length} units reached ${floor} minutes; lower min_minutes to see them.`)
+  }
+  asked = asked.filter(Boolean)
   units = units.filter((u) => u.min >= floor)
   const key = { sample_adjusted: 'est', luck_adjusted: 'adj', raw: 'net', minutes: 'min' }[sort] || 'est'
   units = units.slice().sort((a, b) => b[key] - a[key]).slice(0, limit)
   const k = (L.k || {})[String(size)]
-  const head = `${size}-man units, ${s}${team ? `, ${team.toUpperCase()}` : ''}, ${floor}+ minutes, sorted by ${sort === 'minutes' ? 'minutes' : `${sort.replace('_', '-')} net`}.`
+  const head = `${size}-man units, ${s}${code ? `, ${code}` : ''}${who ? `, with ${who.name}` : ''}, ${floor}+ minutes, sorted by ${sort === 'minutes' ? 'minutes' : `${sort.replace('_', '-')} net`}.`
   const adjNote = `Sample-adjusted = luck-adjusted net pulled toward the team's by k = ${k} possessions (measured from split-season reliability).`
-  const text = [`${head} ${adjNote}`,
+  const text = [`${head} ${adjNote}`, ...asked,
     ...units.map((u, i) => `${i + 1}. ${u.names.join(' / ')} (${u.t}): ${u.min} min, ${u.poss} poss; net ${u.net}, luck-adj ${u.adj}, sample-adj ${u.est}; ORtg ${u.ortg}, DRtg ${u.drtg}.`), `${SITE}/nba-savant#lineups`, teamUrl ? `Team page: ${teamUrl}` : ''].filter(Boolean).join('\n')
-  return { text, structured: { season: s, size, k, units, min_minutes: floor, notes: [head, adjNote, 'est is the sample-adjusted net, adj the luck-adjusted net, net the raw one.'], url: `${SITE}/nba-savant#lineups`, team_url: teamUrl } }
+  return { text, structured: { season: s, size, k, units, min_minutes: floor, notes: [head, ...asked, adjNote, 'est is the sample-adjusted net, adj the luck-adjusted net, net the raw one.'], url: `${SITE}/nba-savant#lineups`, team_url: teamUrl } }
 }
 export async function schedule({ window = 'next7', limit = 30 }) {
   const M = await model(), out = []
@@ -649,7 +681,7 @@ export const tools = [
       inputSchema: {
         team: z.string().trim().max(40).optional().describe('Abbreviation or name; omit for every team.'), season: z.string().trim().max(12).optional().describe('e.g. "2025-26"; 2018-19 on.'), size: z.union([z.literal(5), z.literal(2)]).default(5).describe('5 for five-man lineups (default), 2 for two-man pairs.'),
         min_minutes: z.number().min(0).optional().describe('Minutes floor (default 50 for 5-man, 200 for 2-man; lower early in a season in progress, pro-rated to the games played).'), sort: z.enum(['sample_adjusted', 'luck_adjusted', 'raw', 'minutes']).default('sample_adjusted').describe('Sort by sample-adjusted net (default), luck-adjusted net, raw net, or minutes.'),
-        player: z.string().trim().max(80).optional().describe('Only units including this player (last name is enough).'), limit: z.number().int().min(1).max(100).default(15).describe('Most units to return (default 15).'),
+        player: z.string().trim().max(80).optional().describe('Only units including this player (full name or last name).'), limit: z.number().int().min(1).max(100).default(15).describe('Most units to return (default 15).'),
       },
       outputSchema: { notes: notesOut, min_minutes: z.number().optional(), season: z.string(), size: z.number(), k: z.number().nullable().optional(), units: z.array(loose), url: z.string(), team_url: z.string().nullable().optional() },
       annotations: { title: 'NBA lineup ratings', ...READ_ONLY },
