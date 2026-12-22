@@ -394,7 +394,12 @@ test('search and profile work through a real client, and results fit their decla
   // his most recent season: the newest he has played in (a new season may not have reached him yet)
   assert.equal(p.structuredContent.season, files.players.players.find((x) => String(x.id) === '203999').to)
   assert.equal(p.structuredContent.player.id, '203999')
-  assert.match(textOf(p), /True shooting %: \.\d{3} \(league \d+(st|nd|rd|th), vs\. centers \d+(st|nd|rd|th)\)/)
+  // B207: the two pools are named once, above the stats, and each line gives its two percentiles in that order.
+  // tools/bug-squash/b207_profile_length.mjs holds every stat of every profile to this.
+  const tsStat = p.structuredContent.stats.find((x) => x.key === 'ts')
+  assert.match(textOf(p), /^Each stat reads: value \(league percentile \/ vs\. centers percentile\)\. /m)
+  assert.match(tsStat.display, /^\.\d{3}$/)
+  assert.ok(textOf(p).includes(`\n- True shooting %: ${tsStat.display} (${tsStat.league_percentile}/${tsStat.position_percentile})`), 'the text gives both of his TS% percentiles, league first')
 
   // A profile of every kind of player fits the schema: old, unqualified, "br:" id, windowed.
   const old = files.seasons['1985-86'].players[0]

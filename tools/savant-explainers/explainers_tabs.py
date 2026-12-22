@@ -41,7 +41,7 @@ T = {
               "From 2007-08 the rate also takes in part of what his luck-adjusted on/off says beyond the box score and his minutes: "
               "weight w / (w + 6,400), w = 1 / (1/minutes on + 1/team minutes without him), about 13% for a full-time starter. "
               "Replacement = the 25th-percentile qualified player at his position that season."),
-     source=(f"{NBA}; Basketball Reference before 1996-97. Slots from Basketball Reference's 5-position estimate (1996-97 on) or its listed position (before). Value is measured against his position as on his card (Guard, Wing, Big). Worth learned on 6,498 player-seasons "
+     source=(f"{NBA}; Basketball Reference before 1996-97. Slots from Basketball Reference's 5-position estimate (1996-97 on) or its listed position (before). Value is measured against his position as on his card (Guard, Wing, Forward or Center). Worth learned on 6,498 player-seasons "
              "(2009-10 to 2024-25, 2025-26 held out) by tools/savant-value/value.py; the numbers are in savant-value.json."),
      sample=("Missed games cost him: he adds nothing on nights he doesn't play. On the held-out 2025-26 season, a player's 2024-25 rate "
              "correlated .37 with his 2025-26 luck-adjusted on/off; BPM .35. Checked against the real All-NBA, never tuned to it: "

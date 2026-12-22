@@ -650,10 +650,10 @@
      "covers": "2026-27 on (the ESPN build), regular season. Finished seasons are the NBA's own lineup tables, unchanged.",
      "inputs": "ESPN play-by-play parsed by espn_tables.parse_game: each stint's ten men, points, poss (ended in the stint) and poss_any (touched the stint)",
      "second_calc": "A unit of one man must equal parse_game's pcred, which is counted man by man when a possession ends and never added up over stints: 0 possessions apart across the eight 2026-27 fixture games. The substitution crossings read off the stints were also compared with crossings recorded inside the parser as each possession ended: 622 of 622 the same across every ESPN fixture (Dec 21 2026).",
-     "totals": "No unit has more possessions than its least-used man, either way. A team's pairs run 0% to 6% over its games' own pace (they ran 5% to 11% over); the NBA's own lineup tables run about 3% over. A possession left open at a period's or a game's end stops the build.",
+     "totals": "No unit has more possessions than its least-used man, either way. A team's pairs run 0% to 6% over its games' own pace (they ran 5% to 11% over); the NBA's own lineup tables run about 3% over. A possession left open at a period's or a game's end stops the lineup table.",
      "cases": "The live case that found it: Castle and Wembanyama 2026-27, 1,331 possessions and a 111.9 ORtg on the Lineups tab against 1,221 and 122.0 in With/Without, from the same points (Dec 21 2026)",
      "outside": "The NBA's own lineup tables for finished seasons (pace of pairs about 3% over their games')",
-     "gate": "espn_shim.crossings raises when a game's stints don't add up, which stops the refresh",
+     "gate": "espn_shim.crossings raises when a game's stints don't add up; teams_engine.build_current then writes no lineup table (the last good one stays up) and cloud_refresh raises the run's alarm, which turns /control red",
      "checks": [
       "pipeline/basketball/tests_b204.py"
      ],

@@ -299,11 +299,12 @@ export async function fantasyRankings({ format = 'points', scoring, window = 'ro
     }
   })
   const head = `${format === 'cats' ? `9-cat (sum of z-scores${punt.length ? `, punting ${punt.join(', ')}` : ''})` : `Points (${label})`}, ${WINDOWS[window]}${per_game ? ', per game' : ''}; ${teams} teams x ${roster}.`
+  const method = 'Method: Marcel-style projections (3 seasons 5/4/3, regressed by measured settle points, aged), blended with this season; backtested at 2.39 preseason points MAE vs 2.52 for last season. Explainers: wcehoops.com/nba-savant#fantasy (click any column).'
   const text = [head, ...out.map((r) => `${r.rank}. ${r.name} (${r.team}, ${r.position}${r.status ? `, ${r.status}` : ''}): `
     + (format === 'cats' ? `value ${r.value} (+${r.value_over_replacement} over replacement)` : `${r.fantasy_points_per_game} FP/G${r.fantasy_points != null ? `, ${r.fantasy_points} FP over ${r.expected_games} games` : ''}`)
     + ` | ${r.per_game.pts} pts ${r.per_game.reb} reb ${r.per_game.ast} ast ${r.per_game.min} min`), asOf(M),
-  'Method: Marcel-style projections (3 seasons 5/4/3, regressed by measured settle points, aged), blended with this season; backtested at 2.39 preseason points MAE vs 2.52 for last season. Explainers: wcehoops.com/nba-savant#fantasy (click any column).'].join('\n')
-  return { text, structured: { format, scoring: label, window, per_game: !!per_game, replacement_level: format === 'cats' ? r2(rows.repl) : r1(rows.repl), players: out, data_as_of: M.proj.through || M.proj.generated, url: `${SITE}/nba-savant#fantasy` } }
+  method].join('\n')
+  return { text, structured: { format, scoring: label, window, per_game: !!per_game, replacement_level: format === 'cats' ? r2(rows.repl) : r1(rows.repl), players: out, notes: [head, method, asOf(M)], data_as_of: M.proj.through || M.proj.generated, url: `${SITE}/nba-savant#fantasy` } }
 }
 
 export async function fantasyPlayer({ player, scoring }) {
@@ -317,7 +318,7 @@ export async function fantasyPlayer({ player, scoring }) {
     next_7_days: { games: n7.map((g) => `${g[0]} ${g[2] ? 'vs' : '@'} ${g[1]}`), expected_games: r1(M.expGames(p, n7)), fantasy_points: r1(M.fpPerGame(p, p.ros, w) * M.expGames(p, n7)) },
     this_week: { games: wk.map((g) => `${g[0]} ${g[2] ? 'vs' : '@'} ${g[1]}`), fantasy_points: r1(M.fpPerGame(p, p.ros, w) * M.expGames(p, wk)) },
     three_seasons: (p.y3 || []).map((y) => ({ season: y.season, per_game: pgLine(y.pg), fantasy_points_per_game: r1(M.fpPerGame(p, y.pg, w)) })),
-    crowd_dynasty_rank: crowd ? crowd.rank : null, crowd_dynasty_value: crowd ? crowd.value : null,
+    crowd_dynasty_rank: crowd ? crowd.rank : null, crowd_dynasty_value: crowd ? crowd.value : null, notes: [asOf(M)],
     scoring: label, url: cardUrl(p.id), data_as_of: M.proj.through || M.proj.generated,
   }
   const l = s.rest_of_season.per_game
@@ -352,14 +353,16 @@ export async function fantasyTrade({ side_a, side_b, format = 'points', scoring,
   const v = { rest_of_season: verdict(A.rest_of_season, B.rest_of_season), dynasty_model: verdict(A.dynasty_model, B.dynasty_model),
     dynasty_crowd: verdict(A.dynasty_crowd, B.dynasty_crowd), next_7_days: verdict(A.next_7_fp, B.next_7_fp) }
   const disagree = (A.dynasty_model - B.dynasty_model) * (A.dynasty_crowd - B.dynasty_crowd) < 0
-  const text = [`Trade (${fmt === 'cats' ? '9-cat z-score value' : `points, ${label}`}; ${teams} teams x ${roster}). Values are over replacement, so extra players pay for the roster spot.`,
+  const basis = `Trade (${fmt === 'cats' ? '9-cat z-score value' : `points, ${label}`}; ${teams} teams x ${roster}). Values are over replacement, so extra players pay for the roster spot.`
+  const why = disagree ? 'Our model and the crowd disagree on the dynasty side of this deal: age, role changes and injuries are the usual reasons.' : ''
+  const text = [basis,
     `Side A gets ${A.players.map((p) => p.name).join(' + ')}; side B gets ${B.players.map((p) => p.name).join(' + ')}.`,
     `Rest of season: ${v.rest_of_season} (${A.rest_of_season} vs ${B.rest_of_season}).`,
     `Dynasty, our 3-season model: ${v.dynasty_model} (${A.dynasty_model} vs ${B.dynasty_model}).`,
     `Dynasty, WCE crowd board: ${v.dynasty_crowd} (${A.dynasty_crowd} vs ${B.dynasty_crowd}).`,
     `Next 7 days: ${v.next_7_days} (${A.next_7_fp} vs ${B.next_7_fp} FP).`,
-    disagree ? 'Our model and the crowd disagree on the dynasty side of this deal: age, role changes and injuries are the usual reasons.' : '', asOf(M)].filter(Boolean).join('\n')
-  return { text, structured: { format: fmt, scoring: label, side_a: A, side_b: B, verdicts: v, model_and_crowd_disagree: disagree, data_as_of: M.proj.through || M.proj.generated, url: `${SITE}/nba-savant#fantasy/trade` } }
+    why, asOf(M)].filter(Boolean).join('\n')
+  return { text, structured: { format: fmt, scoring: label, side_a: A, side_b: B, verdicts: v, model_and_crowd_disagree: disagree, notes: [basis, why, asOf(M)].filter(Boolean), data_as_of: M.proj.through || M.proj.generated, url: `${SITE}/nba-savant#fantasy/trade` } }
 }
 
 export async function lockIn({ player, scoring, scored_unlocked, my_other_slots, opponent_total, uncertainty }) {
@@ -382,12 +385,15 @@ export async function lockIn({ player, scoring, scored_unlocked, my_other_slots,
   const s = { player: p.name, team: p.team, scoring: label, week: { start: pl.week[0], end: pl.week[1] }, games,
     per_game_mean: r1(pl.mean), per_game_sd: r1(pl.sd), spread_from: pl.emp ? 'his last 60 games, rescaled to his projection' : 'a normal curve at his projection (too few NBA games)',
     expected_smart_locking: r1(pl.ev), expected_never_locking: r1(pl.evLast), win_probability: pl.win == null ? null : Math.round(pl.win * 100), now, url: `${SITE}/nba-savant#fantasy/lock` }
-  const text = [`Sleeper Lock-In plan for ${p.name} (${label} scoring), week ${s.week.start} to ${s.week.end}. One game counts; unlocked, his last game counts (zero if he sits).`,
+  const rule = 'One game counts; unlocked, his last game counts (zero if he sits).'
+  const method = 'Method: backward induction, V_i = q_i E[max(X, V_(i+1))] + (1 - q_i) V_(i+1); matchup mode runs it on win probability.'
+  s.notes = [rule, method, asOf(M)]
+  const text = [`Sleeper Lock-In plan for ${p.name} (${label} scoring), week ${s.week.start} to ${s.week.end}. ${rule}`,
     ...games.map((g) => g.played ? `${g.date} ${g.home ? 'vs' : '@'} ${g.opponent}: played.`
       : `${g.date} ${g.home ? 'vs' : '@'} ${g.opponent} (plays ${g.plays_pct}%): ${g.last_game ? 'counts if nothing is locked' : `lock if he scores ${g.lock_if_at_least}+`}${g.lock_if_at_least_to_win != null ? ` (to maximize win chance: ${g.lock_if_at_least_to_win}+)` : ''}.`),
     `Expected with smart locking ${s.expected_smart_locking} vs ${s.expected_never_locking} never locking.${s.win_probability != null ? ` Win chance ${s.win_probability}%.` : ''}`,
     now ? (now.decision === 'counts either way' ? now.reason : `He scored ${scored_unlocked}: ${now.decision.toUpperCase()} (waiting is worth ${now.value_of_waiting}).`) : '',
-    'Method: backward induction, V_i = q_i E[max(X, V_(i+1))] + (1 - q_i) V_(i+1); matchup mode runs it on win probability.', asOf(M)].filter(Boolean).join('\n')
+    method, asOf(M)].filter(Boolean).join('\n')
   return { text, structured: s }
 }
 
@@ -405,9 +411,10 @@ export async function streamers({ window = 'next7', format = 'points', scoring, 
       expected_games: r1(r.L.G), window_value: fmt === 'cats' ? r2(r.v) : r1(r.L.fp), fantasy_points_per_game: fmt === 'cats' ? null : r1(r.L.fp / Math.max(r.L.G, 1e-9)),
       rest_of_season_rank: ros.get(r.p.id)?.rank ?? null, url: cardUrl(r.p.id) }
   })
-  const text = [`Streamers for the ${window === 'week' ? 'rest of this week' : 'next 7 days'} (${fmt === 'cats' ? '9-cat' : label}). ${exclude.length ? 'Excluding the players you listed.' : `Players ranked outside the top ${Math.round(N * 0.75)} rest-of-season (likely available).`}`,
+  const who = exclude.length ? 'Excluding the players you listed.' : `Players ranked outside the top ${Math.round(N * 0.75)} rest-of-season (likely available).`
+  const text = [`Streamers for the ${window === 'week' ? 'rest of this week' : 'next 7 days'} (${fmt === 'cats' ? '9-cat' : label}). ${who}`,
     ...out.map((r) => `${r.rank}. ${r.name} (${r.team}${r.status ? `, ${r.status}` : ''}): ${r.games.join(', ')} -> ${r.window_value}${fmt === 'cats' ? ' z' : ' FP'}`), asOf(M)].join('\n')
-  return { text, structured: { window, format: fmt, scoring: label, players: out, data_as_of: M.proj.through || M.proj.generated } }
+  return { text, structured: { window, format: fmt, scoring: label, players: out, notes: [who, asOf(M)], data_as_of: M.proj.through || M.proj.generated } }
 }
 
 export async function injuryReport({ team, limit = 25 }) {
@@ -424,9 +431,10 @@ export async function injuryReport({ team, limit = 25 }) {
       .map((b) => ({ id: String(b.id), name: M.byId.get(b.id).name, games_without: b.gwo, minutes_change: b.d.min, pts36_change: b.d.pts, reb36_change: b.d.reb, ast36_change: b.d.ast, usage36_change: b.d.usg }))
       .sort((a, b) => (b.pts36_change + b.reb36_change + b.ast36_change) - (a.pts36_change + a.reb36_change + a.ast36_change)),
   }))
-  const text = [`Injury designations from Sleeper's feed${code ? ` for ${code}` : ''}, best players first, with teammates who gained in the games each missed (${(M.proj.ww_inv && M.proj.ww_inv.season) || 'latest'} game logs).`,
+  const head = `Injury designations from Sleeper's feed${code ? ` for ${code}` : ''}, best players first, with teammates who gained in the games each missed (${(M.proj.ww_inv && M.proj.ww_inv.season) || 'latest'} game logs).`
+  const text = [head,
     ...out.map((p) => `${p.name} (${p.team}) ${p.status}, plays next game ~${p.plays_next_game_pct}%. ${p.beneficiaries.length ? 'When he sat: ' + p.beneficiaries.map((b) => `${b.name} ${b.minutes_change >= 0 ? '+' : ''}${b.minutes_change} min, ${b.pts36_change >= 0 ? '+' : ''}${b.pts36_change} pts/36 (${b.games_without} g)`).join('; ') : 'No clear beneficiary.'}`), asOf(M)].join('\n')
-  return { text, structured: { players: out, data_as_of: M.proj.through || M.proj.generated, url: `${SITE}/nba-savant#fantasy/inj` } }
+  return { text, structured: { players: out, notes: [head, asOf(M)], data_as_of: M.proj.through || M.proj.generated, url: `${SITE}/nba-savant#fantasy/inj` } }
 }
 
 // ---------------------------------------------------------------- teams + lineups
@@ -469,13 +477,14 @@ export async function teamProfile({ team, season }) {
   const rk = (k, low) => { const vals = teams.map((x) => x[k]).filter((v) => v != null).sort((a, b) => (low ? a - b : b - a)); return vals.indexOf(t[k]) + 1 }
   const ranks = { net: rk('net'), adjnet: rk('adjnet'), ortg: rk('ortg'), drtg: rk('drtg', true), pace: rk('pace') }
   const url = nbaTeamUrl(t.abbr, s === T.seasons[0] ? null : s)
+  const luckNote = "Luck adjustment: opponents' 3P% and FT% set to league average."
   const text = [`${t.name} ${s}: ${t.w}-${t.l}. Net ${t.net} (${ranks.net} of 30), luck-adjusted net ${t.adjnet} (${ranks.adjnet}); ORtg ${t.ortg} (${ranks.ortg}), DRtg ${t.drtg} (${ranks.drtg}), pace ${t.pace}.`,
     `Pythagorean wins ${t.pythw}, luck-adjusted expected wins ${t.xw}. Opponent shooting luck ${t.luck} per 100.`,
     t.ff ? `Four factors — offense eFG ${(100 * t.ff.efg).toFixed(1)}%, TOV ${(100 * t.ff.tov).toFixed(1)}%, ORB ${(100 * t.ff.orb).toFixed(1)}%, FT rate ${t.ff.ftr}; defense allowed eFG ${(100 * t.ff.oefg).toFixed(1)}%, forced TOV ${(100 * t.ff.otov).toFixed(1)}%, DRB ${(100 * (1 - t.ff.oorb)).toFixed(1)}%, opp FT rate ${t.ff.oftr}.` : '',
     t.diet ? `Shot diet (share of FGA, FG%): ${Object.entries(t.diet).map(([z, v]) => `${z} ${v[0]}% @ ${(100 * v[1]).toFixed(1)}`).join(', ')}.` : '',
     (t.sched || t.sched_upcoming) ? (() => { const sc = t.sched || t.sched_upcoming; return `Schedule ahead: ${sc.left} games left, ${sc.b2b} back-to-backs, ${sc.oppb2b} vs opponents on a B2B, SOS ${sc.sos}; next 7 days ${sc.next7} games.` })() : '',
-    `Luck adjustment: opponents' 3P% and FT% set to league average. ${url}`].filter(Boolean).join('\n')
-  return { text, structured: { season: s, team: t, ranks, url } }
+    `${luckNote} ${url}`].filter(Boolean).join('\n')
+  return { text, structured: { season: s, team: t, ranks, notes: [luckNote, `Ranks are of ${teams.length} teams, 1st = best (pace: fastest).`], url } }
 }
 export async function lineups({ team, season, size = 5, min_minutes, sort = 'sample_adjusted', player, limit = 15 }) {
   const T = await teamsData(), s = pickSeason(T, season)
@@ -494,9 +503,11 @@ export async function lineups({ team, season, size = 5, min_minutes, sort = 'sam
   const key = { sample_adjusted: 'est', luck_adjusted: 'adj', raw: 'net', minutes: 'min' }[sort] || 'est'
   units = units.slice().sort((a, b) => b[key] - a[key]).slice(0, limit)
   const k = (L.k || {})[String(size)]
-  const text = [`${size}-man units, ${s}${team ? `, ${team.toUpperCase()}` : ''}, ${floor}+ minutes, sorted by ${sort === 'minutes' ? 'minutes' : `${sort.replace('_', '-')} net`}. Sample-adjusted = luck-adjusted net pulled toward the team's by k = ${k} possessions (measured from split-season reliability).`,
+  const head = `${size}-man units, ${s}${team ? `, ${team.toUpperCase()}` : ''}, ${floor}+ minutes, sorted by ${sort === 'minutes' ? 'minutes' : `${sort.replace('_', '-')} net`}.`
+  const adjNote = `Sample-adjusted = luck-adjusted net pulled toward the team's by k = ${k} possessions (measured from split-season reliability).`
+  const text = [`${head} ${adjNote}`,
     ...units.map((u, i) => `${i + 1}. ${u.names.join(' / ')} (${u.t}): ${u.min} min, ${u.poss} poss; net ${u.net}, luck-adj ${u.adj}, sample-adj ${u.est}; ORtg ${u.ortg}, DRtg ${u.drtg}.`), `${SITE}/nba-savant#lineups`, teamUrl ? `Team page: ${teamUrl}` : ''].filter(Boolean).join('\n')
-  return { text, structured: { season: s, size, k, units, url: `${SITE}/nba-savant#lineups`, team_url: teamUrl } }
+  return { text, structured: { season: s, size, k, units, min_minutes: floor, notes: [head, adjNote, 'est is the sample-adjusted net, adj the luck-adjusted net, net the raw one.'], url: `${SITE}/nba-savant#lineups`, team_url: teamUrl } }
 }
 export async function schedule({ window = 'next7', limit = 30 }) {
   const M = await model(), out = []
@@ -507,9 +518,10 @@ export async function schedule({ window = 'next7', limit = 30 }) {
     out.push({ team: abbr, games: gs.length, back_to_backs: b2b, home: gs.filter((g) => g[2]).length, slate: gs.map((g) => `${DOW[dow(g[0])]} ${g[2] ? 'vs' : '@'} ${g[1]}`) })
   }
   out.sort((a, b2) => b2.games - a.games || a.back_to_backs - b2.back_to_backs)
-  const text = [`Games per team, ${window === 'week' ? `rest of the fantasy week (${b[0]} to ${b[1]})` : 'next 7 days'}: more games = more fantasy points; second nights of back-to-backs are when stars rest.`,
+  const head = `Games per team, ${window === 'week' ? `rest of the fantasy week (${b[0]} to ${b[1]})` : 'next 7 days'}: more games = more fantasy points; second nights of back-to-backs are when stars rest.`
+  const text = [head,
     ...out.slice(0, limit).map((t) => `${t.team}: ${t.games} games (${t.back_to_backs} B2B) — ${t.slate.join(', ')}`), asOf(M)].join('\n')
-  return { text, structured: { window, teams: out.slice(0, limit), data_as_of: M.proj.through || M.proj.generated } }
+  return { text, structured: { window, teams: out.slice(0, limit), notes: [head, asOf(M)], data_as_of: M.proj.through || M.proj.generated } }
 }
 
 // ---------------------------------------------------------------- tool registrations
@@ -520,6 +532,8 @@ const league = {
   roster: z.number().int().min(5).max(30).default(13).describe('Roster spots (default 13).'),
 }
 const loose = z.record(z.string(), z.any())
+// what the text half says about how to read the numbers, for an app that shows the model only the structured half (B206)
+const notesOut = z.array(z.string()).optional()
 const pre = 'NBA Savant Fantasy: '
 
 export const tools = [
@@ -540,7 +554,7 @@ export const tools = [
         limit: z.number().int().min(1).max(200).default(25).describe('Most players to return (default 25).'),
         ...league,
       },
-      outputSchema: { format: z.string(), scoring: z.string(), window: z.string(), per_game: z.boolean(), replacement_level: z.number().nullable(), players: z.array(loose), data_as_of: z.string().nullable(), url: z.string() },
+      outputSchema: { notes: notesOut, format: z.string(), scoring: z.string(), window: z.string(), per_game: z.boolean(), replacement_level: z.number().nullable(), players: z.array(loose), data_as_of: z.string().nullable(), url: z.string() },
       annotations: { title: 'NBA fantasy rankings', ...READ_ONLY },
     },
     run: (a) => fantasyRankings(a),
@@ -551,7 +565,7 @@ export const tools = [
       title: 'NBA player fantasy projection',
       description: pre + 'One player\'s projection: rest-of-season per-game line, expected games, fantasy points per game, next 7 days and this week, a three-season outlook, injury status and WCE Dynasty crowd rank.',
       inputSchema: { player: z.string().trim().min(1).max(80).describe('Player name or NBA id, e.g. "Victor Wembanyama".'), scoring: scoringArg },
-      outputSchema: { id: z.string(), name: z.string(), team: z.string(), position: z.string(), age: z.number().nullable(), rookie: z.boolean(), status: z.string().nullable(), games_played: z.number(),
+      outputSchema: { notes: notesOut, id: z.string(), name: z.string(), team: z.string(), position: z.string(), age: z.number().nullable(), rookie: z.boolean(), status: z.string().nullable(), games_played: z.number(),
         rest_of_season: loose, next_7_days: loose, this_week: loose, three_seasons: z.array(loose), crowd_dynasty_rank: z.number().nullable(), crowd_dynasty_value: z.number().nullable(), scoring: z.string(), url: z.string(), data_as_of: z.string().nullable() },
       annotations: { title: 'NBA player fantasy projection', ...READ_ONLY },
     },
@@ -567,7 +581,7 @@ export const tools = [
         side_b: z.array(z.string().trim().min(1).max(80)).min(1).max(8).describe('Players side B receives.'),
         format: z.enum(['points', 'cats']).default('points').describe('"points" (default) or "cats" for 9-category value.'), scoring: scoringArg, ...league,
       },
-      outputSchema: { format: z.string(), scoring: z.string(), side_a: loose, side_b: loose, verdicts: loose, model_and_crowd_disagree: z.boolean(), data_as_of: z.string().nullable(), url: z.string() },
+      outputSchema: { notes: notesOut, format: z.string(), scoring: z.string(), side_a: loose, side_b: loose, verdicts: loose, model_and_crowd_disagree: z.boolean(), data_as_of: z.string().nullable(), url: z.string() },
       annotations: { title: 'Evaluate an NBA fantasy trade', ...READ_ONLY },
     },
     run: (a) => fantasyTrade(a),
@@ -584,7 +598,7 @@ export const tools = [
         opponent_total: z.number().optional().describe('Opponent\'s total (locked + projected).'),
         uncertainty: z.number().positive().optional().describe('SD of the rest of the matchup in fantasy points (default 60).'),
       },
-      outputSchema: { player: z.string(), team: z.string(), scoring: z.string(), week: loose, games: z.array(loose), per_game_mean: z.number().nullable(), per_game_sd: z.number().nullable(), spread_from: z.string(),
+      outputSchema: { notes: notesOut, player: z.string(), team: z.string(), scoring: z.string(), week: loose, games: z.array(loose), per_game_mean: z.number().nullable(), per_game_sd: z.number().nullable(), spread_from: z.string(),
         expected_smart_locking: z.number().nullable(), expected_never_locking: z.number().nullable(), win_probability: z.number().nullable(), now: loose.nullable(), url: z.string() },
       annotations: { title: 'Sleeper Lock-In plan', ...READ_ONLY },
     },
@@ -600,7 +614,7 @@ export const tools = [
         exclude: z.array(z.string().trim().min(1).max(80)).max(400).default([]).describe('Rostered players to leave out (names or ids). Empty = players ranked outside the top 75% of rosterable players.'),
         limit: z.number().int().min(1).max(60).default(20).describe('Most players to return (default 20).'), ...league,
       },
-      outputSchema: { window: z.string(), format: z.string(), scoring: z.string(), players: z.array(loose), data_as_of: z.string().nullable() },
+      outputSchema: { notes: notesOut, window: z.string(), format: z.string(), scoring: z.string(), players: z.array(loose), data_as_of: z.string().nullable() },
       annotations: { title: 'NBA fantasy streamers', ...READ_ONLY },
     },
     run: (a) => streamers(a),
@@ -611,7 +625,7 @@ export const tools = [
       title: 'NBA injury report with beneficiaries',
       description: pre + 'Current injury designations (Sleeper), best players first, each with the teammates whose minutes and per-36 production rose in games he missed.',
       inputSchema: { team: z.string().trim().max(40).optional().describe('Team, e.g. "LAL" or "Lakers".'), limit: z.number().int().min(1).max(100).default(25).describe('Most injured players to return (default 25).') },
-      outputSchema: { players: z.array(loose), data_as_of: z.string().nullable(), url: z.string() },
+      outputSchema: { notes: notesOut, players: z.array(loose), data_as_of: z.string().nullable(), url: z.string() },
       annotations: { title: 'NBA injury report with beneficiaries', ...READ_ONLY },
     },
     run: (a) => injuryReport(a),
@@ -622,7 +636,7 @@ export const tools = [
       title: 'NBA team profile',
       description: 'NBA Savant Teams: a team\'s season: ratings and ranks, luck-adjusted net and expected wins, four factors, shot diet by zone (own and allowed), play types, and the schedule ahead (back-to-backs, strength of schedule). 2018-19 on.',
       inputSchema: { team: z.string().trim().min(2).max(40).describe('Abbreviation (BOS) or name (Celtics).'), season: z.string().trim().max(12).optional().describe('Season as two years, e.g. "2025-26". Omit for the latest with 10+ games.') },
-      outputSchema: { season: z.string(), team: loose, ranks: loose, url: z.string() },
+      outputSchema: { notes: notesOut, season: z.string(), team: loose, ranks: loose, url: z.string() },
       annotations: { title: 'NBA team profile', ...READ_ONLY },
     },
     run: (a) => teamProfile(a),
@@ -637,7 +651,7 @@ export const tools = [
         min_minutes: z.number().min(0).optional().describe('Minutes floor (default 50 for 5-man, 200 for 2-man; lower early in a season in progress, pro-rated to the games played).'), sort: z.enum(['sample_adjusted', 'luck_adjusted', 'raw', 'minutes']).default('sample_adjusted').describe('Sort by sample-adjusted net (default), luck-adjusted net, raw net, or minutes.'),
         player: z.string().trim().max(80).optional().describe('Only units including this player (last name is enough).'), limit: z.number().int().min(1).max(100).default(15).describe('Most units to return (default 15).'),
       },
-      outputSchema: { season: z.string(), size: z.number(), k: z.number().nullable().optional(), units: z.array(loose), url: z.string(), team_url: z.string().nullable().optional() },
+      outputSchema: { notes: notesOut, min_minutes: z.number().optional(), season: z.string(), size: z.number(), k: z.number().nullable().optional(), units: z.array(loose), url: z.string(), team_url: z.string().nullable().optional() },
       annotations: { title: 'NBA lineup ratings', ...READ_ONLY },
     },
     run: (a) => lineups(a),
@@ -648,7 +662,7 @@ export const tools = [
       title: 'NBA schedule for fantasy',
       description: 'NBA Savant: games per team in the next 7 days or the rest of this fantasy week, with back-to-backs, most games first.',
       inputSchema: { window: z.enum(['next7', 'week']).default('next7').describe('"next7" (default) or "week" (rest of this Monday-Sunday week).'), limit: z.number().int().min(1).max(30).default(30).describe('Teams to return (default all 30).') },
-      outputSchema: { window: z.string(), teams: z.array(loose), data_as_of: z.string().nullable() },
+      outputSchema: { notes: notesOut, window: z.string(), teams: z.array(loose), data_as_of: z.string().nullable() },
       annotations: { title: 'NBA schedule for fantasy', ...READ_ONLY },
     },
     run: (a) => schedule(a),
