@@ -375,10 +375,10 @@ class Inputs(object):
         if not (os.path.exists(wkp) and os.path.exists(regp)):
             return
         self.ok = True
-        wk = pd.read_csv(wkp, low_memory=False)
+        wk = B.read_lines(wkp)
         wk = wk[wk.season_type == 'REG']
         self.last = int(wk.week.max()) if len(wk) else 0
-        reg = pd.read_csv(regp, low_memory=False)
+        reg = B.read_lines(regp)
         B.note_untracked(y, reg.to_dict('records'))
         line_a = B.load_line(y)
         swaps = B.team_swaps(y)
@@ -707,7 +707,7 @@ def setup():
     for yy in range(1999, max(B.SEASONS) + 1):
         p = os.path.join(RAW, 'reg_%d.csv' % yy)
         if os.path.exists(p):
-            curve[yy] = pd.read_csv(p, usecols=['fg_made_list', 'fg_missed_list'], low_memory=False)
+            curve[yy] = B.read_lines(p, usecols=['fg_made_list', 'fg_missed_list'])
     return bio, by_pfr, by_espn, B.fg_curve(curve)
 
 

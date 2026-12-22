@@ -144,6 +144,40 @@ class LongKicks(unittest.TestCase):
         self.assertEqual(d['fga50'], 4)
         self.assertAlmostEqual(m['fgoe'], (7 - 8 * 0.7) / 8, places=3)       # over expected still leaves blocks out
 
+    def test_one_blocked_kick_a_game_is_still_read(self):
+        """B267: where no kicker had two blocks in a game, the column came in as numbers and no block counted."""
+        import build as B
+        d = tempfile.mkdtemp()
+        try:
+            p = os.path.join(d, 'wk_2024.csv')
+            pd.DataFrame([dict(player_id='a', fg_att=2, fg_made=1, fg_made_list='51', fg_blocked_list='54'),
+                          dict(player_id='b', fg_att=1, fg_made=1, fg_made_list='30', fg_blocked_list=None)]).to_csv(p, index=False)
+            rows = B.read_lines(p).to_dict('records')
+        finally:
+            shutil.rmtree(d)
+        m, n = card('K', **{k: v for k, v in rows[0].items() if k != 'player_id'})
+        self.assertEqual((m['fg50'], n['fga50']), (50.0, 2))
+        self.assertNotIn('fg50', card('K', **{k: v for k, v in rows[1].items() if k != 'player_id'})[0])
+
+    def test_a_kickers_games_add_up_to_his_season(self):
+        """B267, B268, on the files the site ships."""
+        with open(os.path.join(PUBLIC, 'football-savant-data.json')) as f:
+            data = json.load(f)['data']
+        checked = 0
+        for y in range(1999, 2026):
+            season = {p['id']: p for p in data[str(y)]['players'] if p['pos'] == 'K'}
+            for f in glob.glob(os.path.join(PUBLIC, 'football-weekly', str(y), 'pack-*.json')):
+                with open(f) as fh:
+                    for i, r in json.load(fh).items():
+                        if i in season:
+                            tries = sum(v or 0 for v in r['d'].get('fga50') or [])
+                            self.assertEqual(tries, season[i]['d'].get('fga50') or 0, (y, season[i]['name']))
+                            made = sum((v or 0) * (n or 0) for v, n in zip(r['m'].get('fg50') or [], r['d'].get('fga50') or []))
+                            if tries:
+                                self.assertAlmostEqual(made / tries, season[i]['m']['fg50'], delta=0.06, msg=str((y, season[i]['name'])))
+                                checked += 1
+        self.assertGreater(checked, 850)
+
     def test_a_window_weighs_it_by_long_tries(self):
         """B268"""
         import metrics as M

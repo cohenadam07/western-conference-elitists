@@ -33,6 +33,16 @@ RAW = os.environ.get('NFL_RAW', 'raw')
 AGG = os.environ.get('NFL_AGG', 'agg')
 OUT = os.environ.get('NFL_OUT', 'football-savant-data.json')
 SEASONS = season_list_from_env()
+# A kicker's distances come as '52;56'. In a file where nobody has two, pandas would read the column as numbers, and
+# 54.0 is not a distance the card can take apart; so they are always read as text (B267).
+KICK_LISTS = {c: str for c in ('fg_made_list', 'fg_missed_list', 'fg_blocked_list')}
+
+
+def read_lines(path, **k):
+    """nflverse's stat lines, a season's or a week's."""
+    return pd.read_csv(path, low_memory=False, dtype=KICK_LISTS, **k)
+
+
 REG_WEEKS = 18            # the regular season is 17 games over 18 weeks (2021 on)
 
 MBY = {m['key']: m for m in METRICS}
@@ -1829,15 +1839,14 @@ def main():
     for y in SEASONS:
         p = os.path.join(RAW, 'reg_%d.csv' % y)
         if os.path.exists(p):
-            regs[y] = pd.read_csv(p, low_memory=False)
+            regs[y] = read_lines(p)
     # The FG curve's pooled fallback wants every season on disk, not just the ones being
     # built — a one-season refresh in September has a dozen kicks from 55 to learn from.
     curve_regs = dict(regs)
     for y in range(1999, max(SEASONS) + 1):
         p = os.path.join(RAW, 'reg_%d.csv' % y)
         if y not in curve_regs and os.path.exists(p):
-            curve_regs[y] = pd.read_csv(p, usecols=['fg_made_list', 'fg_missed_list'],
-                                        low_memory=False)
+            curve_regs[y] = read_lines(p, usecols=['fg_made_list', 'fg_missed_list'])
     pmake = fg_curve(curve_regs)
 
     contracts = E.load_contracts(RAW)
