@@ -26,14 +26,26 @@ so the defense is never charged for whether a shot it allowed happened to go in,
 keeps the skill his season shows. "a" values every attempt at league average, "raw" adjusts
 nothing; both are kept for the Module 4 comparison.
 
-Inputs: the repaired stints (rapm_stints.py), finished seasons from rapm_extract.py, the season
-in progress from the coaching pass. Regular season, garbage time kept (both decided Nov 22).
+Two numbers a season (Adam, Dec 21 2026): 3-year RAPM, the headline (this season at full weight, last
+season at half, the one before at a quarter), and season RAPM, this season alone. One penalty pair for
+every season, 1,500 possessions on offense and 3,000 on defense: for season RAPM it has the lowest held-out
+error pooled over all seasons (research/rapm/pooled_penalty.txt); for 3-year RAPM the folds lean to 1,000 and
+2,000, by 0.008% of the error, but the approved pair predicts a season's second half as well (0.0897 against
+0.0895) and the ratings correlate 0.996 (research/rapm/penalty3.txt). A pair picked per season moves around
+on noise. The range beside each number is the 90% range for his true value (posterior()).
 
-The game gate, the same every season: a game is used if ESPN's running score ends within 2
-points (both sides together) of the NBA's final and no stretch of more than 120 seconds of game
-clock has no play logged. Rows whose fives are not five and five are left out.
+Inputs: the stints (rapm_stints.py): finished seasons from the Mac's ESPN archive (rapm_extract.py), the
+season in progress from the games the cloud refresh has just parsed (rapm_live.py). Regular season, garbage
+time kept (Nov 22; leaving it out predicts worse, research/rapm/variants.txt).
 
-    python3 rapm.py season 2025-26 [2015-16 ...]     fit, cross-validate, check -> $RAPM_OUT/fit/<season>.json
+The game gate, the same every season: a game is used if its points come within 2 (both sides together) of
+the final and no stretch of more than 120 seconds of game clock has no play logged. The final is the NBA's
+own for finished seasons and ESPN's for the season in progress. Rows whose fives are not five and five are
+left out.
+
+    python3 rapm.py seed 2003-04 2025-26     fit both numbers and write seed/ext-rapm/<season>.json
+    python3 rapm.py stints 2024-25 2025-26   write seed/rapm-stints/<season>.json.gz, what the cloud's
+                                             3-year fit needs of the two seasons before
 """
 import gzip
 import hashlib
@@ -60,8 +72,12 @@ FINAL_TOL = 2          # points, both sides together
 GAP_MAX = 120.0        # seconds of game clock with no play logged
 FOLDS = 10
 GRID = [250, 500, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000, 16000, 24000]
-FIRST = "2003-04"        # 2002-03 keeps 68% of its games through the gate; dropped (Adam, Nov 22 2026)
+FIRST = "2003-04"        # 2002-03 keeps 69% of its games through the gate; dropped (Adam, Nov 22 2026)
 FIRST_3YR = "2005-06"
+LAM = (1500, 3000)       # possessions, offense and defense, every season and both numbers (Adam, Dec 21 2026)
+DECAY = 0.5              # 3-year RAPM: each season back counts half the next (Adam, Dec 21 2026)
+SEED = os.path.join(HERE, "seed", "ext-rapm")
+STINT_SEED = os.path.join(HERE, "seed", "rapm-stints")
 
 
 def settle_k():
@@ -87,8 +103,21 @@ def load_games(season):
         return json.load(fh)["games"]
 
 
-def gate(season, games):
-    """(kept games, report)."""
+def gate(season, games, live=False):
+    """(kept games, report). live: the season in progress, held to ESPN's final (check["espn_final"])."""
+    if live:
+        kept, why = [], {"final": 0, "gap": 0, "no_nba_final": 0}
+        for g in games:
+            c = g["check"]
+            fin = c.get("espn_final") or [None, None]
+            off = sum(abs(a - b) if b is not None else FINAL_TOL + 1 for a, b in zip(c["final"], fin))
+            if off > FINAL_TOL:
+                why["final"] += 1
+            elif (c.get("gap_max") or 0) > GAP_MAX:
+                why["gap"] += 1
+            else:
+                kept.append(g)
+        return kept, {"games": len(games), "kept": len(kept), **why}
     import teams as TM
     fin = nba_finals(season)
     kept, why = [], {"final": 0, "gap": 0, "no_nba_final": 0}
@@ -406,15 +435,107 @@ def window_design(season, decay, outcome="c", log=print):
 TOL = 1e-9
 
 
-def _parts(b, i, coef):
-    """The stored breakdown, 6 decimals, with the pull as the balancing line so that the stored
-    numbers themselves add up: margin - teammates + opponents - pull = the stored coefficient."""
-    if not b["W"][i] > 0:
+# ------------------------------------------------------------------------------------ what ships
+SIDE = ("margin", "teammates", "opponents", "pull")
+COLS = ["o", "d", "moe_o", "moe_d", "moe_t", "poss_o", "poss_d"] + ["o_" + k for k in SIDE] + ["d_" + k for k in SIDE]
+
+
+def weighted_rows(season, seasons):
+    """seasons: [(season, gated games, weight)] -> the fit's rows, each season's shooting with its own rates."""
+    k3, kft = settle_k()
+    R, bad = [], [0, 0]
+    for s, games, w in seasons:
+        if not games:
+            continue
+        pct, lg3, lgft = shooters(games, k3, kft)
+        r, dropped = frame(games, pct, lg3, lgft, weight=w, season=s)
+        R += r
+        bad[0] += dropped[0]
+        bad[1] += dropped[1]
+    return R, round(100 * bad[0] / max(1, bad[1]), 3)
+
+
+def table(D, lam=LAM):
+    """One fit, as it ships: {"info", "players": {id: [COLS]}}.
+
+    Every number is stored to two decimals and the stored numbers add up as printed: margin - teammates +
+    opponents - pull = the coefficient on each side (the pull takes the rounding, at most 0.02), and
+    offense + defense = RAPM. The range is value +/- moe, 90%."""
+    F = fit(D, *lam)
+    B, P = breakdown(D, F, *lam), posterior(D, F, *lam)
+    err = max(B["o"]["err"], B["d"]["err"])
+    if err > TOL:
+        raise ValueError(f"the breakdown misses a coefficient by {err:.2e}")
+    Xc = D.X.tocsc()
+    raw = {"o": np.asarray(Xc[:, :D.n].T @ D.poss).ravel(), "d": np.asarray((-Xc[:, D.n:2 * D.n]).T @ D.poss).ravel()}
+    pl = {}
+    for i, pid in enumerate(D.ids):
+        if str(pid).startswith(("e", "-")):
+            continue                       # no NBA id: in the fit, on no card
+        row, parts = [], []
+        for k in "od":
+            c = round(float(F[k][i]), 2)
+            row.append(c)
+            if B[k]["W"][i] > 0:
+                m, t, op = (round(float(B[k][x][i]), 2) for x in SIDE[:3])
+                parts += [m, t, op, round(m - t + op - c, 2)]
+            else:
+                parts += [None] * 4
+        row += [round(Z90 * float(P[x][i]), 2) for x in ("se_o", "se_d", "se_t")]
+        row += [int(round(raw["o"][i])), int(round(raw["d"][i]))]
+        pl[str(pid)] = [v + 0.0 if isinstance(v, float) else v for v in row + parts]
+    info = {"rows": len(D.y), "players": D.n, "lam": list(lam), "home": round(2 * F["home"], 3), "league": round(F["mu"], 3),
+            "sigma": round(P["sigma2"] ** 0.5, 2)}
+    return {"info": info, "players": dict(sorted(pl.items(), key=lambda x: int(x[0])))}, F
+
+
+def years(season):
+    """This season and the two before, newest first."""
+    y = int(season[:4])
+    return [f"{y - a}-{str(y - a + 1)[2:]}" for a in (0, 1, 2)]
+
+
+def doc_for(season, games_of):
+    """Both numbers for a season. games_of(season) -> gated games, or None when a season isn't to be had:
+    3-year RAPM is then left out, never fit on fewer seasons than it says.
+    -> (doc, {"season": (D, F), "rapm3": (D, F)})"""
+    ss = years(season)
+    out, fits = {"schema": 1, "season": season, "cols": COLS}, {}
+    now = games_of(season)
+    R, bad = weighted_rows(season, [(season, now, 1.0)])
+    D = Design(R)
+    out["season_fit"], F = table(D)
+    out["season_fit"]["info"].update(games={season: len(now)}, not5_pct=bad)
+    fits["season"] = (D, F)
+    if season >= FIRST_3YR:
+        prior = {s: games_of(s) for s in ss[1:]}
+        if all(prior.values()):
+            R, bad = weighted_rows(season, [(s, now if s == season else prior[s], DECAY ** a) for a, s in enumerate(ss)])
+            D = Design(R)
+            out["rapm3"], F = table(D)
+            out["rapm3"]["info"].update(games={season: len(now), **{s: len(prior[s]) for s in ss[1:]}}, not5_pct=bad)
+            fits["rapm3"] = (D, F)
+    return out, fits
+
+
+def write_json(path, doc):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    s = json.dumps(doc, separators=(",", ":"), allow_nan=False)
+    raw = s.encode()
+    if path.endswith(".gz"):
+        raw = gzip.compress(raw, 9, mtime=0)          # no clock in the file: the same stints give the same bytes
+    with open(path + ".tmp", "wb") as fh:
+        fh.write(raw)
+    os.replace(path + ".tmp", path)
+
+
+def read_stint_seed(season):
+    p = os.path.join(STINT_SEED, f"{season}.json.gz")
+    if not os.path.exists(p):
         return None
-    m, t, op, c = (round(float(b[k][i]), 6) for k in ("margin", "teammates", "opponents", "coef"))
-    pull = round(m - t + op - c, 6)
-    assert abs(pull - float(b["pull"][i])) < 2e-6, (pull, b["pull"][i])
-    return {"margin": m, "home": round(float(b["home"][i]), 6), "teammates": t, "opponents": op, "pull": pull}
+    with gzip.open(p, "rt") as fh:
+        d = json.load(fh)
+    return d["games"] if d.get("season") == season else None
 
 
 def by_team(D, F, pid):
@@ -441,67 +562,41 @@ def by_team(D, F, pid):
     return out      # team -> side -> [W, margin sum, teammates sum, opponents sum]
 
 
-def build(season, kind="season", decay=1.0, lam=None, log=print):
-    """-> $RAPM_OUT/<kind>/<season>.json: every player's O, D, RAPM, 90% intervals, possessions
-    and breakdown. kind "season" or "rapm3"."""
-    t0 = time.time()
-    if kind == "season":
-        D, F, info = season_fit(season, lam=lam, log=lambda *a: None)
-        lo, ld = info["lam_o"], info["lam_d"]
-    else:
-        D, rep = window_design(season, decay)
-        if lam is None:
-            cv = cross_validate(D, grid=GRID3_O, grid_d=GRID3_D)
-            lo, ld = min(cv, key=cv.get)
-        else:
-            lo, ld = lam
-        F = fit(D, lo, ld)
-        info = {"season": season, "pool": rep, "decay": decay, "lam_o": lo, "lam_d": ld, "home": F["home"], "mu": F["mu"]}
-    B = breakdown(D, F, lo, ld)
-    P = posterior(D, F, lo, ld)
-    err = max(B["o"]["err"], B["d"]["err"])
-    if err > TOL:
-        raise SystemExit(f"{season} {kind}: the breakdown misses a coefficient by {err:.2e}")
-    raw_o = np.asarray(D.X.tocsc()[:, :D.n].T @ D.poss).ravel()
-    raw_d = np.asarray((-D.X.tocsc()[:, D.n:2 * D.n]).T @ D.poss).ravel()
-    pl = {}
-    r4 = lambda v: None if v is None or not np.isfinite(v) else round(float(v), 4)   # noqa: E731
-    for i, pid in enumerate(D.ids):
-        if str(pid).startswith("e"):
-            continue                       # ESPN ids the card archive doesn't know
-        o, d = round(float(F["o"][i]), 6), round(float(F["d"][i]), 6)
-        t, so, sd, st = o + d, float(P["se_o"][i]), float(P["se_d"][i]), float(P["se_t"][i])
-        pl[str(pid)] = {
-            "o": o, "d": d, "t": round(o + d, 6), "se_o": r4(so), "se_d": r4(sd), "se_t": r4(st),
-            "ci_o": [r4(o - Z90 * so), r4(o + Z90 * so)], "ci_d": [r4(d - Z90 * sd), r4(d + Z90 * sd)], "ci_t": [r4(t - Z90 * st), r4(t + Z90 * st)],
-            "poss_o": int(round(raw_o[i])), "poss_d": int(round(raw_d[i])), "w_o": r4(B["o"]["W"][i]), "w_d": r4(B["d"]["W"][i]),
-            "bd": {k: _parts(B[k], i, F[k][i]) for k in "od"},
-        }
-    doc = {**{k: v for k, v in info.items() if k not in ("cv", "players_fit")}, "kind": kind, "lam_o": lo, "lam_d": ld,
-           "sigma": round(P["sigma2"] ** 0.5, 3), "dof": round(P["dof"], 1), "breakdown_max_err": err, "players": pl}
-    folder = kind if kind == "season" else f"{kind}_d{decay:g}"
-    os.makedirs(os.path.join(OUT, folder), exist_ok=True)
-    json.dump(doc, open(os.path.join(OUT, folder, f"{season}.json"), "w"), separators=(",", ":"))
-    log(f"{season} {kind}: {len(pl)} players, lam {lo}/{ld}, breakdown max error {err:.1e}, {time.time() - t0:.0f}s")
-    return D, F, B, P, doc
+def label(y):
+    return f"{y}-{str(y + 1)[2:]}"
 
 
-def save(season, D, F, info):
-    os.makedirs(os.path.join(OUT, "fit"), exist_ok=True)
-    T = players_table(D, F)
-    info = dict(info)
-    info["players_fit"] = {str(k): [round(float(v.o), 4), round(float(v.d), 4), int(v.poss_o), int(v.poss_d)] for k, v in T.iterrows()}
-    json.dump(info, open(os.path.join(OUT, "fit", f"{season}.json"), "w"), separators=(",", ":"))
+def main(argv):
+    cmd, y0, y1 = argv[0], int(argv[1][:4]), int((argv[2] if len(argv) > 2 else argv[1])[:4])
+    if cmd == "stints":
+        for y in range(y0, y1 + 1):
+            kept, rep = gate(label(y), load_games(label(y)))
+            keep = [{k: g[k] for k in ("gid", "date", "home", "away", "neutral", "rows")} for g in kept]
+            write_json(os.path.join(STINT_SEED, f"{label(y)}.json.gz"), {"season": label(y), "gate": rep, "games": keep})
+            print(f"{label(y)}: {rep['kept']} of {rep['games']} games")
+        return 0
+    if cmd != "seed":
+        raise SystemExit(__doc__)
+    import rapm_check as RC
+    have, bad = {}, 0
+    def games_of(s):
+        if s not in have:
+            have[s] = gate(s, load_games(s))[0] if s >= FIRST else None
+        return have[s]
+    for y in range(y0, y1 + 1):
+        t0, s = time.time(), label(y)
+        doc, fits = doc_for(s, games_of)
+        problems = RC.check(doc, {k: games_of(k) for k in years(s) if k >= FIRST})
+        for p in problems:
+            print(f"::error::{s}: {p}")
+        bad += len(problems)
+        if not problems:
+            write_json(os.path.join(SEED, f"{s}.json"), doc)
+        have = {k: v for k, v in have.items() if k > label(y - 2)}
+        print(f"{s}: season {len(doc['season_fit']['players'])} players" + (f", 3-year {len(doc['rapm3']['players'])}" if "rapm3" in doc else "")
+              + (f", {len(problems)} PROBLEMS, not written" if problems else ", checked") + f" ({time.time() - t0:.0f}s)", flush=True)
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":
-    cmd = sys.argv[1]
-    if cmd == "season":
-        for s in sys.argv[2:]:
-            D, F, info = season_fit(s)
-            save(s, D, F, info)
-    elif cmd == "build":                 # rapm.py build season|rapm3 <first> <last> [decay]
-        kind, y0, y1 = sys.argv[2], int(sys.argv[3][:4]), int(sys.argv[4][:4])
-        decay = float(sys.argv[5]) if len(sys.argv) > 5 else 1.0
-        for y in range(y0, y1 + 1):
-            build(f"{y}-{str(y + 1)[2:]}", kind, decay)
+    sys.exit(main(sys.argv[1:]))

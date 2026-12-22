@@ -28,12 +28,17 @@ from espn_source import without_repeats  # noqa: E402
 OUT = os.environ.get("RAPM_OUT") or os.path.expanduser("~/Basketball-Savant/out/rapm")
 
 
+def neutral(g):
+    """No home court: ESPN's own flag, and every game of the 2020 bubble (July 30 to August 14, all of them at
+    Disney World), which ESPN files with an ordinary home team."""
+    return bool((g.get("extra") or {}).get("neutral")) or "2020-07-01" <= g["date"] <= "2020-10-31"
+
+
 def game(g):
     """One normalized ESPN game -> its RAPM record, players still under ESPN ids."""
     g = without_repeats(g)
-    ext = g.get("extra") or {}
     return {"gid": str(g["gid"]), "date": g["date"], "home": g["home"], "away": g["away"],
-            "neutral": bool(ext.get("neutral")), **RS.rows(g, T.parse_game(g))}
+            "neutral": neutral(g), **RS.rows(g, T.parse_game(g))}
 
 
 def _work(args):
