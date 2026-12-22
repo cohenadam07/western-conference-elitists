@@ -23,8 +23,9 @@ def leaves(P, moves, aid, pos, team):
     return k if j is None else next((i for i in range(j - 1, pos, -1) if ev[i][2]['from'] == team and ev[i][2]['to'] != team), k)
 
 
-def life(P, moves, aid, pos, team):
-    """What the stay that began at EV[aid][pos] turned into and how it ended: (last asset, its events used, end event)."""
+def life(P, moves, aid, pos, team, told=()):
+    """What the stay that began at EV[aid][pos] turned into and how it ended: (last asset, its events used, end event).
+    told: what other stays have followed already. A pick given for a better one under a swap right ends there when the right's own stay tells the rest."""
     GR, used = P.GR, [(aid, pos)]
     while True:
         ev, a = GR.EV.get(aid, []), GR.A.get(aid, {})
@@ -34,6 +35,8 @@ def life(P, moves, aid, pos, team):
         if e and e['kind'] == 'swap exercised':
             nxt = next((x['asset'] for x in GR.BYTX[e['tx']] if x['to'] == team and x['from'] != team and x['kind'] == 'swap exercised'), None)
             j = P.at(nxt, e['tx'], team) if nxt else None
+            if (nxt, j) in told:
+                return aid, used, k, e
         elif e and e['kind'] == 'conveyed' and a.get('became'):
             nxt = f"player:{a['became']}"
             j = next((j for j, x in enumerate(GR.EV.get(nxt, [])) if x[2]['kind'] == 'drafted' and x[2]['to'] == team), None)
@@ -52,7 +55,7 @@ def build(P):
     taken, stays = set(), []                              # (swaps, then picks, then players: a stay that carries on is told once)
 
     def add(aid, pos, team, came):
-        last, used, k, e = life(P, moves, aid, pos, team)
+        last, used, k, e = life(P, moves, aid, pos, team, taken)
         taken.update(used)
         d0 = GR.EV[aid][pos][0] if pos >= 0 else None
         first = GR.EV[aid][pos][2] if pos >= 0 else {}

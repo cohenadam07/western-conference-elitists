@@ -15,27 +15,23 @@ def place(d, t):
     return 1 + sum(v > d[t] for v in d.values()) if t in d else None
 
 
-def summer(day):
-    """The season (end year) a signing was for: from July 1 on, the next one."""
-    return int(day[:4]) + (day[5:7] >= '07')
-
-
 class Context:
     def __init__(self, decisions):
-        self.n = collections.Counter()
+        self.n = collections.defaultdict(list)          # {team: the day each star signed}
         self.teams = set(M['worth'])
         for d in decisions:
             if d['type'] == 'signing' and (d.get('at_time') or 0) >= STAR:
-                self.n[(d['team'], summer(d['agreed']))] += 1
+                self.n[d['team']].append(d['agreed'])
 
     def of(self, team, start, active):
         tv = M['tv_homes']
         out = {'market_rank': place(tv, team), 'market_of': len(tv), 'tv_homes': tv.get(team), 'as_of': M['as_of']}
         if active:
             out.update(worth=M['worth'].get(team), worth_rank=place(M['worth'], team))
-        y1 = summer(start)
-        y0 = max(FIRST, y1 - YEARS)
-        if y1 - y0 >= LEAST and team in self.teams:
-            c = {t: sum(self.n[(t, y)] for y in range(y0, y1)) for t in self.teams}
-            out.update(stars_before=c[team], stars_average=round(sum(c.values()) / len(c), 1), stars_from=y0, stars_to=y1 - 1)
+        # the ten years to the day before the job began (until Dec 22, 2026 the season he was hired in was left out, last summer's signings with it)
+        y1 = int(start[:4])
+        since = max(f'{FIRST - 1}-07-01', f'{y1 - YEARS}{start[4:]}')
+        if start >= f'{FIRST - 1 + LEAST}-07-01' and team in self.teams:
+            c = {t: sum(since <= day < start for day in self.n[t]) for t in self.teams}
+            out.update(stars_before=c[team], stars_average=round(sum(c.values()) / len(c), 1), stars_from=int(since[:4]) + 1, stars_to=y1)
         return out

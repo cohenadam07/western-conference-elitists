@@ -18,7 +18,6 @@ Trades from July 2005 on, where every player's contract is on file; the rest hav
 """
 import collections, datetime as dt, json, os
 import numpy as np
-import classes
 import grade as GR
 import control_model as CM
 import salary_slots as SAL
@@ -96,10 +95,13 @@ SEASON_DAYS = {int(s[:4]) + 1: (min(d for v in t.values() for d in v), max(d for
 
 
 def left_of(y, day):
-    """The share of a season still to be played on a day."""
+    """The share of a season still to be played on a day. The season in progress ends when a usual one does, not at the last game on file."""
     if y not in SEASON_DAYS:
         return 1.0
     a, b = (dt.date.fromisoformat(x) for x in SEASON_DAYS[y])
+    if y > GR.SN.proj.LAST_COMPLETE:
+        p, q = (dt.date.fromisoformat(x) for x in SEASON_DAYS[GR.SN.proj.LAST_COMPLETE])
+        b = a + (q - p)
     d = dt.date.fromisoformat(day)
     return 1.0 if d <= a else max(0.0, (b - d).days / max(1, (b - a).days)) if GR.season_of(day) == y else 0.0
 
@@ -117,7 +119,7 @@ def slot_like(seasons, day):
     """The slot whose expected value (first five seasons, as known that day) is closest to a pick's."""
     v = sum(x for _, x in sorted(seasons.items())[:5])
     Y = min(seasons) - 1 if seasons else GR.season_of(day)
-    return min(range(1, 61), key=lambda s: abs(sum(x for _, x in GR.slot_seasons(Y, s, day)[:5]) / (classes.class_factor(Y, s) if s <= 30 else 1) - v))
+    return min(range(1, 61), key=lambda s: abs(sum(x for _, x in GR.slot_seasons(Y, s, day)[:5]) - v))
 
 
 def pick_costs(first, slot, rnd):
@@ -130,6 +132,49 @@ def pick_costs(first, slot, rnd):
             return None
         out[y] = max(0.0, s - minimum(y, k - 1)) / price(max(2006, y))
     return out
+
+
+EXTENDED = collections.defaultdict(list)          # extensions in the decision log, by player: the day each was agreed
+for _d in json.load(open(os.path.join(OUT, 'gm_decisions.json'))):
+    if _d['type'] == 'extension':
+        EXTENDED[_d['asset']].append(_d['agreed'])
+SIGNED = collections.defaultdict(list)            # new deals as a free agent: the day, and the first season
+for _c in SAL._load('grades')['contracts']:
+    if _c['kind'] == 'signing':
+        SIGNED[_c['br_id']].append((_c['signed'], int(_c['seasons'][0]['season'][:4]) + 1))
+
+
+def contract(aid, frm, day):
+    """Seasons left on the contract he was traded on, as signed by that day. The contract file runs a deal on into the next one when
+    the same team signs him again (Chris Paul 2013, Kyrie Irving 2023), and starts it again on his new team without an extension
+    already signed (Anthony Davis 2025): the first is cut at his next free-agent deal, the second carried through the extension."""
+    L, _ = CM.contract(aid, frm, day)
+    if not L:
+        return L
+    y0, br = GR.season_of(day), aid[7:]
+    after = [x for x in GR.EV[aid] if x[0] > day]
+    ended = next((x[0] for x in after if x[2]['kind'] in ('waive', 'release')), '9999')
+    new = [y for d, y in SIGNED.get(br, ()) if d > day and d < ended and y0 < y == GR.season_of(d) and not GR.SN.in_season(d)]
+    if new and min(new) - y0 < L:
+        return min(new) - y0
+    for d in EXTENDED.get(aid, ()):
+        if d <= day and not new:
+            # it starts when the deal he was on that day ended; the contract file has its seasons on whichever team held him then
+            team = next((x[2]['to'] for x in reversed(GR.EV[aid]) if x[0] <= d), frm)
+            was, _ = CM.contract(aid, team, (dt.date.fromisoformat(d) - dt.timedelta(days=1)).isoformat())
+            if GR.season_of(d) + max(1, was or 0) == y0 + L:       # an extension adds to a live deal, so at least one season was left (Jaren Jackson Jr. 2025: the file has none)
+                k = {y for r in SAL._data()['control'].get(br, []) if r['status'] == 'available' and r['date'] >= d for y in range(int(r['season'][:4]) + 1, int(r['season'][:4]) + 1 + r['seasons_under_contract'])}
+                while y0 + L in k:
+                    L += 1
+    return L
+
+
+def never_signed(aid, y0):
+    """His draft slot, for a man whose rights were traded and who had not signed in the NBA by that season; else None."""
+    d = GR.drafts_of(aid)
+    if not d or any((GR.vid_of(aid), y) in GR.VAL for y in range(1980, y0 + 1)) or any(b == aid[7:] and y <= y0 for b, y in SALARY):
+        return None
+    return max(d)[2]
 
 
 def tot(st, y0):
@@ -146,14 +191,22 @@ def player(aid, frm, day, e, tx):
         c = pick_costs(rw[0] + 1, rw[1], 1 if rw[1] <= 30 else 2)
         if c is None:
             return None, None, 'no rookie scale on file'
-        s = dict(GR.slot_seasons(*rw))
-        st = {y: s.get(y, 0.0) - c[y] for y in c}
-        return st, st, None
+        s, u = dict(GR.slot_seasons(*rw, by_class=True)), dict(GR.slot_seasons(*rw))
+        return {y: s.get(y, 0.0) - c[y] for y in c}, {y: u.get(y, 0.0) - c[y] for y in c}, None
     if GR.signed_and_traded(aid, pos):
         return None, None, 'a sign-and-trade: his next contract was part of it'
-    L, _ = CM.contract(aid, frm, day)
+    L = contract(aid, frm, day)
     if L is None:
-        return None, None, 'a contract not on file'
+        slot = never_signed(aid, y0)
+        if slot is None:
+            return None, None, 'a contract not on file'
+        # rights to a man who had not signed: four seasons at his slot's rookie pay from the next season, as for a pick
+        c = pick_costs(y0 + 1, slot, 1 if slot <= 30 else 2)
+        if c is None:
+            return None, None, 'no rookie scale on file'
+        s, real = GR.pv(aid, day)[0], dict(GR.held(aid, pos))
+        came = {y for y in c if (GR.vid_of(aid), y) in GR.VAL and y in real}
+        return {y: s.get(y, 0.0) - v for y, v in c.items()}, {y: real[y] - c[y] for y in came}, None
     s = GR.pv(aid, day)[0]
     real = dict(GR.held(aid, pos))
     at, out = {}, {}
@@ -188,7 +241,9 @@ def pick(aid, day):
     s = GR.pv(aid, day)[0]
     if not s:
         return {}, {}, None
-    c = pick_costs(a['year'] + 1, slot_like(s, day), rnd)
+    dd = GR.DRAFT_DATE.get(a['year'])
+    near = dd and a.get('overall') and 0 <= (dt.date.fromisoformat(dd) - dt.date.fromisoformat(day)).days <= 28      # the order is set
+    c = pick_costs(a['year'] + 1, a['overall'] if near else slot_like(s, day), rnd)
     if c is None:
         return None, None, 'no rookie scale on file'
     at = {y: s.get(y, 0.0) - c[y] for y in c}

@@ -173,6 +173,11 @@ for _r in OWN:
     _OWN_BY[_r['team']].append(_r)
 
 
+# the swap rights each team owes, from the trade that gave one to the day it is used, lapses or comes back: 'owe:' + the
+# right, worth to the team what it is worth to its holder, below zero (swaps.py)
+OWED = [('owe:' + a, ev[0][2]['from'], ev[0][0], ev[-1][0] if ev[-1][2]['to'] == 'RETIRED' else None) for a, ev in GR.EV.items() if a.startswith('swap:')]
+
+
 def holdings(queries):
     """queries: [(date, team)] -> {(date, team): [asset ids held at the start of that day]}: what the ledger's moves say,
     and the team's own picks not yet moved (ownpicks.py)"""
@@ -185,7 +190,8 @@ def holdings(queries):
             j += 1
         mine = [a for a, h in holder.items() if h == team]
         have = set(mine)
-        out[(d, team)] = mine + [a for a in ownpicks.held_on(_OWN_BY[team], d, team) if a not in have]
+        out[(d, team)] = mine + [a for a in ownpicks.held_on(_OWN_BY[team], d, team) if a not in have] \
+            + [a for a, t, d0, d1 in OWED if t == team and d0 < d and (d1 is None or d <= d1)]
     return out
 
 
@@ -199,7 +205,10 @@ def own_pick_seasons(aid, d):
 
 
 def own_unmoved(aid, d):
-    """Whether, on day d, this is a team's own pick that no move has touched yet."""
+    """Whether, on day d, this is a team's own pick that no move has touched yet (or a swap right it owes: how high either
+    team then finishes is the next man's doing in both)."""
+    if aid.startswith('owe:'):
+        return True
     own = OWN_OF.get(aid)
     return bool(own) and own['from'] < d and (own['to'] is None or d <= own['to'])
 
@@ -213,7 +222,10 @@ def asset_seasons(aid, d):
         if not any(y <= GR.season_of(d) for y in bp) and dr and dr[0] < GR.season_of(d) - 1 and dr[1] > 30:
             return {}, False                     # a second-round stash: drafted more than a season ago, never played
         # a first-rounder who has not played yet (injured, or not yet over) is valued from his draft slot
-    if not (aid.startswith('player:') or aid.startswith('pick:')):
+    if aid.startswith('owe:'):
+        s, early, _ = GR.pv(aid[4:], d)
+        return {y: -v for y, v in s.items()}, early
+    if not aid.startswith(('player:', 'pick:', 'swap:')):
         return {}, False
     if own_unmoved(aid, d):
         return own_pick_seasons(aid, d)

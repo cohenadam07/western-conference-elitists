@@ -24,7 +24,7 @@
       <div id="homeBoard"></div>
       <p class="cap" id="homePool"></p>
     </div>
-    <p class="cap"><b>What's new in v2.0.0.</b> A new page. Each front office opens on an overview, with its draft, trades, roster, style and every decision in tabs. New charts show title chances by season, every pick and trade at the time against how it turned out, how today's roster was put together, and how often each GM trades, signs and lets players go. Every past move is graded again: a trade or signing now counts a player only until he leaves. The full list is in <a href="#method">How it works</a>. <span id="through"></span></p>
+    <p class="cap"><b>What's new in v2.0.0.</b> A new page. Each front office opens on an overview, with its draft, trades, roster, style and every decision in tabs. New charts show title chances by season, every pick and trade at the time against how it turned out, how today's roster was put together, and how often each GM trades, signs and lets players go. Any two front offices can be set side by side, each season has a rank, and every pick owned or owed in the next seven drafts is listed with its terms. Every past move is graded again: a trade or signing now counts a player only until he leaves. The full list is in <a href="#method">How it works</a>. <span id="through"></span></p>
   </section>
 
   <!-- one GM -->
@@ -46,6 +46,9 @@
         <div class="sum" id="sum"></div>
         <details class="fold"><summary>Other ways to count it</summary><div class="facts" id="gvaTiles"></div><div id="rates"></div></details>
         <div id="splits"></div></div>
+      <div class="col wide" id="srPanel" hidden><h2 class="col-h">Season by season</h2> <button class="ib" type="button" data-x="season_rank" aria-expanded="false" aria-label="How is a season ranked?">i</button>
+        <p class="sub">The value each season added, ranked among every team that year: what the team did on the floor, plus how much its players and picks gained or lost from one July to the next, as projected then.</p>
+        <p class="lead" id="srLead"></p><div id="sr"></div><button class="more" type="button" id="srMore" hidden></button></div>
       <div class="col wide" id="penPanel" hidden><h2 class="col-h">The league's penalty</h2> <button class="ib" type="button" data-x="penalty" aria-expanded="false" aria-label="How is a penalty graded?">i</button><div id="pen"></div></div>
       <div class="col wide" id="setPanel" hidden><h2 class="col-h">What the job came with</h2><p class="sub">For context. None of it is in the grade.</p><div class="facts" id="setTiles"></div></div>
       <div class="col wide"><h2 class="col-h">The whole tenure</h2> <button class="ib" type="button" data-x="portfolio" aria-expanded="false" aria-label="What is the portfolio?">i</button>
@@ -84,7 +87,10 @@
         <p class="lead" id="builtLead"></p><div class="mix" id="mix"></div><div class="key" id="mixKey"></div>
         <div id="left" style="margin-top:18px"></div></div>
       <div class="col wide" id="activePanel" hidden><h2 class="col-h">The bill</h2><div id="capOut"></div></div>
-      <div class="col wide" id="picksPanel" hidden><h2 class="col-h">Every future pick</h2> <button class="ib" type="button" data-x="picks" aria-expanded="false" aria-label="What are these picks?">i</button><p class="sub">The team's own and those from other teams, at today's expected value.</p><div class="two" id="picks"></div></div>
+      <div class="col wide" id="picksPanel" hidden><h2 class="col-h">Every future pick</h2> <button class="ib" type="button" data-x="picks" aria-expanded="false" aria-label="What are these picks?">i</button><p class="lead" id="pickLead"></p>
+        <p class="sub">In points, at today's expected value. Hollow bars are picks sent away or a swap the team owes. Tap a pick for its terms and how it moved.</p>
+        <div class="seg" id="pickSeg" aria-label="Which round"><button aria-pressed="true" data-v="1">Firsts</button><button aria-pressed="false" data-v="2">Seconds</button></div>
+        <div class="two" id="picks" data-show="1"></div></div>
       <div class="col wide" id="capPanel"><h2 class="col-h">Managing the cap</h2><div class="facts" id="capTiles"></div><div id="capman"></div></div>
       <div class="col wide"><h2 class="col-h">On the books on day one</h2> <button class="ib" type="button" data-x="lists" aria-expanded="false" aria-label="What is this list?">i</button><p class="sub" id="inhDay"></p><div id="inh"></div></div>
     </div>
@@ -98,6 +104,15 @@
       <div class="col wide"><div class="ph"><h2 class="col-h">Every decision</h2><span class="since" id="logSince"></span></div>
         <div class="chips" id="logFilter"></div><p class="cap" id="logNote" hidden></p><div class="scroll"><table class="t cards" id="log"></table></div><button class="more" type="button" id="logNext" hidden></button><p class="sub" id="logMore" style="margin-top:12px"></p></div>
     </div>
+  </section>
+
+  <!-- two front offices, side by side -->
+  <section id="compare" hidden>
+    <div class="col wide vs"><h1 class="col-h">Side by side</h1>
+      <div class="vheads" id="vsHeads"></div>
+      <div class="search" id="vsFind" hidden><label for="vsq" class="sr">Find a GM or a team to compare</label><input id="vsq" type="search" autocomplete="off" aria-controls="vsRes"/><div class="results" id="vsRes" role="listbox" hidden></div></div>
+      <div class="vbar" id="vsBar" aria-hidden="true" hidden></div>
+      <div id="vsRows"></div><p class="cap" id="vsNote"></p></div>
   </section>
 
   <section id="leaders" hidden>

@@ -1,4 +1,4 @@
-{"note": "Free agents signed and traded in one step, July 2005 on, as listed by Hoops Rumors. Its lists for 2005 to 2017 and 2024 on are complete; for 2019 to 2023 the ledger shows the old team signing him that week (grade.signed_and_traded).",
+{"note": "Free agents signed and traded in one step, July 2005 on, as listed by Hoops Rumors (2005 to 2017 and 2024 on; its pages do not say they are complete), and four earlier ones the rules for those years miss, three of them from January 1999, when the lockout moved the summer to the winter. For 2019 to 2023 the ledger shows the old team signing him that week (grade.signed_and_traded).",
  "deals": [
   {"year": 2013, "id": "player:jennibr01", "player": "Brandon Jennings", "from": "MIL", "to": "DET", "source": "https://hoopsrumors.com/2013/08/sign-and-trades-up-despite-limits-in-new-cba.html"},
   {"year": 2013, "id": "player:martike02", "player": "Kevin Martin", "from": "OKC", "to": "MIN", "source": "https://hoopsrumors.com/2013/08/sign-and-trades-up-despite-limits-in-new-cba.html"},
@@ -77,5 +77,9 @@
   {"year": 2026, "id": "player:watsope01", "player": "Peyton Watson", "from": "DEN", "to": "CLE", "source": "https://www.hoopsrumors.com/2026/06/2026-nba-offseason-trades.html"},
   {"year": 2026, "id": "player:kesslwa01", "player": "Walker Kessler", "from": "UTA", "to": "LAL", "source": "https://www.hoopsrumors.com/2026/06/2026-nba-offseason-trades.html"},
   {"year": 2026, "id": "player:collijo01", "player": "John Collins", "from": "LAC", "to": "DET", "source": "https://www.hoopsrumors.com/2026/06/2026-nba-offseason-trades.html"},
-  {"year": 2026, "id": "player:middlkh01", "player": "Khris Middleton", "from": "DAL", "to": "WAS", "source": "https://www.hoopsrumors.com/2026/06/2026-nba-offseason-trades.html"}
+  {"year": 2026, "id": "player:middlkh01", "player": "Khris Middleton", "from": "DAL", "to": "WAS", "source": "https://www.hoopsrumors.com/2026/06/2026-nba-offseason-trades.html"},
+  {"year": 1999, "id": "player:pippesc01", "player": "Scottie Pippen", "from": "CHI", "to": "HOU", "source": "https://www.thehrr.com/nba/trade_archive/%2798-%2799season/0122Pippen%3BKerr%3BLaettner.html"},
+  {"year": 1999, "id": "player:kerrst01", "player": "Steve Kerr", "from": "CHI", "to": "SAS", "source": "https://www.thehrr.com/nba/trade_archive/%2798-%2799season/0122Pippen%3BKerr%3BLaettner.html"},
+  {"year": 1999, "id": "player:laettch01", "player": "Christian Laettner", "from": "ATL", "to": "DET", "source": "https://www.thehrr.com/nba/trade_archive/%2798-%2799season/0122Pippen%3BKerr%3BLaettner.html"},
+  {"year": 2004, "id": "player:dampier01", "player": "Erick Dampier", "from": "GSW", "to": "DAL", "source": "https://www.nba.com/warriors/news/dallas_trade_082404.html"}
  ]}

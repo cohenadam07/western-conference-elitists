@@ -6,7 +6,7 @@ that season (grade.py's decision streams: what each brought in less what it sent
 production until he left: grade.held) plus the moves no one decided must equal what the team's players actually produced that season (each
 player's Savant value times his share of the team's minutes). The moves no one decided are booked here, credited to
 no GM: the rosters of 1979 and expansion drafts, each team's own draft picks, a pick becoming draft rights on draft
-night, retirements, and the ledger's repairs (where the source shows a move the history before it lacks).
+night, a swap right as it is given and as it is used (the picks that then change places), retirements, and the ledger's repairs (where the source shows a move the history before it lacks).
 
     python3 conserve.py              # -> out/conservation.json and a report; exit 1 if any team-season is off
 """
@@ -35,7 +35,7 @@ def booked():
     kinds = collections.Counter()
     graded = {'trade', 'sale', 'sign', 'claim', 're-sign', 'waive', 'release', 'lapsed (inferred)'}
     for aid, ev in G.EV.items():
-        if not (aid.startswith('player:') or aid.startswith('pick:')):
+        if not aid.startswith(('player:', 'pick:', 'swap:')):
             continue
         for pos, (d, i, e) in enumerate(ev):
             k = e['kind']
@@ -59,7 +59,7 @@ def booked():
             st = G.held(aid, 0)
             for y, v in st:
                 out[ev[0][2]['from']][y] += v
-            kinds['own picks' if aid.startswith('pick:') else 'held before 1979-80'] += sum(v for y, v in st if y < G.NOW_SEASON)
+            kinds['own picks' if aid.startswith('pick:') else 'swap rights owed' if aid.startswith('swap:') else 'held before 1979-80'] += sum(v for y, v in st if y < G.NOW_SEASON)
     return out, kinds
 
 
@@ -215,7 +215,7 @@ def diagnose():
     team = collections.defaultdict(collections.Counter)
     cat, ex = collections.Counter(), collections.defaultdict(list)
     for aid, ev in G.EV.items():
-        if not (aid.startswith('player:') or aid.startswith('pick:')):
+        if not aid.startswith(('player:', 'pick:', 'swap:')):
             continue
         c = per_asset(aid, drafts_of, netted)
         for t, st in c.items():

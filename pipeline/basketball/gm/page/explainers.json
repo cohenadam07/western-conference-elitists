@@ -20,6 +20,13 @@
   "data": "As GM Value Added.",
   "limits": "Short spells swing hard: one great or terrible roster on the way in or out moves a two-season number a lot."
  },
+ "season_rank": {
+  "title": "Season by season",
+  "what": "How much value a front office added in one season, and where that ranked among the teams playing that year.",
+  "how": "Two parts, in points. On the floor: the team's scoring margin above average, with part of opponents' shooting luck taken out, as in GM Value Added. Players and picks: what everything on the books was projected to be worth on July 1 after the season, less the same on July 1 before it, ten seasons ahead at 5% a year. The sum is ranked against every team that season: 22 in 1979-80, 30 since 2004-05.",
+  "data": "Game results, the transaction ledger, and the projection and pick models as fitted on each date.",
+  "limits": "A season runs from July 1 to June 30, so a June draft belongs to the season it closes. The rank is the team's: someone who ran part of a season carries the share shown. It judges each summer by what could be expected then, so it does not add up to a finished job's headline, which counts how things turned out. A champion can rank low when its players' best years were being used up. The season under way counts the margin so far as a full season's and will move."
+ },
  "produced": {
   "title": "Produced",
   "what": "How much better than an average team his teams played while he ran them.",
@@ -196,11 +203,11 @@
   "limits": "The whole book is counted, not only the 20 listed. A few players were already on a roster when the record starts; they are shown as other. For a finished job the value is what the team went on to get from each of them."
  },
  "picks": {
-  "title": "Picks owned",
-  "what": "The future picks his team holds, its own and other teams', with their projected value.",
-  "how": "A team holds its own first- and second-round picks in the next seven drafts (as far ahead as the league lets a team trade) until it trades them. Our pick model: the expected value of the slot each pick is likely to land in, given the original owner's projected strength and the lottery rules.",
-  "data": "The transaction ledger, the NBA's lottery rules (2027 as announced; later years assume the current rules).",
-  "limits": "Protections are applied where they are known; swap rights are listed separately and carry no value yet, so a trade that sent one counts nothing for it."
+  "title": "Every future pick",
+  "what": "Every first- and second-round pick of the next seven drafts (as far ahead as the league lets a team trade) that the team holds, has sent away or has lost to a league ruling, with its projected value, plus the rights to swap.",
+  "how": "Our pick model: what the slots a pick could land in usually bring, given the projected strength of the team it comes from and the lottery rules, ten seasons at 5% a year. The rank compares the total each of the 30 teams holds.",
+  "data": "The transaction ledger, checked so that each of the 420 picks has exactly one holder unless the league took it; the terms as Basketball-Reference's trade lines give them; the NBA's lottery rules (2027 as announced; later years assume the current rules).",
+  "limits": "Terms are only as full as the source: it often says a pick is the less favorable of two without saying which two. A numbered protection on a first is in the value; a condition or a choice between picks is not, so those picks are valued as the named team's own. A right to swap is worth what the better pick is expected to bring over the holder's own, and the team that owes it is charged the same. Rights over an unproven team years ahead are priced close to alike, because no one can see that far."
  },
  "cap": {
   "title": "Cap outlook",
@@ -261,7 +268,7 @@
  "tree": {
   "title": "The executive tree",
   "what": "Who worked under whom in NBA front offices, drawn as families.",
-  "how": "A link is drawn when a source puts one person under another in a team's front office.",
+  "how": "A link is drawn when a source gives a person's front-office job and its years, and someone else ran that team for part of them. The boss is whoever our own record has in charge then.",
   "data": "Team releases, ESPN, Hoops Rumors, Wikipedia; each link names its source.",
   "limits": "Only links a source states are drawn, so many are missing, more of them before the 2000s."
  },
@@ -421,10 +428,24 @@
  },
  "cap_management": {
   "title": "Cap management",
-  "what": "What his teams paid in luxury tax, how often they were over the tax and the aprons, what his waivers and buyouts left owed, and the cap space he did not use.",
-  "how": "Season by season, by his share of each. Tax per point: luxury tax divided by the points his teams were above an average team in those seasons (shown from one win, 31.7 points). Dead money created: what his waivers and releases left on the cap. Unused space: the cap minus team salary at the last regular-season game, when that is above zero.",
-  "data": "The Contract tab's team payrolls, the cap, tax and apron lines by season.",
-  "limits": "Only seasons from 2005-06 whose every salary is on file; the seasons are listed. Before 2023-24 there was one apron (from 2011-12), shown as the first. Payrolls are what is on file at season's end, not what they were in July. The owner decides much of this, and it is context, not part of GM Value Added."
+  "what": "What his waivers and buyouts left owed, and the cap space he did not use. For the luxury tax and the aprons, see Luxury tax and aprons.",
+  "how": "Season by season, by his share of each. Dead money created: what his waivers and releases left on the cap. Unused space: the cap minus team salary at the last regular-season game, when that is above zero.",
+  "data": "The Contract tab's team payrolls and the salary cap by season.",
+  "limits": "Only seasons from 2005-06 whose every salary is on file; the seasons are listed. Payrolls are what is on file at season's end, not what they were in July. The owner decides much of this, and it is context, not part of GM Value Added."
+ },
+ "tax_line": {
+  "title": "Luxury tax and aprons",
+  "what": "What his payrolls cost in luxury tax, how good the taxed teams were, and which seasons ended over an apron, the lines above the tax that take away ways to add players.",
+  "how": "Tax: the league's bill for each season times his share of that season's games. Share of a cap: each bill divided by that season's salary cap, added up. Title chance: from replaying the season, averaged over the taxed ones. Aprons: team salary at the last regular-season game against that season's lines, from 2023-24. Over the first apron a team could not use the full mid-level or the bi-annual exception, take in a player by sign-and-trade, or sign most highly paid players waived in season; in 2023-24 it could take back 110% of the salary it traded, and since 2024-25 no more than it sent. Over the second it also lost every mid-level exception and, since 2024-25, could not combine salaries or send cash in a trade, and its first-round pick seven drafts later is frozen.",
+  "data": "Published tax bills and the complete list of payers for each season (Forbes, Sports Business Classroom, Hoops Rumors), and the Contract tab's payrolls and lines.",
+  "limits": "From 2005-06; a season in progress has no bill yet. Some bills, mostly 2009-10, 2010-11 and since 2023-24, are published estimates, marked about. A hard cap a team took on during a season is not on file, so it is not shown. A bigger bill has not meant a better team: among teams that paid, its size and their title chance barely move together. The owner decides much of this. It is context, not part of GM Value Added."
+ },
+ "move_tax": {
+  "title": "Tax a move added",
+  "what": "What one trade or signing added to that season's luxury tax bill, or took off it.",
+  "how": "The season's bill less what it would have been without the move, everything else on the books unchanged. Where the team paid, its distance over the line is read back from the published bill. Where it did not, our own payroll is used. The range covers rounding or estimates in the bill and doubt about a salary.",
+  "data": "Published tax bills, the league's tax rates and the Contract tab's salaries.",
+  "limits": "That one season only, not later years of the contract. Each move is taken alone, so moves do not add up to the bill. It assumes no other player was signed instead. Not known for 2020-21, when every bill was cut, for an extension whose pay starts later, for a salary not on file, or where the team was too close to the line to say. Not part of any grade."
  },
  "value_per_dollar": {
   "title": "Value per dollar",
@@ -452,19 +473,19 @@
   "what": "What a trade brought beyond what the salaries in it would have bought.",
   "how": "Each player's value while his contract lasts, less the points his pay above the minimum buys at the going price: all pay above the minimum on that era's negotiated contracts, divided by all the points they were projected to give. The average contract is worth zero, and so is a replacement player on the minimum. Picks count four rookie-scale seasons against the pay of their slot. The two sides of a trade add up to zero.",
   "data": "Salaries, contract lengths and rookie scales from the Contract tab; values from the trade's own grade.",
-  "limits": "Trades from July 2005. It stops when the contract does, so re-signing a star is not in it. Left out: sign-and-trades, contracts not on file, cash. Luxury tax and apron limits are not priced in. It stands beside the trade grade and is not added to it."
+  "limits": "Trades from July 2005. It stops when the contract does, so re-signing a star is not in it. The contract is the seasons he played out, so a later opt-out is a little hindsight. A man who had never signed counts four seasons at his draft slot's rookie pay. Left out: trades with a sign-and-trade or a contract not on file. Cash and rights to swap picks count nothing here. Luxury tax and apron limits are not priced in; the tax a move added is shown on its own. It stands beside the trade grade and is not added to it."
  },
  "class_value": {
   "title": "What this pick was worth in this draft",
   "what": "No. 1 is not worth the same every year. From 2014, a first-round slot is priced on who was in that class.",
-  "how": "Each first-rounder is valued from what was known on draft night: the boards, college box impact (or efficiency overseas), age, steals, blocks, wingspan over height and vertical. A slot is worth what the man the boards ranked there was worth. Each draft is priced only on the drafts before it.",
+  "how": "Each first-rounder is valued from what was known on draft night: the boards, college box impact (or efficiency overseas), age, steals, blocks, wingspan over height and vertical. A slot is worth what the man the boards ranked there was worth, never less than the next one. It is used for grades at the time only: how a pick or a trade turned out is measured against the usual value of the slot. Each draft is priced only on the drafts before it.",
   "data": "NBA Draft Savant, International Savant, Basketball-Reference for national leagues, archived pre-draft boards.",
-  "limits": "It is a small edge, not a crystal ball: a typical miss of 252 points over five seasons against 258 for one price every year, better in 8 of 12 drafts. Stats are missing for some players, who count as average there. Second rounds and earlier drafts use the ordinary slot value."
+  "limits": "It is a small edge, and not a certain one: a typical miss of 263 points over five seasons against 268 for one price every year, better in 9 of 12 drafts. Stats are missing for some players, who count as average there. Second rounds and earlier drafts use the ordinary slot value."
  },
  "context": {
   "title": "What the job came with",
-  "what": "The market, the team's worth, and how many top free agents had signed there from other teams in the ten years before him.",
-  "how": "A top free agent is one projected at 300 or more points on the day he signed. Market is today's TV homes; worth is shown for teams with a GM in office.",
+  "what": "The market, the team's worth, and how many top free agents of other teams had signed there in the ten years before him.",
+  "how": "A top free agent is one projected at 300 or more points on the day he signed. Players who came by sign-and-trade are not counted. Market is today's TV homes; worth is shown for teams with a GM in office.",
   "data": "Nielsen TV homes, 2025-26; Forbes team values, January 2026; signings since 1996-97.",
   "limits": "Bigger markets did sign more of them (a correlation of 0.45), but a team's own past says little about its next few years. None of this is in any grade."
  }

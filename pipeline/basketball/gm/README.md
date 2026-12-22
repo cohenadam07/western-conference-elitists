@@ -99,6 +99,8 @@ Rules worth knowing:
 | `picks.py` | the pick value curve: log-linear in slot, the latest five complete drafts (chosen by forward-chained tests); one version per season |
 | `lottery.py` | where an unconveyed pick lands: measured team-strength regression, in-season blend (m = 20 games), each era's lottery rules, protections |
 | `instream.py` | the in-season version (1996-97 on): last season's inputs plus the season so far, each rate less the league's to that date (1.1) |
+| `season_ranks.py` | each season's value created (floor + change in the books, July 1 to July 1) and its rank that year |
+| `pickledger.py` | every first and second a team owns or owes in the next seven drafts: whose, value, terms, how it moved |
 | `control_model.py` | expected control: the chance a team still has a player each season ahead; `control_versions.json` holds it as fitted by each season's end |
 | `snapshots.py` | point-in-time projections for every ledger decision, with the model version and inputs |
 
@@ -154,7 +156,7 @@ pre-2017 unknown-protections flag on every future pick.
 the headline boards, a board per skill, the executive tree, repeatability, page notes), `g/<gm>.json` (spell cards,
 portfolio, inherited and left, the trees of the biggest moves, every decision with both grades, today's roster and
 picks for active GMs), `data/<table>/<season>.json` + `data/dictionary.json` (the Data Room tables). The page is
-`page/body.html` + `page/app.js` + `page/style.css`; `page/assemble.py` puts them together and writes
+`page/body.html` + `page/web.js` + `page/compare.js` + `page/app.js` + `page/style.css`; `page/assemble.py` puts them together and writes
 `public/gm-savant.html`. Connector: `api/_gm.js` (five tools; 89,881 of the 90,000-character cap, so a sixth tool
 has to trim something). Data Room: `gms` source in `api/_dataroom.js` and `pipeline/dataroom/catalog.py`.
 Rebuild order: `./run_chain.sh` (writes `out/chain_status.txt`), then `python3 build_page.py`, `python3 page/assemble.py`,

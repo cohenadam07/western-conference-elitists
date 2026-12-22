@@ -276,6 +276,8 @@ def season(team, y, produced=None):
         return out
     C = _data()
     k = f'{_label(y)}|{_team(team, y)}'
+    if k in C['pay'] and (C['pay'][k].get('tax_bill_basis') or '').startswith('reported'):
+        out['tax_paid'] = C['pay'][k]['tax_bill']                 # a published bill needs no payroll of ours
     if k not in C['cov'] or k not in C['pay']:
         return out
     p = C['pay'][k]

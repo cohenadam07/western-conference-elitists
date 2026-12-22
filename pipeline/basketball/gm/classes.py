@@ -7,8 +7,8 @@ college at all. For those who played abroad, box-score efficiency there stands i
 own kind (one weight for both: too few came from abroad to learn a second). Size, reach, usage and free throws added nothing.
 
 A slot's class value is the value of the man the boards ranked there, never less than the next slot's (the team on the clock could have
-taken him too). class_factor() is that over the ordinary value of the slot from the same drafts: grade.slot_seasons multiplies by it, so
-a trade of the pick that week, draft rights, and what a pick is graded against all know the class.
+taken him too). class_factor() is that over the ordinary value of the slot from the same drafts. Grades at the time read it: a trade of
+the pick in the weeks before the draft, draft rights, and what a pick is graded against that night. As it turned out keeps the ordinary slot.
 
 Point in time: draft Y is fitted only on the drafts before it, each earlier player valued as he could be that night (the seasons he had
 played and the projection of the day). The first draft with four before it is 2014; earlier drafts keep the ordinary curve, and so do
@@ -104,14 +104,15 @@ def choice(Y, pick):
 
 # ---- fitting
 def known(G, x, day):
-    """An earlier pick's first five seasons as they could be known on a day: played, plus the projection as of it."""
+    """An earlier pick's first five seasons as they could be known on a day: played, plus the projection as of it. Played means
+    a season over by that day, not the calendar's: the drafts of November 2020 and July 2021 came before the next season's games."""
     aid = next((a for a in G.DRAFT_DAY if tuple(G.A[a]['drafted'][:2]) == (x['y'], x['pick'])), None)
     if not aid:
-        return 0.0
-    y0, now = x['y'] + 1, G.season_of(day)
+        raise SystemExit(f"classes.py: {x['name']} ({x['y']}, No. {x['pick']}) is not in the ledger as drafted")
+    y0, done = x['y'] + 1, G.SN.origin(day)
     vid, last = G.vid_of(aid), y0 + SEASONS
-    past = sum(G.VAL.get((vid, y)) or 0.0 for y in range(y0, min(last, now + 1)) if y <= now)
-    return past + sum(v for y, v in G.pv(aid, day)[0].items() if max(now + 1, y0) <= y < last)
+    past = sum(G.VAL.get((vid, y)) or 0.0 for y in range(y0, min(last, done + 1)))
+    return past + sum(v for y, v in G.pv(aid, day)[0].items() if max(done + 1, y0) <= y < last)
 
 
 def build(G):

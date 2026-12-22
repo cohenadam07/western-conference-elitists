@@ -84,12 +84,19 @@ jobs:
           # sign-and-trades by evidence, picks priced by class, trades after pay (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_pay_class.py || rc=1
           python3 -W ignore pipeline/basketball/gm/tests_penalties.py || rc=1
+          # what a right to swap picks is worth, priced a second way; the tax bills against the published ones; who worked for whom
+          python3 -W ignore pipeline/basketball/gm/tests_swaps.py || rc=1
+          python3 -W ignore pipeline/basketball/gm/tests_taxline.py || rc=1
+          python3 -W ignore pipeline/basketball/gm/tests_exec_links.py || rc=1
           # the trails of the biggest moves and the front-office families, on the built pages
           python3 -W ignore pipeline/basketball/gm/tests_trails.py built || rc=1
           # the trade web, counted again from the ledger
           python3 -W ignore pipeline/basketball/gm/tests_web.py built || rc=1
           # habits, how the roster was built and title chances, each worked out a second way (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_habits.py built || rc=1
+          # each season's rank and the pick ledger, each worked out a second way from the built pages
+          python3 -W ignore pipeline/basketball/gm/tests_season_ranks.py built || rc=1
+          python3 -W ignore pipeline/basketball/gm/tests_pickledger.py built || rc=1
           exit $rc
       - name: Control Room check-in
         if: always()

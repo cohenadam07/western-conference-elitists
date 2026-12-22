@@ -143,6 +143,31 @@ test('the boards are in order and point at real spells', () => {
   }
 })
 
+// Dec 22, 2026: each season's place among the teams that year, and every pick a team owns or owes
+test('every tenure carries its season ranks, and a season is its floor plus its books', () => {
+  for (const g of Object.values(pages)) for (const s of g.spells) {
+    assert.ok(Array.isArray(s.season_ranks), `${g.name} ${s.team}: no season ranks`)
+    for (const r of s.season_ranks) {
+      assert.ok(r.rank >= 1 && r.rank <= r.of && r.of >= 22 && r.of <= 30, `${g.name} ${r.season}: ${r.rank} of ${r.of}`)
+      assert.ok(Math.abs(r.value - r.floor - r.books) < 0.11 && Math.abs(r.books - (r.closed - r.opened)) < 0.11, `${g.name} ${r.season}: the parts do not add up`)
+      if (r.so_far) assert.ok(s.active && r === s.season_ranks.at(-1), `${g.name} ${r.season}: only an active GM's last season is under way`)
+    }
+  }
+})
+
+test('the pick ledger places all 420 picks once, and only on front offices in charge now', () => {
+  const held = [], taken = new Set(), seen = new Map()       // two people can share a team (Denver): one ledger, the same on both cards
+  for (const g of Object.values(pages)) for (const s of g.spells) {
+    assert.equal(!!s.pick_ledger, !!s.active, `${g.name} ${s.team}: a ledger where there should be none, or none where there should be`)
+    if (!s.pick_ledger) continue
+    if (seen.has(s.team)) { assert.deepEqual(s.pick_ledger, seen.get(s.team), `${s.team}: two cards, two ledgers`); continue }
+    seen.set(s.team, s.pick_ledger)
+    for (const r of s.pick_ledger.rows) if (['own', 'from'].includes(r.kind)) held.push(r.id); else if (r.kind === 'taken') taken.add(r.id)
+  }
+  assert.equal(new Set(held).size, held.length, 'a pick is held twice')
+  assert.equal(new Set([...held, ...taken]).size, 420, 'thirty teams, two rounds, seven drafts')
+})
+
 test('a photo always carries its credit line', () => {
   for (const p of index.people) if (p.photo) assert.ok(p.photo.src && p.photo.credit, `${p.name}: a photo without a credit line`)
 })

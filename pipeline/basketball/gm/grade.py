@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.join(HERE, '..'))
 import snapshots as SN  # noqa: E402
 import proj  # noqa: E402
 import classes  # noqa: E402
+import swaps  # noqa: E402
 from br_crosswalk import canonical_id  # noqa: E402
 from credit import credit_on  # noqa: E402
 from tenures import franchise  # noqa: E402
@@ -358,7 +359,15 @@ def pv(aid, as_of):
     if aid.startswith('pick:') and a.get('year'):
         seasons, s = pv_pick_seasons(a, as_of)
         return seasons, bool(s.get('early_era')), s.get('model')
+    if aid.startswith('swap:'):
+        return swaps.seasons(a, as_of)
     return {}, False, None
+
+
+def swap_seasons(aid, slot):
+    """A swap right whose draft order is known: the slot taken less the slot given, each through slot(year, overall, day)."""
+    a = A[aid]
+    return swaps.turned_out(a, slot, DRAFT_DATE.get(a['year'], TODAY))
 
 
 def pv_total(aid, as_of, y0):
@@ -372,6 +381,10 @@ sys.setrecursionlimit(50000)
 
 DRAFT_DAY = {}
 for _a, _x in A.items():
+    if _x.get('kind') == 'player' and not _x.get('drafted') and any(x[2]['kind'] == 'drafted' for x in EV.get(_a, [])):
+        # drafted, but the ledger's record of him has no slot (eleven players traded on draft night, Kelly Oubre Jr. among them): read it from the draft
+        from ledger import drafts as _drafts
+        _x['drafted'] = next(([y, ov, t] for y, d in sorted(_drafts().items(), reverse=True) for _, ov, t, br, _n in d['picks'] if br == _a[7:]), None)
     if _x.get('kind') == 'player' and _x.get('drafted'):
         _d = next((e['date'] for d_, i_, e in EV.get(_a, []) if e['kind'] == 'drafted'), None)
         if _d:
@@ -379,12 +392,13 @@ for _a, _x in A.items():
 
 
 @lru_cache(maxsize=20000)
-def slot_seasons(Y, ov, draft_day):
+def slot_seasons(Y, ov, draft_day, by_class=False):
     """The slot's expectation by season (the curve the draft grade uses, as of the draft): what a pick is worth once it
     conveys, and what draft rights are worth before the season. Who was chosen there is the drafting team's grade."""
     cm, _ = SN.cmodel(SN.origin(draft_day) or 1985)
     ov = min(max(1, ov), 60)
-    f = classes.class_factor(Y, ov) if ov <= 30 else 1.0       # this draft's class, first rounds from 2014 (classes.py)
+    # by_class, for a grade at the time: what this draft's class offered there (classes.py). As it turned out, the usual slot
+    f = classes.class_factor(Y, ov) if by_class and ov <= 30 else 1.0
     return tuple((Y + 1 + k, f * cm['by_season_after_draft'][k][ov - 1]) for k in range(len(cm['by_season_after_draft'])))
 
 
@@ -595,7 +609,7 @@ def _rv(aid, team, since):
                     out[y] += v * wt.get(y, 0.0 if CTL else 1.0)
             return tuple(sorted(out.items()))
     elif not leave:
-        if aid.startswith('pick:') and A.get(aid, {}).get('year') and A[aid]['year'] >= CUR:
+        if aid.startswith(('pick:', 'swap:')) and A.get(aid, {}).get('year') and A[aid]['year'] >= CUR:
             seasons, _, _ = pv(aid, TODAY)
             wt = CTL.pick_weights(aid, TODAY) if CTL else {}
             for y, v in seasons.items():
@@ -603,6 +617,11 @@ def _rv(aid, team, since):
         return tuple(sorted(out.items()))
     # it left: what came back for it in the same transaction
     tx = leave.get('tx')
+    if aid.startswith('swap:') and leave['to'] == 'RETIRED':
+        return swap_seasons(aid, _slot)
+    if leave['kind'] == 'swap exercised':          # a pick given or taken by a right: the right carries the difference, so the pick
+        a = A.get(aid, {})                          # itself is worth its own slot
+        return _slot(a['year'], a['overall'], DRAFT_DATE[a['year']]) if a.get('overall') and a['year'] in DRAFT_DATE else ()
     if leave['kind'] == 'conveyed':
         a = A.get(aid, {})
         if a.get('year') and a.get('overall'):
@@ -708,6 +727,10 @@ def R(aid, pos):
             live = True
         else:
             r = ()
+    elif aid.startswith('swap:'):
+        done = ev[-1][2]['to'] == 'RETIRED'
+        live = not done or season_of(ev[-1][0]) >= CUR
+        r = swap_seasons(aid, slot_seasons) if done else tuple(sorted(pv(aid, TODAY)[0].items()))
     else:
         r = ()
     _R[key], _RLIVE[key] = r, live
@@ -742,15 +765,17 @@ SIGNED_THEN_TRADED = {(r['id'], r['year'], r['to']) for r in json.load(open(os.p
 def signed_and_traded(aid, pos):
     """Whether this trade of a player was a sign-and-trade: a free agent his old team signed only to send him on, so it
     could not simply have kept him. It takes evidence of the new deal, not a jump in pay between two seasons, which an
-    extension or a minimum scale also makes (B244: Kawhi Leonard to Toronto, 2018, read as one). From July 2005:
+    extension or a minimum scale also makes (B420: Kawhi Leonard to Toronto, 2018, read as one). From July 2005:
     sign_and_trades.json, or his old team signing him that week. Before: ESPN's word (2000 on), that signing, or an
     expired contract with his pay up by a quarter to at least 3% of the cap (51 of 76 right where the lists can check it,
     and the misses there are extensions, which this skips where one is on file)."""
     d, _, e = EV[aid][pos]
-    if e['kind'] not in ('trade', 'sale') or not aid.startswith('player:') or d[5:7] < '07' or SN.in_season(d) or rights_window(aid, d):
+    if e['kind'] not in ('trade', 'sale') or not aid.startswith('player:'):
         return False
-    if (aid, int(d[:4]), e['to']) in SIGNED_THEN_TRADED:
+    if (aid, int(d[:4]), e['to']) in SIGNED_THEN_TRADED:       # published ones first: two of February 2008 were made in season
         return True
+    if d[5:7] < '07' or SN.in_season(d) or rights_window(aid, d):
+        return False
     fa, near = f'{d[:4]}-07-01', lambda x: abs((dt.date.fromisoformat(x) - dt.date.fromisoformat(d)).days) <= 3
     signed = [x[0] for x in EV[aid] if fa <= x[0] and x[2]['kind'] in ('sign', 're-sign') and x[2]['to'] == e['from']]
     if any(near(x) for x in signed):
@@ -817,7 +842,10 @@ def _held(aid, pos):
     if rw:
         R(aid, pos)                                        # (marks the value live while his first season has not begun)
         return slot_held(*rw)
-    if aid.startswith('pick:'):
+    if aid.startswith('swap:') and EV[aid][-1][2]['to'] == 'RETIRED':
+        R(aid, pos)                                        # (marks the value live, as above)
+        return swap_seasons(aid, slot_held)
+    if aid.startswith(('pick:', 'swap:')):
         r, a = R(aid, pos), A[aid]
         conv = next((e for _, _, e in EV[aid] if e['kind'] == 'conveyed'), None)
         if r and conv and a.get('overall'):
@@ -854,7 +882,7 @@ def expected(aid, team, day, new_deal=False):
     s, early, m = pv(aid, day)
     if not s:
         return {}, early, m
-    if aid.startswith('pick:'):
+    if aid.startswith(('pick:', 'swap:')):
         wt = _cm().pick_weights(aid, day, pv, _cm().version(day))
     else:
         wt = _cm().on_the_day(aid, team, day, new_deal)
@@ -870,10 +898,16 @@ def trade_parts(tx, team, day):
     """[(sign, {season: value}, early, model)] at the time, for every asset a team took in (+) or sent out (-)."""
     moves = [e for e in BYTX.get(tx, []) if e['kind'] in ('trade', 'sale')]
     ins, outs = {e['asset'] for e in moves if e['to'] == team}, {e['asset'] for e in moves if e['from'] == team}
-    out = []
+    out, asright = [], set()
+    for sw, two in swaps.paired(TR.get(tx, {}).get('date'), moves, lambda a: A[a].get('overall')):     # two picks the page lists that were a right to swap
+        asright |= set(two)
+        if team in sw['teams']:
+            s, early, m = swaps.seasons(sw, day)
+            wt = swaps.weights(sw, day, season_of(day), HORIZON, _cm()._rookie_step, _cm().version(day))
+            out.append((1 if team == sw['teams'][1] else -1, {y: v * wt.get(y, 0.0) for y, v in s.items()}, early, m))
     for e in moves:
         a = e['asset']
-        if a in ins and a in outs or team not in (e['to'], e['from']):
+        if a in ins and a in outs or team not in (e['to'], e['from']) or a in asright:
             continue
         snt = signed_and_traded(a, pos_of(a, tx, e['kind'], e['from'], e['to'], e['date'])) if a.startswith('player:') else False
         out.append((1 if e['to'] == team else -1,) + expected(a, e['from'], day, snt))
@@ -1195,9 +1229,9 @@ def drafts():
                 # from 2014 the first round is graded on the day by who he was (classes.py): the value of the man chosen, from
                 # what was known that night, less the value of the slot in that class. The boards' ranks stay beside it
                 x = classes._F['drafts'][str(y)]
-                row.update({'at_time': round(pick_value * slot_exp / factor, 1), 'grade_label': 'graded against the slot in this class; at the time, by what was known of him that night',
+                row.update({'at_time': round(pick_value * slot_exp, 1), 'grade_label': 'as it turned out, against what the slot usually produces; at the time, by what was known of him that night against the slot in this class',
                             'at_time_note': f"valued from the boards, college or overseas stats, age, wingspan, vertical, steals and blocks: {x['own_value'][str(ov)]:.0f} points over five seasons, against {x['class_value'][ov - 1]:.0f} for the No. {ov} pick in this class ({x['ordinary'][ov - 1]:.0f} in an ordinary one)"})
-            row['class_factor'], row['slot_ordinary'] = factor, round(slot_exp / factor, 1)
+            row['class_factor'], row['slot_ordinary'] = factor, round(slot_exp, 1)
             if too_early:
                 row.update({'turned_out': None, 'turned_out_slot': None, 'outcome': None, 'turned_out_field': None, 'field_average': None, 'field': None,
                             'turned_out_note': f'too early: graded as it turned out after his first season ({y}-{str(y + 1)[2:]})'})

@@ -33,6 +33,8 @@ const serve = async (route) => {
 
 const browser = await chromium.launch({ executablePath: process.env.GM_CHROME || undefined })
 const errors = []
+// whoever runs the Clippers now: their picks show every kind of row (own, sent, swapped, taken by the league)
+const clippers = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(PUB, 'gms/index.json.gz')))).boards.active.find((r) => r.team === 'LAC').file
 for (const width of [375, 768, 1280]) {
   const page = await browser.newPage({ viewport: { width, height: width < 600 ? 812 : 900 } })
   page.on('pageerror', (e) => errors.push(`${width}: ${e.message}`))
@@ -120,6 +122,30 @@ for (const width of [375, 768, 1280]) {
       await page.waitForTimeout(150)
       await page.screenshot({ path: path.join(SHOTS, `gm-${where.split(' ')[0]}-${width}-table.png`), fullPage: false })
     }
+  }
+  // Two front offices side by side, one season list and one pick ledger, at every width: no sideways scroll, nothing cut off, nothing small
+  for (const [where, hash, sel] of [['side by side', '#compare=prestsa99x,moreyda99x', '#compare'], ['season by season', '#g=prestsa99x', '#srPanel'], ['every future pick', `#g=${clippers}&tab=roster`, '#picksPanel']]) {
+    await page.goto('about:blank')
+    await page.goto('http://gm.test/gm-savant.html' + hash)
+    await page.waitForSelector(`${sel} .track, ${sel} .pk`, { timeout: 15000 }).catch(() => null)
+    await page.waitForTimeout(250)
+    if (sel === '#picksPanel') for (const x of await page.locator('#picks .pk summary').all()) if (await x.isVisible()) await x.click()
+    const m = await page.evaluate((sel) => {
+      const box = document.querySelector(sel), W = window.innerWidth, seen = (el) => { const q = el.getBoundingClientRect(); return q.width > 1 && q.height > 1 }
+      const all = [...box.querySelectorAll('*')].filter(seen), own = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()), size = (el) => el.getBoundingClientRect()
+      return { n: box.querySelectorAll('.track, .pk').length, over: document.scrollingElement.scrollWidth - W, off: all.filter((el) => !el.closest('svg') && own(el) && (size(el).right > W + 1 || size(el).left < -1)).length,
+        side: all.filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1).length,
+        tiny: all.filter((el) => own(el) && !el.closest('svg, .ib, sup') && parseFloat(getComputedStyle(el).fontSize) < 12).length,
+        small: [...box.querySelectorAll('button:not(.ib), select, summary, .pd .gl')].concat(document.querySelector('.cmp') || []).filter((x) => seen(x) && size(x).height < 40).map((x) => x.className || x.tagName) }
+    }, sel)
+    ok(m.n > 0 && m.over <= 0 && !m.off && !m.side, `${width}px, ${where}: drawn, nothing scrolls sideways or runs off the screen (${m.n} rows or bars, ${m.over}px, ${m.off} cut off)`)
+    ok(!m.tiny && !m.small.length, `${width}px, ${where}: text is 12px or more and every control 40px or more (${m.tiny} small text, ${m.small.join(', ') || 'none small'})`)
+    if (sel === '#compare') {
+      await page.locator('#vsRows .vr').last().scrollIntoViewIfNeeded(); await page.mouse.wheel(0, 300); await page.waitForTimeout(150)
+      const y = await page.evaluate(() => document.getElementById('vsBar').getBoundingClientRect().top)
+      ok(y >= 0 && y <= 62, `${width}px, ${where}: the two names stay in view while the rows scroll (${Math.round(y)}px from the top)`)
+    }
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `gm-${where.replaceAll(' ', '-')}-${width}.png`), fullPage: true })
   }
   for (const tab of ['over', 'draft', 'trades', 'roster', 'style']) {
     await page.goto('about:blank')

@@ -21,7 +21,7 @@ def moved(br, day):
 
 class SignAndTrades(unittest.TestCase):
     def test_players_traded_under_contract_are_ordinary_trades(self):
-        """B244: a jump in pay between two seasons had been read as a new deal."""
+        """B420: a jump in pay between two seasons had been read as a new deal."""
         for br, day in (('leonaka01', '2018-07-18'), ('anthoca01', '2018-07-25'), ('holidjr01', '2013-07-12'), ('holidjr01', '2020-11-23'),
                         ('horfoal01', '2020-12-08'), ('middlkh01', '2013-07-31'), ('oladivi01', '2017-07-06'), ('greenja05', '2025-07-06'), ('brogdma01', '2023-10-01')):
             self.assertFalse(G.signed_and_traded(*moved(br, day)), (br, day))
@@ -34,6 +34,12 @@ class SignAndTrades(unittest.TestCase):
     def test_every_listed_one_is_in_the_ledger(self):
         for r in json.load(open(os.path.join(HERE, 'sign_and_trades.json')))['deals']:
             self.assertTrue(any(x[0][:4] == str(r['year']) and x[2]['from'] == r['from'] and x[2]['to'] == r['to'] for x in G.EV[r['id']]), r)
+
+
+    def test_published_ones_the_dates_would_miss(self):
+        """Made in season (February 2008), or in the winter after the lockout (January 1999)."""
+        for br, day in (('vanhoke01', '2008-02-19'), ('mckieaa01', '2008-02-01'), ('pippesc01', '1999-01-22'), ('kerrst01', '1999-01-21'), ('dampier01', '2004-08-24')):
+            self.assertTrue(G.signed_and_traded(*moved(br, day)), (br, day))
 
 
 class PickClasses(unittest.TestCase):
@@ -50,6 +56,27 @@ class PickClasses(unittest.TestCase):
             self.assertEqual(d['fitted_on'], sum(x['y'] < int(y) for x in P_), y)
         self.assertEqual(min(self.F['drafts']), '2014')
         self.assertEqual(classes.class_factor(2013, 1), 1.0)
+
+    def test_no_season_played_after_the_draft_is_read(self):
+        """The drafts of November 2020 and July 2021 fell after June 30: with every later season deleted, the same values."""
+        for y in (2020, 2021):
+            rows = [x for x in classes.players() if x['y'] < y]
+            a = [classes.known(G, x, G.DRAFT_DATE[y]) for x in rows]
+            kept = {k: G.VAL.pop(k) for k in list(G.VAL) if k[1] > y}
+            try:
+                self.assertEqual(a, [classes.known(G, x, G.DRAFT_DATE[y]) for x in rows], y)
+            finally:
+                G.VAL.update(kept)
+
+    def test_every_first_rounder_is_in_the_ledger(self):
+        slots = {tuple(G.A[a]['drafted'][:2]) for a in G.DRAFT_DAY}
+        self.assertEqual([x['name'] for x in classes.players() if (x['y'], x['pick']) not in slots], [])
+
+    def test_as_it_turned_out_uses_the_usual_slot(self):
+        """Zion Williamson gave more than a No. 1 pick usually does: his class being strong does not turn that into a minus."""
+        d = next(d for d in D.values() if d['type'] == 'draft' and d['player_br'] == 'willizi01')
+        self.assertAlmostEqual(d['turned_out'], d['outcome'] - d['slot_ordinary'], delta=0.11)
+        self.assertGreater(d['turned_out'], 0)
 
     def test_never_worth_less_than_the_next_pick(self):
         for y, d in self.F['drafts'].items():
@@ -74,6 +101,16 @@ class PickClasses(unittest.TestCase):
 
 
 class AfterPay(unittest.TestCase):
+    def test_contracts_as_signed_that_day(self):
+        """Not run on into a later deal (first five), and carried through an extension already signed (last two)."""
+        for br, frm, day, n in (('paulch01', 'NOP', '2011-12-14', 2), ('irvinky01', 'BRK', '2023-02-06', 1), ('siakapa01', 'TOR', '2024-01-17', 1), ('hardeja01', 'PHI', '2023-11-01', 1),
+                                ('leonaka01', 'SAS', '2018-07-18', 1), ('davisan02', 'LAL', '2025-02-02', 4), ('jacksja02', 'MEM', '2026-02-03', 5)):
+            self.assertEqual(P.contract(f'player:{br}', frm, day), n, (br, day))
+
+    def test_a_man_who_never_signed_does_not_hide_the_trade(self):
+        for day, team in (('2023-02-09', 'BRK'), ('2025-02-06', 'MIL')):          # Juan Pablo Vaulet's rights in Kevin Durant's trade; Mathias Lessort's and Hugo Besson's
+            self.assertTrue([1 for d in D.values() if d['type'] == 'trade' and d['agreed'] == day and d['team'] == team and 'note' not in PAY[d['decision_id']]], (day, team))
+
     def test_two_sides_add_up_to_zero(self):
         tx = {}
         for i, p in PAY.items():
@@ -109,7 +146,7 @@ class AfterPay(unittest.TestCase):
                     continue
                 y = G.season_of(d['agreed'])
                 e = next(e for e in G.BYTX[d['tx']] if e['asset'] == aid)
-                if P.CM.contract(aid, e['from'], d['agreed'])[0] != 1 or len(sal.get((aid[7:], y), {})) != 1:
+                if P.contract(aid, e['from'], d['agreed']) != 1 or len(sal.get((aid[7:], y), {})) != 1:
                     continue
                 s = f'{y - 1}-{str(y)[2:]}'
                 c, yos = th[s]['salary_cap']['value'], sum(1 for q in range(1947, y) if (G.vid_of(aid), q) in G.VAL)
@@ -139,8 +176,8 @@ class WhatTheJobCameWith(unittest.TestCase):
             x = json.load(f)['spells'][0]['context']
         self.assertEqual(x['market_rank'], sorted(m['tv_homes'].values(), reverse=True).index(m['tv_homes']['OKC']) + 1)
         self.assertEqual(x['worth_rank'], sorted(m['worth'].values(), reverse=True).index(m['worth']['OKC']) + 1)
-        n = [d for d in D.values() if d['type'] == 'signing' and d['team'] == 'OKC' and (d['at_time'] or 0) >= 300 and '1996-07' <= d['agreed'] < '2006-07']
-        self.assertEqual((x['stars_before'], x['stars_from'], x['stars_to']), (len(n), 1997, 2006))
+        n = [d for d in D.values() if d['type'] == 'signing' and d['team'] == 'OKC' and (d['at_time'] or 0) >= 300 and '1997-06-07' <= d['agreed'] < '2007-06-07']
+        self.assertEqual((x['stars_before'], x['stars_from'], x['stars_to']), (len(n), 1998, 2007))
 
     def test_every_team_has_a_figure(self):
         self.assertEqual(len(context.M['worth']), 30)

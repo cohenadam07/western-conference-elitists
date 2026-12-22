@@ -23,6 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import grade as GR                  # noqa: E402
 import salary_slots as SAL          # noqa: E402
+import swaps                       # noqa: E402
 G = None                            # gm5, which binds itself (bind): it imports this module
 H = 10
 FIRST, LAST = 2006, 2027            # contract-era seasons (end years); 2027: who holds him today
@@ -332,6 +333,8 @@ def pick_weights(aid, day, seasons=None, M=None):
     free agency), then the keep rates, at the pick model's value; a second-rounder, or a first before 1995, from the
     draft on at the contract-unknown rates. The man taken is 22 in his first season."""
     a = GR.A.get(aid, {})
+    if aid.startswith('swap:'):
+        return swaps.weights(a, day, GR.season_of(day), H, _rookie_step, M)
     y0, s = GR.season_of(day), (seasons or G.asset_seasons)(aid, day)[0]
     first = (a.get('year') or y0) + 1
     out, w = {}, 1.0
@@ -377,7 +380,9 @@ def pending(team, day):
 
 def weights_of(aid, team, day):
     """Any asset's weights; a free agent the ledger has already dropped (pending) has no contract left."""
-    if aid.startswith('pick:'):
+    if aid.startswith('owe:'):                      # a swap right the team owes (gm5.holdings): as its holder has it
+        return pick_weights(aid[4:], day)
+    if aid.startswith(('pick:', 'swap:')):
         return pick_weights(aid, day)
     if not aid.startswith('player:'):
         return {}

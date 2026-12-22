@@ -57,6 +57,22 @@ class Once(unittest.TestCase):
         self.assertEqual(twice, [])
 
 
+class December2026(unittest.TestCase):
+    """Two trades Basketball-Reference had blank or short (B422), as Hoops Rumors and NBA.com list them."""
+    def went(self, frm, to, day):
+        return sorted(e['asset'] for e in E if e['kind'] == 'trade' and e['date'][:10] in day and (e['from'], e['to']) == (frm, to))
+
+    def test_gordon_to_the_clippers(self):
+        day = ('2026-12-16', '2026-12-17')
+        self.assertEqual(self.went('DEN', 'LAC', day), ['pick:2031:1:CLE', 'pick:2032:2:SAC', 'player:gordoaa01', 'player:nnajize01'])
+        self.assertEqual(self.went('LAC', 'DEN', day), ['player:dunnkr01', 'player:hachiru01', 'player:jonesde02'])
+
+    def test_porter_to_new_orleans_with_four_picks(self):
+        day = ('2026-12-10', '2026-12-11')
+        self.assertEqual(self.went('BRK', 'NOP', day), ['pick:2027:1:NYK', 'pick:2027:2:LAL', 'pick:2028:2:BRK', 'pick:2029:1:HOU', 'player:mannte01', 'player:portemi01'])
+        self.assertEqual(self.went('NOP', 'BRK', day), ['player:murphtr02', 'player:poolejo01'])
+
+
 class DraftNight(unittest.TestCase):
     def test_parsons_goes_to_minnesota_and_back(self):
         self.assertEqual(moves('parsoch01')[:2], [('2011-06-23', 'trade', 'HOU', 'MIN'), ('2011-06-23', 'trade', 'MIN', 'HOU')])
