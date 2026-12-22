@@ -486,16 +486,16 @@
     },
     {
       "id": "NBA GM Savant coach hires and firings (nba.gm_decisions coach rows); nba.coaching_games.acting_coach",
-      "definition": "Each change of head coach since 1996-97 is one hire and one departure, from dated lines (Basketball-Reference coach pages, then its season pages, then ESPN transactions), and since 2019-20 a hand-entered table (coach_moves.MOVES: date, source link, our paraphrase) for moves none of them carries, flagged 'dated from a hand-entered source'. A hire is dated on its hire date, else on the first game flagged 'date estimated'; a departure with no line is 'not sourced' and not graded; 'released' is never a firing; a parting any source calls mutual is a firing, flagged; 'not retained' is a firing, flagged with what the source says ('contract not renewed', 'option declined'); a move whose line, in any sentence of any source, also lets the GM go is credited to no GM. An acting coach's games stay the head coach's (coach of record), with acting_coach naming the fill-in, and a fill-in is not a hire. The grades fold acting stints into the head coach's season whichever pages are published.",
+      "definition": "Each change of head coach since 1996-97 is one hire and one departure, from dated lines (Basketball-Reference coach pages, then its season pages, then ESPN transactions), and since 2019-20 a hand-entered table (coach_moves.MOVES: date, source link, our paraphrase) for moves none of them carries, flagged 'dated from a hand-entered source'. A hire is dated on its hire date, else on the first game flagged 'date estimated'; a departure with no line is 'not sourced' and not graded; 'released' is never a firing; a parting any source calls mutual is a firing, flagged; 'not retained' is a firing, flagged with what the source says ('contract not renewed', 'option declined'); a move whose line, in any sentence of any source, also lets the GM go is credited to no GM. An acting coach's games stay the head coach's (coach of record), with acting_coach naming the fill-in, and a fill-in is not a hire. The grades fold acting stints into the head coach's season whichever pages are published. Grades (B461, Dec 22 2026): a hire's how-it-turned-out grade is the coach's wins above roster talent over the spell (the rest of a season he took over during it less the average such takeover, about -5.8 wins per 82), discounted 5% a season, times 31.7 points a win, times n / (n + 15) for a spell of n seasons (82 games each); no at-the-time grade; a firing is listed with the man who followed and not graded, so a coach's wins count once.",
       "covers": "1996-97 on; 344 hires (287 dated, 27 of them hand-entered; 57 estimated, none since 2019-20) and 247 firings in the Dec 9 build",
       "inputs": "Basketball-Reference coach and season pages (parsed facts), ESPN transactions, the coaching registry",
-      "second_calc": "tests_bug_squash_4_coaches.py recounts hires and departures from hand-written fixtures; refresh_live.acting_check recounts every acting stint from the registry against the published pages",
+      "second_calc": "tests_coaches.py adds every scored hire up again from the coach pages, remeasures the 15 seasons (one-way random effects, 283 spells) and that a record does not predict the next job (112 jobs, slope -0.41, 95% -0.96 to 0.06); tests_bug_squash_4_coaches.py recounts hires and departures from hand-written fixtures; refresh_live.acting_check recounts every acting stint from the registry against the published pages",
       "totals": "Every acting stint on the head coach's season and on both men's pages; firings since 2019-20 14 -> 39; no stored at-the-time grade lost (266 moved to new ids unchanged; 82 new decisions graded fresh)",
       "cases": "pipeline/basketball/tests_bug_squash_4_coaches.py (Nash, Jenkins, Malone, Vaughn, Atkinson, Adelman, Mike Brown NYK, Mike Brown SAC, Budenholzer PHX, Willie Green, Walton LAL 2019, Hollins BKN 2016, Brooks WAS 2021, Silas HOU 2023, Woodson SAC 2026)",
       "outside": "ESPN transactions: Nash 2022-11-01 mutual, Jenkins 2025-03-28, Malone 2025-04-08 with Booth, Vaughn interim 2022-11-01; team releases and news reports for the 50 hand-entered rows (links in coach_moves.MOVES)",
       "gate": "refresh_live.pages_check (exit 4) with acting_check",
-      "checks": ["pipeline/basketball/tests_bug_squash_4_coaches.py", "pipeline/basketball/coaching/refresh_live.py", "pipeline/basketball/gm/coach_moves.py"],
-      "bugs": ["B27", "B34", "B35"]
+      "checks": ["pipeline/basketball/tests_bug_squash_4_coaches.py", "pipeline/basketball/coaching/refresh_live.py", "pipeline/basketball/gm/coach_moves.py", "pipeline/basketball/gm/tests_coaches.py"],
+      "bugs": ["B27", "B34", "B35", "B461"]
     },
     {
       "id": "lab.percentile",
@@ -1586,8 +1586,8 @@
       "cases": "pipeline/basketball/gm/tests_habits.py",
       "outside": "The title model's own check: chances in a season add to one title",
       "gate": "gm-savant-cloud.yml runs tests_habits.py built before publishing; a failure stops the publish",
-      "checks": ["pipeline/basketball/gm/tests_habits.py"],
-      "bugs": ["none: a new number"]
+      "checks": ["pipeline/basketball/gm/tests_habits.py", "pipeline/basketball/gm/tests_blend.py"],
+      "bugs": ["B460: the weight on preseason projections was the single best point of a coarse grid, so a small data change could flip a past season (San Antonio 2003-04, 19% or 31%). It is now an average over the grid by past log score. Fixed Dec 22, 2026"]
     },
     {
       "id": "NBA GM Savant trades after pay (page: after_pay, after_pay_at_time; Trades tab)",
@@ -1957,10 +1957,10 @@
     },
     {
       "id": "NBA GM Savant contract grades (nba.gm_decisions contract grade: at signing, as it turned out; contract_grades.json)",
-      "definition": "Per season: the pay the market model predicts for his projected value, age, position and length, minus his pay, in points at that summer's price, added over every season the deal covers. An extension counts from the season it starts. An option or guarantee still open counts the way the side that holds it would use it, on what was projected that day. As it turned out covers finished seasons only",
+      "definition": "Per season: the pay the market model predicts for his projected value, age, position and length, minus his pay, in points at that summer's price, added over every season the deal covers. The price is steeper between projections of 35 and 307 points (about 8% to 25% of the cap: a star premium, Dec 22 2026), chosen each build among a straight line, a squared term and that stretch by what misses the next summer's pay least, max deals and extensions included (0.0587 of the cap against 0.0607 straight; 15 of 19 summers better); a dollar gap becomes points at the straight line's price. An extension counts from the season it starts. An option or guarantee still open counts the way the side that holds it would use it, on what was projected that day. As it turned out covers finished seasons only",
       "covers": "Negotiated, maximum and minimum signings and extensions since 2005-06. A season past the five the projection covers is left out",
       "inputs": "Contract files, GM Savant's projection on the signing day, cap figures and the league's projections",
-      "second_calc": "tests_contract_grades.py: seasons add up to the grade; nothing unplayed counts as turned out. Same sign as the Value tab's forecast (PR 289, a separate model of today's worth) in 78% of 248 contract seasons more than $5 million apart",
+      "second_calc": "tests_contract_grades.py: seasons add up to the grade; nothing unplayed counts as turned out. Same sign as the Value tab's forecast (PR 289, a separate model of today's worth, with its own star premium) in 73% of 253 contract seasons more than $5 million apart",
       "totals": "Each night no more than 1% of contracts may lose a grade, and no more than 2% may move 10 points with nothing new played (contract_grades.gate)",
       "cases": "Poeltl 2027-28 for three, Mikal Bridges 2026-27 for four, Durant 2026-27 for two, Mitchell 2027-28 for four, McDaniels 2029-30 for one, Booker 2028-29 for two",
       "outside": "First season, length and total against Hoops Rumors' extension trackers",

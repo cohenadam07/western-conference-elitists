@@ -285,7 +285,7 @@ def detail(sp):
                               + sum(d['turned_out'] * w for d, w in drg if d['round'] == 2), 1),
         're_signing': round(sum((d['turned_out'] or 0) * w for d, w in decs if d['type'] in ('re-signing', 'extension')), 1),
         'development': {'value_over_projection': dev, 'player_seasons': dev_n, 'note': 'shared with the coach'},
-        'coach_hiring': round(sum((d['turned_out'] or 0) * w for d, w in decs if d['type'] in ('coach hire', 'coach firing')), 1),
+        'coach_hiring': round(sum((d['turned_out'] or 0) * w for d, w in decs if d['type'] == 'coach hire'), 1),      # a firing is not graded on its own (B461)
         'luck': {'lottery': round(sum(x['luck'] for x in luck), 1), 'lottery_draws': luck, 'games_missed_value': games_missed(sp),
                  'grade_gap': sp['luck_gap']},
         'style': {'decisions_per_season': round(len(decs) / max(sp['seasons'], 0.25), 1),

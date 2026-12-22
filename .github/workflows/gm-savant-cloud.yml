@@ -97,6 +97,8 @@ jobs:
           python3 -W ignore pipeline/basketball/gm/tests_habits.py built || rc=1
           # each season's rank and the pick ledger, each worked out a second way from the built pages
           python3 -W ignore pipeline/basketball/gm/tests_in_office.py || rc=1
+          # coach hires: counted once, held toward zero, added up again from Coaching Savant's pages
+          python3 -W ignore pipeline/basketball/gm/tests_coaches.py || rc=1
           python3 -W ignore pipeline/basketball/gm/tests_season_ranks.py built || rc=1
           python3 -W ignore pipeline/basketball/gm/tests_pickledger.py built || rc=1
           exit $rc

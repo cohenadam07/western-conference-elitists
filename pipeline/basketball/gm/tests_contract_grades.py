@@ -32,6 +32,23 @@ class Rules(unittest.TestCase):
         self.assertEqual([g(-90, 'guarantee', 5_000_000), g(-30, 'guarantee', 5_000_000), g(-90, 'guarantee')], [-50, -30, 0])      # waived: only what was guaranteed is owed
         self.assertEqual([g(50, None), g(-50, None)], [50, -50])
 
+    def test_a_star_costs_more_per_point(self):
+        """The bend: flat below about 8% of the cap, steeper up to 25%, level after; and the choice of it on file is the one that missed least."""
+        was, GM.SHAPE = GM.SHAPE, 'star'
+        try:
+            lo, hi = GM.STAR
+            self.assertEqual([GM.bend(-20), GM.bend(lo), GM.bend(hi), GM.bend(hi + 200)], [0, 0, (hi - lo) / 100, (hi - lo) / 100])
+            self.assertAlmostEqual(GM.bend(lo + 50), 0.5)
+        finally:
+            GM.SHAPE = was
+        m = json.load(open(os.path.join(FEED, 'market_model.json')))
+        self.assertEqual(m['price_shape'], min(m['price_shape_oos_rmse'], key=m['price_shape_oos_rmse'].get))
+        by = {}                                    # a dollar buys the same points whoever is paid it: one price a summer and season
+        for c in GRADES['contracts']:
+            for r in c['seasons']:
+                by.setdefault((c['signed'][:4] if c['signed'][5:] >= '06-15' else None, r['season']), set()).add(r['price_per_point'])
+        self.assertLess(max(len(v) for k, v in by.items() if k[0]), 4)
+
     def test_what_is_still_open(self):
         now = GM.M.nxt(GM.M.LAST_DONE)
         later = GM.M.nxt(now)

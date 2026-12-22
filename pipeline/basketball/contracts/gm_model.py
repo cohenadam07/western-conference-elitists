@@ -275,7 +275,20 @@ def fit_rows(cs, censored=False):
 SUMMERS = None
 
 
-SQUARE = False      # a squared projection term: tested out of sample in main(), kept only if it lowers the error
+# A star premium (Adam, Dec 22 2026): the price of a point may bend. Each build tries a straight line, a squared term and a
+# steeper stretch between STAR's two projections (where the straight line pays 8% and 25% of the cap), each trained on earlier
+# summers only, and keeps the one that misses least on what comes next, max deals and extensions included (bend_error). Until
+# then a bend was judged on negotiated deals alone, where stars barely appear, and dropped.
+STAR = (35.0, 307.0)
+SHAPE = None        # None, 'square' or 'star': chosen in main()
+
+
+def bend(proj):
+    """The extra term at a projection."""
+    if SHAPE == 'square':
+        return max(proj, 0) ** 2 / 1e4
+    lo, hi = STAR
+    return min(max(proj - lo, 0), hi - lo) / 100
 
 
 def design(pairs, use_pos, summers):
@@ -284,7 +297,7 @@ def design(pairs, use_pos, summers):
     idx = {s: i for i, s in enumerate(summers)}
     for c, r in pairs:
         a = (c['age'] - 27) / 4
-        row = [1.0, r['proj'] / 100, a, a * a, c['length'] / 5, r['k'] / 5] + ([max(r['proj'], 0) ** 2 / 1e4] if SQUARE else [])
+        row = [1.0, r['proj'] / 100, a, a * a, c['length'] / 5, r['k'] / 5] + ([bend(r['proj'])] if SHAPE else [])
         if use_pos:
             row += [float(c['pos'] == 'Wing'), float(c['pos'] == 'Big')]
         base.append(row)
@@ -314,14 +327,12 @@ class Regression:
         B, E = design(pairs, self.use_pos, self.summers)
         return np.hstack([B, E]) @ self.beta
 
-    def price(self, summer, proj=0.0):
-        """d share / d point at his projection: the pooled slope plus the summer's own (0 for a summer it has not
-        seen), plus the squared term's slope where it is kept."""
+    def price(self, summer):
+        """d share / d point: the pooled slope plus the summer's own (0 for a summer it has not seen). Asked of a straight
+        line only (predict_all)."""
         p = self.beta[1] / 100
         if summer in self.summers:
             p += self.beta[self.nb + 2 * self.summers.index(summer) + 1] / 100
-        if SQUARE:
-            p += 2 * self.beta[6] * max(proj, 0) / 1e4
         return p
 
 
@@ -452,6 +463,29 @@ def score(cs, preds):
             'bias_share': round(float(e.mean()), 4)}
 
 
+def bend_error(cs, shape, lam, use_pos):
+    """How far the model misses each summer's pay, trained on the summers before it: signings and extensions, max deals too,
+    the prediction held to the most the player could be paid (a max deal is missed only from below). -> (root mean squared
+    miss as a share of the cap, {contract-season: squared miss})."""
+    global SHAPE
+    was, SHAPE = SHAPE, shape
+    try:
+        rows = fit_rows(cs, True)
+        ext = [(c, r) for c in cs if c['kind'] == 'extension' for r in c['rows'] if r['verified'] and not r['rule_set'] and not r['rookie_scale'] and not r['ahead']]
+        miss = {}
+        for s in sorted({c['summer'] for c in cs if c['summer'] >= TEST_FROM}):
+            test = [p for p in rows + ext if p[0]['summer'] == s]
+            if not test:
+                continue
+            for (c, r), v in zip(test, Tobit(use_pos, lam).fit([p for p in rows if p[0]['summer'] < s]).predict(test)):
+                hi = bound(M.max_for, r['season'], r['yos'])
+                top = r['share'] if c['max_deal'] else hi / r['cap'] if hi else np.inf
+                miss[(c['br_id'], c['date'], r['season'])] = float((min(v, top) - r['share']) ** 2)
+    finally:
+        SHAPE = was
+    return float(np.sqrt(np.mean(list(miss.values())))), miss
+
+
 def by_era(cs, preds):
     out = {}
     for a, b, lab in M.ERAS:
@@ -483,7 +517,14 @@ def predict_all(cs, make, censored):
             if pr:
                 for (cc, r), v in zip(pr, m.predict(pr)):
                     allp[(id(cc), r['k'])] = v
-    price = {s: make().fit([p for p in rows if p[0]['summer'] <= s]) for s in sorted({c['summer'] for c in cs})}
+    # what a point costs overall (it turns a dollar gap into points: what that money buys elsewhere): the straight line's, for
+    # everyone. The bend's own slope is near zero for a bench player, and would turn a small overpay into thousands.
+    global SHAPE
+    was, SHAPE = SHAPE, None
+    try:
+        price = {s: make().fit([p for p in rows if p[0]['summer'] <= s]) for s in sorted({c['summer'] for c in cs})}
+    finally:
+        SHAPE = was
     return allp, price
 
 
@@ -499,7 +540,7 @@ def grade(cs, preds, price_model, comps_by_contract):
             if v is None or not np.isfinite(v) or r['rookie_scale']:
                 continue
             m = price_model.get(c['summer'])
-            price = m.price(c['summer'], r['proj']) if m else None
+            price = m.price(c['summer']) if m else None
             if not price or price <= 0:
                 continue
             hi, lo = bound(M.max_for, r['season'], r['yos']), bound(M.min_for, r['season'], r['yos'])
@@ -537,7 +578,7 @@ RULES = 2                                                 # what the grade count
 
 
 def main(OUT=OUT):
-    global SQUARE
+    global SHAPE
     with contextlib.redirect_stdout(io.StringIO()):
         import build_tab as T
     cs = build(T)
@@ -553,10 +594,10 @@ def main(OUT=OUT):
     use_pos = pos_err[True] < pos_err[False]
     lam_err = {lam: score(cs, oos(cs, lambda lam=lam: Regression(use_pos, lam), 'grading'))['rmse_share'] for lam in (10, 30, 100, 300)}
     LAM = min(lam_err, key=lam_err.get)
-    SQUARE = True
-    sq_err = score(cs, oos(cs, lambda: Regression(use_pos, LAM), 'grading'))['rmse_share']
-    SQUARE = sq_err < lam_err[LAM]
-    print('position', pos_err, '| ridge', lam_err, '-> lambda', LAM, '| squared term', sq_err, 'kept' if SQUARE else 'dropped')
+    bends = {k or 'straight': round(bend_error(cs, k, LAM, use_pos)[0], 5) for k in (None, 'square', 'star')}
+    best_bend = min(bends, key=bends.get)
+    SHAPE = None if best_bend == 'straight' else best_bend
+    print('position', pos_err, '| ridge', lam_err, '-> lambda', LAM, '| shape of the price, next summers missed by', bends, '-> kept', best_bend)
     cands = {'regression': (lambda: Regression(use_pos, LAM), False), 'tobit (max deals censored)': (lambda: Tobit(use_pos, LAM), True)}
     for proto in ('grading', 'forecast'):
         for name, (mk, cen) in cands.items():
@@ -590,7 +631,7 @@ def main(OUT=OUT):
     print('chosen:', best, '| max-deal mean', bt['max']['mean'], '(well below zero: kept as it is)' if (bt['max']['mean'] or 0) < -50 else '')
     os.makedirs(OUT, exist_ok=True)
     json.dump({'note': __doc__.split('    python3')[0].strip(), 'out_of_sample': res, 'position_kept': use_pos, 'chosen': best,
-               'ridge_lambda': LAM, 'ridge_lambda_oos_rmse': lam_err, 'squared_term_kept': SQUARE,
+               'ridge_lambda': LAM, 'ridge_lambda_oos_rmse': lam_err, 'price_shape': best_bend, 'price_shape_oos_rmse': bends,
                'by_deal_type': {k: by_type(v[0]) for k, v in graded.items()},
                'marginal_price_by_summer': {s: int(round(m.price(s) * M.cap('2026-27'))) for s, m in price.items()},
                'known_gap': "LeBron James's 2021 extension (2022-23 on) is not on file and raised him within one contract's limits, "

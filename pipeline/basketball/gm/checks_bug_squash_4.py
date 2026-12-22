@@ -285,10 +285,10 @@ check('R08 no day split between a head whose exit was announced and the successo
       f"{len(moved)} handovers to the successor; still split: {split[:4]}")
 # Reply 08: "not retained" is a firing, flagged with what the source says
 nr = {d['coach_id']: d for d in dec if d['type'] == 'coach firing' and (d.get('coach_id'), d['date']) in (('brooksc01c', '2021-06-16'), ('silasst01c', '2023-04-10'))}
-check('R08 "not retained" graded as a firing, flagged as the source says (Brooks 2021, Silas 2023)',
+check('R08 "not retained" listed as a firing, flagged as the source says (Brooks 2021, Silas 2023)',
       set(nr) == {'brooksc01c', 'silasst01c'} and 'contract not renewed' in nr['brooksc01c']['low_confidence']
-      and 'option declined' in nr['silasst01c']['low_confidence'] and all(d['at_time'] is not None for d in nr.values()),
-      '; '.join(f"{k} {d['date']} {d['low_confidence']} at the time {d['at_time']}" for k, d in nr.items()) or 'missing')
+      and 'option declined' in nr['silasst01c']['low_confidence'] and all(d['turned_out'] is None and d['turned_out_note'] for d in nr.values()),
+      '; '.join(f"{k} {d['date']} {d['low_confidence']} {d.get('turned_out_note')}" for k, d in nr.items()) or 'missing')
 
 print(f'\n{len(FAIL)} failed' if FAIL else '\nall passed')
 if FAIL and '--detail' in sys.argv:

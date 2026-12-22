@@ -1421,12 +1421,44 @@ def _season(y):
     return f'{y - 1}-{str(y)[2:]}'
 
 
+# What a coach's hire or firing is worth (B461, Dec 22 2026). Tested on every spell since 2002-03 (tests_coaches.py): a
+# coach's past wins above talent say nothing about his next team, and projecting him from them misses by more than projecting
+# zero does. So no hire or firing has a grade at the time, and a firing has none at all: until then the replacement's wins
+# were in the firing's grade and again in his own hire's.
+# How a hire turned out is held close to zero until he has coached there for years (Adam, Dec 22 2026: tight grades, since this
+# is the number we trust least). One season swings about 8 wins on luck, health and players improving; what lasts of a coach's
+# results differs by about 2 wins a season from one spell to the next (283 spells). So a spell of n seasons keeps
+# n / (n + 15) of its wins above talent: a tenth or less after a season and a half, a quarter after five, half after fifteen.
+COACH_SEASONS = 15.0
+COACH_NOTE = "not graded at the time: a coach's record has not predicted how his next team does"
+FIRING_NOTE = 'not graded on its own: the coach who followed is graded as a hire'
+
+
+def took_over_midseason(m, before):
+    """Did the man before him coach this team earlier the same season?"""
+    p = before.get((m['team'], m['first']))
+    return bool(p) and p['seasons'][-1] == m['seasons'][0]      # the season's own label: the 2020 playoffs ran into September
+
+
+@lru_cache(maxsize=1)
+def takeover_rate():
+    """Wins above talent per 82 games, for the rest of the season, of a coach who takes over during one: well below zero,
+    because teams that change coaches then are having bad years. A summer hire's first season averages about zero."""
+    mv, _, _ = coach_moves_loaded()
+    pages = coach_pages()
+    before = {(x['team'], x['next_first']): x for x in mv if x['next']}
+    x = [pages[m['coach']][1].get((m['team'], season_of(m['first']))) for m in mv if m['coach'] in pages and took_over_midseason(m, before)]
+    x = [v for v in x if v and v[1] > 0]
+    return sum(v for v, g in x) / sum(g for v, g in x) if x else 0.0
+
+
 def coaches():
     """Coach hires (B35, Dec 2026): one for each spell in coach_moves.py (a man's unbroken run of games at a team), dated
     on the hire or appointment a source dates, else on his first game and flagged "date estimated", and credited to the
-    GM in charge that day. An acting coach's games are the head coach of record's, so a fill-in is no hire (B27). Graded
-    as before, from the season of his first game: at the time, his earlier wins above talent; as it turned out, his
-    seasons in the spell. Until Dec 2026 a hire was a Coaching Savant stint dated on its first game, acting stints
+    GM in charge that day. An acting coach's games are the head coach of record's, so a fill-in is no hire (B27). Graded as
+    it turned out, from the season of his first game: his wins above his rosters' talent over the spell, the rest of a season
+    he took over during it against what such takeovers usually bring (takeover_rate), all held toward zero
+    until he has coached there for years (COACH_SEASONS). No grade at the time (COACH_NOTE). Until Dec 2026 a hire was a Coaching Savant stint dated on its first game, acting stints
     included (Kenny Atkinson "hired" by Golden State on Feb 12, 2024; Jacque Vaughn's Brooklyn hire dated Feb 28, 2022,
     three games he coached for Steve Nash, eight months before he took over)."""
     mv, _, CM = coach_moves_loaded()
@@ -1443,17 +1475,16 @@ def coaches():
         c, seas = pages[m['coach']]
         team = m['team']
         y0 = season_of(m['first'])                    # the season of his first game: what an offseason hire is for
-        prior = [(v, g) for (t, y), (v, g) in seas.items() if y < y0]
-        seasons_here = {y: v for (t, y), (v, g) in seas.items() if t == team and _season(y) in m['seasons']}
+        mid = took_over_midseason(m, before)
+        seasons_here = {y: v - (takeover_rate() * g if mid and y == y0 else 0) for (t, y), (v, g) in seas.items() if t == team and _season(y) in m['seasons']}
+        n = sum(g for (t, y), (v, g) in seas.items() if t == team and _season(y) in m['seasons'])     # his games there / 82
+        seasons_here = {y: v * n / (n + COACH_SEASONS) for y, v in seasons_here.items()}
         if y0 < 2003:
-            to, at, note = None, None, 'coach hires before 2002-03 are shown, not scored'
+            to, note = None, 'coach hires before 2002-03 are shown, not scored'
         else:
-            to = sum(v * POINTS_PER_WIN * w(y, y0) for y, v in seasons_here.items() if y0 <= y < y0 + HORIZON)
+            to, note = sum(v * POINTS_PER_WIN * w(y, y0) for y, v in seasons_here.items() if y0 <= y < y0 + HORIZON), COACH_NOTE
             KEPT[stable_id({'type': 'coach hire', 'team': team, 'agreed': hire, 'coach_id': c['id']})] = tuple(sorted(
                 (y, v * POINTS_PER_WIN) for y, v in seasons_here.items() if y0 <= y < y0 + HORIZON))
-            n = sum(g for v, g in prior)
-            at = (sum(v for v, g in prior) / (n + 3)) * POINTS_PER_WIN * 3 if n else 0.0   # prior wins above talent per 82, shrunk by three seasons of zero, over three seasons
-            note = None if n else 'first head-coaching job: neutral at the time'
         lc = ['date estimated: no hire or appointment date on file, dated on his first game'] if h['estimated'] else \
             [CM.HAND_NOTE] if h.get('hand') else []
         cr = credit(team, hire)
@@ -1466,7 +1497,7 @@ def coaches():
             # Stevens) made the hire and keeps the credit.
             cr = {'people': [], 'note': "the coach he replaced was also the head of basketball operations, fired: an owner's decision, credited to no GM"}
         out.append({'type': 'coach hire', 'team': team, 'date': hire, 'agreed': hire, 'coach': c['name'], 'coach_id': c['id'],
-                    'at_time': None if at is None else round(at, 1), 'turned_out': None if to is None else round(to, 1), 'at_time_note': note,
+                    'at_time': None, 'turned_out': None if to is None else round(to, 1), 'at_time_note': note, 'took_over_midseason': mid,
                     'models': ['coaching-savant w_talent'], 'low_confidence': lc, 'credit': cr,
                     'source': h['source'] or f"https://wcehoops.com/basketball-coaching-savant.html#{c['id']}"})
     return out
@@ -1475,11 +1506,9 @@ def coaches():
 def coach_firings():
     """A firing (B34, Dec 2026): a departure coach_moves.py dates from a source as fired, a mutual parting, a
     reassignment or not retained (a contract not renewed or an option declined, flagged so; Dec 9 2026), plus a firing
-    a coach page dates that no spell took (before 1996-97, when the games begin). 2002-03 on,
-    graded: the fired coach's projected wins above talent (his games-weighted record before the firing, shrunk by three
-    seasons of zero) against what the replacement actually delivered over the same games, at 31.7 points a win. At the
-    time: the average replacement's rate (measured) against that projection, over three seasons. A resignation, a
-    retirement, a leave, an interim's run ending and a departure no source dates are not firings, and not graded."""
+    a coach page dates that no spell took (before 1996-97, when the games begin). Listed with
+    the man who followed, and not graded (FIRING_NOTE): his hire is. A resignation, a retirement, a leave, an interim's run
+    ending and a departure no source dates are not firings."""
     mv, ev, CM = coach_moves_loaded()
     pages = coach_pages()
     at_team = collections.defaultdict(list)
@@ -1496,14 +1525,6 @@ def coach_firings():
             nxt = next((x for x in at_team[e['team']] if x['first'] >= e['date'] and x['coach'] != e['coach']), None)
             firings.append((e['date'], e['team'], e['coach'], e, nxt))
     firings.sort(key=lambda x: (x[0], x[1] or '', x[2]))
-    # the average replacement: a coach's first season at a team that had just fired someone
-    rep_first = []
-    for d, team, cid, dp, nxt in firings:
-        if nxt and nxt['coach'] in pages:
-            v = pages[nxt['coach']][1].get((team, season_of(nxt['first'])))
-            if v and v[1] > 0:
-                rep_first.append(v[0] / v[1])
-    avg_rep = float(np.mean(rep_first)) if rep_first else 0.0
     out = []
     for d, team, cid, dp, nxt in firings:
         if d < '1979-07-01' or d > TODAY:
@@ -1520,24 +1541,8 @@ def coach_firings():
         rec = {'type': 'coach firing', 'team': team, 'date': d, 'agreed': d, 'coach': c['name'], 'coach_id': cid, 'models': ['coaching-savant w_talent'],
                'low_confidence': lc, 'credit': cr,
                'source': dp.get('source') or f"https://wcehoops.com/basketball-coaching-savant.html#{cid}"}
-        if y0 < 2003 or not team:
-            out.append(dict(rec, at_time=None, turned_out=None, at_time_note='coach firings before 2002-03 are shown, not scored'))
-            continue
-        prior = [v for (t, y), v in seas.items() if y <= y0]
-        n = sum(g for v, g in prior)
-        proj82 = sum(v for v, g in prior) / (n + 3) if n else 0.0
-        at = (avg_rep - proj82) * 3 * POINTS_PER_WIN
-        to, repl = None, None
-        if nxt and nxt['coach'] in pages:
-            repl = pages[nxt['coach']][0]['name']
-            r_seas = pages[nxt['coach']][1]
-            to = 0.0
-            for (t, y), (v, g) in sorted(r_seas.items()):
-                if t == team and _season(y) in nxt['seasons'] and y0 <= y < y0 + HORIZON:
-                    to += (v - proj82 * g) * POINTS_PER_WIN * w(y, y0)
-                    KEPT[stable_id(rec)] = KEPT.get(stable_id(rec), ()) + ((y, (v - proj82 * g) * POINTS_PER_WIN),)
-        out.append(dict(rec, replacement=repl, fired_projected_per82=round(proj82, 2), average_replacement_per82=round(avg_rep, 2),
-                        at_time=round(at, 1), turned_out=None if to is None else round(to, 1), at_time_note=None if n else 'no earlier record: projected at zero'))
+        repl = pages[nxt['coach']][0]['name'] if nxt and nxt['coach'] in pages else None
+        out.append(dict(rec, at_time=None, turned_out=None, turned_out_note=FIRING_NOTE, at_time_note=FIRING_NOTE, **({'replacement': repl} if repl else {})))
     return out
 
 

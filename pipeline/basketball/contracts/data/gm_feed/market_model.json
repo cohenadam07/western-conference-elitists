@@ -17,7 +17,7 @@
   "comps | grading": {
    "rows": 1627,
    "rmse_share": 0.0488,
-   "mae_share": 0.0349,
+   "mae_share": 0.0348,
    "median_abs_dollars": 2225476,
    "bias_share": -0.0037,
    "by_era_rmse": {
@@ -55,54 +55,54 @@
   },
   "regression | grading": {
    "rows": 1627,
-   "rmse_share": 0.0444,
-   "mae_share": 0.0331,
-   "median_abs_dollars": 2293990,
-   "bias_share": -0.0019,
+   "rmse_share": 0.0439,
+   "mae_share": 0.0325,
+   "median_abs_dollars": 2186796,
+   "bias_share": -0.0021,
    "by_era_rmse": {
-    "2005-11": 0.0317,
-    "2011-17": 0.0441,
-    "2017-23": 0.0462,
-    "2023-26": 0.0498
+    "2005-11": 0.0313,
+    "2011-17": 0.0436,
+    "2017-23": 0.0455,
+    "2023-26": 0.0496
    }
   },
   "tobit (max deals censored) | grading": {
    "rows": 1627,
-   "rmse_share": 0.0447,
-   "mae_share": 0.0336,
-   "median_abs_dollars": 2224018,
-   "bias_share": 0.0004,
+   "rmse_share": 0.044,
+   "mae_share": 0.0329,
+   "median_abs_dollars": 2172300,
+   "bias_share": 0.0018,
    "by_era_rmse": {
-    "2005-11": 0.0309,
-    "2011-17": 0.0443,
-    "2017-23": 0.0471,
-    "2023-26": 0.0491
+    "2005-11": 0.0321,
+    "2011-17": 0.0437,
+    "2017-23": 0.0462,
+    "2023-26": 0.0479
    }
   },
   "regression | forecast": {
    "rows": 1627,
-   "rmse_share": 0.046,
-   "mae_share": 0.033,
-   "median_abs_dollars": 2177189,
-   "bias_share": -0.0091,
+   "rmse_share": 0.0455,
+   "mae_share": 0.0323,
+   "median_abs_dollars": 2043950,
+   "bias_share": -0.0093,
    "by_era_rmse": {
-    "2005-11": 0.0305,
+    "2005-11": 0.031,
     "2011-17": 0.0467,
-    "2017-23": 0.0477,
-    "2023-26": 0.0509
+    "2017-23": 0.0469,
+    "2023-26": 0.0493
    }
   },
   "tobit (max deals censored) | forecast": {
    "rows": 1627,
-   "rmse_share": 0.0457,
-   "mae_share": 0.0329,
-   "median_abs_dollars": 2122266,
-   "bias_share": -0.0092,
+   "rmse_share": 0.0453,
+   "mae_share": 0.0322,
+   "median_abs_dollars": 2030416,
+   "bias_share": -0.0088,
    "by_era_rmse": {
-    "2005-11": 0.0305,
-    "2011-17": 0.0467,
-    "2017-23": 0.0473,
-    "2023-26": 0.0498
+    "2005-11": 0.031,
+    "2011-17": 0.0468,
+    "2017-23": 0.0464,
+    "2023-26": 0.0487
    }
   }
  },
@@ -110,45 +110,50 @@
  "chosen": "tobit (max deals censored)",
  "ridge_lambda": 30,
  "ridge_lambda_oos_rmse": {
-  "10": 0.0447,
+  "10": 0.0446,
   "30": 0.0445,
   "100": 0.0447,
   "300": 0.0449
  },
- "squared_term_kept": false,
+ "price_shape": "star",
+ "price_shape_oos_rmse": {
+  "straight": 0.06068,
+  "square": 0.05957,
+  "star": 0.05871
+ },
  "by_deal_type": {
   "regression": {
    "negotiated": {
-    "seasons": 3324,
-    "mean": 0.6,
-    "median": 17.0
+    "seasons": 3322,
+    "mean": 0.4,
+    "median": 17.4
    },
    "minimum": {
     "seasons": 489,
-    "mean": 39.7,
-    "median": 36.5
+    "mean": 39.4,
+    "median": 35.3
    },
    "max": {
-    "seasons": 378,
-    "mean": -181.6,
-    "median": -184.1
+    "seasons": 380,
+    "mean": -158.1,
+    "median": -163.3
    }
   },
   "tobit (max deals censored)": {
    "negotiated": {
-    "seasons": 3324,
-    "mean": 4.3,
-    "median": 15.9
+    "seasons": 3322,
+    "mean": 6.0,
+    "median": 17.0
    },
    "minimum": {
     "seasons": 489,
-    "mean": 31.1,
-    "median": 26.6
+    "mean": 31.7,
+    "median": 25.4
    },
    "max": {
-    "seasons": 378,
-    "mean": -132.8,
-    "median": -136.1
+    "seasons": 380,
+    "mean": -111.2,
+    "median": -110.7
    }
   }
  },

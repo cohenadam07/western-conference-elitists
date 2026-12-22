@@ -121,8 +121,10 @@ CHANGELOG = [
      'New: the trade web, every trade since 1979 in one picture. Tap a team to bring its trades to the middle, a dot to light up what led to a trade and what came of it, or follow one player from team to team. '
      'The trees are redrawn: under a front office\'s biggest moves, each piece that came back is followed until it left the team, with the points it gave, how it left and what it was traded for; the executive tree is drawn as families, with a name search. Four of its links, to a boss already gone when the hire was made, are removed, and 145 sourced ones are added.'),
     ('2.0.1', '2026-12-22', 'Rankings: every GM is now charged for what he took over as it turned out. Until now a GM in office was charged only what his inherited roster was projected to give on his first day, so Jon Horst was not charged for most of what Giannis Antetokounmpo became, while a finished tenure always was. '
-     'Contracts: a deal is graded on every season it covers, those still to come too, and an extension from the season it starts, against its pay. Until now an extension that had not started showed the value kept with no pay taken off. Options and guarantees reported since a deal was signed are read each night. '
-     'Front offices: hirings and firings are read from the news every two hours, and count once two outlets report the same one. Milwaukee let Jon Horst go on December 22, 2026.'),
+     'Contracts: a deal is graded on every season it covers, those still to come too, and an extension from the season it starts, against its pay. Until now an extension that had not started showed the value kept with no pay taken off. Stars now cost more per point than other players in the price a deal is held against, as they do in what teams pay, so the best players\' maximum deals look less like overpays. Options and guarantees reported since a deal was signed are read each night. '
+     'Title chances: how much a team\'s preseason projection counts in the playoffs is now an average of every weight tested, by how well each has done, instead of the single best one. The old choice could jump on a small change in the data and take a past season\'s chances with it. Out of sample since 1989-90 the new one rates the champions better (log score 1.79 against 1.83). '
+     'Front offices: hirings and firings are read from the news every two hours, and count once two outlets report the same one. Milwaukee let Jon Horst go on December 22, 2026. '
+     'Coaches: a coach\'s wins count once, in his own hire. Until now the firing before it counted them too. A hire is held close to zero until the coach has been there for years, a takeover during a season is measured against what such takeovers usually bring, and there is no grade at the time, because a coach\'s record has not predicted his next job. The line is now called results under his coaches.'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
@@ -301,7 +303,7 @@ NOTES = [
 SKILL_LABEL = {'drafting': 'Drafting (against the slot)', 'second-round finds': 'Second-round finds',
                'deviation success': 'Picks off the board, against the next five on it', 'fit picks': 'Fit picks (inferred from roster needs)',
                'holding': 'Holding young players', 'trades': 'Trades', 'free agency': 'Free agency',
-               'role players': 'Role players', 're-signing and extensions': 'Re-signing and extensions', 'coach hiring': 'Coach hiring and firing',
+               'role players': 'Role players', 're-signing and extensions': 'Re-signing and extensions', 'coach hiring': 'Results under his coaches',
                'free agency against cost': 'Free agency against cost', 're-signing against cost': 'Re-signing and extensions against cost'}
 
 
@@ -1201,7 +1203,7 @@ DICT = {
         'team': ('code', 'the deciding team', ''), 'credited': ('text', 'person:weight, " | " between', 'credit table'),
         'at_time': ('points', 'value of the decision with only what was known that day (up to ten seasons, 5%, each by the chance the player is still there)', 'point-in-time model, version in models'),
         'turned_out': ('points', 'what it brought until each player left (free agency, waiver, sign-and-trade), plus projection by the chance he is still there; drafts: the first ten seasons anywhere, less the slot', 'Savant value, era footing'),
-        'at_time_note': ('text', 'why there is no at-the-time grade, when there is none', ''), 'low_confidence': ('text', 'reasons, " | " between', ''),
+        'at_time_note': ('text', 'why there is no at-the-time grade, when there is none (coach hires and firings have none)', ''), 'low_confidence': ('text', 'reasons, " | " between', ''),
         'models': ('text', 'model versions behind the at-the-time grade', ''), 'grade_version': ('text', 'grading code version', ''), 'label': ('text', 'what happened', ''),
         'grade_basis': ('text', 'drafts: what the at_time grade is against: consensus (the best available on the consensus board) or slot (no consensus board for that draft: no at_time grade). turned_out is against the slot in every draft', 'boards.py: archived big boards'),
         'consensus_rank': ('int', 'drafts: the chosen player\'s consensus rank among that draft\'s players', 'boards.py'),
