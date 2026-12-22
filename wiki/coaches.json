@@ -2930,7 +2930,7 @@
 "interim": false
 },
 {
-"years": "1915&ndash;?",
+"years": "1915\u2013?",
 "from": 1915,
 "to": 1915,
 "team": "Birmingham A. C.",
@@ -6159,9 +6159,9 @@
 "interim": false
 },
 {
-"years": "1911&ndash;1916",
+"years": "1911\u20131916",
 "from": 1911,
-"to": 1911,
+"to": 1916,
 "team": "Columbus YMCA",
 "team_title": "YMCA (Columbus, Georgia)",
 "role": "head",
@@ -7794,7 +7794,7 @@
 "interim": false
 },
 {
-"years": "&ndash;present",
+"years": "\u2013present",
 "from": null,
 "to": null,
 "team": "Phoenix Suns (assistant)",
@@ -9308,18 +9308,18 @@
 "birthplace": "Elizabeth, New Jersey, US",
 "stints": [
 {
-"years": "1972&ndash;1985",
+"years": "1972\u20131985",
 "from": 1972,
-"to": 1972,
+"to": 1985,
 "team": "James Madison Dukes",
 "team_title": "James Madison Dukes men's basketball",
 "role": "head",
 "interim": false
 },
 {
-"years": "1985&ndash;1993",
+"years": "1985\u20131993",
 "from": 1985,
-"to": 1985,
+"to": 1993,
 "team": "California Golden Bears",
 "team_title": "California Golden Bears men's basketball",
 "role": "head",
@@ -13855,6 +13855,123 @@
 ],
 "source_url": "https://en.wikipedia.org/wiki/Ronald_Nored"
 },
+"Frank Hedden": {
+"name": "Frank Hedden",
+"resolved_title": "Frank Hedden",
+"born": "1904-08-18",
+"birthplace": "Worthington, Indiana, U.S.",
+"stints": [
+{
+"years": "1932\u20131941",
+"from": 1932,
+"to": 1941,
+"team": "Butler (freshmen)",
+"team_title": "Butler Bulldogs football",
+"role": "head",
+"interim": false
+},
+{
+"years": "1942\u20131945",
+"from": 1942,
+"to": 1945,
+"team": "Butler",
+"team_title": null,
+"role": "head",
+"interim": false
+},
+{
+"years": "1947\u20131948",
+"from": 1947,
+"to": 1948,
+"team": "Anderson (IN)",
+"team_title": "Anderson Ravens football",
+"role": "head",
+"interim": false
+},
+{
+"years": "1949\u20131964",
+"from": 1949,
+"to": 1964,
+"team": "Butler (freshmen)",
+"team_title": null,
+"role": "head",
+"interim": false
+},
+{
+"years": "1936\u20131942",
+"from": 1936,
+"to": 1942,
+"team": "Butler (assistant)",
+"team_title": "Butler Bulldogs men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1942\u20131945",
+"from": 1942,
+"to": 1945,
+"team": "Butler",
+"team_title": null,
+"role": "head",
+"interim": false
+},
+{
+"years": "1946\u20131949",
+"from": 1946,
+"to": 1949,
+"team": "Anderson (IN)",
+"team_title": "Anderson Ravens basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "1945",
+"from": 1945,
+"to": 1945,
+"team": "Butler",
+"team_title": "Butler Bulldogs baseball",
+"role": "head",
+"interim": false
+},
+{
+"years": "1948",
+"from": 1948,
+"to": 1948,
+"team": "Anderson (IN)",
+"team_title": "Anderson Ravens baseball",
+"role": "head",
+"interim": false
+},
+{
+"years": "1932\u20131942",
+"from": 1932,
+"to": 1942,
+"team": "Butler (freshmen)",
+"team_title": "Butler Bulldogs track and field",
+"role": "head",
+"interim": false
+},
+{
+"years": "1946\u20131949",
+"from": 1946,
+"to": 1949,
+"team": "Anderson (IN)",
+"team_title": "Anderson Ravens",
+"role": "head",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "1929",
+"from": 1929,
+"to": 1929,
+"team": "Butler",
+"team_title": "Butler Bulldogs football"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Frank_Hedden"
+},
 "James L. Zink": {
 "name": "James L. Zink",
 "resolved_title": "James L. Zink",
@@ -17359,9 +17476,9 @@
 "birthplace": "Newark, Ohio, U.S.",
 "stints": [
 {
-"years": "1954&ndash;1960",
+"years": "1954\u20131960",
 "from": 1954,
-"to": 1954,
+"to": 1960,
 "team": "West Virginia",
 "team_title": "West Virginia Mountaineers men's basketball",
 "role": "head",
@@ -17377,9 +17494,9 @@
 "interim": false
 },
 {
-"years": "1972&ndash;1978",
+"years": "1972\u20131978",
 "from": 1972,
-"to": 1972,
+"to": 1978,
 "team": "Purdue",
 "team_title": "Purdue Boilermakers men's basketball",
 "role": "head",
@@ -21669,9 +21786,9 @@
 "birthplace": "Laurium, Michigan, U.S.",
 "stints": [
 {
-"years": "1920&ndash;1922",
+"years": "1920\u20131922",
 "from": 1920,
-"to": 1920,
+"to": 1922,
 "team": "Michigan Agricultural",
 "team_title": "Michigan State University",
 "role": "head",
@@ -21680,9 +21797,9 @@
 ],
 "playing": [
 {
-"years": "1914&ndash;1917",
+"years": "1914\u20131917",
 "from": 1914,
-"to": 1914,
+"to": 1917,
 "team": "Michigan Agricultural",
 "team_title": "Michigan State University"
 }
@@ -26074,16 +26191,16 @@
 ],
 "playing": [
 {
-"years": "1930&ndash;1932",
+"years": "1930\u20131932",
 "from": 1930,
-"to": 1930,
+"to": 1932,
 "team": "Washington State",
 "team_title": "Washington State Cougars men's basketball"
 },
 {
-"years": "1930&ndash;1932",
+"years": "1930\u20131932",
 "from": 1930,
-"to": 1930,
+"to": 1932,
 "team": "Washington State",
 "team_title": "Washington State Cougars baseball"
 },
@@ -26102,9 +26219,9 @@
 "team_title": "Williamsport Grays"
 },
 {
-"years": "1933&ndash;1934",
+"years": "1933\u20131934",
 "from": 1933,
-"to": 1933,
+"to": 1934,
 "team": "Seattle Indians",
 "team_title": "Seattle Indians"
 }
@@ -33758,27 +33875,27 @@
 "birthplace": "Enid, Mississippi, U.S.",
 "stints": [
 {
-"years": "1903&ndash;1904",
+"years": "1903\u20131904",
 "from": 1903,
-"to": 1903,
+"to": 1904,
 "team": "Vanderbilt (basketball)",
 "team_title": "Vanderbilt Commodores men's basketball",
 "role": "head",
 "interim": false
 },
 {
-"years": "1908&ndash;1909",
+"years": "1908\u20131909",
 "from": 1908,
-"to": 1908,
+"to": 1909,
 "team": "Vanderbilt (basketball)",
 "team_title": null,
 "role": "head",
 "interim": false
 },
 {
-"years": "1909&ndash;1910",
+"years": "1909\u20131910",
 "from": 1909,
-"to": 1909,
+"to": 1910,
 "team": "Vanderbilt (baseball)",
 "team_title": "Vanderbilt Commodores baseball",
 "role": "head",
@@ -33787,9 +33904,9 @@
 ],
 "playing": [
 {
-"years": "1902&ndash;1905",
+"years": "1902\u20131905",
 "from": 1902,
-"to": 1902,
+"to": 1905,
 "team": "Vanderbilt",
 "team_title": "Vanderbilt Commodores"
 }
@@ -41211,9 +41328,9 @@
 "birthplace": "Homerville, Georgia, U.S.",
 "stints": [
 {
-"years": "1953&ndash;1957",
+"years": "1953\u20131957",
 "from": 1953,
-"to": 1953,
+"to": 1957,
 "team": "Lenoir City HS",
 "team_title": "Lenoir City, Tennessee",
 "role": "head",
@@ -41221,54 +41338,54 @@
 "level": "high_school"
 },
 {
-"years": "1957&ndash;1958",
+"years": "1957\u20131958",
 "from": 1957,
-"to": 1957,
-"team": "Carson&ndash;Newman",
+"to": 1958,
+"team": "Carson\u2013Newman",
 "team_title": "Carson-Newman College",
 "role": "head",
 "interim": false
 },
 {
-"years": "1958&ndash;1962",
+"years": "1958\u20131962",
 "from": 1958,
-"to": 1958,
+"to": 1962,
 "team": "Chattanooga",
 "team_title": "Chattanooga Mocs basketball",
 "role": "head",
 "interim": false
 },
 {
-"years": "1962&ndash;1966",
+"years": "1962\u20131966",
 "from": 1962,
-"to": 1962,
+"to": 1966,
 "team": "Tennessee (Asst.)",
 "team_title": "Tennessee Volunteers basketball",
 "role": "assistant",
 "interim": false
 },
 {
-"years": "1966&ndash;1973",
+"years": "1966\u20131973",
 "from": 1966,
-"to": 1966,
+"to": 1973,
 "team": "Florida",
 "team_title": "Florida Gators men's basketball",
 "role": "head",
 "interim": false
 },
 {
-"years": "1962&ndash;1966",
+"years": "1962\u20131966",
 "from": 1962,
-"to": 1962,
+"to": 1966,
 "team": "Tennessee",
 "team_title": "Tennessee Volunteers",
 "role": "head",
 "interim": false
 },
 {
-"years": "1979&ndash;1990",
+"years": "1979\u20131990",
 "from": 1979,
-"to": 1979,
+"to": 1990,
 "team": "Chattanooga",
 "team_title": "Chattanooga Mocs",
 "role": "head",
@@ -41277,9 +41394,9 @@
 ],
 "playing": [
 {
-"years": "1950&ndash;1952",
+"years": "1950\u20131952",
 "from": 1950,
-"to": 1950,
+"to": 1952,
 "team": "Tennessee",
 "team_title": "Tennessee Volunteers basketball"
 }
@@ -41293,18 +41410,18 @@
 "birthplace": "Flushing, New York, U.S.",
 "stints": [
 {
-"years": "1965&ndash;1973",
+"years": "1965\u20131973",
 "from": 1965,
-"to": 1965,
+"to": 1973,
 "team": "North Carolina (assistant)",
 "team_title": "North Carolina Tar Heels men's basketball",
 "role": "assistant",
 "interim": false
 },
 {
-"years": "1973&ndash;1980",
+"years": "1973\u20131980",
 "from": 1973,
-"to": 1973,
+"to": 1980,
 "team": "Florida",
 "team_title": "Florida Gators men's basketball",
 "role": "head",
@@ -87118,196 +87235,6 @@
 ],
 "source_url": "https://en.wikipedia.org/wiki/James_Goff"
 },
-"Brian Jones (basketball, born 1971)": {
-"name": "Brian Jones",
-"resolved_title": "Brian Jones (basketball, born 1971)",
-"born": "1971-04-22",
-"birthplace": "Rock Island, Illinois, U.S.",
-"stints": [
-{
-"years": "1994\u20131996",
-"from": 1994,
-"to": 1996,
-"team": "Alleman Catholic HS (assistant)",
-"team_title": "Alleman Catholic High School",
-"role": "assistant",
-"interim": false,
-"level": "high_school"
-},
-{
-"years": "1996\u20131998",
-"from": 1996,
-"to": 1998,
-"team": "Nebraska\u2013Omaha (assistant)",
-"team_title": "Omaha Mavericks men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1998\u20131999",
-"from": 1998,
-"to": 1999,
-"team": "Southwest Missouri State (admin. asst.)",
-"team_title": "Missouri State Bears basketball",
-"role": "other",
-"interim": false
-},
-{
-"years": "1999\u20132006",
-"from": 1999,
-"to": 2006,
-"team": "Iowa (assistant)",
-"team_title": "Iowa Hawkeyes men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2006\u20132019",
-"from": 2006,
-"to": 2019,
-"team": "North Dakota",
-"team_title": "North Dakota Fighting Hawks men's basketball",
-"role": "head",
-"interim": false
-},
-{
-"years": "2019\u20132022",
-"from": 2019,
-"to": 2022,
-"team": "Illinois State (assistant)",
-"team_title": "Illinois State Redbirds men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2022",
-"from": 2022,
-"to": 2022,
-"team": "Illinois State (interim head coach)",
-"team_title": null,
-"role": "head",
-"interim": true
-},
-{
-"years": "2022\u20132023",
-"from": 2022,
-"to": 2023,
-"team": "Bradley (assistant)",
-"team_title": "Bradley Braves men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2023\u20132025",
-"from": 2023,
-"to": 2025,
-"team": "East Tennessee State (assistant)",
-"team_title": "East Tennessee State Buccaneers men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2025\u2013present",
-"from": 2025,
-"to": 2027,
-"team": "Bradley (assistant)",
-"team_title": null,
-"role": "assistant",
-"interim": false
-}
-],
-"playing": [
-{
-"years": "1990\u20131994",
-"from": 1990,
-"to": 1994,
-"team": "Northern Iowa",
-"team_title": "Northern Iowa Panthers men's basketball"
-}
-],
-"source_url": "https://en.wikipedia.org/wiki/Brian_Jones_(basketball,_born_1971)"
-},
-"Ryan Pedon": {
-"name": "Ryan Pedon",
-"resolved_title": "Ryan Pedon",
-"born": "1978-05-03",
-"birthplace": null,
-"stints": [
-{
-"years": "2000\u20132002",
-"from": 2000,
-"to": 2002,
-"team": "Miami (OH) (GA)",
-"team_title": "Miami RedHawks men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2005\u20132010",
-"from": 2005,
-"to": 2010,
-"team": "Miami (OH) (assistant)",
-"team_title": null,
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2010\u20132013",
-"from": 2010,
-"to": 2013,
-"team": "Toledo (assistant)",
-"team_title": "Toledo Rockets men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2013\u20132015",
-"from": 2013,
-"to": 2015,
-"team": "Illinois (assistant)",
-"team_title": "Illinois Fighting Illini men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2015\u20132017",
-"from": 2015,
-"to": 2017,
-"team": "Butler (assistant)",
-"team_title": "Butler Bulldogs men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2017\u20132022",
-"from": 2017,
-"to": 2022,
-"team": "Ohio State (assistant)",
-"team_title": "Ohio State Buckeyes men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2022\u2013present",
-"from": 2022,
-"to": 2027,
-"team": "Illinois State",
-"team_title": "Illinois State Redbirds men's basketball",
-"role": "head",
-"interim": false
-}
-],
-"playing": [
-{
-"years": "1996\u20132000",
-"from": 1996,
-"to": 2000,
-"team": "Wooster",
-"team_title": "College of Wooster"
-}
-],
-"source_url": "https://en.wikipedia.org/wiki/Ryan_Pedon"
-},
 "Will Robinson (basketball)": {
 "name": "Will Robinson",
 "resolved_title": "Will Robinson (basketball)",
@@ -87669,6 +87596,246 @@
 }
 ],
 "source_url": "https://en.wikipedia.org/wiki/Tim_Jankovich"
+},
+"Dan Muller (basketball)": {
+"name": "Dan Muller",
+"resolved_title": "Dan Muller (basketball)",
+"born": "1976-02-21",
+"birthplace": "Lafayette, Indiana, U.S.",
+"stints": [
+{
+"years": "2001\u20132012",
+"from": 2001,
+"to": 2012,
+"team": "Vanderbilt (assistant)",
+"team_title": "Vanderbilt Commodores men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2012\u20132022",
+"from": 2012,
+"to": 2022,
+"team": "Illinois State",
+"team_title": "Illinois State Redbirds men's basketball",
+"role": "head",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "1994\u20131998",
+"from": 1994,
+"to": 1998,
+"team": "Illinois State",
+"team_title": "Illinois State Redbirds men's basketball"
+},
+{
+"years": "1999",
+"from": 1999,
+"to": 1999,
+"team": "Team La Rioja Andino",
+"team_title": null
+},
+{
+"years": "2000",
+"from": 2000,
+"to": 2000,
+"team": "Siemens Ghent",
+"team_title": "Optima Gent"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Dan_Muller_(basketball)"
+},
+"Brian Jones (basketball, born 1971)": {
+"name": "Brian Jones",
+"resolved_title": "Brian Jones (basketball, born 1971)",
+"born": "1971-04-22",
+"birthplace": "Rock Island, Illinois, U.S.",
+"stints": [
+{
+"years": "1994\u20131996",
+"from": 1994,
+"to": 1996,
+"team": "Alleman Catholic HS (assistant)",
+"team_title": "Alleman Catholic High School",
+"role": "assistant",
+"interim": false,
+"level": "high_school"
+},
+{
+"years": "1996\u20131998",
+"from": 1996,
+"to": 1998,
+"team": "Nebraska\u2013Omaha (assistant)",
+"team_title": "Omaha Mavericks men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1998\u20131999",
+"from": 1998,
+"to": 1999,
+"team": "Southwest Missouri State (admin. asst.)",
+"team_title": "Missouri State Bears basketball",
+"role": "other",
+"interim": false
+},
+{
+"years": "1999\u20132006",
+"from": 1999,
+"to": 2006,
+"team": "Iowa (assistant)",
+"team_title": "Iowa Hawkeyes men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2006\u20132019",
+"from": 2006,
+"to": 2019,
+"team": "North Dakota",
+"team_title": "North Dakota Fighting Hawks men's basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "2019\u20132022",
+"from": 2019,
+"to": 2022,
+"team": "Illinois State (assistant)",
+"team_title": "Illinois State Redbirds men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2022",
+"from": 2022,
+"to": 2022,
+"team": "Illinois State (interim head coach)",
+"team_title": null,
+"role": "head",
+"interim": true
+},
+{
+"years": "2022\u20132023",
+"from": 2022,
+"to": 2023,
+"team": "Bradley (assistant)",
+"team_title": "Bradley Braves men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2023\u20132025",
+"from": 2023,
+"to": 2025,
+"team": "East Tennessee State (assistant)",
+"team_title": "East Tennessee State Buccaneers men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2025\u2013present",
+"from": 2025,
+"to": 2027,
+"team": "Bradley (assistant)",
+"team_title": null,
+"role": "assistant",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "1990\u20131994",
+"from": 1990,
+"to": 1994,
+"team": "Northern Iowa",
+"team_title": "Northern Iowa Panthers men's basketball"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Brian_Jones_(basketball,_born_1971)"
+},
+"Ryan Pedon": {
+"name": "Ryan Pedon",
+"resolved_title": "Ryan Pedon",
+"born": "1978-05-03",
+"birthplace": null,
+"stints": [
+{
+"years": "2000\u20132002",
+"from": 2000,
+"to": 2002,
+"team": "Miami (OH) (GA)",
+"team_title": "Miami RedHawks men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2005\u20132010",
+"from": 2005,
+"to": 2010,
+"team": "Miami (OH) (assistant)",
+"team_title": null,
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2010\u20132013",
+"from": 2010,
+"to": 2013,
+"team": "Toledo (assistant)",
+"team_title": "Toledo Rockets men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2013\u20132015",
+"from": 2013,
+"to": 2015,
+"team": "Illinois (assistant)",
+"team_title": "Illinois Fighting Illini men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2015\u20132017",
+"from": 2015,
+"to": 2017,
+"team": "Butler (assistant)",
+"team_title": "Butler Bulldogs men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2017\u20132022",
+"from": 2017,
+"to": 2022,
+"team": "Ohio State (assistant)",
+"team_title": "Ohio State Buckeyes men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2022\u2013present",
+"from": 2022,
+"to": 2027,
+"team": "Illinois State",
+"team_title": "Illinois State Redbirds men's basketball",
+"role": "head",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "1996\u20132000",
+"from": 1996,
+"to": 2000,
+"team": "Wooster",
+"team_title": "College of Wooster"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Ryan_Pedon"
 },
 "Dan Muller": {
 "name": "Dan Muller",
@@ -99744,36 +99911,36 @@
 "birthplace": "Killeen, Texas, U.S.",
 "stints": [
 {
-"years": "1993&ndash;2004",
+"years": "1993\u20132004",
 "from": 1993,
-"to": 1993,
+"to": 2004,
 "team": "Tarleton State (assistant)",
 "team_title": "Tarleton State Texans basketball",
 "role": "assistant",
 "interim": false
 },
 {
-"years": "2004&ndash;2010",
+"years": "2004\u20132010",
 "from": 2004,
-"to": 2004,
+"to": 2010,
 "team": "Sam Houston State (assistant)",
 "team_title": "Sam Houston State Bearkats men's basketball",
 "role": "assistant",
 "interim": false
 },
 {
-"years": "2010&ndash;2023",
+"years": "2010\u20132023",
 "from": 2010,
-"to": 2010,
+"to": 2023,
 "team": "Sam Houston State",
 "team_title": null,
 "role": "head",
 "interim": false
 },
 {
-"years": "2023&ndash;present",
+"years": "2023\u2013present",
 "from": 2023,
-"to": 2023,
+"to": 2027,
 "team": "New Mexico State",
 "team_title": "New Mexico State Aggies men's basketball",
 "role": "head",
@@ -104649,6 +104816,700 @@
 }
 ],
 "source_url": "https://en.wikipedia.org/wiki/Chris_Casey"
+},
+"E. A. Diddle": {
+"name": "Edgar Diddle",
+"resolved_title": "Edgar Diddle",
+"born": "1895-03-12",
+"birthplace": "Gradyville, Kentucky, U.S.",
+"stints": [
+{
+"years": "1922\u20131964",
+"from": 1922,
+"to": 1964,
+"team": "Western Kentucky",
+"team_title": "Western Kentucky Hilltoppers basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "1922\u20131928",
+"from": 1922,
+"to": 1928,
+"team": "Western Kentucky",
+"team_title": "Western Kentucky Hilltoppers football",
+"role": "head",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "1917",
+"from": 1917,
+"to": 1917,
+"team": "Centre",
+"team_title": "Centre Praying Colonels football"
+},
+{
+"years": "1919\u20131920",
+"from": 1919,
+"to": 1920,
+"team": "Centre",
+"team_title": null
+},
+{
+"years": "1917",
+"from": 1917,
+"to": 1917,
+"team": "Centre",
+"team_title": null
+},
+{
+"years": "1919\u20131920",
+"from": 1919,
+"to": 1920,
+"team": "Centre",
+"team_title": null
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Edgar_Diddle"
+},
+"John Oldham (basketball)": {
+"name": "John Oldham",
+"resolved_title": "John Oldham (basketball)",
+"born": "1923-06-22",
+"birthplace": "Beaver Dam, Kentucky, U.S.",
+"stints": [],
+"playing": [
+{
+"years": "\u2013",
+"from": null,
+"to": null,
+"team": "Fort Wayne Pistons",
+"team_title": "Fort Wayne Pistons"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/John_Oldham_(basketball)"
+},
+"Murray Arnold": {
+"name": "Murray Arnold",
+"resolved_title": "Murray Arnold",
+"born": "1938-03-04",
+"birthplace": "University Park, Maryland, U.S.",
+"stints": [
+{
+"years": "1957\u20131960",
+"from": 1957,
+"to": 1960,
+"team": "DeMatha Catholic HS (assistant)",
+"team_title": "DeMatha Catholic High School",
+"role": "assistant",
+"interim": false,
+"level": "high_school"
+},
+{
+"years": "1960\u20131966",
+"from": 1960,
+"to": 1966,
+"team": "DeLand HS",
+"team_title": "DeLand High School",
+"role": "head",
+"interim": false,
+"level": "high_school"
+},
+{
+"years": "1966\u20131968",
+"from": 1966,
+"to": 1968,
+"team": "Longwood Lyman HS",
+"team_title": null,
+"role": "head",
+"interim": false,
+"level": "high_school"
+},
+{
+"years": "1969\u20131970",
+"from": 1969,
+"to": 1970,
+"team": "Florida State (GA)",
+"team_title": "Florida State Seminoles men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1970\u20131978",
+"from": 1970,
+"to": 1978,
+"team": "Birmingham\u2013Southern",
+"team_title": "Birmingham\u2013Southern College",
+"role": "head",
+"interim": false
+},
+{
+"years": "1978\u20131979",
+"from": 1978,
+"to": 1979,
+"team": "Mississippi State (assistant)",
+"team_title": "Mississippi State Bulldogs men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1979\u20131985",
+"from": 1979,
+"to": 1985,
+"team": "Chattanooga",
+"team_title": "Chattanooga Mocs basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "1985\u20131986",
+"from": 1985,
+"to": 1986,
+"team": "Chicago Bulls (assistant)",
+"team_title": "Chicago Bulls",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1986\u20131990",
+"from": 1986,
+"to": 1990,
+"team": "Western Kentucky",
+"team_title": "Western Kentucky Hilltoppers basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "1991\u20131992",
+"from": 1991,
+"to": 1992,
+"team": "Perth Wildcats",
+"team_title": "Perth Wildcats",
+"role": "head",
+"interim": false
+},
+{
+"years": "1993\u20131995",
+"from": 1993,
+"to": 1995,
+"team": "Okaloosa-Walton CC",
+"team_title": "Northwest Florida State College",
+"role": "head",
+"interim": false,
+"level": "juco"
+},
+{
+"years": "1995\u20132000",
+"from": 1995,
+"to": 2000,
+"team": "Stetson",
+"team_title": "Stetson Hatters men's basketball",
+"role": "head",
+"interim": false
+}
+],
+"playing": [],
+"source_url": "https://en.wikipedia.org/wiki/Murray_Arnold"
+},
+"Matt Kilcullen": {
+"name": "Matt Kilcullen",
+"resolved_title": "Matt Kilcullen",
+"born": "1954-10-31",
+"birthplace": null,
+"stints": [
+{
+"years": "1978\u20131979",
+"from": 1978,
+"to": 1979,
+"team": "Delaware Valley (asst.)",
+"team_title": "Delaware Valley College",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1979\u20131982",
+"from": 1979,
+"to": 1982,
+"team": "Castleton State",
+"team_title": "Castleton State College",
+"role": "head",
+"interim": false
+},
+{
+"years": "1982\u20131985",
+"from": 1982,
+"to": 1985,
+"team": "Siena (asst.)",
+"team_title": "Siena Saints men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1985\u20131991",
+"from": 1985,
+"to": 1991,
+"team": "Notre Dame (asst.)",
+"team_title": "Notre Dame Fighting Irish men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1991\u20131994",
+"from": 1991,
+"to": 1994,
+"team": "Jacksonville",
+"team_title": "Jacksonville Dolphins men's basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "1994\u20131998",
+"from": 1994,
+"to": 1998,
+"team": "Western Kentucky",
+"team_title": "Western Kentucky Hilltoppers basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "1998\u20131999",
+"from": 1998,
+"to": 1999,
+"team": "Manhattan (asst.)",
+"team_title": "Manhattan Jaspers basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1999\u20132009",
+"from": 1999,
+"to": 2009,
+"team": "North Florida",
+"team_title": "North Florida Ospreys men's basketball",
+"role": "head",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "1972\u20131976",
+"from": 1972,
+"to": 1976,
+"team": "Lehman",
+"team_title": "Lehman College"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Matt_Kilcullen"
+},
+"Dennis Felton": {
+"name": "Dennis Felton",
+"resolved_title": "Dennis Felton",
+"born": "1963-06-21",
+"birthplace": "Tokyo, Japan",
+"stints": [
+{
+"years": "1984",
+"from": 1984,
+"to": 1984,
+"team": "Oxon Hill HS (assistant)",
+"team_title": "Oxon Hill High School",
+"role": "assistant",
+"interim": false,
+"level": "high_school"
+},
+{
+"years": "1985\u20131986",
+"from": 1985,
+"to": 1986,
+"team": "Charles County CC (assistant)",
+"team_title": "College of Southern Maryland",
+"role": "assistant",
+"interim": false,
+"level": "juco"
+},
+{
+"years": "1986\u20131990",
+"from": 1986,
+"to": 1990,
+"team": "Delaware (assistant)",
+"team_title": "Delaware Fightin' Blue Hens men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1990\u20131991",
+"from": 1990,
+"to": 1991,
+"team": "Tulane (assistant)",
+"team_title": "Tulane Green Wave men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1991\u20131992",
+"from": 1991,
+"to": 1992,
+"team": "Saint Joseph's (assistant)",
+"team_title": "Saint Joseph's Hawks men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1992\u20131994",
+"from": 1992,
+"to": 1994,
+"team": "Providence (assistant)",
+"team_title": "Providence Friars men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1994\u20131998",
+"from": 1994,
+"to": 1998,
+"team": "Clemson (assistant)",
+"team_title": "Clemson Tigers men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1998\u20132003",
+"from": 1998,
+"to": 2003,
+"team": "Western Kentucky",
+"team_title": "Western Kentucky Hilltoppers men's basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "2003\u20132009",
+"from": 2003,
+"to": 2009,
+"team": "Georgia",
+"team_title": "Georgia Bulldogs men's basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "2014\u20132017",
+"from": 2014,
+"to": 2017,
+"team": "Tulsa (assistant)",
+"team_title": "Tulsa Golden Hurricane men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2017\u20132019",
+"from": 2017,
+"to": 2019,
+"team": "Cleveland State",
+"team_title": "Cleveland State Vikings men's basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "2019\u20132021",
+"from": 2019,
+"to": 2021,
+"team": "Fordham (assistant)",
+"team_title": "Fordham Rams men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2021\u20132023",
+"from": 2021,
+"to": 2023,
+"team": "George Mason (associate HC)",
+"team_title": "George Mason Patriots men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2023\u20132026",
+"from": 2023,
+"to": 2026,
+"team": "Providence (assistant)",
+"team_title": "Providence Friars men's basketball",
+"role": "assistant",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "1981\u20131983",
+"from": 1981,
+"to": 1983,
+"team": "Prince George's CC",
+"team_title": "Prince George's Community College"
+},
+{
+"years": "1983\u20131985",
+"from": 1983,
+"to": 1985,
+"team": "Howard",
+"team_title": "Howard Bison basketball"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Dennis_Felton"
+},
+"Ken McDonald (basketball coach)": {
+"name": "Ken McDonald",
+"resolved_title": "Ken McDonald (basketball)",
+"born": "1970-03-04",
+"birthplace": "Providence, Rhode Island, U.S.",
+"stints": [
+{
+"years": "1992\u20131993",
+"from": 1992,
+"to": 1993,
+"team": "St. Paul Revelles",
+"team_title": null,
+"role": "head",
+"interim": false
+},
+{
+"years": "1994\u20131998",
+"from": 1994,
+"to": 1998,
+"team": "Clemson (asst.)",
+"team_title": "Clemson Tigers men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1998\u20132003",
+"from": 1998,
+"to": 2003,
+"team": "Western Kentucky (asst.)",
+"team_title": "Western Kentucky Hilltoppers basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2003\u20132004",
+"from": 2003,
+"to": 2004,
+"team": "Georgia (asst.)",
+"team_title": "Georgia Bulldogs men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2004\u20132008",
+"from": 2004,
+"to": 2008,
+"team": "Texas (asst.)",
+"team_title": "Texas Longhorns men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2008\u20132012",
+"from": 2008,
+"to": 2012,
+"team": "Western Kentucky",
+"team_title": null,
+"role": "head",
+"interim": false
+},
+{
+"years": "2012\u20132013",
+"from": 2012,
+"to": 2013,
+"team": "Austin Toros (asst.)",
+"team_title": "Austin Toros",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2013\u20132017",
+"from": 2013,
+"to": 2017,
+"team": "Austin Toros/Spurs",
+"team_title": null,
+"role": "head",
+"interim": false
+},
+{
+"years": "2018\u20132019",
+"from": 2018,
+"to": 2019,
+"team": "Tulsa (asst.)",
+"team_title": "Tulsa Golden Hurricane men's basketball",
+"role": "assistant",
+"interim": false
+}
+],
+"playing": [],
+"source_url": "https://en.wikipedia.org/wiki/Ken_McDonald_(basketball)"
+},
+"Ray Harper (basketball)": {
+"name": "Ray Harper",
+"resolved_title": "Ray Harper (basketball)",
+"born": "1961-10-11",
+"birthplace": "Bremen, Kentucky, U.S.",
+"stints": [
+{
+"years": "1985\u20131989",
+"from": 1985,
+"to": 1989,
+"team": "Kentucky Wesleyan (assistant)",
+"team_title": "Kentucky Wesleyan Panthers men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1989\u20131996",
+"from": 1989,
+"to": 1996,
+"team": "Kentucky Wesleyan (assoc. HC)",
+"team_title": null,
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1996\u20132005",
+"from": 1996,
+"to": 2005,
+"team": "Kentucky Wesleyan",
+"team_title": null,
+"role": "head",
+"interim": false
+},
+{
+"years": "2005\u20132008",
+"from": 2005,
+"to": 2008,
+"team": "Oklahoma City",
+"team_title": "Oklahoma City Stars men's basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "2009\u20132012",
+"from": 2009,
+"to": 2012,
+"team": "Western Kentucky (assistant)",
+"team_title": "Western Kentucky Hilltoppers basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2012\u20132016",
+"from": 2012,
+"to": 2016,
+"team": "Western Kentucky",
+"team_title": null,
+"role": "head",
+"interim": false
+},
+{
+"years": "2016\u2013present",
+"from": 2016,
+"to": 2027,
+"team": "Jacksonville State",
+"team_title": "Jacksonville State Gamecocks men's basketball",
+"role": "head",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "1980\u20131982",
+"from": 1980,
+"to": 1982,
+"team": "Texas",
+"team_title": "Texas Longhorns men's basketball"
+},
+{
+"years": "1983\u20131985",
+"from": 1983,
+"to": 1985,
+"team": "Kentucky Wesleyan",
+"team_title": "Kentucky Wesleyan Panthers men's basketball"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Ray_Harper_(basketball)"
+},
+"Hank Plona": {
+"name": "Hank Plona",
+"resolved_title": "Hank Plona",
+"born": "1985-09-30",
+"birthplace": "Avon, Connecticut, U.S.",
+"stints": [
+{
+"years": "2007\u20132009",
+"from": 2007,
+"to": 2009,
+"team": "Providence (GA)",
+"team_title": "Providence Friars men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2009\u20132010",
+"from": 2009,
+"to": 2010,
+"team": "Arkansas\u2013Fort Smith (assistant)",
+"team_title": "Arkansas\u2013Fort Smith Lions men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2010\u20132011",
+"from": 2010,
+"to": 2011,
+"team": "Indian Hills CC (assistant)",
+"team_title": "Indian Hills Warriors basketball",
+"role": "assistant",
+"interim": false,
+"level": "juco"
+},
+{
+"years": "2011\u20132015",
+"from": 2011,
+"to": 2015,
+"team": "South Plains JC (assistant)",
+"team_title": "South Plains Texans basketball",
+"role": "assistant",
+"interim": false,
+"level": "juco"
+},
+{
+"years": "2015\u20132023",
+"from": 2015,
+"to": 2023,
+"team": "Indian Hills CC",
+"team_title": null,
+"role": "head",
+"interim": false,
+"level": "juco"
+},
+{
+"years": "2023\u20132024",
+"from": 2023,
+"to": 2024,
+"team": "Western Kentucky (assistant)",
+"team_title": "Western Kentucky Hilltoppers basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2024\u2013present",
+"from": 2024,
+"to": 2027,
+"team": "Western Kentucky",
+"team_title": null,
+"role": "head",
+"interim": false
+}
+],
+"playing": [],
+"source_url": "https://en.wikipedia.org/wiki/Hank_Plona"
 },
 "Nelson Norgren": {
 "name": "Nelson Norgren",
@@ -113198,63 +114059,63 @@
 "birthplace": "Saint Paul, Minnesota, U.S.",
 "stints": [
 {
-"years": "1989&ndash;1990",
+"years": "1989\u20131990",
 "from": 1989,
-"to": 1989,
+"to": 1990,
 "team": "La Crosse Catbirds (assistant)",
 "team_title": "La Crosse Catbirds",
 "role": "assistant",
 "interim": false
 },
 {
-"years": "1990&ndash;1993",
+"years": "1990\u20131993",
 "from": 1990,
-"to": 1990,
+"to": 1993,
 "team": "Sioux Falls Skyforce",
 "team_title": "Sioux Falls Skyforce",
 "role": "head",
 "interim": false
 },
 {
-"years": "1994&ndash;2001",
+"years": "1994\u20132001",
 "from": 1994,
-"to": 1994,
+"to": 2001,
 "team": "Creighton (assistant)",
 "team_title": "Creighton Bluejays men's basketball",
 "role": "assistant",
 "interim": false
 },
 {
-"years": "2001&ndash;2005",
+"years": "2001\u20132005",
 "from": 2001,
-"to": 2001,
+"to": 2005,
 "team": "Nebraska\u2013Omaha",
 "team_title": "Nebraska-Omaha Mavericks men's basketball",
 "role": "head",
 "interim": false
 },
 {
-"years": "2005&ndash;2007",
+"years": "2005\u20132007",
 "from": 2005,
-"to": 2005,
+"to": 2007,
 "team": "Creighton (assistant)",
 "team_title": null,
 "role": "assistant",
 "interim": false
 },
 {
-"years": "2007&ndash;2010",
+"years": "2007\u20132010",
 "from": 2007,
-"to": 2007,
+"to": 2010,
 "team": "Indiana State",
 "team_title": "Indiana State Sycamores men's basketball",
 "role": "head",
 "interim": false
 },
 {
-"years": "2010&ndash;present",
+"years": "2010\u2013present",
 "from": 2010,
-"to": 2010,
+"to": 2027,
 "team": "Oregon (assistant)",
 "team_title": "Oregon Ducks men's basketball",
 "role": "assistant",
@@ -115996,6 +116857,69 @@
 "playing": [],
 "source_url": "https://en.wikipedia.org/wiki/Buck_Read"
 },
+"Bill Perigo": {
+"name": "William Perigo",
+"resolved_title": "William Perigo",
+"born": "1911-09-17",
+"birthplace": "Lebanon, Indiana, U.S.",
+"stints": [
+{
+"years": "1934\u20131936",
+"from": 1934,
+"to": 1936,
+"team": "Markleville HS",
+"team_title": null,
+"role": "head",
+"interim": false,
+"level": "high_school"
+},
+{
+"years": "1936\u20131949",
+"from": 1936,
+"to": 1949,
+"team": "Benton Harbor HS",
+"team_title": "Benton Harbor High School",
+"role": "head",
+"interim": false,
+"level": "high_school"
+},
+{
+"years": "1949\u20131952",
+"from": 1949,
+"to": 1952,
+"team": "Western Michigan",
+"team_title": "Western Michigan Broncos men's basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "1952\u20131960",
+"from": 1952,
+"to": 1960,
+"team": "Michigan",
+"team_title": "Michigan Wolverines men's basketball",
+"role": "head",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "1934\u20131936",
+"from": 1934,
+"to": 1936,
+"team": "Indianapolis Kautskys",
+"team_title": "Indianapolis Kautskys"
+},
+{
+"years": "1937\u20131939",
+"from": 1937,
+"to": 1939,
+"team": "Whiting/Hammond Ciesar All-Americans",
+"team_title": "Whiting Ciesar All-Americans"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/William_Perigo"
+},
 "Don Boven": {
 "name": "Don Boven",
 "resolved_title": "Don Boven",
@@ -116361,6 +117285,104 @@
 }
 ],
 "source_url": "https://en.wikipedia.org/wiki/Dwayne_Stephens"
+},
+"Kahil Fennell": {
+"name": "Kahil Fennell",
+"resolved_title": "Kahil Fennell",
+"born": "1982-07-27",
+"birthplace": null,
+"stints": [
+{
+"years": "2014\u20132015",
+"from": 2014,
+"to": 2015,
+"team": "Alameda HS (assistant)",
+"team_title": "Alameda High School",
+"role": "assistant",
+"interim": false,
+"level": "high_school"
+},
+{
+"years": "2015\u20132016",
+"from": 2015,
+"to": 2016,
+"team": "UT Permian Basin (assistant)",
+"team_title": "University of Texas Permian Basin",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2016\u20132017",
+"from": 2016,
+"to": 2017,
+"team": "UT Permian Basin (associate HC)",
+"team_title": null,
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2017\u20132018",
+"from": 2017,
+"to": 2018,
+"team": "Portland State (assistant)",
+"team_title": "Portland State Vikings men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2021\u20132022",
+"from": 2021,
+"to": 2022,
+"team": "Louisville (assistant)",
+"team_title": "Louisville Cardinals men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2022\u20132024",
+"from": 2022,
+"to": 2024,
+"team": "BYU (assistant)",
+"team_title": "BYU Cougars men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2024\u20132026",
+"from": 2024,
+"to": 2026,
+"team": "UTRGV",
+"team_title": "UT Rio Grande Valley Vaqueros men's basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "2026\u2013present",
+"from": 2026,
+"to": 2027,
+"team": "Western Michigan",
+"team_title": "Western Michigan Broncos men's basketball",
+"role": "head",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "\u2013",
+"from": null,
+"to": null,
+"team": "Penn State New Kensington",
+"team_title": "Penn State New Kensington"
+},
+{
+"years": "\u2013",
+"from": null,
+"to": null,
+"team": "Redlands",
+"team_title": "University of Redlands"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Kahil_Fennell"
 },
 "Dave Buss": {
 "name": "Dave Buss",
@@ -118605,7 +119627,7 @@
 ],
 "source_url": "https://en.wikipedia.org/wiki/Dru_Joyce_III"
 },
-"Bill White (basketball coach)": {
+"Bill White (basketball, born 1936)": {
 "name": "Bill White",
 "resolved_title": "Bill White (basketball, born 1936)",
 "born": "1936-10-21",
@@ -118878,6 +119900,80 @@
 }
 ],
 "source_url": "https://en.wikipedia.org/wiki/Dick_Acres"
+},
+"Ted Owens (basketball)": {
+"name": "Ted Owens",
+"resolved_title": "Ted Owens (basketball)",
+"born": "1929-07-16",
+"birthplace": "Hollis, Oklahoma, U.S.",
+"stints": [
+{
+"years": "1956\u20131960",
+"from": 1956,
+"to": 1960,
+"team": "Cameron Junior College",
+"team_title": "Cameron University",
+"role": "head",
+"interim": false,
+"level": "juco"
+},
+{
+"years": "1960\u20131964",
+"from": 1960,
+"to": 1964,
+"team": "Kansas (assistant)",
+"team_title": "Kansas Jayhawks men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1964\u20131983",
+"from": 1964,
+"to": 1983,
+"team": "Kansas",
+"team_title": "Kansas Jayhawks men's basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "1985\u20131987",
+"from": 1985,
+"to": 1987,
+"team": "Oral Roberts",
+"team_title": "Oral Roberts Golden Eagles men's basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "1989\u20131990",
+"from": 1989,
+"to": 1990,
+"team": "Maccabi Tel Aviv",
+"team_title": "Maccabi Tel Aviv B.C.",
+"role": "head",
+"interim": false
+},
+{
+"years": "1990\u20131995",
+"from": 1990,
+"to": 1995,
+"team": "Metro Christian Academy HS",
+"team_title": null,
+"role": "head",
+"interim": false,
+"level": "high_school"
+}
+],
+"playing": [
+{
+"years": "1948\u20131951",
+"from": 1948,
+"to": 1951,
+"team": "Oklahoma",
+"team_title": "Oklahoma Sooners men's basketball"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Ted_Owens_(basketball)"
 },
 "Scott Sutton": {
 "name": "Scott Sutton",
@@ -121128,159 +122224,6 @@
 ],
 "playing": [],
 "source_url": "https://en.wikipedia.org/wiki/Mike_Garland"
-},
-"Dennis Felton": {
-"name": "Dennis Felton",
-"resolved_title": "Dennis Felton",
-"born": "1963-06-21",
-"birthplace": "Tokyo, Japan",
-"stints": [
-{
-"years": "1984",
-"from": 1984,
-"to": 1984,
-"team": "Oxon Hill HS (assistant)",
-"team_title": "Oxon Hill High School",
-"role": "assistant",
-"interim": false,
-"level": "high_school"
-},
-{
-"years": "1985\u20131986",
-"from": 1985,
-"to": 1986,
-"team": "Charles County CC (assistant)",
-"team_title": "College of Southern Maryland",
-"role": "assistant",
-"interim": false,
-"level": "juco"
-},
-{
-"years": "1986\u20131990",
-"from": 1986,
-"to": 1990,
-"team": "Delaware (assistant)",
-"team_title": "Delaware Fightin' Blue Hens men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1990\u20131991",
-"from": 1990,
-"to": 1991,
-"team": "Tulane (assistant)",
-"team_title": "Tulane Green Wave men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1991\u20131992",
-"from": 1991,
-"to": 1992,
-"team": "Saint Joseph's (assistant)",
-"team_title": "Saint Joseph's Hawks men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1992\u20131994",
-"from": 1992,
-"to": 1994,
-"team": "Providence (assistant)",
-"team_title": "Providence Friars men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1994\u20131998",
-"from": 1994,
-"to": 1998,
-"team": "Clemson (assistant)",
-"team_title": "Clemson Tigers men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1998\u20132003",
-"from": 1998,
-"to": 2003,
-"team": "Western Kentucky",
-"team_title": "Western Kentucky Hilltoppers men's basketball",
-"role": "head",
-"interim": false
-},
-{
-"years": "2003\u20132009",
-"from": 2003,
-"to": 2009,
-"team": "Georgia",
-"team_title": "Georgia Bulldogs men's basketball",
-"role": "head",
-"interim": false
-},
-{
-"years": "2014\u20132017",
-"from": 2014,
-"to": 2017,
-"team": "Tulsa (assistant)",
-"team_title": "Tulsa Golden Hurricane men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2017\u20132019",
-"from": 2017,
-"to": 2019,
-"team": "Cleveland State",
-"team_title": "Cleveland State Vikings men's basketball",
-"role": "head",
-"interim": false
-},
-{
-"years": "2019\u20132021",
-"from": 2019,
-"to": 2021,
-"team": "Fordham (assistant)",
-"team_title": "Fordham Rams men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2021\u20132023",
-"from": 2021,
-"to": 2023,
-"team": "George Mason (associate HC)",
-"team_title": "George Mason Patriots men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2023\u20132026",
-"from": 2023,
-"to": 2026,
-"team": "Providence (assistant)",
-"team_title": "Providence Friars men's basketball",
-"role": "assistant",
-"interim": false
-}
-],
-"playing": [
-{
-"years": "1981\u20131983",
-"from": 1981,
-"to": 1983,
-"team": "Prince George's CC",
-"team_title": "Prince George's Community College"
-},
-{
-"years": "1983\u20131985",
-"from": 1983,
-"to": 1985,
-"team": "Howard",
-"team_title": "Howard Bison basketball"
-}
-],
-"source_url": "https://en.wikipedia.org/wiki/Dennis_Felton"
 },
 "Daniyal Robinson": {
 "name": "Daniyal Robinson",
@@ -123568,96 +124511,6 @@
 }
 ],
 "source_url": "https://en.wikipedia.org/wiki/James_A._Brown"
-},
-"Matt Kilcullen": {
-"name": "Matt Kilcullen",
-"resolved_title": "Matt Kilcullen",
-"born": "1954-10-31",
-"birthplace": null,
-"stints": [
-{
-"years": "1978\u20131979",
-"from": 1978,
-"to": 1979,
-"team": "Delaware Valley (asst.)",
-"team_title": "Delaware Valley College",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1979\u20131982",
-"from": 1979,
-"to": 1982,
-"team": "Castleton State",
-"team_title": "Castleton State College",
-"role": "head",
-"interim": false
-},
-{
-"years": "1982\u20131985",
-"from": 1982,
-"to": 1985,
-"team": "Siena (asst.)",
-"team_title": "Siena Saints men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1985\u20131991",
-"from": 1985,
-"to": 1991,
-"team": "Notre Dame (asst.)",
-"team_title": "Notre Dame Fighting Irish men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1991\u20131994",
-"from": 1991,
-"to": 1994,
-"team": "Jacksonville",
-"team_title": "Jacksonville Dolphins men's basketball",
-"role": "head",
-"interim": false
-},
-{
-"years": "1994\u20131998",
-"from": 1994,
-"to": 1998,
-"team": "Western Kentucky",
-"team_title": "Western Kentucky Hilltoppers basketball",
-"role": "head",
-"interim": false
-},
-{
-"years": "1998\u20131999",
-"from": 1998,
-"to": 1999,
-"team": "Manhattan (asst.)",
-"team_title": "Manhattan Jaspers basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1999\u20132009",
-"from": 1999,
-"to": 2009,
-"team": "North Florida",
-"team_title": "North Florida Ospreys men's basketball",
-"role": "head",
-"interim": false
-}
-],
-"playing": [
-{
-"years": "1972\u20131976",
-"from": 1972,
-"to": 1976,
-"team": "Lehman",
-"team_title": "Lehman College"
-}
-],
-"source_url": "https://en.wikipedia.org/wiki/Matt_Kilcullen"
 },
 "Cliff Warren": {
 "name": "Cliff Warren",
@@ -129662,9 +130515,9 @@
 ],
 "playing": [
 {
-"years": "1980&ndash;1984",
+"years": "1980\u20131984",
 "from": 1980,
-"to": 1980,
+"to": 1984,
 "team": "Mississippi State",
 "team_title": "Mississippi State Bulldogs basketball"
 }
@@ -135586,18 +136439,18 @@
 "level": "high_school"
 },
 {
-"years": "1968&ndash;1971",
+"years": "1968\u20131971",
 "from": 1968,
-"to": 1968,
+"to": 1971,
 "team": "Indiana (assistant)",
 "team_title": "Indiana Hoosiers men's basketball",
 "role": "assistant",
 "interim": false
 },
 {
-"years": "1969&ndash;1970, 1971",
+"years": "1969\u20131970, 1971",
 "from": 1969,
-"to": 1969,
+"to": 1970,
 "team": "Indiana (acting)",
 "team_title": null,
 "role": "head",
@@ -135614,9 +136467,9 @@
 "level": "high_school"
 },
 {
-"years": "1974&ndash;1980",
+"years": "1974\u20131980",
 "from": 1974,
-"to": 1974,
+"to": 1980,
 "team": "Indiana Pacers (assistant)",
 "team_title": "Indiana Pacers",
 "role": "assistant",
@@ -159207,6 +160060,457 @@
 "playing": [],
 "source_url": "https://en.wikipedia.org/wiki/Scott_Pera"
 },
+"Scott Cross (basketball coach)": {
+"name": "Scott Cross",
+"resolved_title": "Scott Cross (basketball)",
+"born": "1974-12-03",
+"birthplace": "Garland, Texas, U.S.",
+"stints": [
+{
+"years": "1998\u20132006",
+"from": 1998,
+"to": 2006,
+"team": "Texas\u2013Arlington (assistant)",
+"team_title": "Texas\u2013Arlington Mavericks men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2006\u20132018",
+"from": 2006,
+"to": 2018,
+"team": "Texas\u2013Arlington/UT Arlington",
+"team_title": null,
+"role": "head",
+"interim": false
+},
+{
+"years": "2018\u20132019",
+"from": 2018,
+"to": 2019,
+"team": "TCU (assistant)",
+"team_title": "TCU Horned Frogs men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2019\u20132026",
+"from": 2019,
+"to": 2026,
+"team": "Troy",
+"team_title": "Troy Trojans men's basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "2026\u2013present",
+"from": 2026,
+"to": 2027,
+"team": "Georgia Tech",
+"team_title": "Georgia Tech Yellow Jackets men's basketball",
+"role": "head",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "1994\u20131995",
+"from": 1994,
+"to": 1995,
+"team": "Tyler JC",
+"team_title": "Tyler Junior College"
+},
+{
+"years": "1995\u20131998",
+"from": 1995,
+"to": 1998,
+"team": "Texas\u2013Arlington",
+"team_title": "Texas\u2013Arlington Mavericks men's basketball"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Scott_Cross_(basketball)"
+},
+"Chris Ogden": {
+"name": "Chris Ogden",
+"resolved_title": "Chris Ogden",
+"born": "1980-10-16",
+"birthplace": "Seminole, Texas, U.S.",
+"stints": [
+{
+"years": "2008\u20132015",
+"from": 2008,
+"to": 2015,
+"team": "Texas (assistant)",
+"team_title": "Texas Longhorns men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2015\u20132016",
+"from": 2015,
+"to": 2016,
+"team": "Tennessee (assistant)",
+"team_title": "Tennessee Volunteers basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2016\u20132018",
+"from": 2016,
+"to": 2018,
+"team": "Texas Tech (assistant)",
+"team_title": "Texas Tech Red Raiders basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2018\u20132021",
+"from": 2018,
+"to": 2021,
+"team": "UT Arlington",
+"team_title": "UT Arlington Mavericks men's basketball",
+"role": "head",
+"interim": false
+},
+{
+"years": "2021\u2013present",
+"from": 2021,
+"to": 2027,
+"team": "Texas (General Manager / Assistant Coach)",
+"team_title": null,
+"role": "other",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "1999\u20132003",
+"from": 1999,
+"to": 2003,
+"team": "Texas",
+"team_title": "Texas Longhorns men's basketball"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Chris_Ogden"
+},
+"Greg Young (basketball)": {
+"name": "Greg Young",
+"resolved_title": "Greg Young (basketball)",
+"born": null,
+"birthplace": "Cleburne, Texas",
+"stints": [
+{
+"years": "1986\u20131990",
+"from": 1986,
+"to": 1990,
+"team": "Texas Wesleyan (assistant)",
+"team_title": "Texas Wesleyan University",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1990\u20131991",
+"from": 1990,
+"to": 1991,
+"team": "Cleburne HS (TX) (assistant)",
+"team_title": "Cleburne High School",
+"role": "assistant",
+"interim": false,
+"level": "high_school"
+},
+{
+"years": "1991\u20131994",
+"from": 1991,
+"to": 1994,
+"team": "Eastern New Mexico (assistant)",
+"team_title": "Eastern New Mexico Greyhounds",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "1994\u20131998",
+"from": 1994,
+"to": 1998,
+"team": "Lamar CC",
+"team_title": "Lamar Community College",
+"role": "head",
+"interim": false,
+"level": "juco"
+},
+{
+"years": "1998\u20132000",
+"from": 1998,
+"to": 2000,
+"team": "Hill College",
+"team_title": "Hill College",
+"role": "head",
+"interim": false
+},
+{
+"years": "2000\u20132005",
+"from": 2000,
+"to": 2005,
+"team": "Texas State (assistant)",
+"team_title": "Texas State Bobcats men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2005\u20132009",
+"from": 2005,
+"to": 2009,
+"team": "Jacksonville College",
+"team_title": "Jacksonville College",
+"role": "head",
+"interim": false
+},
+{
+"years": "2009\u20132021",
+"from": 2009,
+"to": 2021,
+"team": "UT Arlington (assistant)",
+"team_title": "UT Arlington Mavericks men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2021\u20132023",
+"from": 2021,
+"to": 2023,
+"team": "UT Arlington",
+"team_title": null,
+"role": "head",
+"interim": false
+},
+{
+"years": "2023\u20132025",
+"from": 2023,
+"to": 2025,
+"team": "Troy (associate)",
+"team_title": "Troy Trojans men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2025\u2013present",
+"from": 2025,
+"to": 2027,
+"team": "Maryland (SATHC)",
+"team_title": "Maryland Terrapins men's basketball",
+"role": "head",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "1983\u20131986",
+"from": 1983,
+"to": 1986,
+"team": "Howard Payne",
+"team_title": "Howard Payne University"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Greg_Young_(basketball)"
+},
+"Royce Johnson (basketball)": {
+"name": "Royce Johnson",
+"resolved_title": "Royce Johnson (basketball)",
+"born": null,
+"birthplace": null,
+"stints": [
+{
+"years": "1995\u20131997",
+"from": 1995,
+"to": 1997,
+"team": "Kimbal HS (assistant)",
+"team_title": "Justin F. Kimball High School",
+"role": "assistant",
+"interim": false,
+"level": "high_school"
+},
+{
+"years": "1998\u20132014",
+"from": 1998,
+"to": 2014,
+"team": "Kimbal HS",
+"team_title": null,
+"role": "head",
+"interim": false,
+"level": "high_school"
+},
+{
+"years": "2018\u20132020",
+"from": 2018,
+"to": 2020,
+"team": "UT Arlington (assistant)",
+"team_title": "UT Arlington Mavericks men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2021\u20132023",
+"from": 2021,
+"to": 2023,
+"team": "UT Arlington (associate head coach)",
+"team_title": null,
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2023",
+"from": 2023,
+"to": 2023,
+"team": "UT Arlington (interim HC)",
+"team_title": null,
+"role": "head",
+"interim": true
+}
+],
+"playing": [
+{
+"years": "1992\u20131993",
+"from": 1992,
+"to": 1993,
+"team": "North Texas",
+"team_title": "North Texas University"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/Royce_Johnson_(basketball)"
+},
+"K. T. Turner": {
+"name": "K. T. Turner",
+"resolved_title": "K. T. Turner",
+"born": "1978-08-23",
+"birthplace": "Manhattan, Kansas, U.S.",
+"stints": [
+{
+"years": "2005\u20132006",
+"from": 2005,
+"to": 2006,
+"team": "Panola (assistant)",
+"team_title": "Panola College",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2006\u20132007",
+"from": 2006,
+"to": 2007,
+"team": "Redlands (assistant)",
+"team_title": "Redlands Community College",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2008\u20132009",
+"from": 2008,
+"to": 2009,
+"team": "Cowley (assistant)",
+"team_title": "Cowley College",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2009\u20132011",
+"from": 2009,
+"to": 2011,
+"team": "Hutchinson Community College (assistant)",
+"team_title": "Hutchinson Community College",
+"role": "assistant",
+"interim": false,
+"level": "juco"
+},
+{
+"years": "2011\u20132012",
+"from": 2011,
+"to": 2012,
+"team": "Texas A&M\u2013Corpus Christi (assistant)",
+"team_title": "Texas A&M\u2013Corpus Christi Islanders men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2012\u20132013",
+"from": 2012,
+"to": 2013,
+"team": "Wichita State (assistant)",
+"team_title": "Wichita State Shockers men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2013\u20132016",
+"from": 2013,
+"to": 2016,
+"team": "SMU (assistant)",
+"team_title": "SMU Mustangs men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2016\u20132020",
+"from": 2016,
+"to": 2020,
+"team": "SMU (associate HC)",
+"team_title": null,
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2020\u20132021",
+"from": 2020,
+"to": 2021,
+"team": "Texas (associate HC)",
+"team_title": "Texas Longhorns men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2021\u20132022",
+"from": 2021,
+"to": 2022,
+"team": "Oklahoma (associate HC)",
+"team_title": "Oklahoma Sooners men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2022\u20132023",
+"from": 2022,
+"to": 2023,
+"team": "Kentucky (assistant)",
+"team_title": "Kentucky Wildcats men's basketball",
+"role": "assistant",
+"interim": false
+},
+{
+"years": "2023\u2013present",
+"from": 2023,
+"to": 2027,
+"team": "UT Arlington",
+"team_title": "UT Arlington Mavericks men's basketball",
+"role": "head",
+"interim": false
+}
+],
+"playing": [
+{
+"years": "1997\u20131999",
+"from": 1997,
+"to": 1999,
+"team": "Hutchinson",
+"team_title": "Hutchinson Blue Dragons"
+},
+{
+"years": "2001\u20132002",
+"from": 2001,
+"to": 2002,
+"team": "Oklahoma City",
+"team_title": "Oklahoma City Stars men's basketball"
+}
+],
+"source_url": "https://en.wikipedia.org/wiki/K._T._Turner"
+},
 "Hop Riopel": {
 "name": "Hop Riopel",
 "resolved_title": "Hop Riopel",
@@ -160456,128 +161760,6 @@
 }
 ],
 "source_url": "https://en.wikipedia.org/wiki/Ron_Shumate"
-},
-"Murray Arnold": {
-"name": "Murray Arnold",
-"resolved_title": "Murray Arnold",
-"born": "1938-03-04",
-"birthplace": "University Park, Maryland, U.S.",
-"stints": [
-{
-"years": "1957\u20131960",
-"from": 1957,
-"to": 1960,
-"team": "DeMatha Catholic HS (assistant)",
-"team_title": "DeMatha Catholic High School",
-"role": "assistant",
-"interim": false,
-"level": "high_school"
-},
-{
-"years": "1960\u20131966",
-"from": 1960,
-"to": 1966,
-"team": "DeLand HS",
-"team_title": "DeLand High School",
-"role": "head",
-"interim": false,
-"level": "high_school"
-},
-{
-"years": "1966\u20131968",
-"from": 1966,
-"to": 1968,
-"team": "Longwood Lyman HS",
-"team_title": null,
-"role": "head",
-"interim": false,
-"level": "high_school"
-},
-{
-"years": "1969\u20131970",
-"from": 1969,
-"to": 1970,
-"team": "Florida State (GA)",
-"team_title": "Florida State Seminoles men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1970\u20131978",
-"from": 1970,
-"to": 1978,
-"team": "Birmingham\u2013Southern",
-"team_title": "Birmingham\u2013Southern College",
-"role": "head",
-"interim": false
-},
-{
-"years": "1978\u20131979",
-"from": 1978,
-"to": 1979,
-"team": "Mississippi State (assistant)",
-"team_title": "Mississippi State Bulldogs men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1979\u20131985",
-"from": 1979,
-"to": 1985,
-"team": "Chattanooga",
-"team_title": "Chattanooga Mocs basketball",
-"role": "head",
-"interim": false
-},
-{
-"years": "1985\u20131986",
-"from": 1985,
-"to": 1986,
-"team": "Chicago Bulls (assistant)",
-"team_title": "Chicago Bulls",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1986\u20131990",
-"from": 1986,
-"to": 1990,
-"team": "Western Kentucky",
-"team_title": "Western Kentucky Hilltoppers basketball",
-"role": "head",
-"interim": false
-},
-{
-"years": "1991\u20131992",
-"from": 1991,
-"to": 1992,
-"team": "Perth Wildcats",
-"team_title": "Perth Wildcats",
-"role": "head",
-"interim": false
-},
-{
-"years": "1993\u20131995",
-"from": 1993,
-"to": 1995,
-"team": "Okaloosa-Walton CC",
-"team_title": "Northwest Florida State College",
-"role": "head",
-"interim": false,
-"level": "juco"
-},
-{
-"years": "1995\u20132000",
-"from": 1995,
-"to": 2000,
-"team": "Stetson",
-"team_title": "Stetson Hatters men's basketball",
-"role": "head",
-"interim": false
-}
-],
-"playing": [],
-"source_url": "https://en.wikipedia.org/wiki/Murray_Arnold"
 },
 "Henry Dickerson": {
 "name": "Henry Dickerson",
@@ -165488,94 +166670,6 @@
 ],
 "playing": [],
 "source_url": "https://en.wikipedia.org/wiki/James_Green_(basketball)"
-},
-"Ray Harper (basketball)": {
-"name": "Ray Harper",
-"resolved_title": "Ray Harper (basketball)",
-"born": "1961-10-11",
-"birthplace": "Bremen, Kentucky, U.S.",
-"stints": [
-{
-"years": "1985\u20131989",
-"from": 1985,
-"to": 1989,
-"team": "Kentucky Wesleyan (assistant)",
-"team_title": "Kentucky Wesleyan Panthers men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1989\u20131996",
-"from": 1989,
-"to": 1996,
-"team": "Kentucky Wesleyan (assoc. HC)",
-"team_title": null,
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1996\u20132005",
-"from": 1996,
-"to": 2005,
-"team": "Kentucky Wesleyan",
-"team_title": null,
-"role": "head",
-"interim": false
-},
-{
-"years": "2005\u20132008",
-"from": 2005,
-"to": 2008,
-"team": "Oklahoma City",
-"team_title": "Oklahoma City Stars men's basketball",
-"role": "head",
-"interim": false
-},
-{
-"years": "2009\u20132012",
-"from": 2009,
-"to": 2012,
-"team": "Western Kentucky (assistant)",
-"team_title": "Western Kentucky Hilltoppers basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2012\u20132016",
-"from": 2012,
-"to": 2016,
-"team": "Western Kentucky",
-"team_title": null,
-"role": "head",
-"interim": false
-},
-{
-"years": "2016\u2013present",
-"from": 2016,
-"to": 2027,
-"team": "Jacksonville State",
-"team_title": "Jacksonville State Gamecocks men's basketball",
-"role": "head",
-"interim": false
-}
-],
-"playing": [
-{
-"years": "1980\u20131982",
-"from": 1980,
-"to": 1982,
-"team": "Texas",
-"team_title": "Texas Longhorns men's basketball"
-},
-{
-"years": "1983\u20131985",
-"from": 1983,
-"to": 1985,
-"team": "Kentucky Wesleyan",
-"team_title": "Kentucky Wesleyan Panthers men's basketball"
-}
-],
-"source_url": "https://en.wikipedia.org/wiki/Ray_Harper_(basketball)"
 },
 "Ray B. Thomas": {
 "name": "Ray B. Thomas",
@@ -179816,9 +180910,9 @@
 "birthplace": "Queens, New York, U.S.",
 "stints": [
 {
-"years": "1979&ndash;1982",
+"years": "1979\u20131982",
 "from": 1979,
-"to": 1979,
+"to": 1982,
 "team": "Hofstra (asst)",
 "team_title": "Hofstra University",
 "role": "assistant",
@@ -180166,34 +181260,6 @@
 }
 ],
 "source_url": "https://en.wikipedia.org/wiki/Glenn_Braica"
-},
-"Jack Prenderville": {
-"name": "John M. Prenderville",
-"resolved_title": "John M. Prenderville",
-"born": "1933-08-05",
-"birthplace": null,
-"stints": [
-{
-"years": "1963\u20131973 1973\u20131975",
-"from": 1963,
-"to": 1973,
-"team": "St. Francis Prep (NY) St. Francis (NY)",
-"team_title": "St. Francis Preparatory School",
-"role": "head",
-"interim": false,
-"level": "high_school"
-}
-],
-"playing": [
-{
-"years": "1950\u20131953 1955\u20131956",
-"from": 1950,
-"to": 1953,
-"team": "St. Francis (NY) St. Francis (NY)",
-"team_title": "St. Francis Terriers men's basketball"
-}
-],
-"source_url": "https://en.wikipedia.org/wiki/John_M._Prenderville"
 },
 "Jack Phelan (basketball, born 1954)": {
 "name": "Jack Phelan",
@@ -181941,7 +183007,7 @@
 "interim": false
 },
 {
-"years": "1915&ndash;?",
+"years": "1915\u2013?",
 "from": 1915,
 "to": 1915,
 "team": "Birmingham A. C.",
@@ -182933,34 +183999,6 @@
 ],
 "source_url": "https://en.wikipedia.org/wiki/Andrew_Wilson_(basketball)"
 },
-"Bill White (basketball, born 1936)": {
-"name": "Bill White",
-"resolved_title": "Bill White (basketball, born 1936)",
-"born": "1936-10-21",
-"birthplace": null,
-"stints": [
-{
-"years": "1965\u20131969",
-"from": 1965,
-"to": 1969,
-"team": "Oral Roberts",
-"team_title": "Oral Roberts Golden Eagles men's basketball",
-"role": "head",
-"interim": false
-},
-{
-"years": "1976\u20131982",
-"from": 1976,
-"to": 1982,
-"team": "Pan American",
-"team_title": "Texas\u2013Rio Grande Valley Vaqueros men's basketball",
-"role": "head",
-"interim": false
-}
-],
-"playing": [],
-"source_url": "https://en.wikipedia.org/wiki/Bill_White_(basketball,_born_1936)"
-},
 "Tom Schuberth": {
 "name": "Tom Schuberth",
 "resolved_title": "Tom Schuberth",
@@ -183383,104 +184421,6 @@
 ],
 "playing": [],
 "source_url": "https://en.wikipedia.org/wiki/Jai_Steadman"
-},
-"Kahil Fennell": {
-"name": "Kahil Fennell",
-"resolved_title": "Kahil Fennell",
-"born": "1982-07-27",
-"birthplace": null,
-"stints": [
-{
-"years": "2014\u20132015",
-"from": 2014,
-"to": 2015,
-"team": "Alameda HS (assistant)",
-"team_title": "Alameda High School",
-"role": "assistant",
-"interim": false,
-"level": "high_school"
-},
-{
-"years": "2015\u20132016",
-"from": 2015,
-"to": 2016,
-"team": "UT Permian Basin (assistant)",
-"team_title": "University of Texas Permian Basin",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2016\u20132017",
-"from": 2016,
-"to": 2017,
-"team": "UT Permian Basin (associate HC)",
-"team_title": null,
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2017\u20132018",
-"from": 2017,
-"to": 2018,
-"team": "Portland State (assistant)",
-"team_title": "Portland State Vikings men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2021\u20132022",
-"from": 2021,
-"to": 2022,
-"team": "Louisville (assistant)",
-"team_title": "Louisville Cardinals men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2022\u20132024",
-"from": 2022,
-"to": 2024,
-"team": "BYU (assistant)",
-"team_title": "BYU Cougars men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2024\u20132026",
-"from": 2024,
-"to": 2026,
-"team": "UTRGV",
-"team_title": "UT Rio Grande Valley Vaqueros men's basketball",
-"role": "head",
-"interim": false
-},
-{
-"years": "2026\u2013present",
-"from": 2026,
-"to": 2027,
-"team": "Western Michigan",
-"team_title": "Western Michigan Broncos men's basketball",
-"role": "head",
-"interim": false
-}
-],
-"playing": [
-{
-"years": "\u2013",
-"from": null,
-"to": null,
-"team": "Penn State New Kensington",
-"team_title": "Penn State New Kensington"
-},
-{
-"years": "\u2013",
-"from": null,
-"to": null,
-"team": "Redlands",
-"team_title": "University of Redlands"
-}
-],
-"source_url": "https://en.wikipedia.org/wiki/Kahil_Fennell"
 },
 "Sam Little (basketball)": {
 "name": "Sam Little",
@@ -190996,56 +191936,6 @@
 ],
 "source_url": "https://en.wikipedia.org/wiki/David_Carter_(basketball)"
 },
-"Dan Muller (basketball)": {
-"name": "Dan Muller",
-"resolved_title": "Dan Muller (basketball)",
-"born": "1976-02-21",
-"birthplace": "Lafayette, Indiana, U.S.",
-"stints": [
-{
-"years": "2001\u20132012",
-"from": 2001,
-"to": 2012,
-"team": "Vanderbilt (assistant)",
-"team_title": "Vanderbilt Commodores men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2012\u20132022",
-"from": 2012,
-"to": 2022,
-"team": "Illinois State",
-"team_title": "Illinois State Redbirds men's basketball",
-"role": "head",
-"interim": false
-}
-],
-"playing": [
-{
-"years": "1994\u20131998",
-"from": 1994,
-"to": 1998,
-"team": "Illinois State",
-"team_title": "Illinois State Redbirds men's basketball"
-},
-{
-"years": "1999",
-"from": 1999,
-"to": 1999,
-"team": "Team La Rioja Andino",
-"team_title": null
-},
-{
-"years": "2000",
-"from": 2000,
-"to": 2000,
-"team": "Siemens Ghent",
-"team_title": "Optima Gent"
-}
-],
-"source_url": "https://en.wikipedia.org/wiki/Dan_Muller_(basketball)"
-},
 "Chris Mudge": {
 "name": "Chris Mudge",
 "resolved_title": "Chris Mudge",
@@ -196399,322 +197289,6 @@
 }
 ],
 "source_url": "https://en.wikipedia.org/wiki/Joe_Crispin"
-},
-"Chris Ogden": {
-"name": "Chris Ogden",
-"resolved_title": "Chris Ogden",
-"born": "1980-10-16",
-"birthplace": "Seminole, Texas, U.S.",
-"stints": [
-{
-"years": "2008\u20132015",
-"from": 2008,
-"to": 2015,
-"team": "Texas (assistant)",
-"team_title": "Texas Longhorns men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2015\u20132016",
-"from": 2015,
-"to": 2016,
-"team": "Tennessee (assistant)",
-"team_title": "Tennessee Volunteers basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2016\u20132018",
-"from": 2016,
-"to": 2018,
-"team": "Texas Tech (assistant)",
-"team_title": "Texas Tech Red Raiders basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2018\u20132021",
-"from": 2018,
-"to": 2021,
-"team": "UT Arlington",
-"team_title": "UT Arlington Mavericks men's basketball",
-"role": "head",
-"interim": false
-},
-{
-"years": "2021\u2013present",
-"from": 2021,
-"to": 2027,
-"team": "Texas (General Manager / Assistant Coach)",
-"team_title": null,
-"role": "other",
-"interim": false
-}
-],
-"playing": [
-{
-"years": "1999\u20132003",
-"from": 1999,
-"to": 2003,
-"team": "Texas",
-"team_title": "Texas Longhorns men's basketball"
-}
-],
-"source_url": "https://en.wikipedia.org/wiki/Chris_Ogden"
-},
-"Greg Young (basketball)": {
-"name": "Greg Young",
-"resolved_title": "Greg Young (basketball)",
-"born": null,
-"birthplace": "Cleburne, Texas",
-"stints": [
-{
-"years": "1986\u20131990",
-"from": 1986,
-"to": 1990,
-"team": "Texas Wesleyan (assistant)",
-"team_title": "Texas Wesleyan University",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1990\u20131991",
-"from": 1990,
-"to": 1991,
-"team": "Cleburne HS (TX) (assistant)",
-"team_title": "Cleburne High School",
-"role": "assistant",
-"interim": false,
-"level": "high_school"
-},
-{
-"years": "1991\u20131994",
-"from": 1991,
-"to": 1994,
-"team": "Eastern New Mexico (assistant)",
-"team_title": "Eastern New Mexico Greyhounds",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1994\u20131998",
-"from": 1994,
-"to": 1998,
-"team": "Lamar CC",
-"team_title": "Lamar Community College",
-"role": "head",
-"interim": false,
-"level": "juco"
-},
-{
-"years": "1998\u20132000",
-"from": 1998,
-"to": 2000,
-"team": "Hill College",
-"team_title": "Hill College",
-"role": "head",
-"interim": false
-},
-{
-"years": "2000\u20132005",
-"from": 2000,
-"to": 2005,
-"team": "Texas State (assistant)",
-"team_title": "Texas State Bobcats men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2005\u20132009",
-"from": 2005,
-"to": 2009,
-"team": "Jacksonville College",
-"team_title": "Jacksonville College",
-"role": "head",
-"interim": false
-},
-{
-"years": "2009\u20132021",
-"from": 2009,
-"to": 2021,
-"team": "UT Arlington (assistant)",
-"team_title": "UT Arlington Mavericks men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2021\u20132023",
-"from": 2021,
-"to": 2023,
-"team": "UT Arlington",
-"team_title": null,
-"role": "head",
-"interim": false
-},
-{
-"years": "2023\u20132025",
-"from": 2023,
-"to": 2025,
-"team": "Troy (associate)",
-"team_title": "Troy Trojans men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2025\u2013present",
-"from": 2025,
-"to": 2027,
-"team": "Maryland (SATHC)",
-"team_title": "Maryland Terrapins men's basketball",
-"role": "head",
-"interim": false
-}
-],
-"playing": [
-{
-"years": "1983\u20131986",
-"from": 1983,
-"to": 1986,
-"team": "Howard Payne",
-"team_title": "Howard Payne University"
-}
-],
-"source_url": "https://en.wikipedia.org/wiki/Greg_Young_(basketball)"
-},
-"K. T. Turner": {
-"name": "K. T. Turner",
-"resolved_title": "K. T. Turner",
-"born": "1978-08-23",
-"birthplace": "Manhattan, Kansas, U.S.",
-"stints": [
-{
-"years": "2005\u20132006",
-"from": 2005,
-"to": 2006,
-"team": "Panola (assistant)",
-"team_title": "Panola College",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2006\u20132007",
-"from": 2006,
-"to": 2007,
-"team": "Redlands (assistant)",
-"team_title": "Redlands Community College",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2008\u20132009",
-"from": 2008,
-"to": 2009,
-"team": "Cowley (assistant)",
-"team_title": "Cowley College",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2009\u20132011",
-"from": 2009,
-"to": 2011,
-"team": "Hutchinson Community College (assistant)",
-"team_title": "Hutchinson Community College",
-"role": "assistant",
-"interim": false,
-"level": "juco"
-},
-{
-"years": "2011\u20132012",
-"from": 2011,
-"to": 2012,
-"team": "Texas A&M\u2013Corpus Christi (assistant)",
-"team_title": "Texas A&M\u2013Corpus Christi Islanders men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2012\u20132013",
-"from": 2012,
-"to": 2013,
-"team": "Wichita State (assistant)",
-"team_title": "Wichita State Shockers men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2013\u20132016",
-"from": 2013,
-"to": 2016,
-"team": "SMU (assistant)",
-"team_title": "SMU Mustangs men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2016\u20132020",
-"from": 2016,
-"to": 2020,
-"team": "SMU (associate HC)",
-"team_title": null,
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2020\u20132021",
-"from": 2020,
-"to": 2021,
-"team": "Texas (associate HC)",
-"team_title": "Texas Longhorns men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2021\u20132022",
-"from": 2021,
-"to": 2022,
-"team": "Oklahoma (associate HC)",
-"team_title": "Oklahoma Sooners men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2022\u20132023",
-"from": 2022,
-"to": 2023,
-"team": "Kentucky (assistant)",
-"team_title": "Kentucky Wildcats men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "2023\u2013present",
-"from": 2023,
-"to": 2027,
-"team": "UT Arlington",
-"team_title": "UT Arlington Mavericks men's basketball",
-"role": "head",
-"interim": false
-}
-],
-"playing": [
-{
-"years": "1997\u20131999",
-"from": 1997,
-"to": 1999,
-"team": "Hutchinson",
-"team_title": "Hutchinson Blue Dragons"
-},
-{
-"years": "2001\u20132002",
-"from": 2001,
-"to": 2002,
-"team": "Oklahoma City",
-"team_title": "Oklahoma City Stars men's basketball"
-}
-],
-"source_url": "https://en.wikipedia.org/wiki/K._T._Turner"
 },
 "Kerry Keating": {
 "name": "Kerry Keating",
@@ -204625,124 +205199,6 @@
 "source_url": "https://en.wikipedia.org/wiki/James_L._Zink",
 "resolved_by_name": true
 },
-"Frank Hedden": {
-"name": "Frank Hedden",
-"resolved_title": "Frank Hedden",
-"born": "1904-08-18",
-"birthplace": "Worthington, Indiana, U.S.",
-"stints": [
-{
-"years": "1932\u20131941",
-"from": 1932,
-"to": 1941,
-"team": "Butler (freshmen)",
-"team_title": "Butler Bulldogs football",
-"role": "head",
-"interim": false
-},
-{
-"years": "1942\u20131945",
-"from": 1942,
-"to": 1945,
-"team": "Butler",
-"team_title": null,
-"role": "head",
-"interim": false
-},
-{
-"years": "1947\u20131948",
-"from": 1947,
-"to": 1948,
-"team": "Anderson (IN)",
-"team_title": "Anderson Ravens football",
-"role": "head",
-"interim": false
-},
-{
-"years": "1949\u20131964",
-"from": 1949,
-"to": 1964,
-"team": "Butler (freshmen)",
-"team_title": null,
-"role": "head",
-"interim": false
-},
-{
-"years": "1936\u20131942",
-"from": 1936,
-"to": 1942,
-"team": "Butler (assistant)",
-"team_title": "Butler Bulldogs men's basketball",
-"role": "assistant",
-"interim": false
-},
-{
-"years": "1942\u20131945",
-"from": 1942,
-"to": 1945,
-"team": "Butler",
-"team_title": null,
-"role": "head",
-"interim": false
-},
-{
-"years": "1946\u20131949",
-"from": 1946,
-"to": 1949,
-"team": "Anderson (IN)",
-"team_title": "Anderson Ravens basketball",
-"role": "head",
-"interim": false
-},
-{
-"years": "1945",
-"from": 1945,
-"to": 1945,
-"team": "Butler",
-"team_title": "Butler Bulldogs baseball",
-"role": "head",
-"interim": false
-},
-{
-"years": "1948",
-"from": 1948,
-"to": 1948,
-"team": "Anderson (IN)",
-"team_title": "Anderson Ravens baseball",
-"role": "head",
-"interim": false
-},
-{
-"years": "1932\u20131942",
-"from": 1932,
-"to": 1942,
-"team": "Butler (freshmen)",
-"team_title": "Butler Bulldogs track and field",
-"role": "head",
-"interim": false
-},
-{
-"years": "1946\u20131949",
-"from": 1946,
-"to": 1949,
-"team": "Anderson (IN)",
-"team_title": "Anderson Ravens",
-"role": "head",
-"interim": false
-}
-],
-"playing": [
-{
-"years": "1929",
-"from": 1929,
-"to": 1929,
-"team": "Butler",
-"team_title": "Butler Bulldogs football"
-}
-],
-"source_url": "https://en.wikipedia.org/wiki/Frank_Hedden",
-"resolved_by_name": true
-},
 "Carl C. Taylor": {
 "name": "Carl Taylor",
 "resolved_title": "Carl C. Taylor",
@@ -208963,27 +209419,27 @@
 "birthplace": null,
 "stints": [
 {
-"years": "1992&ndash;1993",
+"years": "1992\u20131993",
 "from": 1992,
-"to": 1992,
+"to": 1993,
 "team": "Kentucky (Asst. Strgth & Cond.)",
 "team_title": "Kentucky Wildcats men's basketball",
 "role": "assistant",
 "interim": false
 },
 {
-"years": "1993&ndash;1997",
+"years": "1993\u20131997",
 "from": 1993,
-"to": 1993,
+"to": 1997,
 "team": "Kentucky (Asst.)",
 "team_title": "Kentucky Wildcats men's basketball",
 "role": "assistant",
 "interim": false
 },
 {
-"years": "1997&ndash;1999",
+"years": "1997\u20131999",
 "from": 1997,
-"to": 1997,
+"to": 1999,
 "team": "Texas\u2013Pan American",
 "team_title": "Texas\u2013Pan American Broncs men's basketball",
 "role": "head",
@@ -209009,18 +209465,18 @@
 "interim": false
 },
 {
-"years": "2005&ndash;2010",
+"years": "2005\u20132010",
 "from": 2005,
-"to": 2005,
+"to": 2010,
 "team": "La Lumiere School",
 "team_title": "La Lumiere School",
 "role": "head",
 "interim": false
 },
 {
-"years": "2015&ndash;2018",
+"years": "2015\u20132018",
 "from": 2015,
-"to": 2015,
+"to": 2018,
 "team": "Clay HS",
 "team_title": "Clay High School (Indiana)",
 "role": "head",
@@ -209030,21 +209486,21 @@
 ],
 "playing": [
 {
-"years": "1984&ndash;1986",
+"years": "1984\u20131986",
 "from": 1984,
-"to": 1984,
+"to": 1986,
 "team": "Indiana",
 "team_title": "Indiana Hoosiers men's basketball"
 },
 {
-"years": "1986&ndash;1988",
+"years": "1986\u20131988",
 "from": 1986,
-"to": 1986,
+"to": 1988,
 "team": "Providence",
 "team_title": "Providence Friars men's basketball"
 },
 {
-"years": "?&ndash;1991",
+"years": "?\u20131991",
 "from": 1991,
 "to": 1991,
 "team": "Erie Wave",
