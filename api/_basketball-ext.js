@@ -2,7 +2,7 @@
 // ~140 more stats (shot profile, tracking, hustle, matchups, fouls, clutch, consistency, win
 // probability...) and the breakdown panels under the card (shot menu, shot splits, touches,
 // passing network, defensive play types, clutch, splits, on/off four factors, turnover mix,
-// Handle Score, Dunk Score, position estimate).
+// Handle Score, Dunk Score, RAPM breakdown, position estimate).
 //
 // WHERE THEY COME FROM. Not from savant-api/basketball/v1: the additions ship beside the archive,
 // in the page's own public/savant-ext/ (pipeline/basketball/ext_files.py), and the connector reads
@@ -41,6 +41,11 @@ export const NOTE_TEXT = {
   not_tracked: "not in Synergy's isolation table this season (the NBA's tracking leaves him out of it), so there is no number",
 }
 export const NEUTRAL_TEXT = 'A context stat with no better direction: it describes how offenses treat him, not how well he defends.'
+// A stat with its own 90% range (metrics[].band, RAPM): half its width -> what a tool returns beside the value.
+export const rangeOf = (v, half) => (miss(v) || miss(half) ? null : { plus_minus: half, low: +(v - half).toFixed(2), high: +(v + half).toFixed(2) })
+export const rangeText = (r) => (r ? ` ±${r.plus_minus.toFixed(1)}` : '')
+export const RANGE_SHORT = '± = the 90% range for his true value.'   // a profile's, which has a length to keep (B207)
+export const RANGE_NOTE = '± (range_90) is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different.'
 // Finished seasons' withheld maps ({season: {key: reason}}); the live season's is in its own file.
 export const loadExtWithheld = () => soft('withheld.json')
 // Why an addition has no value for anyone in a season (pipeline/basketball/ext_files.withheld).
@@ -101,7 +106,7 @@ function pctOf(v, sorted, lower) {
   return Math.max(1, Math.min(99, Math.round(lower ? 100 - pct : pct)))
 }
 
-// season file + core season file + window -> Map(id -> { key: [value, league pct, position pct, sample] })
+// season file + core season file + window -> Map(id -> { key: [value, league pct, position pct, sample, note?, range half-width?] })
 const ranked = new WeakMap()
 export function extCells(extFile, seasonFile, window, metrics) {
   if (!extFile || !seasonFile) return null
@@ -115,6 +120,7 @@ export function extCells(extFile, seasonFile, window, metrics) {
   for (const m of metrics) {
     const i = idx.get(m.key)
     if (i == null) continue
+    const bi = m.band ? idx.get(m.band) : null
     const league = []
     const byPos = { Guard: [], Wing: [], Forward: [], Center: [] }
     for (const { p, r } of rows) {
@@ -135,7 +141,7 @@ export function extCells(extFile, seasonFile, window, metrics) {
       if (!o) { o = {}; out.set(String(p.id), o) }
       if (miss(r[i][0])) { o[m.key] = [null, null, null, r[i][1] ?? null, note]; continue }
       const v = r[i][0]
-      o[m.key] = [v, pctOf(v, pl, m.lowerIsBetter), pp[p.pos] ? pctOf(v, pp[p.pos], m.lowerIsBetter) : null, r[i][1] ?? null, ...(note ? [note] : [])]
+      o[m.key] = [v, pctOf(v, pl, m.lowerIsBetter), pp[p.pos] ? pctOf(v, pp[p.pos], m.lowerIsBetter) : null, r[i][1] ?? null, ...(note || bi != null ? [note] : []), ...(bi != null ? [r[bi] ? r[bi][0] ?? null : null] : [])]
     }
   }
   byWin.set(ck, out)
@@ -171,6 +177,7 @@ export const PANEL_VIEWS = {
   clutch: ['cl', 'Clutch'],
   game_splits: ['sp', 'Splits'],
   on_off_four_factors: ['off4', 'On/off four factors'],
+  rapm_breakdown: ['rp', 'RAPM breakdown'],
   turnover_mix: ['tm', 'Turnover mix'],
   handle_score: ['hs', 'Handle Score'],
   dunk_score: ['dk', 'Dunk Score'],
@@ -228,6 +235,26 @@ export function describePanel(key, d) {
       const L = ['eFG%', 'turnover %', 'offensive rebound %', 'free-throw rate']
       const rows = L.map((l, i) => ({ factor: l, team_on: d.on[i], team_off: d.off[i], opponent_on: d.on[i + 4], opponent_off: d.off[i + 4] }))
       return { notes: [OFF4_NOTE], data: { minutes_on: d.min[0], minutes_off: d.min[1], factors: rows }, lines: rows.map((r) => `- ${r.factor}: his team ${f1(r.team_on)} on / ${f1(r.team_off)} off; opponents ${f1(r.opponent_on)} on / ${f1(r.opponent_off)} off`).concat(`${d.min[0]} minutes on, ${d.min[1]} off. ${OFF4_NOTE}`) }
+    }
+    // rapm.py's own arithmetic: with him on the floor - teammates + opponents - pull = his number, as stored
+    case 'rp': {
+      const sg2 = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`
+      const data = {}
+      const lines = []
+      for (const [k, name, over] of [['y3', '3-year RAPM', 'this season in full, last season by half, the one before by a quarter'], ['s', 'Season RAPM', 'this season alone']]) {
+        const x = d[k]
+        if (!x) continue
+        const side = ([on, team, opp, pull]) => ({ with_him_on: on, teammates: -team, opponents: opp, pull: -pull, rating: +(on - team + opp - pull).toFixed(2) })
+        const o = side(x.o)
+        const e = side(x.d)
+        const total = Object.fromEntries(Object.keys(o).map((s) => [s, +(o[s] + e[s]).toFixed(2)]))
+        const range = rangeOf(total.rating, x.moe)
+        data[k === 'y3' ? 'three_year' : 'season'] = { name, seasons: over, offense: o, defense: e, total, range_90: range, possessions: { offense: x.n[0], defense: x.n[1] } }
+        const step = (s) => `${sg2(total[s])} (offense ${sg2(o[s])}, defense ${sg2(e[s])})`
+        lines.push(`${name} (${over}):`, `- His team with him on the floor: ${step('with_him_on')}`, `- Less his teammates' ratings: ${step('teammates')}`, `- Plus the opponents he faced: ${step('opponents')}`, `- Less the pull toward the average player: ${step('pull')}`,
+          `- ${name}: ${step('rating')}, 90% range ${sg2(range.low)} to ${sg2(range.high)}, on ${Math.round((x.n[0] + x.n[1]) / 2).toLocaleString('en-US')} possessions`)
+      }
+      return { data, lines: lines.concat('Points per 100 possessions against league average, home court out; on defense a plus means fewer points allowed. The steps add up exactly.') }
     }
     case 'tm': return { data: { turnovers: d.n, live_ball_pct: d.live, mix: d.mix }, lines: [`${d.n} turnovers: ${Object.entries(d.mix).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${TOV[k] || k} ${p1(v)}`).join(', ')}. ${p1(d.live)} were live-ball (a steal on the play).`] }
     case 'hs': return { data: d, lines: [`${d.n} scored dribble sequences, average Handle Score ${f1(d.avg)}, best ${f1(d.max)}.`, ...(d.top || []).map((r) => `- ${f1(r[0])}: ${r[1]} dribbles, ${r[2]} through the legs, ${r[3]} behind the back, ${r[4]} spins, ${r[5]} hand switches${r[6] != null ? `, top speed ${f1(r[6])} mph` : ''} (${r[10]}, ${r[9]})`)] }

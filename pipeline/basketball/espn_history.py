@@ -9,6 +9,8 @@ NBA ids by name and team against the season's players in public/savant-data.json
 <out_dir>/<season>.json = {nba id: counters}. ESPN's site API is public and answers cloud
 servers, so this runs anywhere; the season in progress is counted by the cloud refresh itself.
 """
+import datetime as dt
+import gzip
 import json
 import os
 import sys
@@ -67,13 +69,24 @@ def idmap_for(games, players):
 _season_dates = S.season_dates
 
 
+def last_day(season):
+    """The date of a finished regular season's last game, by our own list (public/bcs/data/games, the site's nba.games):
+    Aug 14 2020 for 2019-20, May 16 2021 for 2020-21. None while the season has no play-in or playoff game, or no list."""
+    path = os.path.join(PUBLIC, "bcs", "data", "games", f"{season}.json.gz")
+    if not os.path.exists(path):
+        return None
+    d = json.load(gzip.open(path))
+    kind, day = d["columns"].index("type"), d["columns"].index("date")
+    if all(r[kind] == "RS" for r in d["rows"]):
+        return None
+    return dt.date.fromisoformat(max(r[day] for r in d["rows"] if r[kind] == "RS"))
+
+
 def _dates(season):
-    """The regular season's calendar, with the two seasons that ran late (the 2020 bubble's
-    seeding games in August, 2020-21's May finish)."""
-    import datetime as dt
+    """The regular season's calendar, to its last game. B423 (Dec 2026): main() stopped every season at June 30, so 2019-20
+    was counted without the 88 seeding games of July 30 to August 14 2020."""
     a, b = _season_dates(season)
-    late = {"2019-20": dt.date(2020, 8, 16), "2020-21": dt.date(2021, 5, 17)}
-    return a, late.get(season, b)
+    return a, last_day(season) or b
 
 
 S.season_dates = _dates
@@ -95,9 +108,7 @@ def main():
             continue
         t0 = time.time()
         try:
-            import datetime as dt
-            games = S.fetch_season(season, os.path.join(cache, season), through=dt.date(y + 1, 6, 30),
-                                   log=lambda m: print(m, flush=True))
+            games = S.fetch_season(season, os.path.join(cache, season), log=lambda m: print(m, flush=True))
         except Exception as e:  # noqa
             print(f"{season}: fetch failed {repr(e)[:160]}", flush=True)
             continue
