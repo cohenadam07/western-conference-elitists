@@ -834,6 +834,24 @@
    "bugs": [
     "B243"
    ]
-  }
+  },
+    {
+      "id": "NBA Coaching Savant career values of stats counted over some of his games (close-game win %, closes with four of his best five, answers an 8-0 run, late lineup swaps, and the context gaps: top ten, back-to-back, road, without regulars, trailing at the half, as the favourite)",
+      "definition": "The season values averaged over his seasons inside the stat's window, each weighted by the games (or runs) it was counted over, and the career sample is their sum. So the career close-game win % is his close wins over his close games. Until Dec 22 2026 each season weighed all his games and the sample read all his games.",
+      "covers": "every coach with a season page, 1996-97 on (each stat from its own first season)",
+      "inputs": "season values and samples from modules.season_values",
+      "second_calc": "tests_b275.py adds the close wins and close games of every published season row and divides: equal to modules.career for all 191 coaches with one, to 3 decimals",
+      "totals": "the career sample equals the sum of the season samples",
+      "cases": "pipeline/basketball/tests_b275.py B275Careers (22 of 40 by hand, made-up seasons; every published career)",
+      "outside": "none: the season rows behind it are the NBA's game logs",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/modules.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B275"
+      ]
+    }
   ]
 }

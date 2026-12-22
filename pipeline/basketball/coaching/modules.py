@@ -211,7 +211,10 @@ def season_percentiles(cts_values, games, pools=None, min_games=None, live=False
 # w_spread and ats are weighted by their lined games, so a career's sample is the games with a line, which the
 # B22 line-share rule and the card's "82 games with a line" read (second review of wave 3: they summed games)
 EVENT_WEIGHTED = ("w_spread", "ats", "hot_hand", "closes_best", "sit_q1", "ato", "ato_vs", "ato_late", "ato_d", "run_stop", "ch_success", "ch_q4", "foul_up3",
-                  "eoq", "chase", "clutch_net", "aging", "aging_young", "to_run", "unused")
+                  "eoq", "chase", "clutch_net", "aging", "aging_young", "to_run", "unused",
+                  # B275: counted over some of his games (close ones, runs, back-to-backs), and weighted by all of them, so a
+                  # career close-game win % was not his close wins over his close games
+                  "close_pct", "closes_near", "run_answer", "late_swaps", "gap_top10", "gap_b2b", "gap_road", "gap_missing", "gap_trail", "gap_fav")
 
 
 def career(coach_cts, values, first_of=None, weight=None):
