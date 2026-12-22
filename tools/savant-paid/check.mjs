@@ -276,8 +276,8 @@ test('a stat nobody tracked is nothing, never zero', () => {
 
 test("the source's own totals: defended shots, drives and the play-by-play shares", () => {
   const S = season('2025-26'), sum = (k) => S.players.reduce((t, p) => t + (SP.total(p, k, S) || 0), 0)
-  // Kevin Durant took 817 shots with a man within 4 feet: the stat's sample is that count already, not all his shots
-  assert.equal(SP.statPer(S, 'selfcr', '201142').total, 817)
+  // Kevin Durant took 974 shots with a man within 4 feet, 92 and 882 on the card's shot split (817 before B403's corrected table): the stat's sample is that count already, not all his shots
+  assert.equal(SP.statPer(S, 'selfcr', '201142').total, 974)
   // a drive ends in one way: his passes, shots and turnovers can't outnumber his drives
   const Z = season(NOW)
   for (const p of Z.players) { const d = SP.total(p, 'drv', Z); if (d) assert.ok((SP.total(p, 'drvpass', Z) || 0) + (SP.total(p, 'drvtov', Z) || 0) <= 1.02 * d + 1, `${p.name}: ${d} drives`) }
