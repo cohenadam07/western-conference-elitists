@@ -87,7 +87,7 @@ NFL_PLAYS = {
     'passer': C('Passer name', 'text', NFLV, 1999),
     'rusher_id': C('Ball carrier (gsis id)', 'id', NFLV, 1999),
     'rusher': C('Ball carrier name', 'text', NFLV, 1999),
-    'receiver_id': C('Targeted receiver (gsis id)', 'id', NFLV, 1999),
+    'receiver_id': C('Targeted receiver (gsis id). Blank on almost every incompletion of 2003 to 2008, so a catch rate cannot be worked out there', 'id', NFLV, 1999),
     'receiver': C('Targeted receiver name', 'text', NFLV, 1999),
     'passing_yards': C('Passing yards credited on the play', 'yards', NFLV, 1999),
     'rushing_yards': C('Rushing yards credited on the play', 'yards', NFLV, 1999),

@@ -3384,7 +3384,7 @@ function renderFieldMap(){
     var cap = isGap
       ? 'Where his carries went, by gap. Shading is scaled to his own busiest gap, so it reads within this player, not across players.'
       : ('Where the ball was '+(kind==='qb'?'thrown':'aimed')+', by depth and direction. '
-         +'Air yards are charted from 2006 on; shading is scaled to his own hottest cell.');
+         +(kind==='qb'?'Air yards are charted from 2006 on':'Targets are charted from 2009 on')+'; shading is scaled to his own hottest cell.');
     el.innerHTML='<div class="fm-head"><div><h2 class="col-h">'+title+'</h2>'
       +'<div class="col-cap">'+cap+' · '+when+' · '+commas(rec.n)+' '+(isGap?'carries':(kind==='qb'?'attempts':'targets'))+'</div></div>'
       +'<div class="fm-modes" role="group" aria-label="Map mode">'

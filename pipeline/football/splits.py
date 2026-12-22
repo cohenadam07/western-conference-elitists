@@ -273,6 +273,8 @@ def run_season(y):
     rd = [k for k, _, _, who in DIMS if 'r' in who]
 
     ist = att & d.receiver_player_id.notna()
+    if y in NO_TARGETS:         # only his catches have his name on them: no ledger, not a 100% catch rate (B392)
+        ist &= False
     t = pd.DataFrame({
         'n': 1.0, 'epa': _num(d.epa).fillna(0), 'succ': _num(d.success).fillna(0), 'rec': comp,
         'yds': ryds.where(comp == 1, 0.0), 'td': ptd.where(comp == 1, 0.0),
