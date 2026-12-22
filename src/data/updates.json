@@ -2,7 +2,7 @@
  {
   "date": "2026-12-22",
   "product": "NBA Savant",
-  "version": "2.14.0",
+  "version": "2.15.0",
   "text": "A new Value tab on every player's card. It puts his salary beside what his play was worth, shows what each $1M of his pay bought in every stat that can be counted (162 of them, from points to deflections), and ranks each one against the 40 players paid closest to him. While a season is being played, what he is worth counts his last three seasons too, at less weight, so a cold start doesn't decide it. It also says what he would be worth on a new deal of one to five years, from his age, size, role, why he missed games and how long each stat takes to settle, beside what he is already owed. The leaderboards get the same thing: any stat per $1M, plus worth, worth minus pay and worth on a new deal",
   "href": "/nba-savant"
  },
@@ -47,6 +47,13 @@
     "version": "3.14.0",
     "text": "The WCE connector now thinks like a basketball analyst: for the NBA and college it picks how many seasons to use, separates skill from a hot month, explains what's driving a player's numbers, and judges who fits next to whom",
     "href": "/#ai"
+  },
+  {
+    "date": "2026-12-21",
+    "product": "NBA Savant",
+    "version": "2.14.0",
+    "text": "RAPM: how many points per 100 possessions a player adds with his teammates, his opponents and home court taken out, on offense and on defense. 3-year RAPM is the one to read, with Season RAPM beside it. Every number comes with its 90% range, so you can see how sure it is, and a RAPM breakdown panel shows how each one is reached, step by step. 3-year from 2005-06, season from 2003-04, updated with every refresh",
+    "href": "/nba-savant"
   },
   {
     "date": "2026-12-18",

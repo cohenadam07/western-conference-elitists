@@ -235,11 +235,21 @@ async function model() {
   if (!proj._model || proj._model.today !== todayET()) proj._model = makeModel(proj)
   return proj._model
 }
+// The Dynasty page's own prices (src/lib/dynastyValue.js): the curve counts from 0, so the board's first man is worth
+// 10,000, and men on the same rating share the middle of their places (B253). public/savant-fantasy.js does the same.
+export function crowdPrices(board) {
+  const rows = (board || []).filter((r) => Number.isFinite(r.rating)).sort((a, b) => b.rating - a.rating)
+  const m = new Map()
+  for (let i = 0, j; i < rows.length; i = j) {
+    for (j = i + 1; j < rows.length && rows[j].rating === rows[i].rating;) j++
+    const value = Math.max(1, Math.round(10000 * Math.exp(-(i + j - 1) / 2 / 40)))
+    for (const r of rows.slice(i, j)) m.set(String(r.id), { rank: r.rank, value })
+  }
+  return m
+}
 async function crowdBoard() {
   const j = await getJson('api/dynasty?action=board&limit=600', (b) => b && Array.isArray(b.board))
-  const m = new Map()
-  for (const r of (j && j.board) || []) m.set(String(r.id), { rank: r.rank, value: Math.round(10000 * Math.exp(-r.rank / 40)) })
-  return m
+  return crowdPrices(j && j.board)
 }
 // B221 (Dec 2026): the projections file rounds an age to a tenth, so 31.95 read 32. His age on February 1 of the projected
 // season from the birthdate on his card, cut to a tenth; the file's own where he has no card yet.
@@ -427,6 +437,12 @@ export async function streamers({ window = 'next7', format = 'points', scoring, 
   return { text, structured: { window, format: fmt, scoring: label, players: out, notes: [who, asOf(M)], data_as_of: M.proj.through || M.proj.generated } }
 }
 
+// B262 (Dec 2026): the comparison needs 5 games with him and 3 without (extras_engine.apply_with_without), so a man
+// with fewer than 5 games this season has none. Before, he read "No clear beneficiary."
+const WW_MIN_WITH = 5
+const noComparison = (p, inv, season) => (inv && inv.season === season && p.gp != null && p.gp < WW_MIN_WITH
+  ? `He has played ${p.gp} game${p.gp === 1 ? '' : 's'} this season, too few to compare his teammates with and without him.`
+  : 'No teammate showed a clear change in the games he missed (or he missed too few).')
 export async function injuryReport({ team, limit = 25 }) {
   const M = await model(), w = PRESETS.sleeper
   const ros = new Map(M.valueAll({ scope: 'ros', fmt: 'points', w }).map((r) => [r.p.id, r]))
@@ -440,10 +456,10 @@ export async function injuryReport({ team, limit = 25 }) {
     beneficiaries: (inv[String(p.id)] || []).filter((b) => M.byId.get(b.id)?.team === p.team)
       .map((b) => ({ id: String(b.id), name: M.byId.get(b.id).name, games_without: b.gwo, minutes_change: b.d.min, pts36_change: b.d.pts, reb36_change: b.d.reb, ast36_change: b.d.ast, usage36_change: b.d.usg }))
       .sort((a, b) => (b.pts36_change + b.reb36_change + b.ast36_change) - (a.pts36_change + a.reb36_change + a.ast36_change)),
-  }))
-  const head = `Injury designations from Sleeper's feed${code ? ` for ${code}` : ''}, best players first, with teammates who gained in the games each missed (${(M.proj.ww_inv && M.proj.ww_inv.season) || 'latest'} game logs).`
+  })).map((p, i) => (p.beneficiaries.length ? p : { ...p, no_comparison: noComparison(hurt[i], M.proj.ww_inv, M.proj.season) }))
+  const head = `Injury designations from Sleeper's feed${code ? ` for ${code}` : ''}, best players first. Under each: the teammates whose numbers moved most, up or down, in the games he missed (${(M.proj.ww_inv && M.proj.ww_inv.season) || 'latest'} game logs).`
   const text = [head, ...(tm && tm.note ? [tm.note] : []),
-    ...out.map((p) => `${p.name} (${p.team}) ${p.status}, plays next game ~${p.plays_next_game_pct}%. ${p.beneficiaries.length ? 'When he sat: ' + p.beneficiaries.map((b) => `${b.name} ${b.minutes_change >= 0 ? '+' : ''}${b.minutes_change} min, ${b.pts36_change >= 0 ? '+' : ''}${b.pts36_change} pts/36 (${b.games_without} g)`).join('; ') : 'No clear beneficiary.'}`), asOf(M)].join('\n')
+    ...out.map((p) => `${p.name} (${p.team}) ${p.status}, plays next game ~${p.plays_next_game_pct}%. ${p.beneficiaries.length ? 'When he sat: ' + p.beneficiaries.map((b) => `${b.name} ${b.minutes_change >= 0 ? '+' : ''}${b.minutes_change} min, ${b.pts36_change >= 0 ? '+' : ''}${b.pts36_change} pts/36 (${b.games_without} g)`).join('; ') : p.no_comparison}`), asOf(M)].join('\n')
   return { text, structured: { players: out, notes: [head, ...(tm && tm.note ? [tm.note] : []), asOf(M)], data_as_of: M.proj.through || M.proj.generated, url: `${SITE}/nba-savant#fantasy/inj` } }
 }
 
@@ -654,11 +670,11 @@ export const tools = [
   {
     name: 'nba_injury_report',
     config: {
-      title: 'NBA injury report with beneficiaries',
-      description: pre + 'Current injury designations (Sleeper), best players first, each with the teammates whose minutes and per-36 production rose in games he missed.',
+      title: 'NBA injury report with teammate changes',
+      description: pre + 'Current injury designations (Sleeper), best players first, each with the teammates whose numbers moved most, up or down, in games he missed.',
       inputSchema: { team: z.string().trim().max(40).optional().describe('Team, e.g. "LAL" or "Lakers".'), limit: z.number().int().min(1).max(100).default(25).describe('Most injured players to return (default 25).') },
       outputSchema: { notes: notesOut, players: z.array(loose), data_as_of: z.string().nullable(), url: z.string() },
-      annotations: { title: 'NBA injury report with beneficiaries', ...READ_ONLY },
+      annotations: { title: 'NBA injury report with teammate changes', ...READ_ONLY },
     },
     run: (a) => injuryReport(a),
   },

@@ -254,6 +254,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .rv{font-family:var(--mono);font-size:13px;text-align:right;color:var(--ink);grid-area:val}
 .row.un .rv{color:var(--faint)}
 .row.un .rv::after{content:" \25F7";font-family:var(--body);font-size:10px}
+/* a stat with its own 90% range (RAPM): the ± sits under the value, the clock mark beside the value */
+.row.un .rv.rvb::after{content:none}
+.rv .pm{display:block;font-size:10.5px;line-height:1.15;color:var(--muted)}
+.lb-cell .pm{font-size:10px;font-weight:400;color:var(--muted);margin-left:4px}
 @media (max-width:840px){ .panels{grid-template-columns:1fr} .id-name{font-size:34px} .legend{margin-left:0;width:100%} }
 @media (max-width:640px){
   .wrap{padding:16px 12px 48px}
@@ -554,6 +558,26 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .xp-barrow b{font-family:var(--mono);font-weight:500;font-size:12px;text-align:right}
 .xp-track{height:9px;background:var(--track);border-radius:2px;overflow:hidden}
 .xp-track span{display:block;height:100%;background:var(--navy)}
+/* RAPM breakdown: a waterfall, one row a step; the numbers beside it add up as printed */
+.rp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px 30px}
+.rp-row{display:grid;grid-template-columns:minmax(120px,1.05fr) 1.5fr 54px 54px 54px;column-gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.rp-row.hd{border-top:0;padding:0 0 4px;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rp-row.hd span{text-align:right}
+.rp-row .rp-l{font-size:12.5px;line-height:1.25}
+.rp-row b.rp-n{font-family:var(--mono);font-size:12.5px;font-weight:500;text-align:right}
+.rp-row b.rp-n.o{color:var(--muted)}
+.rp-row.tot .rp-l,.rp-row.tot b.rp-n:not(.o){font-weight:600}
+.rp-t{position:relative;height:18px}
+.rp-t i{position:absolute;top:0;bottom:0;border-radius:2px;min-width:2px}
+.rp-t i.z{top:-7px;bottom:-7px;width:1px;min-width:1px;border-radius:0;background:color-mix(in srgb,var(--ink) 28%,transparent)}
+.rp-t i.w{top:8px;bottom:auto;height:2px;border-radius:0;background:var(--ink)}
+.rp-t i.w::before,.rp-t i.w::after{content:"";position:absolute;top:-4px;height:10px;width:2px;background:var(--ink)}
+.rp-t i.w::before{left:0}.rp-t i.w::after{right:0}
+@media (max-width:640px){
+  .rp-row{grid-template-columns:1fr 50px 50px 50px;row-gap:5px}
+  .rp-row .rp-t{grid-column:1/-1;grid-row:2}
+  .rp-row.hd .rp-hb{display:none}
+}
 .xp-stack{display:flex;height:22px;border-radius:4px;overflow:hidden;max-width:560px}
 .xp-stack span{display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--mono);font-size:10px;white-space:nowrap;overflow:hidden}
 .ptx-btn{float:right;margin-top:6px;font-family:var(--mono);font-size:10.5px;padding:4px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--navy);cursor:pointer}
@@ -5341,6 +5365,104 @@ const CFG  = {
       }
     },
     {
+      "key": "rapm3",
+      "label": "3-year RAPM",
+      "group": "val",
+      "sub": "Adjusted plus-minus",
+      "layer": "output",
+      "unit": "snum",
+      "thr": 4000,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "2005-06",
+      "win": false,
+      "ext": true,
+      "beside": "vorp",
+      "band": "rapm3_moe"
+    },
+    {
+      "key": "orapm3",
+      "label": "3-year RAPM: offense",
+      "group": "val",
+      "sub": "Adjusted plus-minus",
+      "layer": "ingredient",
+      "unit": "snum",
+      "thr": 3000,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "2005-06",
+      "win": false,
+      "ext": true,
+      "band": "orapm3_moe"
+    },
+    {
+      "key": "drapm3",
+      "label": "3-year RAPM: defense",
+      "group": "val",
+      "sub": "Adjusted plus-minus",
+      "layer": "ingredient",
+      "unit": "snum",
+      "thr": 7000,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "2005-06",
+      "win": false,
+      "ext": true,
+      "band": "drapm3_moe"
+    },
+    {
+      "key": "rapm1",
+      "label": "Season RAPM",
+      "group": "val",
+      "sub": "Adjusted plus-minus",
+      "layer": "output",
+      "unit": "snum",
+      "thr": 3000,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "2003-04",
+      "win": false,
+      "ext": true,
+      "beside": "vorp",
+      "band": "rapm1_moe"
+    },
+    {
+      "key": "orapm1",
+      "label": "Season RAPM: offense",
+      "group": "val",
+      "sub": "Adjusted plus-minus",
+      "layer": "ingredient",
+      "unit": "snum",
+      "thr": 2100,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "2003-04",
+      "win": false,
+      "ext": true,
+      "band": "orapm1_moe"
+    },
+    {
+      "key": "drapm1",
+      "label": "Season RAPM: defense",
+      "group": "val",
+      "sub": "Adjusted plus-minus",
+      "layer": "ingredient",
+      "unit": "snum",
+      "thr": 7000,
+      "lower": false,
+      "tier": 2,
+      "since": "1996-97",
+      "first": "2003-04",
+      "win": false,
+      "ext": true,
+      "band": "drapm1_moe"
+    },
+    {
       "key": "wpa",
       "label": "Win probability added",
       "group": "val",
@@ -5847,7 +5969,7 @@ const EXPL={
  fx_vor:{"what": "Value over replacement: how much he adds over the best player you could pick up for free.", "formula": "Value - value of the replacement-level player (number teams x roster + 1). In trades, summing this charges a 2-for-1 for the roster spot it eats.", "source": "Our projections: ~/Basketball-Savant/projections.py, rebuilt with every refresh (after each slate in season).", "sample": "Depends on league size: deeper leagues push replacement down and everyone's surplus up."},
  fx_owner:{"what": "Who has him in your connected Sleeper league; FREE AGENT if nobody does.", "formula": "Matched from the league's rosters.", "source": "Sleeper's public API (api.sleeper.app), read in your browser; nothing about your league is sent to us.", "sample": "None."},
  fx_dyn_model:{"what": "Our dynasty value: three seasons of projected production, valued in your format, above replacement.", "formula": "Sum over the next three seasons of (projected per-game value x 82 x availability), weighted 1 / 0.8 / 0.6, minus replacement. The weights discount later seasons for the extra uncertainty; they are a choice, not fitted.", "source": "Our projections: ~/Basketball-Savant/projections.py, rebuilt with every refresh (after each slate in season).", "sample": "Three-year projections ride on average age curves; young players' ranges are wide."},
- fx_dyn_crowd:{"what": "The crowd's price: each player's rank on the WCE Dynasty board, set by thousands of four-player head-to-head picks, and the trade value that rank implies.", "formula": "Elo ratings from every pick (each four-player ranking = six pairwise results). Value = 10,000 x e^(-rank / 40), calibrated so a star beats a pile of role players but two good players can beat one.", "source": "wcehoops.com/dynasty (api/dynasty.js, src/lib/dynastyValue.js).", "sample": "Players with few picks move a lot; the board shows how many times each was seen."},
+ fx_dyn_crowd:{"what": "The crowd's price: each player's rank on the WCE Dynasty board, set by thousands of four-player head-to-head picks, and the trade value that rank implies.", "formula": "Elo ratings from every pick (each four-player ranking = six pairwise results). Value = 10,000 x e^(-(rank - 1) / 40), so first place is worth 10,000 and players on the same rating share one value; calibrated so a star beats a pile of role players but two good players can beat one.", "source": "wcehoops.com/dynasty (api/dynasty.js, src/lib/dynastyValue.js).", "sample": "Players with few picks move a lot; the board shows how many times each was seen."},
  fx_dyn_gap:{"what": "Where our model and the crowd disagree. Model + means we rank him higher than the crowd does (buy); Crowd + means the crowd is higher (sell, or the crowd knows something we don't).", "formula": "Gap = crowd rank - model rank. Flagged when it is at least 15 places and at least 35% of the better of the two ranks.", "source": "Our model vs the WCE Dynasty board.", "sample": "The model sees only box-score production and age; the crowd sees news, roles and hype. Both miss things."},
  fx_trade:{"what": "The trade evaluator: what each side gets, valued four ways.", "formula": "Rest of season and dynasty: sum of value over replacement for each player received (so the side taking more players pays for the roster spots). Crowd: sum of Dynasty-board values. Next 7 days: sum of projected fantasy points. 'About even' = within 5%.", "source": "Our projections: ~/Basketball-Savant/projections.py, rebuilt with every refresh (after each slate in season). and the WCE Dynasty board.", "sample": "Doesn't know your roster construction or category needs; read it as value, not fit."},
  fx_stream:{"what": "Streaming: the best players to pick up for a short window, weighted toward teams that play a lot.", "formula": "Window value = per-game projection x expected games in the window. With a Sleeper league: free agents only. Without: players outside the top 75% of rosterable players for the rest of the season.", "source": "Our projections: ~/Basketball-Savant/projections.py, rebuilt with every refresh (after each slate in season). Schedule: NBA.com stats (stats.nba.com).", "sample": "A week is short: minutes and matchups matter more than the projection's decimals."},
@@ -6010,6 +6132,12 @@ const EXPL={
  pb75:{"what": "Putback and tip attempts per 75: second chances he turns into a shot right at the rim.", "formula": "Putback and tip attempts ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "NBA.com stats (stats.nba.com) shot charts (shot type), 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 840 possessions: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 300 possessions, where more of the number is noise than him."},
  onoffo:{"what": "How many more points per 100 possessions his team scores with him on the floor than with him off. The offensive half of on/off.", "formula": "On/off ORtg = team ORtg with him on − team ORtg with him off; traded players minutes-weighted", "source": "NBA.com stats (stats.nba.com) team on/off splits, 2007-08 on (the NBA's splits are empty before that). Refreshed in the cloud after every slate.", "sample": "Settles around 2,800 minutes: at that point his own record and the prior count equally (measured season to season on 19 seasons of our data, calibrated against the within-season method). Hatched under 1,000 minutes, where more of the number is noise than him. That is more than a typical player's full season: treat a single season of it as a lean, not a fact."},
  onoffd:{"what": "How many fewer points per 100 possessions his team allows with him on the floor. Lower (more negative) is better.", "formula": "On/off DRtg = team DRtg with him on − team DRtg with him off; traded players minutes-weighted", "source": "NBA.com stats (stats.nba.com) team on/off splits, 2007-08 on (the NBA's splits are empty before that). Refreshed in the cloud after every slate.", "sample": "Settles around 5,600 minutes: at that point his own record and the prior count equally (measured season to season on 19 seasons of our data, calibrated against the within-season method). Hatched under 2,000 minutes, where more of the number is noise than him. That is more than a typical player's full season: treat a single season of it as a lean, not a fact."},
+ rapm3:{"what": "How much he moves his team's score per 100 possessions once every teammate and opponent he shared the floor with is accounted for, from this season and the two before it. +5 means a league-average lineup would be about 5 points per 100 better with him in it. Three seasons make it far steadier than one, so this is the RAPM to quote.", "formula": "3-year RAPM = offense + defense. Every stretch with the same ten players on the floor gives two results, one for each team's offense. One regression solves for every player at once: points per 100 possessions = league average + home court + the five attackers' offense − the five defenders' defense. Each player is pulled toward the average player by 1,500 possessions on offense and 3,000 on defense, so a small sample stays near the middle. 0 is the league's average possession. Threes and free throws count at the shooter's own rate that season (pulled toward the league's on few attempts), not at whether they went in. This season counts in full, last season by half, the one before by a quarter.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2005-06 on (three seasons back to 2003-04).", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Hatched under 4,000 possessions across the three seasons, where less than half of the spread between players is settled. Players who almost always share the floor are hard to tell apart, however much they play."},
+ rapm1:{"what": "How much he moves his team's score per 100 possessions once every teammate and opponent he shared the floor with is accounted for, from this season alone. On/off compares his team with him and without him; this also asks who else was out there. One season is a short look: the range is wide, and 3-year RAPM is the steadier number.", "formula": "Season RAPM = offense + defense. Every stretch with the same ten players on the floor gives two results, one for each team's offense. One regression solves for every player at once: points per 100 possessions = league average + home court + the five attackers' offense − the five defenders' defense. Each player is pulled toward the average player by 1,500 possessions on offense and 3,000 on defense, so a small sample stays near the middle. 0 is the league's average possession. Threes and free throws count at the shooter's own rate that season (pulled toward the league's on few attempts), not at whether they went in.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2003-04 on (2002-03's play-by-play is too thin: 69% of its games pass).", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Hatched under 3,000 possessions, where less than half of the spread between players is settled. Players who almost always share the floor are hard to tell apart, however much they play."},
+ orapm3:{"what": "The offensive half of 3-year RAPM: how many more points per 100 possessions his team scores because he is on the floor.", "formula": "The offense part of the same regression. Offense + defense = 3-year RAPM.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2005-06 on.", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Hatched under 3,000 offensive possessions across the three seasons."},
+ drapm3:{"what": "The defensive half of 3-year RAPM: how many fewer points per 100 possessions opponents score because he is on the floor. Positive is good.", "formula": "The defense part of the same regression, with the sign turned so a positive number means fewer points allowed.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2005-06 on.", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Hatched under 7,000 defensive possessions across the three seasons: defense is harder to pin on one player than offense."},
+ orapm1:{"what": "The offensive half of this season's RAPM: how many more points per 100 possessions his team scores because he is on the floor.", "formula": "The offense part of the same regression. Offense + defense = Season RAPM.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2003-04 on.", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Hatched under 2,100 offensive possessions."},
+ drapm1:{"what": "The defensive half of this season's RAPM: how many fewer points per 100 possessions opponents score because he is on the floor. Positive is good.", "formula": "The defense part of the same regression, with the sign turned so a positive number means fewer points allowed.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate. 2003-04 on.", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different. Always hatched: it needs about 7,000 defensive possessions to settle and nobody plays that many in one season. Read the 3-year number."},
  wpa:{"what": "How far his team's chance of winning moved while he was on the floor, summed over the season, in wins. A run in a tie game late counts far more than the same run in a blowout. ESPN's chance starts each game from the pregame odds, so a heavy favourite has less to gain: this measures beating expectations, not raw winning.", "formula": "WPA = Σ over his stints (the same ten players on the floor) of the change in his team's win probability from the stint's start to its end. All five on a side share each change; 1.0 = one win.", "source": "ESPN play-by-play with ESPN's in-game win probability (published 2017-18 on). Refreshed in the cloud after every slate.", "sample": "None: a running total. Like plus-minus it credits everyone on the floor, so a reserve on a strong second unit can outscore a star."},
  lev:{"what": "The NBA's Leverage: a machine-learning win-probability model scores every event against what would have happened instead, and sums his share per game.", "formula": "Leverage per game (FULL) = offense + defense leverage", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Leverage, 2025-26 on. Season totals only: the NBA doesn't split this table by last N games.", "sample": "Players the NBA publishes (~230 a season)."},
  levo:{"what": "Offensive Leverage per game: shooting, creation, rebounds and turnovers on offense.", "formula": "OFFENSE", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Leverage, 2025-26 on. Season totals only: the NBA doesn't split this table by last N games.", "sample": "Players the NBA publishes."},
@@ -6095,6 +6223,7 @@ const EXPL={
  x_hs:{"what": "The NBA's Handle Score for his dribble sequences: how many he had, his average and best, and his best sequences with what made them hard.", "formula": "From each scored sequence: handle score, dribbles, crossovers through the legs and behind the back, spins, hand switches, top speed, distance covered, whether the defender fell.", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Handle Score, 2025-26 on.", "sample": "Only sequences the NBA scores are listed."},
  x_dk:{"what": "The NBA's Dunk Score for his dunks: how many, his average and best, and the measurements (vertical, hang time).", "formula": "From each scored dunk: dunk score with its jump, power, style and contest subscores; his vertical and hang time on it.", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Dunk Score, 2024-25 on.", "sample": "Players with no scored dunk have no panel."},
  x_bs:{"what": "His pick-and-roll partners: the teammates whose screens he used most and the ones he screened for most, what happened on those screens, and how defenses covered his screens.", "formula": "For each pair: screens (ball screens and dribble handoffs), possessions, points per possession, and the share of screens he rejected, and that the screener rolled, popped, slipped or ghosted. Coverage: the screener's defender's coverage on his screens as the handler, with its share and points per possession.", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Pairs under 10 screens are left out; up to six partners each way."},
+ x_rp:{"what": "How his RAPM is reached, step by step, for the three seasons and for this one. Start with how his team did with him on the floor, take out what his teammates' own ratings explain, add back the strength of the opponents he faced, then pull what is left toward the average player because no sample is big enough to take at face value.", "formula": "With him on the floor (his team's margin per 100 possessions against league average, home court out) − his teammates' share (the sum of his four teammates' ratings, averaged over his possessions) + his opponents' share (the sum of the five opponents' ratings) − the pull toward the average player = RAPM. The steps are the regression's own equation for him, so they add up exactly.", "source": "ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. Refreshed in the cloud after every slate.", "sample": "The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. Two players whose ranges overlap a lot are not clearly different."},
  x_pe:{"what": "How his minutes split across the five positions, estimated from who he played with.", "formula": "Basketball Reference's position estimate: % of his minutes at PG, SG, SF, PF and C.", "source": "Basketball Reference play-by-play table, 1996-97 on.", "sample": "None: an estimate from lineups."}
 };
 document.addEventListener('change',function(e){
@@ -6143,9 +6272,10 @@ function cmpRow(m,entries){
     // deflections, 223 for the whole league)
     if(miss(v)||notYet(m,en.season)) return {pct:0,txt:'—',p:null,nm:pl.name,season:en.season};
     const pct=pctOf(v,poolVals(m.key,win,pl,en.season),m.lower);
+    const b=bandOf(pl,m,win);
     // the same two marks as his own card (barRow): too small a sample for this stat, and a bound rather than a number
     const n=smpl(pl,m.key,win), low=n!=null&&!!m.thr&&n<m.thr, most=m.ext&&cellNote(pl,m.key,win)==='floor'?'≤':'';
-    return {pct:(pct==null?0:pct),txt:most+fmt(m.unit,v,pct),p:pct,nm:pl.name,season:en.season,low:low,n:n,most:most};
+    return {pct:(pct==null?0:pct),txt:most+fmt(m.unit,v,pct),p:pct,nm:pl.name,season:en.season,low:low,n:n,most:most,rng:b==null?'':', 90% range '+bandText(m,+v,+b)};
   });
   const bars=items.map(function(it,i){
     const top=pad+i*(bh+gap);
@@ -6155,7 +6285,7 @@ function cmpRow(m,entries){
   const vals=items.map(function(it,i){
     return '<div class="cv"><span class="cdot" style="background:'+CMP_COLORS[i]+'"></span>'+it.txt+'</div>';
   }).join('');
-  const tt=items.map(function(it){return it.nm+" '"+it.season.slice(2,4)+': '+(it.p==null?'n/a':(it.most||'')+it.p+' pct')+(it.low?' (low sample, n='+it.n+')':'');}).join('   ·   ');
+  const tt=items.map(function(it){return it.nm+" '"+it.season.slice(2,4)+': '+(it.p==null?'n/a':(it.most||'')+it.p+' pct'+(it.rng||''))+(it.low?' (low sample, n='+it.n+')':'');}).join('   ·   ');
   return '<div class="row nochart" data-k="'+m.key+'" title="'+tt+'">'
     +'<div class="rl" title="Click for what this stat means"><div class="name">'+m.label+'</div><div class="tag">'+m.layer.toUpperCase()+(items.some(function(it){return it.low;})?' · low sample':'')+'</div></div>'
     +'<div class="track" style="height:'+trH+'px"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div>'+bars+'</div>'
@@ -6228,13 +6358,16 @@ function barRow(m){
       return pm.label.replace(/^.*: /,'').replace(/ part$/,'')+' '+sg(pv)+(pp==null?'':' ('+ordinal(pp)+')'); }).filter(Boolean);
     title=sg(v)+' average threat of the players he guarded'+(bits.length?'. Parts: '+bits.join(', ')+'.':'.')+(title?' '+title:'');
   }
+  const band=bandOf(cur,m,win);
+  if(band!=null) title='90% range for his true value: '+bandText(m,+v,+band)+' ('+(n==null?'':(+n).toLocaleString()+' possessions')+').'+(title?' '+title:'');
   return '<div class="row '+(stable?'':'un')+'" data-k="'+m.key+'" title="'+title+'">'
     +'<div class="rl" title="Click for what this stat means"><div class="name">'+m.label+'</div><div class="tag">'+tagTxt+'</div></div>'
     +'<div class="track"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div>'
       +'<div class="fill" data-w="'+shown+'" style="background:'+col+'"><div class="hatch"></div></div>'
       +chMark+setMark
       +'<div class="pnum" style="left:'+numLeft+';'+numTf+'">'+(pct==null?'·':(note==='floor'?'≤':'')+pct)+'</div></div>'
-    +'<div class="rv">'+(m.lead==='pct'?(pct==null?'—':ordinal(pct)):fmt(m.unit,v,pct))+'</div>'
+    +(band!=null?'<div class="rv rvb">'+fmt(m.unit,v,pct)+(stable?'':' \u25F7')+'<span class="pm">±'+(+band).toFixed(1)+'</span></div>'
+      :'<div class="rv">'+(m.lead==='pct'?(pct==null?'—':ordinal(pct)):fmt(m.unit,v,pct))+'</div>')
     +statBtn(m.key,m.label)+'</div>';
 }
 /* The glyph is a three-point rising line — a chart, not a generic "more" chevron, so its
@@ -7390,6 +7523,10 @@ const XMETRICS=METRICS.filter(function(m){return m.ext;});
 const XBESIDE={}; XMETRICS.forEach(function(m){ if(m.beside) (XBESIDE[m.beside]||(XBESIDE[m.beside]=[])).push(m); });
 const XONCARD=function(m){ return !m.beside&&m.scope!=='board'; };
 const XKEYS=new Set(XMETRICS.map(function(m){return m.key;}));
+/* band: the key of a stat's 90% range half-width (RAPM), in the season file but in no list of its own */
+const XLOAD=new Set(XMETRICS.map(function(m){return m.key;}).concat(XMETRICS.map(function(m){return m.band;}).filter(Boolean)));
+function bandOf(p,m,w){ if(!m||!m.band) return null; const b=val(p,m.band,w||'season'); return miss(b)?null:b; }
+function bandText(m,v,b){ return fmt(m.unit,v-b)+' to '+fmt(m.unit,v+b); }
 const EXT={s:{},pan:{},p:{},wh:{}};        // season -> true | 'missing' | Promise ; pid -> data | 'missing' | Promise
 function extLive(season){ return !!(DATA&&DATA.current&&DATA.current.season===season); }
 function extGet(path,live){
@@ -7431,7 +7568,7 @@ function extLoad(season){
     for(const p of rows){
       const w=j.players[p.id]; if(!w) continue;
       for(const wn in w){ const r=w[wn];
-        for(let i=0;i<keys.length;i++){ const c=r[i]; if(!c||!XKEYS.has(keys[i])) continue;
+        for(let i=0;i<keys.length;i++){ const c=r[i]; if(!c||!XLOAD.has(keys[i])) continue;
           (p.m[keys[i]]||(p.m[keys[i]]={}))[wn]=c[2]?{v:c[0],n:c[1],note:c[2]}:{v:c[0],n:c[1]}; } }
     }
     SETTLE_CACHE={}; for(const k in CH_CACHE) if(XKEYS.has(k.split('|')[1])) delete CH_CACHE[k];
@@ -7512,7 +7649,7 @@ function extRefresh(){
   // a bar filed beside a core stat (mtchc beside mtch) goes in right after that stat's row,
   // now that its season file is in (the main card was drawn before it was)
   Object.keys(XBESIDE).forEach(function(k){
-    XBESIDE[k].forEach(function(x){
+    XBESIDE[k].slice().reverse().forEach(function(x){       // each goes right after the core row, so the last goes in first
       document.querySelectorAll('.row[data-k="'+x.key+'"]').forEach(function(r){ if(!r.closest('.xmore')) r.remove(); });
       const core=[...document.querySelectorAll('.row[data-k="'+k+'"]')].find(function(r){ return !r.closest('.xmore'); });
       const html=core?barRow(x):'';
@@ -7576,7 +7713,7 @@ document.addEventListener('click',function(e){
 /* ---- breakdown panels ------------------------------------------------------------------- */
 const XPANELS=[
   ['sm','Shot menu'],['ss','Shot splits'],['tp','Touches'],['pn','Passing network'],['bs','Ball screens'],['dpt','Defensive play types'],
-  ['cl','Clutch'],['sp','Splits'],['off4','On/off four factors'],['tm','Turnover mix'],['hs','Handle Score'],
+  ['cl','Clutch'],['sp','Splits'],['off4','On/off four factors'],['rp','RAPM breakdown'],['tm','Turnover mix'],['hs','Handle Score'],
   ['dk','Dunk Score'],['pe','Position estimate']];
 let XTAB=null;
 try{ XTAB=localStorage.getItem('sv-xtab'); }catch(e){}
@@ -7673,6 +7810,36 @@ const XRENDER={
     }
     return xTable(['Factor','Team on','Off','Diff','Opp. on','Off','Diff'],rows)
       +'<div class="pt-note">'+d.min[0]+' minutes on, '+d.min[1]+' off. Red = better for his team, blue = worse. Lineups drive this as much as he does.</div>';
+  },
+  /* RAPM's own arithmetic for one player (rapm.py breakdown): his team with him on the floor, less what his four
+     teammates' ratings explain, plus the strength of the five he faced, less the pull toward the average player. The steps are
+     stored to two decimals and add up as printed, so nothing is rounded here. Both charts share one scale. */
+  rp:function(d){
+    const sg=function(v){ return (v<0?'\u2212':'+')+Math.abs(v).toFixed(2); };
+    const fits=[['y3','3-year RAPM','This season in full, last season by half, the one before by a quarter'],['s','Season RAPM',curSeason+' alone']]
+      .filter(function(f){return d[f[0]];}).map(function(f){
+        const x=d[f[0]], o=x.o, e=x.d;
+        const st=[[o[0],e[0]],[-o[1],-e[1]],[o[2],e[2]],[-o[3],-e[3]]];
+        let run=0; const seg=st.map(function(p,i){ const t=p[0]+p[1], a=i?run:0; run=a+t; return [a,run]; });
+        return {k:f[0],name:f[1],sub:f[2],st:st,seg:seg,tot:run,o:st.reduce(function(a,p){return a+p[0];},0),d:st.reduce(function(a,p){return a+p[1];},0),n:x.n,moe:x.moe};
+      });
+    let lo=0,hi=0;
+    fits.forEach(function(f){ f.seg.concat([[f.tot-f.moe,f.tot+f.moe]]).forEach(function(s){ lo=Math.min(lo,s[0],s[1]); hi=Math.max(hi,s[0],s[1]); }); });
+    const span=(hi-lo)||1, at=function(v){ return 100*(v-lo)/span; };
+    const bar=function(a,b,col){ return '<i style="left:'+at(Math.min(a,b)).toFixed(2)+'%;width:'+(100*Math.abs(b-a)/span).toFixed(2)+'%;background:'+col+'"></i>'; };
+    const zero='<i class="z" style="left:'+at(0).toFixed(2)+'%"></i>';
+    const num=function(t,a,b){ return '<b class="rp-n">'+sg(t)+'</b><b class="rp-n o">'+sg(a)+'</b><b class="rp-n o">'+sg(b)+'</b>'; };
+    const lab=['His team with him on the floor','Less his teammates’ ratings','Plus the opponents he faced','Less the pull toward the average player'];
+    return '<div class="rp-grid">'+fits.map(function(f){
+      return '<div><div class="xp-sub">'+f.name+' · '+f.sub+'</div>'
+        +'<div class="rp-row hd"><span></span><span class="rp-hb"></span><span>Total</span><span>Off.</span><span>Def.</span></div>'
+        +f.st.map(function(p,i){ return '<div class="rp-row"><div class="rp-l">'+lab[i]+'</div><div class="rp-t">'+zero+bar(f.seg[i][0],f.seg[i][1],i?'var(--gold)':'#22395A')+'</div>'+num(p[0]+p[1],p[0],p[1])+'</div>'; }).join('')
+        +'<div class="rp-row tot"><div class="rp-l">'+f.name+'</div><div class="rp-t">'+zero+bar(0,f.tot,'#22395A')
+          +'<i class="w" style="left:'+at(f.tot-f.moe).toFixed(2)+'%;width:'+(100*2*f.moe/span).toFixed(2)+'%"></i></div>'+num(f.tot,f.o,f.d)+'</div>'
+        +'<div class="pt-note">90% range for his true value: '+sg(f.tot-f.moe)+' to '+sg(f.tot+f.moe)+' (the black line). '+Math.round((f.n[0]+f.n[1])/2).toLocaleString()+' possessions.</div></div>';
+    }).join('')+'</div>'
+      +'<div class="pt-note">Points per 100 possessions against league average, home court taken out. On defense a plus means fewer points allowed. '
+      +'The pull keeps a short or lopsided sample from being taken at face value: the less he has played, the more of his number it takes away.</div>';
   },
   bs:function(d){
     const pr=function(rows,lab,who){ if(!rows||!rows.length) return '';
@@ -8099,10 +8266,14 @@ async function exportCard(){
    2.13.0 (Dec 2026): ball screens from the NBA's Ball Screen Actions (pipeline/basketball/ball_screens.py),
    2025-26 on: 18 player stats (as ball handler, screener and both defenders), the card's Ball screens panel
    (partners and coverages) and the team page's block; a failed consistency check withholds the season.
-   2.14.0 (Dec 2026): the Value tab on every player's card (savant-paid.js, savant-paid-tab.js): what he was paid
+   2.14.0 (Dec 2026): RAPM (pipeline/basketball/rapm.py): 3-year RAPM, the headline, 2005-06 on, and Season RAPM,
+   2003-04 on, each with its offense and defense and its 90% range; the RAPM breakdown panel shows the steps to the
+   number, which add up exactly. Refit on every refresh (rapm_live.py), checked by a second calculation. Not in
+   Savant value and not in the All-Savant Team.
+   2.15.0 (Dec 2026): the Value tab on every player's card (savant-paid.js, savant-paid-tab.js): what he was paid
    beside what his play was worth, every stat per $1M of pay against the 40 players paid closest to him, and his
    seasons since 2005-06; per $1M, worth and worth minus pay in the Leaderboard Builder. */
-var VERSION='2.14.0';
+var VERSION='2.15.0';
 function build(){
   const vc=document.getElementById('verchip');
   if(vc){ vc.textContent='v'+VERSION; vc.title='NBA Savant version '+VERSION+'. The number moves on big releases, not on the nightly data refresh.'; }
@@ -8675,6 +8846,7 @@ function lbRender(){
     if(showPct?cp==null:miss(v)) return '<td class="lb-cell'+extra+'"><span class="lb-na">—</span></td>';
     var est=lbSettling()&&settleEst(p,m.key,LB.season);
     var txt = (showPct ? cp : lbPer(m.key)?svPaid.fmt(v):fmt(m.unit,v,null))+(est?'<span class="lb-est" title="Still settling: '+fmt(m.unit,val(p,m.key,'season'),null)+' so far on a small sample; shown where it is likely to land">◆</span>':'');
+    var bd=lbPer(m.key)?null:bandOf(p,m,lbWhole(m.key)?'season':LB.window); if(bd!=null&&!showPct) txt+='<span class="pm" title="90% range for his true value: '+bandText(m,+v,+bd)+'">±'+(+bd).toFixed(1)+'</span>';
     var mm=lbPer(m.key)&&svPaid.bad(m.key)?{neutral:true}:m, fl=m.ext&&cellNote(p,m.key,lbWhole(m.key)?'season':LB.window)==='floor'&&showPct?'≤':'';
     return '<td class="lb-cell'+extra+'" style="color:'+(mm&&mm.neutral?'var(--ink)':lbTextColor(cp))+';font-weight:600"'+(fl?' title="Under Synergy’s 10-isolation floor: at most this"':'')+'>'+fl+txt+'</td>';
   };

@@ -14,12 +14,16 @@ const files = makeLoader('contracts', {
   shape: (b) => b && typeof b === 'object' && ('history' in b || 'players' in b),
 })
 
+// null means there is no file. A file that did not load is not "no salary on record" (B254): the contract says so in a
+// note, and salariesOf throws, for savant_query to refuse a question about salaries.
+const NOT_LOADED = { note: 'His contract and salaries could not be loaded right now, so they are left out. That does not mean he has none on record; try again in a minute.' }
+
 export async function contractOf(id) {
-  try { return await files.load(`p/${encodeURIComponent(String(id))}.json`) } catch { return null }
+  try { return await files.load(`p/${encodeURIComponent(String(id))}.json`) } catch (e) { return e.missing ? null : NOT_LOADED }
 }
 
 export async function salariesOf(season) {
-  try { return await files.load(`s/${season}.json`) } catch { return null }
+  try { return await files.load(`s/${season}.json`) } catch (e) { if (e.missing) return null; throw e }
 }
 
 export const TAG_WORDS = {
@@ -44,9 +48,10 @@ function floorOf(l) {
   return { settled: false, at_least: l.at_least, over_for_certain: LINES.slice(0, n), not_settled: LINES.slice(n), at_least_line: n ? l.at_least_line : null }
 }
 
-/** The contract for the connector: { structured, lines }. `history` adds every season's salary. */
+/** The contract for the connector: { structured, lines }, and a note when it did not load. `history` adds every season's salary. */
 export function contractBlock(d, { history = false, season = null } = {}) {
   if (!d) return { structured: null, lines: [] }
+  if (d === NOT_LOADED) return { structured: null, lines: [], note: d.note }
   const c = d.current
   const s = {
     season: d.season,

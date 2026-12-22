@@ -66,11 +66,13 @@ const footballMeta = (() => {
 // with a 200, which is what the live catch-all rewrite does. The Dynasty board's live
 // endpoint answers as the real one does when its store is not set up.
 let hits = 0
+let contractsDown = false                          // the Contract tab's files answer 503
 const html200 = (res) => { res.writeHead(200, { 'content-type': 'text/html', connection: 'close' }); res.end('<!doctype html><title>WCE</title>') }
 const json200 = (res, body) => { res.writeHead(200, { 'content-type': 'application/json', connection: 'close' }); res.end(body) }
 const cdn = http.createServer((req, res) => {
   hits++
   const url = decodeURIComponent(req.url.split('?')[0])
+  if (contractsDown && url.startsWith('/contracts/')) { res.writeHead(503, { connection: 'close' }); return res.end('down') }
   if (url === '/api/dynasty') return json200(res, JSON.stringify({ configured: false }))
   if (url.startsWith('/savant-api/basketball/v1/')) {
     const p = url.replace('/savant-api/basketball/v1/', '')
@@ -1241,6 +1243,31 @@ test('the Contract tab through the connector: profile, career and savant_query c
   const h = k.structuredContent.contract
   assert.ok(h && h.current === null && h.salary_history.length >= 10, 'a retired player: history only')
   assert.ok(h.salary_history.every((r) => r.tag), 'every salary tagged')
+})
+
+test('a contract that did not load is said so, not left out in silence (B254)', async () => {
+  const said = /could not be loaded right now, so they are left out\. That does not mean he has none on record/
+  savant.clearCache()
+  contractsDown = true
+  try {
+    for (const [name, args] of [['nba_get_player_profile', { player: '1629029', group: 'context' }], ['nba_player_career', { player: '893' }]]) {
+      const r = await call(name, args)
+      assert.ok(!r.isError, `${name} still answers`)
+      assert.equal(r.structuredContent.contract, undefined)
+      assert.equal(r.structuredContent.notes.filter((n) => said.test(n)).length, 1, `${name}: in the notes`)
+      assert.equal(textOf(r).split('That does not mean he has none on record').length - 1, 1, `${name}: once in the text`)
+    }
+  } finally {
+    contractsDown = false
+    savant.clearCache()
+  }
+  // Up again, the note is gone; and a man with no file (1979-80, before any salary on record) gets no note either.
+  assert.ok((await call('nba_get_player_profile', { player: '1629029', group: 'context' })).structuredContent.contract)
+  const none = files.players.players.find((p) => !existsSync(path.join(ROOT, 'public', 'contracts', 'p', `${p.id}.json`)))
+  if (none) {
+    const r = await call('nba_player_career', { player: String(none.id) })
+    assert.ok(!r.isError && !r.structuredContent.contract && !r.structuredContent.notes.some((n) => said.test(n)), 'no file is not a failure')
+  }
 })
 
 test('the Data Room serves the Contract tab\'s tables: salaries, team_payroll, cap_thresholds', async () => {

@@ -24,7 +24,7 @@
 import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, day, makeLoader, miss, norm, ordinal, thousands } from './_core.js'
 import { SOURCE, cardUrl, display, loadMeta, loadSeason, parseSeason, played, resolvePlayer, rowsOf, seasonsOf, teamIn } from './_football.js'
-import { parseStat, percentile } from './_football-lists.js'
+import { parseStat, percentile, underWay } from './_football-lists.js'
 
 const page = makeLoader('', { what: 'NFL Savant', maxCached: 12, shape: () => true })
 const GAMES_URL = `${SITE}/game.html`
@@ -152,12 +152,12 @@ export async function playerGames({ player, season, stats }) {
   if (form.length) notes.push(`Recent form ranks his last N games (reaching back into last season where he has played fewer this year) against every qualified ${posMeta.label.toLowerCase()}'s same stretch. A short window rests on very little: read it as form, not as who he is.`)
   if (notWeekly.length) notes.push(`No game-by-game version of ${notWeekly.map((m) => m.label).join(', ')}: ${notWeekly.length === 1 ? 'it only exists' : 'they only exist'} over a season.`)
   const structured = {
-    player: { id: who.id, name: who.name, position: posMeta.label }, season: s, in_progress: live ? { through_week: live } : null,
+    player: { id: who.id, name: who.name, position: posMeta.label }, season: s, in_progress: live ? { through_week: live, week_under_way: file.weekPlaying || null } : null,
     stats: picked.map((m) => ({ key: m.key, label: m.label, lower_is_better: m.lowerIsBetter })), games, lines, form, notes,
     url: cardUrl(who.id, s), data_as_of: day(meta.through || file.generated || meta.generated), source: SOURCE,
   }
   if (!f) return { structured, text: `No game-by-game lines for ${who.name} in ${s}${idx ? '' : ': they have not been published yet'}. His season line: nfl_get_player_profile.` }
-  const L = [`${who.name} (${posMeta.label}), ${s} game by game${live ? `, through week ${live}` : ''}`]
+  const L = [`${who.name} (${posMeta.label}), ${s} game by game${live ? `, through week ${live}${underWay(file)}` : ''}`]
   for (const g of games) {
     if (g.status !== 'played') { L.push(`Wk ${g.week}: ${g.status === 'bye' ? 'bye' : g.status === 'between teams' ? `between teams (${g.between})` : `did not play${g.opponent ? ` (${vs(g.opponent)})` : ''}`}`); continue }
     const bits = picked.map((m) => { const c = g.stats[m.key]; return `${m.label} ${c ? `${c.display}${c.level == null ? '' : ` (${ordinal(c.level)})`}` : '—'}` })
