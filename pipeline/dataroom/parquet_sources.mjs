@@ -204,6 +204,10 @@ export function sourceSha(sport, table, season) {
   return createHash('sha256').update(f.endsWith('.gz') ? gunzipSync(b) : b).digest('hex')
 }
 
+// Ids kept as text because most are too long for a number to hold exactly (B397: ESPN's 18-digit college football play
+// ids). The builder stores them as VARCHAR, and orders by them as the whole numbers they spell (parquet.mjs).
+export const TEXT_IDS = { 'cfb.plays': ['play_id'] }
+
 // Whether a table's seasons live in the release (not on the site, not built here from other tables).
 export const releaseHosted = (sport, table) => !EXTRA[`${sport}.${table}`] && ((catalog().sports[sport] || {})[table] || {}).hosting === 'release'
 
@@ -233,8 +237,10 @@ export function sourceFor(sport, table) {
       },
     }
   }
+  const textIds = TEXT_IDS[`${sport}.${table}`]
   return {
     seasons,
+    ...(textIds ? { types: Object.fromEntries(textIds.map((c) => [c, 'VARCHAR'])) } : {}),
     async read(season) {
       const { D } = await start()
       // fetched and checked before the read (a download is not raced against the reader's 15-second wait)

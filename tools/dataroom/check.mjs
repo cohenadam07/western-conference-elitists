@@ -121,6 +121,20 @@ test('every filter op works, dates included', async () => {
   assert.ok(s.rows[0][1] >= s.rows[1][1] && s.rows[1][1] >= s.rows[2][1])
 })
 
+// B397: college football's play ids are 18-digit text. As numbers, ids a few apart were equal, so a filter for one play
+// answered with its neighbours. Made-up ids in ESPN's form.
+test('a filter on a long id finds that one play, not its neighbours', async () => {
+  const { matches } = await import('../../api/_bcoaching.js')
+  const ids = ['4010122461', '401012246101849901', '401012246101849902', '401012246101849903', '401012246101849904']
+  const hit = (op, value) => ids.filter((v) => matches([v], ['play_id'], [{ column: 'play_id', op, value }]))
+  assert.deepEqual(hit('eq', ids[2]), [ids[2]])
+  assert.deepEqual(hit('ne', ids[2]), ids.filter((v) => v !== ids[2]))
+  assert.deepEqual(hit('in', `${ids[1]},${ids[3]}`), [ids[1], ids[3]])
+  assert.deepEqual(hit('gt', ids[2]), ids.slice(3))
+  assert.deepEqual(hit('lte', ids[2]), ids.slice(0, 3), 'a short id is the smaller number')
+  assert.deepEqual(hit('eq', 4010122461), [ids[0]], 'a short id still matches as a number')
+})
+
 test('paging covers every row exactly once', async () => {
   const seen = new Set()
   let offset = 0, total = null, pages = 0

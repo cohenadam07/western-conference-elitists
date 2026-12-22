@@ -12,10 +12,9 @@ per-game lines and shooting splits from general web search, and advanced rate st
 draftballr.com — a single consistent stats database (also cited in DRAFT_SAVANT_RESEARCH.md
 section 10) that, unlike Sports-Reference, isn't blocked for automated fetches. Where
 neither source has a stat, the field is left as None rather than estimated — the
-front-end renders that as "-". Two fields come from outside any single source, sourced
-and dated explicitly below: birthdate (public record, e.g. Wikipedia) and KenPom
-strength-of-schedule rank (a live, refreshed number — re-check kenpom.com before
-trusting it in a later session).
+front-end renders that as "-". Birthdate is public record (e.g. Wikipedia). Schedule
+strength is not typed here at all: draft_from_cbb.py ranks the school from CBB Savant's
+own ratings, so two men from one school cannot carry two ranks (B355).
 
 BPM/OBPM/DBPM source note: the top 3 use a Sports-Reference-labeled number (with
 Barttorvik's alternate figure in bpm_torvik, per the doc). Picks 4-60 use DraftBallr's
@@ -76,8 +75,8 @@ def _m(vf=None, vt=None, **kw):
     return kw
 
 METRICS = [
-  _m(key="age",   label="Draft-day age",       group="ctx", sub="",                    layer="context",    unit="num1", lower=True),
-  _m(key="sos",   label="Strength of schedule",group="ctx", sub="",                    layer="context",    unit="num0", lower=True),
+  _m(key="age",   label="Age on Feb 1 of the draft year", group="ctx", sub="",                    layer="context",    unit="num1", lower=True),
+  _m(key="sos",   label="Schedule strength (CBB Savant rank)", group="ctx", sub="",                    layer="context",    unit="num0", lower=True),
 
   _m(key="ts",    label="True shooting %",     group="off", sub="Scoring",             layer="output",     unit="pct3", lower=False),
   _m(key="efg",   label="Effective FG%",       group="off", sub="Scoring",             layer="output",     unit="pct1", lower=False),
@@ -145,7 +144,9 @@ COMPOSITE_WEIGHTS = [
 # `college`) — that's an honest reflection of public data coverage, not a bug.
 # `n` = games played, carried so the page can flag small/interrupted samples
 # (e.g. injury-shortened seasons) the same way the live NBA engine flags low-n
-# windows. Conference/sos_rank are None for non-NCAA players (no KenPom entry).
+# windows. Conference is None for non-NCAA players. Schedule strength is not typed here: it is CBB
+# Savant's rank of the school (draft_from_cbb.py), one number per school. Every college number typed
+# below is checked against his own games by the same file, which replaces one that cannot be right.
 # ----------------------------------------------------------------------------
 PROSPECTS = [
   dict(
@@ -153,7 +154,6 @@ PROSPECTS = [
     archetype="Two-Way Shot-Creating Wing",
     draft_pick=1, draft_team="Washington Wizards",
     birthdate=_dt.date(2007, 1, 29),                   # public record (Wikipedia)
-    sos_rank=17, sos_asof="2026-07-07",                 # kenpom.com live SOS rank, out of ~364 D-I teams
     gp=35, line=dict(ppg=25.5, rpg=6.8, apg=3.7, tpg=3.1),
     m=dict(
       ts=(0.600, 35), efg=(55.0, 35), ortg=(122.1, 35), per=(28.1, 35), usg=(33.9, 35),
@@ -175,7 +175,6 @@ PROSPECTS = [
     archetype="Lead Creator / Shot Creator",
     draft_pick=2, draft_team="Utah Jazz",
     birthdate=_dt.date(2007, 1, 17),                    # public record (Wikipedia)
-    sos_rank=3, sos_asof="2026-07-07",                  # kenpom.com live SOS rank, out of ~364 D-I teams
     gp=24, line=dict(ppg=20.2, rpg=4.2, apg=1.6, tpg=None),
     m=dict(
       ts=(0.578, 24), efg=(52.7, 24), ortg=(117.1, 24), per=(25.4, 24), usg=(33.5, 24),
@@ -197,7 +196,6 @@ PROSPECTS = [
     archetype="Offensive Hub Big",
     draft_pick=3, draft_team="Memphis Grizzlies",
     birthdate=_dt.date(2007, 7, 18),                    # public record (Wikipedia)
-    sos_rank=18, sos_asof="2026-07-07",                 # kenpom.com live SOS rank, out of ~364 D-I teams
     gp=38, line=dict(ppg=22.5, rpg=10.2, apg=4.1, tpg=2.5),
     m=dict(
       ts=(0.653, 38), efg=(60.7, 38), ortg=(135.7, 38), per=(33.7, 38), usg=(29.9, 38),
@@ -209,8 +207,8 @@ PROSPECTS = [
     ),
     bpm_torvik=20.1, usg_torvik=None,
     scouting="The class's best analytic profile: elite efficiency at high usage (.653 TS%), the "
-      "class-best impact number (18.7 BPM Sports-Reference / 20.1 Torvik), strong stocks (3.2% "
-      "STL, 3.8% BLK), elite turnover economy (8.1% TOV%), and hub-level passing for a big (26.4% "
+      "class-best impact number (18.7 BPM Sports-Reference / 20.1 Torvik), strong stocks (2.5% "
+      "STL, 2.2% BLK), elite turnover economy (8.1% TOV%), and hub-level passing for a big (26.4% "
       "AST%). Swept every NCAA National Player of the Year award as a freshman. The flags are "
       "modest run-jump athleticism (35\" vertical) and positional size (6'8.25\") for a franchise "
       "big - the highest floor in the class, ceiling capped mostly by role fit.",
@@ -220,7 +218,7 @@ PROSPECTS = [
     id="caleb_wilson", name="Caleb Wilson", college="North Carolina", pos="Wing", conference="ACC",
     archetype="Two-Way Shot-Creating Wing",
     draft_pick=4, draft_team="Chicago Bulls",
-    birthdate=_dt.date(2006, 7, 18), sos_rank=76, sos_asof="2026-07-07",
+    birthdate=_dt.date(2006, 7, 18),
     gp=24, line=dict(ppg=19.8, rpg=9.4, apg=2.7, tpg=None),
     m=dict(
       ts=(0.626, 24), efg=(59.0, 24), ortg=(127.7, 24), per=(31.4, 24), usg=(28.8, 24),
@@ -242,7 +240,7 @@ PROSPECTS = [
     id="keaton_wagler", name="Keaton Wagler", college="Illinois", pos="Guard", conference="Big Ten",
     archetype="Lead Creator / Shot Creator",
     draft_pick=5, draft_team="LA Clippers",
-    birthdate=_dt.date(2007, 2, 3), sos_rank=308, sos_asof="2026-07-07",
+    birthdate=_dt.date(2007, 2, 3),
     gp=37, line=dict(ppg=17.9, rpg=5.1, apg=4.2, tpg=None),
     m=dict(
       ts=(0.596, 37), efg=(54.1, 37), ortg=None, per=(23.9, 37), usg=(25.7, 37),
@@ -262,7 +260,7 @@ PROSPECTS = [
     id="mikel_brown", name="Mikel Brown Jr.", college="Louisville", pos="Guard", conference="ACC",
     archetype="Lead Creator / Shot Creator",
     draft_pick=6, draft_team="Brooklyn Nets",
-    birthdate=_dt.date(2006, 4, 3), sos_rank=242, sos_asof="2026-07-07",
+    birthdate=_dt.date(2006, 4, 3),
     gp=21, line=dict(ppg=18.2, rpg=3.3, apg=4.7, tpg=None),
     m=dict(
       ts=(0.577, 21), efg=(51.1, 21), ortg=None, per=None, usg=(31.0, 21),
@@ -283,7 +281,7 @@ PROSPECTS = [
     id="darius_acuff", name="Darius Acuff Jr.", college="Arkansas", pos="Guard", conference="SEC",
     archetype="Lead Creator / Shot Creator",
     draft_pick=7, draft_team="Sacramento Kings",
-    birthdate=_dt.date(2006, 11, 16), sos_rank=52, sos_asof="2026-07-07",
+    birthdate=_dt.date(2006, 11, 16),
     gp=36, line=dict(ppg=23.5, rpg=3.1, apg=6.4, tpg=None),
     m=dict(
       ts=(0.604, 36), efg=(56.1, 36), ortg=None, per=(25.2, 36), usg=(29.5, 36),
@@ -304,7 +302,7 @@ PROSPECTS = [
     id="kingston_flemings", name="Kingston Flemings", college="Houston", pos="Guard", conference="Big 12",
     archetype="Lead Creator / Shot Creator",
     draft_pick=8, draft_team="Atlanta Hawks",
-    birthdate=_dt.date(2007, 1, 3), sos_rank=229, sos_asof="2026-07-07",
+    birthdate=_dt.date(2007, 1, 3),
     gp=37, line=dict(ppg=16.1, rpg=4.1, apg=5.2, tpg=None),
     m=dict(
       ts=(0.563, 37), efg=(52.0, 37), ortg=(123.3, 37), per=(23.6, 37), usg=(26.5, 37),
@@ -326,7 +324,7 @@ PROSPECTS = [
     id="morez_johnson", name="Morez Johnson Jr.", college="Michigan", pos="Big", conference="Big Ten",
     archetype="Rim-Running / Lob Big",
     draft_pick=9, draft_team="Dallas Mavericks",
-    birthdate=_dt.date(2006, 1, 25), sos_rank=78, sos_asof="2026-07-07",
+    birthdate=_dt.date(2006, 1, 25),
     gp=40, line=dict(ppg=13.1, rpg=7.3, apg=1.2, tpg=None),
     m=dict(
       ts=(0.677, 40), efg=(64.2, 40), ortg=None, per=None, usg=(21.1, 40),
@@ -348,7 +346,7 @@ PROSPECTS = [
     id="brayden_burries", name="Brayden Burries", college="Arizona", pos="Guard", conference="Big 12",
     archetype="3-and-D Wing",
     draft_pick=10, draft_team="Milwaukee Bucks",
-    birthdate=_dt.date(2005, 9, 18), sos_rank=126, sos_asof="2026-07-07",
+    birthdate=_dt.date(2005, 9, 18),
     gp=39, line=dict(ppg=16.1, rpg=4.9, apg=2.4, tpg=None),
     m=dict(
       ts=(0.616, 39), efg=(57.2, 39), ortg=None, per=None, usg=(21.6, 39),
@@ -369,7 +367,7 @@ PROSPECTS = [
     id="yaxel_lendeborg", name="Yaxel Lendeborg", college="Michigan", pos="Wing", conference="Big Ten",
     archetype="Connector / Low-Usage Glue",
     draft_pick=11, draft_team="Golden State Warriors",
-    birthdate=_dt.date(2002, 9, 30), sos_rank=78, sos_asof="2026-07-07",
+    birthdate=_dt.date(2002, 9, 30),
     gp=40, line=dict(ppg=15.1, rpg=6.8, apg=3.2, tpg=None),
     m=dict(
       ts=(0.646, 40), efg=(60.2, 40), ortg=(141.5, 40), per=(25.4, 40), usg=(20.5, 40),
@@ -392,7 +390,7 @@ PROSPECTS = [
     id="aday_mara", name="Aday Mara", college="Michigan", pos="Big", conference="Big Ten",
     archetype="Offensive Hub Big",
     draft_pick=12, draft_team="Oklahoma City Thunder",
-    birthdate=_dt.date(2005, 4, 7), sos_rank=78, sos_asof="2026-07-07",
+    birthdate=_dt.date(2005, 4, 7),
     gp=40, line=dict(ppg=12.1, rpg=6.8, apg=2.4, tpg=None),
     m=dict(
       ts=(0.658, 40), efg=(67.3, 40), ortg=None, per=(26.2, 40), usg=(23.8, 40),
@@ -414,7 +412,7 @@ PROSPECTS = [
     id="nate_ament", name="Nate Ament", college="Tennessee", pos="Wing", conference="SEC",
     archetype="3-and-D Wing",
     draft_pick=13, draft_team="Milwaukee Bucks",
-    birthdate=_dt.date(2006, 12, 10), sos_rank=269, sos_asof="2026-07-07",
+    birthdate=_dt.date(2006, 12, 10),
     gp=35, line=dict(ppg=16.7, rpg=6.3, apg=2.3, tpg=None),
     m=dict(
       ts=(0.534, 35), efg=(45.2, 35), ortg=None, per=(20.4, 35), usg=(27.8, 35),
@@ -437,7 +435,7 @@ PROSPECTS = [
     id="steinbach", name="Hannes Steinbach", college="Washington", pos="Big", conference="Big Ten",
     archetype="Offensive Hub Big",
     draft_pick=14, draft_team="Charlotte Hornets",
-    birthdate=_dt.date(2006, 5, 1), sos_rank=360, sos_asof="2026-07-07",
+    birthdate=_dt.date(2006, 5, 1),
     gp=30, line=dict(ppg=18.5, rpg=11.8, apg=1.6, tpg=None),
     m=dict(
       ts=(0.636, 30), efg=(60.2, 30), ortg=None, per=(28.0, 30), usg=(24.4, 30),
@@ -458,7 +456,7 @@ PROSPECTS = [
     id="swain", name="Dailyn Swain", college="Texas", pos="Wing", conference="SEC",
     archetype="3-and-D Wing",
     draft_pick=15, draft_team="Chicago Bulls",
-    birthdate=_dt.date(2005, 7, 15), sos_rank=332, sos_asof="2026-07-07",
+    birthdate=_dt.date(2005, 7, 15),
     gp=35, line=dict(ppg=17.3, rpg=7.5, apg=3.6, tpg=None),
     m=dict(
       ts=(0.633, 35), efg=(57.8, 35), ortg=None, per=(25.0, 35), usg=(25.5, 35),
@@ -479,7 +477,7 @@ PROSPECTS = [
     id="stirtz", name="Bennett Stirtz", college="Iowa", pos="Guard", conference="Big Ten",
     archetype="Lead Creator / Shot Creator",
     draft_pick=16, draft_team="Oklahoma City Thunder",
-    birthdate=_dt.date(2003, 10, 3), sos_rank=280, sos_asof="2026-07-07",
+    birthdate=_dt.date(2003, 10, 3),
     gp=37, line=dict(ppg=19.8, rpg=2.6, apg=4.4, tpg=None),
     m=dict(
       ts=(0.607, 37), efg=(56.5, 37), ortg=(125.8, 37), per=(22.3, 37), usg=(26.1, 37),
@@ -501,7 +499,7 @@ PROSPECTS = [
     id="okorie", name="Ebuka Okorie", college="Stanford", pos="Guard", conference="ACC",
     archetype="Lead Creator / Shot Creator",
     draft_pick=17, draft_team="Detroit Pistons",
-    birthdate=_dt.date(2007, 4, 10), sos_rank=131, sos_asof="2026-07-07",
+    birthdate=_dt.date(2007, 4, 10),
     gp=31, line=dict(ppg=23.2, rpg=3.6, apg=3.6, tpg=None),
     m=dict(
       ts=(0.589, 31), efg=(52.8, 31), ortg=(126.2, 31), per=(26.5, 31), usg=(30.1, 31),
@@ -522,7 +520,7 @@ PROSPECTS = [
     id="canderson", name="Christian Anderson Jr.", college="Texas Tech", pos="Guard", conference="Big 12",
     archetype="Lead Creator / Shot Creator",
     draft_pick=18, draft_team="Charlotte Hornets",
-    birthdate=_dt.date(2006, 4, 2), sos_rank=146, sos_asof="2026-07-07",
+    birthdate=_dt.date(2006, 4, 2),
     gp=33, line=dict(ppg=18.5, rpg=3.6, apg=7.4, tpg=None),
     m=dict(
       ts=(0.626, 33), efg=(59.7, 33), ortg=None, per=None, usg=(25.2, 33),
@@ -543,7 +541,7 @@ PROSPECTS = [
     id="graves", name="Allen Graves", college="Santa Clara", pos="Big", conference="West Coast Conference",
     archetype="Stretch Big",
     draft_pick=19, draft_team="Toronto Raptors",
-    birthdate=_dt.date(2006, 7, 28), sos_rank=187, sos_asof="2026-07-07",
+    birthdate=_dt.date(2006, 7, 28),
     gp=35, line=dict(ppg=11.8, rpg=6.5, apg=1.8, tpg=None),
     m=dict(
       ts=(0.615, 35), efg=(58.2, 35), ortg=None, per=(29.6, 35), usg=(22.4, 35),
@@ -566,7 +564,7 @@ PROSPECTS = [
     id="quaintance", name="Jayden Quaintance", college="Kentucky", pos="Big", conference="SEC",
     archetype="Rim Protector / Anchor",
     draft_pick=20, draft_team="San Antonio Spurs",
-    birthdate=_dt.date(2007, 7, 11), sos_rank=213, sos_asof="2026-07-07",
+    birthdate=_dt.date(2007, 7, 11),
     gp=4, line=dict(ppg=5.0, rpg=5.0, apg=0.5, tpg=None),
     m=dict(
       ts=(0.496, 4), efg=(57.1, 4), ortg=None, per=None, usg=(20.9, 4),
@@ -589,7 +587,7 @@ PROSPECTS = [
     id="lopez", name="Karim López", college="New Zealand Breakers (NBL, not NCAA)", pos="Wing", conference=None,
     archetype="Two-Way Shot-Creating Wing",
     draft_pick=21, draft_team="Memphis Grizzlies",
-    birthdate=_dt.date(2007, 4, 12), sos_rank=None, sos_asof=None,
+    birthdate=_dt.date(2007, 4, 12),
     gp=None, line=dict(ppg=11.9, rpg=6.1, apg=1.9, tpg=None),
     m=dict(
       ts=None, efg=None, ortg=None, per=None, usg=None,
@@ -611,7 +609,7 @@ PROSPECTS = [
     id="philon", name="Labaron Philon Jr.", college="Alabama", pos="Guard", conference="SEC",
     archetype="Lead Creator / Shot Creator",
     draft_pick=22, draft_team="Philadelphia 76ers",
-    birthdate=_dt.date(2005, 11, 24), sos_rank=155, sos_asof="2026-07-07",
+    birthdate=_dt.date(2005, 11, 24),
     gp=33, line=dict(ppg=22.0, rpg=3.5, apg=5.0, tpg=None),
     m=dict(
       ts=(0.626, 33), efg=(58.5, 33), ortg=None, per=(25.9, 33), usg=(29.9, 33),
@@ -633,7 +631,7 @@ PROSPECTS = [
     id="ejiofor", name="Zuby Ejiofor", college="St. John's", pos="Big", conference="Big East",
     archetype="Rim Protector / Anchor",
     draft_pick=23, draft_team="Atlanta Hawks",
-    birthdate=_dt.date(2004, 4, 20), sos_rank=58, sos_asof="2026-07-07",
+    birthdate=_dt.date(2004, 4, 20),
     gp=37, line=dict(ppg=16.3, rpg=7.3, apg=3.5, tpg=None),
     m=dict(
       ts=(0.609, 37), efg=(56.0, 37), ortg=None, per=(27.7, 37), usg=(26.4, 37),
@@ -655,7 +653,7 @@ PROSPECTS = [
     id="carr", name="Cameron Carr", college="Baylor", pos="Guard", conference="Big 12",
     archetype="3-and-D Wing",
     draft_pick=24, draft_team="LA Lakers",
-    birthdate=_dt.date(2004, 11, 21), sos_rank=347, sos_asof="2026-07-07",
+    birthdate=_dt.date(2004, 11, 21),
     gp=34, line=dict(ppg=18.9, rpg=5.8, apg=2.6, tpg=None),
     m=dict(
       ts=(0.618, 34), efg=(57.6, 34), ortg=None, per=(22.0, 34), usg=(24.3, 34),
@@ -677,7 +675,7 @@ PROSPECTS = [
     id="delarrea", name="Sergio de Larrea", college="Valencia Basket (Spain ACB, not NCAA)", pos="Guard", conference=None,
     archetype="Lead Creator / Shot Creator",
     draft_pick=25, draft_team="Dallas Mavericks",
-    birthdate=_dt.date(2005, 12, 4), sos_rank=None, sos_asof=None,
+    birthdate=_dt.date(2005, 12, 4),
     gp=34, line=dict(ppg=9.6, rpg=3.0, apg=3.7, tpg=None),
     m=dict(
       ts=None, efg=None, ortg=None, per=None, usg=None,
@@ -700,7 +698,7 @@ PROSPECTS = [
     id="reed", name="Tarris Reed Jr.", college="UConn", pos="Big", conference="Big East",
     archetype="Rim-Running / Lob Big",
     draft_pick=26, draft_team="San Antonio Spurs",
-    birthdate=_dt.date(2003, 8, 5), sos_rank=45, sos_asof="2026-07-07",
+    birthdate=_dt.date(2003, 8, 5),
     gp=35, line=dict(ppg=14.7, rpg=9.0, apg=2.3, tpg=None),
     m=dict(
       ts=(0.614, 35), efg=(60.7, 35), ortg=None, per=None, usg=(26.5, 35),
@@ -723,7 +721,7 @@ PROSPECTS = [
     id="cenac", name="Chris Cenac Jr.", college="Houston", pos="Big", conference="Big 12",
     archetype="Rim-Running / Lob Big",
     draft_pick=27, draft_team="Boston Celtics",
-    birthdate=_dt.date(2007, 2, 1), sos_rank=229, sos_asof="2026-07-07",
+    birthdate=_dt.date(2007, 2, 1),
     gp=37, line=dict(ppg=9.5, rpg=7.9, apg=0.7, tpg=None),
     m=dict(
       ts=(0.546, 37), efg=(53.6, 37), ortg=(118.0, 37), per=(19.3, 37), usg=(19.5, 37),
@@ -744,7 +742,7 @@ PROSPECTS = [
     id="jefferson", name="Joshua Jefferson", college="Iowa State", pos="Big", conference="Big 12",
     archetype="Connector / Low-Usage Glue",
     draft_pick=28, draft_team="Brooklyn Nets",
-    birthdate=_dt.date(2003, 11, 21), sos_rank=231, sos_asof="2026-07-07",
+    birthdate=_dt.date(2003, 11, 21),
     gp=35, line=dict(ppg=16.4, rpg=7.4, apg=4.8, tpg=2.5),
     m=dict(
       ts=(0.560, 35), efg=(51.7, 35), ortg=None, per=None, usg=(28.6, 35),
@@ -767,7 +765,7 @@ PROSPECTS = [
     id="karaban", name="Alex Karaban", college="UConn", pos="Wing", conference="Big East",
     archetype="3-and-D Wing",
     draft_pick=29, draft_team="Sacramento Kings",
-    birthdate=_dt.date(2002, 11, 11), sos_rank=45, sos_asof="2026-07-07",
+    birthdate=_dt.date(2002, 11, 11),
     gp=40, line=dict(ppg=13.2, rpg=5.3, apg=2.4, tpg=None),
     m=dict(
       ts=(0.590, 40), efg=(55.9, 40), ortg=None, per=None, usg=(17.6, 40),
@@ -788,7 +786,7 @@ PROSPECTS = [
     id="peat", name="Koa Peat", college="Arizona", pos="Big", conference="Big 12",
     archetype="Offensive Hub Big",
     draft_pick=30, draft_team="Phoenix Suns",
-    birthdate=_dt.date(2007, 1, 20), sos_rank=126, sos_asof="2026-07-07",
+    birthdate=_dt.date(2007, 1, 20),
     gp=36, line=dict(ppg=14.1, rpg=5.6, apg=2.6, tpg=None),
     m=dict(
       ts=(0.557, 36), efg=(53.7, 36), ortg=None, per=(20.5, 36), usg=(24.4, 36),
@@ -809,7 +807,7 @@ PROSPECTS = [
     id="thornton", name="Bruce Thornton", college="Ohio State", pos="Guard", conference="Big Ten",
     archetype="Lead Creator / Shot Creator",
     draft_pick=31, draft_team="Houston Rockets",
-    birthdate=_dt.date(2003, 9, 14), sos_rank=303, sos_asof="2026-07-07",
+    birthdate=_dt.date(2003, 9, 14),
     gp=34, line=dict(ppg=19.9, rpg=5.1, apg=3.9, tpg=None),
     m=dict(
       ts=(0.665, 34), efg=(62.6, 34), ortg=None, per=(25.9, 34), usg=(23.2, 34),
@@ -830,7 +828,7 @@ PROSPECTS = [
     id="saunders", name="Richie Saunders", college="BYU", pos="Guard", conference="Big 12",
     archetype="3-and-D Wing",
     draft_pick=32, draft_team="Memphis Grizzlies",
-    birthdate=_dt.date(2001, 9, 19), sos_rank=253, sos_asof="2026-07-07",
+    birthdate=_dt.date(2001, 9, 19),
     gp=25, line=dict(ppg=18.0, rpg=5.8, apg=2.1, tpg=None),
     m=dict(
       ts=(0.632, 25), efg=(59.3, 25), ortg=None, per=None, usg=(23.8, 25),
@@ -851,7 +849,7 @@ PROSPECTS = [
     id="evans", name="Isaiah Evans", college="Duke", pos="Wing", conference="ACC",
     archetype="3-and-D Wing",
     draft_pick=33, draft_team="Minnesota Timberwolves",
-    birthdate=_dt.date(2005, 12, 6), sos_rank=80, sos_asof="2026-07-07",
+    birthdate=_dt.date(2005, 12, 6),
     gp=38, line=dict(ppg=15.0, rpg=3.2, apg=1.3, tpg=None),
     m=dict(
       ts=(0.590, 38), efg=(55.0, 38), ortg=None, per=(19.2, 38), usg=(21.8, 38),
@@ -873,7 +871,7 @@ PROSPECTS = [
     id="thomas_meleek", name="Meleek Thomas", college="Arkansas", pos="Guard", conference="SEC",
     archetype="Lead Creator / Shot Creator",
     draft_pick=34, draft_team="Cleveland Cavaliers",
-    birthdate=_dt.date(2006, 8, 6), sos_rank=52, sos_asof="2026-07-07",
+    birthdate=_dt.date(2006, 8, 6),
     gp=37, line=dict(ppg=15.6, rpg=3.8, apg=2.5, tpg=None),
     m=dict(
       ts=(0.559, 37), efg=(52.2, 37), ortg=None, per=None, usg=(22.1, 37),
@@ -894,7 +892,7 @@ PROSPECTS = [
     id="brazile_trevon", name="Trevon Brazile", college="Arkansas", pos="Big", conference="SEC",
     archetype="Rim Protector / Anchor",
     draft_pick=35, draft_team="Denver Nuggets",
-    birthdate=_dt.date(2003, 1, 7), sos_rank=52, sos_asof="2026-07-07",
+    birthdate=_dt.date(2003, 1, 7),
     gp=36, line=dict(ppg=13.0, rpg=7.3, apg=1.6, tpg=None),
     m=dict(
       ts=(0.619, 36), efg=(59.5, 36), ortg=None, per=None, usg=(17.2, 36),
@@ -916,7 +914,7 @@ PROSPECTS = [
     id="miller_baba", name="Baba Miller", college="Cincinnati", pos="Wing", conference="Big 12",
     archetype="Two-Way Shot-Creating Wing",
     draft_pick=36, draft_team="LA Clippers",
-    birthdate=_dt.date(2004, 2, 7), sos_rank=339, sos_asof="2026-07-07",
+    birthdate=_dt.date(2004, 2, 7),
     gp=31, line=dict(ppg=13.0, rpg=10.3, apg=3.7, tpg=None),
     m=dict(
       ts=(0.576, 31), efg=(54.6, 31), ortg=None, per=None, usg=(22.3, 31),
@@ -937,7 +935,7 @@ PROSPECTS = [
     id="conwell_ryan", name="Ryan Conwell", college="Louisville", pos="Guard", conference="ACC",
     archetype="3-and-D Wing",
     draft_pick=37, draft_team="Miami Heat",
-    birthdate=_dt.date(2004, 6, 15), sos_rank=242, sos_asof="2026-07-07",
+    birthdate=_dt.date(2004, 6, 15),
     gp=34, line=dict(ppg=18.8, rpg=4.8, apg=2.7, tpg=None),
     m=dict(
       ts=(0.566, 34), efg=(52.1, 34), ortg=None, per=None, usg=(27.5, 34),
@@ -957,7 +955,7 @@ PROSPECTS = [
     id="smith_braden", name="Braden Smith", college="Purdue", pos="Guard", conference="Big Ten",
     archetype="Lead Creator / Shot Creator",
     draft_pick=38, draft_team="Indiana Pacers",
-    birthdate=_dt.date(2003, 7, 25), sos_rank=180, sos_asof="2026-07-07",
+    birthdate=_dt.date(2003, 7, 25),
     gp=39, line=dict(ppg=14.3, rpg=3.5, apg=8.8, tpg=None),
     m=dict(
       ts=(0.552, 39), efg=(51.1, 39), ortg=None, per=None, usg=(26.5, 39),
@@ -980,7 +978,7 @@ PROSPECTS = [
     id="kayil_jack", name="Jack Kayil", college="Alba Berlin (Germany BBL, not NCAA)", pos="Guard", conference=None,
     archetype="Lead Creator / Shot Creator",
     draft_pick=39, draft_team="New York Knicks",
-    birthdate=_dt.date(2006, 1, 27), sos_rank=None, sos_asof=None,
+    birthdate=_dt.date(2006, 1, 27),
     gp=32, line=dict(ppg=12.3, rpg=2.7, apg=3.5, tpg=None),
     m=dict(
       ts=None, efg=None, ortg=None, per=None, usg=None,
@@ -1002,7 +1000,7 @@ PROSPECTS = [
     id="mitchell_dillon", name="Dillon Mitchell", college="St. John's", pos="Wing", conference="Big East",
     archetype="Connector / Low-Usage Glue",
     draft_pick=40, draft_team="Boston Celtics",
-    birthdate=_dt.date(2003, 10, 3), sos_rank=58, sos_asof="2026-07-07",
+    birthdate=_dt.date(2003, 10, 3),
     gp=37, line=dict(ppg=8.3, rpg=7.0, apg=None, tpg=None),
     m=dict(
       ts=(0.555, 37), efg=(56.1, 37), ortg=None, per=None, usg=(15.9, 37),
@@ -1024,7 +1022,7 @@ PROSPECTS = [
     id="oweh_otega", name="Otega Oweh", college="Kentucky", pos="Guard", conference="SEC",
     archetype="3-and-D Wing",
     draft_pick=41, draft_team="Oklahoma City Thunder",
-    birthdate=_dt.date(2003, 6, 21), sos_rank=213, sos_asof="2026-07-07",
+    birthdate=_dt.date(2003, 6, 21),
     gp=36, line=dict(ppg=18.6, rpg=4.8, apg=2.7, tpg=None),
     m=dict(
       ts=(0.554, 36), efg=(51.0, 36), ortg=None, per=None, usg=(27.1, 36),
@@ -1045,7 +1043,7 @@ PROSPECTS = [
     id="gillespie_jakobi", name="Ja'Kobi Gillespie", college="Tennessee", pos="Guard", conference="SEC",
     archetype="Lead Creator / Shot Creator",
     draft_pick=42, draft_team="San Antonio Spurs",
-    birthdate=_dt.date(2004, 3, 10), sos_rank=269, sos_asof="2026-07-07",
+    birthdate=_dt.date(2004, 3, 10),
     gp=37, line=dict(ppg=18.4, rpg=2.8, apg=5.4, tpg=None),
     m=dict(
       ts=(0.538, 37), efg=(50.1, 37), ortg=None, per=None, usg=(25.7, 37),
@@ -1066,7 +1064,7 @@ PROSPECTS = [
     id="bilodeau_tyler", name="Tyler Bilodeau", college="UCLA", pos="Big", conference="Big Ten",
     archetype="Stretch Big",
     draft_pick=43, draft_team="Brooklyn Nets",
-    birthdate=_dt.date(2004, 4, 17), sos_rank=123, sos_asof="2026-07-07",
+    birthdate=_dt.date(2004, 4, 17),
     gp=31, line=dict(ppg=17.6, rpg=5.6, apg=1.1, tpg=None),
     m=dict(
       ts=(0.656, 31), efg=(60.9, 31), ortg=None, per=None, usg=(23.7, 31),
@@ -1087,7 +1085,7 @@ PROSPECTS = [
     id="maliq_brown", name="Maliq Brown", college="Duke", pos="Big", conference="ACC",
     archetype="Connector / Low-Usage Glue",
     draft_pick=44, draft_team="San Antonio Spurs",
-    birthdate=_dt.date(2003, 11, 16), sos_rank=80, sos_asof="2026-07-07",
+    birthdate=_dt.date(2003, 11, 16),
     gp=38, line=dict(ppg=4.9, rpg=5.2, apg=1.6, tpg=None),
     m=dict(
       ts=(0.634, 38), efg=(64.8, 38), ortg=None, per=None, usg=(14.5, 38),
@@ -1109,7 +1107,7 @@ PROSPECTS = [
     id="e_sharp", name="Emanuel Sharp", college="Houston", pos="Guard", conference="Big 12",
     archetype="3-and-D Wing",
     draft_pick=45, draft_team="Sacramento Kings",
-    birthdate=_dt.date(2004, 3, 7), sos_rank=229, sos_asof="2026-07-07",
+    birthdate=_dt.date(2004, 3, 7),
     gp=37, line=dict(ppg=15.5, rpg=3.0, apg=1.7, tpg=None),
     m=dict(
       ts=(0.582, 37), efg=(52.7, 37), ortg=None, per=None, usg=(23.2, 37),
@@ -1131,7 +1129,7 @@ PROSPECTS = [
     id="okpara", name="Felix Okpara", college="Tennessee", pos="Big", conference="SEC",
     archetype="Rim Protector / Anchor",
     draft_pick=46, draft_team="Washington Wizards",
-    birthdate=_dt.date(2004, 4, 20), sos_rank=269, sos_asof="2026-07-07",
+    birthdate=_dt.date(2004, 4, 20),
     gp=None, line=dict(ppg=8.0, rpg=6.3, apg=None, tpg=None),
     m=dict(
       ts=(0.617, None), efg=(60.7, None), ortg=None, per=None, usg=(13.5, None),
@@ -1152,7 +1150,7 @@ PROSPECTS = [
     id="nickel", name="Tyler Nickel", college="Vanderbilt", pos="Guard", conference="SEC",
     archetype="3-and-D Wing",
     draft_pick=47, draft_team="New York Knicks",
-    birthdate=_dt.date(2003, 9, 5), sos_rank=177, sos_asof="2026-07-07",
+    birthdate=_dt.date(2003, 9, 5),
     gp=36, line=dict(ppg=13.5, rpg=3.3, apg=1.2, tpg=None),
     m=dict(
       ts=(0.617, 36), efg=(59.6, 36), ortg=None, per=None, usg=(16.9, 36),
@@ -1173,7 +1171,7 @@ PROSPECTS = [
     id="lawal", name="Tobi Lawal", college="Virginia Tech", pos="Big", conference="ACC",
     archetype="Rim-Running / Lob Big",
     draft_pick=48, draft_team="Dallas Mavericks",
-    birthdate=_dt.date(2003, 5, 1), sos_rank=212, sos_asof="2026-07-07",
+    birthdate=_dt.date(2003, 5, 1),
     gp=23, line=dict(ppg=12.3, rpg=8.5, apg=None, tpg=None),
     m=dict(
       ts=(0.635, 23), efg=(57.8, 23), ortg=None, per=None, usg=(20.2, 23),
@@ -1195,7 +1193,7 @@ PROSPECTS = [
     id="hopkins", name="Bryce Hopkins", college="St. John's", pos="Wing", conference="Big East",
     archetype="Connector / Low-Usage Glue",
     draft_pick=49, draft_team="Denver Nuggets",
-    birthdate=_dt.date(2002, 9, 7), sos_rank=58, sos_asof="2026-07-07",
+    birthdate=_dt.date(2002, 9, 7),
     gp=3, line=dict(ppg=None, rpg=None, apg=None, tpg=None),
     m=dict(
       ts=None, efg=None, ortg=None, per=None, usg=None,
@@ -1217,7 +1215,7 @@ PROSPECTS = [
     id="bradley", name="Jaden Bradley", college="Arizona", pos="Guard", conference="Big 12",
     archetype="Lead Creator / Shot Creator",
     draft_pick=50, draft_team="Toronto Raptors",
-    birthdate=_dt.date(2003, 9, 14), sos_rank=126, sos_asof="2026-07-07",
+    birthdate=_dt.date(2003, 9, 14),
     gp=39, line=dict(ppg=13.3, rpg=3.4, apg=4.4, tpg=None),
     m=dict(
       ts=(0.568, 39), efg=(49.9, 39), ortg=None, per=None, usg=(21.1, 39),
@@ -1240,7 +1238,7 @@ PROSPECTS = [
     id="nelson", name="Izaiyah Nelson", college="South Florida", pos="Big", conference="American",
     archetype="Rim-Running / Lob Big",
     draft_pick=51, draft_team="Orlando Magic",
-    birthdate=_dt.date(2003, 10, 1), sos_rank=290, sos_asof="2026-07-07",
+    birthdate=_dt.date(2003, 10, 1),
     gp=34, line=dict(ppg=15.9, rpg=9.6, apg=1.2, tpg=None),
     m=dict(
       ts=(0.609, 34), efg=(56.5, 34), ortg=None, per=None, usg=(23.7, 34),
@@ -1262,7 +1260,7 @@ PROSPECTS = [
     id="veesaar", name="Henri Veesaar", college="North Carolina", pos="Big", conference="ACC",
     archetype="Stretch Big",
     draft_pick=52, draft_team="Atlanta Hawks",
-    birthdate=_dt.date(2004, 3, 28), sos_rank=76, sos_asof="2026-07-07",
+    birthdate=_dt.date(2004, 3, 28),
     gp=31, line=dict(ppg=17.0, rpg=8.7, apg=2.1, tpg=None),
     m=dict(
       ts=(0.664, 31), efg=(66.7, 31), ortg=None, per=None, usg=(22.7, 31),
@@ -1285,7 +1283,7 @@ PROSPECTS = [
     id="onyenso", name="Ugonna Onyenso", college="Virginia", pos="Big", conference="ACC",
     archetype="Rim Protector / Anchor",
     draft_pick=53, draft_team="Detroit Pistons",
-    birthdate=_dt.date(2004, 9, 25), sos_rank=61, sos_asof="2026-07-07",
+    birthdate=_dt.date(2004, 9, 25),
     gp=36, line=dict(ppg=6.5, rpg=4.9, apg=0.6, tpg=None),
     m=dict(
       ts=(0.616, 36), efg=(59.8, 36), ortg=None, per=None, usg=(15.1, 36),
@@ -1308,7 +1306,7 @@ PROSPECTS = [
     id="ljones", name="Lajae Jones", college="Florida State", pos="Guard", conference="ACC",
     archetype="Connector / Low-Usage Glue",
     draft_pick=54, draft_team="Golden State Warriors",
-    birthdate=_dt.date(2004, 5, 21), sos_rank=206, sos_asof="2026-07-07",
+    birthdate=_dt.date(2004, 5, 21),
     gp=33, line=dict(ppg=12.7, rpg=5.7, apg=1.1, tpg=None),
     m=dict(
       ts=None, efg=None, ortg=None, per=None, usg=None,
@@ -1331,7 +1329,7 @@ PROSPECTS = [
     id="martinelli", name="Nick Martinelli", college="Northwestern", pos="Wing", conference="Big Ten",
     archetype="Two-Way Shot-Creating Wing",
     draft_pick=55, draft_team="LA Clippers",
-    birthdate=_dt.date(2004, 4, 20), sos_rank=344, sos_asof="2026-07-07",
+    birthdate=_dt.date(2004, 4, 20),
     gp=None, line=dict(ppg=23.0, rpg=6.2, apg=2.0, tpg=None),
     m=dict(
       ts=(0.602, None), efg=(55.2, None), ortg=None, per=(25.5, None), usg=(29.4, None),
@@ -1354,7 +1352,7 @@ PROSPECTS = [
     id="ishchenko", name="Vsevolod Ishchenko", college="Lokomotiv Kuban (VTB League, not NCAA)", pos="Wing", conference=None,
     archetype="Connector / Low-Usage Glue",
     draft_pick=56, draft_team="Dallas Mavericks",
-    birthdate=_dt.date(2005, 2, 10), sos_rank=None, sos_asof=None,
+    birthdate=_dt.date(2005, 2, 10),
     gp=None, line=dict(ppg=8.7, rpg=4.5, apg=2.1, tpg=None),
     m=dict(
       ts=None, efg=None, ortg=None, per=None, usg=None,
@@ -1376,7 +1374,7 @@ PROSPECTS = [
     id="ngoy", name="Narcisse Ngoy", college="Poitiers Basket 86 (France Pro B, not NCAA)", pos="Big", conference=None,
     archetype="Rim Protector / Anchor",
     draft_pick=57, draft_team="LA Clippers",
-    birthdate=_dt.date(2004, 7, 13), sos_rank=None, sos_asof=None,
+    birthdate=_dt.date(2004, 7, 13),
     gp=None, line=dict(ppg=10.6, rpg=11.5, apg=None, tpg=None),
     m=dict(
       ts=None, efg=None, ortg=None, per=None, usg=None,
@@ -1401,7 +1399,7 @@ PROSPECTS = [
     id="pierrejr", name="Jaron Pierre Jr.", college="SMU", pos="Guard", conference="ACC",
     archetype="Lead Creator / Shot Creator",
     draft_pick=58, draft_team="New Orleans Pelicans",
-    birthdate=_dt.date(2002, 7, 12), sos_rank=310, sos_asof="2026-07-07",
+    birthdate=_dt.date(2002, 7, 12),
     gp=34, line=dict(ppg=17.6, rpg=4.9, apg=2.1, tpg=None),
     m=dict(
       ts=(0.567, 34), efg=(54.5, 34), ortg=None, per=None, usg=(23.3, 34),
@@ -1423,7 +1421,7 @@ PROSPECTS = [
     id="kaufmanrenn", name="Trey Kaufman-Renn", college="Purdue", pos="Big", conference="Big Ten",
     archetype="Offensive Hub Big",
     draft_pick=59, draft_team="Minnesota Timberwolves",
-    birthdate=_dt.date(2002, 8, 19), sos_rank=180, sos_asof="2026-07-07",
+    birthdate=_dt.date(2002, 8, 19),
     gp=37, line=dict(ppg=14.2, rpg=8.3, apg=2.5, tpg=None),
     m=dict(
       ts=(0.590, 37), efg=(58.0, 37), ortg=None, per=(23.8, 37), usg=(24.9, 37),
@@ -1447,7 +1445,7 @@ PROSPECTS = [
     id="mlewis", name="Malique Lewis", college="South East Melbourne Phoenix (NBL, not NCAA)", pos="Wing", conference=None,
     archetype="3-and-D Wing",
     draft_pick=60, draft_team="Milwaukee Bucks",
-    birthdate=_dt.date(2004, 11, 10), sos_rank=None, sos_asof=None,
+    birthdate=_dt.date(2004, 11, 10),
     gp=None, line=dict(ppg=7.1, rpg=4.3, apg=2.2, tpg=None),
     m=dict(
       ts=None, efg=None, ortg=None, per=None, usg=None,
