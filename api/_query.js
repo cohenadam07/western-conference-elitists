@@ -36,7 +36,7 @@ import { nbaTeam } from './_ambiguous.js'
 import * as nbaMod from './_basketball.js'
 import * as nflMod from './_football.js'
 import { parsePosition as nflPosition } from './_football-lists.js'
-import { AGE_RULE, extCells, loadExtSeason, wholeAge } from './_basketball-ext.js'
+import { RANGE_NOTE, rangeOf, rangeText, AGE_RULE, extCells, loadExtSeason, wholeAge } from './_basketball-ext.js'
 import { salariesOf } from './_contract.js'
 
 export const MAX_SEASONS = 10
@@ -88,7 +88,7 @@ const nba = {
   parseSeason: (input, meta) => nbaMod.parseSeason(input, meta),
   year: nbaYear,
   metrics(meta) {
-    return meta.metrics.map((m) => ({ key: m.key, label: m.label, group: m.group, unit: m.unit, lower: !!m.lowerIsBetter, neutral: !!m.neutral, since: nbaYear(m.ext ? (m.first || m.since) : m.since), sinceText: m.ext ? (m.first || m.since) : m.since, ext: !!m.ext, lowSampleBelow: m.lowSampleBelow || null, positions: null }))
+    return meta.metrics.map((m) => ({ key: m.key, label: m.label, group: m.group, unit: m.unit, lower: !!m.lowerIsBetter, neutral: !!m.neutral, since: nbaYear(m.ext ? (m.first || m.since) : m.since), sinceText: m.ext ? (m.first || m.since) : m.since, ext: !!m.ext, lowSampleBelow: m.lowSampleBelow || null, band: m.band || null, positions: null }))
   },
   position(input) {
     const q = norm(input)
@@ -97,7 +97,10 @@ const nba = {
   },
   async season(meta, season, metrics) {
     const file = await nbaMod.loadSeason(season)
-    const sal = await salariesOf(season)                      // the Contract tab's salaries (one small file a season)
+    // the Contract tab's salaries (one small file a season); if they do not load, only a question about them is refused
+    let sal = null
+    let salaryError = null
+    try { sal = await salariesOf(season) } catch (e) { salaryError = e }
     for (const r of file.players) {
       const v = sal && sal.players ? sal.players[String(r.id)] : null
       r._salary = v ? v[0] : null
@@ -109,7 +112,7 @@ const nba = {
       const xf = await loadExtSeason(season)
       if (xf) { ext = extCells(xf, file, 'season', meta.metrics.filter((m) => m.ext)); withheld = xf.withheld || {} }
     }
-    return { season, file, ext, withheld, rows: file.players, inProgress: !!file.in_progress, week: null }
+    return { season, file, ext, withheld, salaryError, rows: file.players, inProgress: !!file.in_progress, week: null }
   },
   // [value, primary pct, secondary pct, low sample] for a player and a stat, or null
   cell(s, r, m) {
@@ -117,7 +120,7 @@ const nba = {
       const c = s.ext && s.ext.get(String(r.id))
       const x = c && c[m.key]
       if (!x || miss(x[0])) return null
-      return [x[0], x[1] ?? null, x[2] ?? null, x[3] != null && !!m.lowSampleBelow && x[3] < m.lowSampleBelow]
+      return [x[0], x[1] ?? null, x[2] ?? null, x[3] != null && !!m.lowSampleBelow && x[3] < m.lowSampleBelow, ...(m.band ? [x[5]] : [])]   // [4]: half its 90% range (RAPM)
     }
     const x = r.m && r.m[m.key]
     if (!x || miss(x[0])) return null
@@ -172,7 +175,7 @@ const nfl = {
   parseSeason: (input, meta) => nflMod.parseSeason(input, meta),
   year: (s) => +s,
   metrics(meta) {
-    return meta.metrics.map((m) => ({ key: m.key, label: m.label, group: m.group, unit: m.unit, lower: !!m.lowerIsBetter, since: +m.since, sinceText: String(m.since), ext: false, den: m.den || null, lowSampleBelow: m.lowSampleBelow || null, positions: m.positions || null }))
+    return meta.metrics.map((m) => ({ key: m.key, label: m.label, group: m.group, unit: m.unit, lower: !!m.lowerIsBetter, since: +m.since, sinceText: String(m.since), ext: false, den: m.den || null, weighedBy: m.weighedBy || null, lowSampleBelow: m.lowSampleBelow || null, positions: m.positions || null }))
   },
   // The positions nfl_leaderboard takes ("edge", "corner"...), players only. OL is the line as a
   // whole: rows carry the spot (OT, OG, OC) once the data has it, so OL matches all four.
@@ -211,12 +214,14 @@ const nfl = {
   // A rate is weighed by what it is a rate of. The files keep every player's count only for the
   // core denominators (meta.denomCore); any other is there only for thin samples, so a mean
   // weighted by it would weigh the thin samples alone.
-  weightable: (m, meta) => (m.den && (meta.denomCore || []).includes(m.den) ? null : `${m.label} is a rate of ${(meta.denoms || {})[m.den] || m.den || 'nothing the files keep for every player'}, which the files keep for every player only for the core counts; a weighted mean would weigh the thin samples alone. Use mean or median.`),
+  // Five rates qualify on one count and are made of part of it (red-zone rate: all dropbacks, and
+  // the red-zone ones). The files keep that part for them, in a row's w (B417).
+  weightable: (m, meta) => (m.weighedBy || m.den && (meta.denomCore || []).includes(m.den) ? null : `${m.label} is a rate of ${(meta.denoms || {})[m.den] || m.den || 'nothing the files keep for every player'}, which the files keep for every player only for the core counts; a weighted mean would weigh the thin samples alone. Use mean or median.`),
   weight: (r, m) => {
-    const w = m && m.den && r.d ? r.d[m.den] : null
+    const w = m && m.weighedBy ? (r.w || {})[m.key] : m && m.den && r.d ? r.d[m.den] : null
     return miss(w) ? null : +w
   },
-  weightWords: (m, meta) => `weighted by ${(meta.denoms || {})[m.den] || m.den}`,
+  weightWords: (m, meta) => `weighted by ${(meta.denoms || {})[m.weighedBy || m.den] || m.weighedBy || m.den}`,
   display: (m, v) => nflMod.display(m.unit, v),
   url: (meta, r, season) => String(meta.playerUrl).replace('{id}', encodeURIComponent(r.id)).replace('{season}', season),
   urlNote: () => null,
@@ -430,6 +435,9 @@ export async function query(args = {}) {
   const thinStats = [...new Map([...where.filter((c) => c.metric).map((c) => c.metric), ...(!group && sortSpec.metric ? [sortSpec.metric] : [])].map((m) => [m.key, m])).values()]
   if (args.exclude_low_sample) notes.push(`Left out: player-seasons below the stabilization threshold on ${thinStats.length ? thinStats.map((m) => m.label).join(', ') : 'the stats filtered or sorted on (none here, so nothing was left out)'}.`)
   const loaded = await loadAll(seasons, (season) => ds.season(meta, season, uniq))
+  // salaries that did not load are not "no salary" (B254): no answer beats one with players missing from it
+  const noSalaries = loaded.find((s) => s.salaryError)
+  if (noSalaries && [...where, ...summarize, sortSpec].some((x) => x.field === 'salary' || x.field === 'cap_share')) throw noSalaries.salaryError
   // an addition withheld in a season (nobody has it; ext_files.withheld): say why, not a silent blank
   for (const m of uniq.filter((x) => x.ext)) {
     const wh = loaded.filter((s) => s.withheld && s.withheld[m.key])
@@ -476,6 +484,7 @@ export async function query(args = {}) {
     if (!c) return { value: null, display: ds.year(row.season) < m.since ? 'not tracked' : '—' }
     const out = { value: c[0], display: ds.display(m, c[0], c), low_sample: !!c[3] }
     for (const pool of Object.keys(ds.pools)) out[`pct_${pool}`] = c[ds.slot(pool)]
+    if (m.band && rangeOf(c[0], c[4])) out.range_90 = rangeOf(c[0], c[4])
     return out
   }
   const scopeWords = [
@@ -599,10 +608,11 @@ export async function query(args = {}) {
     where.length ? `Filters: ${whereWords.join('; ')}.` : 'No filters.',
     `${rows.length} player-seasons match; sorted by ${sortSpec.label}${sortSpec.on === 'percentile' ? ` percentile ${ds.pools[sortSpec.pool]}` : ''} (${sortSpec.order})${top.length < rows.length ? `, top ${top.length} shown` : ''}.`,
     '',
-    ...shaped.slice(0, TEXT_ROWS).map((x) => `${x.rank}. ${x.name} (${[x.team, x.position, seasons.length > 1 ? x.season : null, x.age != null ? `age ${x.age}` : null].filter(Boolean).join(', ')}${x.qualified ? '' : ', not qualified'}): ${fieldCols.filter((f) => f !== 'age').map((f) => `${f} ${x[f]}`).concat(cols.map((m) => { const c = x.stats[m.key]; return `${m.label} ${c.display}${c.value != null ? pctWords(c) : ''}${c.low_sample ? '*' : ''}` })).join('; ')}`),
+    ...shaped.slice(0, TEXT_ROWS).map((x) => `${x.rank}. ${x.name} (${[x.team, x.position, seasons.length > 1 ? x.season : null, x.age != null ? `age ${x.age}` : null].filter(Boolean).join(', ')}${x.qualified ? '' : ', not qualified'}): ${fieldCols.filter((f) => f !== 'age').map((f) => `${f} ${x[f]}`).concat(cols.map((m) => { const c = x.stats[m.key]; return `${m.label} ${c.display}${rangeText(c.range_90)}${c.value != null ? pctWords(c) : ''}${c.low_sample ? '*' : ''}` })).join('; ')}`),
     ...(shaped.length > TEXT_ROWS ? [`… ${shaped.length - TEXT_ROWS} more rows in the structured result.`] : []),
     '',
     poolNote,
+    ...(shaped.some((x) => Object.values(x.stats).some((c) => c.range_90)) ? [RANGE_NOTE] : []),
     ...notes,
     ...(urlNote ? [urlNote] : []),
     `Pages: ${meta.page}`,

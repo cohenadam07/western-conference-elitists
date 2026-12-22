@@ -512,7 +512,7 @@ async function profile({ player, season, group = 'all', rank_against = 'season' 
   if (row.college) bio.push(`college: ${row.college}`)
   if (row.draft) {
     const d = row.draft
-    bio.push(`drafted${d.year ? ` in ${d.year}` : ''}, round ${d.round}, pick ${d.pick ?? '?'}${d.team ? `, by ${d.team}` : ''}`)
+    bio.push(`drafted${d.year ? ` in ${d.year}` : ''}, ${d.supplemental ? `supplemental draft, round ${d.round}` : `round ${d.round}, pick ${d.pick ?? '?'}`}${d.team ? `, by ${d.team}` : ''}`)
   } else if (row.udfa) bio.push('undrafted')
   if (bio.length) L.push(`${upperFirst(bio.join(', '))}.`)
 
@@ -873,7 +873,7 @@ export const tools = [
           age: z.number().nullable(),
           experience: z.number().nullable().describe('NFL seasons before this one; 0 is a rookie.'),
           college: z.string().nullable(),
-          draft: z.object({ round: z.number(), pick: z.number().nullable(), year: z.number().nullable(), team: z.string().nullable() }).nullable(),
+          draft: z.object({ round: z.number(), pick: z.number().nullable(), year: z.number().nullable(), team: z.string().nullable(), supplemental: z.boolean().optional() }).nullable(),
           undrafted: z.boolean(),
           height: z.string().nullable(),
           weight_lb: z.number().nullable(),

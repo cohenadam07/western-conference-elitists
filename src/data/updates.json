@@ -42,6 +42,13 @@
     "href": "/cbb-savant"
   },
   {
+    "date": "2026-12-21",
+    "product": "NBA Savant",
+    "version": "2.14.0",
+    "text": "RAPM: how many points per 100 possessions a player adds with his teammates, his opponents and home court taken out, on offense and on defense. 3-year RAPM is the one to read, with Season RAPM beside it. Every number comes with its 90% range, so you can see how sure it is, and a RAPM breakdown panel shows how each one is reached, step by step. 3-year from 2005-06, season from 2003-04, updated with every refresh",
+    "href": "/nba-savant"
+  },
+  {
     "date": "2026-12-18",
     "product": "NBA Savant",
     "version": "2.13.0",

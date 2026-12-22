@@ -100,7 +100,7 @@ T = dict(name=0, team=1, conf=2, g=3, minpct=4, ortg=5, usg=6, efg=7, ts=8,
 
 
 def torvik_year(year):
-    """{normalized_name: rawrow[list]} for a season. rowSet is headerless CSV."""
+    """{normalized_name: [rawrow, ...]} for a season, every man of that name. rowSet is headerless CSV."""
     raw = _cached(os.path.join(CACHE, f"torvik_{year}.csv"),
                   f"https://barttorvik.com/getadvstats.php?year={year}&csv=1",
                   binary=False)
@@ -108,7 +108,7 @@ def torvik_year(year):
     for row in csv.reader(io.StringIO(raw)):
         if len(row) < 64:
             continue
-        out.setdefault(norm_name(row[T["name"]]), row)   # first (higher-minutes) row wins
+        out.setdefault(norm_name(row[T["name"]]), []).append(row)
     return out
 
 
@@ -253,8 +253,8 @@ if __name__ == "__main__":
         yr = int(sys.argv[2])
         tv = torvik_year(yr)
         for nm in sys.argv[3:]:
-            row = tv.get(norm_name(nm))
-            print(nm, "->", torvik_stats(row) if row else "NOT FOUND")
+            for row in tv.get(norm_name(nm), []) or [None]:
+                print(nm, "->", (row[T["team"]], torvik_stats(row)) if row else "NOT FOUND")
     elif len(sys.argv) >= 3 and sys.argv[1] == "fetch":
         lo = int(sys.argv[2])
         hi = int(sys.argv[3]) if len(sys.argv) > 3 else lo

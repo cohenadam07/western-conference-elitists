@@ -730,6 +730,10 @@ def main():
                     t[k] = t.get(k, 0.0) + v
         return out
     XE.PBP_SOURCE = _pbp
+    # RAPM: fit on the same parsed games, checked by a second calculation; a failed check keeps the last published
+    # numbers and raises the alarm (rapm_live.py)
+    import rapm_live
+    XE.RAPM_SOURCE = rapm_live.Live(tables, alarm, stale=E.STALE_USED)
 
     import refresh_current as R
     rc = R.main(season)

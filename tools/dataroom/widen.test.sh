@@ -17,6 +17,9 @@
 #   3. a rewrite that would change a season's row count: the same
 #   4. a rewrite that would change a value in a column the season had: the same
 #   5. a schema change that would store a column that had a type under another (BIGINT to DOUBLE): the same
+#   6. a column its source states is text (cfb.plays' 18-digit play ids, B397), stored until now as rounded decimals: while
+#      the published seasons still hold numbers nothing is written; published again as text (cfb.py retype), one publish
+#      step stores every season's ids as text, every digit, and nothing else in them changes
 # One published season sits under a versioned name in a second release (as a season published since Dec 4 does).
 set -uo pipefail
 SRC=$(cd "$(dirname "$0")/../.." && pwd)
@@ -42,6 +45,7 @@ printf '#!/bin/bash\nexec python3 %q "$@"\n' "$B/tools/dataroom/fake_gh.py" > "$
 export PATH="$T/bin:$PATH" GITHUB_REPOSITORY=test/wce FAKE_GH_DOWNLOADS=$T/downloads
 unset GITHUB_ACTIONS GITHUB_REF GITHUB_ENV DATAROOM_PARENT DATAROOM_STAGED PARQUET_RELEASES DATAROOM_RELEASES PARQUET_RELEASE \
   DATAROOM_RELEASE_ROOM FAKE_GH_FAIL_UPLOAD DATAROOM_TEST_PUSH_FAIL PARQUET_DRY_RUN
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=t@t
 cd "$B" || exit 1
 
 # Three seasons of shots, `assisted` empty in all; the season in progress again with it filled, as the cloud builds it.
@@ -182,6 +186,109 @@ publish kind h2
 has "the step names the column and both types" "would store distance from BIGINT to DOUBLE" "$T/kind.log"
 is "nothing uploaded" "$(parquet_assets)" "0"
 cmp -s public/dataroom/parquet.json.gz "$T/manifest0.json.gz" && ok "the manifest is as it was" || no "the manifest is as it was"
+
+echo "6. play ids stored as decimals become text: refused until the published seasons hold text, then every season at once"
+# Three seasons of made-up plays as published until Dec 2026: ids of 18 digits, in the JSON as numbers (all digits there),
+# in the manifest as DOUBLE (rounded). The season in progress is built with this checkout's writer: text.
+python3 - "$T" <<'PY'
+import gzip, hashlib, json, os, sys
+T = sys.argv[1]; sys.path.insert(0, 'pipeline/dataroom')
+from common import write_table
+cols = ['game_id', 'play_id', 'date', 'offense_id', 'offense', 'yards', 'epa']
+def rows(y, n, text):
+    out = []
+    for i in range(n):
+        g = 401000000 + int(y) * 1000 + i // 40
+        pid = g * 10 ** 9 + 101800001 + i % 40 if i % 40 else g * 10 + 1      # 18 digits, neighbours one apart; one short id a game
+        out.append([g, str(pid) if text else pid, f'{y}-09-{10 + i // 40:02d}', 1 + i % 2, ['AAA', 'BBB'][i % 2], i % 30 - 5, (i % 17) / 8])
+    return sorted(out, key=lambda r: (r[2], r[0], int(r[1])))
+def published(y, n, at):
+    os.makedirs(os.path.dirname(at), exist_ok=True)
+    doc = {'schema': 1, 'sport': 'cfb', 'table': 'plays', 'season': y, 'through': f'{y}-09-1{n // 40 - 1}', 'columns': cols, 'rows': rows(y, n, False), 'charted_from': 'x'}
+    with gzip.open(at, 'wt') as f: json.dump(doc, f)
+    return doc, hashlib.sha256(open(at, 'rb').read()).hexdigest()
+cat = json.load(gzip.open(f'{T}/catalog0.json.gz'))
+cat['sports']['cfb'] = {'plays': {'row': 'play', 'first_season': '2024', 'hosting': 'release', 'page': '/cfb-savant', 'note': 'test plays', 'seasons': {}}}
+for y, n in (('2024', 160), ('2025', 200), ('2026', 120)):
+    doc, sha = published(y, n, f'{T}/c0/{y}.json.gz')
+    cat['sports']['cfb']['plays']['seasons'][y] = {'rows': n, 'through': doc['through'], 'bytes': os.path.getsize(f'{T}/c0/{y}.json.gz'), 'sha256': sha, 'asset': f'cfb-plays-{y}.{sha[:12]}.json.gz'}
+with gzip.open(f'{T}/catalog-cfb.json.gz', 'wt') as f: json.dump(cat, f)
+write_table(f'{T}/hc/cfb/plays/2026.json.gz', 'cfb', 'plays', '2026', cols, rows('2026', 120, True), '2026-09-12', {'charted_from': 'x'})
+PY
+cp "$T/catalog-cfb.json.gz" public/dataroom/catalog.json.gz
+node --input-type=module - "$T" > "$T/cfb-setup.log" 2>&1 <<'JS' || { no "setup"; cat "$T/cfb-setup.log"; }
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { checksum, inferKinds, readManifest, storedKinds, storedRows, writeManifest } from './pipeline/dataroom/parquet.mjs'
+const T = process.argv[2], m = readManifest(`${T}/manifest0.json.gz`)
+const docs = Object.fromEntries(['2024', '2025', '2026'].map((y) => [y, JSON.parse(gunzipSync(readFileSync(`${T}/c0/${y}.json.gz`)))]))
+const kinds = {}
+for (const d of Object.values(docs)) inferKinds(d.columns, d.rows, kinds)
+const e = { columns: docs[2026].columns.map((c) => [c, kinds[c]]), own_season: false, sort: ['date', 'offense_id', 'game_id', 'play_id'], seasons: {} }
+for (const [y, d] of Object.entries(docs)) e.seasons[y] = { rows: d.rows.length, bytes: 1, sha256: checksum(storedKinds(e), storedRows(e, y, d)), file_sha256: 'as-before', through: d.through, col_bytes: {} }
+m.tables['cfb.plays'] = e
+writeManifest(m, `${T}/manifest-cfb.json.gz`)
+console.log(kinds.play_id)
+JS
+is "setup: play_id is stored as a decimal, as it was published" "$(tail -1 "$T/cfb-setup.log")" "DOUBLE"
+cp "$T/manifest-cfb.json.gz" public/dataroom/parquet.json.gz
+export FAKE_GH_HOME=$T/gh-cfb; mkdir -p "$FAKE_GH_HOME/files" "$T/up-cfb"
+gh release create dataroom -R test/wce >/dev/null
+for y in 2024 2025 2026; do
+  a=$(python3 -c "import gzip,json,sys;print(json.load(gzip.open('public/dataroom/catalog.json.gz'))['sports']['cfb']['plays']['seasons'][sys.argv[1]]['asset'])" $y)
+  cp "$T/c0/$y.json.gz" "$T/up-cfb/$a"; gh release upload dataroom "$T/up-cfb/$a" -R test/wce >/dev/null
+done
+DATAROOM_HOSTED=$T/hc bash pipeline/dataroom/parquet_publish.sh cfb 2026 > "$T/cfb-early.log" 2>&1
+has "a refresh before the past seasons are published as text stops, naming the column" "The first: cfb.plays 2024: column play_id holds a whole number over 2^53" "$T/cfb-early.log"
+is "nothing uploaded" "$(parquet_assets)" "0"
+cmp -s public/dataroom/parquet.json.gz "$T/manifest-cfb.json.gz" && ok "the manifest is as it was" || no "the manifest is as it was"
+# the republish, as DATA-ROOM.md ("Publishing the college football play ids as text") gives it, from a checkout of main
+printf 'node_modules\n__pycache__\n' > .gitignore
+git init -q -b main . && git add -A && git commit -qm "main" && git clone -q --bare . "$T/origin.git" && git remote add origin "$T/origin.git" && git fetch -q origin
+export FAKE_GH_ORIGIN=$T/origin.git
+python3 - "$FAKE_GH_HOME/state.json" "$(git rev-parse HEAD)" <<'PY'
+import datetime as dt, json, sys
+p, sha = sys.argv[1:]; s = json.load(open(p))
+s['deployments'].append({'id': 1, 'sha': sha, 'state': 'success', 'created_at': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')})
+json.dump(s, open(p, 'w'))
+PY
+SEASONS=2024-2026 W=$T/republish bash > "$T/cfb.log" 2>&1 <<'STEPS'
+set -e
+python3 pipeline/dataroom/fetch.py cfb plays "$W/in"
+export DATAROOM_HOSTED=$W/out
+python3 pipeline/dataroom/cfb.py retype "$SEASONS" "$W/in"
+. pipeline/dataroom/push.sh
+dr_begin "College Football Savant: Data Room play ids as text [deploy]"
+bash pipeline/dataroom/publish.sh cfb
+dr_finish public/dataroom
+STEPS
+is "the republish runs to its end" "$?" "0"
+is "it is one commit on main, the two index files only" "$(git -C "$T/origin.git" log --format=%s -1 main) $(git -C "$T/origin.git" show --name-only --format= main | tr '\n' ' ')" \
+  "College Football Savant: Data Room play ids as text [deploy] public/dataroom/catalog.json.gz public/dataroom/parquet.json.gz "
+if grep -q '::warning::' "$T/cfb.log"; then no "the republish: no warning"; grep '::warning::' "$T/cfb.log" | head -3; else ok "the republish: no warning"; fi
+has "the past seasons hold the same rows and values in every column" "2 seasons the schema change adds hold the same rows and values" "$T/cfb.log"
+is "three JSON files and three Parquet files uploaded" "$(grep -c '^Data Room: uploaded' "$T/cfb.log") $(parquet_assets)" "3 3"
+node --input-type=module - "$T" "$FAKE_GH_HOME" > "$T/cfb-after.log" 2>&1 <<'JS'
+import { DuckDBInstance } from '@duckdb/node-api'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { readManifest } from './pipeline/dataroom/parquet.mjs'
+const [T, gh] = process.argv.slice(2), t = readManifest().tables['cfb.plays']
+const state = JSON.parse(readFileSync(`${gh}/state.json`, 'utf8'))
+const file = (n) => `${gh}/files/${Object.values(state.releases).flatMap((r) => r.assets).find((a) => a.name === n).id}`
+const con = await (await DuckDBInstance.create(':memory:')).connect()
+for (const y of ['2024', '2025', '2026']) {
+  const got = (await con.runAndReadAll(`SELECT play_id, offense_id, game_id FROM read_parquet('${file(t.seasons[y].asset)}')`)).getRows()
+  const want = JSON.parse(execFileSync('python3', ['-c', 'import gzip,json,sys;d=json.load(gzip.open(sys.argv[1]));print(json.dumps(sorted(str(r[1]) for r in d["rows"])))', `${T}/c0/${y}.json.gz`], { encoding: 'utf8' }))
+  const ids = got.map((r) => r[0])
+  const order = got.every((r, i) => !i || String(got[i - 1][1]) !== String(r[1]) || String(got[i - 1][2]) !== String(r[2]) || BigInt(got[i - 1][0]) < BigInt(r[0]))
+  console.log(y, Object.fromEntries(t.columns).play_id, JSON.stringify(ids.slice().sort()) === JSON.stringify(want) ? 'every digit' : 'LOST', new Set(ids).size === ids.length ? 'one id a play' : 'SHARED', order ? 'in order' : 'OUT OF ORDER')
+}
+JS
+is "every season: ids as text, every digit of the published file, one a play, a game's plays in order" "$(tr '\n' ';' < "$T/cfb-after.log")" \
+  "2024 VARCHAR every digit one id a play in order;2025 VARCHAR every digit one id a play in order;2026 VARCHAR every digit one id a play in order;"
+DATAROOM_HOSTED=$T/hc bash pipeline/dataroom/publish.sh cfb 2026 > "$T/cfb-next.log" 2>&1
+if grep -qE 'every season is written again|::warning::' "$T/cfb-next.log"; then no "the next refresh touches only the season in progress"; grep -E '::warning::' "$T/cfb-next.log" | head -3; else ok "the next refresh touches only the season in progress"; fi
 
 echo "widen: $PASS passed, $FAILS failed"
 [ "$FAILS" = 0 ]
