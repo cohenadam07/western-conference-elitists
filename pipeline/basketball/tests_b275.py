@@ -130,5 +130,11 @@ class B329AddedUp(unittest.TestCase):
         self.assertEqual(MD.career([(a, values[a]), (b, values[b])], values)["w_spread"], (5.0, 111, 2))
 
 
+class B289CountChange(unittest.TestCase):
+    def test_both_stats_say_the_count_changed(self):
+        for key in ("sec_touch", "drives"):
+            self.assertIn("The NBA changed its count in 2024-25", CF.BY_KEY[key]["what"], key)
+
+
 if __name__ == "__main__":
     unittest.main()
