@@ -33,7 +33,7 @@ import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, day, makeLoader } from './_core.js'
-import { matches, tableAsOf as bcsTableAsOf, coachingDictionary as bcsDictionary } from './_bcoaching.js'
+import { compare, matches, tableAsOf as bcsTableAsOf, coachingDictionary as bcsDictionary } from './_bcoaching.js'
 import { cbbTable, CBB_TABLES, dictionary as cbbDictionary } from './_cbb.js'
 import { coachingDictionary as cbcsDictionary } from './_cbcoaching.js'
 
@@ -213,12 +213,10 @@ const CBB_DEFS = {
 
 // ---- sort and page ---------------------------------------------------------------------------
 function sortRows(rows, k, descending) {
-  const num = (x) => (typeof x === 'number' ? x : x != null && x !== '' && Number.isFinite(+x) ? +x : null)
   return rows.slice().sort((a, b) => {
     const x = a[k], y = b[k]
     if (x == null || y == null) return (x == null) - (y == null)
-    const p = num(x), q = num(y)
-    const c = p != null && q != null ? p - q : String(x) < String(y) ? -1 : String(x) > String(y) ? 1 : 0
+    const c = compare(x, y) ?? (String(x) < String(y) ? -1 : String(x) > String(y) ? 1 : 0)   // the filters' order; a list as its text
     return descending ? -c : c
   })
 }

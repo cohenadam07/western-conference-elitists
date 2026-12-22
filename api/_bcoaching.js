@@ -411,9 +411,13 @@ export async function coachingTree({ coach, depth = 3 } = {}) {
 // Until Nov 2026 every comparison went through +v, so a date was NaN, NaN < x is false, and
 // date >= "2026-10-30" let the whole season through. Lists and objects don't order: null.
 const num = (x) => (typeof x === 'number' ? x : typeof x === 'string' && x.trim() !== '' && Number.isFinite(+x) ? +x : null)
+// Two ids too long for a number to hold exactly (college football's 18-digit play ids, kept as text; B397) compare digit
+// for digit: as numbers, neighbouring plays were equal, and "play_id is X" answered with up to four plays.
+const longId = (x) => typeof x === 'string' && /^\d{16,}$/.test(x)
 export function compare(v, x) {
   if (v == null || x == null || typeof v === 'object' || typeof x === 'object') return null
   const a = num(v), b = num(x)
+  if (longId(v) && longId(x)) { const d = BigInt(v) - BigInt(x); return d < 0n ? -1 : d > 0n ? 1 : 0 }
   if (a != null && b != null) return a - b
   const s = String(v), t = String(x)
   return s < t ? -1 : s > t ? 1 : 0
