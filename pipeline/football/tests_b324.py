@@ -128,6 +128,22 @@ class Uncharted(unittest.TestCase):
         self.assertIn('idx.uncharted', page)
         self.assertIn("wait?'Not charted yet'", page)
 
+    def test_a_game_whose_throws_were_never_charted_is_left_out(self):
+        """B349: BAL at TB, Week 7 of 2024. The look before the snap is there on some plays, not one throw is."""
+        import ftn_charted
+        rows = [ftn_row(DONE, p, True) for p in range(1, 5)]
+        for p in range(1, 5):
+            r = ftn_row(WAITING, p, False)
+            if p < 3:
+                r.update(starting_hash='L', qb_location='S', n_offense_backfield=1, n_defense_box=6, is_motion=True)
+            rows.append(r)
+        f = pd.DataFrame(rows)
+        self.assertEqual(ftn_charted.uncharted_games(f), [WAITING])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(set(ftn_charted.charted_only(f, 'test').nflverse_game_id), {DONE})
+        f.loc[(f.nflverse_game_id == WAITING) & (f.nflverse_play_id == 1), 'is_catchable_ball'] = True
+        self.assertEqual(ftn_charted.uncharted_games(f), [])         # one charted throw keeps the game
+
 
 if __name__ == '__main__':
     unittest.main()

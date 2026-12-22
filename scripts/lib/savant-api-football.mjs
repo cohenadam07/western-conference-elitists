@@ -135,7 +135,7 @@ export function readPage(html) {
   const careerConst = literal(html, 'CAREER_CONST')
   const mult = html.match(/var\s+CAREER_POOL_MULT\s*=\s*(\d+(?:\.\d+)?)\s*;/)
   if (!mult) throw new Error(`CAREER_POOL_MULT not found in ${PAGE}`)
-  const career = { sum: careerSum, max: careerMax, constant: careerConst, mult: +mult[1] }
+  const career = { gap: literal(html, 'SUM_GAP'), sum: careerSum, max: careerMax, constant: careerConst, mult: +mult[1] }
   // The team stats' words: [key, label, unit, lower is better], read off TEAM_METRICS
   const tmAt = html.indexOf('var TEAM_METRICS=[')
   if (tmAt < 0) throw new Error(`TEAM_METRICS not found in ${PAGE}`)
@@ -811,7 +811,10 @@ export function buildFootballApi({ data, current = null, html, through = null, c
           for (let a = ss.length - 1; a >= 0; a--) { const cv = (rowAt[ss[a]].m || {})[key]; if (!miss(cv)) { out.m[key] = cv; break } }
           continue
         }
-        let acc = 0, wt = 0, n = 0, lo = null
+        // The page's sumGap(): a career through 2003 to 2008 has no total EPA, win probability or
+        // touchdowns over expected, because those seasons do not count a receiver's misses (B390).
+        if (C.gap.stats[key] && bestPos !== 'QB' && ss.some((s) => yearOf(s) >= C.gap.from && yearOf(s) <= C.gap.to)) continue
+        let acc = 0, wt = 0, dn = 0, n = 0, lo = null
         const seen = []
         for (const s of ss) {
           const r = rowAt[s]
@@ -820,15 +823,15 @@ export function buildFootballApi({ data, current = null, html, through = null, c
           if (miss(v)) continue
           if (C.sum[key]) { acc += v; n++; seen.push(s); continue }
           if (C.max[key]) { if (lo == null || (mt.lower ? v < lo : v > lo)) lo = v; n++; seen.push(s); continue }
-          const w = (r.d || {})[mt.den]
+          const w = (r.d || {})[mt.wden || mt.den]
           if (miss(w) || w <= 0) continue
-          acc += v * w; wt += w; n++; seen.push(s)
+          acc += v * w; wt += w; dn += r.d[mt.den] || 0; n++; seen.push(s)
         }
         if (!n) continue
         let val
         if (C.sum[key]) val = acc
         else if (C.max[key]) val = lo
-        else if (wt > 0) { val = acc / wt; out.dw[key] = wt }
+        else if (wt > 0) { val = acc / wt; out.dw[key] = dn }
         else continue
         out.m[key] = val
         out.cov[key] = [n, seen[0], seen[seen.length - 1]]

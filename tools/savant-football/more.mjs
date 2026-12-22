@@ -114,7 +114,7 @@ const FUNCTIONS = [
   'formKey', 'formData', 'formPool', 'formRow', 'paceData', 'pacePool', 'posStat', 'posMean', 'regressed', 'estValue', 'estPool',
   'pctRaw', 'pctOf', 'mix', 'rampAt', 'colorAt', 'onColorIsDark', 'inFt', 'signed', 'fmt', 'ordinal', 'thrFor', 'sampleOf', 'isCareer',
   'commas', 'profileScore', 'careerArc', 'liveWeek', 'mergeData', 'posWord', '_norm', 'nameAlts',
-  'careerRow', 'buildCareers', 'careerPool', 'isSupplemental', 'draftBadge',
+  'sumGap', 'careerRow', 'buildCareers', 'careerPool', 'isSupplemental', 'draftBadge',
   'lbMetrics', 'lbAllMetrics', 'lbRows', 'lbPool', 'lbPct', 'lbTextColor', 'lbRender', 'lbRenderPlayers', 'lbRenderTeams', 'lbEncode', 'lbSyncURL',
   'tdiv', 'teamStats', 'teamRank', 'teamStatRow', 'loadTeamCoaches', 'teamCoachHTML', 'openTeam',
   'teamGamesOf', 'heavyUse', 'hasValue', 'rankedAt', 'teamValue', 'teamValueLine', 'teamHow',
@@ -168,6 +168,7 @@ function loadPage(archive, current) {
   ${grabLine('var BLOCKS=')}
   ${grabLine('var CAREER=')}
   ${grabLine('var CAREER_SUM=')}
+  ${grabLine('var SUM_GAP=')}
   ${grabLine('var CAREER_MAX=')}
   ${grabLine('var SUPP_FIRST=')}
   ${grabLine('var CAREER_CONST=')}
@@ -500,6 +501,35 @@ test('B274: a career lists every club a man played for, the ones he left mid-sea
     for (const t of e.tms) assert.ok(teams.includes(t), `${e.name}: ${t} is missing from his career (${teams.join(', ')})`)
   }
   assert.ok(split > 1000, `only ${split} split seasons on file`)
+})
+
+test('B268: a career 50+ yard FG% is weighed by long tries, and settled by all of them', () => {
+  // two made-up seasons of one kicker: 1 for 1 from long range on 40 tries, then 5 for 9 on 20
+  const cfg = JSON.parse(JSON.stringify(readJson('football-savant-current.json').cfg || readJson('football-savant-data.json').cfg))
+  cfg.metrics.find((m) => m.key === 'fg50').wden = 'fga50'
+  const row = (m, d) => ({ id: '00-made-up', name: 'Made Up', team: 'GB', pos: 'K', rawpos: 'K', qualified: true, m, d })
+  const arch = { seasons: ['2023', '2024'], generated: '2026-01-01', cfg, awards: {}, data: {
+    2023: { players: [row({ fg50: 100, fgpct: 90 }, { g: 17, fga: 40, fga50: 1 })] },
+    2024: { players: [row({ fg50: 5 / 9 * 100, fgpct: 60 }, { g: 17, fga: 20, fga50: 9 })] } } }
+  const c = loadPage(arch, null).career('00-made-up')
+  assert.ok(Math.abs(c.m.fg50 - 60) < 1e-9, `6 of 10 from long range reads ${c.m.fg50}`)
+  assert.ok(Math.abs(c.m.fgpct - 80) < 1e-9)
+  assert.equal(c.dw.fg50, 60)                     // ranked on the same 40 tries of any length as before
+})
+
+test('B268: career third downs, red zone and extra points are weighed by those tries', () => {
+  const cfg = readJson('football-savant-current.json').cfg       // tests_b264.py reads the weights the pipeline writes
+  const parts = { td3conv: ['QB', 'td3', 'db'], rztd: ['QB', 'rzdb', 'db'], rztdcar: ['RB', 'rzcar', 'car'], patpct: ['K', 'pata', 'g'] }
+  for (const [key, [pos, wden, den]] of Object.entries(parts)) {
+    cfg.metrics.find((m) => m.key === key).wden = wden
+    // two made-up seasons: 1 for 1 in the bigger one, then 9 for 19
+    const row = (v, all, tries) => ({ id: '00-made-up', name: 'Made Up', team: 'GB', pos, rawpos: pos, qualified: true, m: { g: 17, [key]: v }, d: { g: 17, [den]: all, [wden]: tries } })
+    const arch = { seasons: ['2023', '2024'], generated: '2026-01-01', cfg, awards: {}, data: {
+      2023: { players: [row(100, 90, 1)] }, 2024: { players: [row(900 / 19, 10, 19)] } } }
+    const c = loadPage(arch, null).career('00-made-up')
+    assert.ok(Math.abs(c.m[key] - 50) < 1e-9, `${key}: 10 of 20 reads ${c.m[key]}`)
+    assert.equal(c.dw[key], 100)                  // ranked on the same sample as before
+  }
 })
 
 test('B328: a supplemental-draft pick does not read as a first pick', () => {
