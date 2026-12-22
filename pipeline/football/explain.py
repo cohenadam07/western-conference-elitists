@@ -380,9 +380,9 @@ _e('fgpct', "The share of field goals he makes.",
      "The famous one, and a bit unfair: it mostly measures how far out his coach lets him try from.",
      "field goals made ÷ attempts")
 _e('fgoe', "Kicks made above what an average kicker would make from the same distances.",
-     "This fixes the problem above. Every attempt is priced by its distance against that season's league-wide make rate, and only the difference is credited to him.",
-     "actual makes − expected makes, ÷ attempts")
-_e('fg50', "The share of his 50-yard-plus attempts he makes.", "Long-range ability, which changes what an offence can do on fourth down.",
+     "This fixes the problem above. Every attempt that got past the line is priced by its distance against that season's league-wide make rate, and only the difference is credited to him. Blocked kicks are left out.",
+     "actual makes − expected makes, ÷ attempts that were not blocked")
+_e('fg50', "The share of his 50-yard-plus attempts he makes. A blocked try counts as a miss.", "Long-range ability, which changes what an offence can do on fourth down.",
      "50+ yard makes ÷ 50+ yard attempts")
 _e('fglong', "His longest made field goal this season.", "Leg strength, in one number.")
 _e('fga', "Field goal attempts per game.", "How often his team asks him to kick. More about the offence than about him.",
@@ -895,7 +895,7 @@ _e('covpenyds', "Yards he gives away on coverage flags, per game.",
 # ---------------------------------------------------------------- kicking
 _e('fgoeout', "Field goals over expected, counting only the kicks he tried outdoors.",
      "Kicking in a dome is easier. This compares everybody on the kicks where there was weather.",
-     "(makes − expected makes) ÷ attempts, outdoor stadiums only")
+     "(makes − expected makes) ÷ attempts that were not blocked, outdoor stadiums only")
 _e('fgwpa', "How much his field goal tries have moved his team's chance of winning, added up.",
      "A make at the gun is worth far more than a make up 20. This weighs every kick by how much it mattered. A miss counts against him.",
      "the change in win probability on each field goal try, added up")

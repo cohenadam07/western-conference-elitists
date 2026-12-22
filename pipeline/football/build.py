@@ -1358,6 +1358,11 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
                     if p is not None:
                         over += (1.0 if is_made else 0.0) - p
                         under += 1
+        # A blocked try is an attempt he did not make, in this rate as in his plain FG%
+        # (B267). It stays out of FG over expected, whose curve is made and missed kicks.
+        blk = r.get('fg_blocked_list')
+        miss50 += sum(1 for x in (blk.split(';') if isinstance(blk, str) else [])
+                      if x.strip().isdigit() and int(x) >= 50)
         if made50 + miss50:
             m['fg50'] = made50 / (made50 + miss50) * 100.0
         if under:

@@ -133,6 +133,16 @@ class FinishingCoach(unittest.TestCase):
             shutil.rmtree(d)
 
 
+class LongKicks(unittest.TestCase):
+    ROW = dict(fg_att=10, fg_made=7, fg_long=56, fg_made_list='30;31;32;33;34;52;56', fg_missed_list='55',
+               fg_blocked_list='58;40')
+
+    def test_a_blocked_long_try_is_a_miss(self):
+        """B267"""
+        m, d = card('K', **self.ROW)
+        self.assertAlmostEqual(m['fg50'], 50.0, places=3)          # 2 of 4, the blocked 58 among them
+        self.assertAlmostEqual(m['fgoe'], (7 - 8 * 0.7) / 8, places=3)       # over expected still leaves blocks out
+
 class MovedClubs(unittest.TestCase):
     """B266: OAK, SD and STL in the schedule are LV, LAC and LA in the play-by-play."""
 
