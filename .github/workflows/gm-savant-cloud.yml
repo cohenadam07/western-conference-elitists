@@ -75,6 +75,8 @@ jobs:
           python3 -W ignore pipeline/basketball/gm/tests_b65.py || rc=1
           # B71: held transactions released only on a second source; its real-table cases read the built tenures
           python3 -W ignore pipeline/basketball/gm/tests_held.py || rc=1
+          # each team's own picks, forfeits, swaps, and draft grades against the slot and the next five (reads out/)
+          python3 -W ignore pipeline/basketball/gm/tests_ownpicks.py built || rc=1
           exit $rc
       - name: Control Room check-in
         if: always()

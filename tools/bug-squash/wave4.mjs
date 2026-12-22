@@ -22,7 +22,7 @@ function pageFn(name, stubs) {
 }
 const esc = (s) => String(s)
 const info = () => ''
-const boardNote = pageFn('boardNote', { esc, info })
+const boardNote = pageFn('boardNote', { esc, info, sgn: (v) => (v >= 0 ? '+' : '') + v })
 
 test('B36: a pick past the board reads "not on the board", never "No. null"', () => {
   const off = { best_available: 'Bol Bol', best_available_rank: 12, consensus_rank: null, easy_pick: false }
@@ -30,6 +30,8 @@ test('B36: a pick past the board reads "not on the board", never "No. null"', ()
   assert.match(boardNote(off), /consensus not on the board; the best available was Bol Bol \(No\. 12\)/)
   assert.match(boardNote({ best_available: 'X', best_available_rank: null, consensus_rank: 3, easy_pick: false }), /consensus No\. 3; .*\(not on the board\)/)
   assert.match(boardNote({ best_available: 'X', best_available_rank: 3, consensus_rank: 3, easy_pick: true }), /\(No\. 3 on the board\)/)
+  assert.match(boardNote({ grade_label: 'graded against the slot', turned_out_field: 289, field_basis: 'the next on the consensus board', field: ['DeAndre Jordan', 'Nicolas Batum'] }),
+    /graded against the slot .*\+289 against the average of the next five \(the next on the consensus board: DeAndre Jordan, Nicolas Batum\)/)
 })
 
 test('B38: the leaders table lists spells under two finished seasons apart, with no percentile', () => {

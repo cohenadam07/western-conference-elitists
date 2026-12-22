@@ -310,3 +310,13 @@ OFFICIAL_LATER = [
      'source': 'https://stats.nba.com/js/data/playermovement/NBA_Player_Movement.json',
      'says': 'NBA.com dates the trade July 27, 2015; Basketball-Reference files it under July 9 (the agreement)'},
 ]
+
+# picks a source describes as a group ("the two most favorable of DAL, PHO, HOU"), which it lists as one unnamed pick:
+# the picks that changed hands, by trade. Which two are the best is settled on draft day; the giver of its own pick is
+# the usual worst of the three (HOU), so the other two stand for the two it received. 'legs' replaces each
+# leg's unnamed picks of that year and round with those teams' own.
+PICK_GROUPS = [
+    {'date': '2024-06-26', 'text': 'two most favorable of DAL, PHO, HOU', 'year': 2029, 'round': 1,
+     'legs': {('BRK', 'HOU'): ['DAL', 'PHO'], ('HOU', 'BRK'): ['HOU']},
+     'source': 'https://basketball.realgm.com/nba/draft/future_drafts/detailed'},
+]

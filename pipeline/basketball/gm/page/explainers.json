@@ -30,7 +30,7 @@
  "left": {
   "title": "Left behind",
   "what": "The value of the roster and picks he handed to the next GM. For an active GM, who hasn't handed the team on yet, it is the projected value of his current roster, and it updates nightly.",
-  "how": "Every player and pick on the books that day, ten seasons ahead (5% a year). For a finished tenure: what the team actually got, with seasons not played yet weighted by expected control. For an active GM: the projected value of the players and picks on the books today, weighted by the chance the team still controls them (his share of it where two people run the team); it is recalculated with each nightly refresh. Each later season is weighted by the chance the team still controls the player then: 1 while his contract runs (a contract follows him through trades; a sign-and-trade ends it), then the yearly rate at which teams have kept players like him (projected value, age, seasons in the league, restricted or unrestricted, time with the team), and the average curve by years ahead where his contract is not on file. A pick counts in full through its first-round rookie deal, then at the same rates. Valued the day charge of the team changed hands. When no source dates a handover, the days in between are shared: decisions are split, and so is the roster, half at the first day and half at the last. Where the shared days end within 15 days after opening night, the at-the-time figure is taken the day before it, and the as-it-turned-out figure on the last shared day, so a player drafted in those days counts for what he became, shared like his draft. What one GM left always equals what the next inherited, on the same basis.",
+  "how": "Every player and pick on the books that day, the team's own picks in the next seven drafts included, ten seasons ahead (5% a year). For a finished tenure: what the team actually got, with seasons not played yet weighted by expected control, except that the team's own picks stay at what they were expected to bring that day: where the team finishes next and whom it takes are the next GM's doing. For an active GM: the projected value of the players and picks on the books today, weighted by the chance the team still controls them (his share of it where two people run the team); it is recalculated with each nightly refresh. Each later season is weighted by the chance the team still controls the player then: 1 while his contract runs (a contract follows him through trades; a sign-and-trade ends it), then the yearly rate at which teams have kept players like him (projected value, age, seasons in the league, restricted or unrestricted, time with the team), and the average curve by years ahead where his contract is not on file. A pick counts in full through its first-round rookie deal, then at the same rates. Valued the day charge of the team changed hands. When no source dates a handover, the days in between are shared: decisions are split, and so is the roster, half at the first day and half at the last. Where the shared days end within 15 days after opening night, the at-the-time figure is taken the day before it, and the as-it-turned-out figure on the last shared day, so a player drafted in those days counts for what he became, shared like his draft. What one GM left always equals what the next inherited, on the same basis.",
   "data": "The transaction ledger; Savant value for seasons played; our projection and pick models for seasons not played yet.",
   "limits": "Contract lengths are the seasons actually played out, so a player's later opt-out or waiver shortens the contract it is read from: some hindsight in the at-the-time values. Option history before 2026-27 is not on file. The rates are an average: a star who always re-signed is counted below what happened. Projections are the model's view on that day."
  },
@@ -85,15 +85,15 @@
  },
  "drafting": {
   "title": "Drafting",
-  "what": "Whether he took the best player available, judged against the consensus board where one exists, else against the slot.",
-  "how": "Each pick is compared with the best player still on the board. Where two or more pre-draft big boards exist ({{board_drafts}}), that is the highest-ranked player left on their average. As it turned out: the chosen player's first ten seasons (any team, 5% a year) minus the best available's. At the time: the value expected at the chosen player's board rank minus at the best available's, from a curve fit only on earlier drafts, so a reach is a small minus. Taking the best available earns what an average GM gave up in the same spot (see Easy picks). A pick made for a trade partner on draft night counts for the team that held it when the season began.",
+  "what": "What his picks went on to do, against what those slots usually produce.",
+  "how": "As it turned out: the chosen player's first ten seasons (any team, 5% a year) minus the average for that pick number, in every draft. Beside it, the same player against the average of the next five he could have taken (see The next five). At the time: where two or more pre-draft big boards exist ({{board_drafts}}), the value expected at the chosen player's board rank minus at the best available's, from a curve fit only on earlier drafts, so a reach is a small minus. Taking the best available earns what an average GM gave up in the same spot (see Easy picks). A pick made for a trade partner on draft night counts for the team that held it when the season began.",
   "data": "Basketball-Reference draft pages, Savant value, and archived big boards: {{board_sources}}.",
-  "limits": "Drafts without two boards are graded against the slot: no consensus board exists for this draft, so a pick is measured against what its slot usually produces, with no grade at the time. Those from 1990 on use a pick curve fit only on earlier drafts; earlier ones use the first curve, fit on the {{first_curve_drafts}} drafts, so they are judged partly against themselves. The 1979 draft is not graded. The boards rank only the players who were drafted that year: a player who went undrafted is never the best available. Landing a high pick is lottery luck, not drafting."
+  "limits": "Drafts without two boards have no grade at the time. Slot averages from 1990 on use a pick curve fit only on earlier drafts; earlier ones use the first curve, fit on the {{first_curve_drafts}} drafts, so they are judged partly against themselves. The 1979 draft is not graded. A strong draft lifts every pick in it, which the comparison with the next five allows for. The boards rank only the players who were drafted that year: a player who went undrafted is never the best available. Landing a high pick is lottery luck, not drafting."
  },
  "second_round": {
   "title": "Second-round finds",
   "what": "Value found with picks after No. 30.",
-  "how": "For each second-round pick, its drafting grade (against the consensus board where one exists, else against the slot), counted only when positive.",
+  "how": "For each second-round pick, its drafting grade as it turned out (against the slot), counted only when positive.",
   "data": "As Drafting.",
   "limits": "Counts hits only, so it rewards volume as well as eye."
  },
@@ -197,10 +197,10 @@
  },
  "picks": {
   "title": "Picks owned",
-  "what": "The future picks his team holds, with their projected value.",
-  "how": "Our pick model: the expected value of the slot each pick is likely to land in, given the original owner's projected strength and the lottery rules.",
+  "what": "The future picks his team holds, its own and other teams', with their projected value.",
+  "how": "A team holds its own first- and second-round picks in the next seven drafts (as far ahead as the league lets a team trade) until it trades them. Our pick model: the expected value of the slot each pick is likely to land in, given the original owner's projected strength and the lottery rules.",
   "data": "The transaction ledger, the NBA's lottery rules (2027 as announced; later years assume the current rules).",
-  "limits": "Protections are applied where they are known; swap rights are listed separately."
+  "limits": "Protections are applied where they are known; swap rights are listed separately and carry no value yet, so a trade that sent one counts nothing for it."
  },
  "cap": {
   "title": "Cap outlook",
@@ -272,10 +272,17 @@
   "data": "{{board_sources}}, from the Internet Archive.",
   "limits": "Boards cover {{board_drafts}}. ESPN's archived board shows its top 25, so later picks lean on the others. 2008's second source is a mock (DraftExpress's, which says team needs are not yet taken into account) because no second big board was archived before that draft."
  },
+ "field": {
+  "title": "The next five",
+  "what": "How the player he took did against the others he could have taken.",
+  "how": "His first ten seasons (any team, 5% a year) minus the average of the five highest-ranked players still on the consensus board. Where a draft has no board, or fewer than three were left on it, the next five players drafted stand in. It uses an average so that one late star does not decide the grade.",
+  "data": "The consensus boards ({{board_drafts}}), Basketball-Reference draft pages, Savant value.",
+  "limits": "Hindsight. The next five drafted are the players other teams wanted most at that point, not a ranking. Blank where fewer than three players were left, and until a class has played a full season."
+ },
  "easy_picks": {
   "title": "Easy picks",
-  "what": "Credit for taking the consensus best available, measured against what an average GM did in the same spot.",
-  "how": "How often GMs passed on the best available in comparable spots (the pick range, and how split the boards were), times the typical cost of those passes: at the time in board-rank expected value, as it turned out in what the players did. Both from earlier board drafts only. A spot's rate is pulled toward its pick range's by a weight measured from how well it predicted later drafts.",
+  "what": "Credit at the time for taking the consensus best available, measured against what an average GM did in the same spot.",
+  "how": "How often GMs passed on the best available in comparable spots (the pick range, and how split the boards were), times the typical cost of those passes in board-rank expected value, from earlier board drafts only. It is part of the at-the-time grade alone. A spot's rate is pulled toward its pick range's by a weight measured from how well it predicted later drafts.",
   "data": "The consensus boards and every earlier board draft.",
   "limits": "Few drafts have boards, so the top of a draft has few comparable picks, and the boards' split predicts later passes only weakly once the pick range is allowed for. So even a unanimous first pick gets some credit."
  },
@@ -288,8 +295,8 @@
  },
  "deviation": {
   "title": "Draft style: picks off the board",
-  "what": "How often and how far he passed on the consensus best available, and how those picks did against the player he passed on.",
-  "how": "Every pick in a draft with two or more boards. A pass: he took someone other than the best available; how far: the board places between them. A hit: the player he took did better over ten seasons than the one he passed on. The total is the sum of those differences.",
+  "what": "How often and how far he passed on the consensus best available, and how those picks did against the next five on the board.",
+  "how": "Every pick in a draft with two or more boards. A pass: he took someone other than the best available; how far: the board places between them. A hit: the player he took did better over ten seasons than the average of the next five on the board. The total is the sum of those differences.",
   "data": "The consensus boards ({{board_drafts}}), Savant value.",
   "limits": "Only drafts with boards, so a GM before 2008 has none. Hindsight: a pass that missed can still have been a fair bet."
  },

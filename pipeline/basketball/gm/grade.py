@@ -930,7 +930,7 @@ def rights_holder(aid, draft_day, drafter):
     return holder, already
 
 
-SLOT_LABEL = 'graded against the slot: no consensus board exists for this draft'
+SLOT_LABEL = 'graded against the slot; no consensus board exists for this draft, so no grade at the time'
 
 
 def drafts():
@@ -943,6 +943,7 @@ def drafts():
         if y < 1980:
             continue
         board = CG.grade(y, DD)            # {overall: consensus grade} where two or more boards exist
+        field = CG.field(y, d['picks'])    # {overall: the next players he could have taken}
         for rnd, ov, team, br, name in d['picks']:
             if not br or ov > 60:
                 continue
@@ -976,19 +977,22 @@ def drafts():
                    'at_time_note': note or 'no consensus board for this draft, so no grade at the time',
                    'models': [cm['version']], 'low_confidence': [], 'credit': credit(team, d['date'])}
             cg = board.get(ov)
+            f = field.get(ov)
+            if f:
+                row.update({'field_basis': f['basis'], 'field': [{'br': x, 'player': nm_, 'outcome': round(v_, 1)} for x, nm_, v_ in f['players']],
+                            'field_average': round(f['average'], 1), 'turned_out_field': round(got - f['average'], 1)})
             # B36 (Dec 2026): a class is graded as it turned out only once its first season is over. The 2026 class had
             # no NBA ids yet (nba_id finds none of the 60), so every pick fell back to one undrafted projection (45.3):
             # 36 of 60 graded exactly 0 and the rest by the board alone (Peterson -371; Wilson and Flemings identical)
             too_early = not (y + 1 < NOW_SEASON or TODAY >= f'{y + 1}-07-01')
             if cg:
-                # graded against the consensus board: the chosen player against the best still available. The conserved
-                # stream above is unchanged (the slot split): this grade is a comparison, not value that moved.
+                # at the time, graded against the consensus board: the chosen player's rank against the best still
+                # available. As it turned out, against the slot, like every draft (the conserved stream above)
                 bpa = cg['best_available']
-                row.update({'grade_basis': 'consensus', 'grade_label': f"graded against the consensus board ({len(consensus.BOARDS[str(y)]['sources'])} boards)",
+                row.update({'grade_basis': 'consensus', 'grade_label': f"graded against the slot; at the time, against the consensus board ({len(consensus.BOARDS[str(y)]['sources'])} boards)",
                             'consensus_rank': cg['consensus_rank'], 'best_available_br': bpa, 'best_available': CG.name(bpa, y, DD),
                             'best_available_rank': cg['best_available_rank'], 'boards_split': cg['boards_split'], 'easy_pick': cg['easy'],
-                            'turned_out': round(cg['turned_out'], 1), 'at_time': round(cg['at_time'], 1), 'at_time_note': cg['board_note'],
-                            'chosen_outcome': round(cg['chosen_outcome'], 1), 'best_available_outcome': round(cg['bpa_outcome'], 1),
+                            'at_time': round(cg['at_time'], 1), 'at_time_note': cg['board_note'],
                             'ev_curve': cg['ev_curve']})
                 n_board = row['board_size'] = cg.get('board_size')
                 for k in ('consensus_rank', 'best_available_rank'):
@@ -997,7 +1001,7 @@ def drafts():
                 if row.get('consensus_rank_math'):
                     row['low_confidence'].append(f"unranked (board lists {n_board}): graded as rank {row['consensus_rank_math']}")
             if too_early:
-                row.update({'turned_out': None, 'turned_out_slot': None, 'outcome': None, 'chosen_outcome': None, 'best_available_outcome': None,
+                row.update({'turned_out': None, 'turned_out_slot': None, 'outcome': None, 'turned_out_field': None, 'field_average': None, 'field': None,
                             'turned_out_note': f'too early: graded as it turned out after his first season ({y}-{str(y + 1)[2:]})'})
             out.append(row)
     return out

@@ -3,7 +3,8 @@ gm5.py — Module 5: the GM numbers.
 
 A spell is one person credited at one team, start to end. For each:
   GM Value Added = value produced while he ran the team (the team's season value times his credit weight on each
-                   game date) + the value of what he left (every player and pick held on his last day, projected as
+                   game date) + the value of what he left (every player and pick held on his last day, the
+                   team's own future picks included (ownpicks.py), projected as
                    of that day) - the value of what he inherited (the same on his first day). Ten seasons, at 5%
                    a year, with 0% and 10% shown. A player who never played and was drafted more than a season
                    earlier is worth nothing (a stash).
@@ -16,11 +17,13 @@ below k decisions, the low-sample hatch.
     python3 gm5.py      # -> out/gm_spells.json, out/gm_skills.json, out/gm_repeatability.txt
 """
 import bisect, collections, datetime as dt, json, math, os, sys
+from functools import lru_cache
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 import grade as GR
+import ownpicks
 import salary_slots as SAL  # noqa: E402  (years of control, cost: Module 6)
 from tenures import franchise, shift  # noqa: E402
 
@@ -156,10 +159,21 @@ def produced(team, segs):
 
 # ---------------------------------------------------------------- holdings on a date
 EVS = sorted([(e['date'], i, e) for i, e in enumerate(GR.E)], key=lambda x: (x[0], x[1]))
+# each team's own picks, before the ledger's first move of them (ownpicks.py): seven drafts ahead
+_DRAFTED_ON = dict(GR.DRAFT_DATE)
+NEXT_DRAFT = max(_DRAFTED_ON) + 1
+TEAMS_NOW = sorted({'CHO' if ab == 'CHA' else franchise(ab) for ab in G[max(G)]})
+OWN, _new = ownpicks.build(GR.A, GR.E, GR.SN.WD, _DRAFTED_ON, TEAMS_NOW, NEXT_DRAFT)
+GR.A.update(_new)
+OWN_OF = {r['asset']: r for r in OWN}
+_OWN_BY = collections.defaultdict(list)
+for _r in OWN:
+    _OWN_BY[_r['team']].append(_r)
 
 
 def holdings(queries):
-    """queries: [(date, team)] -> {(date, team): [asset ids held at the start of that day]}"""
+    """queries: [(date, team)] -> {(date, team): [asset ids held at the start of that day]}: what the ledger's moves say,
+    and the team's own picks not yet moved (ownpicks.py)"""
     qs = sorted(set(queries))
     holder, out, j = {}, {}, 0
     for d, team in qs:
@@ -167,8 +181,25 @@ def holdings(queries):
             e = EVS[j][2]
             holder[e['asset']] = e['to']
             j += 1
-        out[(d, team)] = [a for a, h in holder.items() if h == team]
+        mine = [a for a, h in holder.items() if h == team]
+        have = set(mine)
+        out[(d, team)] = mine + [a for a in ownpicks.held_on(_OWN_BY[team], d, team) if a not in have]
     return out
+
+
+@lru_cache(maxsize=None)
+def own_pick_seasons(aid, d):
+    """({season: value}, early era) of a team's own pick on a day before its first move: the slots that team's pick could
+    land in as of the day (whose it is was never in doubt, whatever the ledger's notes said later)."""
+    r = OWN_OF[aid]
+    s = GR.SN.pick_value(r['year'], r['round'], r['team'], d)
+    return {r['year'] + k: v for k, v in enumerate(s['by_season'], 1)}, bool(s['early_era'])
+
+
+def own_unmoved(aid, d):
+    """Whether, on day d, this is a team's own pick that no move has touched yet."""
+    own = OWN_OF.get(aid)
+    return bool(own) and own['from'] < d and (own['to'] is None or d <= own['to'])
 
 
 def asset_seasons(aid, d):
@@ -182,6 +213,8 @@ def asset_seasons(aid, d):
         # a first-rounder who has not played yet (injured, or not yet over) is valued from his draft slot
     if not (aid.startswith('player:') or aid.startswith('pick:')):
         return {}, False
+    if own_unmoved(aid, d):
+        return own_pick_seasons(aid, d)
     s, early, _ = GR.pv(aid, d)
     return s, early
 
@@ -251,8 +284,12 @@ def realized_seasons(a, d, team):
     """[(season, what the team got)] over ten seasons: his production for it while it held him, then whatever he was
     traded for, followed through the asset tree; a pick at its slot's expectation once it conveys (the player chosen is
     the grade of whoever made the pick), draft rights at the slot. Never production for another team. Seasons not played
-    yet, and slots, by expected control. The first season counts from day d on (its share of games left)."""
+    yet, and slots, by expected control. The first season counts from day d on (its share of games left).
+    The team's own picks not yet moved stay at what they were expected to bring that day: how high the team then finishes
+    and what it does with the pick are the next man's doing, not what he was handed."""
     y0 = GR.season_of(d)
+    if own_unmoved(a, d):
+        return weighted(a, d, team)[0]
     g = season_games(team, y0)
     after = (sum(1 for x in g if x >= d) / len(g)) if g else 1.0
     with controlled():
@@ -437,7 +474,19 @@ def blend(rows):
     return meta
 
 
+def picks_gate():
+    """Stops the build if a pick in the seven drafts ahead has no holder or two (ownpicks.off_books): blocks publishing."""
+    H = holdings([(GR.TODAY, t) for t in TEAMS_NOW])
+    off = ownpicks.off_books(GR.A, {t: H[(GR.TODAY, t)] for t in TEAMS_NOW}, TEAMS_NOW, NEXT_DRAFT)
+    n = 2 * ownpicks.YEARS * len(TEAMS_NOW)
+    if off:
+        raise SystemExit(f'FAIL: {len(off)} of {n} future picks are not held by exactly one team: {off[:8]}')
+    lost = sum(1 for a in GR.A.values() if a.get('resolved') == 'forfeited')
+    print(f'PASS: each of the {n} first- and second-round picks in the next {ownpicks.YEARS} drafts is held by exactly one team ({lost} forfeited, held by none)', flush=True)
+
+
 def main():
+    picks_gate()
     SP = spells()
     print('spells', len(SP), flush=True)
     INH, LEFT = handovers(SP)

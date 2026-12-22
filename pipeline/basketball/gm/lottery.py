@@ -171,7 +171,7 @@ def simulate(R, fits, m, Y, as_of, n=2000, seed=0, teams=None, banned_first=None
             mu, s = prior[f]
             if N0[f]:
                 mu = (m * mu + W0[f]) / (m + N0[f]); s = s * math.sqrt(m / (m + N0[f]))
-            p = float(np.clip(rng.normal(mu, s), 0.05, 0.95))
+            p = min(max(float(rng.normal(mu, s)), 0.05), 0.95)      # np.clip on one number, 500 x 30 times a call, was half the time
             final[f] = W0[f] + rng.binomial(left_[f], p) + rng.random() * 1e-3
         order = sorted(teams, key=lambda f: final[f])
         lot = order[:max(0, len(order) - 16)]

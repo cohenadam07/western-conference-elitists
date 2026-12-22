@@ -258,7 +258,7 @@ function skills(s) {
   const d = s.detail;
   if (!d || !d.drafting) { $('skills').innerHTML = '<p class="cap">No graded decisions credited to him in this spell.</p>'; return; }
   const rows = [
-    ['Drafting', d.drafting.over_slot, `${d.drafting.picks} picks: ${d.drafting.board_picks || 0} against the consensus board, ${d.drafting.picks - (d.drafting.board_picks || 0)} against the slot`, 'drafting'],
+    ['Drafting', d.drafting.over_slot, `${d.drafting.picks} picks, against what their slots usually produce${d.drafting.over_field == null ? '' : `; ${sgn(d.drafting.over_field)} against the next five he could have taken`}`, 'drafting'],
     ['Second-round finds', d.drafting.second_round_finds, 'value found after pick 30', 'second_round'],
     ['Undrafted finds', d.undrafted_finds, 'undrafted signings that worked', 'undrafted'],
     ['Trades, as they turned out', d.trades.turned_out, `${d.trades.n} trades`, 'trades_out', 'trades'],
@@ -310,7 +310,7 @@ function draftStyle(ds) {
   if (!ds) return '';
   const c = (k, x) => `${k} ${x.n}${x.n ? ` (${sgn(x.value_over_slot)} over the slot on average, ${x.minutes_per_season_for_team == null ? 'no minutes yet' : num(x.minutes_per_season_for_team) + ' minutes a season for his team'})` : ''}`;
   return `<br><b>Draft style</b> ${info('deviation')}: off the consensus board on ${Math.round(100 * ds.deviation_rate)}% of ${ds.board_picks} board picks` +
-    (ds.deviations ? `, ${ds.mean_reach > 0 ? 'reaching' : 'falling'} ${Math.abs(ds.mean_reach)} board places on average; those picks beat the player he passed on ${Math.round(100 * ds.hit_rate)}% of the time, ${sgn(ds.deviation_value)} in all` : '') +
+    (ds.deviations ? `, ${ds.mean_reach > 0 ? 'reaching' : 'falling'} ${Math.abs(ds.mean_reach)} board places on average; those picks${ds.hit_rate == null ? ': too early to say how they did' : ` beat the average of the next five on the board ${Math.round(100 * ds.hit_rate)}% of the time, ${sgn(ds.deviation_value)} in all`}` : '') +
     `. ${info('fit')} Talent and fit, ${esc(ds.fit_label)}: ${c('talent picks', ds.talent)}; ${c('fit picks', ds.fit)}; ${c('other passes', ds.other)}.`;
 }
 function portfolio(s) {
@@ -358,10 +358,11 @@ function moves(s) {
     ${m.tree ? `<div class="tree">${m.tree.gave.length ? `<div class="gave">Gave: ${m.tree.gave.map((a) => (a.player_id ? pl(a.player_id, a.label) : esc(a.label))).join(', ')}</div>` : ''}<ul>${m.tree.got.map((a) => `<li>${node(a)}</li>`).join('')}</ul></div>` : ''}</div>`).join('') : '<p class="cap">No trades or drafts credited to him.</p>';
 }
 function boardNote(d) {
-  if (d.best_available == null) return `${esc(d.grade_label || '')} ${info('board')}`;
+  const f = d.turned_out_field == null ? '' : `; ${sgn(d.turned_out_field)} against the average of the next five (${esc(d.field_basis)}${(d.field || []).length ? `: ${d.field.map((x) => esc(x.player || x)).join(', ')}` : ''}) ${info('field')}`;
+  if (d.best_available == null) return `${esc(d.grade_label || '')} ${info('board')}${f}`;
   const rk = (x) => (x == null ? 'not on the board' : `No. ${x}`);     // B36: a pick past the board has no rank
-  return d.easy_pick ? `took the consensus best available (${rk(d.consensus_rank)}${d.consensus_rank == null ? '' : ' on the board'}) ${info('easy_picks')}`
-    : `consensus ${rk(d.consensus_rank)}; the best available was ${esc(d.best_available)} (${rk(d.best_available_rank)}) ${info('board')}`;
+  return (d.easy_pick ? `took the consensus best available (${rk(d.consensus_rank)}${d.consensus_rank == null ? '' : ' on the board'}) ${info('easy_picks')}`
+    : `consensus ${rk(d.consensus_rank)}; the best available was ${esc(d.best_available)} (${rk(d.best_available_rank)}) ${info('board')}`) + f;
 }
 function log() {
   const D = CUR.decisions, types = ['all', ...new Set(D.map((d) => d.type))];

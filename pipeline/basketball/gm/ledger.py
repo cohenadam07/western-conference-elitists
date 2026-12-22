@@ -471,13 +471,13 @@ def press_trades(P):
 
 
 def swaps_in(p):
-    """Turn swap rights into swap items: a pick whose note says it is a right to swap, and Basketball-Reference's
+    """Turn swap rights into swap items: a pick whose note says it is a right to swap ("2028 1st-rd pick is a swap"), and Basketball-Reference's
     habit of listing a swap as two picks changing hands ("BOS got 2017 #1 overall pick from BRK as result of pick swap")."""
     if p['kind'] != 'trade':
         return
     for lg in p['legs']:
         for it in lg['items']:
-            if it['kind'] == 'pick' and re.search(r'right to swap|swap rights|option to swap', it.get('note') or '', re.I):
+            if it['kind'] == 'pick' and re.search(r'right to swap|swap rights|option to swap|^\W*a swap\W*$', it.get('note') or '', re.I):
                 it.update(kind='swap', teams=[lg['from'], lg['to']])
     m = re.search(r'\((\w{3}) got (\d{4}) #\d+ overall pick from (\w{3}) as result of pick swap\)', p['text'])
     if m:
@@ -514,6 +514,13 @@ def build():
     for p in P:
         swaps_in(p)
         if p['kind'] == 'trade':
+            for g in facts.PICK_GROUPS:
+                if p['date'] == g['date'] and g['text'] in p['text']:
+                    for lg in p['legs']:
+                        own = g['legs'].get((fr(lg['from'], p['date']), fr(lg['to'], p['date'])))
+                        same = [it for it in lg['items'] if it['kind'] == 'pick' and it.get('year') == g['year'] and it.get('round') == g['round'] and not it.get('became')]
+                        if own and same:
+                            lg['items'] = [it for it in lg['items'] if it not in same] + [dict(same[0], note=f'{t} own ({g["text"]})') for t in own]
             for o in facts.OFFICIAL_LATER:
                 if p['date'] == o['br_date'] and all(n in p['text'] for n in o['players'][:2]):
                     p['agreed'], p['date'], p['official_source'] = p['date'], o['official'], o['source']
@@ -772,6 +779,25 @@ def build():
                 if L.holder.get(aid) not in (None, POOL, RETIRED):
                     L.move(aid, L.holder[aid], RETIRED, date, tx, 'retired', p['source'], check=False)
         # extend / resign / convert / gleague / staff / suspension / other: no asset moves
+    # a traded pick no draft used (its protection held, the league took it away, or the source lists a second trade of a
+    # pick another trade had already moved) is off its holder's books once its draft has passed
+    for aid, a in L.assets.items():
+        if a.get('kind') == 'pick' and a.get('year') in ddate and not a.get('resolved') and L.holder.get(aid) not in (None, DRAFT, RETIRED):
+            said = next((n for n in a.get('notes') or [] if re.search(r'did not convey|forfeited|rescinded', n)), None)
+            a['resolved'] = 'never conveyed' + ('' if said else ' (no source says why)')
+            L.move(aid, L.holder[aid], RETIRED, ddate[a['year']], None, 'never conveyed', 'the draft page: no selection was made with it', check=False)
+    # a future pick the league took away is off its holder's books from the day of the ruling (forfeits.json, by hand)
+    for f in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'forfeits.json')))['forfeits']:
+        if (ASOF and f['date'] > ASOF) or f['year'] in ddate:      # after its draft day the loop above has it
+            continue
+        aid = f"pick:{f['year']}:{f['round']}:{f['original_owner']}"
+        a = L.asset(aid, kind='pick', year=f['year'], round=f['round'], original_owner=f['original_owner'], notes=[])
+        held = L.holder.get(aid) or f['original_owner']
+        if held != f['holder']:
+            raise SystemExit(f"FAIL: forfeits.json: {aid} is held by {held}, not {f['holder']}")
+        a['resolved'] = 'forfeited'
+        a['notes'] = (a.get('notes') or []) + [f"forfeited {f['date']}: {f['why']}"]
+        L.move(aid, held, RETIRED, f['date'], None, 'forfeited', f['source'], check=False)
     # opening balance for players who played in 1979-80 and never moved before their first game (first, so the
     # departure rules below see these stints too)
     for pid, teams in first_team.items():

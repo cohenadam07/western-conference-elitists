@@ -268,8 +268,8 @@ NOTES = [
     ('Built for the playoffs', 'Tested and not used: neither the share of a team\'s value in its top seven or eight players nor the share in its top two or three stars predicted playoff games beyond its season strength, out of sample.'),
     ('Discount', f'Ten seasons of projected value, 5% a year; 0%, 10% and 20% are shown. Trades of one pick for a later pick in the same round imply about {100 * (DISCOUNT_IMPLIED or 0):.0f}% a year (median of {DISCOUNT_N} trades), so the rate is a choice, not a measurement.'),
 ]
-SKILL_LABEL = {'drafting': 'Drafting (against the board, else the slot)', 'second-round finds': 'Second-round finds',
-               'deviation success': 'Picks off the board, against the player passed on', 'fit picks': 'Fit picks (inferred from roster needs)',
+SKILL_LABEL = {'drafting': 'Drafting (against the slot)', 'second-round finds': 'Second-round finds',
+               'deviation success': 'Picks off the board, against the next five on it', 'fit picks': 'Fit picks (inferred from roster needs)',
                'holding': 'Holding young players', 'trades': 'Trades', 'free agency': 'Free agency',
                'role players': 'Role players', 're-signing and extensions': 'Re-signing and extensions', 'coach hiring': 'Coach hiring and firing',
                'free agency against cost': 'Free agency against cost', 're-signing against cost': 'Re-signing and extensions against cost'}
@@ -621,6 +621,8 @@ def main():
                 'coach_id': d.get('coach_id'), 'in': [asset_ref(a) for a in d.get('in', [])], 'out': [asset_ref(a) for a in d.get('out', [])],
                 'grade_label': d.get('grade_label'), 'best_available': d.get('best_available'), 'best_available_rank': d.get('best_available_rank'),
                 'consensus_rank': d.get('consensus_rank'), 'easy_pick': d.get('easy_pick'),
+                **({'field_basis': d['field_basis'], 'field_average': d['field_average'], 'turned_out_field': d['turned_out_field'],
+                    'slot_expected': d['slot_expected'], 'field': [f['player'] for f in d['field']]} if d.get('turned_out_field') is not None else {}),
                 'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'),
                 'blended_at_time': blend(d['at_time'], d.get('titles_at_time')), 'blended_turned_out': blend(d['turned_out'], d.get('titles_turned_out')), **SAL.decision(d)}
                for d, w in sorted(dec_by[pid], key=lambda x: x[0]['agreed'])]
@@ -739,7 +741,7 @@ def skill_total(sk, det):
             'free agency against cost': (det.get('cost') or {}).get('fa'), 're-signing against cost': (det.get('cost') or {}).get('resign'),
             'holding': det['holding']['turned_out'] if det.get('holding', {}).get('holds') else None,
             'deviation success': det['draft_style']['deviation_value'] if (det.get('draft_style') or {}).get('deviations') else None,
-            'fit picks': det['draft_style']['fit']['value_vs_best_available'] if (det.get('draft_style') or {}).get('fit', {}).get('n') else None}.get(sk)
+            'fit picks': det['draft_style']['fit']['value_vs_field'] if (det.get('draft_style') or {}).get('fit', {}).get('n') else None}.get(sk)
 
 
 def verdict(sk):
@@ -887,7 +889,7 @@ DICT = {
         'turned_out': ('points', 'what it produced and is projected to produce, following traded assets', 'Savant value, era footing'),
         'at_time_note': ('text', 'why there is no at-the-time grade, when there is none', ''), 'low_confidence': ('text', 'reasons, " | " between', ''),
         'models': ('text', 'model versions behind the at-the-time grade', ''), 'grade_version': ('text', 'grading code version', ''), 'label': ('text', 'what happened', ''),
-        'grade_basis': ('text', 'drafts: consensus (graded against the best available on the consensus board) or slot (no consensus board exists for that draft)', 'boards.py: archived big boards'),
+        'grade_basis': ('text', 'drafts: what the at_time grade is against: consensus (the best available on the consensus board) or slot (no consensus board for that draft: no at_time grade). turned_out is against the slot in every draft', 'boards.py: archived big boards'),
         'consensus_rank': ('int', 'drafts: the chosen player\'s consensus rank among that draft\'s players', 'boards.py'),
         'best_available': ('text', 'drafts: the highest consensus-ranked player still available at the pick', 'boards.py'),
         'best_available_rank': ('int', 'drafts: his consensus rank', 'boards.py'),
@@ -902,7 +904,10 @@ DICT = {
         'years_of_control': ('seasons', 'seasons left under contract on the day, through any later trade (null where the contract is not on file)', 'the Contract tab'),
         'cost_grade': ('points', 'signings, re-signings and extensions from 2005-06: the points the market would have had to be paid for (the market model, from what was projected on the day) less those his pay bought, over the contract\'s seasons through 2025-26; null where the market model has no grade', 'gm_model.py'),
         'cost_grade_turned_out': ('points', 'the same, with what he went on to produce over the contract in place of the projection; for a contract still running, the seasons played so far', 'gm_model.py'),
-        'market_would_pay': ('dollars', 'what the model says the market would have paid for the contract, held between his minimum and maximum salary; null without a cost_grade', 'gm_model.py')}),
+        'market_would_pay': ('dollars', 'what the model says the market would have paid for the contract, held between his minimum and maximum salary; null without a cost_grade', 'gm_model.py'),
+        'field_average': ('points', 'drafts: what the next five players he could have taken did on average (first ten seasons, 5%); null where fewer than three were left or it is too early', 'consensus.py'),
+        'turned_out_field': ('points', 'drafts: what the chosen player did less field_average', 'consensus.py'),
+        'field_basis': ('text', 'drafts: who those five are: the next on the consensus board, or the next drafted where there is no board', 'consensus.py')}),
     'gm_seasons': ('one person at one team in one season', {
         'person_id': ('id', 'the person', ''), 'person': ('text', 'name', ''), 'team': ('code', 'team', ''), 'share': ('share', 'his credit weight over the season\'s games', ''),
         'produced_margin': ('points', 'margin with 30% of opponents\' shooting luck taken out x value per margin point x share', 'Basketball-Reference opponent totals'),
@@ -995,7 +1000,8 @@ def dataroom(dec_by):
                                                             ' | '.join(d['low_confidence']), ' | '.join(d.get('models') or []), GR.VERSION, decision_label(d),
                                                             d.get('grade_basis'), d.get('consensus_rank'), d.get('best_available'), d.get('best_available_rank'),
                                                             d.get('titles_at_time'), d.get('titles_turned_out'), blend(d['at_time'], d.get('titles_at_time')),
-                                                            blend(d['turned_out'], d.get('titles_turned_out'))] + [SAL.decision(d)[k] for k in SAL.DECISION_FIELDS])
+                                                            blend(d['turned_out'], d.get('titles_turned_out'))] + [SAL.decision(d)[k] for k in SAL.DECISION_FIELDS]
+                                                           + [d.get('field_average'), d.get('turned_out_field'), d.get('field_basis')])
     for s, rows in by.items():
         # agreed, then the decision's own id: moves agreed the same day used to keep whatever order grading produced,
         # which varied run to run, so a refresh with nothing new rewrote every season file (Nov 25, 2026)

@@ -8,6 +8,7 @@ fail=0
 run() { local name=$1; shift; if "$@" > out/check_$name.log 2>&1; then echo "ok   $name"; else echo "FAIL $name (out/check_$name.log)"; tail -8 out/check_$name.log; fail=1; fi; }
 run conserve python3 conserve.py
 run pipeline python3 test_gm.py
+run ownpicks python3 tests_ownpicks.py built
 run titles_leakage python3 titles.py leakage
 run titles_conserve python3 -c "import json,sys; c=json.load(open('out/title_conservation.json')); g=[abs(r['gap']) for r in c['rows']]; print(len(g), max(g), sum(g)); sys.exit(0 if max(g) <= c['limits'][0] and sum(g) <= c['limits'][1] else 1)"
 run grade_leakage python3 grade.py leakage
