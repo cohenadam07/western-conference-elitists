@@ -129,5 +129,66 @@ class NameParts(unittest.TestCase):
         self.assertEqual(self.rows(self.WT.replace("7–22", "8–22")), [("Doug Noll", None, None), ("Joe Pechota", None, None)])     # made up
 
 
+def built(espn=None, bio=None, games=None, programs=None, infobox=None, names=None):
+    """registry.build() over the given sources: espn_by_ts()'s, coaches.json's, season_games()'s, programs.json's and
+    seasons.json's. -> its registry"""
+    import json
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "wiki"))
+        for f, x in (("programs", programs or {}), ("seasons", infobox or {}), ("coaches", bio or {})):
+            with open(os.path.join(d, "wiki", f + ".json"), "w") as fh:
+                json.dump(x, fh)
+        new = dict(OUT=d, espn_by_ts=lambda: espn or {}, season_games=lambda: games or {}, team_names=lambda: names or {})
+        was = {k: getattr(RG, k) for k in new}
+        for k, v in new.items():
+            setattr(RG, k, v)
+        try:
+            return RG.build(log=lambda m: None)[0]
+        finally:
+            for k, v in was.items():
+                setattr(RG, k, v)
+
+
+class McNeese(unittest.TestCase):
+    """B334: McNeese's real 2023-24 results in order, ESPN's real lines, and Will Wade's own article."""
+    RESULTS = "WWWWLWLWWWWWWWWWWWWWWLWWWWWWWWWWWL"
+    NAMES = {"2377": dict(name="McNeese", full="McNeese Cowboys", abbr="MCN")}
+    P = {"2377": dict(team="McNeese Cowboys", article="McNeese Cowboys basketball", seasons=[], coach_list=[])}
+    BIO = {"Will Wade": dict(name="Will Wade", resolved_title="Will Wade", born=None, birthplace=None, source_url="https://en.wikipedia.org/wiki/Will_Wade",
+                             stints=[{"team": "McNeese", "team_title": "McNeese Cowboys basketball", "role": "head", "from": 2023, "to": 2025}])}
+
+    def line(self, cid, first, last, w, l):
+        return dict(cid=cid, first=first, last=last, team="2377", w=w, l=l, born=None, birthplace=None, source="espn/" + cid)
+
+    def rows(self, season, espn, results, bio=True):
+        games = {season: {"2377": [(f"{i:03d}", str(i), c == "W") for i, c in enumerate(results)]}}
+        r = built(espn={(season, "2377"): espn}, bio=self.BIO if bio else {}, games=games, programs=self.P, names=self.NAMES)
+        return [(x["name"], x["games"][2:]) for x in r["seasons"]["2377|" + season]], r
+
+    def test_the_man_hired_after_the_season_did_not_coach_it(self):
+        got, r = self.rows("2024-25", [self.line("5276738", "Bill", "Armstrong", 0, 0)], "W" * 28 + "L" * 7)
+        self.assertEqual(got, [("Will Wade", [35, 28, 7])])
+
+    def test_the_line_stands_when_nothing_else_names_a_coach(self):
+        got, r = self.rows("2024-25", [self.line("5276738", "Bill", "Armstrong", 0, 0)], "W" * 28 + "L" * 7, bio=False)      # made up: no article
+        self.assertEqual(got, [("Bill Armstrong", [35, 28, 7])])
+
+    def test_the_season_in_progress_keeps_its_line(self):
+        got, r = self.rows(RG.SEASONS[-1], [self.line("5276738", "Bill", "Armstrong", 0, 0)], "WL")                          # made-up games
+        self.assertEqual(got, [("Bill Armstrong", [2, 1, 1])])
+
+    def test_the_first_listed_man_can_have_come_second(self):
+        got, r = self.rows("2023-24", [self.line("3032666", "Will", "Wade", 22, 2), self.line("5191073", "Brandon", "Chambers", 3, 2)], self.RESULTS)
+        self.assertEqual(got, [("Brandon Chambers", [10, 8, 2]), ("Will Wade", [24, 22, 2])])
+        self.assertEqual(r["who"]["2023-24"]["9"]["2377"], "brandon-chambers-2377")
+        self.assertEqual(r["who"]["2023-24"]["10"]["2377"], r["seasons"]["2377|2023-24"][1]["coach"])
+
+    def test_no_exact_closing_stretch_stays_as_listed(self):
+        got, r = self.rows("2023-24", [self.line("3032666", "Will", "Wade", 23, 1), self.line("5191073", "Brandon", "Chambers", 3, 2)], self.RESULTS)   # a made-up 23-1
+        self.assertEqual([x[0] for x in got], ["Will Wade", "Brandon Chambers"])
+        self.assertTrue(any("never equals" in x["why"] for x in r["review"]))
+
+
 if __name__ == "__main__":
     unittest.main()

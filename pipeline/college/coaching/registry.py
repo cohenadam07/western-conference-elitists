@@ -370,6 +370,16 @@ def running_cut(gl, first):
     return None
 
 
+def closing_cut(gl, first):
+    """B334: the first-listed man's record can be the season's last stretch: ESPN lists McNeese's 2023-24 as Will Wade
+    22-2 and Brandon Chambers, and Wade was suspended for the first ten games. -> the index his stretch starts at, when
+    the season's closing games are exactly his record and there are games before them; else None."""
+    n = first["w"] + first["l"]
+    if not 0 < n < len(gl):
+        return None
+    return len(gl) - n if sum(1 for g in gl[-n:] if g[2]) == first["w"] else None
+
+
 def all_games(gl, rows):
     """The games are the coaches' records added up, all of them. Then a running record that never equals the first
     man's says he did not coach the first stretch: Syracuse 2015-16, Jim Boeheim 19-9 and Mike Hopkins 4-5 over the
@@ -472,6 +482,9 @@ def build(log=print):
             ib = (WS.get(tid) or {}).get(s)
             pr = by_season.get(s, [])
             es = ESP.get((s, tid), [])
+            # B334: ESPN's 0-0 line in a finished season is the man hired after it (McNeese's 2024-25 read Bill Armstrong,
+            # hired in 2025, for Will Wade's 28-7): it names the coach only when nothing else does
+            es_games = es if s == SEASONS[-1] else [c for c in es if (c["w"] or 0) + (c["l"] or 0) > 0]
             firm = [r for r in pr if r.get("how") in ("yearly_record", "table") and not r.get("unconfirmed")]
             rows = []
             if ib and len(firm) >= 2 and any(nkey(r["coach"]) == nkey(ib["coach"]) for r in firm):
@@ -487,8 +500,8 @@ def build(log=print):
                                        infobox=ib["coach"], program=[r["coach"] for r in others], src=ib["source_url"]))
             elif firm:
                 rows = [dict(name=r["coach"], title=r.get("coach_title"), w=r.get("w"), l=r.get("l"), interim=bool(r.get("interim")), src=[r["source_url"]]) for r in firm]
-            elif es:
-                rows = [dict(name=f"{c['first']} {c['last']}", title=None, w=c["w"], l=c["l"], interim=False, src=[c["source"]]) for c in es]
+            elif es_games or (es and not pr and not BH.get((tid, s))):
+                rows = [dict(name=f"{c['first']} {c['last']}", title=None, w=c["w"], l=c["l"], interim=False, src=[c["source"]]) for c in es_games or es]
             elif pr:
                 rows = [dict(name=r["coach"], title=r.get("coach_title"), w=r.get("w"), l=r.get("l"), interim=bool(r.get("interim")), src=[r["source_url"]], unconfirmed=True) for r in pr]
             elif BH.get((tid, s)):
@@ -582,6 +595,10 @@ def build(log=print):
         both = first.get("w") is not None and first.get("l") is not None and rows[1].get("w") is not None
         cut = running_cut(gl, first) if both else None
         if both and not (cut is None and all_games(gl, rows)):
+            late = closing_cut(gl, first) if cut is None and len(rows) == 2 else None
+            if late:
+                cut = late
+                rows.reverse()
             if cut is None:
                 cut = min(len(gl), (first["w"] or 0) + (first["l"] or 0))
                 review.append(dict(team=tid, season=s, why="split season: the running record never equals the first coach's", first=first["name"], src=first["src"][0]))
