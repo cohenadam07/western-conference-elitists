@@ -106,7 +106,7 @@ def one_side(players, plays, season, teams):
 
     B420 (Dec 22 2026): in some games ESPN's box lists the other team's men under a team as well, line for line. Both
     boxes held both teams in five games of 2016-17 and one of 2019-20 (Coastal Carolina v Southern Utah, 400915928: 151 points
-    and 400 minutes a side, final 83-68), and one box did in Kennesaw State's 401719238 (136 points for 72). Those
+    and 400 minutes a side, final 83-68), and one box did in UNC Asheville's 401719238 (136 points for 72). Those
     boxes read as eight overtimes, twice the shots, and one team's men on the other's page. His team is the one whose
     season roster has him, else the one he shoots for in this game's play-by-play, else, for one man left over, the
     one with which both boxes add up to the final score (J-Mychal Reese, Texas A&M v Houston, 400496893).
