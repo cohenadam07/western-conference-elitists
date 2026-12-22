@@ -117,7 +117,7 @@ def build_player(pick, year, tv, combine):
         id=f"{slugify(pick['player'])}-{year}",
         name=pick["player"],
         college=pick["college"] or (row[S.T["team"]] if row else ""),
-        pos=S.role_to_pos(st.get("role", "")) if row else "Wing",
+        pos=S.role_to_pos(st.get("role", "")) if row else None,   # his listed position: draft_positions.py
         conference=(row[S.T["conf"]] if row else None),
         archetype=(st.get("role") or None) if row else None,
         draft_year=year, draft_pick=pick["pick"],

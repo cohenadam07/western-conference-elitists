@@ -136,6 +136,7 @@ function openPage(page, players) {
     ${grabFunction('barRow')}
     ${grabFunction('groupBlocks')}
     ${grabLine('const classLabel=')}
+    ${grabLine('const posSchool=')}
     ${grabFunction('byKey')}
     ${grabFunction('stat')}
     ${grabFunction('updatePoolNote')}
@@ -260,7 +261,8 @@ function compareWithPage(page, built) {
         // The header does not change with the pool: check it once.
         assert.equal(card.badge, `${page.projected(cls.year) ? 'Projected ' : `${cls.year} · `}No. ${row.pick} · ${row.team}`, `${who}: pick badge`)
         assert.equal(card.name, row.name, `${who}: name`)
-        const meta = [row.conf ? `${row.college || ''} (${row.conf})` : (row.college || ''), row.pos]
+        const meta = [row.conf ? `${row.college || ''} (${row.conf})` : (row.college || '')]
+        if (row.pos) meta.push(row.pos)
         if (row.gp != null) meta.push(`${row.gp} GP`)
         assert.equal(card.meta, meta.join(' · '), `${who}: school, position, games`)
         assert.equal(card.arch, row.arch, `${who}: archetype`)
@@ -501,6 +503,7 @@ function doctored() {
   a.m.age = { v: 20, n: null }
   b.m.age = { v: 21, n: null }                  // exactly one year older: inside the band
   far.m.age = { v: 21.01, n: null }             // a hair more: outside it
+  by('rudy-gobert-2013').pos = null             // no listed position: no position pool
   return { page: page2, data: d, ids: { fallback: 'boozer', bare: wall.id, onLine: 'evan-turner-2010', alone: twelve[0].id, others: twelve[1].id, a: a.id, b: b.id, far: far.id } }
 }
 const alt = doctored()
@@ -690,6 +693,23 @@ test('a class is projected only until its draft day', () => {
   assert.ok(!/current class|Projected/.test(page.board(2026)))
   const ahead = openPage(html.replace('"2026":"2026-06-23"', '"2026":"2999-06-23"'), data.players)
   assert.match(ahead.draw('dybantsa', 'all', 'class').head, /Projected <b>No\. 1<\/b>/)
+})
+
+test('a man with no college season has his listed position, or none', () => {
+  const listed = JSON.parse(readFileSync(path.join(ROOT, 'pipeline/basketball/draft_listed_positions.json'), 'utf8')).players
+  const noSeason = data.players.filter((p) => p.draft_year <= 2020 && p.gp == null)
+  assert.equal(noSeason.length, 50)
+  for (const p of noSeason) assert.equal(p.pos, listed[p.id]?.pos ?? null, `${p.name}: ${p.pos}`)
+  const pos = (id) => data.players.find((p) => p.id === id).pos
+  assert.deepEqual(['rudy-gobert-2013', 'lamelo-ball-2020', 'giannis-antetokounmpo-2013'].map(pos), ['Big', 'Guard', 'Wing'])
+  // A man no source lists: no position pool, no percentile in it, and the page says why.
+  const row = altOut.classes[2013].players.find((r) => r.id === 'rudy-gobert-2013')
+  const at = poolIndex('class', 'pos')
+  assert.deepEqual([row.pos, row.sizes[at]], [null, 0])
+  for (const [k, cell] of Object.entries(row.m)) assert.equal(cell[1 + at], null, `${k}: ranked by a position he does not have`)
+  const card = readCard(openPage(alt.page, alt.data.players).draw('rudy-gobert-2013', 'pos', 'class'))
+  assert.match(card.note, /^No position is listed for him/)
+  assert.ok(!/null/.test(card.meta))
 })
 
 // ---- the tools -----------------------------------------------------------------------
@@ -1060,8 +1080,8 @@ test('a year alone lists the class as the page\'s draft board does, for every cl
       const b = board[i]
       const where = `${year} pick ${b.pick}`
       assert.deepEqual([p.pick, p.name, p.team, p.round], [b.pick, b.name, b.team, b.heading], `${where}: pick, name, team, heading`)
-      // The page prints the school as it is held, so an empty one is an empty string.
-      assert.equal(`${p.position} · ${p.college ?? ''}`, b.meta, `${where}: position and school`)
+      // The page leaves out what it does not have: no school, or no listed position.
+      assert.equal([p.position, p.college].filter(Boolean).join(' · '), b.meta, `${where}: position and school`)
       assert.equal(p.projected, year === cfg.currentClass)
       assert.ok(text.includes(`\n${p.pick}. ${p.name} (id ${p.id}): `), `${where}: a line in the text`)
       rows++

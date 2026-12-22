@@ -268,7 +268,7 @@ export function buildDraftApi({ data, html }) {
   const past = players.filter((p) => pastYears.includes(p.draft_year))
   function poolFor(ref, field, cohort) {
     const pool = field === 'past5' ? past : byYear.get(ref.draft_year)
-    if (cohort === 'pos') return pool.filter((p) => p.pos === ref.pos)
+    if (cohort === 'pos') return ref.pos ? pool.filter((p) => p.pos === ref.pos) : []
     if (cohort === 'age') {
       const a = val(ref, 'age')
       if (miss(a)) return pool
@@ -403,7 +403,7 @@ export function buildDraftApi({ data, html }) {
     })),
     row: {
       id: 'The page\'s own id for the prospect.',
-      pos: 'Guard, Wing or Big.',
+      pos: 'Guard, Wing or Big. Null when no source lists his position; he then has no position pool.',
       pick: 'Pick number. For the current class the page labels it projected.',
       arch: 'Archetype label, exactly as the page shows it.',
       gp: 'Games played in the pre-draft season on file.',

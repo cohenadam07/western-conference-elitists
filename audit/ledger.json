@@ -888,6 +888,24 @@
    "bugs": [
     "B358"
    ]
+  },
+  {
+   "id": "draft.pos (NBA Draft Savant): men with no college season",
+   "definition": "Guard, Wing or Big from the listed position in the man's first NBA season (PG and SG are Guard, SF is Wing, PF and C are Big), or from his International Savant page if he has not played in the NBA. A man nobody lists has no position and no position pool.",
+   "covers": "the 50 first-rounders of 2010 to 2020 with no college season on the card",
+   "inputs": "pipeline/basketball/draft_listed_positions.json: Basketball-Reference (48), public/intl/people.json (2)",
+   "second_calc": "tools/savant-draft/check.mjs compares every one with the list; 42 of 50 changed, all from a default of Wing",
+   "totals": "50 men, none without a position",
+   "cases": "Rudy Gobert Big, LaMelo Ball Guard, Giannis Antetokounmpo Wing",
+   "outside": "Basketball-Reference is the source",
+   "gate": "npm run check:savant-draft",
+   "checks": [
+    "tools/savant-draft/check.mjs",
+    "pipeline/basketball/tests_draft_sources.py"
+   ],
+   "bugs": [
+    "B360"
+   ]
   }
   ]
 }

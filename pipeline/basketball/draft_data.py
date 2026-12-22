@@ -18,6 +18,7 @@ Run:
 import json, os, datetime as dt
 import draft_config as C
 import draft_from_cbb
+import draft_positions
 
 OUT_DIR = "out"
 
@@ -63,6 +64,7 @@ def build_players():
     # the men with no college season.
     for p, key, old, new, src in draft_from_cbb.correct(players):
         print(f"  {p['draft_year']} {p['name']}: {key} {old} -> {new} [{src}]")
+    draft_positions.apply(players)
     return players
 
 def write_players():

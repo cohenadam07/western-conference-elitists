@@ -804,7 +804,7 @@ function populationOf(ref){
 }
 function poolFor(ref){
   let pool=populationOf(ref);
-  if(pop==='pos') return pool.filter(p=>p.pos===ref.pos);
+  if(pop==='pos') return ref.pos?pool.filter(p=>p.pos===ref.pos):[];   // no listed position: ranked against nobody
   if(pop==='age'){
     const a=val(ref,'age'); if(miss(a)) return pool;
     return pool.filter(p=>{const b=val(p,'age'); return !miss(b) && Math.abs(b-a)<=AGE_BAND;});
@@ -965,6 +965,7 @@ function animateFills(){
   });
 }
 const classLabel=y=>y+(projected(y)?' class':' draft');
+const posSchool=p=>[p.pos,p.college].filter(Boolean).join(' · ');
 function byKey(k){return METRICS.find(m=>m.key===k);}
 
 function stat(l,v,dec){return '<span class="st"><b>'+(miss(v)?'—':(+v).toFixed(dec==null?1:dec))+'</b> '+l+'</span>';}
@@ -973,8 +974,8 @@ function stat(l,v,dec){return '<span class="st"><b>'+(miss(v)?'—':(+v).toFixed
 function initials(n){return (n||'').split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase();}
 function slug(n){return (n||'player').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');}
 function poolBasis(ref){
-  const field=(poolPop==='past5')?'past drafts':(ref.draft_year===2026?'class':ref.draft_year+' class');
-  if(pop==='pos') return ref.pos.toLowerCase()+'s · '+field;
+  const field=(poolPop==='past5')?'past drafts':ref.draft_year+' class';
+  if(pop==='pos') return (ref.pos?ref.pos.toLowerCase()+'s · ':'no listed position · ')+field;
   if(pop==='age') return 'similar age · '+field;
   return field;
 }
@@ -1002,7 +1003,8 @@ function scGroup(group,ref){
 }
 function buildShareShell(){
   const p=byId(curId);
-  const meta=[p.conference?(p.college+' ('+p.conference+')'):p.college, p.pos];
+  const meta=[p.conference?(p.college+' ('+p.conference+')'):p.college];
+  if(p.pos) meta.push(p.pos);
   if(p.gp!=null) meta.push(p.gp+' GP');
   const badge=(projected(p.draft_year)?'Projected No. '+p.draft_pick:p.draft_year+' · No. '+p.draft_pick)+' · '+p.draft_team;
   const hasLine=p.line && (p.line.ppg!=null||p.line.rpg!=null||p.line.apg!=null);
@@ -1097,7 +1099,8 @@ function intlBlock(p){
 function render(){
   const p=byId(curId);
   const wt=val(p,'weight'), vt=val(p,'vert');
-  const meta=[p.conference?(p.college+' ('+p.conference+')'):p.college, p.pos];
+  const meta=[p.conference?(p.college+' ('+p.conference+')'):p.college];
+  if(p.pos) meta.push(p.pos);
   if(p.gp!=null) meta.push(p.gp+' GP');
   const hasLine=p.line.ppg!=null||p.line.rpg!=null||p.line.apg!=null;
   let sl=hasLine?('<div class="statline">'+stat('PPG',p.line.ppg)+stat('RPG',p.line.rpg)+stat('APG',p.line.apg)+(p.line.tpg!=null?stat('TPG',p.line.tpg):'')+'</div>'):'';
@@ -1150,7 +1153,9 @@ function updatePoolNote(p){
   }
   let head;
   if(pop==='pos'){
-    head='Percentiles rank each stat against the '+p.pos.toLowerCase()+'s among '+field+'.';
+    head=p.pos
+      ? 'Percentiles rank each stat against the '+p.pos.toLowerCase()+'s among '+field+'.'
+      : 'No position is listed for him, so there is nobody to rank him against by position ('+n+').';
   } else if(pop==='age'){
     const a=val(p,'age');
     head=miss(a)
@@ -1189,7 +1194,7 @@ function renderBoard(){
     .map(p=>'<div class="brow'+(p.id===curId?' active':'')+'" data-id="'+p.id+'">'
       +'<span class="bpick">'+p.draft_pick+'</span>'
       +'<span class="bname">'+p.name+'</span>'
-      +'<span class="bmeta">'+p.pos+' · '+p.college+'</span>'
+      +'<span class="bmeta">'+posSchool(p)+'</span>'
       +'<span class="bteam">'+p.draft_team+'</span></div>').join('');
   const yearOpts=YEARS.map(y=>'<option value="'+y+'"'+(y===boardYear?' selected':'')+'>'+classLabel(y)+'</option>').join('');
   const r1=rows(1,30), r2=rows(31,60);
@@ -1221,7 +1226,7 @@ function initSearch(){
     if(!term){closeRes();return;}
     const hits=PLAYERS.filter(p=>p.name.toLowerCase().includes(term)||p.college.toLowerCase().includes(term)).slice(0,10);
     if(!hits.length){closeRes();return;}
-    res.innerHTML=hits.map(p=>'<div class="res" data-id="'+p.id+'"><div><div class="rn">'+p.name+'</div><div class="rs">No. '+p.draft_pick+' · '+p.pos+' · '+p.college+'</div></div></div>').join('');
+    res.innerHTML=hits.map(p=>'<div class="res" data-id="'+p.id+'"><div><div class="rn">'+p.name+'</div><div class="rs">No. '+p.draft_pick+' · '+posSchool(p)+'</div></div></div>').join('');
     res.hidden=false;
     res.querySelectorAll('.res').forEach(el=>el.onclick=()=>{ q.value='';closeRes();selectPlayer(el.dataset.id); });
   });
@@ -1336,7 +1341,7 @@ function wireHome(){
     var hits=homeSearchHits(q.value);
     if(!hits.length){ close(); return; }
     res.innerHTML=hits.map(function(p){ return '<div class="res" data-id="'+p.id+'">'+pickBadge(p.draft_pick)
-      +'<div><div class="rn">'+p.name+'</div><div class="rs">No. '+p.draft_pick+' · '+p.pos+' · '+p.college+'</div></div></div>'; }).join('');
+      +'<div><div class="rn">'+p.name+'</div><div class="rs">No. '+p.draft_pick+' · '+posSchool(p)+'</div></div></div>'; }).join('');
     res.hidden=false;
     res.querySelectorAll('.res').forEach(function(el){ el.onclick=function(){ pickHome(el.dataset.id,true); }; });
   });
