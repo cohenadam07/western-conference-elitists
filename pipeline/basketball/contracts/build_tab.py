@@ -930,6 +930,9 @@ def main():
         open(os.path.join(OUT, 'p', f'{i}.json'), 'w').write(b)
         n += 1
         size += len(b)
+    for f in os.listdir(os.path.join(OUT, 'p')):      # an id no salary holds any more keeps no page (B375: 78299)
+        if f.endswith('.json') and f[:-5].isdigit() and int(f[:-5]) not in names:
+            os.remove(os.path.join(OUT, 'p', f))
     # Leaderboard Builder: each season's salary and share of the cap by player (his cap hits that season, dead money
     # left out), one small file per season, fetched when the builder ranks or filters by salary
     os.makedirs(os.path.join(OUT, 's'), exist_ok=True)

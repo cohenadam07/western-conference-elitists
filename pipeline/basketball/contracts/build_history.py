@@ -31,6 +31,7 @@ from diskguard import guard  # noqa: E402
 import bender  # noqa: E402
 import test40  # noqa: E402
 import br_crosswalk  # noqa: E402
+import player_ids  # noqa: E402
 import season_end  # noqa: E402
 from cba_engine import Engine  # noqa: E402
 
@@ -321,7 +322,8 @@ def main():
             report_c[(s, tag)] += 1
     dead_money_labels(out, played)
     reasons(out)
-    nba_ids(out, cur)
+    nba_ids(out, cur, played_seasons())
+    ids_gate(out)
     json.dump({'built': 'build_history.py', 'rows': out,
                'espn_unplaced': [dict(v, br_id=b, season=s) for (b, s), v in sorted(UNPLACED.items())]},
               open(os.path.join(DATA, 'salaries_history.json'), 'w'))
@@ -594,15 +596,43 @@ def one_id(rows):
     return moved
 
 
-def nba_ids(rows, cur):
+def played_seasons():
+    """Basketball-Reference id -> {(season, franchise)} he played for, 1979-80 on (GM Savant's copy of the season totals)."""
+    out = defaultdict(set)
+    for y in range(1980, 2027):
+        for brid, tm, *_ in json.load(gzip.open(f'{GM}/facts/totals_{y}.json.gz')):
+            if tm not in ('TOT', '2TM', '3TM', '4TM', '5TM'):
+                out[brid].add((season_label(y), franchise_br(tm)))
+    return out
+
+
+def nba_ids(rows, cur, played):
+    """Each row's NBA id (player_ids.py: names propose, his seasons and teams decide). -> {br_id: how it was found}"""
+    for m in json.load(open(os.path.join(DATA, 'unlinked_salaries.json')))['moved_rows']:       # another man's row (B375)
+        for r in rows:
+            if (r['br_id'], r['season'], r['team']) == (m['from'], m['season'], m['team']):
+                r['br_id'] = m['to']
     moved = one_id(rows)
-    idx = dict(moved)
+    exact = lambda b, n: (lambda c: c if isinstance(c, int) else None)(br_crosswalk.canonical_id(b, n))
+    M = player_ids.Matcher(player_ids.nba_names(), player_ids.season_teams(franchise_br), moved,
+                           {c['br_id']: c['nba_id'] for c in cur if c.get('br_id') and c.get('nba_id')}, exact)
+    idx, how = {}, {}
     for r in rows:
         b = r['br_id']
         if b not in idx:
-            c = br_crosswalk.canonical_id(b, r['player'] or '')
-            idx[b] = c if isinstance(c, int) else None
-        r['nba_id'] = idx[b]
+            mine = defaultdict(set)
+            for s, f in played.get(b, ()):
+                mine[s].add(f)
+            idx[b], how[b] = M.find(b, r['player'] or '', mine)
+    # salary rows kept under a name alone ("name:michael sweetney") join the player who has that id when he played for that
+    # team that season and has no row there: one man, one record
+    holder = {i: b for b, i in idx.items() if i is not None and not str(b).startswith('name:')}
+    have = {(r['br_id'], r['season'], r['team']) for r in rows}
+    for r in rows:
+        b = holder.get(idx[r['br_id']]) if str(r['br_id']).startswith('name:') else None
+        if b and (r['season'], r['team']) in played.get(b, ()) and (b, r['season'], r['team']) not in have:
+            r['br_id'] = b
+            have.add((b, r['season'], r['team']))
     # one NBA id, one player: where two keys find the same id by name (a salary never matched to a Basketball-Reference
     # id, or a namesake: the two Marcus Thorntons), the Basketball-Reference id with the most seasons keeps it and the
     # other stays unlinked (its salary still counts in its team's payroll)
@@ -617,9 +647,25 @@ def nba_ids(rows, cur):
             keep = max(bs, key=lambda b: (not str(b).startswith('name:'), n[b], b))
             for b in bs:
                 if b != keep:
-                    idx[b] = None
+                    idx[b], how[b] = None, f'{keep} has that id'
     for r in rows:
         r['nba_id'] = idx[r['br_id']]
+    return how
+
+
+def smallest_minimum(season):
+    """The 0-years minimum of a season, or None where no scale is on file."""
+    return ((TH.get(season, {}).get('minimum_scale') or {}).get('yos') or {}).get('0')
+
+
+def ids_gate(rows):
+    """B375: a salary over the minimum with no NBA id is a man missing wherever an id is used (Jimmy Butler, 15 seasons).
+    Stops the build unless data/unlinked_salaries.json lists it, with why."""
+    known = json.load(open(os.path.join(DATA, 'unlinked_salaries.json')))['keys']
+    new = player_ids.new_unlinked(rows, smallest_minimum, known)
+    if new:
+        sys.exit(f'STOPPED: {len(new)} salaries over the minimum with no NBA id (B375), not in data/unlinked_salaries.json: '
+                 + '; '.join(f'{k} {s}' for k, s in new[:20]))
 
 
 def coverage_report(rows, played):
