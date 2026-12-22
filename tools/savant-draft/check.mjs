@@ -116,6 +116,9 @@ function openPage(page, players) {
     ${grabFunction('byId')}
     ${grabLine('const val=')}
     ${grabFunction('miss')}
+    ${grabLine('const NEWEST_CLASS=')}
+    ${grabLine('const DRAFT_DAY=')}
+    ${grabFunction('projected')}
     ${grabLine('const AGE_BAND=')}
     ${grabLine('const SOURCE_BREAKS=')}
     ${grabFunction('mixedPool')}
@@ -132,6 +135,7 @@ function openPage(page, players) {
     ${grabFunction('validEra')}
     ${grabFunction('barRow')}
     ${grabFunction('groupBlocks')}
+    ${grabLine('const classLabel=')}
     ${grabFunction('byKey')}
     ${grabFunction('stat')}
     ${grabFunction('updatePoolNote')}
@@ -148,6 +152,7 @@ function openPage(page, players) {
       metrics: METRICS, val: val, miss: miss, fmt: fmt, byId: byId,
       board: function (year) { curId = null; boardYear = year; renderBoard(); return document.getElementById('boardPanel').innerHTML; },
       signals: function (id, cohort, field) { pop = cohort; poolPop = field; var el = document.getElementById('sigwrap'); el.innerHTML = ''; realSignals(byId(id)); return el.hidden ? '' : el.innerHTML; },
+      projected: projected,
       draw: function (id, cohort, field) { curId = id; pop = cohort; poolPop = field; render(); },
       size: function (id, cohort, field) { pop = cohort; poolPop = field; return poolFor(byId(id)).length; },
       count: function (key, id, cohort, field) { pop = cohort; poolPop = field; return poolVals(key, byId(id)).length; },
@@ -253,7 +258,7 @@ function compareWithPage(page, built) {
 
         if (i > 0) continue
         // The header does not change with the pool: check it once.
-        assert.equal(card.badge, `${cls.projected ? 'Projected ' : `${cls.year} · `}No. ${row.pick} · ${row.team}`, `${who}: pick badge`)
+        assert.equal(card.badge, `${page.projected(cls.year) ? 'Projected ' : `${cls.year} · `}No. ${row.pick} · ${row.team}`, `${who}: pick badge`)
         assert.equal(card.name, row.name, `${who}: name`)
         const meta = [row.conf ? `${row.college || ''} (${row.conf})` : (row.college || ''), row.pos]
         if (row.gp != null) meta.push(`${row.gp} GP`)
@@ -292,9 +297,10 @@ test('the rules that live inline in the page are still written the way the slice
     ["let poolPop='class';", 'the default "Pool"'],
     ['<button data-v="all" aria-pressed="true">All</button>', 'the default "Compare against" button'],
     ['<button data-v="class" aria-pressed="true">This class</button>', 'the default "Pool" button'],
-    // The current class: left out of "Past drafts", and shown as projected.
-    ['PAST_YEARS=YEARS.filter(y=>y!==2026);', 'which class is left out of "Past drafts"'],
-    ["(p.draft_year===2026?'Projected ':p.draft_year+' · ')+'<b>No. '+p.draft_pick+'</b> · '+p.draft_team", 'the pick badge'],
+    // The newest class: left out of "Past drafts", and shown as projected until its draft day.
+    ['PAST_YEARS=YEARS.filter(y=>y!==NEWEST_CLASS);', 'which class is left out of "Past drafts"'],
+    ["function projected(y){ return y>=NEWEST_CLASS && (!DRAFT_DAY[y] || new Date().toISOString().slice(0,10)<=DRAFT_DAY[y]); }", 'when a class is projected'],
+    ["(projected(p.draft_year)?'Projected ':p.draft_year+' · ')+'<b>No. '+p.draft_pick+'</b> · '+p.draft_team", 'the pick badge'],
     // What gets a bar, and BPM's second source.
     ["if(!validEra(m,ref)) return '';", 'the draft-year gate in barRow()'],
     ["if(m.key==='bpm' && miss(v) && ref.bpm_torvik!=null){ v=ref.bpm_torvik; torvikFallback=true; }", 'the BPM fallback in barRow()'],
@@ -303,7 +309,7 @@ test('the rules that live inline in the page are still written the way the slice
     // The header.
     ['const thin=(p.gp!=null && p.gp<30);', 'the reduced-sample rule'],
     ['const r1=rows(1,30), r2=rows(31,60);', 'which picks the draft board calls the first round'],
-    ["+'<div class=\"group-h\">'+(boardYear===2026?'Round 1':'First round')+'</div>'+r1", 'the draft board\'s first heading'],
+    ["+'<div class=\"group-h\">'+(boardYear===NEWEST_CLASS?'Round 1':'First round')+'</div>'+r1", 'the draft board\'s first heading'],
     ["+(r2?'<div class=\"group-h\">Round 2</div>'+r2:'');", 'the draft board\'s second heading'],
     ['.sort((a,b)=>a.draft_pick-b.draft_pick)', 'the draft board\'s order'],
     ['const hasLine=p.line.ppg!=null||p.line.rpg!=null||p.line.apg!=null;', 'when the per-game line is shown'],
@@ -318,6 +324,7 @@ test('the rules that live inline in the page are still written the way the slice
 
   // What the slicer read out of the page.
   assert.equal(cfg.currentClass, 2026)
+  assert.deepEqual(cfg.draftDay, { 2026: '2026-06-23' })
   assert.deepEqual(cfg.sourceBreaks, { tov: 2021 })
   assert.equal(cfg.ageBand, 1)
   assert.equal(cfg.thinBelow, 30)
@@ -449,8 +456,9 @@ test('a page or data file that has changed shape is refused, by name', () => {
   const bad = (page, expect) => assert.throws(() => buildDraftApi({ data, html: page }), expect)
   bad(html.replace('const CFG', 'const CONFIG'), /CFG not found/)
   bad(html.replace('const AGE_BAND=', 'const AGEBAND='), /AGE_BAND not found/)
-  bad(html.replace('y=>y!==2026', 'y=>y<2026'), /"past drafts" rule not found/)
-  bad(html.replace("p.draft_year===2026?'Projected '", "p.draft_year===2027?'Projected '"), /disagrees with itself/)
+  bad(html.replace('y=>y!==NEWEST_CLASS', 'y=>y<NEWEST_CLASS'), /"past drafts" rule not found/)
+  bad(html.replace('const NEWEST_CLASS=', 'const NEWEST='), /NEWEST_CLASS not found/)
+  bad(html.replace('"2026":"2026-06-23"', '"2026":"June 23"'), /DRAFT_DAY has "June 23" for 2026/)
   bad(html.replace('const SOURCE_BREAKS=', 'const BREAKS='), /SOURCE_BREAKS not found/)
   bad(html.replace('p.gp<30', 'p.gp<=30'), /reduced-sample rule not found/)
   bad(html.replace('const r1=rows(1,30)', 'const r1=rows(first)'), /draft board's (first|second) round not found/)
@@ -674,6 +682,16 @@ test('a pool that mixes two definitions of turnover % ranks nobody on it', () =>
   assert.ok(card.find((r) => r.key === 'ts').pct != null, 'the other bars are ranked as before')
 })
 
+test('a class is projected only until its draft day', () => {
+  assert.equal(page.projected(2026), false, 'the 2026 draft was held on June 23, 2026')
+  assert.equal(page.projected(2025), false)
+  assert.equal(page.projected(2027), true, 'a class with no draft day yet')
+  assert.match(page.draw('dybantsa', 'all', 'class').head, /2026 · <b>No\. 1<\/b> · Washington Wizards/)
+  assert.ok(!/current class|Projected/.test(page.board(2026)))
+  const ahead = openPage(html.replace('"2026":"2026-06-23"', '"2026":"2999-06-23"'), data.players)
+  assert.match(ahead.draw('dybantsa', 'all', 'class').head, /Projected <b>No\. 1<\/b>/)
+})
+
 // ---- the tools -----------------------------------------------------------------------
 
 const listen = (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)))
@@ -826,7 +844,10 @@ async function compareTools(built, page) {
         if (!page) continue
         // And against the card itself.
         const card = readCard(page.draw(row.id, cohort, field))
-        assert.equal(s.draft.label, card.badge, `${where}: pick badge`)
+        // The page stopped calling the 2026 class projected on its draft day (B359). The tools still
+        // do, by the file's own `projected`, until their wording is approved: same pick, same team.
+        const said = cls.projected && !page.projected(cls.year) ? card.badge.replace(`${cls.year} · No.`, 'Projected No.') : card.badge
+        assert.equal(s.draft.label, said, `${where}: pick badge`)
         assert.equal(s.prospect.reduced_sample, card.sample != null, `${where}: the page's reduced-sample note`)
         assert.equal(s.prospect.archetype, card.arch, `${where}: archetype on the page`)
         assert.equal(s.pool.size, card.size, `${where}: pool size on the page`)

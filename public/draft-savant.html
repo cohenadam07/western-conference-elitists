@@ -783,15 +783,21 @@ const val=(p,k)=>{const c=p.m[k];return c?c.v:null;};
 const smpl=(p,k)=>{const c=p.m[k];return c?c.n:null;};
 function miss(v){return v==null || (typeof v==='number' && !isFinite(v));}
 
+// The newest class loaded: all 60 picks, so it stays out of "past drafts", which are first rounds.
+const NEWEST_CLASS=2026;
+// The day each class was, or will be, drafted. A class is "projected" until its day has passed, and
+// so is a class newer than NEWEST_CLASS's last with no day here yet. Add the day with the class.
+const DRAFT_DAY={"2026":"2026-06-23"};
+function projected(y){ return y>=NEWEST_CLASS && (!DRAFT_DAY[y] || new Date().toISOString().slice(0,10)<=DRAFT_DAY[y]); }
 const AGE_BAND=1.0;  // "Similar age" = within this many decimal years of the player's draft-day age
 // Population axis (which universe of players to rank against) is independent of the
 // cohort axis (all / position / age). 'class' = the player's own draft year; 'past5'
-// = the pooled historical draft field (every draft year except the current 2026 class,
+// = the pooled historical draft field (every draft year except NEWEST_CLASS,
 // i.e. the actual past drafts we've loaded).
 let poolPop='class';                                   // 'class' | 'past5'
-let viewClass=2026;                                    // which draft class the chips/dropdown are focused on
+let viewClass=NEWEST_CLASS;                                    // which draft class the chips/dropdown are focused on
 let YEARS=[];                                          // populated after data.json loads (newest first)
-let PAST_YEARS=[];                                     // the "past drafts" reference field (every year != 2026)
+let PAST_YEARS=[];                                     // the "past drafts" reference field (every year but NEWEST_CLASS)
 function populationOf(ref){
   if(poolPop==='past5') return PLAYERS.filter(p=>PAST_YEARS.includes(p.draft_year));
   return PLAYERS.filter(p=>p.draft_year===ref.draft_year);
@@ -958,6 +964,7 @@ function animateFills(){
     });
   });
 }
+const classLabel=y=>y+(projected(y)?' class':' draft');
 function byKey(k){return METRICS.find(m=>m.key===k);}
 
 function stat(l,v,dec){return '<span class="st"><b>'+(miss(v)?'—':(+v).toFixed(dec==null?1:dec))+'</b> '+l+'</span>';}
@@ -997,7 +1004,7 @@ function buildShareShell(){
   const p=byId(curId);
   const meta=[p.conference?(p.college+' ('+p.conference+')'):p.college, p.pos];
   if(p.gp!=null) meta.push(p.gp+' GP');
-  const badge=(p.draft_year===2026?'Projected No. '+p.draft_pick:p.draft_year+' · No. '+p.draft_pick)+' · '+p.draft_team;
+  const badge=(projected(p.draft_year)?'Projected No. '+p.draft_pick:p.draft_year+' · No. '+p.draft_pick)+' · '+p.draft_team;
   const hasLine=p.line && (p.line.ppg!=null||p.line.rpg!=null||p.line.apg!=null);
   const sl=hasLine?('<div class="sc-statline">'+stat('PPG',p.line.ppg)+stat('RPG',p.line.rpg)+stat('APG',p.line.apg)+(p.line.tpg!=null?stat('TPG',p.line.tpg):'')+'</div>'):'';
   let measHtml='';
@@ -1021,7 +1028,7 @@ function buildShareShell(){
     +(ctx?'<div class="sc-ctx">'+ctx+'</div>':'')
     +'<div class="sc-cols"><div class="sc-col"><div class="sc-coltitle">Offense</div>'+(off||'<div class="sc-val" style="text-align:left;padding-top:6px">No college data</div>')+'</div>'
        +'<div class="sc-col"><div class="sc-coltitle">Defense &amp; tools</div>'+(def||'<div class="sc-val" style="text-align:left;padding-top:6px">—</div>')+'</div></div>'
-    +'<div class="sc-foot"><span><b>wcehoops.com</b> · NBA Draft Savant</span><span>'+p.name+' · '+(p.draft_year===2026?'2026 class':p.draft_year+' draft')+'</span></div>';
+    +'<div class="sc-foot"><span><b>wcehoops.com</b> · NBA Draft Savant</span><span>'+p.name+' · '+classLabel(p.draft_year)+'</span></div>';
   return shell;
 }
 // html2canvas can exceed mobile-Safari's ~4096px per-side canvas cap at scale 2 on a tall card,
@@ -1046,7 +1053,7 @@ async function exportCard(){
     const p=byId(curId), fname=slug(p.name)+'_'+p.draft_year+'_draftsavant.png';
     const file=new File([blob],fname,{type:'image/png'});
     const shareData={files:[file],title:p.name+' — NBA Draft Savant',
-      text:p.name+' · '+(p.draft_year===2026?'2026 class':p.draft_year+' draft')+' — NBA Draft Savant · wcehoops.com'};
+      text:p.name+' · '+classLabel(p.draft_year)+' — NBA Draft Savant · wcehoops.com'};
     // 1) Native share sheet — the mobile path. Only exists in a secure context (HTTPS/localhost).
     if(navigator.canShare && navigator.canShare({files:[file]})){
       try{ await navigator.share(shareData); return; }
@@ -1098,7 +1105,7 @@ function render(){
   if(thin) sl+='<div class="samplenote">'+p.gp+'-game season — a reduced sample (injury or a late arrival), so read the rates below with a little caution.</div>';
   const cl=typeof cbbLink==='function'?cbbLink(p):''; if(cl) sl+='<div class="samplenote">'+cl+'</div>';
   document.getElementById('idbody').innerHTML=
-    '<div class="pickbadge">'+(p.draft_year===2026?'Projected ':p.draft_year+' · ')+'<b>No. '+p.draft_pick+'</b> · '+p.draft_team+'</div>'
+    '<div class="pickbadge">'+(projected(p.draft_year)?'Projected ':p.draft_year+' · ')+'<b>No. '+p.draft_pick+'</b> · '+p.draft_team+'</div>'
     +'<div class="id-top">'
       +'<div class="id-headtext"><div class="id-name">'+p.name+'</div>'
       +'<div class="id-meta">'+meta.join(' · ')+'</div>'
@@ -1139,7 +1146,7 @@ function updatePoolNote(p){
     const ys=PAST_YEARS.slice().sort((a,b)=>a-b);
     field='drafted players from '+(ys.length>1?ys[0]+'–'+ys[ys.length-1]:ys[0])+' ('+n+')';
   } else {
-    field=(p.draft_year===2026?'this draft class':'the '+p.draft_year+' first round')+' ('+n+')';
+    field=(p.draft_year===NEWEST_CLASS?'the '+p.draft_year+' draft class':'the '+p.draft_year+' first round')+' ('+n+')';
   }
   let head;
   if(pop==='pos'){
@@ -1162,9 +1169,9 @@ function selectPlayer(id){
 }
 function fillChips(){
   const chips=document.getElementById('chips');
-  const opts=YEARS.map(y=>'<option value="'+y+'"'+(y===viewClass?' selected':'')+'>'+(y===2026?'2026 class':y+' draft')+'</option>').join('');
+  const opts=YEARS.map(y=>'<option value="'+y+'"'+(y===viewClass?' selected':'')+'>'+classLabel(y)+'</option>').join('');
   let html='<select id="classSel" class="board-year" aria-label="Draft class">'+opts+'</select>'
-    +'<span class="chips-label">'+(viewClass===2026?'top prospects':'lottery')+'</span>';
+    +'<span class="chips-label">'+(projected(viewClass)?'top prospects':'lottery')+'</span>';
   const top=PLAYERS.filter(p=>p.draft_year===viewClass).sort((a,b)=>a.draft_pick-b.draft_pick).slice(0,5);
   top.forEach(p=>{ html+='<button class="chip" data-id="'+p.id+'"'+(p.id===curId?' aria-pressed="true"':'')+'>No. '+p.draft_pick+' '+p.name+'</button>'; });
   chips.innerHTML=html;
@@ -1174,7 +1181,7 @@ function fillChips(){
     const first=PLAYERS.filter(p=>p.draft_year===viewClass).sort((a,b)=>a.draft_pick-b.draft_pick)[0];
     if(first) selectPlayer(first.id); };
 }
-let boardYear=2026;   // which draft class the board is showing
+let boardYear=NEWEST_CLASS;   // which draft class the board is showing
 function renderBoard(){
   const panel=document.getElementById('boardPanel');
   const rows=(lo,hi)=>PLAYERS.filter(p=>p.draft_year===boardYear && p.draft_pick>=lo && p.draft_pick<=hi)
@@ -1184,13 +1191,13 @@ function renderBoard(){
       +'<span class="bname">'+p.name+'</span>'
       +'<span class="bmeta">'+p.pos+' · '+p.college+'</span>'
       +'<span class="bteam">'+p.draft_team+'</span></div>').join('');
-  const yearOpts=YEARS.map(y=>'<option value="'+y+'"'+(y===boardYear?' selected':'')+'>'+(y===2026?'2026 · current class':y+' draft')+'</option>').join('');
+  const yearOpts=YEARS.map(y=>'<option value="'+y+'"'+(y===boardYear?' selected':'')+'>'+classLabel(y)+'</option>').join('');
   const r1=rows(1,30), r2=rows(31,60);
   panel.innerHTML=
     '<div class="board-top"><h2 class="col-h" style="margin-bottom:0">Draft board</h2>'
       +'<div style="display:flex;gap:8px;align-items:center"><select id="boardYear" class="board-year" aria-label="Draft year">'+yearOpts+'</select><button class="chip" id="boardClose">Close</button></div></div>'
-    +'<div class="board-hint">Click a prospect to open his card'+(boardYear===2026?'':' · '+boardYear+' first round')+'</div>'
-    +'<div class="group-h">'+(boardYear===2026?'Round 1':'First round')+'</div>'+r1
+    +'<div class="board-hint">Click a prospect to open his card'+(boardYear===NEWEST_CLASS?'':' · '+boardYear+' first round')+'</div>'
+    +'<div class="group-h">'+(boardYear===NEWEST_CLASS?'Round 1':'First round')+'</div>'+r1
     +(r2?'<div class="group-h">Round 2</div>'+r2:'');
   panel.querySelectorAll('.brow').forEach(el=>el.onclick=()=>selectPlayer(el.dataset.id));
   const yr=document.getElementById('boardYear'); if(yr) yr.onchange=()=>{boardYear=+yr.value;renderBoard();};
@@ -1203,7 +1210,7 @@ function toggleBoard(show){
   panel.hidden=!next;
   btn.setAttribute('aria-pressed', next);
   btn.setAttribute('aria-expanded', next);
-  if(next){ const c=byId(curId); boardYear=(c?c.draft_year:2026); renderBoard(); }
+  if(next){ const c=byId(curId); boardYear=(c?c.draft_year:NEWEST_CLASS); renderBoard(); }
 }
 function initSearch(){
   const q=document.getElementById('q'), res=document.getElementById('results');
@@ -1234,7 +1241,7 @@ document.addEventListener('click',function(e){
 document.querySelectorAll('#popseg button').forEach(b=>b.onclick=()=>{pop=b.dataset.v;setSeg('popseg',b);render();});
 document.querySelectorAll('#poolseg button').forEach(b=>b.onclick=()=>{poolPop=b.dataset.v;setSeg('poolseg',b);render();});
 /* ===== Home screen (branded landing) — NBA Draft Savant ===== */
-function homeClass(){ return (YEARS && YEARS.indexOf(2026)>=0) ? 2026 : (YEARS && YEARS.length ? YEARS[0] : 2026); }
+function homeClass(){ return (YEARS && YEARS.indexOf(NEWEST_CLASS)>=0) ? NEWEST_CLASS : (YEARS && YEARS.length ? YEARS[0] : NEWEST_CLASS); }
 function homeTopProspects(){
   var y=homeClass();
   return PLAYERS.filter(function(p){return p.draft_year===y;})
@@ -1362,7 +1369,7 @@ function wireHome(){
   }
   PLAYERS = DATA.players;
   YEARS=[...new Set(PLAYERS.map(p=>p.draft_year))].sort((a,b)=>b-a);   // newest first
-  PAST_YEARS=YEARS.filter(y=>y!==2026);
+  PAST_YEARS=YEARS.filter(y=>y!==NEWEST_CLASS);
   curId = PLAYERS[0].id;
   // "Past drafts" only makes sense once historical classes are loaded; hide it if none.
   if(PAST_YEARS.length===0){const ps=document.getElementById('poolseg')&&document.getElementById('poolseg').closest('.ctl'); if(ps) ps.style.display='none';}

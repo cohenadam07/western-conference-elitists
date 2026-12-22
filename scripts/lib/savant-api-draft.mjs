@@ -150,11 +150,12 @@ export function readPageConfig(html) {
     if (!UNITS[m.unit]) throw new Error(`CFG.metrics: ${m.key} has a unit this file cannot describe ("${m.unit}")`)
   }
 
-  // The class the page treats as not yet drafted. It says so in two places — "Past drafts"
-  // leaves it out, and the pick badge calls it projected — and they have to agree.
-  const currentClass = pageNumber(html, /PAST_YEARS\s*=\s*YEARS\.filter\(\s*y\s*=>\s*y\s*!==\s*(\d{4})\s*\)/, 'the "past drafts" rule')
-  const badgeClass = pageNumber(html, /\(p\.draft_year===(\d{4})\?'Projected ':/, 'the "Projected" pick badge')
-  if (badgeClass !== currentClass) throw new Error(`${PAGE} disagrees with itself about the current class (${currentClass} and ${badgeClass})`)
+  // The newest class: all 60 picks, left out of "Past drafts". The page calls it projected only
+  // until its draft day has passed, and that day goes out with it.
+  const currentClass = pageNumber(html, /const\s+NEWEST_CLASS\s*=\s*(\d{4})\s*;/, 'NEWEST_CLASS')
+  if (!/PAST_YEARS\s*=\s*YEARS\.filter\(\s*y\s*=>\s*y\s*!==\s*NEWEST_CLASS\s*\)/.test(html)) throw new Error(`the "past drafts" rule not found in ${PAGE}`)
+  const draftDay = pageObject(html, 'DRAFT_DAY')
+  for (const [y, d] of Object.entries(draftDay)) if (!/^\d{4}-\d\d-\d\d$/.test(d) || !d.startsWith(y)) throw new Error(`${PAGE}: DRAFT_DAY has "${d}" for ${y}`)
 
   // The two columns' headings. The context card above them has no heading on the page.
   const groups = { ctx: 'Context' }
@@ -169,6 +170,7 @@ export function readPageConfig(html) {
   return {
     cfg,
     currentClass,
+    draftDay,
     // Stats whose definition changes partway through the classes: { key: first draft year of the
     // new one }. The page ranks nobody on one of these in a pool that spans the change.
     sourceBreaks: pageObject(html, 'SOURCE_BREAKS'),
@@ -340,7 +342,7 @@ export function buildDraftApi({ data, html }) {
     const have = {}
     for (const mt of metrics) have[mt.key] = rows.filter((r) => r.m[mt.key]).length
     const projected = year === page.currentClass
-    const info = { year, projected, count: rows.length, picks: [Math.min(...picks), Math.max(...picks)] }
+    const info = { year, projected, draftDay: page.draftDay[year] || null, count: rows.length, picks: [Math.min(...picks), Math.max(...picks)] }
     summary.push(info)
     classes[year] = { schema: SCHEMA, ...info, have, players: rows }
   }
@@ -415,7 +417,8 @@ export function buildDraftApi({ data, html }) {
       sosAsOf: 'The season the schedule-strength rank is for.',
     },
     class: {
-      projected: 'True for the current class: the page shows its picks as projected.',
+      projected: 'True for the newest class. The page itself says "projected" only until draftDay has passed.',
+      draftDay: 'The day the class was or will be drafted, where the page has it.',
       picks: 'Lowest and highest pick number in the class as the data holds it.',
       have: 'For each stat, how many prospects in the class have a value.',
     },
