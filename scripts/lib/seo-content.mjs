@@ -31,13 +31,14 @@ export const PRODUCTS = [
   { name: 'UFC Savant', href: '/ufc-savant', blurb: 'Every UFC fighter, ranked against the weight class: strike maps, round curves, head-to-heads and comps.' },
   { name: 'CBB Coaching Savant', href: '/cbb-coaching-savant', blurb: 'Every men\'s Division I head coach: wins against the roster he was given, whether players get better under him, the portal, the Rotation Map, March against the seed, and who won without money.' },
   { name: 'NBA Coaching Savant', href: '/nba-coaching-savant', blurb: 'Every NBA head coach: the Rotation Map, lineups judged from their parts, timeouts and challenges, wins against two expectations, and a coaching tree suggested from the record, 1946-47 to today.' },
+  { name: 'NBA GM Savant', href: '/nba-gm-savant', blurb: 'Every NBA front office since 1979-80, judged like a fund manager: what each GM\'s teams produced, what he left and inherited, expected titles added, and every move graded at the time and as it turned out.' },
   { name: 'NFL Coaching Savant', href: '/nfl-coaching-savant', blurb: 'Every NFL head coach since 1999: records, playoff history, what they called, and a coaching tree drawn back to Paul Brown.' },
   { name: 'NBA Draft Savant', href: '/nba-draft-savant', blurb: 'NBA Draft prospect models and the full board, every class back to 2010.' },
   { name: 'WCE Lab', href: '/lab', blurb: 'Build any leaderboard and chart any stat from every Savant, against the pool you choose. Make your own stats and share the image.' },
   { name: 'Dynasty Exchange', href: '/dynasty', blurb: 'A dynasty basketball board priced by the people who argue about it. Rank four players and move the market, or paste your roster and see what it is worth.' },
   { name: 'Big Board', href: '/rankings', blurb: 'Every draft prospect ranked and tiered. A personal board, not a consensus mock.' },
   { name: 'Comp Chain', href: '/comp-chain', blurb: 'Hop player to player through their statistical comps in as few moves as you can. A new puzzle every day.' },
-  { name: 'Flappy Hoops', href: '/hoops', blurb: 'Flap the ball through the rim in as few taps as you can. Twenty-eight NBA cities, nine holes in each, and online races with up to eight friends.' },
+  { name: 'Flappy Hoops', href: '/hoops', blurb: 'Flap the ball through the rim in as few taps as you can. Thirty NBA cities, nine holes in each, and online races with up to eight friends.' },
   { name: 'Analysis', href: '/articles', blurb: 'Scouting breakdowns, team-building theory, and NBA analytics that hold up under pressure.' },
   { name: 'News', href: '/news', blurb: 'The biggest NBA and college basketball stories, plus basketball research and analytics.' },
   { name: 'The Weekly Board', href: '/newsletter', blurb: 'The newsletter: one board move, one prospect, and one stat. Free.' },
@@ -282,7 +283,8 @@ export function homeJsonLd() {
       {
         '@type': 'ItemList',
         name: `${SITE_NAME} tools`,
-        itemListElement: PRODUCTS.slice(0, 10).map(   // every Savant tool and the Dynasty Exchange (10 since CFB Savant)
+        // every product that is a tool: a Savant page (CLEAN) or one of the React apps (APPS)
+        itemListElement: PRODUCTS.filter((p) => APPS[p.href] || Object.values(CLEAN).some((c) => c.path === p.href)).map(
           (p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.name, url: SITE + p.href })),
       },
     ],
@@ -334,7 +336,7 @@ body.lb-open .wce-about,body.mu-open .wce-about{display:none}
 export function toolAbout(file) {
   const t = TOOLS[file]
   const paras = t.about.map((p) => `<p>${typeof p === 'string' ? esc(p) : p.html}</p>`).join('\n    ')
-  const more = PRODUCTS.filter((p) => p.href !== `/${file}`)
+  const more = PRODUCTS.filter((p) => SITE + p.href !== toolUrl(file))
     .slice(0, 8)
     .map((p) => `<li><a href="${p.href}">${esc(p.name)}</a></li>`)
     .join('')

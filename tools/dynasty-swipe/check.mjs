@@ -24,7 +24,7 @@ import { gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { writeSavantApi } from '../../scripts/lib/savant-api.mjs'
 import { writeDraftApi } from '../../scripts/lib/savant-api-draft.mjs'
-import { writeDynastyCards, NBA_SUMMARY, DRAFT_SUMMARY } from '../../scripts/lib/dynasty-cards.mjs'
+import { writeDynastyCards, freshBoard, CURRENT_MIN_GP, NBA_SUMMARY, DRAFT_SUMMARY } from '../../scripts/lib/dynasty-cards.mjs'
 import { fakeRedis } from './fake-redis.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -38,6 +38,8 @@ const built = writeDynastyCards({ publicDir: PUBLIC, dist: DIST })
 const CARDS = JSON.parse(readFileSync(path.join(DIST, 'dynasty/cards.json'), 'utf8'))
 const SWPOOL = JSON.parse(readFileSync(path.join(DIST, 'dynasty/swipe-pool.json'), 'utf8'))
 const POOL = JSON.parse(readFileSync(path.join(PUBLIC, 'dynasty/players.json'), 'utf8')).players
+const SEED_DOC = JSON.parse(readFileSync(path.join(PUBLIC, 'dynasty/players.json'), 'utf8'))
+const PAGE = readFileSync(path.join(ROOT, 'src/pages/Dynasty.jsx'), 'utf8')
 const gz = (f) => JSON.parse(gunzipSync(readFileSync(f)).toString('utf8'))
 
 // ---------------------------------------------------------------- 1. cards
@@ -93,6 +95,67 @@ test('rookie cards carry NBA Draft Savant class percentiles, unchanged', () => {
 test('the season in progress is flagged and the card knows when to trust it', () => {
   assert.equal(typeof CARDS.currentMinGp, 'number')
   if (CARDS.inProgress) assert.notEqual(CARDS.latest, CARDS.prevFull)
+})
+
+// ---------------------------------------------------------------- 1b. the board's own list (B249)
+
+test('the board shows this season\'s team, age and averages, and says so when it cannot (B249)', () => {
+  const out = JSON.parse(readFileSync(path.join(DIST, 'dynasty/players.json'), 'utf8'))
+  // Against the season file the refresh commits, not the API files the build read.
+  const cur = JSON.parse(readFileSync(path.join(PUBLIC, 'savant-current.json'), 'utf8'))
+  const live = cur.seasons[0]
+  const now = new Map(cur.data[live].players.map((p) => [p.id, p]))
+  assert.equal(out.live_season, live)
+  assert.equal(out.players.length, SEED_DOC.players.length)
+  const r1 = (v) => Math.round(v * 10) / 10
+  let moved = 0, old = 0, thin = 0
+  out.players.forEach((p, i) => {
+    const was = SEED_DOC.players[i], n = now.get(p.id)
+    assert.deepEqual([p.id, p.name, p.pos, p.seed, p.rating], [was.id, was.name, was.pos, was.seed, was.rating], `${was.name}: his place or price changed`)
+    if (n) {
+      assert.deepEqual([p.season, p.team, p.age, p.ppg, p.rpg, p.apg], [live, n.team, r1(n.age), r1(n.line.ppg), r1(n.line.rpg), r1(n.line.apg)], p.name)
+      if (p.team !== was.team) moved++
+      if (p.gp != null) { thin++; assert.ok(p.gp > 0 && p.gp < CURRENT_MIN_GP, `${p.name}: gp ${p.gp}`) }
+    } else {
+      assert.notEqual(p.season, live, `${p.name} has no ${live} games but his line says ${live}`)
+      if (p.season === was.season) assert.deepEqual(p, was, `${p.name}: his old line changed`)
+      old++
+    }
+  })
+  const bytes = JSON.stringify(out).length, before = JSON.stringify(SEED_DOC).length
+  assert.ok(bytes < before * 1.1, `the list the browser loads grew from ${before} to ${bytes} bytes`)
+  console.log(`  ${moved} players on a new team, ${old} with no ${live} games, ${thin} under ${CURRENT_MIN_GP} games; ${before} -> ${bytes} bytes`)
+})
+
+test('an old line stays, labelled, and is never a zero (B249, made-up players)', () => {
+  const doc = { count: 5, players: [
+    { id: 1, name: 'Moved', team: 'AAA', age: 25, rating: 1800, ppg: 20, rpg: 5, apg: 5, mpg: 30, season: '2025-26' },
+    { id: 2, name: 'Hurt', team: 'AAA', age: 26, rating: 1700, ppg: 10, rpg: 4, apg: 3, mpg: 20, season: '2025-26' },
+    { id: 3, name: 'Two Years Out', team: 'AAA', age: 27, rating: 1600, ppg: 9, rpg: 3, apg: 2, mpg: 18, season: '2024-25' },
+    { id: 4, name: 'Rookie', team: 'AAA', age: 19, rating: 1500, ppg: null, rpg: null, apg: null, mpg: null, season: null, rookie: true },
+    { id: 5, name: 'Rookie Played', team: 'AAA', age: 19, rating: 1400, ppg: null, rpg: null, apg: null, mpg: null, season: null, rookie: true },
+  ] }
+  const row = (id, team, gp, ppg) => ({ id, team, age: 30.04, gp, line: { ppg, rpg: 1.25, mpg: 12 } })
+  const seasons = { '2025-26': { players: [row(1, 'OLD', 70, 1), row(2, 'OLD', 70, 1), row(3, 'BBB', 50, 8.04)] }, '2026-27': { players: [row(1, 'CCC', 28, 22.24), row(5, 'DDD', 3, 4)] } }
+  const { doc: out, updated } = freshBoard({ doc, latest: '2026-27', seasons })
+  const [a, b, c, d, e] = out.players
+  assert.equal(updated, 2)
+  assert.deepEqual([a.team, a.age, a.ppg, a.season, a.gp, a.rating], ['CCC', 30, 22.2, '2026-27', undefined, 1800])
+  assert.equal(a.apg, null, 'a missing average must stay missing, not turn into last season\'s number or a zero')
+  assert.deepEqual(b, doc.players[1])
+  assert.deepEqual([c.team, c.ppg, c.season], ['BBB', 8, '2025-26'])
+  assert.deepEqual(d, doc.players[3])
+  assert.deepEqual([e.team, e.gp, e.season], ['DDD', 3, '2026-27'])
+  // The page's own line under a name.
+  const at = PAGE.indexOf('const assetLine = '), end = PAGE.indexOf('\n}\n', at)
+  assert.ok(at > 0 && end > at, 'Dynasty.jsx no longer has assetLine()')
+  const assetLine = new Function(`${PAGE.slice(at, end + 2)}; return assetLine`)()
+  assert.equal(assetLine(a, out.live_season), 'CCC 30Y')
+  assert.equal(assetLine(b, out.live_season, ' · '), 'AAA · 26Y · 2025-26')
+  assert.equal(assetLine(d, out.live_season), 'AAA 19Y NO NBA GAMES YET')
+  assert.equal(assetLine(doc.players[0], undefined), 'AAA 25Y 2025-26', 'a list the build never touched must not pass for this season')
+  assert.equal(PAGE.split('assetLine(').length - 1, 3, 'the page prints a team or an age some other way')
+  assert.doesNotMatch(PAGE, /\b(p|pl)\.team\b(?!,)/, 'a team printed without assetLine()')
 })
 
 // ---------------------------------------------------------------- 2-4. pure pieces
@@ -367,6 +430,130 @@ function rig({ browsers, runs, settled }) {
   }
   return { target, startRank, endRank: rank(), gain: r[target] - r0[target], seen }
 }
+
+// ---------------------------------------------------------------- 5a. rooms (B252)
+
+test('a room\'s round moves the market once, however many polls find it over (B252)', async () => {
+  const lob = (action, uid, body, code) => (body
+    ? call('POST', { action, ...(code ? { code } : {}) }, { uid, name: uid, ...body })
+    : call('GET', { action, uid, code }))
+  const market = () => ({
+    rating: new Map(R.S.get('dyn:rating')), seen: new Map(R.S.get('dyn:seen') || []),
+    streak: new Map(R.S.get('dyn:streak') || []), n: Number(R.S.get('dyn:n') || 0),
+    tape: (R.S.get('dyn:recent') || []).filter((x) => x.includes('"lobby"')).length,
+  })
+  const code = (await lob('lobby-create', 'ann', {})).code
+  await lob('lobby-join', 'bob', {}, code)
+  await lob('lobby-join', 'cat', {}, code)
+  const room = R.S.get('dyn:lob:' + code)
+  // Ann and Bob agree, Cat lets the clock run out: the round is over for whoever asks next.
+  const playRound = async () => {
+    const g = (await lob('lobby-start', 'ann', {}, code)).group
+    assert.equal(g.length, 4)
+    for (const u of ['ann', 'bob']) assert.equal((await lob('lobby-submit', u, { order: g }, code)).status, 'live')
+    room.set('deadline', String(Date.now() - 1))
+    return g
+  }
+  const movedOnce = (was, now, r) => {
+    for (const m of r.moved) {
+      assert.ok(Math.abs(now.rating.get(m.id) - was.rating.get(m.id) - m.delta) < 0.51, `${m.id} moved ${now.rating.get(m.id) - was.rating.get(m.id)}, the round was worth ${m.delta}`)
+      assert.equal(Number(now.seen.get(m.id)), Number(was.seen.get(m.id) || 0) + 1, 'counted as one ranking')
+    }
+    assert.deepEqual([now.n, now.tape], [was.n + 1, was.tape + 1], 'one ranking and one line on the tape')
+  }
+
+  // 1. Every member's poll lands at the same moment.
+  await playRound()
+  let was = market()
+  const polls = await Promise.all(['ann', 'bob', 'cat', 'ann', 'bob', 'cat'].map((u) => lob('lobby-state', u, null, code)))
+  movedOnce(was, market(), polls[0].result)
+  for (const p of polls) {
+    assert.deepEqual([p.status, p.round], ['settled', 1])
+    assert.deepEqual(p.result, polls[0].result, 'everyone sees the same result')
+    assert.deepEqual(p.abstained, ['cat'])
+  }
+  assert.equal(polls[2].youAbstained, true)
+
+  // 2. The function that goes to settle dies before the store hears it: the next poll settles.
+  await playRound()
+  was = market()
+  const before = globalThis.fetch
+  const settling = (o) => String(o?.body || '').startsWith('["EVAL"')
+  globalThis.fetch = async (u, o) => { if (settling(o)) throw new Error('made-up crash'); return before(u, o) }
+  await lob('lobby-state', 'ann', null, code)
+  globalThis.fetch = before
+  assert.deepEqual(market(), was, 'a crash left part of a vote behind')
+  const second = await lob('lobby-state', 'bob', null, code)
+  movedOnce(was, market(), second.result)
+
+  // 3. One request is slow: by the time it goes to settle, the round is settled and the next is live.
+  await playRound()
+  was = market()
+  let release, first = true
+  const held = new Promise((r) => { release = r })
+  globalThis.fetch = async (u, o) => { if (settling(o) && first) { first = false; await held } return before(u, o) }
+  const slow = lob('lobby-state', 'ann', null, code)
+  while (first) await new Promise((r) => setTimeout(r, 1))
+  const third = await lob('lobby-state', 'bob', null, code)
+  movedOnce(was, market(), third.result)
+  const g4 = (await lob('lobby-start', 'ann', {}, code)).group
+  was = market()
+  release()
+  const late = await slow
+  globalThis.fetch = before
+  assert.deepEqual(market(), was, 'a late request counted an old round')
+  assert.deepEqual([late.status, late.round, late.group, late.result], ['live', 4, g4, null], 'and it answers with the round being played')
+
+  // 4. A round nobody ranked settles too, and moves nothing.
+  room.set('deadline', String(Date.now() - 1))
+  const none = await lob('lobby-state', 'cat', null, code)
+  assert.deepEqual([none.status, none.result.voters], ['settled', 0])
+  assert.deepEqual(market(), was)
+})
+
+// ---------------------------------------------------------------- 5b. connecting a league (B251)
+
+test('a platform that does not answer is never remembered as one with no players (B251)', async () => {
+  // Stand-ins for Sleeper and Fantrax: one league each, and a player list that can be down.
+  let down = 'http500'
+  const before = globalThis.fetch
+  globalThis.fetch = async (url, opts) => {
+    const u = new URL(String(url))
+    const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+    const list = u.pathname === '/v1/players/nba' ? { 11: { full_name: 'Made Up', fantasy_positions: ['C'] } }
+      : u.pathname === '/fxea/general/getPlayerIds' ? { f1: { name: 'Up, Made', position: 'C' } } : null
+    if (list) return down === 'http500' ? reply({}, 500) : down === 'empty' ? reply({}) : reply(list)
+    if (u.pathname.endsWith('/rosters')) return reply([{ roster_id: 1, owner_id: 'o', players: ['11'] }])
+    if (u.pathname.endsWith('/users')) return reply([{ user_id: 'o', display_name: 'Team A' }])
+    if (u.pathname === '/fxea/general/getTeamRosters') return reply({ rosters: { t1: { teamName: 'Team A', rosterItems: [{ id: 'f1' }] } } })
+    if (u.hostname === 'api.sleeper.app') return reply({ name: 'Check League', roster_positions: ['C'] })
+    return before(url, opts)
+  }
+  try {
+    const league = async (platform, copy) => {
+      const { default: h } = await import(`../../api/league.js?${copy}`)       // a fresh copy = a cold start
+      return new Promise((resolve) => h({ query: { platform, code: platform === 'sleeper' ? '1111111111111' : 'fx1' } },
+        { setHeader() {}, status() { return this }, json: resolve }))
+    }
+    for (const platform of ['sleeper', 'fantrax']) {
+      const key = `lg:dict:${platform}`
+      for (down of ['http500', 'empty']) {
+        const r = await league(platform, 'b251')
+        assert.deepEqual([r.ok, r.error], [false, 'no-players'], `${platform} ${down}: should say it could not be reached`)
+        assert.equal(R.S.has(key), false, `${platform} ${down}: an empty player list was stored`)
+      }
+      R.run(['SET', key, '{}'])                                                // one stored before this fix
+      down = null
+      const ok = await league(platform, 'b251')                                // the same warm copy recovers at once
+      assert.equal(ok.ok, true, ok.error)
+      assert.deepEqual(ok.teams[0].players.map((p) => p.name), ['Made Up'])
+      assert.equal(Object.keys(JSON.parse(R.S.get(key))).length, 1, 'a good list is still stored')
+      down = 'http500'
+      assert.equal((await league(platform, 'b251cold')).ok, true, 'a cold start uses the stored list')
+    }
+    assert.match(PAGE, /'no-players': '[^']*Try again in a minute/, 'the page has no words for it')
+  } finally { globalThis.fetch = before }
+})
 
 test('simulation: what one person can do to one player in a day', () => {
   const lines = []
