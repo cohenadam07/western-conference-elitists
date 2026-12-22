@@ -966,7 +966,7 @@ body:not(.pv-open) #pvSeason{display:none}
 .pv-peer .m b{color:var(--navy);font-weight:600}
 .pv-peer.me{background:#F6F1E4;margin:0 -8px;padding:6px 8px;width:calc(100% + 16px)}
 .pv-key{display:flex;gap:16px;font-size:13.5px;color:var(--muted);margin:0 0 8px}
-.pv-key span{display:flex;align-items:center;gap:6px}
+.pv-key span{display:flex;align-items:center;gap:6px}.pv-key .e{margin-left:auto}
 .pv-key i{width:13px;height:13px;border-radius:50%;background:var(--navy)}
 .pv-key i.p,.pv-yr s{background:#fff;border:3px solid #8E9298}
 .pv-yr{display:grid;grid-template-columns:62px minmax(0,1fr) 66px;gap:8px;align-items:center;min-height:34px;font-family:var(--mono);font-size:13px;font-weight:500}
@@ -5504,6 +5504,7 @@ function prepData(){
 }
 
 const METRICS = CFG.metrics;
+METRICS.forEach(function(m){ if(/^[od]?bpm$/.test(m.key)&&m.unit==='sgn') m.unit='snum'; });   // BPM is points per 100 possessions, not a percentage
 const WINDOWS = CFG.windows;
 let curSeason = null;
 let cur=null, curId=null, pop='league', win='season', band={min:20,max:40};
@@ -8453,7 +8454,9 @@ function wireHome(){
   window.addEventListener('popstate',function(){
     if(window.svRoute&&window.svRoute(location.hash)) return;   // Fantasy / Teams / Lineups tabs (savant-fantasy.js)
     if(location.hash.slice(0,3)==='#lb'){ showLB(true); }
-    else if(location.hash==='#p'){ document.body.classList.remove('home-open'); document.body.classList.remove('lb-open'); }
+    else if(location.hash==='#p'){ document.body.classList.remove('home-open'); document.body.classList.remove('lb-open');
+      var _bp=new URLSearchParams(location.search).get('p');      // the address names a player: show that one
+      if(_bp&&PIDX[_bp]&&String(curId)!==_bp) selectPlayer(asId(_bp)); }
     else { showHome(); }
   });
 }
@@ -8520,7 +8523,7 @@ function lbEncode(){                                   // full config -> shareab
   add('mpg',LB.minMpg||''); add('n',LB.topN===25?'':LB.topN); add('e',LB.est==='raw'?'raw':''); add('b',LB.basis==='cohort'?'':LB.basis); add('d',LB.display==='value'?'':LB.display);
   return '#lb'+(q.length?'?'+q.join('&'):'');
 }
-function lbSyncURL(){ try{ history.replaceState(null,'',lbEncode()); }catch(e){} }
+function lbSyncURL(){ try{ history.replaceState(null,'',location.pathname+lbEncode()); }catch(e){} }      // no ?p= beside it
 function lbParseHash(){
   var h=location.hash||'', i=h.indexOf('?'); if(i<0) return;
   var pr={}; h.slice(i+1).split('&').forEach(function(kv){ var a=kv.split('='); if(a[0]) pr[a[0]]=decodeURIComponent(a[1]||''); });
@@ -8597,7 +8600,7 @@ function lbRender(){
         : 'Colors and percentiles rank each player against the filtered group above — your cohort. ')
     + 'Deep red = strong, deep blue = weak. Click a column to rank by it; click a player for their card.'
     + (lbSettling()?' Season in progress: ◆ marks a number still settling, shown where it is likely to land (switch to Raw to see it as is).':''); }
-  var estSeg=document.getElementById('lbEstWrap'); if(estSeg) estSeg.hidden=!(LB.window==='season'&&settleLive(LB.season));
+  var estSeg=document.getElementById('lbEstWrap'); if(estSeg) estSeg.hidden=lbPer()||!(LB.window==='season'&&settleLive(LB.season));
   var cohort=lbEligible(), rm=byKey(LB.rankKey);
   var cols=LB.cols.filter(function(k){return k!==LB.rankKey;}).map(byKey).filter(Boolean);
   // an addition is ranked only once the whole season's file is in (savant-ext/s/<season>.json)
@@ -8713,7 +8716,7 @@ function showLB(noPush){
   if(LB.season==null) LB.season=defaultSeason();
   document.body.classList.remove('home-open'); if(window.svClear) window.svClear(); document.body.classList.add('lb-open');
   if(noPush){ lbParseHash(); }                         // arriving via shared link / back button — adopt URL state
-  else { try{ history.pushState({lb:1},'','#lb'); }catch(e){} }
+  else { try{ history.pushState({lb:1},'',location.pathname+'#lb'); }catch(e){} }
   window.scrollTo(0,0); lbBuildControls(); lbRender();
 }
 
@@ -8787,9 +8790,9 @@ wirePanelExpl();
   wireHome(); wireLB(); showHome();
   // Deep link: /nba-savant?p=<id> opens that player's card on load
   // (used by the News page player chips). No-op + guarded so it never blocks boot.
-  // A tab's own address wins over a ?p= left beside it (#team=ATL, #teams, #lineups, #fantasy):
+  // A tab's own address wins over a ?p= left beside it (#lb?..., #team=ATL, #teams, #lineups, #fantasy):
   // opening the player first would replace that hash with "#p" before the route below reads it.
-  try{ var _dp=new URLSearchParams(location.search).get('p'); if(_dp&&!/^#(team=|teams|lineups|fantasy)/.test(location.hash)) pickHome(asId(_dp)); }catch(e){}
+  try{ var _dp=new URLSearchParams(location.search).get('p'); if(_dp&&!/^#(lb|team=|teams|lineups|fantasy)/.test(location.hash)) pickHome(asId(_dp)); }catch(e){}
   try{ if(location.hash.slice(0,3)==='#lb') showLB(true); else if(window.svRoute) window.svRoute(location.hash); }catch(e){}
 })();
 </script>

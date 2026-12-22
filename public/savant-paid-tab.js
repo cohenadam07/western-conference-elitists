@@ -17,7 +17,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function by(id) { return document.getElementById(id); }
   function neg(t) { return String(t).replace('-', '−'); }
-  function $M(v, d) { var a = Math.abs(v) / 1e6; if (a < 1 && a > 0) return (v < 0 ? '−' : '') + '$' + Math.round(a * 1e3) + 'K'; return (v < 0 ? '−' : '') + '$' + a.toFixed(d == null ? 1 : d) + 'M'; }
+  function $M(v, d) { var a = Math.abs(v) / 1e6; if (!a) return '$0'; if (a >= 999.5) return (v < 0 ? '−' : '') + '$' + (a / 1e3).toFixed(2) + 'B'; if (a < 1) return (v < 0 ? '−' : '') + '$' + Math.round(a * 1e3) + 'K'; return (v < 0 ? '−' : '') + '$' + a.toFixed(d == null ? 1 : d) + 'M'; }
   function $each(v) { return v >= 999500 ? '$' + (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? '$' + Math.round(v / 1e3) + 'K' : '$' + Math.round(v).toLocaleString('en-US'); }
   function amount(x) { var a = Math.abs(x); return neg(a >= 100 ? Math.round(x).toLocaleString('en-US') : a >= 1 || x === 0 ? x.toFixed(a ? 1 : 0) : a >= 0.005 ? x.toFixed(2) : '0'); }
   // black or white on a bar, whichever reads better: at least 4.5 to 1 on every colour the bars take
@@ -25,11 +25,9 @@
     var L = rgb.match(/\d+/g).slice(0, 3).reduce(function (s, c, i) { c /= 255; return s + [0.2126, 0.7152, 0.0722][i] * (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)); }, 0);
     return 1.05 / (L + 0.05) >= (L + 0.05) / 0.05 ? '#fff' : '#000';
   }
-  // the card's own formatting, with a true minus, no "-0.00", and no percent sign on the three BPMs (they are points)
-  var POINTS = {bpm: 1, obpm: 1, dbpm: 1};
+  // the card's own formatting, with a true minus and no "-0.00"
   function show(m, v, p) {
-    var s = String(fmt(m.unit === 'word' ? 'pct1' : m.unit, v, p)).replace(/^-(0(\.0+)?%?)$/, '$1').replace(/^-/, '−');
-    return POINTS[m.key] ? s.replace(/%$/, '') : s;
+    return String(fmt(m.unit === 'word' ? 'pct1' : m.unit, v, p)).replace(/^-(0(\.0+)?%?)$/, '$1').replace(/^-/, '−');
   }
   function get(url) { return fetch(url).then(function (r) { if (r.status === 404) return null; if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }); }
   function live(s) { return !!(DATA.current && DATA.current.season === s); }
@@ -81,19 +79,23 @@
     return '<div class="pv-m ' + cls + '"><div class="pv-l"><span>' + lab + '</span><b>' + $M(v) + '</b></div><div class="pv-t"><i style="width:' + Math.max(v > 0 ? 1 : 0, 100 * v / max).toFixed(2) + '%"></i></div></div>';
   }
   function few(r) { return r.gp < 0.6 * r.g; }       // too much of his season missed to say he played like anything
-  function line(r, v) {
-    var P = $M(r.dollars), x = r.live ? 'playing like' : 'played like', a = r.worth * r.cap, b = (r.worthVorp == null ? r.worth : r.worthVorp) * r.cap;
-    if (!r.gp) return 'Paid ' + P + '. ' + (r.live ? 'He has not played yet.' : 'He did not play.');
-    if (few(r)) return 'Paid ' + P + '. He ' + (r.live ? 'has played ' : 'played ') + r.gp + ' of ' + r.g + ' games.';
-    if (v === 'apart') return 'Paid ' + P + ', ' + x + ' ' + $M(Math.min(a, b)) + ' to ' + $M(Math.max(a, b)) + '.';
-    return 'Paid ' + P + ', ' + x + ' ' + $M(a) + '.';
+  function line(r, v) {        // named, because a link to this tab opens below his name on a phone
+    var P = last(nameOf(r.id)) + ': paid ' + $M(r.dollars), x = r.live ? 'playing like' : 'played like', a = r.worth * r.cap, b = (r.worthVorp == null ? r.worth : r.worthVorp) * r.cap;
+    if (!r.gp) return P + '. He ' + (r.live ? 'has not played yet.' : 'did not play.');
+    if (few(r)) return P + '. He ' + (r.live ? 'has played ' : 'played ') + r.gp + ' of ' + r.g + ' games.';
+    if (v === 'apart') return P + ', ' + x + ' ' + $M(Math.min(a, b)) + ' to ' + $M(Math.max(a, b)) + '.';
+    return P + ', ' + x + ' ' + $M(a) + '.';
   }
 
   function verdictCard(S, r) {
     var C = S.cap, v = SP.reading(r, MODEL), max = Math.max(r.pay, r.worth, r.worthVorp || 0) * C, n = [], k = kindOf(S.season, r.id);
     var miss = r.g - r.gp, now = S.live;
     r.cap = C; r.live = now;
-    if (r.gp && !few(r) && v === 'apart') n.push('<b>Our two methods disagree on him.</b> Savant value leans on what happened with him on the floor. VORP reads the box score. Trust neither alone.');
+    if (r.gp && !few(r) && v === 'apart') {
+      var up = r.worth > r.pay && r.worthVorp > r.pay, down = r.worth < r.pay && r.worthVorp < r.pay;
+      n.push((up || down ? '<b>Both methods put him ' + (up ? 'above' : 'below') + ' his pay, but not by the same amount.</b>' : '<b>Our two methods disagree on him.</b>')
+        + ' Savant value leans on what happened with him on the floor. VORP reads the box score.' + (up || down ? '' : ' Trust neither alone.'));
+    }
     if (r.gp && !few(r) && v === 'even') n.push('<b>Too close to call.</b> A ' + $M(Math.abs(r.worth - r.pay) * C) + ' gap is smaller than the model’s usual miss for a player at this level, about ' + $M(SP.usualMiss(r.worth, MODEL) * C) + '.');
     if (r.rank && r.gp) n.push('<b>' + ordinal(r.rank) + ' of ' + S.pool.length + '</b> in worth minus pay' + (v === 'apart' ? ', by Savant value.' : '.'));
     if (r.gp && miss > 0) {
@@ -105,17 +107,17 @@
     if (k === 'minimum') n.push('On a <b>minimum deal</b>. The league sets that pay by years of service.');
     if (r.pay < MODEL.floor) n.push('Less than a full season’s minimum salary, so he is left out of the league ranks here.');
     // the maximum was set off a different cap figure before 2017-18
-    if (r.worth > 0.35 && S.season >= '2017-18') n.push('No new contract could have started that high. The limit is 35% of the cap (' + $M(0.35 * C) + '), and only for veterans of about 10 years.');
+    if (r.worth > 0.35 && S.season >= '2017-18') n.push('That worth is above what any new contract can start at: 35% of the cap (' + $M(0.35 * C) + '), for veterans of about 10 years. Yearly raises can take pay past that.');
     var d = CON[r.id], h = d && !d.then ? (d.history || []).concat(d.years || []).filter(function (y) { return y.season === S.season; }) : [];
     if (h.some(function (y) { return y.tag === 'disputed'; })) n.push('Our sources disagree on this salary, so read the gap loosely.');
     return card('pv-o1', '<p class="pv-lead">' + esc(line(r, v)) + '</p>' + money('Paid', r.pay * C, max, 'pv-paid') + money('Worth, by Savant value', r.worth * C, max, 'pv-worth')
-      + (r.worthVorp != null ? money('Worth, by VORP instead', r.worthVorp * C, max, 'pv-vorp') : '')
+      + (r.worthVorp != null ? money('Worth, by VORP (box score)', r.worthVorp * C, max, 'pv-vorp') : '')
       + (now && r.gp ? '<p class="pv-pool">Through his team’s ' + r.g + ' games, at a full-season rate. These numbers still move a lot. The model’s view, not a verdict.</p>' : '<p class="pv-pool">The model’s view, not a verdict.</p>')
       + (n.length ? '<ul class="pv-notes"><li>' + n.join('</li><li>') + '</li></ul>' : ''));
   }
   function payCard(S, r) {      // before 2005-06: what he was paid, and why no worth
     var share = (100 * r.pay).toFixed(1) + '% of the cap';
-    return card('pv-o1', '<p class="pv-lead">Paid ' + $M(r.dollars) + ', ' + share + '.</p><p class="pv-pool">' + (S.season < MODEL.priced_from ? 'We estimate worth from ' + esc(MODEL.priced_from)
+    return card('pv-o1', '<p class="pv-lead">' + esc(last(nameOf(r.id))) + ': paid ' + $M(r.dollars) + ', ' + share + '.</p><p class="pv-pool">' + (S.season < MODEL.priced_from ? 'We estimate worth from ' + esc(MODEL.priced_from)
       + ' on. Older contract records are too patchy to set a fair price for a point.' : S.early ? 'Worth starts once every team has played ' + SP.MIN_GAMES + ' games. Until then a hot week would decide it.'
       : S.price ? 'What his play was worth could not be loaded. Reload the page to try again.' : 'What a point costs has not been set for ' + esc(S.season) + ' yet, so there is no worth.') + (S.ranks ? '' : ' Only ' + S.pool.length + ' salaries are on file for ' + esc(S.season) + ', too few to rank him either.') + '</p>');
   }
@@ -140,13 +142,14 @@
     var sp = SP.spec(m.key), x = SP.statPer(S, m.key, r.id);
     if (!x) return '';
     var p = UI.pool === 'peer' ? x.peer : x.league, few = r.gp < Math.min(10, 0.35 * r.g), nm = cap1(sp.what);
-    var each = sp.one && x.each ? $each(x.each) + ' ' + sp.one : '';
+    var each = sp.one && x.each ? $each(x.each) + ' ' + sp.one : '';      // "$30K a point"; VORP has no unit of its own
+    if (m.key === 'vorp' && each) each = $each(x.each) + ' per 1.0';
     var says = '<p>' + esc(nm) + ': <b>' + (x.rough ? 'about ' : '') + amount(x.total) + '</b> ' + (S.live ? 'so far' : 'in ' + esc(S.season)) + ', for ' + $M(r.paid * x.cover) + (S.live ? ' paid ' + (x.cover < 0.97 ? 'over those games' : 'so far') : '') + '.'
       + (x.total < 0 ? ' Below zero he cost points rather than bought them, so losses rank behind every gain, by their size.' : '')
-      + (x.cover < 0.97 ? ' The tracking tables cover ' + Math.round(100 * x.cover) + '% of his season so far, so this is set against that share of his pay.' : '')
+      + (x.cover < 0.97 ? ' The tracking tables cover ' + Math.round(100 * x.cover) + '% of his season' + (S.live ? ' so far' : '') + ', so this is set against that share of his pay.' : '')
       + (SP.SHORT.stats.indexOf(m.key) >= 0 && SP.SHORT.seasons.indexOf(S.season) >= 0 ? ' Some games’ play-by-play is missing this season, so the count runs short.' : '')
       + (sp.bad ? ' More of these is not better, so the bar has no color.' : '') + (x.rough ? ' The rate behind it is rounded, so the count is close, not exact.' : '')
-      + (m.key === 'drv' && extReady(S.season) && S.season >= '2013-14' && !SP.drivesAgree(S) ? ' The NBA’s table of how drives ended counts a third more of them this season, so those stats are left out.' : '')
+      + (m.key === 'drv' && SP.driveRatio(S) > 1.05 ? ' The NBA’s table of how drives ended holds ' + Math.round(100 * (SP.driveRatio(S) - 1)) + '% more drives than this for the season, so those stats are left out.' : '')
       + '</p><div class="pv-src"><p>Worked out from <b>' + esc(m.label) + '</b> on his Profile.</p>' + about(m.key) + '</div>';
     return row(m.key, nm, each, (x.rough ? '<span title="close, not exact: the rate behind it is rounded">~</span>' : '') + amount(x.per), bar(p, {neutral: sp.bad || m.neutral, hatch: few}), says);
   }
@@ -183,7 +186,7 @@
     if (a.length < 8) return '';
     a.sort(function (x, y) { return y[1] - x[1]; });
     var t = function (z) { return z.map(function (q) { return esc(q[0]) + ' <b>' + q[1] + '</b>'; }).join(', '); };
-    return '<ul class="pv-best"><li><span>Ranks highest for his pay</span>' + t(a.slice(0, 3)) + '</li><li><span>Ranks lowest for his pay</span>' + t(a.slice(-3).reverse()) + '</li></ul>';
+    return '<ul class="pv-best"><li><span>His best percentiles for the pay</span>' + t(a.slice(0, 3)) + '</li><li><span>His lowest percentiles for the pay</span>' + t(a.slice(-3).reverse()) + '</li></ul>';
   }
 
   function statsBody(S, r) {
@@ -214,13 +217,15 @@
     var range = $M(Math.min.apply(null, a)) + ' to ' + $M(Math.max.apply(null, a));
     var few = body.indexOf('pv-bar un') >= 0 ? ' Striped bars: a small sample.' : '';
     if (UI.view === 'rate') return 'His regular numbers, ranked against about 40 qualified players paid closest to him, ' + esc(S.season) + '.' + few;
-    return (UI.pool === 'peer' ? 'Percentile against the ' + o.length + ' players paid closest to him, ' + range + ', ' + esc(S.season) + '.'
-      : 'Percentile against all ' + S.pool.length + ' full salaries, ' + esc(S.season) + '. Minimum and rookie deals fill the top because they cost so little.') + (S.live ? ' Per $1M paid so far.' : '')
+    return 'Big number: how much each $1M bought. Bar: percentile against ' + (UI.pool === 'peer' ? 'the ' + o.length + ' players paid closest to him, ' + range + ', ' + esc(S.season) + '.'
+      : 'all ' + S.pool.length + ' full salaries, ' + esc(S.season) + '. Minimum and rookie deals fill the top because they cost so little.') + (S.live ? ' Pay counted so far.' : '')
       + (body.indexOf('<small>usually') >= 0 ? ' Stats marked “usually” can’t be split by dollars, so they show his regular number.' : '') + few;
   }
+  function heading() { return UI.view === 'rate' ? 'His stats, against players paid like him' : 'What each $1M buys'; }
   function statsCard(S, r) {
     var body = statsBody(S, r);
-    return card('pv-o2', head('What each $1M buys')
+    if (!r.gp) return card('pv-o2', head('What each $1M buys') + '<div id="pvStats">' + body + '</div>');
+    return card('pv-o2', '<h3 class="ct-h" id="pvHead">' + heading() + '</h3>'
       + '<div class="pv-seg" role="group" aria-label="How to read the stats">' + seg('view', 'per', 'Per $1M paid') + seg('view', 'rate', 'His regular stats') + '</div>'
       + '<div class="pv-seg pv-small" role="group" aria-label="Compare with" id="pvPool"' + (UI.view === 'rate' ? ' hidden' : '') + '>' + seg('pool', 'peer', 'Paid like him') + seg('pool', 'league', 'Whole league') + '</div>'
       + '<p class="pv-pool" id="pvPoolText">' + poolText(S, r, body) + '</p>'
@@ -256,7 +261,7 @@
     var max = Math.max.apply(null, Y.map(function (y) { return Math.max(y.r.pay, y.r.worth); })) * 1.04, X = function (v) { return (100 * v / max).toFixed(2); };
     var full = Y.filter(function (y) { return !y.S.live; }), sum = function (k) { return full.reduce(function (t, y) { return t + y.r[k]; }, 0) * capNow; };
     return '<p class="pv-pool">' + (full.length ? 'Finished seasons: paid ' + $M(sum('pay'), 0) + ', worth ' + $M(sum('worth'), 0) + '. ' : '') + 'Every season is scaled to the ' + esc(now) + ' cap of ' + $M(capNow, 0) + ', so old salaries compare fairly.</p>'
-      + '<div class="pv-key"><span><i class="p"></i>Paid</span><span><i></i>Worth</span></div>'
+      + '<div class="pv-key"><span><i class="p"></i>Paid</span><span><i></i>Worth</span><span class="e">Worth minus pay</span></div>'
       + fold(Y.slice().reverse().map(function (y) {
         var g = y.r.worth - y.r.pay, a = Math.min(y.r.pay, y.r.worth);
         return '<div class="pv-yr"' + (y.S.season === curSeason ? ' aria-current="true"' : '') + '><span>' + esc(y.S.season) + '</span><span class="d" role="img" aria-label="paid ' + $M(y.r.pay * capNow) + ', worth ' + $M(y.r.worth * capNow) + '"><u class="' + (g < 0 ? 'neg' : '') + '" style="left:' + X(a) + '%;width:' + X(Math.abs(g)) + '%"></u><s style="left:' + X(y.r.pay) + '%"></s><q style="left:' + X(y.r.worth) + '%"></q></span><span class="g">' + (g >= 0 ? '+' : '−') + $M(Math.abs(g) * capNow) + '</span></div>';
@@ -274,8 +279,8 @@
     var capN = y.cap || (y.share_projected || {}).cap;
     if (!capN) return '';
     var share = y.salary / capN, need = Math.round((share - F.minute * TYPICAL) / F.price.price), rs = Y.slice(-3), top = Math.max.apply(null, [need, 1].concat(rs.map(function (z) { return z.r.val; }))) * 1.12;
-    var h = head('What it takes to earn next season') + '<p class="pv-pool">He is owed <b>' + $M(y.salary) + '</b> in ' + esc(y.season) + (y.option ? ' (' + esc(y.option) + ' option)' : '') + ', ' + (100 * share).toFixed(0) + '% of a ' + (y.cap_set ? '' : 'projected ') + $M(capN, 0) + ' cap. '
-      + (need > 0 ? 'Over a typical starter’s ' + TYPICAL.toLocaleString('en-US') + ' minutes, that takes about <b>' + need + ' points</b> of Savant value.' : 'Simply playing ' + TYPICAL.toLocaleString('en-US') + ' replacement-level minutes would cover it.') + '</p>';
+    var h = head('What it takes to earn next season') + '<p class="pv-pool">His ' + esc(y.season) + ' salary is <b>' + $M(y.salary) + '</b>' + (y.option === 'team' ? ' if the team picks up its option' : y.option === 'player' ? ' if he picks up his option' : y.option ? ' (' + esc(y.option) + ' option)' : '') + ', ' + (100 * share).toFixed(0) + '% of a ' + (y.cap_set ? '' : 'projected ') + $M(capN, 0) + ' cap. '
+      + (need > 0 ? 'Over a typical starter’s ' + TYPICAL.toLocaleString('en-US') + ' minutes, that takes about <b>' + need + ' points</b> added above a replacement (Savant value).' : 'Playing ' + TYPICAL.toLocaleString('en-US') + ' minutes at the level of a minimum-salary fill-in would cover it.') + '</p>';
     if (need > 0) h += '<div class="pv-need">' + rs.map(function (z) {
       var v = Math.max(0, z.r.val), w = 100 * v / top;
       return '<div class="r"><span>' + esc(z.S.season) + '</span><div class="pv-t"><i style="width:' + Math.max(v ? 1 : 0, w).toFixed(2) + '%"></i><u style="left:' + (100 * need / top).toFixed(2) + '%"></u><em style="' + (w > 20 ? 'left:8px;color:#fff' : 'left:' + w.toFixed(2) + '%;margin-left:7px') + '">' + neg(Math.round(z.r.val)) + '</em></div></div>';
@@ -291,7 +296,7 @@
       + '<p><b>Paid like him</b> means about 40 of the closest salaries, by ratio: more when salaries tie. The whole league means every salary of at least 0.77% of the cap, about a full season at the minimum.</p>'
       + '<p><b>Worth.</b> Savant value counts the points a player adds above a replacement. Each point is priced at what teams have paid for a point they expected when they signed free agents (' + $each(p.price * S.cap) + ' in ' + esc(S.season) + from + '), the same price GM Savant uses. Minutes are worth something too, even at replacement level. Their price is set so the whole league’s worth adds up to the whole league’s pay, so this is a comparison: the dollars above pay across the league equal the dollars below it.</p>'
       + '<p><b>How far to trust it.</b> The price of a point is an estimate: that alone would put him anywhere from ' + $M(r.lo * S.cap) + ' to ' + $M(r.hi * S.cap) + '. The method matters more, which is why VORP sits beside it.</p>'
-      + '<p>We checked it against ' + T.deals.toLocaleString('en-US') + ' negotiated contracts since 2006, with no minimum or maximum deals. Last season’s worth landed within 2.5% of the cap of the new salary ' + Math.round(100 * T.within) + '% of the time. Guessing the same share of the cap as his old salary does that ' + Math.round(100 * T.old) + '% of the time. For players worth over 10% of the cap the typical miss was ' + (100 * T.big).toFixed(0) + '%. The point price comes from some of the same deals.</p>'
+      + '<p>We checked it against ' + T.deals.toLocaleString('en-US') + ' negotiated contracts since 2006, with no minimum or maximum deals. Last season’s worth, as a share of the cap, landed within 2.5 points of the new salary’s share ' + Math.round(100 * T.within) + '% of the time. Guessing his old salary’s share does that ' + Math.round(100 * T.old) + '% of the time. For players worth over 10% of the cap the typical miss was ' + (100 * T.big).toFixed(0) + ' points. The point price comes from some of the same deals.</p>'
       + '<p>Missed games count against worth, because the salary is paid either way. Salaries are the ones on the Contract tab.</p></details>');
   }
 
@@ -376,8 +381,10 @@
     var w = now(), S = w && DONE[w.s], r = S && S.rows[w.id], el = by('pvStats');
     if (!r || !el) return;
     el.innerHTML = statsBody(S, r);
+    if (!r.gp) return;
     by('pvPoolText').innerHTML = poolText(S, r, el.innerHTML);
     by('pvPool').hidden = UI.view === 'rate';
+    by('pvHead').textContent = heading();
     panel().querySelectorAll('[data-pv]').forEach(function (b) { b.setAttribute('aria-pressed', String(UI[b.dataset.pv] === b.dataset.v)); });
   }
   function mark() {
@@ -394,7 +401,8 @@
     try {
       if (location.hash && location.hash !== '#p' || document.body.classList.contains('home-open') || document.body.classList.contains('lb-open')) return;
       var q = new URLSearchParams(location.search), w = now(), was = q.toString();
-      if (open && w) { q.set('p', w.id); q.set('tab', 'value'); q.delete('s'); } else if (q.get('tab') === 'value') q.delete('tab');
+      if (open) q.set('tab', 'value'); else if (q.get('tab') === 'value') q.delete('tab');
+      if (w && (open || q.has('p'))) { q.set('p', w.id); if (w.s === DATA.seasons[0]) q.delete('s'); else if (open || q.has('s')) q.set('s', w.s); }
       if (q.toString() !== was) history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
     } catch (err) { /* the tab works without it */ }
   }
@@ -423,7 +431,7 @@
   var _render = window.render;
   window.render = function () {
     var x = _render.apply(this, arguments);
-    try { var w = now(); if (open && w && (!drawn || drawn.id !== w.id || drawn.s !== w.s)) { draw(); address(); } alone(); } catch (err) { /* the card renders regardless */ }
+    try { var w = now(); if (open && w && (!drawn || drawn.id !== w.id || drawn.s !== w.s)) draw(); address(); alone(); } catch (err) { /* the card renders regardless */ }
     return x;
   };
   window.svValue = {open: function () { setOpen(true); }, close: function () { setOpen(false); }};
@@ -444,13 +452,18 @@
   function markBoard(S) {        // worth and surplus as the board's own columns
     if (!S || MARKED[S.season]) return;
     MARKED[S.season] = 1;
-    S.all.forEach(function (r) { if (r.p && r.worth != null) { r.p.m.worth = {season: {v: r.worth * S.cap, n: null}}; r.p.m.surplus = {season: {v: (r.worth - r.pay) * S.cap, n: null}}; } });
+    S.all.forEach(function (r) { if (r.p && r.worth != null && r.pay >= MODEL.floor) { r.p.m.worth = {season: {v: r.worth * S.cap, n: null}}; r.p.m.surplus = {season: {v: (r.worth - r.pay) * S.cap, n: null}}; } });
+  }
+  // the board's hint line is the page's; this adds what worth is while a worth column is up
+  function explain() {
+    var h = by('lbHint');
+    if (h && used().some(function (k) { return k === 'worth' || k === 'surplus'; })) h.textContent += ' Worth is what his play would cost at the going price of a point, by Savant value. Salaries under a full season’s minimum are left out. The model’s view, not a verdict.';
   }
   var _lb = window.lbRender;
   window.lbRender = function () {
     var self = this, args = arguments, s = LB.season;
     if (needs() && s in DONE && !DONE[s]) { var h0 = by('lbTable'); if (h0) h0.innerHTML = '<tr><td class="lb-empty">' + (held(s) ? HELD : 'No salaries are on file for ' + esc(s) + '. They start in 1984-85.') + '</td></tr>'; lbSyncURL(); return; }
-    if (!needs() || s in DONE) { if (needs()) { markBoard(DONE[s]); if (DONE[s]) fresh(DONE[s]); } return _lb.apply(self, args); }
+    if (!needs() || s in DONE) { if (needs()) { markBoard(DONE[s]); if (DONE[s]) fresh(DONE[s]); } var x = _lb.apply(self, args); explain(); return x; }
     var host = by('lbTable'); if (host) host.innerHTML = '<tr><td class="lb-empty">Loading ' + esc(s) + ' salaries…</td></tr>';
     work(s).then(function () { if (LB.season === s) window.lbRender(); }, function () { if (LB.season === s && host) host.innerHTML = '<tr><td class="lb-empty">Salaries could not be loaded. Try again in a moment.</td></tr>'; });
   };

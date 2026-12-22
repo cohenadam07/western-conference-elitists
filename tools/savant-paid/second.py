@@ -71,6 +71,7 @@ class Man:
 
     def __init__(self, row, ext, keys):
         self.id, self.team, self.name = str(row["id"]), row.get("team"), row["name"]
+        self.qualified = bool(row.get("qualified"))
         self.v, self.n, self.note = {}, {}, set()
         for k, w in row["m"].items():
             c = (w or {}).get("season") or {}
@@ -90,6 +91,39 @@ class Man:
 
     def both(self, k):
         return (self.v[k], self.n[k]) if k in self.v and k in self.n else None
+
+
+def lower_is_better():
+    """{stat: True when less of it is better}, from the pipeline's own lists (the page reads them out of its config)."""
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "pipeline", "basketball"))
+    import ext_config
+    import savant_config
+    return {m["key"]: bool(m.get("lower")) for m in list(savant_config.METRICS) + list(ext_config.EXT_METRICS)}
+
+
+def beside(men, dollars, pool, ranks):
+    """"His regular stats": {stat: {id: [the middle of the men paid closest to him, his percentile among them, how many,
+    his percentile among everybody]}}. Only qualified men on a full salary who have the stat are compared."""
+    out = {}
+    for k, less in lower_is_better().items():
+        field = sorted((math.log(dollars[i]), i) for i in pool if i in men and men[i].qualified and k in men[i].v)
+        got = {}
+        for i, d in dollars.items():
+            if i not in men or k not in men[i].v:
+                continue
+            if not ranks:
+                got[i] = [None, None, 0, None]
+                continue
+            far = sorted((abs(x - math.log(d)), j) for x, j in field if j != i)
+            near = [j for z, j in far if len(far) <= 40 or z <= far[39][0] + 1e-9]
+            vals, everyone = sorted(men[j].v[k] for j in near), sorted(men[j].v[k] for _, j in far)
+            n = len(vals)
+            p, q = place(men[i].v[k], vals), place(men[i].v[k], everyone)
+            got[i] = [(vals[(n - 1) // 2] + vals[n // 2]) / 2 if n >= 10 else None, p if p is None or not less else 100 - p, n,
+                      q if q is None or not less else 100 - q]
+        if got:
+            out[k] = got
+    return out
 
 
 def count(q, k, avg):
@@ -299,6 +333,7 @@ def work(season):
                 everyone.pop(bisect.bisect_left(everyone, R[i]))
             got[i] = [T[i], T[i] / paid[i] / C[i], place(R[i], sorted(a)) if near else None, place(R[i], everyone) if near else None]
         out["per"][k] = got
+    out["beside"] = beside(men, dollars, pool, out["ranks"])
     return out
 
 

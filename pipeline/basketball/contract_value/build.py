@@ -39,12 +39,14 @@ def load(*p):
 def kinds(history, players, season_now, last, first):
     """{season: {"r": [ids on a rookie-scale salary], "m": [ids on a minimum]}}, finished seasons from `first` on."""
     rule = defaultdict(set)
+    ids = {p["br_id"]: i for i, p in players.items() if p.get("br_id")}      # some rows carry only the Basketball Reference id
     for r in history:
-        if r.get("nba_id"):
+        who = r.get("nba_id") or ids.get(r.get("br_id"))
+        if who:
             for m in (r.get("detail") or {}).get("rule_match") or []:
                 k = "r" if m.startswith("rookie") else "m" if m.startswith("minimum") else None
                 if k:
-                    rule[(r["season"], str(r["nba_id"]))].add(k)
+                    rule[(r["season"], str(who))].add(k)
     # the season just finished has no rule matches yet: the second to fourth year of a rookie deal is a small raise on
     # the year before, after one to three seasons already on one (a new contract is not)
     if not any(s == last for s, _ in rule):

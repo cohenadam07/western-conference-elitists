@@ -160,11 +160,13 @@
     if (!(k in S._h)) { var a = (STATS[k][3] || {}).since; S._h[k] = !(a && S.season < a) && S.players.some(function (p) { return V(p, k) != null; }) && (DRIVES.indexOf(k) < 0 || drivesAgree(S)); }
     return S._h[k];
   }
-  function drivesAgree(S) {
+  // how many drives the endings table holds for each one the drive rate does, or null where there is no table
+  function driveRatio(S) {
     var a = 0, b = 0;
     S.players.forEach(function (p) { var v = V(p, 'drv'), n = N(p, 'drv'), m = N(p, 'drvpass'); if (v != null && n && m != null) { a += v * n / 75; b += m; } });
-    return a > 0 && Math.abs(b / a - 1) < 0.05;
+    return a > 0 && b > 0 ? b / a : null;
   }
+  function drivesAgree(S) { var x = driveRatio(S); return x != null && Math.abs(x - 1) < 0.05; }
   /* A player's season total of stat k, or null where the stat has no number for him. */
   function total(p, k, S) {
     if (!tracked(S, k)) return null;
@@ -394,7 +396,7 @@
   }
 
   var api = {STATS: STATS, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
-    statPer: statPer, statFor: statFor, reading: reading, usualMiss: usualMiss, cover: cover, tracked: tracked, drivesAgree: drivesAgree, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
+    statPer: statPer, statFor: statFor, reading: reading, usualMiss: usualMiss, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

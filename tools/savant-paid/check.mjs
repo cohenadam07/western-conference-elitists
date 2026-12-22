@@ -89,6 +89,16 @@ function differences(S, two, only) {
       if (a.peer !== b[2] || a.league !== b[3]) say(`${k} ${r.id}: percentiles ${a.peer}/${a.league} against ${b[2]}/${b[3]}`)
     }
   }
+  // "His regular stats": the middle of the men paid like him, and both percentiles, for every stat on the card
+  for (const m of CFG.metrics) {
+    for (const r of who) {
+      const a = SP.statFor(S, m, r.id), b = two.beside[m.key]?.[r.id]
+      if (!a !== !b) { say(`beside ${m.key} ${r.id}: on one side only`); continue }
+      if (!a) continue
+      n++
+      if (!near(a.usual, b[0], 1e-9) || a.peer !== b[1] || a.n !== b[2] || (S.ranks && SP.statFor(S, m, r.id, true).peer !== b[3])) say(`beside ${m.key} ${r.id}: ${a.usual} ${a.peer} ${a.n} against ${b}`)
+    }
+  }
   return { bad, n }
 }
 /* Where the league's worth misses the league's pay, by more than a thousandth of a percent of it. */
@@ -126,6 +136,7 @@ function balances(seasons) {
     const S = season(s)
     assert.ok(S.ranks, s)
     if (S.early) { assert.ok(s === NOW && S.all.every((r) => r.worth === undefined), `${s}: a worth before every team has played ${SP.MIN_GAMES} games`); continue }
+    if (!MODEL.seasons[s]) { assert.ok(s === NOW && S.all.every((r) => r.worth === undefined), `${s}: a worth with no price`); continue }
     assert.deepEqual(unbalanced(S), [], s)
     for (const r of S.all) {
       const at = `${s} ${r.id}`
@@ -286,9 +297,21 @@ test('opening night: no worth until every team has played ten games, and the per
     for (const p of kept) p.m.avail.season = { v: 100, n: games }
     const S = SP.season({ season: NOW, players: kept, sal: json('contracts', 's', NOW + '.json'), model: MODEL, live: true, value: SV.season(kept, VALUE, posOf) })
     assert.equal(S.early, games < 10, `${teams} teams, ${games} games`)
-    assert.equal(S.all.some((r) => r.worth != null), games >= 10)
+    assert.equal(S.all.some((r) => r.worth != null), games >= 10 && !!MODEL.seasons[NOW])
     assert.ok(SP.statPer(S, 'pts', String(kept.find((p) => S.rows[p.id]).id)).per >= 0)
   }
+})
+
+test('a new season nobody has priced yet: per $1M works, and nothing claims a worth', () => {
+  const kept = MODEL.seasons[NOW], was = DONE[NOW]
+  try {
+    delete MODEL.seasons[NOW]; delete DONE[NOW]
+    const S = season(NOW)
+    assert.ok(!S.early && S.all.every((r) => r.worth === undefined && r.rank === undefined) && SP.statPer(S, 'pts', '203999').per > 1)
+    balances([NOW])
+  } finally { if (kept) MODEL.seasons[NOW] = kept; DONE[NOW] = was; if (!was) delete DONE[NOW] }
+  const ron = MODEL.kinds['2025-26'].r
+  assert.ok(ron.includes(1641842), 'Ron Holland, whose salary rows carry only a Basketball Reference id, is on a rookie deal')
 })
 
 test('how a worth is read: the methods apart, a gap inside the usual miss, a real gap', () => {

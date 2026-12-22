@@ -59,7 +59,7 @@ test('Jokić, 2025-26: the card, every group, both views, both pools, the search
   await p.until('#pvStats .pv-row')
   p.pick('2025-26')
   await p.until(() => /\$55\.2M/.test(lead(p)), 'his 2025-26 pay')
-  assert.match(lead(p), /^Paid \$55\.2M, played like \$\d+\.\dM( to \$\d+\.\dM)?\.$/)
+  assert.match(lead(p), /^Jokić: paid \$55\.2M, played like \$\d+\.\dM( to \$\d+\.\dM)?\.$/)
   // the hand case: 1,799 points for $55.224526M is 32.6 per $1M and $31K a point
   assert.match(p.words(p.row('pts')), /Points \$31K a point\s*32\.6/)
   p.tap(p.row('pts').querySelector('.pv-rl'))
@@ -77,7 +77,7 @@ test('Jokić, 2025-26: the card, every group, both views, both pools, the search
       }
     }
   }
-  assert.match(p.words(p.d.getElementById('pvPoolText')), /Percentile against the \d+ players paid closest to him, \$[\d.]+M to \$[\d.]+M, 2025-26\./)
+  assert.match(p.words(p.d.getElementById('pvPoolText')), /Bar: percentile against the \d+ players paid closest to him, \$[\d.]+M to \$[\d.]+M, 2025-26\./)
   const q = p.d.getElementById('pvQ'); q.value = 'deflect'; q.dispatchEvent(new p.w.Event('input', { bubbles: true }))
   assert.ok(p.row('defl') && p.d.querySelectorAll('#pvStats .pv-row').length < 4)
   await p.until('#pvCareer .pv-yr'); assert.ok(p.d.querySelectorAll('#pvCareer .pv-yr').length >= 11)
@@ -108,6 +108,7 @@ test('what the card says about him: rookie deals, the whole league, the address,
   const p = await visit('?p=201939&tab=value'), says = () => p.d.querySelector('#vtab .pv-notes')?.textContent || ''
   const at = async (id) => { p.w.selectPlayer(id); await p.until(() => p.d.getElementById('pvStats') && p.w.location.search === `?p=${id}&tab=value` && !/Loading pay/.test(p.words()), id); return says() }
   await p.until('#pvStats .pv-row'); p.w.setSeason(NOW)
+  if (NOW !== '2026-27') return      // the players below are named for that season
   // veterans whose contract file says extension or rookie scale are not on rookie deals; Wembanyama is until 2027
   for (const id of [201939, 1630578]) assert.doesNotMatch(await at(id), /rookie deal/, String(id))
   assert.match(await at(1641705), /On a rookie deal/)
@@ -120,6 +121,9 @@ test('what the card says about him: rookie deals, the whole league, the address,
   // BPM is points, not a percentage
   p.tap('[data-pv=view][data-v=rate]'); p.tap('[data-pv=group][data-v=main]'); assert.doesNotMatch(p.words(p.row('bpm').querySelector('.pv-rl')), /%/)
   p.tap('#ptabProfile'); assert.equal(p.w.location.search, '?p=203999')
+  // the address stays with the card, and a leaderboard's link is only the leaderboard's
+  p.w.selectPlayer(2544); assert.equal(p.w.location.search, '?p=2544')
+  p.w.showLB(); await p.until('#lbTable .lb-name'); assert.equal(p.w.location.search, ''); assert.match(p.w.location.hash, /^#lb\?/)
   assert.deepEqual(p.errors, [])
 })
 
@@ -162,6 +166,8 @@ test('the leaderboard: per $1M, worth, the presets, and stats nobody tracked', a
   await p.until(() => /Worth minus pay/.test(p.d.querySelector('#lbTable tr').textContent) && cells().length === 25, 'the worth board')
   assert.equal(p.w.LB.window, 'season')
   assert.ok(cells().every((r) => /^\+\$[\d.]+M$/.test(r[2]) && /^\$/.test(r[3])))
+  assert.match(p.d.getElementById('lbHint').textContent, /Worth is what his play would cost/)
+  assert.ok(cells().every((r) => !/%/.test(r[6])), 'BPM is points')
   // pay is a full-season number: on a Last 10 board it stays, and its column says so
   p.w.LB.window = 'l10'; p.w.lbRender()
   assert.match(p.d.querySelector('#lbTable tr').textContent, /Worth minus pay \(full season\)/); assert.equal(cells().length, 25)

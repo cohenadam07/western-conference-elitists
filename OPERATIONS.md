@@ -106,8 +106,9 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   red from the third day (`RED_AFTER_DAYS`).
 - **The Value tab held back (NBA Savant).** "NBA Savant Value tab held back: ..." means that tab's numbers failed their
   second calculation on tonight's files (`contract_value/gate.py`). The rest of NBA Savant published. The page shows no
-  Value numbers for the season and says why, and the next run that passes brings them back by itself. "No price: run
-  build.py" in the autumn means GM Savant's price of a point (`market_price.json`) has not been rebuilt for last season.
+  Value numbers for the season and says why, and the next run that passes brings them back by itself. In the
+  autumn the job may also warn that the new season "has no price yet": per-$1M numbers show and worth does not, until
+  GM Savant's price of a point (`market_price.json`) is refitted for last season and `contract_value/build.py` is run.
 
 ## 4. The disk guard on Mac builds
 
