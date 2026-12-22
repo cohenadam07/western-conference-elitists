@@ -888,6 +888,24 @@
     "B314",
     "B321"
    ]
+  },
+  {
+   "id": "CBB Savant games on file: one id a school, and every postseason game",
+   "definition": "Games are ESPN's finals with a Division I team. LIU's games under ESPN's second id for it (6446, 2013-14 to 2018-19) are LIU's (112358). Ten finals of March 14, 2017 that ESPN's scoreboard leaves out are read by id (espn_cbb.MISSED).",
+   "covers": "Every CBB Savant season",
+   "inputs": "ESPN's scoreboard by day and each game's summary",
+   "second_calc": "NCAA tournament and NIT finals counted by ESPN's tournament id against the bracket's size (espn_cbb.POSTSEASON)",
+   "totals": "2016-17 goes from 65 and 23 to 67 and 31; every other finished season was whole",
+   "cases": "LIU 9-20, 12-18, 16-15, 20-12, 18-17, 16-16 in 2013-14 to 2018-19; Kansas State 2016-17 21-14; pipeline/college/test_b310_b321.py B331 and B332",
+   "outside": "The LIU coaches' own articles, all six seasons equal",
+   "gate": "season.py stops, writing nothing, when a finished season is short of its NCAA tournament or NIT games",
+   "checks": [
+    "pipeline/college/test_b310_b321.py"
+   ],
+   "bugs": [
+    "B331",
+    "B332"
+   ]
   }
   ]
 }

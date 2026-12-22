@@ -6,6 +6,7 @@ college parser (normalize.py) reads the archive, so a parser change never spends
 
     python3 espn_cbb.py sweep 2025-26          every day of a season -> days.json
     python3 espn_cbb.py pull 2025-26 2024-25   sweep, then every final's summary into raw/
+    python3 espn_cbb.py missed 2016-17         only the finals ESPN's scoreboard leaves out (MISSED), into days.json and raw/
 
 On disk, under ESPN_CBB_CACHE (default ~/Basketball-Savant/espn-cache/cbb):
     <season>/days.json            {"YYYY-MM-DD": [event rows]}
@@ -213,8 +214,59 @@ def repair(seen, conf):
     return n
 
 
+# Finals ESPN has and its scoreboard leaves out (B332, Dec 22 2026). On March 14, 2017 groups=50 lists four games; the
+# two First Four games are only in the NCAA tournament's own list (groups=100) and the eight NIT games in none, so all
+# 20 teams were a game short. Each answers by id.
+MISSED = {"2016-17": {"2017-03-14": ["400946444", "400946453", "400946457", "400946458", "400946461", "400946463", "400946466", "400946468", "400946471", "400946473"]}}
+# NCAA tournament and NIT finals of the finished seasons, by ESPN's tournament id (22 and 21): season.py stops on fewer.
+# 2020 had neither; in 2021 VCU-Oregon was not played and the NIT had 16 teams.
+POSTSEASON = {f"{y}-{str(y + 1)[2:]}": (67, 31) for y in range(2010, 2026)}
+POSTSEASON.update({"2009-10": (64, 31), "2019-20": (0, 0), "2020-21": (66, 16)})
+
+
+def short_of(season, fin):
+    """What a finished season's finals lack of the NCAA tournament and the NIT, in words; "" when they are all there."""
+    n = [sum(str(e.get("tourn")) == t for e in fin) for t in ("22", "21")]
+    return ", ".join(f"{have} of {want} {name} games" for have, want, name in zip(n, POSTSEASON.get(season, (0, 0)), ("NCAA tournament", "NIT")) if have < want)
+
+
 def scoreboard(day):
-    return get(f"{SITE}/scoreboard?groups=50&limit=400&dates={day:%Y%m%d}") or {}
+    out = get(f"{SITE}/scoreboard?groups=50&limit=400&dates={day:%Y%m%d}") or {}
+    if (3, 10) <= (day.month, day.day) <= (4, 12):         # the NCAA tournament's own list too
+        have = {e.get("id") for e in out.get("events") or []}
+        more = get(f"{SITE}/scoreboard?groups=100&limit=400&dates={day:%Y%m%d}") or {}
+        out["events"] = (out.get("events") or []) + [e for e in more.get("events") or [] if e.get("id") not in have]
+    return out
+
+
+def add_missed(season, seen, log=print, ask=True):
+    """Put MISSED's games into the season's days, each row read from the game's own summary. ask: file a summary not on
+    disk yet; without it only those on disk are read (season.py, so an older days.json needs no rewriting)."""
+    todo = [(d, g) for d, gs in MISSED.get(season, {}).items() for g in gs if g not in {e["id"] for e in seen.get(d, [])}]
+    if not todo:
+        return 0
+    conf = {t["id"]: t["conf"] for d in sorted(seen) for e in seen[d] for t in e["teams"] if t.get("conf")}
+    os.makedirs(os.path.join(ROOT, season, "raw"), exist_ok=True)
+    meta, n = CP.load_meta(season_dir(season)), 0
+    for day, gid in todo:
+        p = raw_path(season, gid)
+        raw = summary(gid) if ask and not os.path.exists(p) else None
+        if raw is not None:
+            _write(p, raw)
+            CP.record(meta, gid, loads(raw), p)
+        elif not os.path.exists(p):
+            log(f"::warning::{season}: no summary of {gid} ({day}) on disk" + (" and ESPN did not answer" if ask else ""))
+            continue
+        s = read_raw(season, gid)
+        h, c = s["header"], s["header"]["competitions"][0]
+        e = {"id": gid, "date": c.get("date"), "season": h.get("season"),
+             "competitions": [dict(c, notes=[{"headline": h.get("gameNote")}], venue=(s.get("gameInfo") or {}).get("venue"))]}
+        seen.setdefault(day, []).append(event_row(e, day, conf))
+        n += 1
+    if ask:
+        CP.save_meta(season_dir(season), meta)
+    log(f"{season}: {n} of {len(todo)} games ESPN's scoreboard leaves out added")
+    return n
 
 
 def sweep(season, through=None, refetch_days=3, log=print):
@@ -243,6 +295,7 @@ def sweep(season, through=None, refetch_days=3, log=print):
     with cf.ThreadPoolExecutor(WORKERS) as ex:
         for key, evs in ex.map(one, todo):
             seen[key] = evs
+    add_missed(season, seen, log)
     fixed = repair(seen, conf)
     if fixed:
         log(f"{season}: {fixed} stored rows given their conference back")
@@ -473,6 +526,13 @@ if __name__ == "__main__":
     # CBB_REFETCH: game ids to ask ESPN for again whatever the rule says (the Mac's check, a workflow input)
     wanted = (os.environ.get("CBB_REFETCH") or "").replace(",", " ").split()
     for s in sys.argv[2:]:
+        if cmd == "missed":
+            days = os.path.join(season_dir(s), "days.json")
+            seen = json.load(open(days))
+            if add_missed(s, seen, logf):
+                json.dump(seen, open(days + ".tmp", "w"), separators=(",", ":"))
+                os.replace(days + ".tmp", days)
+            continue
         seen = sweep(s, log=logf)
         if cmd == "pull":
             pull_summaries(s, seen, log=logf, wanted=wanted)
