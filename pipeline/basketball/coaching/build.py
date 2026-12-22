@@ -418,7 +418,7 @@ def pass_one(seasons, reg, public, out, refresh=None):
             dog = [r["margin"] + r["spread"] for r in rws if r.get("spread") is not None and r["spread"] > 0]
             c["fav_vs_dog"] = round(sum(fav) / len(fav) - sum(dog) / len(dog), 2) if fav and dog else None
             if key in rot_rs:
-                rot_rs[key]["overplay"] = MD.overplay(rot_rs[key]["rows"], impact, fair)
+                rot_rs[key]["overplay"] = MD.overplay(rot_rs[key]["rows"], impact, fair, rot_rs[key]["games"])
                 c.setdefault("rotation", {})["overplay"] = rot_rs[key]["overplay"]
             c["staff"] = reg["staff"].get(season, {}).get(team, [])
         # Data Room tables that need nothing league-wide

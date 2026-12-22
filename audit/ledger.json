@@ -984,6 +984,24 @@
       "bugs": [
         "B282"
       ]
+    },
+    {
+      "id": "NBA Coaching Savant Overplayed minutes (overplay)",
+      "definition": "Sum over the men above the league's fair-minutes line of (minutes per game above it x games played), divided by the team games the Rotation Map covers. Until Dec 22 2026 it was divided by the busiest man's games, so teams with nobody playing every game read too high.",
+      "covers": "2002-03 on",
+      "inputs": "rotation rows, NBA Savant BPM, the season's fair-minutes line",
+      "second_calc": "published team files: Chauncey Billups 2021-22, busiest man 64 games of 82, 55.17 x 64 / 82 = 43.06",
+      "totals": "none",
+      "cases": "pipeline/basketball/tests_b275.py B283Overplay",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/modules.py",
+        "pipeline/basketball/coaching/build.py"
+      ],
+      "bugs": [
+        "B283"
+      ]
     }
   ]
 }
