@@ -1,7 +1,7 @@
 </style>
 <script src="/wce-nav.js" defer></script>
 </head>
-<body>
+<body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
 <header class="tb">
   <div class="wrap">
@@ -27,6 +27,9 @@
   </div>
 </header>
 <main class="view" id="view" aria-live="polite"><div class="wrap"><p class="empty">Loading…</p></div></main>
+<!-- the site build (scripts/lib/seo-build.mjs) puts the "What is International Savant?" panel straight before the next wrap; it shows on the Overview only (body.view-home) -->
+<div id="home"></div>
+<div class="wrap"></div>
 <footer class="foot">
   <div class="wrap">
     <p class="big" aria-hidden="true">International Savant</p>

@@ -61,8 +61,11 @@ export function nfl(root) {
 }
 
 // UFC Savant: the next card on the schedule and its main event.
-export function ufc(root) {
-  const c = read(root, 'ufc-savant-data.json')?.upcoming?.cards?.[0]
+// The first card not yet fought: the file is refreshed on Mondays and Wednesdays, so from a Saturday
+// night until then it still lists the card just fought (B353). The day is the East Coast's.
+const easternDay = (now) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(now)
+export function ufc(root, now = new Date()) {
+  const c = read(root, 'ufc-savant-data.json')?.upcoming?.cards?.find((x) => x.date >= easternDay(now))
   const main = c?.bouts?.[0]?.f
   if (!c || !main || main.length !== 2) return null
   // "Riyadh, Riyadh, Saudi Arabia" reads "Riyadh, Saudi Arabia"
