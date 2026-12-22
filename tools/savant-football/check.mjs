@@ -159,7 +159,7 @@ function grabLine(start) {
 const FUNCTIONS = [
   '_norm', 'nameAlts', 'miss', 'esc', 'prepData', 'seasonPlayers', 'rowFor', 'seasonsOf', 'yearOf', 'eraOK',
   'cohortKey', 'inCohort', 'bandOK', 'expBucket', 'isLive', 'isEst', 'estOn', 'baseMode', 'STATIC_ROW', 'poolVals',
-  'eraOf', 'teamName', 'teamAbbr', 'roleSpot', 'roleLabel',
+  'eraOf', 'teamName', 'teamAbbr', 'isSupplemental', 'roleSpot', 'roleLabel',
   'formKey', 'formData', 'formPool', 'paceData', 'pacePool', 'posStat', 'posMean', 'regressed', 'estValue', 'estPool',
   'pctRaw', 'pctOf', 'mix', 'rampAt', 'colorAt', 'blockBar',
   'inFt', 'signed', 'fmt', 'ordinal', 'thrFor', 'sampleOf', 'isCareer', 'careerHigh', 'statBtn', 'barRow',
@@ -171,6 +171,7 @@ const FUNCTIONS = [
 // The page's code and the globals it reads, wrapped so nothing leaks. Nothing here touches
 // the document: the functions that draw a panel return HTML as a string.
 const loadPage = (archiveData, currentData) => vm.runInNewContext(`(function (ARCHIVE, CURRENT) {
+  ${grabLine('var SUPP_FIRST=')}
   ${grabLine('var DATA=null')}
   ${grabLine('var cur=null')}
   ${grabLine('var baseline=')}
@@ -232,6 +233,7 @@ const loadPage = (archiveData, currentData) => vm.runInNewContext(`(function (AR
       return e ? [e.v, pctOf(e.v, estPool(key, p.pos, season), m.lower)] : null;
     },
     // what the page calls his team that season, and what its depth-chart badge says
+    isSupplemental: function (p) { return isSupplemental(p); },
     teamAbbr: function (t, season) { return t ? teamAbbr(t, String(season)) : null; },
     role: function (p, season) { curSeason = season; return roleLabel(p); },
     roleSpot: roleSpot, nickGroups: NICK_GROUPS, roleStarters: ROLE_STARTERS,
@@ -793,7 +795,7 @@ test('a profile says what the files say, for every player in every season, and f
       const called = (t) => page.teamAbbr(t, season)
       assert.deepEqual([s.player.team, s.player.age, s.player.experience, s.player.college], [called(p.team), p.age ?? null, p.exp ?? null, p.college || null], `${who}: team, age, experience, college`)
       assert.deepEqual(s.player.teams, (p.tms && p.tms.length > 1 ? p.tms : p.team ? [p.team] : []).map(called), `${who}: teams`)
-      assert.deepEqual(s.player.draft, p.dr ? { round: p.dr, pick: p.dp ?? null, year: p.dy ?? null, team: p.dt ?? null } : null, `${who}: draft`)
+      assert.deepEqual(s.player.draft, p.dr ? { round: p.dr, pick: p.dp ?? null, year: p.dy ?? null, team: p.dt ?? null, ...(page.isSupplemental(p) ? { supplemental: true } : {}) } : null, `${who}: draft`)
       assert.equal(s.player.undrafted, !p.dr && !!p.udfa, `${who}: undrafted`)
       assert.equal(s.player.height, row.m.ht ? page.fmt('ftin', p.m.ht) : null, `${who}: height`)
       assert.deepEqual(s.team_season, p.rec ? { wins: p.rec[0], losses: p.rec[1], ties: p.rec[2], result: p.po || null, coach: p.coach || null } : null, `${who}: team record`)

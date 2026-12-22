@@ -97,7 +97,10 @@ const nba = {
   },
   async season(meta, season, metrics) {
     const file = await nbaMod.loadSeason(season)
-    const sal = await salariesOf(season)                      // the Contract tab's salaries (one small file a season)
+    // the Contract tab's salaries (one small file a season); if they do not load, only a question about them is refused
+    let sal = null
+    let salaryError = null
+    try { sal = await salariesOf(season) } catch (e) { salaryError = e }
     for (const r of file.players) {
       const v = sal && sal.players ? sal.players[String(r.id)] : null
       r._salary = v ? v[0] : null
@@ -109,7 +112,7 @@ const nba = {
       const xf = await loadExtSeason(season)
       if (xf) { ext = extCells(xf, file, 'season', meta.metrics.filter((m) => m.ext)); withheld = xf.withheld || {} }
     }
-    return { season, file, ext, withheld, rows: file.players, inProgress: !!file.in_progress, week: null }
+    return { season, file, ext, withheld, salaryError, rows: file.players, inProgress: !!file.in_progress, week: null }
   },
   // [value, primary pct, secondary pct, low sample] for a player and a stat, or null
   cell(s, r, m) {
@@ -172,7 +175,7 @@ const nfl = {
   parseSeason: (input, meta) => nflMod.parseSeason(input, meta),
   year: (s) => +s,
   metrics(meta) {
-    return meta.metrics.map((m) => ({ key: m.key, label: m.label, group: m.group, unit: m.unit, lower: !!m.lowerIsBetter, since: +m.since, sinceText: String(m.since), ext: false, den: m.den || null, lowSampleBelow: m.lowSampleBelow || null, positions: m.positions || null }))
+    return meta.metrics.map((m) => ({ key: m.key, label: m.label, group: m.group, unit: m.unit, lower: !!m.lowerIsBetter, since: +m.since, sinceText: String(m.since), ext: false, den: m.den || null, weighedBy: m.weighedBy || null, lowSampleBelow: m.lowSampleBelow || null, positions: m.positions || null }))
   },
   // The positions nfl_leaderboard takes ("edge", "corner"...), players only. OL is the line as a
   // whole: rows carry the spot (OT, OG, OC) once the data has it, so OL matches all four.
@@ -211,12 +214,14 @@ const nfl = {
   // A rate is weighed by what it is a rate of. The files keep every player's count only for the
   // core denominators (meta.denomCore); any other is there only for thin samples, so a mean
   // weighted by it would weigh the thin samples alone.
-  weightable: (m, meta) => (m.den && (meta.denomCore || []).includes(m.den) ? null : `${m.label} is a rate of ${(meta.denoms || {})[m.den] || m.den || 'nothing the files keep for every player'}, which the files keep for every player only for the core counts; a weighted mean would weigh the thin samples alone. Use mean or median.`),
+  // Five rates qualify on one count and are made of part of it (red-zone rate: all dropbacks, and
+  // the red-zone ones). The files keep that part for them, in a row's w (B417).
+  weightable: (m, meta) => (m.weighedBy || m.den && (meta.denomCore || []).includes(m.den) ? null : `${m.label} is a rate of ${(meta.denoms || {})[m.den] || m.den || 'nothing the files keep for every player'}, which the files keep for every player only for the core counts; a weighted mean would weigh the thin samples alone. Use mean or median.`),
   weight: (r, m) => {
-    const w = m && m.den && r.d ? r.d[m.den] : null
+    const w = m && m.weighedBy ? (r.w || {})[m.key] : m && m.den && r.d ? r.d[m.den] : null
     return miss(w) ? null : +w
   },
-  weightWords: (m, meta) => `weighted by ${(meta.denoms || {})[m.den] || m.den}`,
+  weightWords: (m, meta) => `weighted by ${(meta.denoms || {})[m.weighedBy || m.den] || m.weighedBy || m.den}`,
   display: (m, v) => nflMod.display(m.unit, v),
   url: (meta, r, season) => String(meta.playerUrl).replace('{id}', encodeURIComponent(r.id)).replace('{season}', season),
   urlNote: () => null,
@@ -430,6 +435,9 @@ export async function query(args = {}) {
   const thinStats = [...new Map([...where.filter((c) => c.metric).map((c) => c.metric), ...(!group && sortSpec.metric ? [sortSpec.metric] : [])].map((m) => [m.key, m])).values()]
   if (args.exclude_low_sample) notes.push(`Left out: player-seasons below the stabilization threshold on ${thinStats.length ? thinStats.map((m) => m.label).join(', ') : 'the stats filtered or sorted on (none here, so nothing was left out)'}.`)
   const loaded = await loadAll(seasons, (season) => ds.season(meta, season, uniq))
+  // salaries that did not load are not "no salary" (B254): no answer beats one with players missing from it
+  const noSalaries = loaded.find((s) => s.salaryError)
+  if (noSalaries && [...where, ...summarize, sortSpec].some((x) => x.field === 'salary' || x.field === 'cap_share')) throw noSalaries.salaryError
   // an addition withheld in a season (nobody has it; ext_files.withheld): say why, not a silent blank
   for (const m of uniq.filter((x) => x.ext)) {
     const wh = loaded.filter((s) => s.withheld && s.withheld[m.key])

@@ -60,10 +60,12 @@ export function makeLoader(base, { what = 'Savant', maxCached = 16, shape = null
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     })
-    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`)
+    if (!res.ok) throw Object.assign(new Error(`${path}: HTTP ${res.status}`), { missing: res.status === 404 })
     // A missing file falls through to the site's catch-all and comes back as HTML with a 200,
     // so "it parsed as JSON and carries our schema" is the only real success signal.
-    const body = JSON.parse(await res.text())
+    const text = await res.text()
+    if (/^\s*</.test(text)) throw Object.assign(new Error(`${path}: no such file`), { missing: true })
+    const body = JSON.parse(text)
     if (shape ? !(body && typeof body === 'object' && shape(body)) : (!body || body.schema !== SCHEMA)) throw new Error(`${path}: unexpected schema`)
     return body
   }
@@ -93,7 +95,8 @@ export function makeLoader(base, { what = 'Savant', maxCached = 16, shape = null
           return hit.value
         }
         cache.delete(path)
-        throw new SavantError(`${what} data could not be loaded right now. Try again in a minute.`)
+        // `missing`: the site answered and has no such file, as opposed to a file that did not load
+        throw Object.assign(new SavantError(`${what} data could not be loaded right now. Try again in a minute.`), { missing: !!err.missing })
       },
     )
     cache.set(path, { at: hit ? hit.at : now, used: ++clock, value: hit && hit.value, pending })
