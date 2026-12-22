@@ -78,10 +78,11 @@ measured against the NBA's own regular-season team totals:
   (pointsAttempted is 0 and the text test misses corner threes). Also: the table includes playoff
   and play-in games, which its dictionary entry doesn't say.
 
-The RAPM build fixed all three for its own rows only (`pipeline/basketball/rapm_stints.py`, a new
-`rapm` key on each `gamefile.game` output), by Adam's decision, leaving this table as it was.
+The RAPM build fixed all three for its own rows only (`pipeline/basketball/rapm_stints.py`), by Adam's decision,
+leaving this table as it was. As shipped (NBA Savant 2.14.0) those rows are not in the coaching files at all: NBA
+Savant makes them from the games its own refresh has parsed (`rapm_live.py`), and `gamefile.py` is untouched.
 
-**The job:** apply the same repairs to `nba.coaching_stints` (or make it read the `rapm` rows), so
+**The job:** apply the same repairs to `nba.coaching_stints` (or build it from `rapm_stints.record`), so
 there is one set of stints. Coaching Savant's lineup and unit numbers (`units.py`, `rotation.py`
 read the same rows) will move. Before merging: a before/after report on Coaching Savant's lineup
 numbers (unit net ratings, the Rotation Map, With/Without) for Adam's approval, then a full coaching

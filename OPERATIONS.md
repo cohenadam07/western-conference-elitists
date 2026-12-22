@@ -105,6 +105,11 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   source calls a minimum. The team's total is withheld until a source reports it. The light is amber at first and
   red from the third day (`RED_AFTER_DAYS`).
 
+- **RAPM (NBA Savant).** Every line starts "RAPM:" or "3-year RAPM". The fit for the season in progress failed one of its
+  checks (`rapm_live.py`: too few games pass the play-by-play checks, the second calculation disagrees, or the code
+  raised), so the page keeps the last published RAPM and says so in `savant-current.json` ("stale"). Everything else in
+  the refresh went out. If the line names a season whose stints are not saved, do section 7.
+
 ## 4. The disk guard on Mac builds
 
 - `pipeline/basketball/gm/peak.py` checks free space on the disk that holds the repo before each heavy GM step.
@@ -142,3 +147,21 @@ Record the result of each check with its number.
 - After the merge, dispatch fresh runs. Upload Data Room Parquet only after the merge, in the same step, through
   the versioned switch.
 - One heavy build at a time.
+
+## 7. RAPM: when a season ends
+
+3-year RAPM uses this season and the two before. The season in progress is fit on every cloud refresh; a finished one
+comes from two saved files. Do this once, after the last regular-season game and before the next season starts (until
+then the next season's 3-year number is held back and its light is red). On the Mac, with the ESPN games of the season in
+its cache and the NBA's team game log in the engine's cache (`2026-27` as the example):
+
+```
+cd pipeline/basketball
+python3 rapm_extract.py 2026-27             # the stints, from the saved ESPN games
+python3 rapm.py finish 2026-27              # checks the whole season, then writes seed/rapm-stints/2026-27.json.gz
+                                            # and seed/ext-rapm/2026-27.json, or neither, with the reason
+```
+
+Commit the two files. The page keeps the season's last nightly fit until the season moves to the archive; the history
+build (`build_ext.py`, `basketball-savant-ext.yml`) then takes RAPM from the saved file. `seed/rapm-stints/` needs only
+the two newest finished seasons, so the oldest can go; `seed/ext-rapm/` keeps every season.

@@ -126,7 +126,7 @@ function load() {
   const sandbox = { document: { getElementById: (id) => (els[id] = els[id] || makeEl(id)), querySelectorAll: () => [], createElement: () => makeEl('') }, history: { replaceState() {} }, location: { hash: '' }, window: {}, console }
   vm.createContext(sandbox)
   const fns = ['_norm', 'prepData', 'buildIndex', 'miss', 'poolVals', 'pctRaw', 'pctOf', 'seasonTier', 'settleLive', 'settlePrev', 'settlePos', 'settleRow', 'settleEst', 'settleVal', 'settlePoolVals',
-    'rowFor', 'seasonPlayers', 'byKey', 'mix', 'colorAt', 'inFt', 'word', 'fmt', 'lbSeasonPlayers', 'lbSettling', 'lbVal', 'lbEligible', 'lbLeaguePool', 'lbPoolVals', 'lbPct', 'lbEncode', 'lbSyncURL', 'lbTextColor', 'lbRender',
+    'rowFor', 'seasonPlayers', 'byKey', 'mix', 'colorAt', 'inFt', 'word', 'fmt', 'lbSeasonPlayers', 'lbSettling', 'lbVal', 'lbEligible', 'lbLeaguePool', 'lbPoolVals', 'lbPct', 'lbEncode', 'lbSyncURL', 'lbTextColor', 'bandOf', 'bandText', 'lbRender',
     'peakEligible', 'peakWhy', 'trendPctOf', 'careerArc', 'accolades', 'openTeam', 'notYet', 'pctShown', 'ordinal']
   const code = `(function (DATA, CFG) {
     ${grabLine(html, 'const POS_FIX_ID')}
@@ -239,7 +239,9 @@ test('every basketball leaderboard is the page\'s: the same players, the same or
     assert.deepEqual(ps.map((x) => x.id), v.map((x) => x.id), `${tag}: order`)
     const unit = by[c.rankKey].unit
     ps.forEach((x, k) => {
-      if (!['word'].includes(unit)) assert.equal(norm(unit, x.display), norm(unit, v[k].cells[0].text), `${tag} ${x.name}: value`)
+      const [shown, pm] = v[k].cells[0].text.split('±')          // RAPM's cell: +7.9±2.8, the number and its 90% range
+      if (!['word'].includes(unit)) assert.equal(norm(unit, x.display), norm(unit, shown), `${tag} ${x.name}: value`)
+      assert.equal(x.range_90 ? x.range_90.plus_minus.toFixed(1) : undefined, pm, `${tag} ${x.name}: 90% range`)
       assert.equal(x.percentile, p[k].cells[0].text === '—' ? null : +p[k].cells[0].text, `${tag} ${x.name}: percentile`)
       assert.equal(!!x.still_settling, v[k].cells[0].est, `${tag} ${x.name}: still settling`)
     })

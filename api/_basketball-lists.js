@@ -471,6 +471,8 @@ export async function playerSplits({ player, season, view = 'play_types', teamma
     const pd = pooled ? r.posx.pe : d && d[key]
     if (!pd || (Array.isArray(pd) ? !pd.some(Boolean) : !Object.keys(pd).length)) {
       if (key === 'dpt' && d && d.nis) throw new SavantError(`No ${title.toLowerCase()} for ${who.name} in ${s}: ${NIS}`)
+      const held = key === 'rp' ? await withheldReason('rapm1', s, await loadExtSeason(s)) : null   // the nightly fit failed a check
+      if (held) throw new SavantError(`No ${title.toLowerCase()} for ${who.name} in ${s}: ${held}`)
       throw new SavantError(`No ${title.toLowerCase()} for ${who.name} in ${s}.${pf ? ` ${EXT_REACH[key] || ''}` : ' The breakdowns could not be loaded right now; try again in a minute.'}`.trim())
     }
     const { data, lines } = describePanel(key, pd)

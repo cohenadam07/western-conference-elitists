@@ -28,17 +28,10 @@ from espn_source import without_repeats  # noqa: E402
 OUT = os.environ.get("RAPM_OUT") or os.path.expanduser("~/Basketball-Savant/out/rapm")
 
 
-def neutral(g):
-    """No home court: ESPN's own flag, and every game of the 2020 bubble (July 30 to August 14, all of them at
-    Disney World), which ESPN files with an ordinary home team."""
-    return bool((g.get("extra") or {}).get("neutral")) or "2020-07-01" <= g["date"] <= "2020-10-31"
-
-
 def game(g):
     """One normalized ESPN game -> its RAPM record, players still under ESPN ids."""
     g = without_repeats(g)
-    return {"gid": str(g["gid"]), "date": g["date"], "home": g["home"], "away": g["away"],
-            "neutral": neutral(g), **RS.rows(g, T.parse_game(g))}
+    return RS.record(g, T.parse_game(g))
 
 
 def _work(args):
@@ -52,16 +45,6 @@ def _work(args):
         return gid, game(g), who, None
     except Exception as e:  # noqa
         return gid, None, None, repr(e)[:200]
-
-
-def remap(x, idmap):
-    """ESPN ids -> NBA ids, in place; a man with no NBA id keeps "e<ESPN id>"."""
-    m = lambda e: idmap.get(str(e), f"e{e}")  # noqa: E731
-    for r in x["rows"]:
-        r[3], r[4] = [m(e) for e in r[3]], [m(e) for e in r[4]]
-        for sh in r[10] + r[11]:
-            sh[0] = m(sh[0])
-    return x
 
 
 def extract(season, archive, workers=4, log=print):
@@ -78,7 +61,7 @@ def extract(season, archive, workers=4, log=print):
                 people.append(who)
     idmap, miss = EH.idmap_for(people, EH.archive_players(season, archive))
     idmap = {str(k): v for k, v in idmap.items()}
-    games = [remap(x, idmap) for x in games]
+    games = [RS.remap(x, idmap) for x in games]
     os.makedirs(os.path.join(OUT, "stints"), exist_ok=True)
     dst = os.path.join(OUT, "stints", f"{season}.json.gz")
     with gzip.open(dst + ".tmp", "wt") as fh:

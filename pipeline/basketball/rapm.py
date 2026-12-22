@@ -51,6 +51,8 @@ left out.
     python3 rapm.py seed 2003-04 2025-26     fit both numbers and write seed/ext-rapm/<season>.json
     python3 rapm.py stints 2024-25 2025-26   write seed/rapm-stints/<season>.json.gz, what the cloud's
                                              3-year fit needs of the two seasons before
+    python3 rapm.py finish 2026-27           a season has ended: check it whole and write both of its files
+                                             (OPERATIONS.md, "RAPM: when a season ends")
 """
 import gzip
 import hashlib
@@ -591,13 +593,48 @@ def label(y):
     return f"{y}-{str(y + 1)[2:]}"
 
 
+def finish(season, log=print):
+    """A season that has just ended: its stints held to the NBA's finals, fit with the two saved seasons before it,
+    checked by the second calculation, and both files written, or neither. -> 0, or 1 with the reason logged."""
+    import rapm_check as RC
+    fin = nba_finals(season)
+    if not fin:
+        log(f"::error::{season}: no NBA team game log in the engine's cache, so its games can't be held to their finals")
+        return 1
+    kept, rep = gate(season, load_games(season))
+    if len(kept) < 0.9 * len(fin) / 2:
+        log(f"::error::{season}: {len(kept)} games pass the checks of {len(fin) // 2} in the NBA's log ({rep})")
+        return 1
+    have = {season: kept, **{s: read_stint_seed(s) for s in years(season)[1:]}}
+    gone = [s for s, g in have.items() if not g]
+    if gone:
+        log(f"::error::{season}: no saved stints for {', '.join(gone)}")
+        return 1
+    doc, _ = doc_for(season, have.get)
+    problems = RC.check(doc, have)
+    for p in problems:
+        log(f"::error::{season}: {p}")
+    if problems:
+        return 1
+    write_json(os.path.join(STINT_SEED, f"{season}.json.gz"), {"season": season, "gate": rep, "games": seed_games(kept)})
+    write_json(os.path.join(SEED, f"{season}.json"), doc)
+    log(f"{season}: {rep['kept']} of {rep['games']} games, season {len(doc['season_fit']['players'])} players, "
+        f"3-year {len(doc['rapm3']['players'])}, checked and saved")
+    return 0
+
+
+def seed_games(kept):
+    return [{k: g[k] for k in ("gid", "date", "home", "away", "neutral", "rows")} for g in kept]
+
+
 def main(argv):
+    if argv and argv[0] == "finish":
+        return finish(label(int(argv[1][:4])))
     cmd, y0, y1 = argv[0], int(argv[1][:4]), int((argv[2] if len(argv) > 2 else argv[1])[:4])
     if cmd == "stints":
         for y in range(y0, y1 + 1):
             kept, rep = gate(label(y), load_games(label(y)))
-            keep = [{k: g[k] for k in ("gid", "date", "home", "away", "neutral", "rows")} for g in kept]
-            write_json(os.path.join(STINT_SEED, f"{label(y)}.json.gz"), {"season": label(y), "gate": rep, "games": keep})
+            write_json(os.path.join(STINT_SEED, f"{label(y)}.json.gz"), {"season": label(y), "gate": rep, "games": seed_games(kept)})
             print(f"{label(y)}: {rep['kept']} of {rep['games']} games")
         return 0
     if cmd != "seed":

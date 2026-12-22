@@ -2,6 +2,12 @@
 
 *Nov 30, 2026. Branch `rapm`, local only, nothing merged or deployed. Reproduce with `python3 research/rapm/module4.py predict|halves`, then `python3 research/rapm/report.py`.*
 
+> **Dec 21, 2026.** The numbers below were made before two changes, so none of them matches the page to the decimal. (1) Zero
+> is now the league's average *possession*, where it was the average *player*: regulars are better than the end of the bench,
+> so every total drops by one constant (0.37 in 2025-26 season RAPM, 0.57 in 3-year). Ranks, gaps between players,
+> percentiles and ranges are the same. (2) The settings Adam approved: one pair of penalties for every season, 1,500
+> possessions on offense and 3,000 on defense, and season weights of 1, 1/2 and 1/4. The keys on the site are `rapm3` and `rapm1`.
+
 **Verdict: ship it, with three changes.** Make 3-year RAPM the headline number, use the start seasons already decided (2003-04 and 2005-06, which Module 5's text predates), and decide how to label the 90% ranges (they're on the wide side). The details follow.
 
 ## 1. Stability

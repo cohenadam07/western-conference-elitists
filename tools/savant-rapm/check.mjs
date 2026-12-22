@@ -27,9 +27,11 @@ const dist = mkdtempSync(path.join(os.tmpdir(), 'savant-rapm-'))
 writeAll({ publicDir: PUB, dist, log: () => {} })
 const json200 = (res, body) => { res.writeHead(200, { 'content-type': 'application/json', connection: 'close' }); res.end(body) }
 const html200 = (res) => { res.writeHead(200, { 'content-type': 'text/html', connection: 'close' }); res.end('<!doctype html><title>WCE</title>') }
+const over = new Map()                  // a file a test stands in for
 const cdn = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0])
-  if (/^\/(savant-ext)\/[\w/.-]+\.json$/.test(url)) {
+  if (over.has(url)) return json200(res, JSON.stringify(over.get(url)))
+  if (/^\/(savant-ext|contracts)\/[\w/.-]+\.json$/.test(url)) {
     const f = path.join(PUB, url)
     return existsSync(f) ? json200(res, readFileSync(f)) : html200(res)
   }
@@ -166,4 +168,34 @@ test('the Data Room\'s player-season table carries the same numbers, each column
   for (const r of t.rows) for (const c of cols.filter((x) => !/_poss$/.test(x))) assert.equal(r[at(c)], (cellOf(d, r[0], c) || [null])[0], `${r[1]} ${c}`)
   const old = await T.read('1998-99')
   assert.ok(old.rows.every((r) => cols.every((c) => r[old.columns.indexOf(c)] === null)), 'null before 2003-04')
+})
+
+test('this season: on a night the fit is held back, the board and the breakdown say why; otherwise they answer', async () => {
+  const { clearExt } = await import('../../api/_basketball-ext.js')
+  const LIVE = JSON.parse(readFileSync(path.join(PUB, 'savant-current.json'), 'utf8')).seasons[0]
+  // the live file is rewritten by every refresh, so the test makes both nights itself, from the page's file and 2025-26's cells
+  const d = extFile(LIVE), pn = extFile(LIVE, 'panels'), was = extFile(S), wasPn = extFile(S, 'panels')
+  const RK = was.keys.filter((k) => /rapm/.test(k))
+  const other = d.keys.filter((k) => !RK.includes(k))
+  const night = (held) => {
+    const keys = [...other, ...RK]
+    const players = Object.fromEntries(Object.entries(d.players).map(([id, w]) => [id, { ...w, season: w.season && [...other.map((k) => w.season[d.keys.indexOf(k)]), ...RK.map((k) => (held ? null : cellOf(was, id, k)))] }]))
+    for (const w of Object.values(players)) for (const win of Object.keys(w)) if (win !== 'season') w[win] = [...other.map((k) => d.players && w[win][d.keys.indexOf(k)]), ...RK.map(() => null)]
+    const why = 'RAPM is not shown this season yet: it is held back until its nightly fit passes every check.'
+    return [{ ...d, keys, players, withheld: { ...Object.fromEntries(Object.entries(d.withheld || {}).filter(([k]) => !RK.includes(k))), ...(held ? Object.fromEntries(RK.map((k) => [k, why])) : {}) } },
+      { ...pn, players: Object.fromEntries(Object.entries(pn.players).map(([id, p]) => { const { rp, ...rest } = p; const y = (wasPn.players[id] || {}).rp; return [id, held || !y ? rest : { ...rest, rp: y }] })) }]
+  }
+  const put = (held) => { const [a, b] = night(held); over.set(`/savant-ext/s/${LIVE}.json`, a); over.set(`/savant-ext/panels/${LIVE}.json`, b); clearExt() }
+  try {
+    put(true)
+    assert.match(await errorOf('nba_player_splits', { player: SGA, season: LIVE, view: 'rapm_breakdown' }), /held back until its nightly fit passes every check/)
+    assert.match(await errorOf('nba_leaderboard', { stat: 'RAPM', season: LIVE }), /held back until its nightly fit passes every check/)
+    const pf = await call('nba_get_player_profile', { player: SGA, season: LIVE })
+    assert.ok(!pf.stats.some((x) => /rapm/.test(x.key) && x.value != null), 'never a zero or an old number')
+    put(false)
+    const lb = await call('nba_leaderboard', { stat: 'RAPM', season: LIVE, top: 5 })
+    assert.equal(lb.stat.key, 'rapm3'); assert.ok(lb.players.every((p) => p.range_90.plus_minus > 0))
+    const b = (await call('nba_player_splits', { player: SGA, season: LIVE, view: 'rapm_breakdown' })).breakdown.data
+    assert.equal(b.three_year.total.rating, cellOf(was, SGA, 'rapm3')[0])
+  } finally { over.clear(); clearExt() }
 })

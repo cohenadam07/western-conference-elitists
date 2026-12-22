@@ -44,7 +44,7 @@ WIN = {m["key"]: m["win"] for m in XC.EXT_METRICS}
 # Set by cloud_refresh.py. On the Mac (LANE "mac") only the NBA's tables are requested, because
 # that run exists to upload them; the cloud (LANE "cloud") builds every family.
 LANE = "mac"
-RAPM_SOURCE = None       # cloud: callable(season) -> rapm.py's document for the season in progress, or None (rapm_live.py)
+RAPM_SOURCE = None       # cloud: rapm_live.Live, callable(season) -> rapm.py's document for the season in progress, or None
 PBP_SOURCE = None        # cloud: callable(season) -> {nba id: ext_pbp counters} from ESPN's games
 
 
@@ -1103,12 +1103,13 @@ def apply_live(season, players, log=print):
     except Exception as e:  # noqa
         log(f"  ext Basketball Reference: failed ({repr(e)[:80]})")
     # RAPM's own checks and what happens when one fails are in rapm_live.py: a document that comes back has passed them
-    rapm = None
-    try:
-        rapm = RAPM_SOURCE(season) if RAPM_SOURCE else None
-    except Exception as e:  # noqa
-        log(f"  ext RAPM: failed ({repr(e)[:80]})")
+    rapm = RAPM_SOURCE(season) if RAPM_SOURCE else None
     out = apply_all(season, players, live=True, shots_agg=shots, pbp_counts=pbp, br_rows=br, log=log, rapm_doc=rapm)
+    if RAPM_SOURCE:
+        ok = not str(out.get("RAPM")).startswith("failed")
+        if not ok:
+            RAPM_SOURCE.alarm(f"RAPM: tonight's fit could not be put on the players ({out['RAPM']})")
+        RAPM_SOURCE.finish(season, players, rapm if ok else None, RAPM_KEYS)
     if not br and pbp:
         try:
             log(f"  ext Basketball Reference unreachable: {br_fallback_pass(season, players, pbp, True)} players from ESPN play-by-play instead")

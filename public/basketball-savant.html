@@ -8103,8 +8103,12 @@ async function exportCard(){
    Guardometer and the leaderboard filter use them.
    2.13.0 (Dec 2026): ball screens from the NBA's Ball Screen Actions (pipeline/basketball/ball_screens.py),
    2025-26 on: 18 player stats (as ball handler, screener and both defenders), the card's Ball screens panel
-   (partners and coverages) and the team page's block; a failed consistency check withholds the season. */
-var VERSION='2.13.0';
+   (partners and coverages) and the team page's block; a failed consistency check withholds the season.
+   2.14.0 (Dec 2026): RAPM (pipeline/basketball/rapm.py): 3-year RAPM, the headline, 2005-06 on, and Season RAPM,
+   2003-04 on, each with its offense and defense and its 90% range; the RAPM breakdown panel shows the steps to the
+   number, which add up exactly. Refit on every refresh (rapm_live.py), checked by a second calculation. Not in
+   Savant value and not in the All-Savant Team. */
+var VERSION='2.14.0';
 function build(){
   const vc=document.getElementById('verchip');
   if(vc){ vc.textContent='v'+VERSION; vc.title='NBA Savant version '+VERSION+'. The number moves on big releases, not on the nightly data refresh.'; }

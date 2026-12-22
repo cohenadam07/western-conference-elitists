@@ -2,6 +2,7 @@
 rapm_stints.py — the stints RAPM is fit on, from one ESPN game as espn_tables.parse_game reads it.
 
     rows(g, parsed) -> {"rows": [...], "check": {...}}
+    record(g, parsed) -> the same with the game's id, date, teams and whether the floor was neutral
         g       the normalized ESPN game (espn_source), its box without repeated rows
         parsed  espn_tables.parse_game(g)
 
@@ -97,3 +98,24 @@ def rows(g, parsed):
     return {"rows": out, "check": {"sec": round(secs, 1), "sec_expected": end, "final": final, "box": box, "points": used,
                                    "poss": [sum(r[5] for r in out), sum(r[6] for r in out)],
                                    "neg": sum((r[7] < 0) + (r[8] < 0) for r in out), "not5": not5, "gap_max": round(gap, 1)}}
+
+
+def neutral(g):
+    """No home court: ESPN's own flag, and every game of the 2020 bubble (July 30 to August 14, all of them at
+    Disney World), which ESPN files with an ordinary home team."""
+    return bool(g.get("neutral") or (g.get("extra") or {}).get("neutral")) or "2020-07-01" <= g["date"] <= "2020-10-31"
+
+
+def record(g, parsed):
+    """One normalized ESPN game -> its RAPM record, players still under ESPN ids."""
+    return {"gid": str(g["gid"]), "date": g["date"], "home": g["home"], "away": g["away"], "neutral": neutral(g), **rows(g, parsed)}
+
+
+def remap(x, idmap):
+    """ESPN ids -> NBA ids, in place; a man with no NBA id keeps "e<ESPN id>"."""
+    m = lambda e: idmap.get(str(e), f"e{e}")  # noqa: E731
+    for r in x["rows"]:
+        r[3], r[4] = [m(e) for e in r[3]], [m(e) for e in r[4]]
+        for sh in r[10] + r[11]:
+            sh[0] = m(sh[0])
+    return x

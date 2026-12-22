@@ -266,6 +266,13 @@ flag (`cbb.games.lineup_ok`): every possession that lists three or four players 
 lineups failed their check, which every lineup figure leaves out. No ids column on possessions: a second string on a
 million rows a season ran `parquet.mjs` out of a 2 GB heap.
 
+## RAPM in `nba.player_seasons` (Dec 21, 2026)
+
+Fourteen columns, from the page's own season files: `rapm3`, `orapm3`, `drapm3` (3-year, 2005-06 on), `rapm1`, `orapm1`,
+`drapm1` (one season, 2003-04 on), the half-width of each one's 90% range (`<column>_moe`), and the possessions behind the
+two totals (`rapm3_poss`, `rapm1_poss`). Null before those seasons. The definitions are in the table's dictionary. The new
+Parquet files are uploaded by the first run after the merge, never before it.
+
 ## International Savant in savant_sql (Dec 2, 2026)
 
 Six **analysis-only** tables, schema `intl` (`pipeline/dataroom/intl_tables.mjs`), read from the page's own files under

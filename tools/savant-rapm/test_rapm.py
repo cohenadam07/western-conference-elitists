@@ -140,6 +140,43 @@ def test_three_years_or_none():
     assert RC.check(doc, have) == []
 
 
+def test_a_season_ends():
+    """rapm.py finish: both files, or neither."""
+    import shutil
+    import tempfile
+    d = tempfile.mkdtemp()
+    was = RP.OUT, RP.SEED, RP.STINT_SEED, RP.nba_finals
+    RP.OUT, RP.SEED, RP.STINT_SEED = d, os.path.join(d, "fit"), os.path.join(d, "stints-seed")
+    said = []
+    try:
+        for s in ("2005-06", "2004-05", "2003-04"):
+            RP.write_json(os.path.join(d, "stints", f"{s}.json.gz"), {"season": s, "games": [dict(g, check={**g["check"], "box": g["check"]["final"]}) for g in league()]})
+        fin = {}
+        for g in league():
+            fin[(g["date"] + g["gid"], g["home"])] = fin[(g["date"] + g["gid"], g["away"])] = 0
+        files = lambda: sorted(f for sub in ("fit", "stints-seed") for f in (os.listdir(os.path.join(d, sub)) if os.path.isdir(os.path.join(d, sub)) else []))  # noqa: E731
+        RP.nba_finals = lambda s: None
+        assert RP.finish("2005-06", said.append) == 1 and "no NBA team game log" in said[-1]
+        RP.nba_finals = lambda s: fin
+        assert RP.finish("2005-06", said.append) == 1 and "no saved stints for 2004-05, 2003-04" in said[-1], said
+        RP.main(["stints", "2003-04", "2004-05"])
+        assert RP.finish("2005-06", said.append) == 0, said
+        assert files() == ["2003-04.json.gz", "2004-05.json.gz", "2005-06.json", "2005-06.json.gz"], files()
+        doc = json.load(open(os.path.join(RP.SEED, "2005-06.json")))
+        assert doc["rapm3"]["info"]["games"] == {"2005-06": 3, "2004-05": 3, "2003-04": 3}
+        os.remove(os.path.join(RP.SEED, "2005-06.json")); os.remove(os.path.join(RP.STINT_SEED, "2005-06.json.gz"))
+        real, RC.check = RC.check, lambda *a: ["season: the two calculations disagree on 1 players"]
+        try:
+            assert RP.finish("2005-06", said.append) == 1 and len(files()) == 2, "refused: neither file"
+        finally:
+            RC.check = real
+        RP.nba_finals = lambda s: {**fin, **{(f"x{i}", "T"): 0 for i in range(8)}}
+        assert RP.finish("2005-06", said.append) == 1 and "3 games pass the checks of 7" in said[-1], said[-1]
+    finally:
+        RP.OUT, RP.SEED, RP.STINT_SEED, RP.nba_finals = was
+        shutil.rmtree(d)
+
+
 def test_committed_season():
     s = "2025-26"
     games = RP.read_stint_seed(s)
