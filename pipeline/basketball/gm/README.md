@@ -98,7 +98,14 @@ Rules worth knowing:
 | `proj.py` | the projection model: P(in the league) x E[value | in the league], five seasons ahead; `eval` (out of sample, split by player), `fit` (one version per season, fit only on outcomes through it) |
 | `picks.py` | the pick value curve: log-linear in slot, the latest five complete drafts (chosen by forward-chained tests); one version per season |
 | `lottery.py` | where an unconveyed pick lands: measured team-strength regression, in-season blend (m = 20 games), each era's lottery rules, protections |
+| `instream.py` | the in-season version (1996-97 on): last season's inputs plus the season so far, each rate less the league's to that date (1.1) |
+| `season_ranks.py` | each season's value created (floor + change in the books, July 1 to July 1) and its rank that year |
+| `pickledger.py` | every first and second a team owns or owes in the next seven drafts: whose, value, terms, how it moved |
+| `control_model.py` | expected control: the chance a team still has a player each season ahead; `control_versions.json` holds it as fitted by each season's end |
 | `snapshots.py` | point-in-time projections for every ledger decision, with the model version and inputs |
+
+A model whose rules change is refitted for every season by `gm_refit.py --upgrade` (each refresh asks), old files kept in
+`out/models/<version>/`; `snapshots.fitted` refuses a file fitted by other rules.
 
 Results: `out/proj_eval.txt`, `out/picks_eval.txt`, `out/lottery_eval.txt`. Model versions: `out/models/`.
 
@@ -106,10 +113,15 @@ Results: `out/proj_eval.txt`, `out/picks_eval.txt`, `out/lottery_eval.txt`. Mode
 
 `grade.py` grades every trade side, draft pick, signing (two-way, 10-day, Exhibit 10 named), re-signing,
 extension, inferred departure, waiver, release, claim and coach hire, credited by `credit.py`'s weights on the
-agreement date. Ten seasons, 5% a year (chosen; measurable once salaries exist). At the time: the snapshots as
-of the agreement date, dropped where the snapshot was early-era. How it turned out: what each asset produced for
-the team (its share of the player's minutes), then the share of whatever it was traded for, and so on, with
-today's projection for what is still held. Coach hires: Coaching Savant's wins above roster talent (per 82,
+agreement date. Up to ten seasons, 5% a year (chosen). **What a move brought (2.0.0, `held()`):** an asset counts from
+the move until the hold on him ends: he leaves as a free agent, is waived or released, or goes in a sign-and-trade. A
+trade passes the hold on; a re-signing keeps it (and is graded beside, not added). Until 2.0.0 a move was credited a
+player's ten seasons wherever he played them, and his departure took them back: Toronto's 2018 trade got Kawhi
+Leonard's Clippers seasons. How it turned out: what each hold brought, `R` where it starts less `R` where it ends, so
+credits still add up to what teams produced (`conserve.py`: every team-season balances). At the time (`expected()`):
+the snapshot as of the agreement date, each season by the chance the hold lasts, from the keep-rate model as fitted by
+then (`control_versions.json`), dropped where the snapshot was early-era. A draft's grade keeps the player's first ten
+seasons anywhere. A departure or waiver shows what his next team got. Coach hires: Coaching Savant's wins above roster talent (per 82,
 weighted by games), 2002-03 on, at 31.7 points a win (measured from game margins). `python3 grade.py leakage`
 recomputes 300 at-the-time trade grades with every later season deleted (0 mismatches). `report4.py` writes
 `out/decisions_report.txt`. Pending the Contract tab: extensions, re-signings, let-walk decisions and
@@ -144,7 +156,7 @@ pre-2017 unknown-protections flag on every future pick.
 the headline boards, a board per skill, the executive tree, repeatability, page notes), `g/<gm>.json` (spell cards,
 portfolio, inherited and left, the trees of the biggest moves, every decision with both grades, today's roster and
 picks for active GMs), `data/<table>/<season>.json` + `data/dictionary.json` (the Data Room tables). The page is
-`page/body.html` + `page/app.js` + `page/extra.css`; `page/assemble.py` copies Coaching Savant's styles and writes
+`page/body.html` + `page/web.js` + `page/compare.js` + `page/app.js` + `page/style.css`; `page/assemble.py` puts them together and writes
 `public/gm-savant.html`. Connector: `api/_gm.js` (five tools; 89,881 of the 90,000-character cap, so a sixth tool
 has to trim something). Data Room: `gms` source in `api/_dataroom.js` and `pipeline/dataroom/catalog.py`.
 Rebuild order: `./run_chain.sh` (writes `out/chain_status.txt`), then `python3 build_page.py`, `python3 page/assemble.py`,

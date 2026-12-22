@@ -6,7 +6,7 @@ published bill where reported_taxpayers.json has one, else the CBA computation a
 two source caches (out/history_br.json, out/history_espn.json) that are on no disk (B70), so GM Savant's tax_paid has
 stayed the computed bill (LAC 2023-24 $132.3M against the reported $142.4M).
 
-This adds only those two fields to the rows already in data/team_payroll_history.json, from each row's own tax_owed
+This adds only those two fields, and refreshes the row's three reported_ fields from the same lists, in the rows already in data/team_payroll_history.json, from each row's own tax_owed
 and the reported lists, with the same rule, in the place a full rebuild writes them (after reported_source). Every
 other field is left byte-for-byte as it was. A later full rebuild writes the same two values.
 
@@ -33,17 +33,28 @@ def expected(row, rep):
     return tax_bill(rep.get(row['season'], {}), row['team'], row.get('tax_owed'))
 
 
+def reported(row, rep):
+    """The three reported_ fields as build_history.team_seasons writes them (a season added to the lists, Dec 22, 2026)."""
+    rl, f = rep.get(row['season']), row['team']
+    if not rl:
+        return {'reported_taxpayer': None, 'reported_bill': None, 'reported_source': None}
+    bill = (rl.get('bills') or {}).get(f)
+    return {'reported_taxpayer': f in rl['teams'], 'reported_bill': bill,
+            'reported_source': rl['bills_source'] if bill is not None and rl.get('bills_source') else rl.get('source')}
+
+
 def fill(teams, rep):
     """teams: {"season|team": row}, rep: reported_taxpayers.json's seasons -> a new dict, the rows with the two fields
     set (inserted after reported_source, as a rebuild orders them); every other field and its order kept."""
     out = {}
     for key, row in teams.items():
         bill, basis = expected(row, rep)
+        said = reported(row, rep)
         new = {}
         for k, v in row.items():
             if k in ('tax_bill', 'tax_bill_basis'):
                 continue
-            new[k] = v
+            new[k] = said.get(k, v)
             if k == AFTER:
                 new['tax_bill'], new['tax_bill_basis'] = bill, basis
         if 'tax_bill' not in new:
@@ -67,6 +78,8 @@ def off_rule(teams, rep):
             bad.append({'row': key, 'problem': f"tax_bill {row['tax_bill']!r} ({row['tax_bill_basis']!r}), the rule gives {want!r}"})
         elif AFTER in row and keys[keys.index(AFTER) + 1:keys.index(AFTER) + 3] != ['tax_bill', 'tax_bill_basis']:
             bad.append({'row': key, 'problem': f'the two fields are not right after {AFTER}'})
+        elif any(row.get(k) != v for k, v in reported(row, rep).items()):
+            bad.append({'row': key, 'problem': 'the reported_ fields are not what the lists say'})
     return bad
 
 

@@ -71,20 +71,8 @@ def at_stream(d, slot_basis=False):
     """The at-the-time points by season, undiscounted, as known on the agreement day, and the season they count from."""
     y0, day = GR.season_of(d['agreed']), d['agreed']
     t = d['type']
-
-    def seasons(a):
-        s, _, _ = GR.pv(a, day)
-        return s
-    if t in ('trade', 'sign-and-trade'):
-        st = collections.Counter()
-        for a in d['in']:
-            st.update(seasons(a))
-        for a in d['out']:
-            st.subtract(seasons(a))
-        return sorted(st.items()), y0
-    if d.get('asset') and t in ('signing', 'waiver claim', 're-signing', 'extension', 'waiver', 'release', 'left in free agency'):
-        sign = -1 if t in ('waiver', 'release', 'left in free agency') else 1
-        return sorted((y, sign * v) for y, v in seasons(d['asset']).items()), y0
+    if t in ('trade', 'sign-and-trade') or d.get('asset') and t in ('signing', 'waiver claim', 're-signing', 'extension', 'waiver', 'release', 'left in free agency'):
+        return list(GR.at_seasons(d)), y0
     if t == 'draft':
         Y = int(d['date'][:4])
         shape = GR.slot_seasons(Y, d['slot'], d['date'])
@@ -120,12 +108,9 @@ def main():
         # a draft pick, as it turned out: the player's seasons less an average pick's at that slot (the conserved slot
         # split), so the title number measures what the pick did to the roster. The board comparison (against the best
         # available) stays the drafting skill's: it measures judgment, not the roster.
-        if did in S:
-            st = S[did]
+        if did in K or did in S:          # the stream behind the grade shown; where it has none of its own, the conserved one
             yy = int(d['date'][:4]) + 1 if d['type'] == 'draft' else y0
-            rec['titles_turned_out'] = TC.with_without(st, team, yy, 'turned_out')
-        elif did in K:
-            rec['titles_turned_out'] = TC.with_without(K[did], team, y0, 'turned_out')
+            rec['titles_turned_out'] = TC.with_without(K.get(did, S.get(did)), team, yy, 'turned_out')
         else:
             rec['titles_turned_out'] = 0.0 if d.get('turned_out') is not None else None
         if d.get('turned_out') is None:
