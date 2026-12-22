@@ -305,6 +305,9 @@
     const of = D.teams.filter(has).length, r = D.teams[i]
     return { tracked: true, from: TALENT_FROM, value: r && has(r) ? +r[TCOL.talent] : null, rank: r && has(r) ? r[TCOL.talent_rank] : null, of }
   }
+  /* The playoff file of the season being played, once every conference's title game is over: the field is
+     settled, so nobody is a leader holding a place and there are no odds left to give. */
+  const titlesPlayed = (P) => { const L = Object.values((P && P.leaders) || {}); return L.length > 0 && L.every((x) => ok(x.champion)) }
   const nth = (n) => { const v = n % 100; return n + (['th', 'st', 'nd', 'rd'][(v - 20) % 10] || ['th', 'st', 'nd', 'rd'][v] || 'th') }
 
   /* The 12-team bracket's fixed slotting, the CFP's own: never re-seeded after the first round. Top to
@@ -343,5 +346,5 @@
 
   const bracketText = () => `Quarterfinals: ${BRACKET.map(([h, v, b], k) => `${b} vs ${v}/${h}${k ? '' : ' winner'}`).join(', ')}. Semifinals: the ${BRACKET[0][2]} and ${BRACKET[1][2]} quarterfinals meet; the ${BRACKET[2][2]} and ${BRACKET[3][2]} quarterfinals meet.`
 
-  return { COL, TCOL, SCOL, SLOT_TABLE, ok, pct, val, retPool, isRet, cardGroups, cardKey, headline, profile, weakComps, hasAdj, sample, confOf, tracked, pool, poolLabel, valuesFor, likely, display, row, statsFor, valueLine, recompute, total, line, splits, comps, teamRow, talent, TALENT_FROM, tbd, nth, chance, MONTHS, BRACKET, bracket, bracketText, FIELD_BG, TILE_MIN, contrast, tileColor }
+  return { COL, TCOL, SCOL, SLOT_TABLE, ok, pct, val, retPool, isRet, cardGroups, cardKey, headline, profile, weakComps, hasAdj, sample, confOf, tracked, pool, poolLabel, valuesFor, likely, display, row, statsFor, valueLine, recompute, total, line, splits, comps, teamRow, talent, TALENT_FROM, tbd, nth, chance, titlesPlayed, MONTHS, BRACKET, bracket, bracketText, FIELD_BG, TILE_MIN, contrast, tileColor }
 })

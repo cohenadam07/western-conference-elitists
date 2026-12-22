@@ -5,6 +5,8 @@
 //   dist/dynasty/cards.json        every player on the Dynasty board, as the swipe card draws him
 //   dist/dynasty/swipe-pool.json   id -> [Guard|Wing|Big, rookie, age], for api/dynasty.js to deal
 //                                  by position without loading the cards
+//   dist/dynasty/players.json      the board's own list with this season's team, age and averages
+//                                  laid over it (freshBoard, below); ids, names and prices as listed
 //
 // WHY READ THE API FILES AND NOT THE RAW DATA
 // The card's bottom half is a Savant summary: percentiles against the league and against his
@@ -205,14 +207,47 @@ export function buildDynastyCards({ pool, meta, seasons, draft = null, generated
   }
 }
 
-// Reads what the Savant API step just wrote into dist/ and writes the two files.
+/**
+ * The board's own list, brought up to date. public/dynasty/players.json is the opening list and
+ * nothing rewrites it, so on its own the page shows the teams and averages of the season it was
+ * made in. Pure: a new document, the same players in the same order, prices untouched.
+ *
+ * Matched by player id, never by name. A player with games in a newer season than his listed line
+ * takes that season's team, age and averages, and `season` says which. One without keeps his old
+ * line and its old `season`, so the page can say so: never a zero, never a blank passed off as
+ * this season. `live_season` is the season a line has to be from to need no label. `gp` is there
+ * only when he has played fewer than CURRENT_MIN_GP games, for the page to print beside them.
+ */
+export function freshBoard({ doc, latest, seasons }) {
+  const order = Object.keys(seasons).sort().reverse()                         // newest first
+  const rows = Object.fromEntries(order.map((s) => [s, new Map((seasons[s].players || []).map((r) => [Number(r.id), r]))]))
+  let updated = 0
+  const players = (doc.players || []).map((p) => {
+    const season = p.id == null ? null : order.find((s) => rows[s].has(Number(p.id)))
+    if (!season || (p.season && season <= p.season)) return p
+    const row = rows[season].get(Number(p.id)), L = row.line || {}
+    if (season === latest) updated++
+    return {
+      ...p,
+      team: row.team || p.team,
+      age: row.age != null ? r1(row.age) : p.age,
+      ppg: r1(L.ppg), rpg: r1(L.rpg), apg: r1(L.apg), mpg: r1(L.mpg),
+      season,
+      ...(row.gp != null && row.gp < CURRENT_MIN_GP ? { gp: row.gp } : {}),
+    }
+  })
+  return { doc: { ...doc, live_season: latest, players }, updated }
+}
+
+// Reads what the Savant API step just wrote into dist/ and writes the three files.
 export function writeDynastyCards({ publicDir, dist }) {
   const poolFile = path.join(publicDir, 'dynasty', 'players.json')
   const bball = path.join(dist, 'savant-api', 'basketball', 'v1')
   if (!existsSync(poolFile)) throw new Error('public/dynasty/players.json is missing')
   if (!existsSync(path.join(bball, 'meta.json'))) throw new Error('NBA Savant API files were not written')
 
-  const pool = JSON.parse(readFileSync(poolFile, 'utf8')).players.filter((p) => p.id != null)
+  const doc = JSON.parse(readFileSync(poolFile, 'utf8'))
+  const pool = doc.players.filter((p) => p.id != null)
   const meta = JSON.parse(readFileSync(path.join(bball, 'meta.json'), 'utf8'))
   const readGz = (f) => JSON.parse(gunzipSync(readFileSync(f)).toString('utf8'))
 
@@ -249,9 +284,12 @@ export function writeDynastyCards({ publicDir, dist }) {
   const b = Buffer.from(JSON.stringify(out.pool))
   writeFileSync(path.join(dir, 'cards.json'), a)
   writeFileSync(path.join(dir, 'swipe-pool.json'), b)
+  const board = freshBoard({ doc, latest: meta.latestSeason, seasons })
+  const d = Buffer.from(JSON.stringify(board.doc))
+  writeFileSync(path.join(dir, 'players.json'), d)
   const c = out.counts
   return {
-    bytes: a.length + b.length,
-    summary: `${c.players} cards (${c.withSavant} with Savant, ${c.withDraft} with NBA Draft Savant, ${c.bare} name only)`,
+    bytes: a.length + b.length + d.length,
+    summary: `${c.players} cards (${c.withSavant} with Savant, ${c.withDraft} with NBA Draft Savant, ${c.bare} name only); ${board.updated} of the board's lines are from ${meta.latestSeason}`,
   }
 }

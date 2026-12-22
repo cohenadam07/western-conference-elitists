@@ -21,6 +21,16 @@ Every row of a table the engine divides by possessions also carries, in WCE_POSS
 it covers (and WCE_PTS, his points in them), so numerator and denominator are the same games: the Mac's copy is hours
 older than ESPN's scores, and the season rows had the same small mismatch.
 
+Which games a season row covers (B258, Dec 22 2026). A count per 75 is over every game he played, but in three tables GP
+and MIN leave games out: Rebounding lists only games in which he got a rebound, the hustle table only games with a
+hustle count, LeagueDashPtDefend only games in which he defended a shot. LJ Cryer had 17 games and a Rebounding GP of 6,
+so the chances of six games spread over the season were divided by the possessions of his first six games: 25.0
+per 75, 4.3 over the possessions he played. So for those tables GP and MIN are read from the table in the same upload
+that counts every game (COUNTED_IN), which is also how every finished season's rate is worked out.
+What stays unknown: NBA.com gives no rebound chances for a game without a rebound (646 of 649 such games through Nov 21
+2026), so a man with many of those reads a little low, in every season. For the median qualified man they hold 2% of his
+minutes.
+
 The finished seasons don't come through here: their windows were built on the Mac from the NBA's own LastNGames box
 score, so counts and possessions agree there (and "Last 10" there means his team's last ten).
 """
@@ -61,6 +71,11 @@ COUNTS = {
                    "DREB_CONTEST": "dreb_contest", "REB_CHANCE_DEFER": "reb_ch_defer"},
     "Defense": {"DEF_RIM_FGM": "rim_dfgm", "DEF_RIM_FGA": "rim_dfga"},
 }
+# table -> the one that counts every game he played, for the tables whose own GP leaves games out (B258). Measured on the
+# Mac's upload of Dec 21 2026 against his real games: Rebounding is short for 322 of 487 players, hustle for 213 of 495,
+# LeagueDashPtDefend for 230 of 494; every other season table counts them all. Possessions goes with Rebounding (the
+# camera tables miss a game the cameras missed); Misc counts box-score games, which hustle and defended shots cover.
+COUNTED_IN = {("track", "Rebounding"): "Possessions", ("hustle",): "Misc", ("defend",): "Misc"}
 # the same helper columns read off an NBA row
 FROM_ROW = {"_sec": lambda r: _x(r, "AVG_SEC_PER_TOUCH") * _x(r, "TOUCHES"),
             "_drib": lambda r: _x(r, "AVG_DRIB_PER_TOUCH") * _x(r, "TOUCHES"),
@@ -168,11 +183,13 @@ class Windows:
     """`answer(name, params)`: the season table as the shim would answer it (a DataFrame, or raises / None);
     `mac(name, params)`: the Mac's own copy of any table, or None."""
 
-    def __init__(self, games, bundle, answer, mac, note=""):
+    def __init__(self, games, bundle, answer, mac, note="", mirror=None):
         self.games, self.bundle, self.answer, self.mac, self.note = games, bundle, answer, mac, note
+        self.mirror = mirror        # the public mirror's copy of a season table, for season rows that came from it
         self.bands = {}
         self.used = {}              # (table, N) -> {source: players}
         self.off = []               # rows whose games are not the player's window (problems())
+        self.uncounted = []         # tables whose own GP is short, with nothing beside them that counts every game
 
     # ---------------- which games a row covers
     def covered(self, pid, gp, mins=None):
@@ -196,11 +213,37 @@ class Windows:
         rec[PTS] = sum(x["pts"] for x in run) if run else None
         return rec
 
-    def season(self, name, params, df):
+    def played(self, fam, params, src="mac", n=None):
+        """{player: (games, minutes)} from the table that counts every game he played (COUNTED_IN), out of the same
+        upload as the table asked about: `src` is "mac" or "mirror", `n` one of the NBA's windows. {} when it is not there."""
+        base = dict(season=params["season"], season_type_all_star=params.get("season_type_all_star", "Regular Season"))
+        track = dict(base, pt_measure_type="Possessions", per_mode_simple="Totals", player_or_team="Player")
+        misc = dict(base, measure_type_detailed_defense="Misc", per_mode_detailed="Totals")
+        # the mirror has no Misc table; its Possessions count is within a game of it
+        name, q = (("LeagueDashPtStats", track) if COUNTED_IN[fam] == "Possessions" or src == "mirror"
+                   else ("LeagueDashPlayerStats", misc))
+        if n:
+            q["last_n_games"] = n
+        try:
+            df = (self.mirror if src == "mirror" else self.mac)(name, q)
+        except Exception:  # noqa: not reachable or not in the upload
+            df = None
+        out = {}
+        for r in df.to_dict("records") if df is not None and "GP" in df.columns else ():
+            g, m = out.get(int(r["PLAYER_ID"]), (0, 0.0))
+            out[int(r["PLAYER_ID"])] = (g + int(_x(r, "GP")), m + _x(r, "MIN"))
+        return out
+
+    def season(self, name, params, df, src="mac"):
         """The season table with one row a player (NBA.com can list a traded player once per team) and the
-        possessions of the games each row covers."""
+        possessions of the games each row covers. `src`: whose copy it is, "mac" or "mirror"."""
         fam = family(name, params)
         gpc = next((c for c in ("GP", "G") if c in df.columns), None)
+        if fam in COUNTED_IN and gpc and len(df):
+            played = self.played(fam, params, src)
+            if not played:
+                self.uncounted.append(" ".join(fam))
+            df = self.every_game(fam, df, gpc, played)
         if fam is None or fam[0] not in ("track", "misc", "hustle") or gpc is None or not len(df):
             return df
         recs, seen = [], {}
@@ -212,8 +255,25 @@ class Windows:
                 seen[pid] = len(recs)
                 recs.append(r)
         for r in recs:
-            self.stamp(r, self.season_run(int(r["PLAYER_ID"]), int(_x(r, gpc)), _x(r, "MIN") if fam[0] != "hustle" else 0))
+            self.stamp(r, self.season_run(int(r["PLAYER_ID"]), int(_x(r, gpc)), _x(r, "MIN")))
         return pd.DataFrame(recs)
+
+    @staticmethod
+    def every_game(fam, df, gpc, played):
+        """`df` with the games he played for GP, and their minutes for MIN, where its own count is the shorter one
+        (COUNTED_IN). A man the other table does not have gets no GP: his games are not known, and his whole season's
+        possessions, which the engine then divides by, are nearer than the first few games'."""
+        idc = "CLOSE_DEF_PERSON_ID" if fam[0] == "defend" else "PLAYER_ID"
+        recs = df.to_dict("records")
+        for r in recs:
+            g, m = played.get(int(r[idc]), (None, None))
+            if g is None:
+                r[gpc] = None
+            elif g >= _x(r, gpc):
+                r[gpc] = g
+                if "MIN" in r:
+                    r["MIN"] = m
+        return pd.DataFrame(recs, columns=list(df.columns))
 
     def season_run(self, pid, gp, mins):
         """The games a season row covers: his first `gp`. One short, the game NBA.com's table does not have yet can be
@@ -275,10 +335,25 @@ class Windows:
 
     def _sources(self, name, params, n):
         """(his season rows, [the NBA's rows for this window, then for the others]), {} for a table there is none of"""
+        fam = family(name, params)
         key = "last_n_games" if name in ("LeagueDashPtStats", "LeagueDashPlayerStats") else "last_n_games_nullable"
         base = whole_season(params)
-        return (self._table(self.answer, name, base) or {},
-                [self._table(self.mac, name, {**base, key: k}) or {} for k in (n, *[w for w in WINDOWS if w != n])])
+        nba = {k: self._table(self.mac, name, {**base, key: k}) or {} for k in (n, *[w for w in WINDOWS if w != n])}
+        if fam in COUNTED_IN:
+            for k, t in nba.items():
+                self._window_games(t, k, self.played(fam, params, n=k) if fam[0] == "defend" else {})
+        return self._table(self.answer, name, base) or {}, list(nba.values())
+
+    @staticmethod
+    def _window_games(table, k, played):
+        """B258: the games a row of the NBA's last-k table really covers, where its own GP leaves games out. Its own GP
+        stands when it is k: nobody has more than k of his team's last k. Else the Misc table's, for defended shots.
+        Never the Possessions table's for Rebounding: NBA.com's camera windows can be a day apart (Dec 21 2026: Drives
+        through the 20th, Possessions through the 19th), and nothing in the row would show it. Else not known."""
+        for pid, r in table.items():
+            g = played.get(pid, (None, None))[0]
+            if _x(r, "GP") != k:
+                r["GP"] = g if g is not None and g >= _x(r, "GP") else None
 
     def window(self, name, params):
         """The table for a windowed request, or None when there is nothing to build it from."""
@@ -301,7 +376,7 @@ class Windows:
                     rows.append({idc: pid})
                 continue
             rows.append(r)
-            want = min(n, int(_x(s[pid], "GP"))) if pid in s else n
+            want = min(n, int(_x(s[pid], "GP")) or n) if pid in s else n
             if int(_x(r, "GP")) != want:
                 self.off.append(f"{name} last {n}, player {pid}: a row of {int(_x(r, 'GP'))} games for a window of {want}")
         self.used[(" ".join(str(x) for x in fam if x), n)] = dict(used)
@@ -314,7 +389,7 @@ class Windows:
             if src is None:
                 return "blank", None
             return ("season", s.get(pid)) if src == -1 else ("nba", nba[src].get(pid))
-        if pid in s and _x(s[pid], "GP") <= n:
+        if pid in s and 0 < _x(s[pid], "GP") <= n:
             return "season", dict(s[pid])
         for t in nba:
             r = t.get(pid)
@@ -365,6 +440,33 @@ class Windows:
         return f"tracking windows, player-tables by source ({self.note}): " + "; ".join(out)
 
 
+# stats per 75 whose season count comes from an NBA tracking or hustle table (see `same_games`)
+SAME_GAMES = ("creb75", "rebch75", "rebdef75", "rimc75", "pass75", "drv", "potast", "defl", "cont75", "lbr75", "scrast75")
+SHORT = 0.10            # how far under the league's usual share of the touches' possessions a man may be
+MAX_SHORT = 0.02        # and how many of the regulars may be (B258: 81 of 361 on Dec 22 2026)
+
+
+def same_games(cells_by_man):
+    """B258: the possessions behind a season rate per 75 are those of the games he played, the ones behind touches per
+    75. Read against the league's median share, so a table that is a few days behind for everybody is not a fault: a
+    table that leaves out some men's games is. `cells_by_man`: [(name, {stat: {window: (value, possessions)}})]."""
+    out = []
+    for k in SAME_GAMES:
+        x = []
+        for name, cells in cells_by_man:
+            a, t = (cells.get(k) or {}).get("season"), (cells.get("tch75") or {}).get("season")
+            if a and t and a[1] and (t[1] or 0) >= 300:
+                x.append((a[1] / t[1], name))
+        if len(x) < MIN_N:
+            continue
+        mid = sorted(x)[len(x) // 2][0]
+        off = sorted(v for v in x if v[0] < mid - SHORT)
+        if len(off) > MAX_SHORT * len(x):
+            out.append(f"{k}: {len(off)} of {len(x)} players' season rate is over too few possessions for the games they "
+                       f"played, e.g. {', '.join(f'{n} {100 * v:.0f}%' for v, n in off[:3])} of those behind his touches")
+    return out
+
+
 # ------------------------------------------------------------------ the gate over the files a run wrote
 MIN_N = 25              # players a comparison needs before it speaks
 RATIO = (0.7, 1.43)     # a regular's last-10 touches per 75 over his season's (Dec 2026: 48 of 270 outside, 0 of 275 fixed)
@@ -375,10 +477,11 @@ def check(savant_doc, ext_doc, season):
     """The published files, read back. 1: a man with N games or fewer has his season in the window, for every windowed
     stat. 2: touches, passes and rebound chances per 75 in the last ten stand near the season's for nearly everyone
     (drives and potential assists swing too much to say). 3: the possessions behind them are those of his box score's
-    last ten, give or take the days the Mac's copy is behind."""
+    last ten, give or take the days the Mac's copy is behind. 4: same_games, for the season's own rates."""
     out, ps = [], savant_doc["data"][season]["players"]
     keys = (ext_doc or {}).get("keys") or []
     ext = (ext_doc or {}).get("players") or {}
+    men = []
     bad, rate, shifted = defaultdict(lambda: defaultdict(list)), defaultdict(lambda: [0, 0]), defaultdict(lambda: [0, 0])
     for p in ps:
         m = p.get("m") or {}
@@ -391,6 +494,7 @@ def check(savant_doc, ext_doc, season):
             for k, c in zip(keys, row or []):
                 if c:
                     cells.setdefault(k, {})[w] = (c[0], c[1])
+        men.append((p["name"], cells))
         for n in WINDOWS:
             for k, c in cells.items():
                 if gp <= n and len(c) > 1 and c.get(f"l{n}") != c.get("season"):
@@ -413,4 +517,4 @@ def check(savant_doc, ext_doc, season):
     for k, (n, off) in shifted.items():
         if n >= MIN_N and off > 0.05 * n:
             out.append(f"{k}: {off} of {n} regulars' last-10 possessions are not those of their last ten games")
-    return out
+    return out + same_games(men)
