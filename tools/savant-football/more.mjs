@@ -477,6 +477,7 @@ test('every career on file is the page\'s career row: every stat, every career p
       }
       assert.deepEqual(r.rec || [0, 0, 0], c.rec, `${r.name}: record`)
       assert.deepEqual((r.rings || []).map(String), c.rings, `${r.name}: rings`)
+      assert.deepEqual(r.teams, c.teams, `${r.name}: every club he played for (B274)`)
       assert.deepEqual((r.acc || []).map((a) => [a.s, a.led, a.top]), c.acc.map((a) => [a.s, a.led, a.top]), `${r.name}: NFL leader finishes`)
       const arc = JSON.parse(JSON.stringify(page.arc(r.id)))
       assert.deepEqual(r.arc.map(([s, sc]) => [String(s), sc == null ? null : Math.round(sc)]), arc.pts.map((p) => [p.season, p.score == null ? null : Math.round(Math.round(p.score * 10) / 10)]), `${r.name}: career arc`)

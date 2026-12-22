@@ -848,7 +848,8 @@ export function buildFootballApi({ data, current = null, html, through = null, c
         if (pp.indexOf('Won Super Bowl') === 0) rings.push(s)
         else if (pp === 'Lost Super Bowl') sbLost.push(s)
         if (pp && pp !== 'Missed the playoffs') po++
-        if (r.team && !tseen[r.team]) { tseen[r.team] = 1; teams.push(r.team) }
+        // every club he played for that season, not only the one he finished it with (B274)
+        for (const t of r.tms && r.tms.length ? r.tms : [r.team]) if (t && !tseen[t]) { tseen[t] = 1; teams.push(t) }
       }
       Object.assign(out, { rec: [W, L, T], rings, sbLost, poyears: po, teams })
       const accm = {}
