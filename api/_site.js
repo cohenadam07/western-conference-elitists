@@ -864,6 +864,7 @@ const LEAGUE_ERROR = {
   'no-leagues': 'That account has no NBA leagues we can see.',
   'no-league': 'Could not read that league. If it is private, paste your roster instead.',
   empty: 'That league came back with no rosters yet.',
+  'no-players': 'Could not reach that platform’s player list just now. Try again in a minute, or paste your roster.',
   'bad-code': 'That does not look like a valid code.',
 }
 const PLATFORM = { sleeper: 'Sleeper', espn: 'ESPN', fantrax: 'Fantrax' }
