@@ -24,6 +24,7 @@ from metrics import (METRICS, POS_PANELS, POS_LABEL, GROUP_LABEL, HEADLINE, WEAK
                      QUALIFY, QUALIFY_FALLBACK, TIER_SINCE, DENOMS, DENOM_CORE)
 from teams import TEAMS, ERA, CANON, canon
 from seasons import seasons as season_list_from_env
+import award
 import extras as E
 import roles_agg
 from play_callers import NAME_FIXES
@@ -1014,7 +1015,9 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
         py_ = num(r.get('passing_yards'), 0) or 0
         ptd = num(r.get('passing_tds'), 0) or 0
         pint = num(r.get('passing_interceptions'), 0) or 0
-        syl = num(r.get('sack_yards_lost'), 0) or 0
+        # the source writes the yards lost as a negative number (-281 is 281 yards lost), so
+        # taking it away as written gave them back (B264). The sign is dropped, not trusted.
+        syl = abs(num(r.get('sack_yards_lost'), 0) or 0)
         cmp_ = num(r.get('completions'), 0) or 0
         m['cmppct'] = cmp_ / att * 100.0
         m['ypa'] = py_ / att
@@ -1932,6 +1935,8 @@ def main():
                         for k, v in d.items() if v},
                 qualified=qualified,
             )
+            if 'anya' in m:
+                rec_out['awin'] = {'anya': rnd(award.anya_as_fitted(r), 4)}
             if gid in wteams:
                 rec_out['tms'] = wteams[gid]      # every team he appeared for, in order
             # Traded but not yet on the field for his new club: the stat table still has
@@ -2060,7 +2065,6 @@ def main():
 
     # Savant value: the one number the All-Savant Team is picked on. It needs every
     # position's whole pool, so it is stamped on after the last player is built.
-    import award
     print('Savant value on', award.stamp(out), 'player-seasons', flush=True)
 
     # Career awards, if awards.py has been run. They are career-level and keyed by player

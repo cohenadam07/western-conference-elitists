@@ -6,13 +6,17 @@ at the end read the files the site ships.
 import glob
 import json
 import os
+import shutil
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(1, os.path.join(HERE, '..', 'dataroom'))
 PUBLIC = os.path.join(HERE, '..', '..', 'public')
 
 
@@ -82,6 +86,33 @@ class PlayoffRate(unittest.TestCase):
         import coaches as C
         c = C.career_of([season(2026, g=14)], 2026)
         self.assertEqual((c['po'], c['po_n'], c['porate']), (0, 0, None))
+
+
+def card(pos, y=2025, qb=None, rush=None, rec=None, **row):
+    """One player's season through the season card's own function."""
+    import build as B
+    r = dict(player_id='x', games=17, **row)
+    return B.build_player(r, pos, {}, {}, {}, {}, {}, {}, qb, rush, rec, None, None, {}, None, 17,
+                          lambda y, dist: 0.7, y)
+
+
+class AdjustedNetYards(unittest.TestCase):
+    """B264: the source writes yards lost to sacks as a negative number, and they were added."""
+    LINE = dict(attempts=500, completions=330, passing_yards=4000, passing_tds=30, passing_interceptions=10,
+                sacks_suffered=40, sack_yards_lost=-280)
+
+    def test_sack_yards_are_taken_away(self):
+        m, _ = card('QB', **self.LINE)
+        self.assertAlmostEqual(m['anya'], (4000 + 600 - 450 - 280) / 540, places=3)
+        m, _ = card('QB', **dict(self.LINE, sack_yards_lost=280))      # if the source ever drops the sign
+        self.assertAlmostEqual(m['anya'], (4000 + 600 - 450 - 280) / 540, places=3)
+
+    def test_the_award_keeps_the_input_its_weights_were_fitted_on(self):
+        import award as A
+        self.assertAlmostEqual(A.anya_as_fitted(self.LINE), (4000 + 600 - 450 + 280) / 540)
+        p = dict(pos='QB', m=dict(anya=7.2, cpoe=1.0), awin=dict(anya=8.2))
+        self.assertEqual(A.as_fitted(p)['m'], dict(anya=8.2, cpoe=1.0))
+        self.assertEqual(p['m']['anya'], 7.2)                            # the card's own number is left alone
 
 
 if __name__ == '__main__':
