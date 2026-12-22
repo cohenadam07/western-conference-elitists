@@ -119,11 +119,54 @@ test('the front page board says what the coach pages say, and its follows-the-co
   assert.ok(dotted > 60, `only ${dotted} stats with a level`)
 })
 
+// 1.2.0's rotation and timeout habits, counted again from the published tables with none of habits.py's code. Skipped
+// while the published data is still from before them.
+const HABITS = ['fives_g', 'q2_starters', 'q4_starters', 'late_swaps', 'run_answer']
+const since = (v) => index.meta.version.split('.').reduce((s, n) => s * 100 + +n, 0) >= v
+test('the rotation and timeout habits recount from the Data Room tables, every coach and season', { skip: !since(10200) && `data is ${index.meta.version}` }, () => {
+  const rowsOf = (name, season) => { const d = readJson(gz(path.join(BCS, 'data', name, `${season}.json`))); return d.rows.map((r) => Object.fromEntries(d.columns.map((c, i) => [c, r[i]]))) }
+  const group = (a, f) => { const m = new Map(); for (const x of a) { const k = f(x); m.has(k) ? m.get(k).push(x) : m.set(k, [x]) } return m }
+  const has = (f, ids) => ids.filter((p) => f.includes(p)).length
+  let n = 0
+  for (const season of [...new Set(Object.values(pages).flatMap((p) => p.seasons.map((s) => s.season)))].filter((s) => s >= '2002-03').sort()) {
+    const stints = group(rowsOf('stints', season), (s) => s.gid)
+    const runs = group(rowsOf('decisions', season).filter((d) => d.kind === 'run_against' && +d.b > 7), (d) => `${d.gid} ${d.team}`)
+    const tally = new Map()
+    const add = (who, key, v) => { const k = `${who} ${key}`, t = tally.get(k) || [0, 0]; tally.set(k, [t[0] + v, t[1] + 1]) }
+    for (const g of rowsOf('games', season)) {
+      if (g.type !== 'RS') continue
+      const who = `${g.team} ${g.coach}`
+      for (const r of runs.get(`${g.gid} ${g.team}`) || []) add(who, 'run_answer', r.c ? 100 : 0)
+      const all = (stints.get(g.gid) || []).filter((s) => s.start > s.end && new Set(s.home === g.team ? s.home5 : s.away5).size === 5)   // on the floor for some time, five different men (B146: 32 stints of 2004-05 name one twice)
+      if (!g.stints_ok || !all.length) continue
+      const fives = all.map((s) => (s.home === g.team ? s.home5 : s.away5))
+      const five0 = fives[0]
+      add(who, 'fives_g', new Set(fives.map((f) => [...f].sort((a, b) => a - b).join())).size)
+      for (const [q, key] of [[2, 'q2_starters'], [4, 'q4_starters']]) { const i = all.findIndex((s) => s.period === q); if (i >= 0) add(who, key, has(fives[i], five0)) }
+      let close = false, swaps = 0
+      all.forEach((s, i) => {
+        if (s.period !== 4 || Math.abs(s.margin_home_start) > 8) return
+        if (s.end < 180) close = true
+        if (s.start <= 180 && all[i - 1]?.period === 4 && has(fives[i], fives[i - 1]) < 5) swaps++
+      })
+      if (close) add(who, 'late_swaps', swaps)
+    }
+    for (const [id, p] of Object.entries(pages)) for (const s of p.seasons) if (s.season === season) for (const key of HABITS) {
+      const t = tally.get(`${s.team} ${id} ${key}`), got = s.values[key]
+      if (!t) { assert.equal(got, undefined, `${id} ${season} ${key}: a value with no games`); continue }
+      assert.ok(got && got[1] === t[1] && Math.abs(got[0] - t[0] / t[1]) < 0.0002, `${id} ${season} ${s.team} ${key}: page ${got}, tables ${t[0] / t[1]} over ${t[1]}`)
+      n++
+    }
+  }
+  assert.ok(n > 4000, `only ${n} values recounted`)
+})
+
 test('every stat is on a card of its own subject, or on Every number', () => {
   const page = readFileSync(path.join(PUB, 'basketball-coaching-savant.html'), 'utf8')
   const at = page.indexOf('const ROWS = {'), listed = page.slice(at, page.indexOf('};', at)).match(/'[a-z0-9_]+'/g).map((k) => k.slice(1, -1))
   assert.equal(new Set(listed).size, listed.length, 'a stat is on two cards')
-  for (const k of listed) assert.ok(stats.get(k), `${k} is not in the registry`)
+  // the page may be a refresh ahead of the data: until 1.2.0's data is published its five habits, and nothing else, may be missing
+  for (const k of listed) assert.ok(stats.get(k) || (!since(10200) && HABITS.includes(k)), `${k} is not in the registry`)
   assert.match(page, /all: sr => panels\(\.\.\.IDX\.groups\.map/)
 })
 

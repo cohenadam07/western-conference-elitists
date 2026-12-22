@@ -31,7 +31,8 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const CB = path.join(ROOT, 'public', 'cbcs')
+// CBCS_CHECK_PUBLIC checks files built somewhere else, before they are published
+const CB = path.join(process.env.CBCS_CHECK_PUBLIC || path.join(ROOT, 'public'), 'cbcs')
 const readGz = (p) => JSON.parse(gunzipSync(readFileSync(p)).toString('utf8'))
 const J = (rel) => readGz(path.join(CB, rel + '.gz'))
 
@@ -158,7 +159,53 @@ test('every stat is on a card of its own subject, or on Every number', () => {
   const page = readFileSync(path.join(ROOT, 'public', 'college-basketball-coaching-savant.html'), 'utf8')
   const at = page.indexOf('const ROWS = {'), listed = page.slice(at, page.indexOf('};', at)).match(/'[a-z0-9_]+'/g).map((k) => k.slice(1, -1))
   assert.equal(new Set(listed).size, listed.length, 'a stat is on two cards')
-  for (const k of listed) assert.ok(stats.get(k), `${k} is not in the registry`)
+  // the page may be a refresh ahead of the data: until 1.2.0's data is published its three habits, and nothing else, may be missing
+  for (const k of listed) assert.ok(stats.get(k) || (!since(10200) && HABITS.includes(k)), `${k} is not in the registry`)
+})
+
+// 1.2.0's rotation habits, counted again from the published stints with none of habits.py's code
+const HABITS = ['fives_g', 'h2_starters', 'late_swaps']
+const since = (v) => index.meta.version.split('.').reduce((s, n) => s * 100 + +n, 0) >= v
+test('the rotation habits recount from the Data Room stints, every coach and season', { skip: !since(10200) && `data is ${index.meta.version}` }, () => {
+  let n = 0
+  for (const season of seasons) {
+    const d = table('stints', season)
+    const tally = new Map()
+    if (d) {
+      const at = Object.fromEntries(d.cols.map((c, i) => [c, i])), games = new Map()
+      for (const r of d.rows) if (r[at.coach]) { const k = `${r[at.gid]} ${r[at.team]} ${r[at.coach]}`; games.has(k) ? games.get(k).push(r) : games.set(k, [r]) }
+      const add = (who, key, v) => { const k = `${who} ${key}`, t = tally.get(k) || [0, 0]; tally.set(k, [t[0] + v, t[1] + 1]) }
+      for (const [k, rows] of games) {
+        const who = k.slice(k.indexOf(' ') + 1), fives = new Set()
+        let us = 0, them = 0, first = null, before = null, half = null, close = false, swaps = 0
+        for (const r of rows) {
+          const lead = us - them, five = r[at.five]
+          us += r[at.pts]; them += r[at.opp_pts]
+          if (r[at.start] <= r[at.end] || new Set(five).size !== 5) continue          // on the floor for some time
+          first ??= five
+          fives.add([...five].sort().join())
+          if (r[at.period] === 2) {
+            half ??= five.filter((p) => first.includes(p)).length
+            if (Math.abs(lead) <= 8) {
+              if (r[at.end] < 180) close = true
+              if (r[at.start] <= 180 && before && five.some((p) => !before.includes(p))) swaps++
+            }
+            before = five
+          }
+        }
+        if (first) add(who, 'fives_g', fives.size)
+        if (half != null) add(who, 'h2_starters', half)
+        if (close) add(who, 'late_swaps', swaps)
+      }
+    }
+    for (const [id, p] of Object.entries(pages)) for (const s of p.seasons) if (s.season === season) for (const key of HABITS) {
+      const t = tally.get(`${s.team} ${id} ${key}`), got = s.values?.[key]
+      if (!t) { assert.equal(got, undefined, `${id} ${season} ${key}: a value with no games`); continue }
+      assert.ok(got && got[1] === t[1] && Math.abs(got[0] - t[0] / t[1]) < 0.0002, `${id} ${season} ${s.team} ${key}: page ${got}, stints ${t[0] / t[1]} over ${t[1]}`)
+      n++
+    }
+  }
+  assert.ok(n > 3000, `only ${n} values recounted`)
 })
 
 test('a season with no NCAA Tournament field gives nobody a tournament rate', { skip: index.meta.version === '1.0.2' && 'files built before 1.1.0' }, () => {

@@ -38,6 +38,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 
 import archive as A  # noqa: E402
 import board as BD  # noqa: E402
+import habits as HB  # noqa: E402
 import config as CF  # noqa: E402
 import context as CX  # noqa: E402
 import cts as CT  # noqa: E402
@@ -51,7 +52,7 @@ import units as UN  # noqa: E402
 import coach_tree_nba as TREE  # noqa: E402
 import savant_config as SC  # noqa: E402
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 OUT = os.environ.get("BCS_OUT") or os.path.expanduser("~/Basketball-Savant/out/bcs")
 PUBLIC = os.path.join(HERE, "..", "..", "..", "public")
 MD.AGING = SC.AGING
@@ -577,6 +578,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
     for season, b in bundles.items():
         lgc = MD.league_context(list(b["cts"].values()))
         b["lgc"] = lgc
+        habits = HB.season([os.path.join(out, "data"), os.path.join(public, "bcs", "data")], season) if season >= HB.FIRST else {}
         for (team, coach), c in b["cts"].items():
             R, E = c["results"], c.get("expect") or {}
             g = R["g"]
@@ -606,6 +608,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
                     mins = sum(x["min"] for x in used) or 1.0
                     c.setdefault("rotation", {})["left_table"] = round(sum(x["min"] * (best - x["proj"]) for x in used) / mins, 2)
             vals = MD.season_values(c, lgc)
+            vals.update(habits.get((team, coach), {}))
             values[(season, team, coach)] = vals
             games_of[(season, team, coach)] = g
             cts_index[(season, team, coach)] = c

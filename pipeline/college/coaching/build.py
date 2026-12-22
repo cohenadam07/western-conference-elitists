@@ -53,12 +53,13 @@ import games as GM  # noqa: E402
 import modules as MD  # noqa: E402
 import registry as RG  # noqa: E402
 import board as BD  # noqa: E402
+import habits as HB  # noqa: E402
 import changes as CH  # noqa: E402
 import rosters as RS  # noqa: E402
 import rotation as RT  # noqa: E402
 import units as UN  # noqa: E402
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 OUT = RS.OUT
 PUBLIC = os.path.join(HERE, "..", "..", "..", "public")
 CURRENT = "2026-27"
@@ -385,6 +386,7 @@ def pass_one(s, I):
         if apx and "exp" not in c:
             c["exp"] = dict(ap_pre=apx.get("pre"), ap_peak=apx.get("peak"), ap_final=apx.get("final"))
     ncaa_rate(B)
+    HB.add(B)
     rank_season(B)
     B["data"]["roster_moves"] = data_roster(s, I)
     return B
@@ -804,7 +806,8 @@ def load_bundle(s):
         follow_rows(b)
     drop_non_d1(b)
     b = drop_removed(b)
-    if ncaa_rate(b):            # a bundle built before a season without a field had no rate
+    stale = [ncaa_rate(b), HB.add(b)]    # built before a season without a field had no rate, or before the habits of 1.2.0
+    if any(stale):
         rank_season(b)
     return b
 
