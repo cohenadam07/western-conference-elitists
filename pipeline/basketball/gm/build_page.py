@@ -98,7 +98,7 @@ CHANGELOG = [
     ('1.2.0', '2026-12-22', 'Picks: a team\'s own first- and second-round picks in the next seven drafts now count in what a GM inherited, left behind and owns. Until now a pick counted only once it had been traded, so sending your own picks away cost nothing there and collecting other teams\' looked like a gain. Own picks are valued at what they were expected to bring on the day of the handover, in points and in titles: where the team finishes next, and whom it takes, are the next GM\'s doing. '
      'Picks that never conveyed leave their holder\'s books on draft day (some from as far back as 1989 still counted as owned), and so do the five firsts the league took from the Clippers on September 2, 2026. Nine trades from 2023 on had a right to swap picks booked as the whole pick; it is now a swap right, which carries no value yet. The June 2024 Brooklyn and Houston trade now ends with Dallas\'s and Phoenix\'s 2029 firsts in Houston. '
      'Draft grades: as it turned out, every pick is graded against what its slot usually produces. Drafts with a consensus board used to be graded against one man, the best still available, so one late star could sink a good pick (Serge Ibaka at No. 24 in 2008, -545 to +557; Anthony Bennett first in 2013, +0.5 to -955). Beside it, a new number: the pick against the average of the next five he could have taken. Grades at the time are unchanged, except both sides of the ten trades above. '
-     'What changes: GM Value Added moves by about 380 points on average. Gregg Popovich edges past Sam Presti at the top of both boards (blended, 14,945 to 14,745; it was 15,425 to 16,506). The biggest falls are for GMs who sent away their own picks: James Jones (Suns) -1,606 and Billy King (Nets) -1,535, with Leon Rose (Knicks) -1,139. The biggest rises: Kiki Vandeweghe (Nets) +1,071 and John Nash (Trail Blazers) +1,062.'),
+     'What changes: GM Value Added moves by about 380 points on average. Gregg Popovich edges past Sam Presti at the top of both boards (blended, 14,910 to 14,682; it was 15,425 to 16,506). The biggest falls in GM Value Added are for GMs who sent away their own picks: James Jones (Suns) -1,606 and Billy King (Nets) -1,535, then Pat Riley (Heat) -1,155 and Leon Rose (Knicks) -1,139. The biggest rises: Kiki Vandeweghe (Nets) +1,071 and John Nash (Trail Blazers) +1,062.'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
@@ -455,10 +455,11 @@ def value_to(aids, d, team):
     return sorted(out, reverse=True)
 
 
-def inherited_note(name, card):
+def inherited_note(name, card, own):
     """One sentence when what he took over drives his number: inherited is at least twice everything else in it combined
-    (his production and what he left). Names the players who made up most of it, up to three."""
-    inh, left, prod = card['inherited']['0.05'], card['left']['0.05'], card['produced_margin_adj']
+    (his production and what he left). Every GM takes over and leaves his team's own future picks, so they are out of
+    this test on both sides (own: their value on his first and last day). Names the players who made up most of it, up to three."""
+    inh, left, prod = card['inherited']['0.05'] - own['inherited'], card['left']['0.05'] - own['left'], card['produced_margin_adj']
     if inh < 1000 or inh < 2 * (abs(prod) + max(left, 0)):
         return None
     players = [x for x in card['inherited_list'] if x['kind'] == 'player' and x['value'] > 0]
@@ -594,15 +595,16 @@ def main():
             # the lists, on the day the value is taken (his first handover in, his last out) and on the headline's basis:
             # as it turned out for a finished tenure, projected for an active one
             fn = value_of if r['active'] else value_to
-            card['lists_on'] = {}
+            card['lists_on'], own = {}, {}
             for side in ('inherited', 'left'):              # the day most of it changed hands (a tie: the last)
                 ev = sorted(r['valued_on'][side], key=lambda x: (round(x[1], 2), x[0]))[-1:]
                 card[f'{side}_list'] = []
+                own[side] = sum(w_ * v for d_, w_ in r['valued_on'][side] for v, a in fn(H[(d_, r['team'])], d_, r['team']) if gm5.own_unmoved(a, d_))
                 for d_, w_ in ev:
                     card['lists_on'][side] = {'date': d_, 'share': w_, 'others': [x for x in r['valued_on'][side] if x[0] != d_]}
                     card[f'{side}_list'] = [dict(asset_ref(a), value=v, years_of_control=gm5.CM.contract(a, r['team'], d_)[0] if a.startswith('player:') else None)
-                                            for v, a in fn(H[(d_, r['team'])], d_, r['team'])[:14]]
-            card['inherited_note'] = inherited_note(name, card)
+                                            for v, a in fn(H[(d_, r['team'])], d_, r['team'])[:20]]
+            card['inherited_note'] = inherited_note(name, card, own)
             decs = [(d, w) for d, w in dec_by[pid] if d['team'] == r['team'] and r['start'] <= d['agreed'] <= end]
             big = sorted([x for x in decs if x[0]['type'] in ('trade', 'sign-and-trade', 'draft')], key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:6]
             card['big_moves'] = [{'id': did(d), 'date': d['agreed'], 'label': decision_label(d), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'turned_out_note': d.get('turned_out_note'), 'weight': w,
