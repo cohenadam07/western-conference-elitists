@@ -1,0 +1,24 @@
+{
+ "note": "League rulings that change a contract's terms after it was signed. voided_from: the first season struck from the player's contract. counts: what stays on the team's cap for the struck seasons (dead money, with no player under contract). Facts only, each with its sources.",
+ "rulings": [
+  {
+   "br_id": "trentga02",
+   "player": "Gary Trent Jr.",
+   "team": "MIL",
+   "ruled": "2026-12-19",
+   "voided_from": "2027-28",
+   "years": 1,
+   "total": 15200000,
+   "original": {"years": 4, "total": 64000000},
+   "counts": {"2027-28": 16400000, "2028-29": 16400000, "2029-30": 16000000},
+   "counts_source": {"source": "Basketball-Reference", "url": "https://www.basketball-reference.com/contracts/MIL.html", "listed": "2026-12-21"},
+   "counts_basis": "the original contract's salaries, which add up to its reported $64,000,000",
+   "no_trade": true,
+   "no_return": true,
+   "short": "The NBA ruled on Dec 19, 2026 that the Bucks got around the salary cap with his four-year, $64,000,000 contract, and cut it to this season. He is a free agent next summer. The three later seasons still count on Milwaukee's cap",
+   "dead_note": "the NBA struck these seasons from his contract on Dec 19, 2026: he isn't under contract, and they still count on Milwaukee's cap",
+   "url": "https://www.hoopsrumors.com/2026/12/bucks-found-guilty-of-salary-cap-circumvention.html",
+   "sources": ["https://www.hoopsrumors.com/2026/12/bucks-found-guilty-of-salary-cap-circumvention.html", "https://www.espn.com/nba/story/_/id/50832043/sources-nba-finds-bucks-guilty-salary-cap-circumvention"]
+  }
+ ]
+}
