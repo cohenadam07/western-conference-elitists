@@ -147,6 +147,43 @@ def _clock(s):
         return None
 
 
+def fix_clocks(plays):
+    """The clock of a quarter whose minutes the feed got wrong, from its MINUTE field. In EuroCup and Next Gen
+    2007-08 to 2014-15 only the seconds of MARKERTIME are right after the first quarter (a second quarter runs
+    11:00, 10:07, 10:55). MINUTE, the minute of the game, agrees with the clock on every play of a sound season:
+    10:45 in minute 13 is 7:45 left, and a whole minute opens its minute (9:00 is minute 2). A quarter is sound
+    unless some clock in it reads more time than a quarter has."""
+    wrong = {p["period"] for p in plays if p["clock"] is not None and p["clock"] > (600 if p["period"] <= 4 else 300)}
+    n = 0
+    for p in plays:
+        per, mins = p["period"], 10 if p["period"] <= 4 else 5
+        at = p["minute"] - (10 * (per - 1) if per <= 4 else 40 + 5 * (per - 5))       # 1 is the period's first minute
+        if per not in wrong or p["clock"] is None or not 1 <= at <= mins:
+            continue
+        p["clock"] = (mins - at) * 60 + (p["clock"] % 60 or 60)
+        n += 1
+    return n
+
+
+def fix_team_codes(plays, teams, players):
+    """A club the play-by-play calls by a code its own box does not have (Unicaja's juniors, 2008-09: JMA in the box,
+    JAM in the play-by-play, so seven games had no possessions). Only when one club of the two has no play at all,
+    there is exactly one code left over, and most of the men under it are in that club's box: some Next Gen games
+    carry another game's play-by-play altogether."""
+    seen = {p["team"] for p in plays if p["team"]}
+    gone, extra = [t for t in teams if t not in seen], seen - set(teams)
+    if len(gone) != 1 or len(extra) != 1:
+        return None
+    was = extra.pop()
+    men, box = {p["eid"] for p in plays if p["team"] == was and p["eid"]}, {r["eid"] for r in players if r["team"] == gone[0]}
+    if not men or len(men & box) < 0.8 * len(men):
+        return None
+    for p in plays:
+        if p["team"] == was:
+            p["team"] = gone[0]
+    return f"{was}->{gone[0]}"
+
+
 def _f(v):
     try:
         return float(v)
@@ -184,6 +221,37 @@ def code_reuse():
     return out
 
 
+SAME_PLAYER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "manual", "same_player.csv")
+
+
+@functools.lru_cache(maxsize=1)
+def same_player():
+    """{retired code: the code he is filed under} from manual/same_player.csv: one man the engine gave two person
+    codes. The list holds the feed's own codes and names only, never a birthdate. The kept code is the one his
+    newest games carry, so the season in progress keeps its ids."""
+    if not os.path.exists(SAME_PLAYER):
+        return {}
+    rows = [r for r in csv.DictReader(open(SAME_PLAYER, newline="")) if r["verdict"] == "same"]
+    out = {r["code"]: r["kept_code"] for r in rows}
+    chained = sorted(set(out) & set(out.values()))
+    if chained or len(out) != len(rows):
+        raise ValueError(f"same_player.csv: a code is listed twice, or both retired and kept: {chained}")
+    return out
+
+
+def _merge_codes(players, plays, gid):
+    """File each man under his kept code. Two codes for one man can never share a box score."""
+    same = same_player()
+    ids = [same.get(p["eid"], p["eid"]) for p in players]
+    twice = sorted({i for i, p in zip(ids, players) if ids.count(i) > 1 and p["eid"] in same})
+    if twice:
+        raise ValueError(f"{gid}: same_player.csv merges two men who both dressed for this game, under {twice}")
+    for p, i in zip(players, ids):
+        p["eid"] = i
+    for p in plays:
+        p["eid"] = same.get(p["eid"], p["eid"])
+
+
 def normalize(comp, code, gc, game_row, league, season_label):
     """The normalized game, or None when the box is missing. `game_row` is the games-list row."""
     b = http.read(game_path(comp, code, gc, "stats"))          # never fetches: pull.py does that
@@ -210,9 +278,15 @@ def normalize(comp, code, gc, game_row, league, season_label):
             per = (row.get("player") or {}).get("person") or {}
             st = row.get("stats") or {}
             secs = _f(st.get("timePlayed"))
+            # a line with no minutes is a man who sat, unless the box itself has him doing something. A lone foul
+            # is not enough: a bench technical is booked to the player.
+            played = any(_f(st.get(k)) for k in ("points", "fieldGoalsAttempted2", "fieldGoalsAttempted3", "freeThrowsAttempted",
+                                                 "totalRebounds", "assistances", "steals", "turnovers", "blocksFavour",
+                                                 "blocksAgainst", "foulsReceived"))
             players.append({
                 "eid": str(per.get("code")).strip(), "name": per.get("name"), "team": tc,
                 "starter": bool(st.get("startFive")), "dnp": secs <= 0,
+                "no_minutes": secs <= 0 and played,
                 "jersey": (row.get("player") or {}).get("dorsal") or st.get("dorsal"),
                 "min": secs / 60.0, "pts": _f(st.get("points")),
                 "fgm": _f(st.get("fieldGoalsMade2")) + _f(st.get("fieldGoalsMade3")),
@@ -282,6 +356,7 @@ def normalize(comp, code, gc, game_row, league, season_label):
                     "sc": _flag(sh.get("SECOND_CHANCE")) if sh else None,
                     "pot": _flag(sh.get("POINTS_OFF_TURNOVER")) if sh else None,
                     "in_shotfile": sh is not None})
+    clocks, team_code = fix_clocks(plays), fix_team_codes(plays, (home, away), players)
     # The engine sometimes keeps two person codes for one man: the box under one, the play-by-play
     # under the other (EuroCup 2026-27 game 79: Gary Browne, box 009911, play-by-play 015182). A
     # play-by-play id missing from the box is mapped to the box row with the same team, jersey and
@@ -316,6 +391,7 @@ def normalize(comp, code, gc, game_row, league, season_label):
         for pl in plays:
             if pl["eid"] == i:
                 pl["eid"] = nid
+    _merge_codes(players, plays, f"{code}_{gc}")
     ph = game_row.get("phaseType") or {}
     return {"gid": f"{code}_{gc}", "id_remaps": remap, "league": league, "season": season_label, "source_season": code,
             "comp": comp, "gamecode": gc, "date": (game_row.get("utcDate") or game_row.get("date") or "")[:10],
@@ -324,5 +400,5 @@ def normalize(comp, code, gc, game_row, league, season_label):
                      "phase_name": ph.get("name"), "round": game_row.get("round"),
                      "group": ((game_row.get("group") or {}).get("rawName") or "").strip(),
                      "venue": (game_row.get("venue") or {}).get("code"), "attendance": game_row.get("audience")},
-            "team_box": team_reb, "players": players, "plays": plays,
+            "team_box": team_reb, "players": players, "plays": plays, "clocks_from_minute": clocks, "team_code": team_code,
             "shot_rows": len(shots), "unknown_kinds": unknown, "source": "euroleague"}

@@ -131,7 +131,7 @@ const posPool = (pools, pos) => {
 }
 function readPlayerSeasons(season) {
   const columns = ['league', 'player_id', 'player', 'team', 'teams', 'pos', 'listed_pos', 'nat', 'nat_name', 'age', 'height_cm', 'weight_kg', 'minor',
-    'gp', 'gs', 'min', 'poss', 'qualified', 'pos_pool', 'pos_pool_n', 'pos_pool_widened', 'nba_player_id', 'cbb_player_id', 'draft_id', 'tier', 'adjust_method']
+    'gp', 'gs', 'min', 'min_no_garbage', 'poss', 'qualified', 'pos_pool', 'pos_pool_n', 'pos_pool_widened', 'nba_player_id', 'cbb_player_id', 'draft_id', 'tier', 'adjust_method']
   const rows = []
   let through = null
   for (const { L, row } of leagueSeasons(season, 'players')) {
@@ -140,7 +140,7 @@ function readPlayerSeasons(season) {
       const pool = posPool(d.pools, p.pos)
       const ln = p.links || {}
       rows.push([L.key, p.id, p.name ?? null, p.team ?? null, Array.isArray(p.teams) ? p.teams : null, p.pos ?? null, p.listed ?? null, p.nat ?? null, p.nat_name ?? null,
-        num(p.age), num(p.ht), num(p.wt), !!p.minor, num(p.gp), num(p.gs), num(p.min), num(p.poss), p.q === true,
+        num(p.age), num(p.ht), num(p.wt), !!p.minor, num(p.gp), num(p.gs), num(p.min_all ?? p.min), num(p.min), num(p.poss), p.q === true,
         pool.label, pool.n, pool.widened, ln.nba == null ? null : String(ln.nba), ln.cbb == null ? null : String(ln.cbb), ln.draft ?? null, d.tier ?? null, d.adjust_method ?? null])
     }
     through = newer(through, day(row.through))
@@ -287,14 +287,14 @@ function dictionaries() {
       ...common,
       opponent: def('Opponent club code.', 'code', BOX),
       home: def('His team was at home.', 'flag', BOX),
-      min: def('Minutes played.', 'minutes', BOX),
+      min: def('Minutes played.', 'minutes', BOX, 'Null where the box has him playing with no minutes and the play-by-play cannot say how long.'),
       pts: def('Points.', 'count', BOX), reb: def('Rebounds.', 'count', BOX), ast: def('Assists.', 'count', BOX, 'FIBA also credits an assist on a foul that leads to made free throws; the box counts those as the league does.'),
       stl: def('Steals.', 'count', BOX), blk: def('Blocks.', 'count', BOX), tov: def('Turnovers.', 'count', BOX),
       fgm: def('Field goals made.', 'count', BOX), fga: def('Field goals attempted.', 'count', BOX),
       fg3m: def('Threes made.', 'count', BOX), fg3a: def('Threes attempted.', 'count', BOX),
       ftm: def('Free throws made.', 'count', BOX), fta: def('Free throws attempted.', 'count', BOX),
       pf: def('Personal fouls, technical and unsportsmanlike variants included (as the official box counts them).', 'count', BOX),
-      poss: def('His team\'s offensive possessions while he was on the floor.', 'possessions', PBP, 'Counted from the play-by-play\'s substitutions where it exists; estimated from the box before that (and in a game whose play-by-play failed its gate).'),
+      poss: def('His team\'s offensive possessions while he was on the floor.', 'possessions', PBP, 'Counted from the play-by-play\'s substitutions where it exists; estimated from the box before that, and in a game whose play-by-play cannot be cut into possessions (more than 10% off the box formula).'),
       plus_minus: def('Point margin while he was on the floor.', 'points', PBP, 'Null or unreliable where the play-by-play is missing.'),
       pir: def('The competition\'s own Performance Index Rating for the game, computed by WCE from the box (it matches the league\'s on every 2026-27 player-game).', 'index points', BOX),
     },
@@ -307,7 +307,8 @@ function dictionaries() {
       age: def('Age on Feb 1 of the season\'s second calendar year, from the birthdate the league publishes (the birthdate itself is never here).', 'years', BOX, 'Null where no birthdate is known or the published one is impossible for the competition (placeholder dates are withheld, not shown).'),
       height_cm: def('Listed height.', 'cm', BOX), weight_kg: def('Listed weight.', 'kg', BOX, 'Often missing.'),
       minor: def('Under 18 (or, in a youth competition, no birthdate known): the page shows no photo.', 'flag', BOX),
-      gp: def('Games played.', 'count', BOX), gs: def('Games started.', 'count', BOX), min: def('Minutes played.', 'minutes', BOX),
+      gp: def('Games played.', 'count', BOX), gs: def('Games started.', 'count', BOX), min: def('Minutes played, garbage time and all, as the box has them.', 'minutes', BOX, 'Over the games whose minutes are known; null when none are.'),
+      min_no_garbage: def('Minutes with garbage time out: goes with poss, for per-40 rates (value x poss / min_no_garbage x 40).', 'minutes', BOX, 'Equal to min in seasons without play-by-play, where garbage time cannot be told.'),
       poss: def('Offensive possessions on the floor, garbage time out: the sample behind per-possession stats.', 'possessions', BOX, 'Estimated from the box in seasons without play-by-play.'),
       pos_pool: def('The pool his position percentiles (intl.player_stats.pct_pos) are against, in words, e.g. "vs EuroLeague guards, schedule-adjusted, 2026-27". Pools never mix leagues or seasons.', 'text', BOX),
       pos_pool_n: def('Qualified players in that pool.', 'count', BOX),
@@ -383,7 +384,7 @@ const T = (dbl, int = []) => Object.fromEntries([...dbl.map((c) => [c, 'DOUBLE']
 const TYPES = {
   'intl.games': T([], ['home_pts', 'away_pts']),
   'intl.player_games': T(['min', 'poss', 'plus_minus', 'pir'], ['pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'pf']),
-  'intl.player_seasons': T(['age', 'height_cm', 'weight_kg', 'min', 'poss'], ['gp', 'gs', 'pos_pool_n']),
+  'intl.player_seasons': T(['age', 'height_cm', 'weight_kg', 'min', 'min_no_garbage', 'poss'], ['gp', 'gs', 'pos_pool_n']),
   'intl.player_stats': T(['raw', 'adjusted', 'with_garbage', 'sample', 'settle_k', 'likely', 'pct_pos', 'pct_pos_raw', 'pct_all', 'pct_age']),
   'intl.units': T(['poss', 'opp_poss', 'min', 'ortg', 'drtg', 'net', 'net_luck_adj', 'net_est', 'k'], ['size', 'gp']),
   'intl.movers': T(['gp', 'min', 'mpg', 'poss', ...MOVER_STATS]),

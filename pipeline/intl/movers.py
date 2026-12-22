@@ -95,7 +95,7 @@ def build(all_out=None, log=print):
         ix = {k: i for i, k in enumerate(keys)}
         for p in out["players"]:
             names[p["id"]] = p["name"]
-            intl[p["id"]][lg].append({"season": lbl, "team": p["team"], "gp": p["gp"], "min": p["min"], "poss": p["poss"],
+            intl[p["id"]][lg].append({"season": lbl, "team": p["team"], "gp": p["gp"], "min": p["min_all"] if p.get("min_all") is not None else p["min"], "poss": p["poss"],
                                      **{k: p["raw"][ix[k]] for k in INTL_KEYS if k in ix}})
     nba = nba_side({str(v["nba"]) for v in links.values() if v.get("nba")})
     cbb = cbb_side({str(v["cbb"]) for v in links.values() if v.get("cbb")})
