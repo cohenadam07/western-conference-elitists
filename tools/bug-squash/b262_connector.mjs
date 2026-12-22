@@ -84,3 +84,31 @@ test('B263: both sides of the join say how they write an old team', async () => 
   const g = MORE(() => 0)['nba.games'].dictionary
   for (const c of ['home', 'away']) assert.match(g[c].caveat, /BKN.*season and game_id/, c)
 })
+
+test('B322: play types say which games they cover', async () => {
+  const r = await call('nba_player_splits', { player: String(MURRAY.id), season: LIVE, view: 'play_types' })
+  const say = 'Play types cover his 9 games with NOP; the NBA has not added his 6 PHX games yet.'
+  assert.ok(!r.error, r.text)
+  assert.equal(r.s.notes[0], say)
+  assert.ok(r.text.includes(say))
+  const other = await call('nba_player_splits', { player: '203999', season: LIVE, view: 'play_types' })
+  assert.doesNotMatch(other.text, /Play types cover/)
+})
+
+test('B322: the card and the connector say it in the same words', async () => {
+  const page = readFileSync(path.join(PUB, 'basketball-savant.html'), 'utf8').match(/\nfunction ptGamesNote\([\s\S]*?\n}\n/)
+  const { playTypeGames } = await import('../../api/_basketball-lists.js')
+  const cases = [[['NOP', 9, 9], ['PHX', 0, 6]], [['MEM', 12, 20]], [['LAC', 24, 24], ['DEN', 0, 1]], [['A', 0, 1], ['B', 9, 12], ['C', 0, 1]], [['A', 0, 9]]]
+  if (page) { const f = new Function(`${page[0]} return ptGamesNote`)(); for (const g of cases) assert.equal(playTypeGames(g, 3) || '', f(g, 3)) }
+  assert.equal(playTypeGames(cases[1], 3), 'Play types cover 12 of his 20 games; the NBA has not added the rest yet.')
+})
+
+test('B323: the season in progress is not built yet; an older season keeps its reason', async () => {
+  for (const view of ['months', 'shots']) {
+    const r = await call('nba_player_splits', { player: '203999', season: LIVE, view })
+    assert.ok(r.error)
+    assert.match(r.text, new RegExp(`are not built yet for ${LIVE}, the season in progress`))
+  }
+  const old = await call('nba_player_splits', { player: '2544', season: '2008-09', view: 'months' })
+  assert.match(old.text, /The splits on file start in 2011-12/)
+})
