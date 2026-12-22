@@ -605,3 +605,21 @@ test('B298: a bowl or playoff game that has not been played is not called "week 
   assert.equal(game(3, 1), 'bowl or playoff')
   assert.equal(game(2, 1), 'week 1')
 })
+
+test('B297, B298: the connector says what the page says once the title games are played, and never calls a bowl week 1', async () => {
+  const s = idx.current, P = read(`playoff/${s}.json`), done = M.titlesPlayed(P)
+  const po = await call('cfb_playoff_field', {}), tm = await call('cfb_team_profile', { team: 'Georgia', season: s })
+  for (const t of [po._text, tm._text]) {
+    if (done) assert.doesNotMatch(t, /if the season ended today|hold the champions' places until|Playoff odds from|Odds from/)
+    else assert.match(t, /[Oo]dds from/)
+  }
+  if (done) assert.match(po._text, /Every conference title game has been played/)
+  assert.equal(po.conference_leaders.every((L) => L.champion), done)
+  const last = SEASONS.find((y) => read(`games/${y}.json`).rows.some((r) => r[3] === 3))
+  const G = read(`games/${last}.json`), k = Object.fromEntries(G.cols.map((c, i) => [c, i]))
+  for (const [stype, want] of [[3, /, bowl or playoff/], [2, /, week \d+/]]) {
+    const row = G.rows.find((r) => r[k.stype] === stype), g = await call('cfb_game', { game_id: String(row[k.gid]), season: last })
+    assert.match(g._text.split('\n')[0], want)
+    assert.deepEqual([g.game.week, g.game.postseason], stype === 3 ? [null, true] : [row[k.week], false])
+  }
+})
