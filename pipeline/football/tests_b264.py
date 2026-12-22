@@ -246,6 +246,10 @@ class DataRoom(unittest.TestCase):
             j = json.load(f)
         return [dict(zip(j['columns'], r)) for r in j['rows']]
 
+    def test_a_game_without_plays_has_todays_team_code(self):
+        self.schedule(2000)
+        self.assertEqual({r['team'] for r in self.games(2000)}, {'LV', 'KC'})
+
     def test_the_coach_is_the_man_who_coached_the_game(self):
         self.schedule(2025, '-11-16', 'NYG')
         self.assertEqual({r['team']: r['coach'] for r in self.games(2025)}['NYG'], 'Mike Kafka')

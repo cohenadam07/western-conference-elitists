@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import frame_rows, write_table, newest  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'football'))
 from play_callers import fix_head_coaches  # noqa: E402
+from teams import canon  # noqa: E402
 
 RAW = os.environ.get('NFL_RAW', os.path.join(os.path.dirname(__file__), '..', 'football', 'raw'))
 OUT = os.environ.get('DATAROOM_HOSTED', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'out', 'dataroom'))
@@ -211,7 +212,7 @@ def build_games(y, plays_path=None):
     for g in sch.itertuples(index=False):
         if pd.isna(g.home_score) or pd.isna(g.away_score):
             continue            # not played yet
-        cg = codes.get(g.game_id, {'home': g.home_team, 'away': g.away_team})
+        cg = codes.get(g.game_id, {'home': canon(g.home_team), 'away': canon(g.away_team)})   # a game with no plays (B271)
         for side in ('home', 'away'):
             other = 'away' if side == 'home' else 'home'
             team, opp = cg[side], cg[other]
@@ -306,8 +307,9 @@ def build_player_games(y, wk_path=None):
     sch = sch[(sch.season == y) & (sch.game_type == 'REG')]
     gid = {}
     for g in sch.itertuples(index=False):
-        gid[(g.home_team, int(g.week))] = (g.game_id, str(g.gameday)[:10])
-        gid[(g.away_team, int(g.week))] = (g.game_id, str(g.gameday)[:10])
+        # the weekly lines use today's code (LV), the schedule the club's code then (OAK) (B271)
+        gid[(canon(g.home_team), int(g.week))] = (g.game_id, str(g.gameday)[:10])
+        gid[(canon(g.away_team), int(g.week))] = (g.game_id, str(g.gameday)[:10])
     names = _names(y)
     wp = _weekly_players(y)
     mkeys = sorted({k for p in wp.values() for k in (p.get('m') or {})})
