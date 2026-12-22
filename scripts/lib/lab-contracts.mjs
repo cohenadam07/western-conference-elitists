@@ -79,7 +79,7 @@ export function addNbaMoney({ publicDir, config, entity, files }) {
   const stats = [
     ...FIXED.map(([key, sub, unit, ctx, since, source]) => {
       const g = GUIDE.MONEY[key]
-      return { key, label: g.label, group: 'con', sub, unit, lower: false, since: since === 'live' ? now || '' : since, thr: 0, ctx, ext: false, seasonOnly: true, what: g.what, formula: g.how, use: g.use, not: g.not, source, sample: '' }
+      return { key, label: g.label, group: 'con', sub, unit, lower: false, since: since === 'live' ? now || '' : since, thr: 0, ctx, ext: false, seasonOnly: true, ...(sub === 'Salary' || sub === 'Whole contract' ? { everyone: true } : {}), what: g.what, formula: g.how, use: g.use, not: g.not, source, sample: '' }
     }),
     ...paidStats.map((m) => {
       const g = GUIDE.per(m.key, { label: m.label, what: config.explain[m.key]?.what, first: m.first || m.since })

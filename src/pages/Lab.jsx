@@ -347,8 +347,10 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const settled = st.raw !== '1'
   const flip = st.rev === '1' // the other end of the list first
   const topN = st.n === 'all' ? Infinity : toNum(st.n) || 25
+  // what is on a man's contract is there whether or not he has played enough to qualify, so those lists have everybody
+  const everyone = (st.m === 'chart' && !st.ct ? [st.x, st.y] : [rank]).every((k) => byKey.has(k) && byKey.get(k).everyone)
   const filters = {
-    qualOnly: st.all !== '1',
+    qualOnly: st.all !== '1' && !everyone,
     pos: curPos,
     team: st.tm || '',
     conf: st.cf || '',
@@ -447,7 +449,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     const winW = win !== 'season' ? `, ${E.windowLabels[win]}` : ''
     const settleW = canSettle(files[season]) && settled && win === 'season' ? '. Season in progress: small samples ranked where they are likely to settle (◆)' : ''
     if (isRoll) return `Each point is a window of a player's last ${rN} ${rWin[1]}${rWin[0] === 'fga' ? ' (field-goal attempts)' : ''}, ${rollSeasons.length > 1 ? rollSeasons[0] + ' to ' + rollSeasons[rollSeasons.length - 1] : sLab(season)}. Values are totals over the window. Hot and cold are his best and worst fifth of his own windows.`
-    return `Percentiles vs ${b}${whenW}${winW}${posWord && basis !== 'cohort' && !posReq ? `. Showing ${posWord}` : ''}${settleW}.`
+    return `Percentiles vs ${b}${whenW}${winW}${posWord && basis !== 'cohort' && !posReq ? `. Showing ${posWord}` : ''}${everyone ? '. Everyone with a salary is listed, however little he has played' : settleW}.`
   })()
 
   const [picker, setPicker] = useState(null) // 'rank' | 'col' | 'x' | 'y'
@@ -707,7 +709,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
                 </span>
               </Field>
             )}
-            <label className="lab-check"><input type="checkbox" checked={!filters.qualOnly} onChange={(e) => set({ all: e.target.checked ? '1' : null })} /> Include {E.label.toLowerCase()} under the qualifying bar</label>
+            {!everyone && <label className="lab-check"><input type="checkbox" checked={!filters.qualOnly} onChange={(e) => set({ all: e.target.checked ? '1' : null })} /> Include {E.label.toLowerCase()} under the qualifying bar</label>}
             {nFilters > 0 && <button type="button" className="lab-linkbtn" onClick={() => set({ s0: null, tm: null, cf: null, w: null, mpg: null, amin: null, amax: null, xmin: null, xmax: null, all: null, q: null, raw: null, d: null })}>Clear filters</button>}
           </div>
         )}

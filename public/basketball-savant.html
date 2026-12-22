@@ -891,6 +891,13 @@ table.lb-table{border-collapse:collapse;width:100%;min-width:660px}
 .lb-pctv{font-family:var(--mono);font-size:14px;font-weight:600}
 .lb-na{color:var(--faint)}
 .lb-table th.active{color:var(--navy);border-bottom-color:var(--navy)}
+@media(max-width:640px){
+  /* on a phone the ranked number has to be in view: headings wrap and nothing is stretched */
+  table.lb-table{min-width:0}
+  .lb-table th{white-space:normal;letter-spacing:.02em;line-height:1.3;vertical-align:bottom}
+  .lb-table th,.lb-table td{padding-left:7px;padding-right:7px}
+  .lb-name{white-space:normal}
+}
 .lb-dim{opacity:.4;pointer-events:none}
 .lb-empty{padding:44px;text-align:center;color:var(--faint);font-family:var(--mono);font-size:12px}
 .lb-actions{display:flex;gap:8px;margin-top:10px}

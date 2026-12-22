@@ -130,6 +130,9 @@ test('whole contracts: the second calculation in Python, for every player with a
   assert.ok(n > 350, `${n} contracts`)
   const [best, worst] = ['Best contracts', 'Worst contracts'].map((x) => E.presets.find((p) => p.name === x))
   assert.ok(best.rank === 'dealnet' && !best.rev && worst.rank === 'dealnet' && worst.rev, 'the two lists')
+  // the Lab lists everybody for what is on a contract: a star out hurt still has his
+  assert.deepEqual(E.stats.filter((s) => s.everyone).map((s) => s.key).sort(), ['capshare', 'dealnet', 'dealworth', 'extnet', 'moneyleft', 'moneysure', 'salary', 'yrsleft'])
+  assert.ok(d.id.some((id, i) => !d.q[i] && d.v.dealnet[i] < -5e7), 'somebody short of the qualifying bar is on the worst list')
   for (const s of E.seasons) if (s !== NOW) assert.equal(one(s).v.dealnet, undefined, s)
 })
 
