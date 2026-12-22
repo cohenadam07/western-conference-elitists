@@ -874,7 +874,7 @@
    "second_calc": "test_rulings.py sums Milwaukee's dead-money rows and compares them with cap_outlook.json, to the dollar",
    "totals": "15,200,000 + 16,400,000 + 16,400,000 + 16,000,000 = 64,000,000, the original deal; Milwaukee's total for each season is unchanged, only the split between committed and dead money moves",
    "cases": "pipeline/basketball/contracts/test_rulings.py; tools/savant-contracts/check.mjs (his page)",
-   "outside": "Hoops Rumors, citing Spotrac, has $37.7M, $37.7M and $37.3M of dead money for Trent and Damian Lillard together; ours is $38.9M, $38.9M and $38.5M. Not reconciled: Spotrac's season-by-season figures for Trent were not found",
+   "outside": "Hoops Rumors, citing Spotrac, has $37.7M, $37.7M and $37.3M of dead money for Trent and Damian Lillard together; ours matches since Lillard's set-off was counted (B451): $16.4M, $16.4M and $16.0M for Trent and $21,311,053 a season for Lillard",
    "gate": "npm run check:bug-squash and check:savant-contracts",
    "checks": [
     "pipeline/basketball/contracts/test_rulings.py",
@@ -1848,6 +1848,33 @@
       ],
       "bugs": [
         "B448: seven maximum extensions were priced off the projected $166.0M cap, as Basketball-Reference and ESPN still list them, and Brown's trade bonus was missing. Found by the contract-stats thread, fixed Dec 22, 2026"
+      ]
+    },
+    {
+      "id": "Contracts: each season's salary against outside figures (contracts_current.json, splits.py, charges.py, outside_check.py)",
+      "definition": "A season's cap hit as published. Where a source printed the yearly salaries they replace Basketball-Reference's; where only a deal's total is known the years are marked an estimate. A waived player counts what his old team still owes after set-off, stretch or days worked, and an option turned down counts nothing. A maximum on a cap not set yet is the same share of the league's newest projection.",
+      "covers": "2026-27 on. Dec 22, 2026: 33 deals with published or estimated splits, 3 maximums on a projected cap, 5 deals with later seasons added, 13 waived-player or ended-contract charges",
+      "inputs": "Hoops Rumors, ESPN and team reports, linked in data/reported_splits.json and data/reported_charges.json; the minimum scale; cap_projections.json",
+      "second_calc": "outside_check.py reads all 30 Fanspo payroll pages each night and compares this season to the dollar and later seasons to their rounding. Fanspo is a check, never a source, and its figures are not stored",
+      "totals": "1,081 of 1,112 salaries match (991 of 1,094 before); each of the other 31 has its reason on file. All 30 team payrolls are within $270,000 of Fanspo's",
+      "cases": "Coby White $26,811,594, $24,666,667, $22,521,739; Lillard's Milwaukee charge $22,516,603 to $21,311,053; DeRozan's Sacramento charge $3,333,333 a season; Tony Bradley 44 of 174 days, $619,394",
+      "outside": "Fanspo, all 30 teams, Dec 22, 2026; reported Milwaukee dead money ($37.7M, $37.7M, $37.3M) equals ours",
+      "gate": "The Control Room's NBA salary check is amber while a gap has no reason on file or the pages could not be read, and red when the salaries are over two days old. check:bug-squash runs test_splits.py, test_charges.py and test_outside.py",
+      "checks": [
+        "pipeline/basketball/contracts/splits.py",
+        "pipeline/basketball/contracts/charges.py",
+        "pipeline/basketball/contracts/outside_check.py",
+        "pipeline/basketball/contracts/test_splits.py",
+        "pipeline/basketball/contracts/test_charges.py",
+        "pipeline/basketball/contracts/test_outside.py",
+        "pipeline/basketball/contracts/test_contracts.py"
+      ],
+      "bugs": [
+        "B449: 35 deals had Basketball-Reference's guessed yearly split, and some had bonuses left out or counted wrongly. Fixed Dec 22, 2026",
+        "B454: a trade or signing waited for the nightly refresh. moves.py starts one within hours. Fixed Dec 22, 2026",
+        "B451: 13 waived-player charges or ended contracts were missing or wrong. Fixed Dec 22, 2026",
+        "B452: Drew Peterson (CHI) was entered under Darryn Peterson's id (UTA), which kept Chicago's payroll marked incomplete. Fixed Dec 22, 2026",
+        "B453: after GM Savant 2.0.0's first refresh two of its checks could not find the season's game tables, so the light went red with the numbers right. Fixed Dec 22, 2026"
       ]
     }
   ]
