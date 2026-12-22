@@ -55,6 +55,9 @@ export const clearExt = () => files.clear()
 // ---- same-age pools (pipeline/basketball/age_pools.py): the page's rowAge() and ageVals() ----
 export const AGE_POOLS = { same_age: 'age', same_age_position: 'agepos' }
 
+// How an age filter reads, in nba_leaderboard and savant_query alike (B221, Dec 2026): the page's Leaderboard Builder compares the exact age.
+export const AGE_RULE = 'Age filters read the exact age on February 1 of the season, as the page\'s Leaderboard Builder does: "at most 25" leaves out a player who is 25.4.'
+
 // His whole-year age on February 1 of the season, from the calendar (savant_config.whole_age).
 export function wholeAge(row, season) {
   if (row.birthdate) {

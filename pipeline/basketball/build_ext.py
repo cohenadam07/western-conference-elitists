@@ -92,6 +92,10 @@ def build_season(season, archive_players, seed, public, log=print):
     drop = XFL.allowed_drops(season)                 # EXT_GUARD_ALLOW: blanked on purpose
     roster = [p["id"] for p in players]
     kept = XFL.keep_published(doc, _load_json(XFL.season_path(public, season)), drop, roster)
+    import blank_windows as BW
+    empty = BW.dead(None, doc, season)
+    if empty:                                        # B213: nothing of this season is written
+        raise RuntimeError(f"{season}: {'; '.join(empty)}. Set the stat's first season (ext_config.py)")
     XFL.write(XFL.season_path(public, season), doc)
     pdoc = XFL.panels_doc(season, panels)
     kept += XFL.keep_published_panels(pdoc, _load_json(XFL.panels_path(public, season)), drop, roster)

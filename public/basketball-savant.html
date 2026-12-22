@@ -4103,7 +4103,7 @@ const CFG  = {
       "lower": false,
       "tier": 2,
       "since": "1996-97",
-      "first": "1996-97",
+      "first": "2005-06",
       "win": true,
       "ext": true,
       "settle": {
@@ -5059,7 +5059,7 @@ const CFG  = {
       "lower": false,
       "tier": 2,
       "since": "1996-97",
-      "first": "1996-97",
+      "first": "1999-00",
       "win": false,
       "ext": true,
       "settle": {
@@ -5441,8 +5441,14 @@ function cmpPlayers(){                            // resolve compare entries in 
 }
 
 function seasonPlayers(){ return (DATA.data[curSeason]||{players:[]}).players; }
-const val=(p,k,w)=>{const c=p.m[k]&&p.m[k][w];return c?c.v:null;};
-const smpl=(p,k,w)=>{const c=p.m[k]&&p.m[k][w];return c?c.n:null;};
+/* Stats with a full-season number and no last-10/25/75 version. Some carry the season's number in every window's cell, so
+   a Last 10 bar showed Jaylen Brown's season expected eFG% as his last ten games (B215). The same list as SEASON_ONLY in
+   scripts/lib/savant-api.mjs, and tools/bug-squash/b215_connector.mjs holds both to savant_config.py. */
+const SEASON_ONLY=new Set(['minshare','avail','xefg','shotmk','grav','syn','ddiff','onoff','onoffadj','mtch','oppfg','per','ws48','bpm','obpm','dbpm','vorp']);
+METRICS.forEach(function(m){ if(m.ext&&!m.win) SEASON_ONLY.add(m.key); });
+const wholeOnly=(k,w)=>w!=='season'&&SEASON_ONLY.has(k);
+const val=(p,k,w)=>{const c=typeof wholeOnly==='function'&&wholeOnly(k,w)?null:p.m[k]&&p.m[k][w];return c?c.v:null;};
+const smpl=(p,k,w)=>{const c=typeof wholeOnly==='function'&&wholeOnly(k,w)?null:p.m[k]&&p.m[k][w];return c?c.n:null;};
 function miss(v){return v==null || (typeof v==='number' && !isFinite(v));}  // null / NaN / Infinity = no data
 
 /* ---- Same age ----------------------------------------------------------------------------
@@ -5851,11 +5857,11 @@ const EXPL={
  bssghost:{"what": "The share of his screens he ghosted: faked the screen and flared out without contact.", "formula": "Ghost % = 100 × SC_GHOST ÷ BALL_SCREENS over his pairs as the screener", "source": "NBA.com stats (stats.nba.com) Inside the Game (NBA x AWS) Ball Screen Actions, 2025-26 on: every ball screen and dribble handoff, by two-player pair. Summed over his pairs; a double screen counts once for each screener. Season totals only.", "sample": "Hatched under 150 screens set."},
  mi48:{"what": "Distance he covers per 48 minutes, offense and defense together. Motor, and constant off-ball movement.", "formula": "Miles per 48 = miles ÷ minutes × 48", "source": "NBA.com stats (stats.nba.com) player tracking (speed and distance), 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 270 minutes: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 94 minutes, where more of the number is noise than him."},
  spdo:{"what": "His average speed on offense, in miles per hour, over all his offensive time on the floor.", "formula": "AVG_SPEED_OFF", "source": "NBA.com stats (stats.nba.com) player tracking (speed and distance), 2013-14 on. In season it moves when the NBA's tables are pulled (the Mac's upload, or the public mirror of NBA tracking when the Mac is off).", "sample": "Settles around 400 minutes: at that point his own record and the prior count equally (measured season to season on 13 seasons of our data, calibrated against the within-season method). Hatched under 140 minutes, where more of the number is noise than him."},
- pfd75:{"what": "Personal fouls drawn per 75, every kind (not just on shots). FT rate misses the non-shooting ones that put a team in the penalty.", "formula": "Fouls drawn (PFD) ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "NBA.com stats (stats.nba.com) box score, 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 670 possessions: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 240 possessions, where more of the number is noise than him."},
+ pfd75:{"what": "Personal fouls drawn per 75, every kind (not just on shots). FT rate misses the non-shooting ones that put a team in the penalty.", "formula": "Fouls drawn (PFD) ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "NBA.com stats (stats.nba.com) box score, 2005-06 on (the NBA's column is all but empty before that). Refreshed in the cloud after every slate.", "sample": "Settles around 670 possessions: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 240 possessions, where more of the number is noise than him."},
  sfd75:{"what": "Shooting fouls drawn per 75 possessions: contact on his shots.", "formula": "Shooting fouls drawn ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "Basketball Reference play-by-play table, 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 670 possessions: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 240 possessions, where more of the number is noise than him."},
  and1_75:{"what": "Made shots plus a foul per 75: finishing through contact.", "formula": "And-ones ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "Basketball Reference play-by-play table, 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 1,500 possessions: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 530 possessions, where more of the number is noise than him."},
  and1r:{"what": "Share of his shooting fouls drawn that came on a made shot.", "formula": "And-one rate = 100 × and-ones ÷ shooting fouls drawn", "source": "Basketball Reference play-by-play table, 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 330 shooting fouls drawn: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 130 shooting fouls drawn, where more of the number is noise than him. That is more than a typical player's full season: treat a single season of it as a lean, not a fact."},
- offd75:{"what": "Offensive fouls he draws per 75 (charges taken, illegal screens): defensive positioning, back to 1996-97.", "formula": "Offensive fouls drawn ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "Basketball Reference play-by-play table, 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 2,000 possessions: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 710 possessions, where more of the number is noise than him."},
+ offd75:{"what": "Offensive fouls he draws per 75 (charges taken, illegal screens): defensive positioning, back to 2005-06, and 1999-00.", "formula": "Offensive fouls drawn ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "Basketball Reference play-by-play table, 1999-00 and 2005-06 on (it lists none for the seasons between). Refreshed in the cloud after every slate.", "sample": "Settles around 2,000 possessions: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 710 possessions, where more of the number is noise than him."},
  blka:{"what": "Share of his field-goal attempts that got blocked. Lower is better: a finishing-through-length flaw.", "formula": "Shots blocked % = 100 × his blocked attempts ÷ FGA", "source": "Basketball Reference play-by-play table, 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 240 attempts: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 94 attempts, where more of the number is noise than him."},
  tovbp75:{"what": "Turnovers on bad passes per 75. Lower is better.", "formula": "Bad-pass turnovers ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "Basketball Reference play-by-play table, 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 1,100 possessions: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 380 possessions, where more of the number is noise than him."},
  tovlb75:{"what": "Turnovers on lost balls (stripped, fumbled) per 75. Lower is better.", "formula": "Lost-ball turnovers ÷ POSS × 75. POSS = possessions he was on the floor for.", "source": "Basketball Reference play-by-play table, 1996-97 on. Refreshed in the cloud after every slate.", "sample": "Settles around 1,800 possessions: at that point his own record and the prior count equally (measured season to season on 30 seasons of our data, calibrated against the within-season method). Hatched under 630 possessions, where more of the number is noise than him."},
@@ -7128,7 +7134,7 @@ function renderPlayTypes(){
       }
       return '<tr><td>'+(PT_NAMES[r[0]]||r[0])
         +(small?' <span class="pt-tag" title="Small sample: under '+meta.sample_flag+' possessions of this play type.">small sample</span>':'')
-        +'</td><td>'+r[1].toFixed(1)+'%</td><td>'+r[2].toFixed(2)+'</td>'
+        +'</td><td>'+(r[1]==null?'<span class="pt-none" title="Share not available: the NBA&rsquo;s table left out possessions with one of his teams.">&mdash;</span>':r[1].toFixed(1)+'%')+'</td><td>'+r[2].toFixed(2)+'</td>'
         +'<td>'+cell+'</td><td>'+poss+'</td>'+(more?xcols(r[0]):'')+'</tr>';
     }).join('')+'</table></div>'
     +(meta?'<div class="pt-note">The NBA publishes a player&rsquo;s play type only once he has '+meta.nba_min_poss
@@ -7394,7 +7400,7 @@ function extBlock(group){
   const word=XGROUP_WORD[group]||group;
   const count=ready?(n+' stat'+(n===1?'':'s')):'loading…';
   const note=(win!=='season'&&ready)?'<div class="xmore-note">'+(win==='l10'?'Last 10':win==='l25'?'Last 25':'Last 75')
-    +' view: only the stats the NBA splits by game are shown. The rest are full-season numbers — switch to Season to see them.</div>':'';
+    +' view: only stats with a '+(win==='l10'?'last-10':win==='l25'?'last-25':'last-75')+' number are shown, here and on the card above. The rest are full-season numbers. Switch to Season to see them.</div>':'';
   return '<div class="xmore'+(open?' open':'')+'" data-g="'+group+'">'
     +'<button type="button" class="xmore-btn" data-g="'+group+'" aria-expanded="'+open+'"'+(ready?'':' disabled')+'>'
       +'<span class="xmore-lab">More '+word+'</span><span class="xmore-n">'+count+'</span>'
@@ -8361,7 +8367,9 @@ function lbSeasonPlayers(){ return (DATA.data[LB.season]||{players:[]}).players;
 /* While a season is live, the leaderboard ranks on where each number is likely to settle (the
    card's ◆), so a hot week on a small sample doesn't top the board. Raw is one click away. */
 function lbSettling(){ return LB.est!=='raw' && LB.window==='season' && settleLive(LB.season); }
-function lbVal(p,key){ return lbSettling()?settleVal(p,key,LB.season):val(p,key,LB.window); }
+function lbVal(p,key){ return lbSettling()?settleVal(p,key,LB.season):val(p,key,lbWhole(key)?'season':LB.window); }
+/* a stat with no last-10 version keeps its full-season number on a Last 10 board, and its column says so (B215) */
+function lbWhole(key){ return typeof wholeOnly==='function'&&wholeOnly(key,LB.window); }
 function lbEligible(){
   var ps=lbSeasonPlayers(),out=[];
   for(var i=0;i<ps.length;i++){ var p=ps[i];
@@ -8417,7 +8425,7 @@ function lbParseHash(){
 }
 function lbCaption(){
   var rm=byKey(LB.rankKey), bits=[LB.season];
-  if(LB.window!=='season') bits.push(LB.window==='l10'?'Last 10':LB.window==='l25'?'Last 25':'Last 75');
+  if(LB.window!=='season'&&!(rm&&lbWhole(rm.key))) bits.push(LB.window==='l10'?'Last 10':LB.window==='l25'?'Last 25':'Last 75');
   if(LB.pos!=='All') bits.push(LB.pos+'s');
   if(LB.team) bits.push(LB.team);
   if(LB.minMpg>0) bits.push(LB.minMpg+'+ mpg');
@@ -8489,15 +8497,15 @@ function lbRender(){
   var rows=[]; for(var i=0;i<cohort.length;i++){ var rv=lbVal(cohort[i],LB.rankKey); if(!miss(rv)) rows.push({p:cohort[i],rv:rv}); }
   rows.sort(function(a,b){ return (rm&&rm.lower)? a.rv-b.rv : b.rv-a.rv; });
   var top=rows.slice(0,LB.topN);
-  var th='<tr><th class="lb-rank">#</th><th>Player</th><th class="num active" data-k="'+(rm?rm.key:'')+'" title="ranking by this">'+(rm?rm.label:'')+'</th>'+
-    cols.map(function(m){var w=notYet(m,LB.season)||(m.ext?extWithheld(m.key,LB.season):null); return '<th class="num'+(w?' wh':'')+'" data-k="'+m.key+'" title="'+(w?whEsc(w):'click to rank by this')+'">'+m.label+(w?' ⓘ':'')+'</th>';}).join('')+'</tr>';
+  var th='<tr><th class="lb-rank">#</th><th>Player</th><th class="num active" data-k="'+(rm?rm.key:'')+'" title="ranking by this">'+(rm?rm.label+(lbWhole(rm.key)?' (full season)':''):'')+'</th>'+
+    cols.map(function(m){var w=notYet(m,LB.season)||(m.ext?extWithheld(m.key,LB.season):null); return '<th class="num'+(w?' wh':'')+'" data-k="'+m.key+'" title="'+(w?whEsc(w):'click to rank by this')+'">'+m.label+(lbWhole(m.key)?' (full season)':'')+(w?' ⓘ':'')+'</th>';}).join('')+'</tr>';
   if(!top.length){ host.innerHTML=th+'<tr><td class="lb-empty" colspan="'+(3+cols.length)+'">No players match these filters.</td></tr>'; return; }
   var cell=function(p,m,extra){
     var v=lbVal(p,m.key), cp=lbPct(p,m.key,cohort);
     if(showPct?cp==null:miss(v)) return '<td class="lb-cell'+extra+'"><span class="lb-na">—</span></td>';
     var est=lbSettling()&&settleEst(p,m.key,LB.season);
     var txt = (showPct ? cp : fmt(m.unit,v,null))+(est?'<span class="lb-est" title="Still settling: '+fmt(m.unit,val(p,m.key,'season'),null)+' so far on a small sample; shown where it is likely to land">◆</span>':'');
-    var mm=m, fl=m.ext&&cellNote(p,m.key,LB.window)==='floor'&&showPct?'≤':'';
+    var mm=m, fl=m.ext&&cellNote(p,m.key,lbWhole(m.key)?'season':LB.window)==='floor'&&showPct?'≤':'';
     return '<td class="lb-cell'+extra+'" style="color:'+(mm&&mm.neutral?'var(--ink)':lbTextColor(cp))+';font-weight:600"'+(fl?' title="Under Synergy’s 10-isolation floor: at most this"':'')+'>'+fl+txt+'</td>';
   };
   var body=top.map(function(r,idx){

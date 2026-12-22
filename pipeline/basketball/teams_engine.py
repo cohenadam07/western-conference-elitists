@@ -124,7 +124,8 @@ def shot_diet(season):
 
 def team_playtypes(season):
     from nba_api.stats.endpoints import synergyplaytypes as SP
-    out = defaultdict(lambda: {"o": {}, "d": {}})
+    import playtype_shares as PS
+    out, raw = defaultdict(lambda: {"o": {}, "d": {}}), defaultdict(dict)
     if int(season[:4]) < 2015:
         return out
     for side, grp in (("o", "offensive"), ("d", "defensive")):
@@ -138,8 +139,13 @@ def team_playtypes(season):
                 poss = _f(r.get("POSS"))
                 if not poss:
                     continue
-                out[int(r["TEAM_ID"])][side][pt] = [round(100 * (_f(r.get("POSS_PCT")) or 0), 1), round(_f(r.get("PPP")) or 0, 3),
-                                                    round(100 * (_f(r.get("PERCENTILE")) or 0)), int(poss)]
+                tid = int(r["TEAM_ID"])
+                raw[(tid, side)][pt] = (poss, _f(r.get("POSS_PCT")))
+                out[tid][side][pt] = [None, round(_f(r.get("PPP")) or 0, 3), round(100 * (_f(r.get("PERCENTILE")) or 0)), int(poss)]
+    # the NBA sends POSS_PCT 0 beside real possessions for some teams (GSW and MIL, 2026-27; B214)
+    for (tid, side), rows in raw.items():
+        for pt, share in PS.team_shares(rows).items():
+            out[tid][side][pt][0] = share
     return out
 
 
