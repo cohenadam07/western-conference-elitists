@@ -65,6 +65,33 @@ class Gains(unittest.TestCase):
         self.assertEqual(d.third_conv.tolist(), [False, False, True, True])
         self.assertEqual(d.expl.tolist(), [False, False, True, False])
 
+    def test_a_fumble_play_gains_what_the_man_with_the_ball_gained(self):
+        lost = dict(ptype="Fumble Recovery (Opponent)", flags=("rush", "fum", "fum_lost"))
+        kept = dict(ptype="Fumble Recovery (Own)", flags=("pass", "sack", "fum"))
+        rows = [
+            (4, dict(lost, yards=76, text="D Four run for 4 yds to the HOM 46 D Four fumbled, recovered by AWY B Two , return for 76 yds")),
+            (-3, dict(lost, yards=0, text="(04:10) Shotgun #2 D.Four rush left for 3 yards loss to the HOM47 fumbled by #2 D.Four at HOM48")),
+            (0, dict(lost, yards=11, text="D Four run for no gain to the 50 D Four fumbled, recovered by AWY B Two")),
+            (-6, dict(kept, yards=12, text="Shotgun #1 A.One sacked for loss of 6 yards to the HOM44 (#9 E.Five), fumble by #1 A.One recovered by HOM #3 F.Six return 12 yards")),
+            (-7, dict(kept, yards=5, text="A One sacked by E Five for a loss of 7 yards to the HOM 43 A One fumbled, recovered by HOM")),
+            # a call the review took back: the play that stood, not the one it replaced
+            (0, dict(ptype="Pass Incompletion", yards=0, flags=("pass", "att", "fum"),
+                     text="#1 A.One pass incomplete short left. CALL OVERTURNED. (Original Play: #1 A.One pass complete to #3 F.Six for 9 yards fumbled by #3 F.Six)")),
+            # nothing says what he gained: left out, not the return and not zero
+            (None, dict(ptype="Fumble Return Touchdown", yards=51, flags=("rush", "fum", "fum_lost"), text="B Two 51 Yd Fumble Return (G Seven Kick)")),
+        ]
+        got = finished([r for _, r in rows]).yards
+        for (want, r), v in zip(rows, got):
+            self.assertTrue(np.isnan(v) if want is None else v == want, f"{r['text']}: {v}, not {want}")
+
+    def test_before_2014_espns_own_number_stands_where_the_text_has_none(self):
+        text = "D Four rush, fumbled, recovered by AWY B Two at the HOM 46, B Two for 20 yards, to the HOM 26."
+        run = dict(ptype="Fumble Recovery (Opponent)", yards=8, flags=("rush", "fum", "fum_lost"), text=text)
+        sack = dict(run, yards=0, flags=("pass", "sack", "fum", "fum_lost"), text=text.replace("rush", "sacked"))
+        self.assertEqual(finished([dict(run, season=2010)]).yards[0], 8)
+        self.assertTrue(np.isnan(finished([dict(sack, season=2010)]).yards[0]))   # it never said how far back
+        self.assertTrue(np.isnan(finished([run]).yards[0]))
+
     def test_an_impossible_gain_is_left_out_not_guessed(self):
         d = finished([dict(RUN, yards=561)])
         self.assertTrue(np.isnan(d.yards[0]))
