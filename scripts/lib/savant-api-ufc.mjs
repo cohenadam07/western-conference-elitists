@@ -591,7 +591,7 @@ export function buildUfcApi({ data, html }) {
       o: 'His place in the order the page keeps its fighters in; the leaderboard\'s sorts keep it on a tie.',
       rks: 'Official UFC ranking by division key, as of meta.rankingsAt: 0 is the champion, 0.5 the interim champion.',
       p4p: 'Official pound-for-pound ranking.',
-      belts: 'Title reigns, oldest first: div, start, end (null while reigning), days, defenses, how (a key of meta.beltEnd), interim.',
+      belts: 'Title reigns, oldest first: div, start, end (null while reigning, "unknown" when no fight shows when it ended), days (null with an unknown end), defenses, how (a key of meta.beltEnd), interim.',
       log: 'Every UFC fight, newest first: [date, result, opponent (his place in fighters.json), method, round, seconds into that round, bout, title (1/0), bonus keys (meta.bonus), 0 for none or null for not tracked, event (its place in meta.events), sig. strikes landed, absorbed, knockdowns, takedowns, seconds of control, the opponent\'s Savant rating going in, source ("espn" for a fight from ESPN, whose round-by-round lines, judges\' scores and bonuses are not tracked; 0 for ufcstats.com)].',
       w: 'One entry per window. div is his division in that window, n the fights in it, since the year of its earliest fight, dm his cage minutes in it (the leaderboard\'s floor), rn (only when fewer than n) the fights the round-by-round stats rest on. c holds every stat in meta.cells order as [value, ...percentiles in meta.views order], or null for a stat with no value in that window: it is not zero.',
       low: 'Stats whose sample is under the threshold (metrics[].lowSampleBelow), with the sample they are on, whether or not the stat has a value.',
