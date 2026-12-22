@@ -714,6 +714,23 @@ class Rankings(unittest.TestCase):
             r = build.title_reigns({'f1': fight}, {'lists': lists}, '2026-12-12')['s'][0]
         self.assertEqual((r['how'], r['end'], r['days']), ('current', None, 70))
 
+    def test_tied_fighters_share_a_rank_and_nobody_below_moves_up(self):    # B291
+        lists = rankings.parse(wiki_table('Bantamweight', [
+            (CHAMP, '[[Petr Yan]]'), ('11', '[[Marlon Vera]]'), ('12 (T)', '[[Deiveson Figueiredo]]'), ('12 (T)', '[[Marcus McGhee]]'),
+            ('14', '[[Raoni Barcelos]]'), ('15', '[[Bryce Mitchell]]')]))[1]
+        self.assertEqual(lists['BW']['ranked'], [[11, 'Marlon Vera'], [12, 'Deiveson Figueiredo'], [12, 'Marcus McGhee'],
+                                                 [14, 'Raoni Barcelos'], [15, 'Bryce Mitchell']])
+        out = {n: {'name': n, 'active': True, 'last': '2026-12-12', 'w': {'career': {'div': 'BW'}}}
+               for n in ('Petr Yan', 'Marlon Vera', 'Deiveson Figueiredo', 'Marcus McGhee', 'Raoni Barcelos', 'Bryce Mitchell')}
+        build.attach_rankings(out, {'lists': lists})
+        self.assertEqual({n: e['rks']['BW'] for n, e in out.items()}, {'Petr Yan': 0, 'Marlon Vera': 11, 'Deiveson Figueiredo': 12,
+                                                                       'Marcus McGhee': 12, 'Raoni Barcelos': 14, 'Bryce Mitchell': 15})
+
+    def test_a_file_from_before_the_numbers_still_reads(self):
+        out = {n: {'name': n, 'active': True, 'last': '2026-12-12', 'w': {'career': {'div': 'BW'}}} for n in ('A A', 'B B')}
+        build.attach_rankings(out, {'lists': {'BW': {'champion': None, 'ranked': ['A A', 'B B']}}})
+        self.assertEqual([e['rks']['BW'] for e in out.values()], [1, 2])
+
     def test_a_rank_cell_nobody_can_read_holds_that_division(self):
         was = {'lists': {'BW': {'champion': 'Petr Yan', 'interim': None, 'ranked': [[1, 'Merab Dvalishvili']]},
                          'LW': {'champion': 'Justin Gaethje', 'interim': None, 'ranked': []}}}

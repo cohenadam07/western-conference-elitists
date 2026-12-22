@@ -9,10 +9,11 @@ Wikipedia's page is maintained within days of each card and states its own relea
 
 Writes raw/rankings.json:
   {"fetched": "...", "released": "2026-09-05",
-   "lists": {"LW": {"champion": "Justin Gaethje", "interim": null, "ranked": [...15 names]},
+   "lists": {"LW": {"champion": "Justin Gaethje", "interim": null, "ranked": [[1, "Ilia Topuria"], ...]},
              "P4P_M": {"champion": null, "ranked": [...]}, ...}}
 
-Names, not ids — build.py matches them to ufcstats fighters. If the fetch or parse fails,
+Names, not ids — build.py matches them to ufcstats fighters. Each name carries the list's own
+rank number, because two fighters can share one ("12 (T)", then 14). If the fetch or parse fails,
 the previous file is kept. A division whose table is missing, or has a row we can't read, keeps its
 previous list: a champion we can't read is not a vacant title.
 """
@@ -42,12 +43,12 @@ def clean_name(s):
     return s.replace("'''", '').strip()
 
 
-RANK = re.compile(r'(?:\{\{Tooltip\|(IC|C)\|[^}]*\}\}|(IC|C)|(\d+))')
+RANK = re.compile(r'(?:\{\{Tooltip\|(IC|C)\|[^}]*\}\}|(IC|C)|(\d+)(?:\s*\(T\))?)')
 
 
 def rank_of(cell):
     """A rank cell's text -> 'C', 'IC' or the number; None when it can't be read. Written several ways on the page:
-    {{Tooltip|C|Champion}}, a plain C or 7."""
+    {{Tooltip|C|Champion}}, a plain C, 7, or 12 (T) for a tie."""
     cell = re.sub(r"^(?:\s*[\w-]+\s*=\s*(?:\"[^\"]*\"|[^\s|\"]+))+\s*\|(?!\|)", '', cell)     # style="..." |
     m = RANK.fullmatch(cell.replace("'''", '').strip())
     if not m:
@@ -105,9 +106,9 @@ def parse(wikitext):
             elif tag == 'IC':
                 interim = name
             else:
-                ranked.append((tag, name))
-        ranked.sort()
-        lists[key] = {'champion': champion, 'interim': interim, 'ranked': [n for _, n in ranked]}
+                ranked.append([tag, name])
+        ranked.sort(key=lambda x: x[0])              # stable: tied fighters stay in the page's order
+        lists[key] = {'champion': champion, 'interim': interim, 'ranked': ranked}
     return released, lists, unread
 
 
