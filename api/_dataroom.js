@@ -49,12 +49,16 @@ const SPORT_NAME = { nba: 'NBA Savant', nfl: 'NFL Savant', cfb: 'CFB Savant', cb
 // or 2012-13 (ESPN never recorded enough of their box scores), and "2009-10 to 2026-27" alone reads
 // as if it did. Works for '2024-25' and '2024' seasons alike; '' when nothing is missing.
 export function missingSeasons(ss) {
+  const out = missingList(ss)
+  return out.length ? ` (not ${out.join(', ')})` : ''
+}
+export function missingList(ss) {
   const year = (s) => (/^\d{4}(-\d{2})?$/.test(s) ? +s.slice(0, 4) : null)
   const ys = ss.map(year)
-  if (ss.length < 2 || ys.some((y) => y === null)) return ''
+  if (ss.length < 2 || ys.some((y) => y === null)) return []
   const have = new Set(ys), long = ss[0].length === 7, out = []
   for (let y = ys[0] + 1; y < ys[ys.length - 1]; y++) if (!have.has(y)) out.push(long ? `${y}-${String(y + 1).slice(2)}` : String(y))
-  return out.length ? ` (not ${out.join(', ')})` : ''
+  return out
 }
 
 // The six tables that came from the per-sport tools: name here -> where their rows are.
@@ -271,7 +275,7 @@ export async function savantDictionary({ sport, table } = {}) {
       for (const [t, v] of Object.entries(tables)) {
         const ss = Object.keys(v.seasons || {}).sort()
         const rows = Object.values(v.seasons || {}).reduce((n, x) => n + (x.rows || 0), 0)
-        out[s][t] = { row: v.row, seasons: ss.length ? `${ss[0]} to ${ss[ss.length - 1]}` : null, season_count: ss.length, rows, latest: ss.length ? { season: ss[ss.length - 1], rows: v.seasons[ss[ss.length - 1]].rows, through: v.seasons[ss[ss.length - 1]].through || null } : null, ...(v.note && sport ? { note: v.note } : {}) }
+        out[s][t] = { row: v.row, seasons: ss.length ? `${ss[0]} to ${ss[ss.length - 1]}` : null, season_count: ss.length, ...(missingList(ss).length ? { missing_seasons: missingList(ss) } : {}), rows, latest: ss.length ? { season: ss[ss.length - 1], rows: v.seasons[ss[ss.length - 1]].rows, through: v.seasons[ss[ss.length - 1]].through || null } : null, ...(v.note && sport ? { note: v.note } : {}) }
         L.push(`- ${t}: one row per ${v.row}; ${ss.length ? `${ss[0]}${ss.length > 1 ? ` to ${ss[ss.length - 1]}` : ''}${missingSeasons(ss)}` : 'no seasons yet'}; ${rows.toLocaleString('en-US')} rows${out[s][t].latest?.through ? `, newest ${out[s][t].latest.through}` : ''}.`)
       }
       for (const k of Object.keys(STAT_DICTS).filter((k) => k.startsWith(`${s}:`))) L.push(`- ${k.split(':')[1]}: the definitions of the ${k.includes('coaching') ? 'coach-page' : 'player-page'} stats (savant_dictionary(${s}, ${k.split(':')[1]}))`)
@@ -290,7 +294,7 @@ export async function savantDictionary({ sport, table } = {}) {
   const entry = tables[table]
   if (!entry) throw new SavantError(`No ${sport} table "${table}". Tables: ${[...Object.keys(tables), ...Object.keys(STAT_DICTS).filter((k) => k.startsWith(`${sport}:`)).map((k) => k.split(':')[1])].join(', ')}.`)
   const ss = Object.keys(entry.seasons || {}).sort()
-  const base = { sport, table, row: entry.row, first_season: entry.first_season, seasons: ss, rows_by_season: Object.fromEntries(ss.map((s) => [s, entry.seasons[s].rows])), url: pageUrl(entry.page), source: SOURCE }
+  const base = { sport, table, row: entry.row, first_season: entry.first_season, seasons: ss, ...(missingList(ss).length ? { missing_seasons: missingList(ss) } : {}), rows_by_season: Object.fromEntries(ss.map((s) => [s, entry.seasons[s].rows])), url: pageUrl(entry.page), source: SOURCE }
   const legacy = (LEGACY[sport] || {})[table]
   if (!legacy) {
     const d = (await dictionary()).sports[sport][table]

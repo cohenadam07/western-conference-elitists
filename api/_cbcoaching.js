@@ -213,6 +213,7 @@ export async function coachProfile({ coach, group = 'all', season }) {
   out.url = coachUrl(p.id, sr?.season)
   out.data_as_of = asOf(idx)
   out.source = SOURCE
+  if (idx.meta.credit) out.notes.push(idx.meta.credit)   // the licence's attribution, in both halves (B206)
   L.push('', `Source: ${SOURCE}. Data as of ${out.data_as_of}. ${idx.meta.credit}`)
   return { structured: out, text: L.join('\n') }
 }

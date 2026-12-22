@@ -661,7 +661,7 @@ def main():
             os.makedirs(os.path.join("out", "site"), exist_ok=True)
             TE.build_current(os.path.join("out", "site"), season)
         except Exception as e:  # noqa
-            print(f"  teams failed: {repr(e)[:120]}")
+            alarm(f"teams or lineups failed; a table that failed keeps its last published copy: {repr(e)[:200]}")
     return rc
 
 

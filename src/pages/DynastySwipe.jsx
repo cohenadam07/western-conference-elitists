@@ -27,12 +27,13 @@ export const SWIPE_MODES = [
   ['all', 'All players', 'Anyone on the board'],
   ['guard', 'Guards', 'Savant guards only'],
   ['wing', 'Wings', 'Savant wings only'],
-  ['big', 'Bigs', 'Savant bigs only'],
+  ['big', 'Forwards & centers', 'Savant forwards and centers only'],
   ['rookie', 'Rookies', 'The 2026 class'],
   ['u25', 'Under 25', 'The young core'],
 ]
 const modeLabel = (m) => (SWIPE_MODES.find((x) => x[0] === m) || SWIPE_MODES[0])[1]
-const POS_WORD = { Guard: 'guards', Wing: 'wings', Big: 'bigs' }
+// NBA Savant's four groups; Big is the draft class's (NBA Draft Savant keeps Guard, Wing, Big)
+const POS_WORD = { Guard: 'guards', Wing: 'wings', Forward: 'forwards', Center: 'centers', Big: 'bigs' }
 
 // Savant's percentile ramp, blue -> grey -> red (savant-core.mjs colorAt).
 function colorAt(p) {

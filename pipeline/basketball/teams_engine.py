@@ -447,6 +447,9 @@ def build_current(out_dir, season=None):
     safe_io.dump_json(os.path.join(out_dir, "savant-teams-current.json"),
                       dict(generated=dt.datetime.now(dt.timezone.utc).isoformat(), seasons=[season], data={season: tb}, k=load_k(),
                            **_through()))
+    if lu and lu.get("missing"):
+        # a team whose lineups could not be counted would read as a team with none: keep the last good table
+        raise RuntimeError(f"lineups not written, {len(lu['missing'])} missing: {', '.join(lu['missing'][:6])}")
     write_lineups(out_dir, season, lu)
     return 0
 

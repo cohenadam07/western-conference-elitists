@@ -570,6 +570,7 @@ export async function query(args = {}) {
   const pctWords = (c) => (c[`pct_${shownPool}`] == null ? '' : ` (${ordinal(c[`pct_${shownPool}`])} ${ds.pools[shownPool]})`)
   const poolExample = shaped.length ? ds.poolWords(meta, shaped[0].season, shaped[0].position, shownPool) : null
   const urlNote = ds.urlNote(meta, seasons)
+  const poolNote = `Percentiles shown are ${ds.pools[shownPool]}${poolExample ? ` (the first row's pool: ${poolExample})` : ''}; each row's structured stats carry ${Object.keys(ds.pools).map((p) => `pct_${p}`).join(' and ')}. * = below the stat's stabilization threshold (low sample).`
   const L = [
     `savant_query (WCE Pro beta). ${scopeWords}.`,
     where.length ? `Filters: ${whereWords.join('; ')}.` : 'No filters.',
@@ -578,7 +579,7 @@ export async function query(args = {}) {
     ...shaped.slice(0, TEXT_ROWS).map((x) => `${x.rank}. ${x.name} (${[x.team, x.position, seasons.length > 1 ? x.season : null, x.age != null ? `age ${x.age}` : null].filter(Boolean).join(', ')}${x.qualified ? '' : ', not qualified'}): ${fieldCols.filter((f) => f !== 'age').map((f) => `${f} ${x[f]}`).concat(cols.map((m) => { const c = x.stats[m.key]; return `${m.label} ${c.display}${c.value != null ? pctWords(c) : ''}${c.low_sample ? '*' : ''}` })).join('; ')}`),
     ...(shaped.length > TEXT_ROWS ? [`… ${shaped.length - TEXT_ROWS} more rows in the structured result.`] : []),
     '',
-    `Percentiles shown are ${ds.pools[shownPool]}${poolExample ? ` (the first row's pool: ${poolExample})` : ''}; each row's structured stats carry ${Object.keys(ds.pools).map((p) => `pct_${p}`).join(' and ')}. * = below the stat's stabilization threshold (low sample).`,
+    poolNote,
     ...notes,
     ...(urlNote ? [urlNote] : []),
     `Pages: ${meta.page}`,
@@ -586,7 +587,7 @@ export async function query(args = {}) {
   ]
   return {
     text: L.join('\n'),
-    structured: { dataset: args.dataset, mode: 'rows', seasons, scope: scopeWords, filters: whereWords, matching: rows.length, sort: { by: sortSpec.metric ? sortSpec.metric.key : sortSpec.field, on: sortSpec.on, ...(sortSpec.pool ? { pool: sortSpec.pool } : {}), order: sortSpec.order }, pools: Object.keys(ds.pools).map((p) => `pct_${p}`), rows: shaped, notes: urlNote ? [...notes, urlNote] : notes, url: meta.page, data_as_of: asOf, source },
+    structured: { dataset: args.dataset, mode: 'rows', seasons, scope: scopeWords, filters: whereWords, matching: rows.length, sort: { by: sortSpec.metric ? sortSpec.metric.key : sortSpec.field, on: sortSpec.on, ...(sortSpec.pool ? { pool: sortSpec.pool } : {}), order: sortSpec.order }, pools: Object.keys(ds.pools).map((p) => `pct_${p}`), rows: shaped, notes: [poolNote, ...notes, ...(urlNote ? [urlNote] : [])], url: meta.page, data_as_of: asOf, source },
   }
 }
 
