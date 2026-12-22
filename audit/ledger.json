@@ -1047,6 +1047,117 @@
     "B403"
    ]
   },
+  {
+   "id": "nba.salaries player_id, 1984-85 to 2025-26 (Contract tab, Leaderboard salary column, savant_sql): which man a salary belongs to",
+   "definition": "A salary row carries the NBA id of the man it paid. Names are compared without accents, dots, apostrophes or a suffix; a name only proposes, and his seasons and teams decide (season_teams.json against Basketball-Reference's season totals). A row filed under a man who never played for that team goes to the one man of the same name who played for it that season and has no salary there (Hot Rod Williams, whom the lists also print as John Williams). Two men who fit, or none: no id, listed in data/unlinked_salaries.json with why.",
+   "covers": "19,147 salary rows, 1984-85 to 2025-26; 352 carry no id (738 before)",
+   "inputs": "data/salaries_history.json, season_teams.json, moved_player_ids.json, contracts_current.json, nba_api's static player list, Basketball-Reference season totals (GM Savant's facts)",
+   "second_calc": "The 90 men's regular-season games by team from nba.player_games (NBA.com game logs), which the matching never reads: every row given an id is a team he played for that season, pay after a dated waiver, or one of eight signings checked by hand (test_player_ids.py NO_GAMES). Minutes agree with Basketball-Reference's within 7 for every man, season and team",
+   "totals": "384 rows gain an id and 3 are corrected (Jeff Taylor, Charlotte 2012-15, had a 1980s namesake's); no salary, team or payroll total moves; 320 player-seasons join the salary leaderboards. Ten more rows change hands between namesakes (Hot Rod Williams 5, Clifford Robinson 3, Gerald Henderson 1, Eugene Jeter 1): John Williams's 1993-94 falls from $4,886,000 to $1,100,000, and five team-seasons' salary lists become complete",
+   "cases": "pipeline/basketball/contracts/test_player_ids.py: Jimmy Butler (202710, 15 seasons, $45,183,960 in 2023-24), J.R. Smith (2747), the two Mike Jameses (2229, 1628455), Omer Asik (201600), Jeffery Taylor (203106); Wesley Matthews never gets his father's id; the two John Williamses (73, 78554) and the two Cliff Robinsons (361, 77986)",
+   "outside": "NBA.com game logs, as above",
+   "gate": "build_history.py and fill_nba_ids.py stop (STOPPED: salaries over the minimum with no NBA id) on one that data/unlinked_salaries.json does not list",
+   "checks": [
+    "pipeline/basketball/contracts/test_player_ids.py",
+    "pipeline/basketball/contracts/fill_nba_ids.py",
+    "pipeline/basketball/contracts/player_ids.py"
+   ],
+   "bugs": [
+    "B375"
+   ]
+  },
+  {
+   "id": "Contract tab and connector: league rank and rank at his position by salary",
+   "definition": "One more than the number of men paid more this season, so equal salaries share the best rank. Pool: every 2026-27 salary on file that is not dead money or a two-way, and the same at his position on NBA Savant.",
+   "covers": "2026-27, 439 salaries on Dec 21 2026",
+   "inputs": "contracts_current.json",
+   "second_calc": "test_deals.py counts the men paid more, one by one, for every player",
+   "totals": "125 league ranks and 68 position ranks move, all up, the pools stay the same size",
+   "cases": "pipeline/basketball/contracts/test_deals.py; Devin Booker 9th to 7th",
+   "outside": "none",
+   "gate": "test_deals.py in npm run check:bug-squash",
+   "checks": [
+    "pipeline/basketball/contracts/test_deals.py",
+    "pipeline/basketball/contracts/deals.py"
+   ],
+   "bugs": [
+    "B378"
+   ]
+  },
+  {
+   "id": "Contract tab: the team in the Contracts list",
+   "definition": "The team that signed the contract, not the one that has it now: the ledger's signing within 30 days; else the team that held his contract that day; else his one team that season (the season before, for an extension signed ahead of the first game). In a sign-and-trade it is the team that signed him. 'not on file' when none says.",
+   "covers": "every current contract",
+   "inputs": "GM Savant's ledger_events.json, Basketball-Reference season totals",
+   "second_calc": "The team found against the teams he played for that season: they agree but for sign-and-trades and Brandon Ingram (traded to Toronto injured, extended there Feb 12, 2025)",
+   "totals": "75 current contracts change team; none is 'not on file'",
+   "cases": "pipeline/basketball/contracts/test_deals.py: Karl-Anthony Towns (MIN), Giannis Antetokounmpo (MIL), Paul George (PHI), Jaylen Brown (BOS)",
+   "outside": "none",
+   "gate": "test_deals.py in npm run check:bug-squash",
+   "checks": [
+    "pipeline/basketball/contracts/test_deals.py",
+    "pipeline/basketball/contracts/deals.py"
+   ],
+   "bugs": [
+    "B377"
+   ]
+  },
+  {
+   "id": "Contract tab: contract type, and restricted or unrestricted free agency",
+   "definition": "An extension is labelled an extension, whether Basketball-Reference's note says so or Hoops Rumors' tracker does while the note has only the rookie deal; its seasons are not also listed under an earlier deal. A rookie-scale deal leads to restricted free agency only when it ends in its fourth season (Art. XI s.4(a), p.342); three or fewer years of service and two-way contracts keep their own route (s.4(b), p.343).",
+   "covers": "every current contract",
+   "inputs": "Basketball-Reference contract notes, Hoops Rumors' extension tracker, the 2023 CBA",
+   "second_calc": "Both builds from the Dec 21 2026 sources, compared field by field: 72 contracts turn from veteran (70) or rookie scale (2) to extension, 2 men from restricted to unrestricted, 23 doubled listings go",
+   "totals": "no salary, payroll or cap line moves",
+   "cases": "pipeline/basketball/contracts/test_deals.py: Alperen Sengun, Keyonte George, Grayson Allen's note",
+   "outside": "the CBA's own text",
+   "gate": "test_deals.py in npm run check:bug-squash",
+   "checks": [
+    "pipeline/basketball/contracts/test_deals.py",
+    "pipeline/basketball/contracts/deals.py"
+   ],
+   "bugs": [
+    "B376"
+   ]
+  },
+  {
+   "id": "Contract tab: a rookie deal whose option was turned down",
+   "definition": "A first-round pick whose rookie deal stops before its fourth season, once the option deadline has passed, is an unrestricted free agent (left out of the three-years rule by Art. XI s.4(b), p.343) and cannot sign a rookie-scale extension (Art. VII s.7(b)(1), p.278: both options must be exercised).",
+   "covers": "every current rookie-scale contract; one on Dec 21 2026 (Nikola Topic)",
+   "inputs": "contracts_current.json, the 2023 CBA",
+   "second_calc": "Hoops Rumors' recap of 2027-28 rookie options (Nov 2026) lists Topic's as declined and says such players are on track for unrestricted free agency in 2027",
+   "totals": "1 man moves",
+   "cases": "pipeline/basketball/contracts/test_deals.py",
+   "outside": "Hoops Rumors, as above",
+   "gate": "test_deals.py in npm run check:bug-squash",
+   "checks": [
+    "pipeline/basketball/contracts/test_deals.py",
+    "pipeline/basketball/contracts/deals.py",
+    "pipeline/basketball/contracts/cba_engine.py"
+   ],
+   "bugs": [
+    "B380"
+   ]
+  },
+  {
+   "id": "Contract tab: a rookie-scale option the team turned down",
+   "definition": "A rookie-scale option season leaves a contract when Hoops Rumors' tracker marks the option Declined and Basketball-Reference's notes record no pick-up of it (or record it as declined). The notes' silence is used only while they record every pick-up the tracker lists; if they record a pick-up of a declined option, the contract is left alone and the man is listed as held.",
+   "covers": "the 59 rookie-scale options for 2027-28: 48 exercised, 7 declined, 4 gone with a waived contract. Nothing before 2027-28",
+   "inputs": "Hoops Rumors' tracker (rookie_options.py TRACKERS), Basketball-Reference's team contract pages and their notes",
+   "second_calc": "both directions, by Basketball-Reference id: all 59 men are on file, no team option on a rookie-scale deal for 2027-28 is missing from the tracker, the notes date a 2026 pick-up for all 48 exercised and for none of the 7. Each of the six teams' 2027-28 commitments (cap_outlook.json) falls by exactly the season removed",
+   "totals": "6 men lose a 2027-28 season, $39,518,611 in all (Salaun CHA, Holmes DEN, Williams MIN, Johnson NOP, Dadiet NYK, Collier UTA); Topic (OKC) had already lost his; no 2026-27 payroll moves",
+   "cases": "pipeline/basketball/contracts/test_rookie_options.py: the seven declined, Edgecombe (exercised), Dillingham (waived)",
+   "outside": "the tracker's option figures match Basketball-Reference's to $1 for 53 of the 54 men still listed at a salary; Edgecombe's differs by $120 (Basketball-Reference's is kept)",
+   "gate": "build_contracts.py stops the refresh (nothing is published, contracts-refresh goes red) if the tracker is missing or unreadable, a man on it is not that player on Basketball-Reference, or the notes lack a pick-up the tracker lists",
+   "checks": [
+    "pipeline/basketball/contracts/test_rookie_options.py",
+    "pipeline/basketball/contracts/rookie_options.py",
+    "pipeline/basketball/contracts/build_contracts.py"
+   ],
+   "bugs": [
+    "B410"
+   ]
+  },
     {
       "id": "Edge Lab: dollar score (t), score by edge claimed, and cents earned per extra cent claimed",
       "definition": "Dollar score = the mean over bets that won or lost of (1 if the side taken won, else 0) minus the price paid minus Kalshi's taker fee 0.07 x P x (1 - P), in dollars per contract. Its t divides by a standard error grouped by game: sqrt(G/(G-1) x the sum over games of (game total - game bets x mean) squared) / bets. Edge claimed = the arm's probability for the side minus price minus fee when the bet was made, grouped under 3c, 3-5c, 5-8c, 8-12c and 12c+. Cents earned per extra cent claimed = the least-squares slope of the net result on the edge claimed, with a t grouped by game.",
