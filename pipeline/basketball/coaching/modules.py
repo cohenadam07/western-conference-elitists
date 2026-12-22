@@ -216,10 +216,14 @@ EVENT_WEIGHTED = ("w_spread", "ats", "hot_hand", "closes_best", "sit_q1", "ato",
                   # career close-game win % was not his close wins over his close games
                   "close_pct", "closes_near", "run_answer", "late_swaps", "gap_top10", "gap_b2b", "gap_road", "gap_missing", "gap_trail", "gap_fav")
 
+# a season's value is a total, so a career's is the seasons' sum: the words say "added up", and the average of totals
+# read JJ Redick +6.0 where his seasons add to +17.6 (B329). Percentiles rank the seasons and do not change.
+SUMMED = ("w_spread",)
+
 
 def career(coach_cts, values, first_of=None, weight=None):
     """Career values over a coach's coach-team-seasons: {key: (value, sample, seasons)}, weighted by games
-    (by the events themselves for event stats), the sample in the same units.
+    (by the events themselves for event stats), the sample in the same units; a SUMMED stat is added up.
 
     first_of(key): only seasons inside the stat's window count, so a value, its sample, its seasons and its
     percentile all cover the same seasons (wave 3 review, F3: Wins above talent read +92.7 over Popovich's 29
@@ -227,7 +231,7 @@ def career(coach_cts, values, first_of=None, weight=None):
     average other than its sample, or None. Tempo control is weighted by its Σx², which makes the career
     Σxy ÷ Σx² over his seasons, the figure the Splits tile and the connector give (F2: a games-weighted mean
     of season slopes read 41.7% for Mitch Johnson beside a pooled 36%)."""
-    acc = defaultdict(lambda: [0.0, 0.0, set(), 0.0])
+    acc, total = defaultdict(lambda: [0.0, 0.0, set(), 0.0]), defaultdict(float)
     for (season, team, slug), vals in coach_cts:
         k = (season, team, slug)
         g = max(1, values.get(k, {}).get("winpct", (None, 0))[1])
@@ -243,7 +247,8 @@ def career(coach_cts, values, first_of=None, weight=None):
             if aw <= 0:
                 continue
             acc[key][0] += val * aw; acc[key][1] += aw; acc[key][2].add(season); acc[key][3] += w
-    return {k: (round(v[0] / v[1], 4), int(v[3]), len(v[2])) for k, v in acc.items() if v[1] > 0}
+            total[key] += val
+    return {k: (round(total[k] if k in SUMMED else v[0] / v[1], 4), int(v[3]), len(v[2])) for k, v in acc.items() if v[1] > 0}
 
 
 def champions(team_keys, results_of, last_of):

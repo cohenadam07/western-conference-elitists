@@ -871,6 +871,24 @@
       "bugs": [
         "B277"
       ]
+    },
+    {
+      "id": "NBA Coaching Savant Wins above the spread, career value (page, connector, Leaders board)",
+      "definition": "The sum of his season totals from 2015-16 on, each the games he won minus the wins the closing spreads implied. Until Dec 22 2026 the career showed the average of the season totals beside the words \"added up\". The percentile ranks his seasons against each season's coaches and did not change.",
+      "covers": "2015-16 on, games with a line",
+      "inputs": "season values (build.py w_spread, games with a closing line)",
+      "second_calc": "tests_b275.py adds the published season values of every coach page and compares: equal to 3 decimals for every career with a line",
+      "totals": "career = sum of its seasons",
+      "cases": "pipeline/basketball/tests_b275.py B329AddedUp; JJ Redick +17.6 (shown +6.0), Doc Rivers +22.3 (shown +2.4) from the published seasons on Dec 22 2026",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/modules.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B329"
+      ]
     }
   ]
 }

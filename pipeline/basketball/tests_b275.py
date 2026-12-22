@@ -110,5 +110,25 @@ class B287AfterTimeouts(unittest.TestCase):
             self.assertIn("outside the last two minutes of the fourth and overtime", CF.BY_KEY[key]["what"], key)
 
 
+class B329AddedUp(unittest.TestCase):
+    def test_every_published_career_is_the_sum_of_its_seasons(self):
+        first = lambda key: CF.BY_KEY[key]["first"]  # noqa: E731
+        got = {}
+        for f in glob.glob(os.path.join(BCS, "c", "*.json")):
+            with open(f) as fh:
+                page = json.load(fh)
+            values = {(s["season"], s["team"], page["id"]): {k: tuple(v) for k, v in s["values"].items()} for s in page["seasons"]}
+            c = MD.career(list(values.items()), values, first).get("w_spread")
+            if c:
+                got[page["name"]] = c[0]
+                self.assertAlmostEqual(c[0], sum(v["w_spread"][0] for k, v in values.items() if "w_spread" in v and k[0] >= "2015-16"), 3, page["name"])
+        self.assertGreater(len(got), 80)
+
+    def test_two_seasons_by_hand(self):
+        a, b = ("2023-24", "AAA", "x"), (S, "AAA", "x")
+        values = {a: dict(winpct=(50.0, 82), w_spread=(6.0, 82)), b: dict(winpct=(50.0, 29), w_spread=(-1.0, 29))}
+        self.assertEqual(MD.career([(a, values[a]), (b, values[b])], values)["w_spread"], (5.0, 111, 2))
+
+
 if __name__ == "__main__":
     unittest.main()
