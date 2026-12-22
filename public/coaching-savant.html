@@ -459,6 +459,9 @@ var MIN_SEASONS=3;
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
   .replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function _norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+/* "5/5": playoff seasons over the seasons they are counted across. The season being played is
+   in neither until its playoff field has played (coaches.py unsettled_season, B327). */
+function poOf(car){ var n=car.po_n==null?car.seasons:car.po_n; return n?car.po+'/'+n:'—'; }
 function miss(v){return v==null||(typeof v==='number'&&!isFinite(v));}
 
 /* The same blue-to-red diverging scale the player tool uses, so a notch means the
@@ -510,9 +513,9 @@ var METRICS=[
     "The bluntest measure there is, and the one everybody keeps. It says nothing about the roster he was handed, which is what the two rows below it are for.",
     "(wins + half of ties) ÷ games"),
   M('porate','Playoff rate','Record','pct1',false,
-    "The share of his seasons that ended in the playoffs.",
+    "The share of his seasons that ended in the playoffs. The season being played is left out until its playoff field has played.",
     "Getting in is most of the job — once you are in, a single game can end anybody's year. A coach who makes it two years in three is doing something durable.",
-    "seasons reaching the playoffs ÷ seasons coached"),
+    "seasons reaching the playoffs ÷ seasons coached, leaving out one still being played"),
   M('waa','Wins above expectation','Record','sgn1',false,
     "Wins beyond what the betting market expected of his teams.",
     "This is the closest thing to a fair test of a coach. The spread already prices in how good his roster was thought to be, so beating it repeatedly is the part that is actually him rather than his talent.",
@@ -703,7 +706,7 @@ function renderCoach(name){
       +statCell('RECORD',rec)
       +statCell('WIN %',car.winpct==null?'—':car.winpct.toFixed(1)+'%')
       +statCell('PLAYOFFS',prec)
-      +statCell('PLAYOFF YEARS',car.po+'/'+car.seasons)
+      +statCell('PLAYOFF YEARS',poOf(car))
       +(car.waa!=null?statCell('WINS VS EXPECTED',fmt('sgn1',car.waa)):'')
     +'</div>'
     +'<div class="badges">'+badges(c,car)+'</div>'
@@ -1918,7 +1921,7 @@ function renderLeaders(){
      board('Most wins','w',function(c){return c.w+'–'+c.l;},false)
     +board('Wins above expectation','waa',function(c){return fmt('sgn1',c.waa);},false,
            'Wins beyond what the closing spread implied — the fairest single test here.')
-    +board('Playoff rate','porate',function(c){return c.porate.toFixed(0)+'% ('+c.po+'/'+c.seasons+')';},false)
+    +board('Playoff rate','porate',function(c){return c.porate.toFixed(0)+'% ('+poOf(c)+')';},false)
     +board('Most aggressive on fourth down','go_oe',function(c){return fmt('sgn1',c.go_oe);},false,
            'Versus what the league does in the same spot, in competitive game states.')
     +board('Most pass-happy','proe',function(c){return fmt('sgn1',c.proe);},false,

@@ -51,5 +51,38 @@ class PlayoffGamePages(unittest.TestCase):
             self.assertLessEqual({d['t'] for d in j['drives']}, sides, j['id'])
 
 
+def season(y, best=0, g=17, **k):
+    return dict(season=y, team='PHI', g=g, w=9, l=8, t=0, pw=0, pl=0, sb=0, best=best, **k)
+
+
+class PlayoffRate(unittest.TestCase):
+    """B327: the season being played counted as a missed playoffs."""
+
+    def sched(self, div_scores):
+        rows = [dict(season=2025, game_type='DIV', home_score=20, away_score=17)] * 4
+        rows += [dict(season=2026, game_type='REG', home_score=20, away_score=17)]
+        rows += [dict(season=2026, game_type='DIV', home_score=s, away_score=s) for s in div_scores]
+        return pd.DataFrame(rows)
+
+    def test_when_a_season_is_settled(self):
+        import coaches as C
+        self.assertEqual(C.unsettled_season(self.sched([])), 2026)
+        self.assertEqual(C.unsettled_season(self.sched([20, 17, 24, None])), 2026)
+        self.assertIsNone(C.unsettled_season(self.sched([20, 17, 24, 10])))
+
+    def test_the_rate_leaves_it_out(self):
+        import coaches as C
+        ss = [season(y, best=1) for y in range(2021, 2026)] + [season(2026, g=14)]
+        c = C.career_of(ss, 2026)
+        self.assertEqual((c['po'], c['po_n'], c['porate'], c['seasons']), (5, 5, 100.0, 6))
+        c = C.career_of(ss, None)              # settled, and he missed: now it counts
+        self.assertEqual((c['po'], c['po_n'], c['porate']), (5, 6, 83.3))
+
+    def test_a_first_season_still_being_played_has_no_rate(self):
+        import coaches as C
+        c = C.career_of([season(2026, g=14)], 2026)
+        self.assertEqual((c['po'], c['po_n'], c['porate']), (0, 0, None))
+
+
 if __name__ == '__main__':
     unittest.main()
