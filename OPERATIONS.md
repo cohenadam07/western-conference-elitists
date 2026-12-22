@@ -118,7 +118,9 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   a player would be worth on a new deal (`contract_value/forecast.py`). Only that card is hidden, and the next run that
   passes brings it back. Once a year, after `build.py`: `forecast_fit.py draft` (June's class), then
   `forecast_fit.py <folder of player_games tables>`, then `forecast.py`. Until that is done `check:savant-paid` fails on
-  "run forecast_fit.py for the season that finished".
+  "run forecast_fit.py for the season that finished". Who missed games and why (`contract_value/injuries.json`) is brought up
+  to date by the same gate every night, from the night's box scores and ESPN's open injuries; "injuries.json was not brought
+  up to date" is a warning, not a failure: last night's file stands.
 
 ## 4. The disk guard on Mac builds
 
