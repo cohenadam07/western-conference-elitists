@@ -529,10 +529,10 @@
       "second_calc": "tools/lab/contracts.mjs: every salary against the salary files read straight, every season; worth, worth by VORP, this season alone and every per-$1M number in seven seasons (more than 200,000) against tools/savant-paid/second.py, a Python calculation that shares no code with the page; new deals added up from forecast.json; payrolls from the payroll files. It caught the build counting stats the card marks as a bound, fixed before release",
       "totals": "No salary on file means no number, never zero; a team whose payroll is missing a salary is blank; every column as long as its season's list of players; every loss carries a rank and no gain does",
       "cases": "2026-27: Nikola Jokic $59,033,114, 35.79% of a $164,961,000 cap; Stephen Curry $62,587,158, 37.94%. Golden State 2023-24: $206,814,776, $41,520,776 over the tax line, $4,495,973 a win, a $176.9M tax bill",
-      "outside": "Dec 22 2026, 2026-27 salaries for 402 players on all 30 teams against ShamSports, a list our files do not use: 90% equal to the dollar, 93% within 1%, 97% within 5%. Found: seven maximum extensions priced off the projected $166.0M cap instead of $164,961,000 (Doncic, Adebayo, Fox, Embiid, Banchero, Holmgren, Jalen Williams, all under 1% high) and Jaylen Brown's trade bonus missing; being fixed in the contract files as B428",
+      "outside": "Dec 22 2026, 2026-27 salaries for 402 players on all 30 teams against ShamSports, a list our files do not use: 90% equal to the dollar, 93% within 1%, 97% within 5%. Found: seven maximum extensions priced off the projected $166.0M cap instead of $164,961,000 (Doncic, Adebayo, Fox, Embiid, Banchero, Holmgren, Jalen Williams, all under 1% high) and Jaylen Brown's trade bonus missing; being fixed in the contract files as B448",
       "gate": "npm run check:lab. The Value tab's nightly gate (contract_value/gate.py) holds a failed season back, and the Lab then blanks worth and per $1M with the reason and keeps salaries (tested). If a contract file cannot be read the build logs it and the Lab ships without contract stats",
       "checks": ["tools/lab/contracts.mjs"],
-      "bugs": ["B428"]
+      "bugs": ["B448"]
     },
     {
       "id": "lab.rolling",
