@@ -32,6 +32,7 @@ import team_codes as TCODE  # noqa: E402  (B41: every table and page file in the
 from tenures import shift  # noqa: E402
 
 GR = gm5.GR
+LT.A.update({a: x for a, x in GR.A.items() if x.get('own')})      # own picks no move has named: in gm5's assets, not in the ledger's file
 
 
 PLACES = {'POOL', 'DRAFT', 'OPENING', 'RETIRED'}       # asset_events holders that are not teams

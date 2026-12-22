@@ -70,6 +70,18 @@ test('the Data Room decision tables are in a fixed order: agreed, then id, ids u
   assert.ok(seen.size > 30000, `only ${seen.size} decisions in the Data Room tables`)
 })
 
+// Dec 22, 2026: a team's own picks no trade had named were listed as "None"
+test('every player and pick on a card has a name', () => {
+  for (const [file, g] of Object.entries(pages)) {
+    for (const s of g.spells) {
+      for (const k of ['inherited_list', 'left_list', 'picks_owned']) {
+        for (const a of s[k] || []) assert.ok(a.label && !/^(None|null|undefined)$/.test(a.label), `${file}: ${k} lists ${a.id} as ${a.label}`)
+      }
+      for (const p of s.portfolio) assert.ok(p.top.every((x) => x && x !== 'None'), `${file}: portfolio ${p.date} names an asset ${p.top}`)
+    }
+  }
+})
+
 test('every file is valid JSON with no NaN, and every decision is whole', () => {
   for (const [file, f] of Object.entries(files)) {
     const text = raw(f)
