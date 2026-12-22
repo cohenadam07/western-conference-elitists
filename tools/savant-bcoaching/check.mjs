@@ -284,8 +284,8 @@ test('every season in the picker opens its own row, two teams in one season too'
   assert.ok(two >= 1, 'no coach with two teams in a season to try')
 })
 
-// B288: what a row says when its number is not only his
-test('a shared season says so', () => {
+// B288 and B330: what a row says when its number is not only his, and when a man's games are short of what he played
+test('a shared season and a season with games missing say so', () => {
   const html = readFileSync(path.join(PUB, 'basketball-coaching-savant.html'), 'utf8')
   const cut = (a, b) => { const i = html.indexOf(a); assert.ok(i >= 0, a); return html.slice(i, html.indexOf(b, i)) }
   const s = { key: 'defl', label: 'Deflections', kind: 'much', thr: 41 }, v = { v: 14.14, n: 43, pct: 60 }
@@ -294,6 +294,9 @@ test('a shared season says so', () => {
   assert.match(row(s, v, { whole_team: ['defl'] }), /the team's whole season/)
   assert.doesNotMatch(row(s, v, { whole_team: [] }), /whole season/)
   assert.doesNotMatch(row(s, v, null), /whole season/)
+  const games = new Function(cut('const gamesRead', 'const clockAt') + 'return gamesRead')()
+  assert.equal(games(68, { g: 82, rotation: { games: 69 } }), '68 of the 69 games we can read (82 played)')
+  assert.equal(games(68, { g: 82, rotation: { games: 82 } }), '68 games')
 })
 
 // Adam, Dec 21 2026: a pop-up opens once the pointer has stayed a little, never on the way past.
