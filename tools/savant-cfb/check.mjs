@@ -383,6 +383,19 @@ test('1.1.0: charted rows, the returner pool, profile score, weakness comps, NFL
   assert.match(c._text, /A comparison, not a projection\./)
 })
 
+// B384: an old link, or an answer saved in a chat, holds the id ESPN dropped
+test('B384: a player joined from two ESPN ids is found by either one', async (t) => {
+  const s = read('search.json')
+  if (!s.moved) return t.skip('the past-season rebuild that writes the joined ids is not in this tree')
+  const { pairs } = JSON.parse(readFileSync(path.join(ROOT, 'pipeline', 'cfb', 'same_player.json'), 'utf8'))
+  assert.deepEqual(s.moved, Object.fromEntries(pairs.map((p) => [p.drop, p.keep])), 'every joined pair, and no other')
+  assert.ok(!s.players.some((p) => s.moved[p[0]]), 'nobody is listed under a dropped id')
+  // Dorian Mausi: 5193687 is the id ESPN gave him at Auburn
+  const a = await call('cfb_player_career', { player: '5193687' }), b = await call('cfb_player_career', { player: '4573318' })
+  assert.match(JSON.stringify(b), /Mausi/)
+  assert.deepEqual(a, b)
+})
+
 test('the refresh keeps raw ESPN off GitHub', () => {
   const f = path.join(ROOT, '.github', 'workflows', 'college-football-savant-refresh.yml')
   if (!existsSync(f)) return
